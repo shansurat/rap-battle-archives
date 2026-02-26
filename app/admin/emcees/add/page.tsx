@@ -37,9 +37,9 @@ async function createEmcee(formData: FormData) {
 
   if (imageFile && imageFile.size > 0) {
     const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `${crypto.randomUUID()}.${fileExt}`;
+    const filePath = `emcees/${crypto.randomUUID()}.${fileExt}`;
     const bucketName =
-      process.env.SUPABASE_EMCEE_IMAGES_BUCKET || "emcee-images";
+      process.env.SUPABASE_EMCEE_IMAGES_BUCKET || "images";
 
     const { error: uploadError } = await supabase.storage
       .from(bucketName)
