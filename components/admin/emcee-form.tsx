@@ -342,27 +342,35 @@ export default function EmceeForm({ action }: EmceeFormProps) {
           </div>
           <div className="space-y-3">
             <div className="space-y-1">
-              <label className="flex items-center gap-2 text-sm text-zinc-300">
-                <input
-                  type="checkbox"
-                  name="is_active"
-                  defaultChecked
-                  className="h-4 w-4 rounded border-zinc-700 bg-zinc-900"
-                />
-                Is Active
+              <label className="flex items-center gap-3 text-sm text-zinc-300 select-none">
+                <span className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="is_active"
+                    defaultChecked
+                    className="sr-only peer"
+                  />
+                  <div className="w-10 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
+                  <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-md transition-transform peer-checked:translate-x-4"></div>
+                </span>
+                <span>Is Active</span>
               </label>
               <p className="text-xs text-zinc-500">Inactive emcees stay in records but can be marked as retired/inactive.</p>
             </div>
 
             <div className="space-y-1">
-              <label className="flex items-center gap-2 text-sm text-zinc-300">
-                <input
-                  type="checkbox"
-                  name="is_official_roster"
-                  defaultChecked
-                  className="h-4 w-4 rounded border-zinc-700 bg-zinc-900"
-                />
-                Is Official Roster
+              <label className="flex items-center gap-3 text-sm text-zinc-300 select-none">
+                <span className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    name="is_official_roster"
+                    defaultChecked
+                    className="sr-only peer"
+                  />
+                  <div className="w-10 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
+                  <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-md transition-transform peer-checked:translate-x-4"></div>
+                </span>
+                <span>Is Official Roster</span>
               </label>
               <p className="text-xs text-zinc-500">Unchecked entries are hidden from the official public roster.</p>
             </div>
