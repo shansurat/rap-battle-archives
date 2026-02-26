@@ -13,6 +13,8 @@ type AdminSidebarProps = {
 
 const databaseManagementLinks = [
   { href: "/admin/emcees", label: "Emcees", short: "EM" },
+  { href: "/admin/crews", label: "Crews", short: "CR" },
+  { href: "/admin/crews/add", label: "Add Crew", short: "AC" },
   { href: "/admin/judges", label: "Judges", short: "JD" },
   { href: "/admin/battles", label: "Battles", short: "BT" },
   { href: "/admin/leagues", label: "Leagues", short: "LG" },
