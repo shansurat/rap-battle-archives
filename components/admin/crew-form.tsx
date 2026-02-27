@@ -41,23 +41,33 @@ export default function CrewForm({ action }: CrewFormProps) {
   }
 
   return (
-    <form action={action} encType="multipart/form-data" className="w-full max-w-4xl">
+    <form
+      action={action}
+      className="w-full max-w-4xl"
+    >
       <div className="space-y-8">
         <section className="space-y-5 relative">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Crew Profile</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Crew Profile
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-6 items-start">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Crew ID</label>
+                <label className="text-sm font-medium text-zinc-200">
+                  Crew ID <span className="text-red-500">*</span>
+                </label>
                 <input
                   name="crew_id"
-                  placeholder="UUID (optional)"
+                  placeholder="e.g. uprising"
                   className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                  required
                 />
-                <p className="text-xs text-zinc-500">Leave blank to auto-generate, or provide a custom UUID.</p>
+                <p className="text-xs text-zinc-500">
+                  Unique text identifier for this crew (required).
+                </p>
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
@@ -70,41 +80,57 @@ export default function CrewForm({ action }: CrewFormProps) {
                   className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
                   required
                 />
-                <p className="text-xs text-zinc-500">Official crew name used across roster and battle records.</p>
+                <p className="text-xs text-zinc-500">
+                  Official crew name used across roster and battle records.
+                </p>
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Aliases</label>
+                <label className="text-sm font-medium text-zinc-200">
+                  Aliases
+                </label>
                 <input
                   name="aliases"
                   placeholder="e.g. Uprising, UPR"
                   className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
                 />
-                <p className="text-xs text-zinc-500">Comma-separated list of other names the crew is known by.</p>
+                <p className="text-xs text-zinc-500">
+                  Comma-separated list of other names the crew is known by.
+                </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Region</label>
+                <label className="text-sm font-medium text-zinc-200">
+                  Region
+                </label>
                 <input
                   name="region"
                   placeholder="e.g. Metro Manila"
                   className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
                 />
-                <p className="text-xs text-zinc-500">Primary location or region associated with this crew.</p>
+                <p className="text-xs text-zinc-500">
+                  Primary location or region associated with this crew.
+                </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Country</label>
+                <label className="text-sm font-medium text-zinc-200">
+                  Country
+                </label>
                 <input
                   name="country"
                   placeholder="e.g. Philippines"
                   className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
                 />
-                <p className="text-xs text-zinc-500">Country where the crew is based.</p>
+                <p className="text-xs text-zinc-500">
+                  Country where the crew is based.
+                </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Founded Year</label>
+                <label className="text-sm font-medium text-zinc-200">
+                  Founded Year
+                </label>
                 <input
                   name="founded_year"
                   type="number"
@@ -113,11 +139,15 @@ export default function CrewForm({ action }: CrewFormProps) {
                   placeholder="e.g. 2014"
                   className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
                 />
-                <p className="text-xs text-zinc-500">Year the crew was formed (optional).</p>
+                <p className="text-xs text-zinc-500">
+                  Year the crew was formed (optional).
+                </p>
               </div>
 
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Status</label>
+                <label className="text-sm font-medium text-zinc-200">
+                  Status
+                </label>
                 <label className="flex items-center gap-3 text-sm text-zinc-300 select-none">
                   <span className="relative inline-flex items-center cursor-pointer">
                     <input
@@ -131,7 +161,9 @@ export default function CrewForm({ action }: CrewFormProps) {
                   </span>
                   <span>Is Active</span>
                 </label>
-                <p className="text-xs text-zinc-500">Inactive crews remain in records but are flagged as inactive.</p>
+                <p className="text-xs text-zinc-500">
+                  Inactive crews remain in records but are flagged as inactive.
+                </p>
               </div>
 
               <div className="md:col-span-2 space-y-1.5">
@@ -145,7 +177,8 @@ export default function CrewForm({ action }: CrewFormProps) {
                   className="p-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full font-mono text-sm leading-6"
                 />
                 <p className="text-xs text-zinc-500">
-                  Markdown supported (headings, lists, links, emphasis). Use this to summarize crew history and identity.
+                  Markdown supported (headings, lists, links, emphasis). Use
+                  this to summarize crew history and identity.
                 </p>
               </div>
             </div>
@@ -207,14 +240,18 @@ export default function CrewForm({ action }: CrewFormProps) {
                 }}
               />
               <p className="text-xs text-zinc-500">
-                Uploads to storage bucket <span className="font-mono">images</span> in folder <span className="font-mono">crews/</span>.
+                Uploads to storage bucket{" "}
+                <span className="font-mono">images</span> in folder{" "}
+                <span className="font-mono">crews/</span>.
               </p>
             </div>
           </div>
 
           <div className="space-y-4">
             <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold text-zinc-100">Social Links</h3>
+              <h3 className="text-sm font-semibold text-zinc-100">
+                Social Links
+              </h3>
               <button
                 type="button"
                 onClick={() => {
@@ -264,7 +301,8 @@ export default function CrewForm({ action }: CrewFormProps) {
             </div>
 
             <p className="text-xs text-zinc-500">
-              Add social profiles for this crew (e.g. YouTube, Facebook, Instagram).
+              Add social profiles for this crew (e.g. YouTube, Facebook,
+              Instagram).
             </p>
           </div>
         </section>
