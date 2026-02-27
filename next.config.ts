@@ -1,7 +1,11 @@
 import type { NextConfig } from "next";
+import { join } from "path";
 
 const nextConfig: NextConfig = {
   cacheComponents: true,
+  turbopack: {
+    root: join(__dirname),
+  },
   images: {
     remotePatterns: [
       {
