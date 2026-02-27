@@ -32,7 +32,7 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
           onToggle={() => setCollapsed((prev) => !prev)}
         />
 
-        <section className="flex-1 min-w-0 overflow-x-auto p-3 md:p-4 lg:p-5">
+        <section className="flex-1 min-w-0 overflow-x-auto">
           {children}
         </section>
       </div>
