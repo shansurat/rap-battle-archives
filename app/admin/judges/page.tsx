@@ -1,3 +1,4 @@
+
 export default function AdminJudgesPage() {
   return (
     <div className="space-y-2">

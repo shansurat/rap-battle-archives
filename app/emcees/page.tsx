@@ -3,6 +3,12 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
 
+type EmceeTagRow = {
+  tags: Array<{
+    name: string;
+  }>;
+};
+
 // --- 1. THE DATA FETCHER (Async) ---
 async function EmceeGrid() {
   const supabase = await createClient();
@@ -80,14 +86,16 @@ async function EmceeGrid() {
 
             {/* Stylistic Tags */}
             <div className="flex flex-wrap gap-2 mt-auto">
-              {emcee.emcee_tags?.map((et: any) => (
-                <span
-                  key={et.tags.name}
-                  className="bg-red-950 text-red-400 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wider"
-                >
-                  {et.tags.name}
-                </span>
-              ))}
+              {emcee.emcee_tags?.map((et: EmceeTagRow) =>
+                et.tags?.map((tag) => (
+                  <span
+                    key={tag.name}
+                    className="bg-red-950 text-red-400 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wider"
+                  >
+                    {tag.name}
+                  </span>
+                )),
+              )}
             </div>
           </div>
         </div>

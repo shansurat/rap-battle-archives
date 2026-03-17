@@ -1,37 +1,44 @@
 "use client";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import Image from "next/image";
 import { useState, useEffect } from "react";
 import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
 
+type EmceeRow = {
+  id: string;
+  slug: string | null;
+  avatar: string | null;
+  stage_name: string | null;
+  real_name: string | null;
+  aliases: string[] | string | null;
+  sex: string | null;
+  birthdate: string | null;
+  death_date: string | null;
+  debut_year: number | null;
+  bio_markdown: string | null;
+  is_active: boolean | null;
+};
+
+type FetchError = {
+  message: string;
+};
+
 export default function EmceesManagementPage() {
-        const [rowsDropdownOpen, setRowsDropdownOpen] = useState(false);
-      const sortColumns = [
+  const [rowsDropdownOpen, setRowsDropdownOpen] = useState(false);
+  const sortColumns: Array<{ label: string; value: keyof EmceeRow }> = [
         { label: "Stage Name", value: "stage_name" },
         { label: "Real Name", value: "real_name" },
         { label: "Birthdate", value: "birthdate" },
         { label: "Debut Year", value: "debut_year" },
         { label: "Sex", value: "sex" },
         { label: "Status", value: "is_active" },
-        { label: "Created At", value: "created_at" },
       ];
-        // Helper for sort label
-        function sortByLabel(val: string) {
-          return sortColumns.find(opt => opt.value === val)?.label || val;
-        }
-        // Handler for sort change
-        function handleSortChange(val: string) {
-          setSortBy(val);
-          setSortDropdownOpen(false);
-          setPage(1);
-        }
-      const [sortBy, setSortBy] = useState<string>(sortColumns[0].value);
-      const [sortAsc, setSortAsc] = useState<boolean>(true);
-      const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
-    const [filter, setFilter] = useState("");
-  const [emcees, setEmcees] = useState<any[]>([]);
-  const [error, setError] = useState<any>(null);
+  const [sortBy, setSortBy] = useState<keyof EmceeRow>(sortColumns[0].value);
+  const [sortAsc, setSortAsc] = useState<boolean>(true);
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const [filter, setFilter] = useState("");
+  const [emcees, setEmcees] = useState<EmceeRow[]>([]);
+  const [error, setError] = useState<FetchError | null>(null);
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
@@ -40,10 +47,10 @@ export default function EmceesManagementPage() {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("emcees")
-        .select("id, image_url, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, is_active")
+        .select("id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, is_active")
         .order("created_at", { ascending: false });
       if (error) setError(error);
-      else setEmcees(data || []);
+      else setEmcees((data as EmceeRow[]) || []);
     };
     fetchEmcees();
   }, []);
@@ -56,7 +63,10 @@ export default function EmceesManagementPage() {
         return (
           (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
           (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
-          (emcee.aliases && emcee.aliases.toLowerCase().includes(q))
+          (typeof emcee.aliases === "string" &&
+            emcee.aliases.toLowerCase().includes(q)) ||
+          (Array.isArray(emcee.aliases) &&
+            emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
         );
       });
   filteredEmcees = [...filteredEmcees].sort((a, b) => {
@@ -74,11 +84,6 @@ export default function EmceesManagementPage() {
     if (isNaN(val) || val < 1) val = 1;
     if (val > totalPages) val = totalPages;
     setPage(val);
-  };
-
-  const handlePageSizeChange = (e: React.ChangeEvent<HTMLSelectElement>) => {
-    setPageSize(Number(e.target.value));
-    setPage(1);
   };
 
   if (error) {
@@ -167,11 +172,11 @@ export default function EmceesManagementPage() {
             <table className="w-full min-w-[1450px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs">
-                    ID
-                  </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[180px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700">
-                    Stage Name
+                    <th className="px-3 py-2 whitespace-nowrap bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs">
+                      Stage Name
+                    </th>
+                    <th className="px-3 py-2 whitespace-nowrap bg-zinc-800 text-zinc-200 border-r border-zinc-700">
+                      Slug
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
                     Real Name
@@ -203,31 +208,13 @@ export default function EmceesManagementPage() {
                 {paginatedEmcees.map((emcee) => (
                   <tr key={emcee.id} className="group hover:bg-zinc-800/50">
                     <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 bg-zinc-900 text-zinc-200 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
-                      {emcee.id}
+                        {emcee.stage_name}
                     </td>
                     <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[180px] z-30 bg-zinc-900 group-hover:bg-zinc-800 border-r border-zinc-800">
-                      <span className="inline-block align-middle mr-3">
-                        <span
-                          className="h-7 w-7 overflow-hidden bg-zinc-800 border border-zinc-700 relative"
-                          style={{
-                            display: "inline-block",
-                            verticalAlign: "middle",
-                          }}
-                        >
-                          {emcee.image_url ? (
-                            <Image
-                              src={emcee.image_url}
-                              alt={emcee.stage_name}
-                              fill
-                              style={{ objectFit: "cover" }}
-                            />
-                          ) : null}
-                        </span>
-                      </span>
-                      {emcee.stage_name}
+                        {emcee.slug}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.real_name}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.aliases}</td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{Array.isArray(emcee.aliases) ? emcee.aliases.join(", ") : emcee.aliases}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.sex ? (emcee.sex.charAt(0).toUpperCase() + emcee.sex.slice(1)) : ""}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.birthdate ? new Date(emcee.birthdate).toLocaleDateString() : ""}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.death_date ? new Date(emcee.death_date).toLocaleDateString() : ""}</td>

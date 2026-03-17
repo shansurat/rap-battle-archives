@@ -14,8 +14,10 @@ export default function AddCrewPage() {
       if (typeof result === "string") {
         setError(result);
       }
-    } catch (e: any) {
-      setError(e?.message || "Unknown error occurred.");
+    } catch (error: unknown) {
+      setError(
+        error instanceof Error ? error.message : "Unknown error occurred.",
+      );
     }
   }
 
