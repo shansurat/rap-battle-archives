@@ -343,13 +343,13 @@ export default function EmceesManagementPage() {
                     <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[180px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800">
                         {emcee.slug}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px]">{emcee.real_name}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{Array.isArray(emcee.aliases) ? emcee.aliases.join(", ") : emcee.aliases}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.sex ? (emcee.sex.charAt(0).toUpperCase() + emcee.sex.slice(1)) : ""}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.birthdate ? new Date(emcee.birthdate).toLocaleDateString() : ""}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.death_date ? new Date(emcee.death_date).toLocaleDateString() : ""}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.debut_year}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.is_active ? "Active" : "Inactive"}</td>
+                    <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.real_name}</td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{Array.isArray(emcee.aliases) ? emcee.aliases.join(", ") : emcee.aliases}</td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.sex ? (emcee.sex.charAt(0).toUpperCase() + emcee.sex.slice(1)) : ""}</td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.birthdate ? new Date(emcee.birthdate).toLocaleDateString() : ""}</td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.death_date ? new Date(emcee.death_date).toLocaleDateString() : ""}</td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.debut_year}</td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.is_active ? "Active" : "Inactive"}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[90px]">
                       <div className="flex items-center gap-1.5">
                         <Link
