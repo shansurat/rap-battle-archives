@@ -12,13 +12,7 @@ export default async function AdminCrewsPage() {
   return (
     <div className="w-full space-y-8">
       <section className="space-y-4">
-        <div className="border-b border-zinc-800 pb-3 flex items-end justify-between gap-3">
-          <div>
-            <h1 className="text-2xl font-bold text-white">Crews</h1>
-            <p className="text-sm text-zinc-400 mt-1">
-              View and add crews for emcee affiliations.
-            </p>
-          </div>
+        <div className="flex items-end justify-end gap-3 px-4 pt-4 md:px-6">
           <Link
             href="/admin/crews/add"
             className="bg-red-600 text-white text-sm font-semibold px-4 py-2 rounded hover:bg-red-500 transition-colors"

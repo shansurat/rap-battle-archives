@@ -46,13 +46,6 @@ const sections = [
 export default function AdminOverviewPage() {
   return (
     <div className="w-full p-4 md:p-6 space-y-6">
-      <header className="border-b border-zinc-800 pb-3">
-        <h1 className="text-2xl font-bold text-white">Admin Overview</h1>
-        <p className="text-sm text-zinc-400 mt-1">
-          Quick access to management modules.
-        </p>
-      </header>
-
       <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
         {sections.map((section) => (
           <Link

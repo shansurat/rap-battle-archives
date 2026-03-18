@@ -13,7 +13,6 @@ export default async function UserManagement() {
 
   return (
     <div className="max-w-4xl">
-      <h1 className="text-3xl font-bold mb-6">User Management</h1>
       <p className="text-zinc-400 mb-8">
         Promote users to staff roles to allow them access to admin tools.
       </p>

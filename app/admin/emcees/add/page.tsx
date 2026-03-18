@@ -128,11 +128,6 @@ async function createEmcee(formData: FormData) {
 export default function AddEmcee() {
   return (
     <div className="w-full max-w-5xl p-4">
-      <h1 className="text-2xl font-bold mb-1 text-white">Add New Emcee</h1>
-      <p className="text-sm text-zinc-400 mb-5">
-        Create a new roster entry and upload an avatar image.
-      </p>
-
       <EmceeForm action={createEmcee} />
     </div>
   );

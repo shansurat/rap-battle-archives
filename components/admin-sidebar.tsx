@@ -57,7 +57,7 @@ export function AdminSidebar({
 
   return (
     <aside
-      className={`sticky top-0 self-start h-screen border-r border-zinc-800 bg-zinc-950 p-2.5 flex flex-col transition-all duration-200 ${
+      className={`z-[70] h-full shrink-0 border-r border-zinc-800 bg-zinc-950 p-2.5 flex flex-col transition-all duration-200 ${
         collapsed ? "w-[80px]" : "w-[250px]"
       }`}
     >

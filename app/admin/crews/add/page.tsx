@@ -23,10 +23,6 @@ export default function AddCrewPage() {
 
   return (
     <div className="w-full max-w-5xl py-4">
-      <h1 className="text-2xl font-bold mb-1 text-white">Add New Crew</h1>
-      <p className="text-sm text-zinc-400 mb-5">
-        Create a new crew for emcee and battle participant affiliations.
-      </p>
       {error && (
         <div className="mb-4 p-3 bg-red-900 text-red-200 rounded border border-red-700">
           {error}

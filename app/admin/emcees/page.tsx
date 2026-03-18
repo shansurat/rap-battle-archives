@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowDown,
   ArrowUp,
@@ -33,6 +34,7 @@ type FetchError = {
 };
 
 export default function EmceesManagementPage() {
+  const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [rowsDropdownOpen, setRowsDropdownOpen] = useState(false);
   const sortColumns: Array<{ label: string; value: keyof EmceeRow }> = [
         { label: "Stage Name", value: "stage_name" },
@@ -101,6 +103,10 @@ export default function EmceesManagementPage() {
     fetchEmcees();
   }, []);
 
+  useEffect(() => {
+    setHeaderActionsRoot(document.getElementById("admin-header-actions"));
+  }, []);
+
   // Live filter and sort logic
   let filteredEmcees = filter.trim() === ""
     ? emcees
@@ -134,81 +140,77 @@ export default function EmceesManagementPage() {
 
   if (error) {
     return (
-      <div className="w-full">
-        <h1 className="text-3xl font-bold mb-3">Emcees</h1>
+      <div className="w-full p-4">
         <p className="text-red-400">Error loading emcees: {error.message}</p>
       </div>
     );
   }
 
-  return (
-    <div className="w-full flex flex-col h-dvh">
-
-      <div className="flex items-center justify-between p-4 gap-4 flex-wrap">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-bold">Emcees</h1>
-          <p className="text-zinc-400 mt-1 text-sm">View and manage the official roster entries.</p>
-        </div>
-        <div className="flex items-center gap-2 flex-wrap">
-          <div className="relative">
-            <button
-              type="button"
-              className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"
-              onClick={() => setSortDropdownOpen((o) => !o)}
-              aria-haspopup="listbox"
-              aria-expanded={sortDropdownOpen}
-            >
-              <span className="truncate">{sortColumns.find(opt => opt.value === sortBy)?.label}</span>
-              <span className="ml-4 flex items-center gap-2">
-                <span className={`px-2 py-0.5 rounded text-xs border ${sortAsc ? 'bg-zinc-800 text-zinc-200 border-zinc-700' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}>{sortAsc ? 'Asc' : 'Desc'}</span>
-                <ChevronDown size={16} />
-              </span>
-            </button>
-            {sortDropdownOpen && (
-              <div className="absolute left-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50">
-                {sortColumns.map(opt => (
-                  <button
-                    key={opt.value}
-                    className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${sortBy === opt.value ? 'bg-zinc-800 text-red-500 font-semibold' : 'text-zinc-200'}`}
-                    onClick={() => { setSortBy(opt.value); setSortDropdownOpen(false); setPage(1); }}
-                    type="button"
-                  >
-                    {opt.label}
-                  </button>
-                ))}
-                <div className="border-t border-zinc-800 mt-1 flex items-center justify-between px-3 py-2">
-                  <span className="text-xs text-zinc-400">Sort direction</span>
-                  <button
-                    className={`rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2 ${sortAsc ? 'bg-zinc-800 text-zinc-200' : 'bg-zinc-900 text-zinc-400'}`}
-                    onClick={() => { setSortAsc(a => !a); setPage(1); }}
-                    aria-label="Toggle sort direction"
-                    type="button"
-                  >
-                    {sortAsc ? 'Asc' : 'Desc'}
-                  </button>
-                </div>
-              </div>
-            )}
+  const headerActions = (
+    <div className="flex items-center gap-2 flex-wrap justify-end">
+      <div className="relative">
+        <button
+          type="button"
+          className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"
+          onClick={() => setSortDropdownOpen((o) => !o)}
+          aria-haspopup="listbox"
+          aria-expanded={sortDropdownOpen}
+        >
+          <span className="truncate">{sortColumns.find(opt => opt.value === sortBy)?.label}</span>
+          <span className="ml-4 flex items-center gap-2">
+            <span className={`px-2 py-0.5 rounded text-xs border ${sortAsc ? 'bg-zinc-800 text-zinc-200 border-zinc-700' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}>{sortAsc ? 'Asc' : 'Desc'}</span>
+            <ChevronDown size={16} />
+          </span>
+        </button>
+        {sortDropdownOpen && (
+          <div className="absolute right-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50">
+            {sortColumns.map(opt => (
+              <button
+                key={opt.value}
+                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${sortBy === opt.value ? 'bg-zinc-800 text-red-500 font-semibold' : 'text-zinc-200'}`}
+                onClick={() => { setSortBy(opt.value); setSortDropdownOpen(false); setPage(1); }}
+                type="button"
+              >
+                {opt.label}
+              </button>
+            ))}
+            <div className="border-t border-zinc-800 mt-1 flex items-center justify-between px-3 py-2">
+              <span className="text-xs text-zinc-400">Sort direction</span>
+              <button
+                className={`rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2 ${sortAsc ? 'bg-zinc-800 text-zinc-200' : 'bg-zinc-900 text-zinc-400'}`}
+                onClick={() => { setSortAsc(a => !a); setPage(1); }}
+                aria-label="Toggle sort direction"
+                type="button"
+              >
+                {sortAsc ? 'Asc' : 'Desc'}
+              </button>
+            </div>
           </div>
-          <input
-            type="text"
-            value={filter}
-            onChange={(e) => {
-              setFilter(e.target.value);
-              setPage(1);
-            }}
-            placeholder="Filter emcees..."
-            className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
-            aria-label="Filter emcees"
-          />
-          <Link
-            href="/admin/emcees/add"
-            className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
-          >
-            Add New Emcee
-          </Link>
-        </div>
+        )}
       </div>
+      <input
+        type="text"
+        value={filter}
+        onChange={(e) => {
+          setFilter(e.target.value);
+          setPage(1);
+        }}
+        placeholder="Filter emcees..."
+        className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
+        aria-label="Filter emcees"
+      />
+      <Link
+        href="/admin/emcees/add"
+        className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
+      >
+        Add New Emcee
+      </Link>
+    </div>
+  );
+
+  return (
+    <div className="w-full flex h-full flex-col">
+      {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
 
       {!emcees || emcees.length === 0 ? (
         <div className="bg-zinc-900 border border-zinc-800 p-6 text-zinc-400">
@@ -327,7 +329,7 @@ export default function EmceesManagementPage() {
                       {renderSortIndicator("is_active")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-300">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[90px]">
                     Actions
                   </th>
                 </tr>
@@ -335,10 +337,10 @@ export default function EmceesManagementPage() {
               <tbody className="divide-y divide-zinc-800">
                 {paginatedEmcees.map((emcee) => (
                   <tr key={emcee.id} className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
-                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 text-zinc-200 group-odd:bg-zinc-900/30 group-even:bg-zinc-900/10 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
+                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
                         {emcee.stage_name}
                     </td>
-                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[180px] z-30 group-odd:bg-zinc-900/30 group-even:bg-zinc-900/10 group-hover:bg-zinc-800 border-r border-zinc-800">
+                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[180px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800">
                         {emcee.slug}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px]">{emcee.real_name}</td>
@@ -348,7 +350,7 @@ export default function EmceesManagementPage() {
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.death_date ? new Date(emcee.death_date).toLocaleDateString() : ""}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.debut_year}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.is_active ? "Active" : "Inactive"}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[90px]">
                       <div className="flex items-center gap-1.5">
                         <Link
                           href={emcee.slug ? `/emcees#${emcee.slug}` : "/emcees"}
@@ -359,7 +361,7 @@ export default function EmceesManagementPage() {
                           <Eye size={14} />
                         </Link>
                         <Link
-                          href={`/admin/emcees/add?emceeId=${emcee.id}`}
+                          href={`/admin/emcees/${emcee.id}`}
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
                           aria-label={`Edit ${emcee.stage_name || "emcee"}`}
                           title="Edit"
