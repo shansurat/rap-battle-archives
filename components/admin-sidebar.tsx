@@ -2,7 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  CalendarDays,
+  ChevronLeft,
+  ChevronRight,
+  Gavel,
+  Globe2,
+  Mic2,
+  Shield,
+  Swords,
+  Trophy,
+  Users,
+  type LucideIcon,
+} from "lucide-react";
 
 type AdminSidebarProps = {
   userEmail: string;
@@ -12,25 +24,26 @@ type AdminSidebarProps = {
 };
 
 const databaseManagementLinks = [
-  { href: "/admin/emcees", label: "Emcees", short: "EM" },
-  { href: "/admin/crews", label: "Crews", short: "CR" },
-  { href: "/admin/crews/add", label: "Add Crew", short: "AC" },
-  { href: "/admin/judges", label: "Judges", short: "JD" },
-  { href: "/admin/battles", label: "Battles", short: "BT" },
-  { href: "/admin/leagues", label: "Leagues", short: "LG" },
-  { href: "/admin/tournaments", label: "Tournaments", short: "TR" },
-  { href: "/admin/events", label: "Events", short: "EV" },
+  { href: "/admin/emcees", label: "Emcees", icon: Mic2 },
+  { href: "/admin/crews", label: "Crews", icon: Users },
+  { href: "/admin/judges", label: "Judges", icon: Gavel },
+  { href: "/admin/battles", label: "Battles", icon: Swords },
+  { href: "/admin/leagues", label: "Leagues", icon: Shield },
+  { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
+  { href: "/admin/events", label: "Events", icon: CalendarDays },
 ];
 
-const publicLinks = [{ href: "/emcees", label: "Public Roster", short: "PR" }];
+const publicLinks = [
+  { href: "/emcees", label: "Public Roster", icon: Globe2 },
+];
 
 function getLinkClass(isActive: boolean, collapsed: boolean) {
   return isActive
-    ? `block w-full rounded-md text-sm font-semibold bg-red-900 text-red-100 border border-red-700 ${
-        collapsed ? "px-0 py-2 text-center" : "px-3 py-2"
+    ? `flex w-full items-center rounded-md text-sm font-semibold bg-red-900 text-red-100 border border-red-700 ${
+        collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
       }`
-    : `block w-full rounded-md text-sm font-semibold bg-zinc-900 text-zinc-300 border border-zinc-800 hover:bg-zinc-800 hover:text-white transition-colors ${
-        collapsed ? "px-0 py-2 text-center" : "px-3 py-2"
+    : `flex w-full items-center rounded-md text-sm font-semibold text-zinc-300 hover:text-white transition-colors ${
+        collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
       }`;
 }
 
@@ -99,6 +112,7 @@ export function AdminSidebar({
         <nav className="mt-2 flex flex-col gap-1.5" aria-label="Database Management">
           {databaseManagementLinks.map((item) => {
             const isActive = pathname === item.href;
+            const Icon = item.icon as LucideIcon;
 
             return (
               <Link
@@ -107,7 +121,8 @@ export function AdminSidebar({
                 className={getLinkClass(isActive, collapsed)}
                 title={collapsed ? item.label : undefined}
               >
-                {collapsed ? item.short : item.label}
+                <Icon size={16} />
+                {!collapsed && <span>{item.label}</span>}
               </Link>
             );
           })}
@@ -121,6 +136,7 @@ export function AdminSidebar({
         <nav className="mt-2 flex flex-col gap-1.5" aria-label="Public">
           {publicLinks.map((item) => {
             const isActive = pathname === item.href;
+            const Icon = item.icon as LucideIcon;
 
             return (
               <Link
@@ -129,7 +145,8 @@ export function AdminSidebar({
                 className={getLinkClass(isActive, collapsed)}
                 title={collapsed ? item.label : undefined}
               >
-                {collapsed ? item.short : item.label}
+                <Icon size={16} />
+                {!collapsed && <span>{item.label}</span>}
               </Link>
             );
           })}

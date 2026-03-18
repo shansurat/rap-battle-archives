@@ -1,0 +1,70 @@
+import Link from "next/link";
+
+const sections = [
+  {
+    href: "/admin/emcees",
+    title: "Emcees",
+    description: "Manage roster entries, profile data, and activity status.",
+  },
+  {
+    href: "/admin/crews",
+    title: "Crews",
+    description: "View, edit, and organize crew affiliations.",
+  },
+  {
+    href: "/admin/judges",
+    title: "Judges",
+    description: "Manage judge records and metadata.",
+  },
+  {
+    href: "/admin/battles",
+    title: "Battles",
+    description: "Track battle entries and related details.",
+  },
+  {
+    href: "/admin/leagues",
+    title: "Leagues",
+    description: "Maintain league records and coverage.",
+  },
+  {
+    href: "/admin/tournaments",
+    title: "Tournaments",
+    description: "Manage tournament entities and structure.",
+  },
+  {
+    href: "/admin/events",
+    title: "Events",
+    description: "Manage event entries and scheduling details.",
+  },
+  {
+    href: "/admin/users",
+    title: "Users",
+    description: "Review users and role assignments.",
+  },
+];
+
+export default function AdminOverviewPage() {
+  return (
+    <div className="w-full p-4 md:p-6 space-y-6">
+      <header className="border-b border-zinc-800 pb-3">
+        <h1 className="text-2xl font-bold text-white">Admin Overview</h1>
+        <p className="text-sm text-zinc-400 mt-1">
+          Quick access to management modules.
+        </p>
+      </header>
+
+      <section className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3">
+        {sections.map((section) => (
+          <Link
+            key={section.href}
+            href={section.href}
+            className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 hover:bg-zinc-800 hover:border-red-700 transition-colors"
+          >
+            <h2 className="text-base font-semibold text-white">{section.title}</h2>
+            <p className="text-sm text-zinc-400 mt-1">{section.description}</p>
+          </Link>
+        ))}
+      </section>
+    </div>
+  );
+}

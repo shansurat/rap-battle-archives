@@ -2,7 +2,16 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect } from "react";
-import { ChevronLeft, ChevronRight, ChevronDown } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronDown,
+  ChevronLeft,
+  ChevronRight,
+  Eye,
+  Pencil,
+} from "lucide-react";
 
 type EmceeRow = {
   id: string;
@@ -27,8 +36,10 @@ export default function EmceesManagementPage() {
   const [rowsDropdownOpen, setRowsDropdownOpen] = useState(false);
   const sortColumns: Array<{ label: string; value: keyof EmceeRow }> = [
         { label: "Stage Name", value: "stage_name" },
+      { label: "Slug", value: "slug" },
         { label: "Real Name", value: "real_name" },
         { label: "Birthdate", value: "birthdate" },
+      { label: "Death Date", value: "death_date" },
         { label: "Debut Year", value: "debut_year" },
         { label: "Sex", value: "sex" },
         { label: "Status", value: "is_active" },
@@ -42,6 +53,41 @@ export default function EmceesManagementPage() {
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
+
+  const handleHeaderSort = (column: keyof EmceeRow) => {
+    if (sortBy === column) {
+      setSortAsc((prev) => !prev);
+    } else {
+      setSortBy(column);
+      setSortAsc(true);
+    }
+
+    setSortDropdownOpen(false);
+    setPage(1);
+  };
+
+  const handleHeaderSortKeyDown = (
+    event: React.KeyboardEvent<HTMLTableCellElement>,
+    column: keyof EmceeRow
+  ) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleHeaderSort(column);
+    }
+  };
+
+  const renderSortIndicator = (column: keyof EmceeRow) => {
+    if (sortBy !== column) {
+      return <ArrowUpDown size={12} className="text-zinc-500" />;
+    }
+
+    return sortAsc ? (
+      <ArrowUp size={12} className="text-red-400" />
+    ) : (
+      <ArrowDown size={12} className="text-red-400" />
+    );
+  };
+
   useEffect(() => {
     const fetchEmcees = async () => {
       const supabase = createClient();
@@ -107,14 +153,16 @@ export default function EmceesManagementPage() {
           <div className="relative">
             <button
               type="button"
-              className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-2 py-1.5 flex items-center gap-2 min-w-[180px] hover:bg-zinc-800"
+              className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"
               onClick={() => setSortDropdownOpen((o) => !o)}
               aria-haspopup="listbox"
               aria-expanded={sortDropdownOpen}
             >
-              <span>{sortColumns.find(opt => opt.value === sortBy)?.label}</span>
-              <span className={`ml-2 px-2 py-0.5 rounded text-xs border ${sortAsc ? 'bg-zinc-800 text-zinc-200 border-zinc-700' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}>{sortAsc ? 'Asc' : 'Desc'}</span>
-              <ChevronDown size={16} />
+              <span className="truncate">{sortColumns.find(opt => opt.value === sortBy)?.label}</span>
+              <span className="ml-4 flex items-center gap-2">
+                <span className={`px-2 py-0.5 rounded text-xs border ${sortAsc ? 'bg-zinc-800 text-zinc-200 border-zinc-700' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}>{sortAsc ? 'Asc' : 'Desc'}</span>
+                <ChevronDown size={16} />
+              </span>
             </button>
             {sortDropdownOpen && (
               <div className="absolute left-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50">
@@ -172,55 +220,154 @@ export default function EmceesManagementPage() {
             <table className="w-full min-w-[1450px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                    <th className="px-3 py-2 whitespace-nowrap bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs">
-                      Stage Name
+                    <th
+                      className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs cursor-pointer hover:text-white"
+                      onClick={() => handleHeaderSort("stage_name")}
+                      onKeyDown={(event) => handleHeaderSortKeyDown(event, "stage_name")}
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Sort by Stage Name"
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span>Stage Name</span>
+                        {renderSortIndicator("stage_name")}
+                      </div>
                     </th>
-                    <th className="px-3 py-2 whitespace-nowrap bg-zinc-800 text-zinc-200 border-r border-zinc-700">
-                      Slug
+                    <th
+                      className="px-3 py-2 whitespace-nowrap sticky top-0 left-[180px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white"
+                      onClick={() => handleHeaderSort("slug")}
+                      onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
+                      role="button"
+                      tabIndex={0}
+                      aria-label="Sort by Slug"
+                    >
+                      <div className="flex w-full items-center justify-between gap-2">
+                        <span>Slug</span>
+                        {renderSortIndicator("slug")}
+                      </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
-                    Real Name
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("real_name")}
+                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "real_name")}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Real Name"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Real Name</span>
+                      {renderSortIndicator("real_name")}
+                    </div>
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
                     Aliases
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
-                    Sex
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("sex")}
+                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "sex")}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Sex"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Sex</span>
+                      {renderSortIndicator("sex")}
+                    </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
-                    Birthdate
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("birthdate")}
+                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "birthdate")}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Birthdate"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Birthdate</span>
+                      {renderSortIndicator("birthdate")}
+                    </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
-                    Death Date
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("death_date")}
+                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "death_date")}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Death Date"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Death Date</span>
+                      {renderSortIndicator("death_date")}
+                    </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
-                    Debut Year
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("debut_year")}
+                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "debut_year")}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Debut Year"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Debut Year</span>
+                      {renderSortIndicator("debut_year")}
+                    </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
-                    Bio
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("is_active")}
+                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "is_active")}
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Is Active"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Is Active</span>
+                      {renderSortIndicator("is_active")}
+                    </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
-                    Is Active
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-300">
+                    Actions
                   </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800">
                 {paginatedEmcees.map((emcee) => (
-                  <tr key={emcee.id} className="group hover:bg-zinc-800/50">
-                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 bg-zinc-900 text-zinc-200 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
+                  <tr key={emcee.id} className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
+                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 text-zinc-200 group-odd:bg-zinc-900/30 group-even:bg-zinc-900/10 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
                         {emcee.stage_name}
                     </td>
-                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[180px] z-30 bg-zinc-900 group-hover:bg-zinc-800 border-r border-zinc-800">
+                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[180px] z-30 group-odd:bg-zinc-900/30 group-even:bg-zinc-900/10 group-hover:bg-zinc-800 border-r border-zinc-800">
                         {emcee.slug}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.real_name}</td>
+                    <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px]">{emcee.real_name}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{Array.isArray(emcee.aliases) ? emcee.aliases.join(", ") : emcee.aliases}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.sex ? (emcee.sex.charAt(0).toUpperCase() + emcee.sex.slice(1)) : ""}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.birthdate ? new Date(emcee.birthdate).toLocaleDateString() : ""}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.death_date ? new Date(emcee.death_date).toLocaleDateString() : ""}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.debut_year}</td>
-                    <td className="px-2 py-1 text-zinc-300 max-w-[200px] truncate">{emcee.bio_markdown}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">{emcee.is_active ? "Active" : "Inactive"}</td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap">
+                      <div className="flex items-center gap-1.5">
+                        <Link
+                          href={emcee.slug ? `/emcees#${emcee.slug}` : "/emcees"}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                          aria-label={`View ${emcee.stage_name || "emcee"}`}
+                          title="View"
+                        >
+                          <Eye size={14} />
+                        </Link>
+                        <Link
+                          href={`/admin/emcees/add?emceeId=${emcee.id}`}
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                          aria-label={`Edit ${emcee.stage_name || "emcee"}`}
+                          title="Edit"
+                        >
+                          <Pencil size={14} />
+                        </Link>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>

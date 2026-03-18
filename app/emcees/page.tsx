@@ -3,17 +3,39 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
 
-type EmceeTagRow = {
+type EmceeTagLink = {
   tags: Array<{
     name: string;
-  }>;
+  }> | null;
+};
+
+type EmceeCrewLink = {
+  crews: Array<{
+    name: string;
+  }> | null;
+};
+
+type EmceeImage = {
+  public_url: string;
+  alt_text: string | null;
+};
+
+type EmceeRow = {
+  id: string;
+  stage_name: string;
+  hometown: string | null;
+  aliases: string[] | null;
+  is_active: boolean | null;
+  status: string;
+  images: EmceeImage[] | null;
+  emcee_tags: EmceeTagLink[] | null;
+  emcee_crews: EmceeCrewLink[] | null;
 };
 
 // --- 1. THE DATA FETCHER (Async) ---
 async function EmceeGrid() {
   const supabase = await createClient();
 
-  // Fetch emcees (removed the .eq filter temporarily!)
   const { data: emcees, error } = await supabase
     .from("emcees")
     .select(
@@ -21,18 +43,23 @@ async function EmceeGrid() {
       id,
       stage_name,
       hometown,
-      crew_affiliation,
-      image_url,
+      aliases,
+      is_active,
+      status,
+      images:images!emcees_avatar_fkey (
+        public_url,
+        alt_text
+      ),
+      emcee_crews (
+        crews ( name )
+      ),
       emcee_tags (
         tags ( name )
       )
     `,
     )
+    .eq("status", "published")
     .order("stage_name", { ascending: true });
-
-  // Let's print the exact result to your VS Code terminal!
-  console.log("SUPABASE ERROR:", error);
-  console.log("SUPABASE DATA:", emcees);
 
   if (error) {
     return (
@@ -52,54 +79,69 @@ async function EmceeGrid() {
 
   return (
     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-      {emcees?.map((emcee) => (
-        <div
-          key={emcee.id}
-          className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden hover:border-red-600 transition-colors group cursor-pointer flex flex-col"
-        >
-          {/* Profile Image */}
-          <div className="h-64 bg-zinc-800 relative overflow-hidden">
-            {emcee.image_url ? (
-              <Image
-                src={emcee.image_url}
-                alt={emcee.stage_name}
-                fill
-                className="object-cover group-hover:scale-105 transition-transform duration-300"
-              />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center text-zinc-600 font-bold uppercase">
-                No Photo
-              </div>
-            )}
-          </div>
+      {(emcees as EmceeRow[]).map((emcee) => {
+        const crewNames =
+          emcee.emcee_crews
+            ?.flatMap((entry) => entry.crews?.map((crew) => crew.name) || [])
+            .filter((name): name is string => Boolean(name)) || [];
 
-          {/* Emcee Details */}
-          <div className="p-5 flex flex-col flex-grow">
-            <h2 className="text-2xl font-bold text-white mb-1">
-              {emcee.stage_name}
-            </h2>
+        const tagNames =
+          emcee.emcee_tags
+            ?.flatMap((entry) => entry.tags?.map((tag) => tag.name) || [])
+            .filter((name): name is string => Boolean(name)) || [];
 
-            <div className="text-sm text-zinc-400 mb-4">
-              {emcee.crew_affiliation && <p>🛡️ {emcee.crew_affiliation}</p>}
-              {emcee.hometown && <p>📍 {emcee.hometown}</p>}
-            </div>
+        const avatarImage = emcee.images?.[0] ?? null;
 
-            {/* Stylistic Tags */}
-            <div className="flex flex-wrap gap-2 mt-auto">
-              {emcee.emcee_tags?.map((et: EmceeTagRow) =>
-                et.tags?.map((tag) => (
-                  <span
-                    key={tag.name}
-                    className="bg-red-950 text-red-400 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wider"
-                  >
-                    {tag.name}
-                  </span>
-                )),
+        return (
+          <div
+            key={emcee.id}
+            className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden hover:border-red-600 transition-colors group cursor-pointer flex flex-col"
+          >
+            <div className="h-64 bg-zinc-800 relative overflow-hidden">
+              {avatarImage?.public_url ? (
+                <Image
+                  src={avatarImage.public_url}
+                  alt={avatarImage.alt_text || emcee.stage_name}
+                  fill
+                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center text-zinc-600 font-bold uppercase">
+                  No Photo
+                </div>
               )}
             </div>
+
+            <div className="p-5 flex flex-col flex-grow">
+              <h2 className="text-2xl font-bold text-white mb-1">{emcee.stage_name}</h2>
+
+              <div className="text-sm text-zinc-400 mb-4 space-y-1">
+                {crewNames.length > 0 && <p>Teams: {crewNames.join(", ")}</p>}
+                {emcee.aliases && emcee.aliases.length > 0 && (
+                  <p>Also known as: {emcee.aliases.join(", ")}</p>
+                )}
+                {emcee.hometown && <p>From: {emcee.hometown}</p>}
+              </div>
+
+              <div className="flex flex-wrap gap-2 mt-auto">
+                {tagNames.map((tagName) => (
+                  <span
+                    key={`${emcee.id}-${tagName}`}
+                    className="bg-red-950 text-red-400 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wider"
+                  >
+                    {tagName}
+                  </span>
+                ))}
+                {emcee.is_active === false && (
+                  <span className="bg-zinc-800 text-zinc-300 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wider">
+                    Inactive
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
-        </div>
-      ))}
+        );
+      })}
     </div>
   );
 }
