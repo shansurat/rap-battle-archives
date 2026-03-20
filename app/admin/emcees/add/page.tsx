@@ -2,12 +2,18 @@ import { createClient } from "@/lib/supabase/server";
 import { redirect } from "next/navigation";
 import EmceeForm from "@/components/admin/emcee-form";
 
+function createRandomEmceeId() {
+  const shortId = crypto.randomUUID().replace(/-/g, "").substring(0, 6);
+  return `emc-${shortId}`;
+}
+
 async function createEmcee(formData: FormData) {
   "use server";
   const supabase = await createClient();
 
   // Collect form data
   const emcee_id = String(formData.get("emcee_id") || "").trim();
+  const slug = String(formData.get("slug") || "").trim();
   const stage_name = String(formData.get("stage_name") || "").trim();
   const real_name = String(formData.get("full_name") || "").trim();
   const aliases = String(formData.get("aliases") || "").trim();
@@ -15,6 +21,9 @@ async function createEmcee(formData: FormData) {
   const bio = String(formData.get("bio") || "").trim();
   const birthdate = String(formData.get("birthdate") || "").trim();
   const sex = String(formData.get("sex") || "").trim();
+  const rawStatus = String(formData.get("status") || "").trim().toLowerCase();
+  const validStatuses = new Set(["published", "unlisted", "draft"]);
+  const status = validStatuses.has(rawStatus) ? rawStatus : "draft";
   const debutYearRaw = String(formData.get("debut_year") || "").trim();
   const debut_year = debutYearRaw ? Number(debutYearRaw) : null;
   const is_active = formData.get("is_active") === "on";
@@ -33,19 +42,18 @@ async function createEmcee(formData: FormData) {
 
   const imageFile = formData.get("image") as File | null;
 
-  let imageUrl: string | null = null;
+  let avatarImageId: string | null = null;
 
   if (imageFile && imageFile.size > 0) {
     const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `emcees/${crypto.randomUUID()}.${fileExt}`;
-    const bucketName =
-      process.env.SUPABASE_EMCEE_IMAGES_BUCKET || "images";
+    const filePath = `emcees/avatars/${slug}.${fileExt}`;
+    const bucketName = "images";
 
     const { error: uploadError } = await supabase.storage
       .from(bucketName)
       .upload(filePath, imageFile, {
         contentType: imageFile.type || "image/jpeg",
-        upsert: false,
+        upsert: true,
       });
 
     if (uploadError) {
@@ -56,31 +64,81 @@ async function createEmcee(formData: FormData) {
       .from(bucketName)
       .getPublicUrl(filePath);
 
-    imageUrl = publicUrlData.publicUrl;
+    const publicUrl = publicUrlData.publicUrl;
+
+    const { data: imageRecord, error: imageInsertError } = await supabase
+      .from("images")
+      .upsert(
+        [
+          {
+            file_name: imageFile.name || `${slug}.${fileExt}`,
+            storage_path: filePath,
+            public_url: publicUrl,
+            file_size_bytes: imageFile.size || null,
+          },
+        ],
+        { onConflict: "storage_path" },
+      )
+      .select("id")
+      .single();
+
+    if (imageInsertError || !imageRecord) {
+      return;
+    }
+
+    avatarImageId = imageRecord.id;
   }
 
-  const { data: createdEmcee, error: emceeInsertError } = await supabase
-    .from("emcees")
-    .insert([
-      {
-        id: emcee_id || undefined,
-        stage_name,
-        real_name: real_name || null,
-        aliases: aliases || null,
-        hometown: hometown || null,
-        bio_markdown: bio || null,
-        birthdate: birthdate || null,
-        sex: sex || null,
-        debut_year,
-        is_active,
-        image_url: imageUrl,
-        is_official_roster,
-      },
-    ])
-    .select("id")
-    .single();
+  const emceePayload = {
+    slug: slug || null,
+    stage_name,
+    real_name: real_name || null,
+    aliases: aliases || null,
+    hometown: hometown || null,
+    bio_markdown: bio || null,
+    birthdate: birthdate || null,
+    sex: sex || null,
+    status,
+    debut_year,
+    is_active,
+    avatar: avatarImageId,
+    is_official_roster,
+  };
 
-  if (emceeInsertError || !createdEmcee) {
+  let currentId = emcee_id || createRandomEmceeId();
+  let createdEmcee: { id: string } | null = null;
+
+  for (let attempt = 0; attempt < 10; attempt++) {
+    const { data, error } = await supabase
+      .from("emcees")
+      .insert([
+        {
+          ...emceePayload,
+          id: currentId,
+        },
+      ])
+      .select("id")
+      .single();
+
+    if (!error && data) {
+      createdEmcee = data;
+      break;
+    }
+
+    const isIdConflict =
+      error?.code === "23505" &&
+      ((error.details && error.details.includes("Key (id)=")) ||
+        (error.message && error.message.includes("(id)")));
+
+    if (isIdConflict) {
+      currentId = createRandomEmceeId();
+      continue;
+    }
+
+    return;
+  }
+
+  if (!createdEmcee) {
     return;
   }
 
@@ -125,7 +183,7 @@ async function createEmcee(formData: FormData) {
   redirect("/admin/emcees");
 }
 
-export default function AddEmcee() {
+export default function AddEmceePage() {
   return (
     <div className="w-full max-w-5xl p-4">
       <EmceeForm action={createEmcee} />
