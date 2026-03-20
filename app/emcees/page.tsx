@@ -27,7 +27,7 @@ type EmceeRow = {
   aliases: string[] | null;
   is_active: boolean | null;
   status: string;
-  images: EmceeImage[] | null;
+  images: EmceeImage | null;
   emcee_tags: EmceeTagLink[] | null;
   emcee_crews: EmceeCrewLink[] | null;
 };
@@ -90,7 +90,7 @@ async function EmceeGrid() {
             ?.flatMap((entry) => entry.tags?.map((tag) => tag.name) || [])
             .filter((name): name is string => Boolean(name)) || [];
 
-        const avatarImage = emcee.images?.[0] ?? null;
+        const avatarImage = emcee.images ?? null;
 
         return (
           <div
