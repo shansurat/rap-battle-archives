@@ -2,12 +2,26 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
-import { ChevronDown } from "lucide-react";
+import { ChevronDown, CalendarIcon } from "lucide-react";
+import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 type EmceeFormProps = {
   action: (formData: FormData) => void | Promise<void>;
+  initialId?: string | null;
 };
 
 type CrewOption = {
@@ -27,10 +41,16 @@ type SocialRow = {
   id: number;
 };
 
-export default function EmceeForm({ action }: EmceeFormProps) {
+export default function EmceeForm({ action, initialId }: EmceeFormProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [displayId, setDisplayId] = useState(initialId || "");
   const [isDragging, setIsDragging] = useState(false);
+  const [birthdate, setBirthdate] = useState<Date | undefined>(undefined);
+  const [deathDate, setDeathDate] = useState<Date | undefined>(undefined);
+  const [sex, setSex] = useState("");
+  const [status, setStatus] = useState("draft");
+  const [isActive, setIsActive] = useState(true);
   const [crewRows, setCrewRows] = useState<CrewRow[]>([]);
   const [socialRows, setSocialRows] = useState<SocialRow[]>([]);
   // Close crew dropdown on outside click
@@ -79,6 +99,16 @@ export default function EmceeForm({ action }: EmceeFormProps) {
 
     loadCrews();
   }, []);
+
+  useEffect(() => {
+    if (initialId) {
+      setDisplayId(initialId);
+      return;
+    }
+
+    const shortId = crypto.randomUUID().replace(/-/g, "").substring(0, 6);
+    setDisplayId(`emc-${shortId}`);
+  }, [initialId]);
 
   function updatePreview(file: File) {
     if (!file.type.startsWith("image/")) {
@@ -131,154 +161,199 @@ export default function EmceeForm({ action }: EmceeFormProps) {
                 <p className="text-xs text-zinc-500">Legal or real name (optional).</p>
               </div>
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Aliases</label>
-                <input
+                <Label htmlFor="aliases">Aliases</Label>
+                <Input
+                  id="aliases"
                   name="aliases"
                   placeholder="e.g. King Loon, L"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                  className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 />
                 <p className="text-xs text-zinc-500">Alternate names or nicknames, comma-separated.</p>
               </div>
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Hometown</label>
-                <input
+                <Label htmlFor="hometown">Hometown</Label>
+                <Input
+                  id="hometown"
                   name="hometown"
                   placeholder="Hometown"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                  className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 />
                 <p className="text-xs text-zinc-500">City or location associated with the emcee.</p>
               </div>
               {/* Demographic and status fields */}
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Birthdate</label>
+                <Label>Birthdate</Label>
                 <input
                   name="birthdate"
-                  type="date"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                  type="hidden"
+                  value={birthdate ? format(birthdate, "yyyy-MM-dd") : ""}
                 />
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-left font-normal text-zinc-100 hover:bg-zinc-800"
+                    >
+                      <span className={birthdate ? "text-zinc-100" : "text-zinc-500"}>
+                        {birthdate ? format(birthdate, "PPP") : "Pick a date"}
+                      </span>
+                      <CalendarIcon className="h-4 w-4 text-zinc-500" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="z-[130] w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                    <Calendar
+                      className="w-full"
+                      mode="single"
+                      selected={birthdate}
+                      onSelect={setBirthdate}
+                    />
+                  </PopoverContent>
+                </Popover>
                 <p className="text-xs text-zinc-500">Date of birth (optional).</p>
               </div>
               <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Death Date</label>
+                <Label>Death Date</Label>
                 <input
                   name="death_date"
-                  type="date"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                  type="hidden"
+                  value={deathDate ? format(deathDate, "yyyy-MM-dd") : ""}
                 />
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-left font-normal text-zinc-100 hover:bg-zinc-800"
+                    >
+                      <span className={deathDate ? "text-zinc-100" : "text-zinc-500"}>
+                        {deathDate ? format(deathDate, "PPP") : "Pick a date"}
+                      </span>
+                      <CalendarIcon className="h-4 w-4 text-zinc-500" />
+                    </Button>
+                  </PopoverTrigger>
+                  <PopoverContent className="z-[130] w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                    <Calendar
+                      className="w-full"
+                      mode="single"
+                      selected={deathDate}
+                      onSelect={setDeathDate}
+                    />
+                  </PopoverContent>
+                </Popover>
                 <p className="text-xs text-zinc-500">Date of death (if applicable).</p>
               </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Sex</label>
-                <select
-                  name="sex"
-                  defaultValue=""
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
-                >
-                  <option value="" disabled>Select sex</option>
-                  <option value="male">Male</option>
-                  <option value="female">Female</option>
-                  <option value="non-binary">Non-binary</option>
-                  <option value="other">Other</option>
-                  <option value="prefer_not_to_say">Prefer not to say</option>
-                </select>
-                <p className="text-xs text-zinc-500">Demographic field for archive metadata.</p>
-              </div>
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">Debut Year</label>
-                <input
-                  name="debut_year"
-                  type="number"
-                  inputMode="numeric"
-                  min={1900}
-                  max={2100}
-                  placeholder="e.g. 2012"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
-                />
-                <p className="text-xs text-zinc-500">Year they first appeared in notable battles.</p>
-              </div>
-              {/* Is Active toggle */}
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="flex items-center gap-3 text-sm text-zinc-300 select-none">
-                  <span className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      name="is_active"
-                      defaultChecked
-                      className="sr-only peer"
-                    />
-                    <div className="w-10 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
-                    <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-md transition-transform peer-checked:translate-x-4"></div>
-                  </span>
-                  <span>Is Active</span>
-                </label>
-                <p className="text-xs text-zinc-500">Inactive emcees stay in records but can be marked as retired/inactive.</p>
-              </div>
-              {/* Avatar upload */}
-              <div className="space-y-1.5 md:col-span-2">
-                <label className="text-sm font-medium text-zinc-200">Avatar</label>
-                <div
-                  onClick={() => inputRef.current?.click()}
-                  onDragOver={(event) => {
-                    event.preventDefault();
-                    setIsDragging(true);
-                  }}
-                  onDragLeave={(event) => {
-                    event.preventDefault();
-                    setIsDragging(false);
-                  }}
-                  onDrop={(event) => {
-                    event.preventDefault();
-                    setIsDragging(false);
-                    const file = event.dataTransfer.files?.[0];
-                    if (file) {
-                      updatePreview(file);
-                    }
-                  }}
-                  className={`w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
-                    isDragging
-                      ? "border-red-500 bg-zinc-800"
-                      : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
-                  }`}
-                >
-                  {previewUrl ? (
-                    <img
-                      src={previewUrl}
-                      alt="Avatar preview"
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="h-full w-full p-4 flex items-center justify-center text-center">
-                      <p className="text-sm text-zinc-400">Drag and drop avatar here, or click to browse.</p>
-                    </div>
-                  )}
+              <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
+                <div className="space-y-1.5">
+                  <Label>Sex</Label>
+                  <input name="sex" type="hidden" value={sex} />
+                  <Select value={sex} onValueChange={setSex}>
+                    <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                      <SelectValue placeholder="Select sex" />
+                    </SelectTrigger>
+                    <SelectContent className="z-[130]">
+                      <SelectItem value="male">Male</SelectItem>
+                      <SelectItem value="female">Female</SelectItem>
+                      <SelectItem value="non-binary">Non-binary</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                      <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  <p className="text-xs text-zinc-500">Demographic field for archive metadata.</p>
                 </div>
-                <p className="text-xs text-zinc-500">Square image works best for consistent roster thumbnails.</p>
-                <input
-                  ref={inputRef}
-                  name="image"
-                  type="file"
-                  accept="image/*"
-                  className="hidden"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) {
-                      updatePreview(file);
-                    }
-                  }}
-                />
+                <div className="space-y-1.5">
+                  <Label htmlFor="debut_year">Debut Year</Label>
+                  <Input
+                    id="debut_year"
+                    name="debut_year"
+                    type="number"
+                    inputMode="numeric"
+                    min={1900}
+                    max={2100}
+                    placeholder="e.g. 2012"
+                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                  />
+                  <p className="text-xs text-zinc-500">Year they first appeared in notable battles.</p>
+                </div>
               </div>
               {/* Bio markdown */}
               <div className="space-y-3 md:col-span-2 mt-6">
                 <div className="border-b border-zinc-800 pb-2">
                   <h2 className="text-base font-semibold text-zinc-100">Bio (Markdown)</h2>
                 </div>
-                <textarea
+                <Textarea
                   name="bio"
                   placeholder="# Early Years\n\n- Battle rap origins\n- Major milestones\n\n**Notable style:** ..."
                   rows={10}
-                  className="w-full p-3 bg-zinc-900 border border-zinc-800 rounded text-zinc-100 font-mono text-sm leading-6"
+                  className="w-full min-h-[240px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
                 />
                 <p className="text-sm text-zinc-400">Write the profile in Markdown. You can use headings, lists, links, emphasis, and line breaks.</p>
+              </div>
+            </div>
+            <div className="space-y-1.5 lg:pt-0.5">
+              <Label htmlFor="image">Avatar</Label>
+              <div
+                onClick={() => inputRef.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsDragging(true);
+                }}
+                onDragLeave={(event) => {
+                  event.preventDefault();
+                  setIsDragging(false);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setIsDragging(false);
+                  const file = event.dataTransfer.files?.[0];
+                  if (file) {
+                    updatePreview(file);
+                  }
+                }}
+                className={`w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
+                  isDragging
+                    ? "border-red-500 bg-zinc-800"
+                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                }`}
+              >
+                {previewUrl ? (
+                  <img
+                    src={previewUrl}
+                    alt="Avatar preview"
+                    className="h-full w-full object-cover"
+                  />
+                ) : (
+                  <div className="h-full w-full p-4 flex items-center justify-center text-center">
+                    <p className="text-sm text-zinc-400">Drag and drop avatar here, or click to browse.</p>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-zinc-500">Square image works best for consistent roster thumbnails.</p>
+              <input
+                id="image"
+                ref={inputRef}
+                name="image"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    updatePreview(file);
+                  }
+                }}
+              />
+              <div className="space-y-1.5 pt-4">
+                <input name="is_active" type="hidden" value={isActive ? "on" : ""} />
+                <div className="flex h-10 items-center gap-3 text-sm text-zinc-300">
+                  <Switch
+                    checked={isActive}
+                    onCheckedChange={setIsActive}
+                    className="data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-zinc-700"
+                  />
+                  <span>Is Active</span>
+                </div>
+                <p className="text-xs text-zinc-500">Inactive emcees stay in records but can be marked as retired/inactive.</p>
               </div>
             </div>
           </div>
@@ -287,15 +362,17 @@ export default function EmceeForm({ action }: EmceeFormProps) {
         <section className="space-y-4">
           <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-zinc-100">Crews</h2>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => {
                 setCrewRows((prev) => [...prev, { id: Date.now(), crewId: null, isActive: false, open: false, filter: "" }]);
               }}
-              className="px-2.5 py-1.5 rounded text-xs font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 hover:bg-zinc-700 transition-colors"
+              className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
               Add Crew
-            </button>
+            </Button>
           </div>
           <p className="text-sm text-zinc-400">
             Add one or more crews this emcee is or was a member of.
@@ -311,6 +388,12 @@ export default function EmceeForm({ action }: EmceeFormProps) {
                   key={row.id}
                   className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_160px_90px] gap-2 items-center"
                 >
+                  <input type="hidden" name="crew_id" value={row.crewId || ""} />
+                  <input
+                    type="hidden"
+                    name="crew_is_active_member"
+                    value={row.isActive ? "true" : "false"}
+                  />
                   {/* Custom Crew Dropdown with filter */}
                   <div className="relative crew-dropdown">
                     <button
@@ -328,9 +411,9 @@ export default function EmceeForm({ action }: EmceeFormProps) {
                         className="absolute left-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50"
                         onClick={e => e.stopPropagation()}
                       >
-                        <input
+                        <Input
                           type="text"
-                          className="w-full px-3 py-2 text-sm bg-zinc-800 border-b border-zinc-700 text-zinc-100 focus:outline-none"
+                          className="h-9 rounded-none border-x-0 border-t-0 border-b border-zinc-700 bg-zinc-800 text-zinc-100"
                           placeholder="Search crews..."
                           value={row.filter || ""}
                           onChange={e => {
@@ -373,15 +456,17 @@ export default function EmceeForm({ action }: EmceeFormProps) {
                     </span>
                     <span>Active member</span>
                   </label>
-                  <button
+                  <Button
                     type="button"
+                    variant="outline"
+                    size="sm"
                     onClick={() => {
                       setCrewRows((prev) => prev.filter((r) => r.id !== row.id));
                     }}
-                    className="h-10 px-3 rounded text-xs font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700 hover:bg-zinc-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                    className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                   >
                     Remove
-                  </button>
+                  </Button>
                 </div>
               ))}
             </div>
@@ -392,15 +477,17 @@ export default function EmceeForm({ action }: EmceeFormProps) {
         <section className="space-y-4">
           <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-zinc-100">Socials</h2>
-            <button
+            <Button
               type="button"
+              variant="outline"
+              size="sm"
               onClick={() => {
                 setSocialRows((prev) => [...prev, { id: Date.now() }]);
               }}
-              className="px-2.5 py-1.5 rounded text-xs font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 hover:bg-zinc-700 transition-colors"
+              className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
               Add Social
-            </button>
+            </Button>
           </div>
 
           <p className="text-sm text-zinc-400">
@@ -413,26 +500,28 @@ export default function EmceeForm({ action }: EmceeFormProps) {
                 key={row.id}
                 className="grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)_90px] gap-2 items-start"
               >
-                <input
+                <Input
                   name="social_platform"
                   placeholder="Platform"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                  className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 />
-                <input
+                <Input
                   name="social_url"
                   type="url"
                   placeholder="https://..."
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                  className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 />
-                <button
+                <Button
                   type="button"
+                  variant="outline"
+                  size="sm"
                   onClick={() => {
                     setSocialRows((prev) => prev.filter((item) => item.id !== row.id));
                   }}
-                  className="h-10 px-3 rounded text-xs font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700 hover:bg-zinc-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                  className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                 >
                   Remove
-                </button>
+                </Button>
               </div>
             ))}
           </div>
@@ -440,34 +529,34 @@ export default function EmceeForm({ action }: EmceeFormProps) {
 
         <section className="space-y-4">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Roster Details</h2>
+            <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
           </div>
-          <div className="space-y-3">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-zinc-200">Roster Slug <span className="text-red-500">*</span></label>
-              <input
+              <Label htmlFor="slug">Slug <span className="text-red-500">*</span></Label>
+              <Input
+                id="slug"
                 name="slug"
                 placeholder="e.g. loonie"
-                className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 required
               />
               <p className="text-xs text-zinc-500">Unique URL slug for this emcee (e.g. loonie, any-alias, etc).</p>
             </div>
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-zinc-200">Roster Status <span className="text-red-500">*</span></label>
-              <select
-                name="status"
-                required
-                className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
-                defaultValue=""
-              >
-                <option value="" disabled>Select status</option>
-                <option value="active">Active</option>
-                <option value="retired">Retired</option>
-                <option value="deceased">Deceased</option>
-                <option value="inactive">Inactive</option>
-              </select>
-              <p className="text-xs text-zinc-500">Current status of the emcee for roster and filtering.</p>
+              <Label>Publishing Status <span className="text-red-500">*</span></Label>
+              <input name="status" type="hidden" value={status} />
+              <Select value={status} onValueChange={setStatus}>
+                <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="published">Published</SelectItem>
+                  <SelectItem value="unlisted">Unlisted</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-zinc-500">Controls content visibility: published, unlisted, or draft.</p>
             </div>
           </div>
         </section>
@@ -476,12 +565,12 @@ export default function EmceeForm({ action }: EmceeFormProps) {
       </div>
 
       <div className="pt-5">
-        <button
+        <Button
           type="submit"
-          className="bg-red-600 text-white font-bold px-5 py-2 rounded hover:bg-red-500 transition-colors"
+          className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
         >
           Create Emcee
-        </button>
+        </Button>
       </div>
     </form>
   );
