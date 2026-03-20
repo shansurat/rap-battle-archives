@@ -3,6 +3,14 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import EmceeForm from "@/components/admin/emcee-form";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import {
   ArrowDown,
   ArrowUp,
@@ -36,6 +44,10 @@ type FetchError = {
 export default function EmceesManagementPage() {
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [rowsDropdownOpen, setRowsDropdownOpen] = useState(false);
+  const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const [newEmceeId, setNewEmceeId] = useState<string | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
   const sortColumns: Array<{ label: string; value: keyof EmceeRow }> = [
         { label: "Stage Name", value: "stage_name" },
       { label: "Slug", value: "slug" },
@@ -55,6 +67,204 @@ export default function EmceesManagementPage() {
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
+
+  const generateEmceeId = () => {
+    const uuid = crypto.randomUUID();
+    return `emc-${uuid.replace(/-/g, "").slice(0, 6)}`;
+  };
+
+  const fetchEmcees = async () => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("emcees")
+      .select("id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, is_active")
+      .order("created_at", { ascending: false });
+
+    if (error) {
+      setError(error);
+      return;
+    }
+
+    setError(null);
+    setEmcees((data as EmceeRow[]) || []);
+  };
+
+  const createEmcee = async (formData: FormData) => {
+    setIsCreating(true);
+    setCreateError(null);
+
+    try {
+      const supabase = createClient();
+
+      const emcee_id = String(formData.get("emcee_id") || newEmceeId || "").trim();
+      const slug = String(formData.get("slug") || "").trim();
+      const stage_name = String(formData.get("stage_name") || "").trim();
+      const real_name = String(formData.get("full_name") || "").trim();
+      const aliases = String(formData.get("aliases") || "").trim();
+      const hometown = String(formData.get("hometown") || "").trim();
+      const bio = String(formData.get("bio") || "").trim();
+      const birthdate = String(formData.get("birthdate") || "").trim();
+      const death_date = String(formData.get("death_date") || "").trim();
+      const sex = String(formData.get("sex") || "").trim();
+      const rawStatus = String(formData.get("status") || "").trim().toLowerCase();
+      const validStatuses = new Set(["published", "unlisted", "draft"]);
+      const debutYearRaw = String(formData.get("debut_year") || "").trim();
+      const debut_year = debutYearRaw ? Number(debutYearRaw) : null;
+      const is_active = formData.get("is_active") === "on";
+
+      if (!stage_name || !slug) {
+        setCreateError("Stage name and slug are required.");
+        return;
+      }
+
+      if (!validStatuses.has(rawStatus)) {
+        setCreateError("Roster status must be one of: published, unlisted, or draft.");
+        return;
+      }
+
+      const status = rawStatus;
+
+      const imageFile = formData.get("image") as File | null;
+      let avatarImageId: string | null = null;
+
+      if (imageFile && imageFile.size > 0) {
+        const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
+        const filePath = `emcees/avatars/${slug}.${fileExt}`;
+
+        const { error: uploadError } = await supabase.storage
+          .from("images")
+          .upload(filePath, imageFile, {
+            contentType: imageFile.type || "image/jpeg",
+            upsert: true,
+          });
+
+        if (uploadError) {
+          setCreateError(uploadError.message);
+          return;
+        }
+
+        const { data: publicUrlData } = supabase.storage
+          .from("images")
+          .getPublicUrl(filePath);
+
+        const publicUrl = publicUrlData.publicUrl;
+
+        const { data: imageRecord, error: imageInsertError } = await supabase
+          .from("images")
+          .upsert(
+            [
+              {
+                file_name: imageFile.name || `${slug}.${fileExt}`,
+                storage_path: filePath,
+                public_url: publicUrl,
+                file_size_bytes: imageFile.size || null,
+              },
+            ],
+            { onConflict: "storage_path" },
+          )
+          .select("id")
+          .single();
+
+        if (imageInsertError || !imageRecord) {
+          setCreateError(imageInsertError?.message || "Unable to save image metadata.");
+          return;
+        }
+
+        avatarImageId = imageRecord.id;
+      }
+
+      const emceePayload: Record<string, unknown> = {
+        id: emcee_id || undefined,
+        slug,
+        stage_name,
+        real_name: real_name || null,
+        aliases: aliases || null,
+        hometown: hometown || null,
+        bio_markdown: bio || null,
+        birthdate: birthdate || null,
+        death_date: death_date || null,
+        sex: sex || null,
+        status,
+        debut_year,
+        is_active,
+      };
+
+      if (avatarImageId) {
+        emceePayload.avatar = avatarImageId;
+      }
+
+      const { data: createdEmcee, error: emceeInsertError } = await supabase
+        .from("emcees")
+        .insert([emceePayload])
+        .select("id")
+        .single();
+
+      if (emceeInsertError || !createdEmcee) {
+        setCreateError(emceeInsertError?.message || "Unable to create emcee.");
+        return;
+      }
+
+      const socialPlatforms = formData
+        .getAll("social_platform")
+        .map((value) => String(value || "").trim());
+      const socialUrls = formData
+        .getAll("social_url")
+        .map((value) => String(value || "").trim());
+
+      const socialsToInsert = socialPlatforms
+        .map((platform_name, index) => ({
+          emcee_id: createdEmcee.id,
+          platform_name,
+          url: socialUrls[index] || "",
+        }))
+        .filter((social) => social.platform_name && social.url);
+
+      if (socialsToInsert.length > 0) {
+        const { error: socialsInsertError } = await supabase
+          .from("emcee_socials")
+          .insert(socialsToInsert);
+
+        if (socialsInsertError) {
+          setCreateError(socialsInsertError.message);
+          return;
+        }
+      }
+
+      const crewIds = formData
+        .getAll("crew_id")
+        .map((value) => String(value || "").trim());
+      const crewMemberFlags = formData
+        .getAll("crew_is_active_member")
+        .map((value) => String(value || "").trim() === "true");
+
+      const crewLinksToInsert = crewIds
+        .map((crew_id, index) => ({
+          emcee_id: createdEmcee.id,
+          crew_id,
+          is_active_member: crewMemberFlags[index] ?? false,
+        }))
+        .filter((crewLink) => crewLink.crew_id);
+
+      if (crewLinksToInsert.length > 0) {
+        const { error: crewsInsertError } = await supabase
+          .from("emcee_crews")
+          .insert(crewLinksToInsert);
+
+        if (crewsInsertError) {
+          setCreateError(crewsInsertError.message);
+          return;
+        }
+      }
+
+      await fetchEmcees();
+      setAddSheetOpen(false);
+      setNewEmceeId(generateEmceeId());
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : "Unable to create emcee.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
 
   const handleHeaderSort = (column: keyof EmceeRow) => {
     if (sortBy === column) {
@@ -91,17 +301,18 @@ export default function EmceesManagementPage() {
   };
 
   useEffect(() => {
-    const fetchEmcees = async () => {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("emcees")
-        .select("id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, is_active")
-        .order("created_at", { ascending: false });
-      if (error) setError(error);
-      else setEmcees((data as EmceeRow[]) || []);
-    };
     fetchEmcees();
   }, []);
+
+  useEffect(() => {
+    if (addSheetOpen && !newEmceeId) {
+      setNewEmceeId(generateEmceeId());
+    }
+
+    if (addSheetOpen) {
+      setCreateError(null);
+    }
+  }, [addSheetOpen, newEmceeId]);
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
@@ -199,12 +410,13 @@ export default function EmceesManagementPage() {
         className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
         aria-label="Filter emcees"
       />
-      <Link
-        href="/admin/emcees/add"
+      <button
+        type="button"
+        onClick={() => setAddSheetOpen(true)}
         className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
       >
         Add New Emcee
-      </Link>
+      </button>
     </div>
   );
 
@@ -219,11 +431,14 @@ export default function EmceesManagementPage() {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[1450px] text-left text-xs table-fixed">
+            <table className="w-full min-w-[1590px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
+                    <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[140px] w-[140px] border-r border-zinc-700 font-mono text-xs">
+                      ID
+                    </th>
                     <th
-                      className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs cursor-pointer hover:text-white"
+                      className="px-3 py-2 whitespace-nowrap sticky top-0 left-[140px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs cursor-pointer hover:text-white"
                       onClick={() => handleHeaderSort("stage_name")}
                       onKeyDown={(event) => handleHeaderSortKeyDown(event, "stage_name")}
                       role="button"
@@ -236,7 +451,7 @@ export default function EmceesManagementPage() {
                       </div>
                     </th>
                     <th
-                      className="px-3 py-2 whitespace-nowrap sticky top-0 left-[180px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white"
+                      className="px-3 py-2 whitespace-nowrap sticky top-0 left-[320px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white"
                       onClick={() => handleHeaderSort("slug")}
                       onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
                       role="button"
@@ -337,10 +552,13 @@ export default function EmceesManagementPage() {
               <tbody className="divide-y divide-zinc-800">
                 {paginatedEmcees.map((emcee) => (
                   <tr key={emcee.id} className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
-                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
+                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-800">
+                        {emcee.id}
+                    </td>
+                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-[140px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
                         {emcee.stage_name}
                     </td>
-                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[180px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800">
+                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[320px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800">
                         {emcee.slug}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.real_name}</td>
@@ -447,6 +665,34 @@ export default function EmceesManagementPage() {
           </div>
         </div>
       )}
+
+      <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
+        <SheetContent
+          side="right"
+          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100"
+        >
+          <SheetHeader className="border-b border-zinc-800 px-6 py-4">
+            <SheetTitle className="text-zinc-100">Add New Emcee</SheetTitle>
+            <SheetDescription className="text-zinc-400">
+              Create an emcee without leaving the roster table.
+            </SheetDescription>
+          </SheetHeader>
+
+          <div className="overflow-y-auto px-6 py-5">
+            {createError ? (
+              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                {createError}
+              </p>
+            ) : null}
+
+            {isCreating ? (
+              <p className="mb-4 text-sm text-zinc-400">Creating emcee...</p>
+            ) : null}
+
+            <EmceeForm action={createEmcee} initialId={newEmceeId} />
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
