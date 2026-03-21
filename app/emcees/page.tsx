@@ -25,7 +25,6 @@ type EmceeRow = {
   stage_name: string;
   hometown: string | null;
   aliases: string[] | null;
-  is_active: boolean | null;
   status: string;
   images: EmceeImage | null;
   emcee_tags: EmceeTagLink[] | null;
@@ -39,24 +38,23 @@ async function EmceeGrid() {
   const { data: emcees, error } = await supabase
     .from("emcees")
     .select(
-      `
-      id,
-      stage_name,
-      hometown,
-      aliases,
-      is_active,
-      status,
-      images:images!emcees_avatar_fkey (
-        public_url,
-        alt_text
-      ),
-      emcee_crews (
-        crews ( name )
-      ),
-      emcee_tags (
-        tags ( name )
-      )
-    `,
+        `
+        id,
+        stage_name,
+        hometown,
+        aliases,
+        status,
+        images:images!emcees_avatar_fkey (
+          public_url,
+          alt_text
+        ),
+        emcee_crews (
+          crews ( name )
+        ),
+        emcee_tags (
+          tags ( name )
+        )
+      `,
     )
     .eq("status", "published")
     .order("stage_name", { ascending: true });
@@ -132,11 +130,7 @@ async function EmceeGrid() {
                     {tagName}
                   </span>
                 ))}
-                {emcee.is_active === false && (
-                  <span className="bg-zinc-800 text-zinc-300 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wider">
-                    Inactive
-                  </span>
-                )}
+                  {/* is_active removed: no inactive badge */}
               </div>
             </div>
           </div>
