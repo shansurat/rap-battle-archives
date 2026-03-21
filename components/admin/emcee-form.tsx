@@ -7,10 +7,28 @@ import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Calendar } from "@/components/ui/calendar";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { DatepickerCalendar } from "../ui/datepicker-calendar";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
+import { Field, FieldLabel } from "@/components/ui/field";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupButton,
+  InputGroupInput,
+} from "@/components/ui/input-group";
+import {
+  SelectInPopover,
+  SelectTrigger as SelectInPopoverTrigger,
+  SelectValue as SelectInPopoverValue,
+  SelectContent as SelectInPopoverContent,
+  SelectItem as SelectInPopoverItem,
+} from "@/components/ui/select-in-popover";
 import {
   Select,
   SelectContent,
@@ -41,6 +59,26 @@ type SocialRow = {
   id: number;
 };
 
+function formatDateInput(date: Date | undefined) {
+  if (!date) {
+    return "";
+  }
+
+  return date.toLocaleDateString("en-US", {
+    day: "2-digit",
+    month: "long",
+    year: "numeric",
+  });
+}
+
+function isValidDate(date: Date | undefined) {
+  if (!date) {
+    return false;
+  }
+
+  return !isNaN(date.getTime());
+}
+
 export default function EmceeForm({ action, initialId }: EmceeFormProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -48,16 +86,26 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
   const [isDragging, setIsDragging] = useState(false);
   const [birthdate, setBirthdate] = useState<Date | undefined>(undefined);
   const [deathDate, setDeathDate] = useState<Date | undefined>(undefined);
-  const [sex, setSex] = useState("");
+  const [birthMonth, setBirthMonth] = useState<Date | undefined>(undefined);
+  const [deathMonth, setDeathMonth] = useState<Date | undefined>(undefined);
+  const [birthdateValue, setBirthdateValue] = useState("");
+  const [deathDateValue, setDeathDateValue] = useState("");
+  const [birthdateOpen, setBirthdateOpen] = useState(false);
+  const [deathDateOpen, setDeathDateOpen] = useState(false);
+  const [sex, setSex] = useState("male");
   const [status, setStatus] = useState("draft");
-  const [isActive, setIsActive] = useState(true);
   const [crewRows, setCrewRows] = useState<CrewRow[]>([]);
   const [socialRows, setSocialRows] = useState<SocialRow[]>([]);
+  const [altText, setAltText] = useState("");
+  const [caption, setCaption] = useState("");
+  const [credit, setCredit] = useState("");
+  const [sourceUrl, setSourceUrl] = useState("");
+  const [slug, setSlug] = useState("");
   // Close crew dropdown on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
       // Only close if click is outside any open dropdown
-      const dropdowns = document.querySelectorAll('.crew-dropdown');
+      const dropdowns = document.querySelectorAll(".crew-dropdown");
       let inside = false;
       dropdowns.forEach((el) => {
         if (el.contains(e.target as Node)) inside = true;
@@ -138,160 +186,238 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Profile</h2>
           </div>
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-6 items-start">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              {/* Main identity fields */}
-              <div className="space-y-1.5">
-                <Label htmlFor="stage_name">Stage Name <span className="text-red-500">*</span></Label>
-                <Input
-                  id="stage_name"
-                  name="stage_name"
-                  placeholder="e.g. Loonie"
-                  required
-                />
-                <p className="text-xs text-zinc-500">Primary display name used in rosters and battle cards.</p>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="full_name">Full Name</Label>
-                <Input
-                  id="full_name"
-                  name="full_name"
-                  placeholder="Full Name"
-                />
-                <p className="text-xs text-zinc-500">Legal or real name (optional).</p>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="aliases">Aliases</Label>
-                <Input
-                  id="aliases"
-                  name="aliases"
-                  placeholder="e.g. King Loon, L"
-                  className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                />
-                <p className="text-xs text-zinc-500">Alternate names or nicknames, comma-separated.</p>
-              </div>
-              <div className="space-y-1.5">
-                <Label htmlFor="hometown">Hometown</Label>
-                <Input
-                  id="hometown"
-                  name="hometown"
-                  placeholder="Hometown"
-                  className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                />
-                <p className="text-xs text-zinc-500">City or location associated with the emcee.</p>
-              </div>
-              {/* Demographic and status fields */}
-              <div className="space-y-1.5">
-                <Label>Birthdate</Label>
-                <input
-                  name="birthdate"
-                  type="hidden"
-                  value={birthdate ? format(birthdate, "yyyy-MM-dd") : ""}
-                />
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-left font-normal text-zinc-100 hover:bg-zinc-800"
-                    >
-                      <span className={birthdate ? "text-zinc-100" : "text-zinc-500"}>
-                        {birthdate ? format(birthdate, "PPP") : "Pick a date"}
-                      </span>
-                      <CalendarIcon className="h-4 w-4 text-zinc-500" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="z-[130] w-[var(--radix-popover-trigger-width)] p-0" align="start">
-                    <Calendar
-                      className="w-full"
-                      mode="single"
-                      selected={birthdate}
-                      onSelect={setBirthdate}
-                    />
-                  </PopoverContent>
-                </Popover>
-                <p className="text-xs text-zinc-500">Date of birth (optional).</p>
-              </div>
-              <div className="space-y-1.5">
-                <Label>Death Date</Label>
-                <input
-                  name="death_date"
-                  type="hidden"
-                  value={deathDate ? format(deathDate, "yyyy-MM-dd") : ""}
-                />
-                <Popover>
-                  <PopoverTrigger asChild>
-                    <Button
-                      type="button"
-                      variant="outline"
-                      className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-left font-normal text-zinc-100 hover:bg-zinc-800"
-                    >
-                      <span className={deathDate ? "text-zinc-100" : "text-zinc-500"}>
-                        {deathDate ? format(deathDate, "PPP") : "Pick a date"}
-                      </span>
-                      <CalendarIcon className="h-4 w-4 text-zinc-500" />
-                    </Button>
-                  </PopoverTrigger>
-                  <PopoverContent className="z-[130] w-[var(--radix-popover-trigger-width)] p-0" align="start">
-                    <Calendar
-                      className="w-full"
-                      mode="single"
-                      selected={deathDate}
-                      onSelect={setDeathDate}
-                    />
-                  </PopoverContent>
-                </Popover>
-                <p className="text-xs text-zinc-500">Date of death (if applicable).</p>
-              </div>
-              <div className="md:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-5 items-start">
-                <div className="space-y-1.5">
-                  <Label>Sex</Label>
-                  <input name="sex" type="hidden" value={sex} />
-                  <Select value={sex} onValueChange={setSex}>
-                    <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
-                      <SelectValue placeholder="Select sex" />
-                    </SelectTrigger>
-                    <SelectContent className="z-[130]">
-                      <SelectItem value="male">Male</SelectItem>
-                      <SelectItem value="female">Female</SelectItem>
-                      <SelectItem value="non-binary">Non-binary</SelectItem>
-                      <SelectItem value="other">Other</SelectItem>
-                      <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
-                    </SelectContent>
-                  </Select>
-                  <p className="text-xs text-zinc-500">Demographic field for archive metadata.</p>
-                </div>
-                <div className="space-y-1.5">
-                  <Label htmlFor="debut_year">Debut Year</Label>
-                  <Input
-                    id="debut_year"
-                    name="debut_year"
-                    type="number"
-                    inputMode="numeric"
-                    min={1900}
-                    max={2100}
-                    placeholder="e.g. 2012"
-                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                  />
-                  <p className="text-xs text-zinc-500">Year they first appeared in notable battles.</p>
-                </div>
-              </div>
-              {/* Bio markdown */}
-              <div className="space-y-3 md:col-span-2 mt-6">
-                <div className="border-b border-zinc-800 pb-2">
-                  <h2 className="text-base font-semibold text-zinc-100">Bio (Markdown)</h2>
-                </div>
-                <Textarea
-                  name="bio"
-                  placeholder="# Early Years\n\n- Battle rap origins\n- Major milestones\n\n**Notable style:** ..."
-                  rows={10}
-                  className="w-full min-h-[240px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
-                />
-                <p className="text-sm text-zinc-400">Write the profile in Markdown. You can use headings, lists, links, emphasis, and line breaks.</p>
-              </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Main identity fields */}
+            <div className="space-y-1.5">
+              <Label htmlFor="stage_name">
+                Stage Name <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="stage_name"
+                name="stage_name"
+                placeholder="e.g. Loonie"
+                required
+              />
+              <p className="text-xs text-zinc-500">
+                Primary display name used in rosters and battle cards.
+              </p>
             </div>
-            <div className="space-y-1.5 lg:pt-0.5">
-              <Label htmlFor="image">Avatar</Label>
+            <div className="space-y-1.5">
+              <Label htmlFor="full_name">Full Name</Label>
+              <Input id="full_name" name="full_name" placeholder="Full Name" />
+              <p className="text-xs text-zinc-500">
+                Legal or real name (optional).
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="aliases">Aliases</Label>
+              <Input
+                id="aliases"
+                name="aliases"
+                placeholder="e.g. King Loon, L"
+                className="h-10 border-zinc-800 bg-zinc-900 text-white"
+              />
+              <p className="text-xs text-zinc-500">
+                Alternate names or nicknames, comma-separated.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="hometown">Hometown</Label>
+              <Input
+                id="hometown"
+                name="hometown"
+                placeholder="Hometown"
+                className="h-10 border-zinc-800 bg-zinc-900 text-white"
+              />
+              <p className="text-xs text-zinc-500">
+                City or location associated with the emcee.
+              </p>
+            </div>
+            {/* Demographic and status fields */}
+            <Field className="space-y-1.5">
+              <FieldLabel htmlFor="birthdate">Birthdate</FieldLabel>
+              <input
+                name="birthdate"
+                type="hidden"
+                value={birthdate ? format(birthdate, "yyyy-MM-dd") : ""}
+              />
+              <InputGroup className="h-10 border-zinc-800 bg-zinc-900 text-zinc-100">
+                <InputGroupInput
+                  id="birthdate"
+                  value={birthdateValue}
+                  placeholder="March 17, 2026"
+                  className="text-white"
+                  onChange={(e) => {
+                    const nextValue = e.target.value;
+                    const nextDate = new Date(nextValue);
+                    setBirthdateValue(nextValue);
+                    if (isValidDate(nextDate)) {
+                      setBirthdate(nextDate);
+                      setBirthMonth(nextDate);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setBirthdateOpen(true);
+                    }
+                  }}
+                />
+                <InputGroupAddon align="inline-end">
+                  <Popover open={birthdateOpen} onOpenChange={setBirthdateOpen}>
+                    <PopoverTrigger asChild>
+                      <InputGroupButton
+                        id="birthdate-picker"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Select birthdate"
+                        className="text-zinc-300 hover:text-zinc-100"
+                      >
+                        <CalendarIcon />
+                        <span className="sr-only">Select birthdate</span>
+                      </InputGroupButton>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className="z-[130] w-[var(--radix-popover-trigger-width)] min-w-[340px] overflow-hidden p-0"
+                      align="end"
+                      alignOffset={-8}
+                      sideOffset={10}
+                    >
+                      <DatepickerCalendar
+                        selected={birthdate}
+                        month={birthMonth}
+                        onMonthChange={setBirthMonth}
+                        className="w-full"
+                        onSelect={(date: Date | undefined) => {
+                          setBirthdate(date);
+                          setBirthMonth(date);
+                          setBirthdateValue(formatDateInput(date));
+                          setBirthdateOpen(false);
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </InputGroupAddon>
+              </InputGroup>
+              <p className="text-xs text-zinc-500">Date of birth (optional).</p>
+            </Field>
+            <Field className="space-y-1.5">
+              <FieldLabel htmlFor="death_date">Death Date</FieldLabel>
+              <input
+                name="death_date"
+                type="hidden"
+                value={deathDate ? format(deathDate, "yyyy-MM-dd") : ""}
+              />
+              <InputGroup className="h-10 border-zinc-800 bg-zinc-900 text-zinc-100">
+                <InputGroupInput
+                  id="death_date"
+                  value={deathDateValue}
+                  placeholder="March 17, 2026"
+                  className="text-white"
+                  onChange={(e) => {
+                    const nextValue = e.target.value;
+                    const nextDate = new Date(nextValue);
+                    setDeathDateValue(nextValue);
+                    if (isValidDate(nextDate)) {
+                      setDeathDate(nextDate);
+                      setDeathMonth(nextDate);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === "ArrowDown") {
+                      e.preventDefault();
+                      setDeathDateOpen(true);
+                    }
+                  }}
+                />
+                <InputGroupAddon align="inline-end">
+                  <Popover open={deathDateOpen} onOpenChange={setDeathDateOpen}>
+                    <PopoverTrigger asChild>
+                      <InputGroupButton
+                        id="death-date-picker"
+                        variant="ghost"
+                        size="icon-xs"
+                        aria-label="Select death date"
+                        className="text-zinc-300 hover:text-zinc-100"
+                      >
+                        <CalendarIcon />
+                        <span className="sr-only">Select death date</span>
+                      </InputGroupButton>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      className="z-[130] w-[var(--radix-popover-trigger-width)] min-w-[340px] overflow-hidden p-0"
+                      align="end"
+                      alignOffset={-8}
+                      sideOffset={10}
+                    >
+                      <DatepickerCalendar
+                        selected={deathDate}
+                        month={deathMonth}
+                        onMonthChange={setDeathMonth}
+                        className="w-full"
+                        onSelect={(date: Date | undefined) => {
+                          setDeathDate(date);
+                          setDeathMonth(date);
+                          setDeathDateValue(formatDateInput(date));
+                          setDeathDateOpen(false);
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                </InputGroupAddon>
+              </InputGroup>
+              <p className="text-xs text-zinc-500">
+                Date of death (if applicable).
+              </p>
+            </Field>
+            <div className="space-y-1.5">
+              <Label>Sex</Label>
+              <input name="sex" type="hidden" value={sex} />
+              <Select value={sex} onValueChange={setSex}>
+                <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                  <SelectValue placeholder="Select sex" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="male">Male</SelectItem>
+                  <SelectItem value="female">Female</SelectItem>
+                  <SelectItem value="non-binary">Non-binary</SelectItem>
+                  <SelectItem value="other">Other</SelectItem>
+                  <SelectItem value="prefer_not_to_say">
+                    Prefer not to say
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+              <p className="text-xs text-zinc-500">
+                Demographic field for archive metadata.
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="debut_year">Debut Year</Label>
+              <Input
+                id="debut_year"
+                name="debut_year"
+                type="number"
+                inputMode="numeric"
+                min={1900}
+                max={2100}
+                placeholder="e.g. 2012"
+                className="h-10 border-zinc-800 bg-zinc-900 text-white"
+              />
+              <p className="text-xs text-zinc-500">
+                Year they first appeared in notable battles.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Avatar Section */}
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Avatar</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-1.5">
+              <Label htmlFor="image">Avatar Image</Label>
               <div
                 onClick={() => inputRef.current?.click()}
                 onDragOver={(event) => {
@@ -324,11 +450,15 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                   />
                 ) : (
                   <div className="h-full w-full p-4 flex items-center justify-center text-center">
-                    <p className="text-sm text-zinc-400">Drag and drop avatar here, or click to browse.</p>
+                    <p className="text-sm text-zinc-400">
+                      Drag and drop avatar here, or click to browse.
+                    </p>
                   </div>
                 )}
               </div>
-              <p className="text-xs text-zinc-500">Square image works best for consistent roster thumbnails.</p>
+              <p className="text-xs text-zinc-500">
+                Square image works best for consistent roster thumbnails.
+              </p>
               <input
                 id="image"
                 ref={inputRef}
@@ -343,19 +473,81 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                   }
                 }}
               />
-              <div className="space-y-1.5 pt-4">
-                <input name="is_active" type="hidden" value={isActive ? "on" : ""} />
-                <div className="flex h-10 items-center gap-3 text-sm text-zinc-300">
-                  <Switch
-                    checked={isActive}
-                    onCheckedChange={setIsActive}
-                    className="data-[state=checked]:bg-green-500 data-[state=unchecked]:bg-zinc-700"
-                  />
-                  <span>Is Active</span>
-                </div>
-                <p className="text-xs text-zinc-500">Inactive emcees stay in records but can be marked as retired/inactive.</p>
+            </div>
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label htmlFor="alt_text">Alt Text</Label>
+                <Input
+                  id="alt_text"
+                  name="alt_text"
+                  placeholder="Description of the image"
+                  value={altText}
+                  onChange={(e) => setAltText(e.target.value)}
+                />
+                <p className="text-xs text-zinc-500">
+                  Descriptive text for accessibility (optional).
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="caption">Caption</Label>
+                <Input
+                  id="caption"
+                  name="caption"
+                  placeholder="e.g. Loonie at the 2020 Championship"
+                  value={caption}
+                  onChange={(e) => setCaption(e.target.value)}
+                />
+                <p className="text-xs text-zinc-500">
+                  Caption to display with the image (optional).
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="credit">Credit</Label>
+                <Input
+                  id="credit"
+                  name="credit"
+                  placeholder="Photographer or source credit"
+                  value={credit}
+                  onChange={(e) => setCredit(e.target.value)}
+                />
+                <p className="text-xs text-zinc-500">
+                  Photo credit or photographer name (optional).
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="source_url">Source URL</Label>
+                <Input
+                  id="source_url"
+                  name="source_url"
+                  type="url"
+                  placeholder="https://..."
+                  value={sourceUrl}
+                  onChange={(e) => setSourceUrl(e.target.value)}
+                />
+                <p className="text-xs text-zinc-500">
+                  Original source link if applicable (optional).
+                </p>
               </div>
             </div>
+          </div>
+        </section>
+
+        {/* Bio Section */}
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Bio</h2>
+          </div>
+          <div className="space-y-3">
+            <Textarea
+              name="bio"
+              placeholder="# Early Years\n\n- Battle rap origins\n- Major milestones\n\n**Notable style:** ..."
+              rows={12}
+              className="w-full min-h-[300px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
+            />
+            <p className="text-sm text-zinc-400">
+              Write the profile in Markdown. You can use headings, lists, links,
+              emphasis, and line breaks.
+            </p>
           </div>
         </section>
         {/* Crew Section */}
@@ -367,7 +559,16 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
               variant="outline"
               size="sm"
               onClick={() => {
-                setCrewRows((prev) => [...prev, { id: Date.now(), crewId: null, isActive: false, open: false, filter: "" }]);
+                setCrewRows((prev) => [
+                  ...prev,
+                  {
+                    id: Date.now(),
+                    crewId: null,
+                    isActive: false,
+                    open: false,
+                    filter: "",
+                  },
+                ]);
               }}
               className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
@@ -388,7 +589,11 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                   key={row.id}
                   className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_160px_90px] gap-2 items-center"
                 >
-                  <input type="hidden" name="crew_id" value={row.crewId || ""} />
+                  <input
+                    type="hidden"
+                    name="crew_id"
+                    value={row.crewId || ""}
+                  />
                   <input
                     type="hidden"
                     name="crew_is_active_member"
@@ -399,42 +604,75 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                     <button
                       type="button"
                       className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full flex items-center justify-between"
-                      onClick={() => setCrewRows((prev) => prev.map((r) => r.id === row.id ? { ...r, open: !r.open } : r))}
+                      onClick={() =>
+                        setCrewRows((prev) =>
+                          prev.map((r) =>
+                            r.id === row.id ? { ...r, open: !r.open } : r,
+                          ),
+                        )
+                      }
                     >
                       <span>
-                        {row.crewId ? crews.find(c => c.id === row.crewId)?.name || "Select crew" : "Select crew"}
+                        {row.crewId
+                          ? crews.find((c) => c.id === row.crewId)?.name ||
+                            "Select crew"
+                          : "Select crew"}
                       </span>
                       <ChevronDown size={16} />
                     </button>
                     {row.open && (
                       <div
                         className="absolute left-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50"
-                        onClick={e => e.stopPropagation()}
+                        onClick={(e) => e.stopPropagation()}
                       >
                         <Input
                           type="text"
                           className="h-9 rounded-none border-x-0 border-t-0 border-b border-zinc-700 bg-zinc-800 text-zinc-100"
                           placeholder="Search crews..."
                           value={row.filter || ""}
-                          onChange={e => {
+                          onChange={(e) => {
                             const value = e.target.value;
-                            setCrewRows((prev) => prev.map((r) => r.id === row.id ? { ...r, filter: value } : r));
+                            setCrewRows((prev) =>
+                              prev.map((r) =>
+                                r.id === row.id ? { ...r, filter: value } : r,
+                              ),
+                            );
                           }}
                           autoFocus
                         />
                         <div className="max-h-48 overflow-y-auto">
-                          {(crews.filter(c => (row.filter ? c.name.toLowerCase().includes(row.filter.toLowerCase()) : true)).slice(0, 10)).map(crew => (
-                            <button
-                              key={crew.id}
-                              type="button"
-                              className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${row.crewId === crew.id ? "bg-zinc-800 text-red-500 font-semibold" : "text-zinc-100"}`}
-                              onClick={() => {
-                                setCrewRows((prev) => prev.map((r) => r.id === row.id ? { ...r, crewId: crew.id, open: false, filter: "" } : r));
-                              }}
-                            >
-                              {crew.name}
-                            </button>
-                          ))}
+                          {crews
+                            .filter((c) =>
+                              row.filter
+                                ? c.name
+                                    .toLowerCase()
+                                    .includes(row.filter.toLowerCase())
+                                : true,
+                            )
+                            .slice(0, 10)
+                            .map((crew) => (
+                              <button
+                                key={crew.id}
+                                type="button"
+                                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${row.crewId === crew.id ? "bg-zinc-800 text-red-500 font-semibold" : "text-zinc-100"}`}
+                                onClick={() => {
+                                  setCrewRows((prev) =>
+                                    prev.map((r) =>
+                                      r.id === row.id
+                                        ? {
+                                            ...r,
+                                            crewId: crew.id,
+                                            open: false,
+                                            filter: "",
+                                          }
+                                        : r,
+                                    ),
+                                  );
+                                }}
+                              >
+                                {crew.name}
+                              </button>
+                            ))}
                         </div>
                       </div>
                     )}
@@ -445,9 +683,13 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                         type="checkbox"
                         name="is_active_member"
                         checked={row.isActive}
-                        onChange={e => {
+                        onChange={(e) => {
                           const checked = e.target.checked;
-                          setCrewRows((prev) => prev.map((r) => r.id === row.id ? { ...r, isActive: checked } : r));
+                          setCrewRows((prev) =>
+                            prev.map((r) =>
+                              r.id === row.id ? { ...r, isActive: checked } : r,
+                            ),
+                          );
                         }}
                         className="sr-only peer"
                       />
@@ -461,7 +703,9 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      setCrewRows((prev) => prev.filter((r) => r.id !== row.id));
+                      setCrewRows((prev) =>
+                        prev.filter((r) => r.id !== row.id),
+                      );
                     }}
                     className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                   >
@@ -472,7 +716,6 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
             </div>
           )}
         </section>
-
 
         <section className="space-y-4">
           <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
@@ -516,7 +759,9 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                   variant="outline"
                   size="sm"
                   onClick={() => {
-                    setSocialRows((prev) => prev.filter((item) => item.id !== row.id));
+                    setSocialRows((prev) =>
+                      prev.filter((item) => item.id !== row.id),
+                    );
                   }}
                   className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                 >
@@ -529,22 +774,32 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
 
         <section className="space-y-4">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Publishing Details
+            </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label htmlFor="slug">Slug <span className="text-red-500">*</span></Label>
+              <Label htmlFor="slug">
+                Slug <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="slug"
                 name="slug"
                 placeholder="e.g. loonie"
                 className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 required
+                value={slug}
+                onChange={(e) => setSlug(e.target.value.toLowerCase())}
               />
-              <p className="text-xs text-zinc-500">Unique URL slug for this emcee (e.g. loonie, any-alias, etc).</p>
+              <p className="text-xs text-zinc-500">
+                Unique URL slug for this emcee (e.g. loonie, any-alias, etc).
+              </p>
             </div>
             <div className="space-y-1.5">
-              <Label>Publishing Status <span className="text-red-500">*</span></Label>
+              <Label>
+                Publishing Status <span className="text-red-500">*</span>
+              </Label>
               <input name="status" type="hidden" value={status} />
               <Select value={status} onValueChange={setStatus}>
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
@@ -556,7 +811,9 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                   <SelectItem value="draft">Draft</SelectItem>
                 </SelectContent>
               </Select>
-              <p className="text-xs text-zinc-500">Controls content visibility: published, unlisted, or draft.</p>
+              <p className="text-xs text-zinc-500">
+                Controls content visibility: published, unlisted, or draft.
+              </p>
             </div>
           </div>
         </section>

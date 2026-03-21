@@ -34,7 +34,6 @@ type EmceeRow = {
   death_date: string | null;
   debut_year: number | null;
   bio_markdown: string | null;
-  is_active: boolean | null;
 };
 
 type FetchError = {
@@ -56,7 +55,6 @@ export default function EmceesManagementPage() {
       { label: "Death Date", value: "death_date" },
         { label: "Debut Year", value: "debut_year" },
         { label: "Sex", value: "sex" },
-        { label: "Status", value: "is_active" },
       ];
   const [sortBy, setSortBy] = useState<keyof EmceeRow>(sortColumns[0].value);
   const [sortAsc, setSortAsc] = useState<boolean>(true);
@@ -77,7 +75,7 @@ export default function EmceesManagementPage() {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("emcees")
-      .select("id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, is_active")
+      .select("id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown")
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -110,7 +108,6 @@ export default function EmceesManagementPage() {
       const validStatuses = new Set(["published", "unlisted", "draft"]);
       const debutYearRaw = String(formData.get("debut_year") || "").trim();
       const debut_year = debutYearRaw ? Number(debutYearRaw) : null;
-      const is_active = formData.get("is_active") === "on";
 
       if (!stage_name || !slug) {
         setCreateError("Stage name and slug are required.");
@@ -186,7 +183,6 @@ export default function EmceesManagementPage() {
         sex: sex || null,
         status,
         debut_year,
-        is_active,
       };
 
       if (avatarImageId) {
@@ -531,19 +527,6 @@ export default function EmceesManagementPage() {
                       {renderSortIndicator("debut_year")}
                     </div>
                   </th>
-                  <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
-                    onClick={() => handleHeaderSort("is_active")}
-                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "is_active")}
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Sort by Is Active"
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Is Active</span>
-                      {renderSortIndicator("is_active")}
-                    </div>
-                  </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[90px]">
                     Actions
                   </th>
@@ -567,7 +550,6 @@ export default function EmceesManagementPage() {
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.birthdate ? new Date(emcee.birthdate).toLocaleDateString() : ""}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.death_date ? new Date(emcee.death_date).toLocaleDateString() : ""}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.debut_year}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.is_active ? "Active" : "Inactive"}</td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[90px]">
                       <div className="flex items-center gap-1.5">
                         <Link
