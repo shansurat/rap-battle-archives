@@ -28,12 +28,14 @@ type EmceeRow = {
   avatar: string | null;
   stage_name: string | null;
   real_name: string | null;
-  aliases: string[] | string | null;
+  aliases: string | null;
   sex: string | null;
   birthdate: string | null;
   death_date: string | null;
   debut_year: number | null;
   bio_markdown: string | null;
+  hometown: string | null;
+  images?: { public_url: string | null } | null;
 };
 
 type FetchError = {
@@ -41,21 +43,144 @@ type FetchError = {
 };
 
 export default function EmceesManagementPage() {
-  const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
+  const [headerActionsRoot, setHeaderActionsRoot] =
+    useState<HTMLElement | null>(null);
   const [rowsDropdownOpen, setRowsDropdownOpen] = useState(false);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [editEmcee, setEditEmcee] = useState<EmceeRow | null>(null);
   const [newEmceeId, setNewEmceeId] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const openEditSheet = (emcee: EmceeRow) => {
+    setEditEmcee(emcee);
+    setEditSheetOpen(true);
+    setEditError(null);
+  };
+
+  const updateEmcee = async (formData: FormData) => {
+    setIsEditing(true);
+    setEditError(null);
+    try {
+      const supabase = createClient();
+      const emcee_id = String(
+        formData.get("emcee_id") || editEmcee?.id || "",
+      ).trim();
+      const slug = String(formData.get("slug") || "").trim();
+      const stage_name = String(formData.get("stage_name") || "").trim();
+      const real_name = String(formData.get("full_name") || "").trim();
+      const aliases = String(formData.get("aliases") || "").trim();
+      const hometown = String(formData.get("hometown") || "").trim();
+      const bio = String(formData.get("bio") || "").trim();
+      const birthdate = String(formData.get("birthdate") || "").trim();
+      const death_date = String(formData.get("death_date") || "").trim();
+      const sex = String(formData.get("sex") || "").trim();
+      const rawStatus = String(formData.get("status") || "")
+        .trim()
+        .toLowerCase();
+      const validStatuses = new Set(["published", "unlisted", "draft"]);
+      const debutYearRaw = String(formData.get("debut_year") || "").trim();
+      const debut_year = debutYearRaw ? Number(debutYearRaw) : null;
+      if (!stage_name || !slug) {
+        setEditError("Stage name and slug are required.");
+        return;
+      }
+      if (!validStatuses.has(rawStatus)) {
+        setEditError(
+          "Roster status must be one of: published, unlisted, or draft.",
+        );
+        return;
+      }
+      const status = rawStatus;
+      const imageFile = formData.get("image") as File | null;
+      let avatarImageId: string | null = null;
+      if (imageFile && imageFile.size > 0) {
+        const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
+        const filePath = `emcees/avatars/${slug}.${fileExt}`;
+        const { error: uploadError } = await supabase.storage
+          .from("images")
+          .upload(filePath, imageFile, {
+            contentType: imageFile.type || "image/jpeg",
+            upsert: true,
+          });
+        if (uploadError) {
+          setEditError(uploadError.message);
+          return;
+        }
+        const { data: publicUrlData } = supabase.storage
+          .from("images")
+          .getPublicUrl(filePath);
+        const publicUrl = publicUrlData.publicUrl;
+        const { data: imageRecord, error: imageInsertError } = await supabase
+          .from("images")
+          .upsert(
+            [
+              {
+                file_name: imageFile.name || `${slug}.${fileExt}`,
+                storage_path: filePath,
+                public_url: publicUrl,
+                file_size_bytes: imageFile.size || null,
+              },
+            ],
+            { onConflict: "storage_path" },
+          )
+          .select("id")
+          .single();
+        if (imageInsertError || !imageRecord) {
+          setEditError(
+            imageInsertError?.message || "Unable to save image metadata.",
+          );
+          return;
+        }
+        avatarImageId = imageRecord.id;
+      }
+      const emceePayload: Record<string, unknown> = {
+        slug,
+        stage_name,
+        real_name: real_name || null,
+        aliases: aliases || null,
+        hometown: hometown || null,
+        bio_markdown: bio || null,
+        birthdate: birthdate || null,
+        death_date: death_date || null,
+        sex: sex || null,
+        status,
+        debut_year,
+      };
+      if (avatarImageId) {
+        emceePayload.avatar = avatarImageId;
+      }
+      const { error: emceeUpdateError } = await supabase
+        .from("emcees")
+        .update(emceePayload)
+        .eq("id", emcee_id)
+        .single();
+      if (emceeUpdateError) {
+        setEditError(emceeUpdateError.message || "Unable to update emcee.");
+        return;
+      }
+      await fetchEmcees();
+      setEditSheetOpen(false);
+      setEditEmcee(null);
+    } catch (err) {
+      setEditError(
+        err instanceof Error ? err.message : "Unable to update emcee.",
+      );
+    } finally {
+      setIsEditing(false);
+    }
+  };
   const sortColumns: Array<{ label: string; value: keyof EmceeRow }> = [
-        { label: "Stage Name", value: "stage_name" },
-      { label: "Slug", value: "slug" },
-        { label: "Real Name", value: "real_name" },
-        { label: "Birthdate", value: "birthdate" },
-      { label: "Death Date", value: "death_date" },
-        { label: "Debut Year", value: "debut_year" },
-        { label: "Sex", value: "sex" },
-      ];
+    { label: "Stage Name", value: "stage_name" },
+    { label: "Slug", value: "slug" },
+    { label: "Real Name", value: "real_name" },
+    { label: "Birthdate", value: "birthdate" },
+    { label: "Death Date", value: "death_date" },
+    { label: "Debut Year", value: "debut_year" },
+    { label: "Sex", value: "sex" },
+  ];
   const [sortBy, setSortBy] = useState<keyof EmceeRow>(sortColumns[0].value);
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
@@ -75,7 +200,10 @@ export default function EmceesManagementPage() {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("emcees")
-      .select("id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown")
+      .select(`
+        id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown,
+        images:avatar (public_url)
+      `)
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -83,8 +211,18 @@ export default function EmceesManagementPage() {
       return;
     }
 
+    // Map images property to always be an object or null, and aliases as string
+    const mapped = (data as any[]).map((row) => ({
+      ...row,
+      images: row.images && !Array.isArray(row.images)
+        ? row.images
+        : Array.isArray(row.images) && row.images.length > 0
+        ? row.images[0]
+        : null,
+      aliases: Array.isArray(row.aliases) ? row.aliases.join(", ") : row.aliases || "",
+    }));
     setError(null);
-    setEmcees((data as EmceeRow[]) || []);
+    setEmcees(mapped);
   };
 
   const createEmcee = async (formData: FormData) => {
@@ -94,7 +232,9 @@ export default function EmceesManagementPage() {
     try {
       const supabase = createClient();
 
-      const emcee_id = String(formData.get("emcee_id") || newEmceeId || "").trim();
+      const emcee_id = String(
+        formData.get("emcee_id") || newEmceeId || "",
+      ).trim();
       const slug = String(formData.get("slug") || "").trim();
       const stage_name = String(formData.get("stage_name") || "").trim();
       const real_name = String(formData.get("full_name") || "").trim();
@@ -104,7 +244,9 @@ export default function EmceesManagementPage() {
       const birthdate = String(formData.get("birthdate") || "").trim();
       const death_date = String(formData.get("death_date") || "").trim();
       const sex = String(formData.get("sex") || "").trim();
-      const rawStatus = String(formData.get("status") || "").trim().toLowerCase();
+      const rawStatus = String(formData.get("status") || "")
+        .trim()
+        .toLowerCase();
       const validStatuses = new Set(["published", "unlisted", "draft"]);
       const debutYearRaw = String(formData.get("debut_year") || "").trim();
       const debut_year = debutYearRaw ? Number(debutYearRaw) : null;
@@ -115,7 +257,9 @@ export default function EmceesManagementPage() {
       }
 
       if (!validStatuses.has(rawStatus)) {
-        setCreateError("Roster status must be one of: published, unlisted, or draft.");
+        setCreateError(
+          "Roster status must be one of: published, unlisted, or draft.",
+        );
         return;
       }
 
@@ -163,7 +307,9 @@ export default function EmceesManagementPage() {
           .single();
 
         if (imageInsertError || !imageRecord) {
-          setCreateError(imageInsertError?.message || "Unable to save image metadata.");
+          setCreateError(
+            imageInsertError?.message || "Unable to save image metadata.",
+          );
           return;
         }
 
@@ -256,7 +402,9 @@ export default function EmceesManagementPage() {
       setAddSheetOpen(false);
       setNewEmceeId(generateEmceeId());
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : "Unable to create emcee.");
+      setCreateError(
+        err instanceof Error ? err.message : "Unable to create emcee.",
+      );
     } finally {
       setIsCreating(false);
     }
@@ -276,7 +424,7 @@ export default function EmceesManagementPage() {
 
   const handleHeaderSortKeyDown = (
     event: React.KeyboardEvent<HTMLTableCellElement>,
-    column: keyof EmceeRow
+    column: keyof EmceeRow,
   ) => {
     if (event.key === "Enter" || event.key === " ") {
       event.preventDefault();
@@ -315,19 +463,20 @@ export default function EmceesManagementPage() {
   }, []);
 
   // Live filter and sort logic
-  let filteredEmcees = filter.trim() === ""
-    ? emcees
-    : emcees.filter((emcee) => {
-        const q = filter.toLowerCase();
-        return (
-          (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
-          (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
-          (typeof emcee.aliases === "string" &&
-            emcee.aliases.toLowerCase().includes(q)) ||
-          (Array.isArray(emcee.aliases) &&
-            emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
-        );
-      });
+  let filteredEmcees =
+    filter.trim() === ""
+      ? emcees
+      : emcees.filter((emcee) => {
+          const q = filter.toLowerCase();
+          return (
+            (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
+            (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
+            (typeof emcee.aliases === "string" &&
+              emcee.aliases.toLowerCase().includes(q)) ||
+            (Array.isArray(emcee.aliases) &&
+              emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
+          );
+        });
   filteredEmcees = [...filteredEmcees].sort((a, b) => {
     const aVal = a[sortBy] ?? "";
     const bVal = b[sortBy] ?? "";
@@ -335,8 +484,13 @@ export default function EmceesManagementPage() {
     if (aVal > bVal) return sortAsc ? 1 : -1;
     return 0;
   });
-  const totalPages = filteredEmcees.length ? Math.ceil(filteredEmcees.length / pageSize) : 1;
-  const paginatedEmcees = filteredEmcees.slice((page - 1) * pageSize, page * pageSize);
+  const totalPages = filteredEmcees.length
+    ? Math.ceil(filteredEmcees.length / pageSize)
+    : 1;
+  const paginatedEmcees = filteredEmcees.slice(
+    (page - 1) * pageSize,
+    page * pageSize,
+  );
 
   const handlePageInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = parseInt(e.target.value, 10);
@@ -363,19 +517,29 @@ export default function EmceesManagementPage() {
           aria-haspopup="listbox"
           aria-expanded={sortDropdownOpen}
         >
-          <span className="truncate">{sortColumns.find(opt => opt.value === sortBy)?.label}</span>
+          <span className="truncate">
+            {sortColumns.find((opt) => opt.value === sortBy)?.label}
+          </span>
           <span className="ml-4 flex items-center gap-2">
-            <span className={`px-2 py-0.5 rounded text-xs border ${sortAsc ? 'bg-zinc-800 text-zinc-200 border-zinc-700' : 'bg-zinc-900 text-zinc-400 border-zinc-700'}`}>{sortAsc ? 'Asc' : 'Desc'}</span>
+            <span
+              className={`px-2 py-0.5 rounded text-xs border ${sortAsc ? "bg-zinc-800 text-zinc-200 border-zinc-700" : "bg-zinc-900 text-zinc-400 border-zinc-700"}`}
+            >
+              {sortAsc ? "Asc" : "Desc"}
+            </span>
             <ChevronDown size={16} />
           </span>
         </button>
         {sortDropdownOpen && (
           <div className="absolute right-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50">
-            {sortColumns.map(opt => (
+            {sortColumns.map((opt) => (
               <button
                 key={opt.value}
-                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${sortBy === opt.value ? 'bg-zinc-800 text-red-500 font-semibold' : 'text-zinc-200'}`}
-                onClick={() => { setSortBy(opt.value); setSortDropdownOpen(false); setPage(1); }}
+                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${sortBy === opt.value ? "bg-zinc-800 text-red-500 font-semibold" : "text-zinc-200"}`}
+                onClick={() => {
+                  setSortBy(opt.value);
+                  setSortDropdownOpen(false);
+                  setPage(1);
+                }}
                 type="button"
               >
                 {opt.label}
@@ -384,12 +548,15 @@ export default function EmceesManagementPage() {
             <div className="border-t border-zinc-800 mt-1 flex items-center justify-between px-3 py-2">
               <span className="text-xs text-zinc-400">Sort direction</span>
               <button
-                className={`rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2 ${sortAsc ? 'bg-zinc-800 text-zinc-200' : 'bg-zinc-900 text-zinc-400'}`}
-                onClick={() => { setSortAsc(a => !a); setPage(1); }}
+                className={`rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2 ${sortAsc ? "bg-zinc-800 text-zinc-200" : "bg-zinc-900 text-zinc-400"}`}
+                onClick={() => {
+                  setSortAsc((a) => !a);
+                  setPage(1);
+                }}
                 aria-label="Toggle sort direction"
                 type="button"
               >
-                {sortAsc ? 'Asc' : 'Desc'}
+                {sortAsc ? "Asc" : "Desc"}
               </button>
             </div>
           </div>
@@ -418,7 +585,9 @@ export default function EmceesManagementPage() {
 
   return (
     <div className="w-full flex h-full flex-col">
-      {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
+      {headerActionsRoot
+        ? createPortal(headerActions, headerActionsRoot)
+        : null}
 
       {!emcees || emcees.length === 0 ? (
         <div className="bg-zinc-900 border border-zinc-800 p-6 text-zinc-400">
@@ -430,39 +599,45 @@ export default function EmceesManagementPage() {
             <table className="w-full min-w-[1590px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                    <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[140px] w-[140px] border-r border-zinc-700 font-mono text-xs">
-                      ID
-                    </th>
-                    <th
-                      className="px-3 py-2 whitespace-nowrap sticky top-0 left-[140px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs cursor-pointer hover:text-white"
-                      onClick={() => handleHeaderSort("stage_name")}
-                      onKeyDown={(event) => handleHeaderSortKeyDown(event, "stage_name")}
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Sort by Stage Name"
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span>Stage Name</span>
-                        {renderSortIndicator("stage_name")}
-                      </div>
-                    </th>
-                    <th
-                      className="px-3 py-2 whitespace-nowrap sticky top-0 left-[320px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white"
-                      onClick={() => handleHeaderSort("slug")}
-                      onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
-                      role="button"
-                      tabIndex={0}
-                      aria-label="Sort by Slug"
-                    >
-                      <div className="flex w-full items-center justify-between gap-2">
-                        <span>Slug</span>
-                        {renderSortIndicator("slug")}
-                      </div>
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[140px] w-[140px] border-r border-zinc-700 font-mono text-xs">
+                    ID
+                  </th>
+                  <th
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[140px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("stage_name")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "stage_name")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Stage Name"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Stage Name</span>
+                      {renderSortIndicator("stage_name")}
+                    </div>
+                  </th>
+                  <th
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[320px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("slug")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "slug")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Slug"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Slug</span>
+                      {renderSortIndicator("slug")}
+                    </div>
                   </th>
                   <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("real_name")}
-                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "real_name")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "real_name")
+                    }
                     role="button"
                     tabIndex={0}
                     aria-label="Sort by Real Name"
@@ -491,7 +666,9 @@ export default function EmceesManagementPage() {
                   <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("birthdate")}
-                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "birthdate")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "birthdate")
+                    }
                     role="button"
                     tabIndex={0}
                     aria-label="Sort by Birthdate"
@@ -504,7 +681,9 @@ export default function EmceesManagementPage() {
                   <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("death_date")}
-                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "death_date")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "death_date")
+                    }
                     role="button"
                     tabIndex={0}
                     aria-label="Sort by Death Date"
@@ -517,7 +696,9 @@ export default function EmceesManagementPage() {
                   <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("debut_year")}
-                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "debut_year")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "debut_year")
+                    }
                     role="button"
                     tabIndex={0}
                     aria-label="Sort by Debut Year"
@@ -534,40 +715,73 @@ export default function EmceesManagementPage() {
               </thead>
               <tbody className="divide-y divide-zinc-800">
                 {paginatedEmcees.map((emcee) => (
-                  <tr key={emcee.id} className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
+                  <tr
+                    key={emcee.id}
+                    className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                  >
                     <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-800">
-                        {emcee.id}
+                      {emcee.id}
                     </td>
                     <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-[140px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
-                        {emcee.stage_name}
+                      <div className="flex items-center gap-2">
+                        {emcee.images && emcee.images.public_url ? (
+                          <img
+                            src={emcee.images.public_url}
+                            alt={emcee.stage_name || "Avatar"}
+                            className="w-8 h-8 rounded-full object-cover border border-zinc-700 bg-zinc-800"
+                          />
+                        ) : null}
+                        <span>{emcee.stage_name}</span>
+                      </div>
                     </td>
                     <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[320px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800">
-                        {emcee.slug}
+                      {emcee.slug}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.real_name}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{Array.isArray(emcee.aliases) ? emcee.aliases.join(", ") : emcee.aliases}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.sex ? (emcee.sex.charAt(0).toUpperCase() + emcee.sex.slice(1)) : ""}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.birthdate ? new Date(emcee.birthdate).toLocaleDateString() : ""}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.death_date ? new Date(emcee.death_date).toLocaleDateString() : ""}</td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{emcee.debut_year}</td>
+                    <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.real_name}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.aliases}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.sex
+                        ? emcee.sex.charAt(0).toUpperCase() + emcee.sex.slice(1)
+                        : ""}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.birthdate
+                        ? new Date(emcee.birthdate).toLocaleDateString()
+                        : ""}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.death_date
+                        ? new Date(emcee.death_date).toLocaleDateString()
+                        : ""}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.debut_year}
+                    </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[90px]">
                       <div className="flex items-center gap-1.5">
                         <Link
-                          href={emcee.slug ? `/emcees#${emcee.slug}` : "/emcees"}
+                          href={
+                            emcee.slug ? `/emcees#${emcee.slug}` : "/emcees"
+                          }
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
                           aria-label={`View ${emcee.stage_name || "emcee"}`}
                           title="View"
                         >
                           <Eye size={14} />
                         </Link>
-                        <Link
-                          href={`/admin/emcees/${emcee.id}`}
+                        <button
+                          type="button"
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
                           aria-label={`Edit ${emcee.stage_name || "emcee"}`}
                           title="Edit"
+                          onClick={() => openEditSheet(emcee)}
                         >
                           <Pencil size={14} />
-                        </Link>
+                        </button>
                       </div>
                     </td>
                   </tr>
@@ -580,7 +794,7 @@ export default function EmceesManagementPage() {
             className="bg-zinc-900 border-x border-b border-zinc-800 w-full px-0 py-2"
             style={{
               // Not sticky, just at the bottom of flex column
-              boxShadow: '0 -2px 8px 0 rgba(0,0,0,0.12)',
+              boxShadow: "0 -2px 8px 0 rgba(0,0,0,0.12)",
             }}
           >
             <div className="flex justify-between items-center px-4 max-w-full">
@@ -602,7 +816,7 @@ export default function EmceesManagementPage() {
                   value={page}
                   onChange={handlePageInput}
                   className="w-10 h-7 text-center rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs focus:outline-none focus:ring-1 focus:ring-red-600"
-                  style={{ appearance: 'textfield' }}
+                  style={{ appearance: "textfield" }}
                 />
                 <span className="text-xs text-zinc-400">of {totalPages}</span>
                 <button
@@ -629,8 +843,12 @@ export default function EmceesManagementPage() {
                       {pageSizeOptions.map((size) => (
                         <button
                           key={size}
-                          className={`w-full text-left px-3 py-2 text-xs hover:bg-zinc-800 ${pageSize === size ? 'bg-zinc-800 text-red-500 font-semibold' : 'text-zinc-200'}`}
-                          onClick={() => { setPageSize(size); setPage(1); setRowsDropdownOpen(false); }}
+                          className={`w-full text-left px-3 py-2 text-xs hover:bg-zinc-800 ${pageSize === size ? "bg-zinc-800 text-red-500 font-semibold" : "text-zinc-200"}`}
+                          onClick={() => {
+                            setPageSize(size);
+                            setPage(1);
+                            setRowsDropdownOpen(false);
+                          }}
                           type="button"
                         >
                           {size} rows
@@ -641,7 +859,7 @@ export default function EmceesManagementPage() {
                 </div>
               </div>
               <span className="text-xs text-zinc-400">
-                {emcees.length} record{emcees.length === 1 ? '' : 's'}
+                {emcees.length} record{emcees.length === 1 ? "" : "s"}
               </span>
             </div>
           </div>
@@ -651,7 +869,7 @@ export default function EmceesManagementPage() {
       <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
         <SheetContent
           side="right"
-          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100"
+          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
           <SheetHeader className="border-b border-zinc-800 px-6 py-4">
             <SheetTitle className="text-zinc-100">Add New Emcee</SheetTitle>
@@ -659,19 +877,59 @@ export default function EmceesManagementPage() {
               Create an emcee without leaving the roster table.
             </SheetDescription>
           </SheetHeader>
-
           <div className="overflow-y-auto px-6 py-5">
             {createError ? (
               <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
                 {createError}
               </p>
             ) : null}
-
             {isCreating ? (
               <p className="mb-4 text-sm text-zinc-400">Creating emcee...</p>
             ) : null}
-
             <EmceeForm action={createEmcee} initialId={newEmceeId} />
+          </div>
+        </SheetContent>
+      </Sheet>
+      <Sheet open={editSheetOpen} onOpenChange={setEditSheetOpen}>
+        <SheetContent
+          side="right"
+          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
+        >
+          <SheetHeader className="border-b border-zinc-800 px-6 py-4">
+            <SheetTitle className="text-zinc-100">Edit Emcee</SheetTitle>
+            <SheetDescription className="text-zinc-400">
+              Edit emcee details without leaving the roster table.
+            </SheetDescription>
+          </SheetHeader>
+          <div className="overflow-y-auto px-6 py-5">
+            {editError ? (
+              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                {editError}
+              </p>
+            ) : null}
+            {isEditing ? (
+              <p className="mb-4 text-sm text-zinc-400">Updating emcee...</p>
+            ) : null}
+            {editEmcee && (
+              <EmceeForm
+                action={updateEmcee}
+                mode="edit"
+                initialValues={{
+                  stage_name: editEmcee.stage_name || "",
+                  full_name: editEmcee.real_name || "",
+                  aliases: editEmcee.aliases || "",
+                  hometown: editEmcee.hometown || "",
+                  birthdate: editEmcee.birthdate || "",
+                  death_date: editEmcee.death_date || "",
+                  sex: editEmcee.sex || "",
+                  debut_year: editEmcee.debut_year || "",
+                  bio: editEmcee.bio_markdown || "",
+                  slug: editEmcee.slug || "",
+                  // Add more fields as needed
+                }}
+                initialId={editEmcee.id}
+              />
+            )}
           </div>
         </SheetContent>
       </Sheet>

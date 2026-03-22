@@ -37,10 +37,34 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 
-type EmceeFormProps = {
+export type EmceeFormMode = 'add' | 'edit';
+
+export interface EmceeFormInitialValues {
+  stage_name?: string;
+  full_name?: string;
+  aliases?: string;
+  hometown?: string;
+  birthdate?: Date | string | null;
+  death_date?: Date | string | null;
+  sex?: string;
+  debut_year?: number | string;
+  image?: File | string | null;
+  alt_text?: string;
+  caption?: string;
+  credit?: string;
+  source_url?: string;
+  bio?: string;
+  slug?: string;
+  status?: string;
+  // Add other fields as needed
+}
+
+interface EmceeFormProps {
   action: (formData: FormData) => void | Promise<void>;
+  mode?: EmceeFormMode;
+  initialValues?: EmceeFormInitialValues;
   initialId?: string | null;
-};
+}
 
 type CrewOption = {
   id: string;
@@ -79,7 +103,7 @@ function isValidDate(date: Date | undefined) {
   return !isNaN(date.getTime());
 }
 
-export default function EmceeForm({ action, initialId }: EmceeFormProps) {
+export default function EmceeForm({ action, mode = 'add', initialValues = {}, initialId }: EmceeFormProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [displayId, setDisplayId] = useState(initialId || "");
@@ -197,6 +221,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                 name="stage_name"
                 placeholder="e.g. Loonie"
                 required
+                defaultValue={initialValues.stage_name || ''}
               />
               <p className="text-xs text-zinc-500">
                 Primary display name used in rosters and battle cards.
@@ -204,7 +229,12 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="full_name">Full Name</Label>
-              <Input id="full_name" name="full_name" placeholder="Full Name" />
+              <Input
+                id="full_name"
+                name="full_name"
+                placeholder="Full Name"
+                defaultValue={initialValues.full_name || ''}
+              />
               <p className="text-xs text-zinc-500">
                 Legal or real name (optional).
               </p>
@@ -216,6 +246,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                 name="aliases"
                 placeholder="e.g. King Loon, L"
                 className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                defaultValue={initialValues.aliases || ''}
               />
               <p className="text-xs text-zinc-500">
                 Alternate names or nicknames, comma-separated.
@@ -228,6 +259,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                 name="hometown"
                 placeholder="Hometown"
                 className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                defaultValue={initialValues.hometown || ''}
               />
               <p className="text-xs text-zinc-500">
                 City or location associated with the emcee.
@@ -239,12 +271,12 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
               <input
                 name="birthdate"
                 type="hidden"
-                value={birthdate ? format(birthdate, "yyyy-MM-dd") : ""}
+                value={birthdate ? format(birthdate, "yyyy-MM-dd") : initialValues.birthdate ? format(new Date(initialValues.birthdate), "yyyy-MM-dd") : ""}
               />
               <InputGroup className="h-10 border-zinc-800 bg-zinc-900 text-zinc-100">
                 <InputGroupInput
                   id="birthdate"
-                  value={birthdateValue}
+                  value={birthdateValue || (initialValues.birthdate ? formatDateInput(new Date(initialValues.birthdate)) : '')}
                   placeholder="March 17, 2026"
                   className="text-white"
                   onChange={(e) => {
@@ -306,12 +338,12 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
               <input
                 name="death_date"
                 type="hidden"
-                value={deathDate ? format(deathDate, "yyyy-MM-dd") : ""}
+                value={deathDate ? format(deathDate, "yyyy-MM-dd") : initialValues.death_date ? format(new Date(initialValues.death_date), "yyyy-MM-dd") : ""}
               />
               <InputGroup className="h-10 border-zinc-800 bg-zinc-900 text-zinc-100">
                 <InputGroupInput
                   id="death_date"
-                  value={deathDateValue}
+                  value={deathDateValue || (initialValues.death_date ? formatDateInput(new Date(initialValues.death_date)) : '')}
                   placeholder="March 17, 2026"
                   className="text-white"
                   onChange={(e) => {
@@ -373,7 +405,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
             <div className="space-y-1.5">
               <Label>Sex</Label>
               <input name="sex" type="hidden" value={sex} />
-              <Select value={sex} onValueChange={setSex}>
+              <Select value={sex || initialValues.sex || ''} onValueChange={setSex}>
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
                   <SelectValue placeholder="Select sex" />
                 </SelectTrigger>
@@ -402,6 +434,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                 max={2100}
                 placeholder="e.g. 2012"
                 className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                defaultValue={initialValues.debut_year || ''}
               />
               <p className="text-xs text-zinc-500">
                 Year they first appeared in notable battles.
@@ -481,7 +514,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                   id="alt_text"
                   name="alt_text"
                   placeholder="Description of the image"
-                  value={altText}
+                  value={typeof altText !== 'undefined' ? altText : initialValues.alt_text || ''}
                   onChange={(e) => setAltText(e.target.value)}
                 />
                 <p className="text-xs text-zinc-500">
@@ -494,7 +527,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                   id="caption"
                   name="caption"
                   placeholder="e.g. Loonie at the 2020 Championship"
-                  value={caption}
+                  value={typeof caption !== 'undefined' ? caption : initialValues.caption || ''}
                   onChange={(e) => setCaption(e.target.value)}
                 />
                 <p className="text-xs text-zinc-500">
@@ -507,7 +540,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                   id="credit"
                   name="credit"
                   placeholder="Photographer or source credit"
-                  value={credit}
+                  value={typeof credit !== 'undefined' ? credit : initialValues.credit || ''}
                   onChange={(e) => setCredit(e.target.value)}
                 />
                 <p className="text-xs text-zinc-500">
@@ -521,7 +554,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                   name="source_url"
                   type="url"
                   placeholder="https://..."
-                  value={sourceUrl}
+                  value={typeof sourceUrl !== 'undefined' ? sourceUrl : initialValues.source_url || ''}
                   onChange={(e) => setSourceUrl(e.target.value)}
                 />
                 <p className="text-xs text-zinc-500">
@@ -543,6 +576,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
               placeholder="# Early Years\n\n- Battle rap origins\n- Major milestones\n\n**Notable style:** ..."
               rows={12}
               className="w-full min-h-[300px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
+              defaultValue={initialValues.bio || ''}
             />
             <p className="text-sm text-zinc-400">
               Write the profile in Markdown. You can use headings, lists, links,
@@ -789,7 +823,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
                 placeholder="e.g. loonie"
                 className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 required
-                value={slug}
+                value={typeof slug !== 'undefined' ? slug : initialValues.slug || ''}
                 onChange={(e) => setSlug(e.target.value.toLowerCase())}
               />
               <p className="text-xs text-zinc-500">
@@ -800,8 +834,8 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
               <Label>
                 Publishing Status <span className="text-red-500">*</span>
               </Label>
-              <input name="status" type="hidden" value={status} />
-              <Select value={status} onValueChange={setStatus}>
+              <input name="status" type="hidden" value={status || initialValues.status || ''} />
+              <Select value={status || initialValues.status || ''} onValueChange={setStatus}>
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
@@ -826,7 +860,7 @@ export default function EmceeForm({ action, initialId }: EmceeFormProps) {
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
         >
-          Create Emcee
+          {mode === 'edit' ? 'Update Emcee' : 'Create Emcee'}
         </Button>
       </div>
     </form>
