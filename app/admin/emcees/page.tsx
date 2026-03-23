@@ -25,7 +25,7 @@ import {
 type EmceeRow = {
   id: string;
   slug: string | null;
-  avatar: string | null;
+  avatar: { id: string; public_url: string } | null;
   stage_name: string | null;
   real_name: string | null;
   aliases: string | null;
@@ -35,7 +35,6 @@ type EmceeRow = {
   debut_year: number | null;
   bio_markdown: string | null;
   hometown: string | null;
-  images?: { public_url: string | null } | null;
 };
 
 type FetchError = {
@@ -200,10 +199,12 @@ export default function EmceesManagementPage() {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("emcees")
-      .select(`
+      .select(
+        `
         id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown,
-        images:avatar (public_url)
-      `)
+        avatar_image:avatar (id, public_url)
+      `,
+      )
       .order("created_at", { ascending: false });
 
     if (error) {
@@ -211,15 +212,14 @@ export default function EmceesManagementPage() {
       return;
     }
 
-    // Map images property to always be an object or null, and aliases as string
     const mapped = (data as any[]).map((row) => ({
       ...row,
-      images: row.images && !Array.isArray(row.images)
-        ? row.images
-        : Array.isArray(row.images) && row.images.length > 0
-        ? row.images[0]
+      avatar: row.avatar_image
+        ? { id: row.avatar_image.id, public_url: row.avatar_image.public_url }
         : null,
-      aliases: Array.isArray(row.aliases) ? row.aliases.join(", ") : row.aliases || "",
+      aliases: Array.isArray(row.aliases)
+        ? row.aliases.join(", ")
+        : row.aliases || "",
     }));
     setError(null);
     setEmcees(mapped);
@@ -724,9 +724,9 @@ export default function EmceesManagementPage() {
                     </td>
                     <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-[140px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
                       <div className="flex items-center gap-2">
-                        {emcee.images && emcee.images.public_url ? (
+                        {emcee.avatar && emcee.avatar.public_url ? (
                           <img
-                            src={emcee.images.public_url}
+                            src={emcee.avatar.public_url}
                             alt={emcee.stage_name || "Avatar"}
                             className="w-8 h-8 rounded-full object-cover border border-zinc-700 bg-zinc-800"
                           />
@@ -925,7 +925,7 @@ export default function EmceesManagementPage() {
                   debut_year: editEmcee.debut_year || "",
                   bio: editEmcee.bio_markdown || "",
                   slug: editEmcee.slug || "",
-                  // Add more fields as needed
+                  avatar: editEmcee.avatar,
                 }}
                 initialId={editEmcee.id}
               />

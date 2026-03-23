@@ -26,7 +26,10 @@ type EmceeRow = {
   hometown: string | null;
   aliases: string[] | null;
   status: string;
-  images: EmceeImage | null;
+  avatar?: {
+    public_url: string;
+    alt_text?: string;
+  } | null;
   emcee_tags: EmceeTagLink[] | null;
   emcee_crews: EmceeCrewLink[] | null;
 };
@@ -35,16 +38,16 @@ type EmceeRow = {
 async function EmceeGrid() {
   const supabase = await createClient();
 
-  const { data: emcees, error } = await supabase
+  const { data, error } = await supabase
     .from("emcees")
     .select(
-        `
+      `
         id,
         stage_name,
         hometown,
         aliases,
         status,
-        images:images!emcees_avatar_fkey (
+        avatar: images (
           public_url,
           alt_text
         ),
@@ -67,6 +70,12 @@ async function EmceeGrid() {
     );
   }
 
+  const emcees: EmceeRow[] = data?.map((emcee) => ({
+    ...emcee,
+    // Take the first item from the array, or null if empty
+    avatar: Array.isArray(emcee.avatar) ? emcee.avatar[0] : emcee.avatar,
+  })) as EmceeRow[];
+
   if (!emcees || emcees.length === 0) {
     return (
       <div className="text-yellow-500 text-center mt-10">
@@ -88,7 +97,7 @@ async function EmceeGrid() {
             ?.flatMap((entry) => entry.tags?.map((tag) => tag.name) || [])
             .filter((name): name is string => Boolean(name)) || [];
 
-        const avatarImage = emcee.images ?? null;
+        const avatar = emcee.avatar ?? null;
 
         return (
           <div
@@ -96,10 +105,10 @@ async function EmceeGrid() {
             className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden hover:border-red-600 transition-colors group cursor-pointer flex flex-col"
           >
             <div className="h-64 bg-zinc-800 relative overflow-hidden">
-              {avatarImage?.public_url ? (
+              {avatar?.public_url ? (
                 <Image
-                  src={avatarImage.public_url}
-                  alt={avatarImage.alt_text || emcee.stage_name}
+                  src={avatar.public_url}
+                  alt={avatar.alt_text || emcee.stage_name}
                   fill
                   className="object-cover group-hover:scale-105 transition-transform duration-300"
                 />
@@ -111,7 +120,9 @@ async function EmceeGrid() {
             </div>
 
             <div className="p-5 flex flex-col flex-grow">
-              <h2 className="text-2xl font-bold text-white mb-1">{emcee.stage_name}</h2>
+              <h2 className="text-2xl font-bold text-white mb-1">
+                {emcee.stage_name}
+              </h2>
 
               <div className="text-sm text-zinc-400 mb-4 space-y-1">
                 {crewNames.length > 0 && <p>Teams: {crewNames.join(", ")}</p>}
@@ -130,7 +141,7 @@ async function EmceeGrid() {
                     {tagName}
                   </span>
                 ))}
-                  {/* is_active removed: no inactive badge */}
+                {/* is_active removed: no inactive badge */}
               </div>
             </div>
           </div>
