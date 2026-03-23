@@ -644,8 +644,9 @@ export default function EmceeForm({
 
         {/* Avatar Section */}
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
+          <div className="border-b border-zinc-800 pb-2 flex items-center gap-1">
             <h2 className="text-base font-semibold text-zinc-100">Avatar</h2>
+            <span className="text-red-500">*</span>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-1.5">
@@ -697,6 +698,7 @@ export default function EmceeForm({
                 type="file"
                 accept="image/*"
                 className="hidden"
+                required={mode === "add" && !previewUrl}
                 ref={inputRef}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
@@ -708,53 +710,73 @@ export default function EmceeForm({
             </div>
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label htmlFor="alt_text">Alt Text</Label>
+                <Label htmlFor="alt_text">Alt Text <span className="text-red-500">*</span></Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
+                  required
+                  aria-required="true"
                   aria-invalid={!!errors.avatar?.alt_text}
-                  {...register("avatar.alt_text")}
+                  {...register("avatar.alt_text", { required: "Alt text is required for accessibility" })}
                 />
                 <p className="text-xs text-zinc-500">
-                  Descriptive text for accessibility (optional).
+                  Descriptive text for accessibility.
                 </p>
+                {errors.avatar?.alt_text && (
+                  <p className="text-xs text-red-500">{errors.avatar.alt_text.message}</p>
+                )}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="caption">Caption</Label>
+                <Label htmlFor="caption">Caption <span className="text-red-500">*</span></Label>
                 <Input
                   id="caption"
                   placeholder="e.g. Loonie at the 2020 Championship"
+                  required
+                  aria-required="true"
                   aria-invalid={!!errors.avatar?.caption}
-                  {...register("avatar.caption")}
+                  {...register("avatar.caption", { required: "Caption is required" })}
                 />
                 <p className="text-xs text-zinc-500">
-                  Caption to display with the image (optional).
+                  Caption to display with the image.
                 </p>
+                {errors.avatar?.caption && (
+                  <p className="text-xs text-red-500">{errors.avatar.caption.message}</p>
+                )}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="credit">Credit</Label>
+                <Label htmlFor="credit">Credit <span className="text-red-500">*</span></Label>
                 <Input
                   id="credit"
                   placeholder="Photographer or source credit"
+                  required
+                  aria-required="true"
                   aria-invalid={!!errors.avatar?.credit}
-                  {...register("avatar.credit")}
+                  {...register("avatar.credit", { required: "Credit is required" })}
                 />
                 <p className="text-xs text-zinc-500">
-                  Photo credit or photographer name (optional).
+                  Photo credit or photographer name.
                 </p>
+                {errors.avatar?.credit && (
+                  <p className="text-xs text-red-500">{errors.avatar.credit.message}</p>
+                )}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="source_url">Source URL</Label>
+                <Label htmlFor="source_url">Source URL <span className="text-red-500">*</span></Label>
                 <Input
                   id="source_url"
                   type="url"
                   placeholder="https://..."
+                  required
+                  aria-required="true"
                   aria-invalid={!!errors.avatar?.source_url}
-                  {...register("avatar.source_url")}
+                  {...register("avatar.source_url", { required: "Source URL is required" })}
                 />
                 <p className="text-xs text-zinc-500">
-                  Original source link if applicable (optional).
+                  Original source link to the image.
                 </p>
+                {errors.avatar?.source_url && (
+                  <p className="text-xs text-red-500">{errors.avatar.source_url.message}</p>
+                )}
               </div>
             </div>
           </div>
