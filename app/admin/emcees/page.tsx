@@ -27,8 +27,8 @@ import Image from "next/image";
 type EmceeRow = {
   id: string;
   slug: string | null;
-  avatar: { 
-    id: string; 
+  avatar: {
+    id: string;
     public_url: string;
     alt_text?: string;
   } | null;
@@ -223,7 +223,7 @@ export default function EmceesManagementPage() {
       }
 
       await supabase.from("emcee_socials").delete().eq("emcee_id", emcee_id);
-      
+
       let socialsToInsert: any[] = [];
       try {
         const socialsList = JSON.parse(String(formData.get("socials_json") || "[]"));
@@ -324,11 +324,11 @@ export default function EmceesManagementPage() {
     const mapped = (data as any[]).map((row) => ({
       ...row,
       avatar: row.avatar_image
-        ? { 
-            id: row.avatar_image.id, 
-            public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
-            alt_text: row.avatar_image.alt_text || undefined
-          }
+        ? {
+          id: row.avatar_image.id,
+          public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
+          alt_text: row.avatar_image.alt_text || undefined
+        }
         : null,
       aliases: Array.isArray(row.aliases)
         ? row.aliases.join(", ")
@@ -576,16 +576,16 @@ export default function EmceesManagementPage() {
     filter.trim() === ""
       ? emcees
       : emcees.filter((emcee) => {
-          const q = filter.toLowerCase();
-          return (
-            (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
-            (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
-            (typeof emcee.aliases === "string" &&
-              emcee.aliases.toLowerCase().includes(q)) ||
-            (Array.isArray(emcee.aliases) &&
-              emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
-          );
-        });
+        const q = filter.toLowerCase();
+        return (
+          (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
+          (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
+          (typeof emcee.aliases === "string" &&
+            emcee.aliases.toLowerCase().includes(q)) ||
+          (Array.isArray(emcee.aliases) &&
+            emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
+        );
+      });
   filteredEmcees = [...filteredEmcees].sort((a, b) => {
     const aVal = a[sortBy] ?? "";
     const bVal = b[sortBy] ?? "";
@@ -1010,9 +1010,9 @@ export default function EmceesManagementPage() {
             {isCreating ? (
               <p className="mb-4 text-sm text-zinc-400">Creating emcee...</p>
             ) : null}
-            <EmceeForm 
-              action={createEmcee} 
-              onAvatarChange={setAddAvatarPreview} 
+            <EmceeForm
+              action={createEmcee}
+              onAvatarChange={setAddAvatarPreview}
               onStageNameChange={setAddStageName}
             />
           </div>

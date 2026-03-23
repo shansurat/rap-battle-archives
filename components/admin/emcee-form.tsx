@@ -179,20 +179,20 @@ export default function EmceeForm({
     },
   });
 
-  const { 
-    fields: crewFields, 
-    append: appendCrew, 
+  const {
+    fields: crewFields,
+    append: appendCrew,
     remove: removeCrew,
-    update: updateCrew 
+    update: updateCrew
   } = useFieldArray({
     control,
     name: "crews",
   });
 
-  const { 
-    fields: socialFields, 
-    append: appendSocial, 
-    remove: removeSocial 
+  const {
+    fields: socialFields,
+    append: appendSocial,
+    remove: removeSocial
   } = useFieldArray({
     control,
     name: "socials",
