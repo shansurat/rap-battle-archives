@@ -15,7 +15,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
 import { Field, FieldLabel } from "@/components/ui/field";
 import {
   InputGroup,
@@ -23,13 +22,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group";
-import {
-  SelectInPopover,
-  SelectTrigger as SelectInPopoverTrigger,
-  SelectValue as SelectInPopoverValue,
-  SelectContent as SelectInPopoverContent,
-  SelectItem as SelectInPopoverItem,
-} from "@/components/ui/select-in-popover";
+
 import {
   Select,
   SelectContent,
@@ -175,7 +168,6 @@ export default function EmceeForm({
       },
     },
   });
-  // Avatar image natively bootstraps from initialValues prop
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     initialValues.avatar?.public_url || null
@@ -189,29 +181,26 @@ export default function EmceeForm({
   const [deathDateValue, setDeathDateValue] = useState("");
   const [birthdateOpen, setBirthdateOpen] = useState(false);
   const [deathDateOpen, setDeathDateOpen] = useState(false);
-  // (removed local sex state, now using react-hook-form for sex)
-  const [status, setStatus] = useState("draft");
   const [crewRows, setCrewRows] = useState<CrewRow[]>(
     initialValues.crews
       ? initialValues.crews.map((c, i) => ({
-          id: Date.now() + i,
-          crewId: c.crew_id,
-          isActive: c.is_active_member,
-          open: false,
-          filter: "",
-        }))
+        id: Date.now() + i,
+        crewId: c.crew_id,
+        isActive: c.is_active_member,
+        open: false,
+        filter: "",
+      }))
       : []
   );
   const [socialRows, setSocialRows] = useState<SocialRow[]>(
     initialValues.socials
       ? initialValues.socials.map((s, i) => ({
-          id: Date.now() + i,
-          platform_name: s.platform_name,
-          url: s.url,
-        }))
+        id: Date.now() + i,
+        platform_name: s.platform_name,
+        url: s.url,
+      }))
       : []
   );
-  const [slug, setSlug] = useState(initialValues.slug || "");
   // Close crew dropdown on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -252,7 +241,7 @@ export default function EmceeForm({
           .select("caption, credit, source_url")
           .eq("id", avatarId)
           .single();
-          
+
         if (data) {
           if (data.caption) setValue("avatar.caption", data.caption, { shouldValidate: true });
           if (data.credit) setValue("avatar.credit", data.credit, { shouldValidate: true });
@@ -284,8 +273,6 @@ export default function EmceeForm({
 
     loadCrews();
   }, []);
-
-  // Removed emcee ID generation effect; Supabase will auto-generate the ID
 
   function updatePreview(file: File) {
     if (!file.type.startsWith("image/")) {
@@ -648,11 +635,10 @@ export default function EmceeForm({
                     updatePreview(file);
                   }
                 }}
-                className={`w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
-                  isDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
-                }`}
+                className={`w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isDragging
+                  ? "border-red-500 bg-zinc-800"
+                  : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                  }`}
               >
                 {previewUrl ? (
                   <img
@@ -824,7 +810,7 @@ export default function EmceeForm({
                       <span>
                         {row.crewId
                           ? crews.find((c) => c.id === row.crewId)?.name ||
-                            "Select crew"
+                          "Select crew"
                           : "Select crew"}
                       </span>
                       <ChevronDown size={16} />
@@ -854,8 +840,8 @@ export default function EmceeForm({
                             .filter((c) =>
                               row.filter
                                 ? c.name
-                                    .toLowerCase()
-                                    .includes(row.filter.toLowerCase())
+                                  .toLowerCase()
+                                  .includes(row.filter.toLowerCase())
                                 : true,
                             )
                             .slice(0, 10)
@@ -869,11 +855,11 @@ export default function EmceeForm({
                                     prev.map((r) =>
                                       r.id === row.id
                                         ? {
-                                            ...r,
-                                            crewId: crew.id,
-                                            open: false,
-                                            filter: "",
-                                          }
+                                          ...r,
+                                          crewId: crew.id,
+                                          open: false,
+                                          filter: "",
+                                        }
                                         : r,
                                     ),
                                   );
