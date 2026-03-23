@@ -1,184 +1,180 @@
-// app/emcees/page.tsx
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
+import Link from "next/link";
+import { SiteHeader } from "@/components/global/site-header";
+import { SiteFooter } from "@/components/global/site-footer";
 
-type EmceeTagLink = {
-  tags: Array<{
-    name: string;
-  }> | null;
-};
-
-type EmceeCrewLink = {
-  crews: Array<{
-    name: string;
-  }> | null;
-};
-
-type EmceeImage = {
-  public_url: string;
-  alt_text: string | null;
-};
-
-type EmceeRow = {
-  id: string;
-  stage_name: string;
-  hometown: string | null;
-  aliases: string[] | null;
-  status: string;
-  avatar?: {
-    public_url: string;
-    alt_text?: string;
-  } | null;
-  emcee_tags: EmceeTagLink[] | null;
-  emcee_crews: EmceeCrewLink[] | null;
-};
-
-// --- 1. THE DATA FETCHER (Async) ---
 async function EmceeGrid() {
   const supabase = await createClient();
 
+  // Robustly fetch deeply joined database elements
   const { data, error } = await supabase
     .from("emcees")
-    .select(
-      `
-        id,
-        stage_name,
-        hometown,
-        aliases,
-        status,
-        avatar: images (
-          public_url,
-          alt_text
-        ),
-        emcee_crews (
-          crews ( name )
-        ),
-        emcee_tags (
-          tags ( name )
-        )
-      `,
-    )
+    .select(`
+      id,
+      slug,
+      stage_name,
+      hometown,
+      aliases,
+      avatar: images (
+        public_url,
+        alt_text
+      ),
+      emcee_crews ( crews ( name ) ),
+      emcee_tags ( tags ( name ) )
+    `)
     .eq("status", "published")
     .order("stage_name", { ascending: true });
 
   if (error) {
     return (
-      <div className="text-red-500 text-center mt-10">
-        Error: {error.message}
+      <div className="flex h-64 items-center justify-center rounded-xl border border-red-900 bg-red-950/20 text-red-500">
+        <p>Database Error: {error.message}</p>
       </div>
     );
   }
 
-  const emcees: EmceeRow[] = data?.map((emcee) => ({
-    ...emcee,
-    // Take the first item from the array, or null if empty
-    avatar: Array.isArray(emcee.avatar) ? emcee.avatar[0] : emcee.avatar,
-  })) as EmceeRow[];
+  // Pre-process and strictly sanitize the data layer
+  const emcees = (data || []).map((row: any) => {
+    const crews = row.emcee_crews
+      ? row.emcee_crews.map((c: any) => c.crews?.name).filter(Boolean)
+      : [];
+    const tags = row.emcee_tags
+      ? row.emcee_tags.map((t: any) => t.tags?.name).filter(Boolean)
+      : [];
 
-  if (!emcees || emcees.length === 0) {
+    let avatarUrl = null;
+    let avatarAlt = null;
+
+    // Unconditionally safely parse avatar object
+    if (row.avatar) {
+      const avatarObj = Array.isArray(row.avatar) ? row.avatar[0] : row.avatar;
+      if (avatarObj) {
+        avatarUrl = avatarObj.public_url || null;
+        avatarAlt = avatarObj.alt_text || row.stage_name;
+      }
+    }
+
+    return {
+      id: row.id,
+      slug: row.slug,
+      stageName: row.stage_name || "Unknown Emcee",
+      aliases: row.aliases || [],
+      hometown: row.hometown,
+      crews,
+      tags,
+      avatarUrl,
+      avatarAlt,
+    };
+  });
+
+  if (emcees.length === 0) {
     return (
-      <div className="text-yellow-500 text-center mt-10">
-        Query successful, but zero emcees were found in the database.
+      <div className="flex h-64 w-full flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/40 text-zinc-500">
+        <p className="text-xl font-bold uppercase tracking-wider text-zinc-400">The roster is empty</p>
+        <p className="mt-2 text-sm">No emcees have been published yet.</p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-6">
-      {(emcees as EmceeRow[]).map((emcee) => {
-        const crewNames =
-          emcee.emcee_crews
-            ?.flatMap((entry) => entry.crews?.map((crew) => crew.name) || [])
-            .filter((name): name is string => Boolean(name)) || [];
+    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      {emcees.map((emcee) => (
+        <Link
+          href={emcee.slug ? `/emcees/${emcee.slug}` : `#`}
+          key={emcee.id}
+          className="group block h-full outline-none"
+        >
+          <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-red-900 group-hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)] group-focus-visible:ring-2 group-focus-visible:ring-red-500">
 
-        const tagNames =
-          emcee.emcee_tags
-            ?.flatMap((entry) => entry.tags?.map((tag) => tag.name) || [])
-            .filter((name): name is string => Boolean(name)) || [];
-
-        const avatar = emcee.avatar ?? null;
-
-        return (
-          <div
-            key={emcee.id}
-            className="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden hover:border-red-600 transition-colors group cursor-pointer flex flex-col"
-          >
-            <div className="h-64 bg-zinc-800 relative overflow-hidden">
-              {avatar?.public_url ? (
+            <figure className="relative aspect-square w-full overflow-hidden bg-zinc-900 m-0">
+              {emcee.avatarUrl ? (
                 <Image
-                  src={avatar.public_url}
-                  alt={avatar.alt_text || emcee.stage_name}
+                  src={emcee.avatarUrl}
+                  alt={emcee.avatarAlt}
                   fill
-                  className="object-cover group-hover:scale-105 transition-transform duration-300"
+                  unoptimized
+                  className="object-cover transition-all duration-700 ease-in-out group-hover:scale-105 group-hover:opacity-90 grayscale group-hover:grayscale-0"
                 />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center text-zinc-600 font-bold uppercase">
-                  No Photo
+                <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
+                  <span className="font-mono text-xs uppercase tracking-widest text-zinc-700">No Image</span>
                 </div>
               )}
-            </div>
+              {/* Fade gradient spanning over the bottom of the image behind the text */}
+              <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
+            </figure>
 
-            <div className="p-5 flex flex-col flex-grow">
-              <h2 className="text-2xl font-bold text-white mb-1">
-                {emcee.stage_name}
+            <div className="relative z-10 -mt-20 flex flex-1 flex-col p-6 pt-0">
+              <h2 className="mb-1 text-3xl font-black tracking-tighter text-white drop-shadow-md transition-colors group-hover:text-red-500 line-clamp-2">
+                {emcee.stageName}
               </h2>
 
-              <div className="text-sm text-zinc-400 mb-4 space-y-1">
-                {crewNames.length > 0 && <p>Teams: {crewNames.join(", ")}</p>}
-                {emcee.aliases && emcee.aliases.length > 0 && (
-                  <p>Also known as: {emcee.aliases.join(", ")}</p>
-                )}
-                {emcee.hometown && <p>From: {emcee.hometown}</p>}
-              </div>
+              {emcee.crews.length > 0 && (
+                <p className="mb-5 text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
+                  {emcee.crews.join(" • ")}
+                </p>
+              )}
 
-              <div className="flex flex-wrap gap-2 mt-auto">
-                {tagNames.map((tagName) => (
-                  <span
-                    key={`${emcee.id}-${tagName}`}
-                    className="bg-red-950 text-red-400 text-xs font-bold px-2 py-1 rounded-md uppercase tracking-wider"
-                  >
-                    {tagName}
-                  </span>
-                ))}
-                {/* is_active removed: no inactive badge */}
+              <div className="mt-auto flex flex-col gap-1.5 opacity-80 transition-opacity group-hover:opacity-100">
+                {emcee.hometown && (
+                  <p className="text-sm text-zinc-300">
+                    <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">FROM</span>
+                    {emcee.hometown}
+                  </p>
+                )}
+                {emcee.aliases.length > 0 && (
+                  <p className="line-clamp-1 text-sm text-zinc-300">
+                    <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">AKA</span>
+                    {emcee.aliases.join(", ")}
+                  </p>
+                )}
               </div>
             </div>
-          </div>
-        );
-      })}
+          </article>
+        </Link>
+      ))}
     </div>
   );
 }
 
-// --- 2. THE PAGE SHELL (Loads Instantly) ---
 export default function EmceesRosterPage() {
   return (
-    <main className="min-h-screen bg-zinc-950 text-zinc-100 p-8">
-      <div className="max-w-7xl mx-auto">
-        {/* Page Header */}
-        <header className="mb-12">
-          <h1 className="text-5xl font-black uppercase tracking-tighter text-white">
-            Official Roster
+    <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+      <SiteHeader />
+
+      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">
+        <header className="mb-16 md:mb-24 flex flex-col items-center text-center">
+          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-white mb-6">
+            The <span className="text-red-600 block sm:inline">Roster</span>
           </h1>
-          <p className="text-zinc-400 mt-2 text-lg">
-            The legends, the heavyweights, and the rookies.
+          <p className="max-w-2xl text-lg md:text-xl text-zinc-400">
+            A comprehensive archive of the greatest battle rap legends, heavyweights, and rising prospects.
           </p>
         </header>
 
-        {/* Here is the magic! The header loads instantly, 
-          while the Suspense boundary waits for Supabase to finish 
-        */}
         <Suspense
           fallback={
-            <div className="text-zinc-500 font-bold animate-pulse text-center mt-20 text-xl">
-              Loading Legends...
+            <div className="flex flex-col items-center justify-center py-32 opacity-50">
+              <div className="h-1 w-64 overflow-hidden rounded-full bg-zinc-800">
+                <div className="h-full w-1/2 animate-[loading-bar_1.5s_infinite_linear] bg-red-600 origin-left" />
+              </div>
+              <style>{`
+                @keyframes loading-bar {
+                  0% { transform: translateX(-100%); }
+                  100% { transform: translateX(200%); }
+                }
+              `}</style>
+              <p className="mt-6 text-xs font-bold uppercase tracking-widest text-zinc-600">Connecting to Database...</p>
             </div>
           }
         >
           <EmceeGrid />
         </Suspense>
-      </div>
-    </main>
+      </main>
+
+      <SiteFooter />
+    </div>
   );
 }
