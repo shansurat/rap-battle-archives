@@ -60,6 +60,8 @@ export interface EmceeFormInitialValues {
     credit?: string;
     source_url?: string;
   } | null;
+  crews?: { crew_id: string; is_active_member: boolean }[];
+  socials?: { platform_name: string; url: string }[];
 }
 
 interface EmceeFormProps {
@@ -83,6 +85,8 @@ type CrewRow = {
 
 type SocialRow = {
   id: number;
+  platform_name?: string;
+  url?: string;
 };
 
 function formatDateInput(date: Date | undefined) {
@@ -127,11 +131,13 @@ export default function EmceeForm({
     bio: string;
     slug: string;
     status: string;
-    alt_text: string;
-    caption: string;
-    credit: string;
-    source_url: string;
-    // Add avatar fields if needed
+    avatar: {
+      image: FileList | null;
+      alt_text: string;
+      caption: string;
+      credit: string;
+      source_url: string;
+    };
   }>({
     mode: "onChange",
     defaultValues: {
@@ -139,32 +145,41 @@ export default function EmceeForm({
       full_name: initialValues.full_name || "",
       aliases: initialValues.aliases || "",
       hometown: initialValues.hometown || "",
-      birthdate: initialValues.birthdate ? (typeof initialValues.birthdate === "string" ? initialValues.birthdate : initialValues.birthdate ? new Date(initialValues.birthdate).toISOString().slice(0, 10) : "") : "",
-      death_date: initialValues.death_date ? (typeof initialValues.death_date === "string" ? initialValues.death_date : initialValues.death_date ? new Date(initialValues.death_date).toISOString().slice(0, 10) : "") : "",
+      birthdate: initialValues.birthdate
+        ? typeof initialValues.birthdate === "string"
+          ? initialValues.birthdate
+          : initialValues.birthdate
+            ? new Date(initialValues.birthdate).toISOString().slice(0, 10)
+            : ""
+        : "",
+      death_date: initialValues.death_date
+        ? typeof initialValues.death_date === "string"
+          ? initialValues.death_date
+          : initialValues.death_date
+            ? new Date(initialValues.death_date).toISOString().slice(0, 10)
+            : ""
+        : "",
       sex: initialValues.sex || "male",
-      debut_year: initialValues.debut_year ? String(initialValues.debut_year) : "",
+      debut_year: initialValues.debut_year
+        ? String(initialValues.debut_year)
+        : "",
       bio: initialValues.bio || "",
       slug: initialValues.slug || "",
       status: initialValues.status || "draft",
-      alt_text: initialValues.avatar?.alt_text || "",
-      caption: initialValues.avatar?.caption || "",
-      credit: initialValues.avatar?.credit || "",
-      source_url: initialValues.avatar?.source_url || "",
-      // Add avatar fields if needed
+      avatar: {
+        image: null,
+        alt_text: initialValues.avatar?.alt_text || "",
+        caption: initialValues.avatar?.caption || "",
+        credit: initialValues.avatar?.credit || "",
+        source_url: initialValues.avatar?.source_url || "",
+      },
     },
   });
-  // Avatar fallback logic
-  const [avatarLoading, setAvatarLoading] = useState(false);
-  const [avatarError, setAvatarError] = useState<string | null>(null);
-  const [avatarMeta, setAvatarMeta] = useState<{
-    public_url?: string;
-    alt_text?: string;
-    caption?: string;
-    credit?: string;
-    source_url?: string;
-  }>({});
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  // Avatar image natively bootstraps from initialValues prop
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(
+    initialValues.avatar?.public_url || null
+  );
   const [isDragging, setIsDragging] = useState(false);
   const [birthdate, setBirthdate] = useState<Date | undefined>(undefined);
   const [deathDate, setDeathDate] = useState<Date | undefined>(undefined);
@@ -176,8 +191,26 @@ export default function EmceeForm({
   const [deathDateOpen, setDeathDateOpen] = useState(false);
   // (removed local sex state, now using react-hook-form for sex)
   const [status, setStatus] = useState("draft");
-  const [crewRows, setCrewRows] = useState<CrewRow[]>([]);
-  const [socialRows, setSocialRows] = useState<SocialRow[]>([]);
+  const [crewRows, setCrewRows] = useState<CrewRow[]>(
+    initialValues.crews
+      ? initialValues.crews.map((c, i) => ({
+          id: Date.now() + i,
+          crewId: c.crew_id,
+          isActive: c.is_active_member,
+          open: false,
+          filter: "",
+        }))
+      : []
+  );
+  const [socialRows, setSocialRows] = useState<SocialRow[]>(
+    initialValues.socials
+      ? initialValues.socials.map((s, i) => ({
+          id: Date.now() + i,
+          platform_name: s.platform_name,
+          url: s.url,
+        }))
+      : []
+  );
   const [slug, setSlug] = useState(initialValues.slug || "");
   // Close crew dropdown on outside click
   useEffect(() => {
@@ -209,52 +242,31 @@ export default function EmceeForm({
     };
   }, [previewUrl]);
 
-  // If no image but avatarId exists, fetch the image from Supabase
+  // Fetch additional avatar metadata dynamically
   useEffect(() => {
-    async function fetchAvatarById(avatarId: string) {
-      setAvatarLoading(true);
-      setAvatarError(null);
+    async function fetchAvatarMetadata(avatarId: string) {
       try {
         const supabase = createClient();
         const { data, error } = await supabase
           .from("images")
-          .select("public_url, alt_text, caption, credit, source_url")
+          .select("caption, credit, source_url")
           .eq("id", avatarId)
           .single();
-        if (error) {
-          setAvatarError("Could not load avatar image.");
-        } else if (data) {
-          console.log({ data });
-          if (data.public_url) setPreviewUrl(data.public_url);
-          setAvatarMeta(data);
+          
+        if (data) {
+          if (data.caption) setValue("avatar.caption", data.caption, { shouldValidate: true });
+          if (data.credit) setValue("avatar.credit", data.credit, { shouldValidate: true });
+          if (data.source_url) setValue("avatar.source_url", data.source_url, { shouldValidate: true });
         }
       } catch (err) {
-        setAvatarError("Could not load avatar image.");
-      } finally {
-        setAvatarLoading(false);
+        console.error("Failed to load extra avatar metadata", err);
       }
     }
 
-    if (initialValues.avatar) {
-      fetchAvatarById(initialValues.avatar?.id);
+    if (initialValues.avatar?.id) {
+      fetchAvatarMetadata(initialValues.avatar.id);
     }
-
-    // if (!initialValues.image && initialValues.avatarId) {
-    //   fetchAvatarById(initialValues.avatarId);
-    // } else if (initialValues.image) {
-    //   setPreviewUrl(
-    //     typeof initialValues.image === "string" ? initialValues.image : null,
-    //   );
-    //   setAvatarMeta({
-    //     alt_text: initialValues.alt_text || "",
-    //     caption: initialValues.caption || "",
-    //     credit: initialValues.credit || "",
-    //     source_url: initialValues.source_url || "",
-    //   });
-    // }
-    // Only run on mount or when avatarId/image changes
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialValues.avatar]);
+  }, [initialValues.avatar?.id, setValue]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -297,21 +309,15 @@ export default function EmceeForm({
 
   return (
     <form
-      onSubmit={handleSubmit((data) => {
-        const formData = new FormData();
-        // Convert aliases to array for DB
-        const aliasesArray = data.aliases
-          ? data.aliases.split(',').map((a) => a.trim()).filter(Boolean)
-          : [];
-        // Convert to PostgreSQL array literal
-        const aliasesPgArray = `{${aliasesArray.map(a => `"${a.replace(/"/g, '\"')}"`).join(",")}}`;
-        Object.entries(data).forEach(([key, value]) => {
-          if (key === "aliases") {
-            formData.append("aliases", aliasesPgArray);
-          } else {
-            formData.append(key, value as string);
-          }
-        });
+      onSubmit={handleSubmit((data, event) => {
+        const formElement = event?.target as HTMLFormElement;
+        const formData = new FormData(formElement);
+
+        formData.set("alt_text", data.avatar?.alt_text || "");
+        formData.set("caption", data.avatar?.caption || "");
+        formData.set("credit", data.avatar?.credit || "");
+        formData.set("source_url", data.avatar?.source_url || "");
+
         action(formData);
       })}
       className="w-full max-w-4xl"
@@ -333,10 +339,14 @@ export default function EmceeForm({
                 id="stage_name"
                 placeholder="e.g. Loonie"
                 aria-invalid={!!errors.stage_name}
-                {...register("stage_name", { required: "Stage name is required" })}
+                {...register("stage_name", {
+                  required: "Stage name is required",
+                })}
               />
               {errors.stage_name && (
-                <p className="text-xs text-red-500">{errors.stage_name.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.stage_name.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 Primary display name used in rosters and battle cards.
@@ -351,7 +361,9 @@ export default function EmceeForm({
                 {...register("full_name")}
               />
               {errors.full_name && (
-                <p className="text-xs text-red-500">{errors.full_name.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.full_name.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 Legal or real name (optional).
@@ -367,7 +379,9 @@ export default function EmceeForm({
                 {...register("aliases")}
               />
               {errors.aliases && (
-                <p className="text-xs text-red-500">{errors.aliases.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.aliases.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 Alternate names or nicknames, comma-separated.
@@ -383,7 +397,9 @@ export default function EmceeForm({
                 {...register("hometown")}
               />
               {errors.hometown && (
-                <p className="text-xs text-red-500">{errors.hometown.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.hometown.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 City or location associated with the emcee.
@@ -552,7 +568,9 @@ export default function EmceeForm({
               <Label>Sex</Label>
               <Select
                 value={watch("sex")}
-                onValueChange={value => setValue("sex", value, { shouldValidate: true })}
+                onValueChange={(value) =>
+                  setValue("sex", value, { shouldValidate: true })
+                }
               >
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
                   <SelectValue placeholder="Select sex" />
@@ -562,12 +580,19 @@ export default function EmceeForm({
                   <SelectItem value="female">Female</SelectItem>
                   <SelectItem value="non-binary">Non-binary</SelectItem>
                   <SelectItem value="other">Other</SelectItem>
-                  <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
+                  <SelectItem value="prefer_not_to_say">
+                    Prefer not to say
+                  </SelectItem>
                 </SelectContent>
               </Select>
-              <input type="hidden" {...register("sex", { required: "Sex is required" })} />
+              <input
+                type="hidden"
+                {...register("sex", { required: "Sex is required" })}
+              />
               {errors.sex && (
-                <p className="text-xs text-red-500">{errors.sex.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.sex.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 Demographic field for archive metadata.
@@ -587,7 +612,9 @@ export default function EmceeForm({
                 {...register("debut_year")}
               />
               {errors.debut_year && (
-                <p className="text-xs text-red-500">{errors.debut_year.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.debut_year.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 Year they first appeared in notable battles.
@@ -627,20 +654,12 @@ export default function EmceeForm({
                     : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
                 }`}
               >
-                {avatarLoading ? (
-                  <div className="h-full w-full flex items-center justify-center text-zinc-400 text-sm">
-                    Loading avatar...
-                  </div>
-                ) : previewUrl ? (
+                {previewUrl ? (
                   <img
                     src={previewUrl}
                     alt="Avatar preview"
                     className="h-full w-full object-cover"
                   />
-                ) : avatarError ? (
-                  <div className="h-full w-full flex items-center justify-center text-red-400 text-sm">
-                    {avatarError}
-                  </div>
                 ) : (
                   <div className="h-full w-full p-4 flex items-center justify-center text-center">
                     <p className="text-sm text-zinc-400">
@@ -654,11 +673,11 @@ export default function EmceeForm({
               </p>
               <input
                 id="image"
-                ref={inputRef}
                 name="image"
                 type="file"
                 accept="image/*"
                 className="hidden"
+                ref={inputRef}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) {
@@ -673,8 +692,8 @@ export default function EmceeForm({
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
-                  aria-invalid={!!errors.alt_text}
-                  {...register("alt_text")}
+                  aria-invalid={!!errors.avatar?.alt_text}
+                  {...register("avatar.alt_text")}
                 />
                 <p className="text-xs text-zinc-500">
                   Descriptive text for accessibility (optional).
@@ -685,8 +704,8 @@ export default function EmceeForm({
                 <Input
                   id="caption"
                   placeholder="e.g. Loonie at the 2020 Championship"
-                  aria-invalid={!!errors.caption}
-                  {...register("caption")}
+                  aria-invalid={!!errors.avatar?.caption}
+                  {...register("avatar.caption")}
                 />
                 <p className="text-xs text-zinc-500">
                   Caption to display with the image (optional).
@@ -697,8 +716,8 @@ export default function EmceeForm({
                 <Input
                   id="credit"
                   placeholder="Photographer or source credit"
-                  aria-invalid={!!errors.credit}
-                  {...register("credit")}
+                  aria-invalid={!!errors.avatar?.credit}
+                  {...register("avatar.credit")}
                 />
                 <p className="text-xs text-zinc-500">
                   Photo credit or photographer name (optional).
@@ -710,8 +729,8 @@ export default function EmceeForm({
                   id="source_url"
                   type="url"
                   placeholder="https://..."
-                  aria-invalid={!!errors.source_url}
-                  {...register("source_url")}
+                  aria-invalid={!!errors.avatar?.source_url}
+                  {...register("avatar.source_url")}
                 />
                 <p className="text-xs text-zinc-500">
                   Original source link if applicable (optional).
@@ -936,12 +955,14 @@ export default function EmceeForm({
                 <Input
                   name="social_platform"
                   placeholder="Platform"
+                  defaultValue={row.platform_name || ""}
                   className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 />
                 <Input
                   name="social_url"
                   type="url"
                   placeholder="https://..."
+                  defaultValue={row.url || ""}
                   className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 />
                 <Button
@@ -981,7 +1002,9 @@ export default function EmceeForm({
                 {...register("slug", { required: "Slug is required" })}
               />
               {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.slug.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 Unique URL slug for this emcee (e.g. loonie, any-alias, etc).
@@ -993,7 +1016,9 @@ export default function EmceeForm({
               </Label>
               <Select
                 value={watch("status")}
-                onValueChange={value => setValue('status', value, { shouldValidate: true })}
+                onValueChange={(value) =>
+                  setValue("status", value, { shouldValidate: true })
+                }
               >
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
                   <SelectValue placeholder="Select status" />
@@ -1004,9 +1029,14 @@ export default function EmceeForm({
                   <SelectItem value="draft">Draft</SelectItem>
                 </SelectContent>
               </Select>
-              <input type="hidden" {...register("status", { required: "Status is required" })} />
+              <input
+                type="hidden"
+                {...register("status", { required: "Status is required" })}
+              />
               {errors.status && (
-                <p className="text-xs text-red-500">{errors.status.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.status.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 Controls content visibility: published, unlisted, or draft.
