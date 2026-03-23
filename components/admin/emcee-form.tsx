@@ -159,7 +159,7 @@ export default function EmceeForm({
   }>({});
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  const [displayId, setDisplayId] = useState(initialId || "");
+  // Removed displayId and setDisplayId, let Supabase handle ID
   const [isDragging, setIsDragging] = useState(false);
   const [birthdate, setBirthdate] = useState<Date | undefined>(undefined);
   const [deathDate, setDeathDate] = useState<Date | undefined>(undefined);
@@ -268,15 +268,7 @@ export default function EmceeForm({
     loadCrews();
   }, []);
 
-  useEffect(() => {
-    if (initialId) {
-      setDisplayId(initialId);
-      return;
-    }
-
-    const shortId = crypto.randomUUID().replace(/-/g, "").substring(0, 6);
-    setDisplayId(`emc-${shortId}`);
-  }, [initialId]);
+  // Removed emcee ID generation effect; Supabase will auto-generate the ID
 
   function updatePreview(file: File) {
     if (!file.type.startsWith("image/")) {

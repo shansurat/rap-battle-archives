@@ -190,11 +190,6 @@ export default function EmceesManagementPage() {
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
 
-  const generateEmceeId = () => {
-    const uuid = crypto.randomUUID();
-    return `emc-${uuid.replace(/-/g, "").slice(0, 6)}`;
-  };
-
   const fetchEmcees = async () => {
     const supabase = createClient();
     const { data, error } = await supabase
@@ -400,7 +395,6 @@ export default function EmceesManagementPage() {
 
       await fetchEmcees();
       setAddSheetOpen(false);
-      setNewEmceeId(generateEmceeId());
     } catch (err) {
       setCreateError(
         err instanceof Error ? err.message : "Unable to create emcee.",
@@ -450,7 +444,6 @@ export default function EmceesManagementPage() {
 
   useEffect(() => {
     if (addSheetOpen && !newEmceeId) {
-      setNewEmceeId(generateEmceeId());
     }
 
     if (addSheetOpen) {
@@ -886,7 +879,7 @@ export default function EmceesManagementPage() {
             {isCreating ? (
               <p className="mb-4 text-sm text-zinc-400">Creating emcee...</p>
             ) : null}
-            <EmceeForm action={createEmcee} initialId={newEmceeId} />
+            <EmceeForm action={createEmcee} />
           </div>
         </SheetContent>
       </Sheet>
@@ -927,7 +920,6 @@ export default function EmceesManagementPage() {
                   slug: editEmcee.slug || "",
                   avatar: editEmcee.avatar,
                 }}
-                initialId={editEmcee.id}
               />
             )}
           </div>
