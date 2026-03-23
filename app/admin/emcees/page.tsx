@@ -58,6 +58,8 @@ export default function EmceesManagementPage() {
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [addAvatarPreview, setAddAvatarPreview] = useState<string | null>(null);
   const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null);
+  const [addStageName, setAddStageName] = useState<string>("");
+  const [editStageName, setEditStageName] = useState<string>("");
   const [editEmcee, setEditEmcee] = useState<EmceeRow | null>(null);
   const [newEmceeId, setNewEmceeId] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -991,7 +993,9 @@ export default function EmceesManagementPage() {
               )}
             </div>
             <div>
-              <SheetTitle className="text-zinc-100 mt-0">Add New Emcee</SheetTitle>
+              <SheetTitle className="text-zinc-100 mt-0">
+                Add {addStageName ? <span className="text-red-500">{addStageName}</span> : "New Emcee"}
+              </SheetTitle>
               <SheetDescription className="text-zinc-400">
                 Create an emcee without leaving the roster table.
               </SheetDescription>
@@ -1006,7 +1010,11 @@ export default function EmceesManagementPage() {
             {isCreating ? (
               <p className="mb-4 text-sm text-zinc-400">Creating emcee...</p>
             ) : null}
-            <EmceeForm action={createEmcee} onAvatarChange={setAddAvatarPreview} />
+            <EmceeForm 
+              action={createEmcee} 
+              onAvatarChange={setAddAvatarPreview} 
+              onStageNameChange={setAddStageName}
+            />
           </div>
         </SheetContent>
       </Sheet>
@@ -1024,7 +1032,9 @@ export default function EmceesManagementPage() {
               )}
             </div>
             <div>
-              <SheetTitle className="text-zinc-100 mt-0">Edit Emcee</SheetTitle>
+              <SheetTitle className="text-zinc-100 mt-0">
+                Edit {editStageName ? <span className="text-red-500">{editStageName}</span> : "Emcee"}
+              </SheetTitle>
               <SheetDescription className="text-zinc-400">
                 Edit emcee details without leaving the roster table.
               </SheetDescription>
@@ -1045,6 +1055,7 @@ export default function EmceesManagementPage() {
                 action={updateEmcee}
                 mode="edit"
                 onAvatarChange={setEditAvatarPreview}
+                onStageNameChange={setEditStageName}
                 initialValues={{
                   stage_name: editEmcee.stage_name || "",
                   full_name: editEmcee.real_name || "",

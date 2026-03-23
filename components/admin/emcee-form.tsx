@@ -63,6 +63,7 @@ interface EmceeFormProps {
   mode?: EmceeFormMode;
   initialValues?: EmceeFormInitialValues;
   onAvatarChange?: (url: string | null) => void;
+  onStageNameChange?: (name: string) => void;
 }
 
 type CrewOption = {
@@ -108,6 +109,7 @@ export default function EmceeForm({
   mode = "add",
   initialValues = {},
   onAvatarChange,
+  onStageNameChange,
 }: EmceeFormProps) {
   const {
     register,
@@ -207,6 +209,14 @@ export default function EmceeForm({
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     initialValues.avatar?.public_url || null
   );
+
+  const watchedStageName = watch("stage_name");
+
+  useEffect(() => {
+    if (onStageNameChange) {
+      onStageNameChange(watchedStageName || "");
+    }
+  }, [watchedStageName, onStageNameChange]);
 
   useEffect(() => {
     if (onAvatarChange) {
