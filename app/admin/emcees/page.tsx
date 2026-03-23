@@ -198,33 +198,39 @@ export default function EmceesManagementPage() {
         }
         avatarImageId = imageRecord.id;
       }
-      const emceePayload: Record<string, unknown> = {
-        slug,
-        stage_name,
-        real_name: real_name || null,
-        aliases: aliases || null,
-        hometown: hometown || null,
-        bio_markdown: bio || null,
-        birthdate: birthdate || null,
-        death_date: death_date || null,
-        sex: sex || null,
-        status,
-        debut_year,
-      };
+      const emceePayload: Record<string, unknown> = {};
+      
+      if (editEmcee?.slug !== slug) emceePayload.slug = slug;
+      if (editEmcee?.stage_name !== stage_name) emceePayload.stage_name = stage_name;
+      if (editEmcee?.real_name !== (real_name || null)) emceePayload.real_name = real_name || null;
+      
+      const currentAliases = editEmcee?.aliases || "";
+      const newAliases = aliases ? aliases.join(", ") : "";
+      if (currentAliases !== newAliases) emceePayload.aliases = aliases || null;
+      
+      if (editEmcee?.hometown !== (hometown || null)) emceePayload.hometown = hometown || null;
+      if (editEmcee?.bio_markdown !== (bio || null)) emceePayload.bio_markdown = bio || null;
+      if (editEmcee?.birthdate !== (birthdate || null)) emceePayload.birthdate = birthdate || null;
+      if (editEmcee?.death_date !== (death_date || null)) emceePayload.death_date = death_date || null;
+      if (editEmcee?.sex !== (sex || null)) emceePayload.sex = sex || null;
+      if (editEmcee?.status !== status) emceePayload.status = status;
+      if (editEmcee?.debut_year !== debut_year) emceePayload.debut_year = debut_year;
+
       if (avatarImageId) {
         emceePayload.avatar = avatarImageId;
       }
-      const { error: emceeUpdateError } = await supabase
-        .from("emcees")
-        .update(emceePayload)
-        .eq("id", emcee_id)
-        .single();
-      if (emceeUpdateError) {
-        setEditError(emceeUpdateError.message || "Unable to update emcee.");
-        return;
+      
+      if (Object.keys(emceePayload).length > 0) {
+        const { error: emceeUpdateError } = await supabase
+          .from("emcees")
+          .update(emceePayload)
+          .eq("id", emcee_id)
+          .single();
+        if (emceeUpdateError) {
+          setEditError(emceeUpdateError.message || "Unable to update emcee.");
+          return;
+        }
       }
-
-      await supabase.from("emcee_socials").delete().eq("emcee_id", emcee_id);
 
       let socialsToInsert: any[] = [];
       try {
@@ -238,18 +244,27 @@ export default function EmceesManagementPage() {
         console.error("Failed to parse socials JSON for update", e);
       }
 
-      if (socialsToInsert.length > 0) {
-        const { error: socialsInsertError } = await supabase
-          .from("emcee_socials")
-          .insert(socialsToInsert);
+      const currentSocials = (editEmcee?.socials || []).map(s => ({
+        emcee_id,
+        platform_name: s.platform_name,
+        url: s.url
+      }));
 
-        if (socialsInsertError) {
-          setEditError(socialsInsertError.message);
-          return;
+      const socialsChanged = JSON.stringify(currentSocials) !== JSON.stringify(socialsToInsert);
+      
+      if (socialsChanged) {
+        await supabase.from("emcee_socials").delete().eq("emcee_id", emcee_id);
+        if (socialsToInsert.length > 0) {
+          const { error: socialsInsertError } = await supabase
+            .from("emcee_socials")
+            .insert(socialsToInsert);
+
+          if (socialsInsertError) {
+            setEditError(socialsInsertError.message);
+            return;
+          }
         }
       }
-
-      await supabase.from("emcee_crews").delete().eq("emcee_id", emcee_id);
 
       let crewLinksToInsert: any[] = [];
       try {
@@ -263,14 +278,25 @@ export default function EmceesManagementPage() {
         console.error("Failed to parse crews JSON for update", e);
       }
 
-      if (crewLinksToInsert.length > 0) {
-        const { error: crewsInsertError } = await supabase
-          .from("emcee_crews")
-          .insert(crewLinksToInsert);
+      const currentCrews = (editEmcee?.crews || []).map(c => ({
+        emcee_id,
+        crew_id: c.crew_id,
+        is_active_member: c.is_active_member
+      }));
 
-        if (crewsInsertError) {
-          setEditError(crewsInsertError.message);
-          return;
+      const crewsChanged = JSON.stringify(currentCrews) !== JSON.stringify(crewLinksToInsert);
+
+      if (crewsChanged) {
+        await supabase.from("emcee_crews").delete().eq("emcee_id", emcee_id);
+        if (crewLinksToInsert.length > 0) {
+          const { error: crewsInsertError } = await supabase
+            .from("emcee_crews")
+            .insert(crewLinksToInsert);
+
+          if (crewsInsertError) {
+            setEditError(crewsInsertError.message);
+            return;
+          }
         }
       }
 
