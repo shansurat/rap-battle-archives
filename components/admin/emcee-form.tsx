@@ -61,6 +61,7 @@ interface EmceeFormProps {
   action: (formData: FormData) => void | Promise<void>;
   mode?: EmceeFormMode;
   initialValues?: EmceeFormInitialValues;
+  onAvatarChange?: (url: string | null) => void;
 }
 
 type CrewOption = {
@@ -105,6 +106,7 @@ export default function EmceeForm({
   action,
   mode = "add",
   initialValues = {},
+  onAvatarChange,
 }: EmceeFormProps) {
   const {
     register,
@@ -204,6 +206,12 @@ export default function EmceeForm({
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     initialValues.avatar?.public_url || null
   );
+
+  useEffect(() => {
+    if (onAvatarChange) {
+      onAvatarChange(previewUrl);
+    }
+  }, [previewUrl, onAvatarChange]);
   const [isDragging, setIsDragging] = useState(false);
   const [birthdate, setBirthdate] = useState<Date | undefined>(undefined);
   const [deathDate, setDeathDate] = useState<Date | undefined>(undefined);

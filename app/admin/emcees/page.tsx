@@ -20,6 +20,7 @@ import {
   ChevronRight,
   Eye,
   Pencil,
+  User,
 } from "lucide-react";
 
 type EmceeRow = {
@@ -54,6 +55,8 @@ export default function EmceesManagementPage() {
   const [rowsDropdownOpen, setRowsDropdownOpen] = useState(false);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [addAvatarPreview, setAddAvatarPreview] = useState<string | null>(null);
+  const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null);
   const [editEmcee, setEditEmcee] = useState<EmceeRow | null>(null);
   const [newEmceeId, setNewEmceeId] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
@@ -974,11 +977,20 @@ export default function EmceesManagementPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4">
-            <SheetTitle className="text-zinc-100">Add New Emcee</SheetTitle>
-            <SheetDescription className="text-zinc-400">
-              Create an emcee without leaving the roster table.
-            </SheetDescription>
+          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+            <div className="w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+              {addAvatarPreview ? (
+                <img src={addAvatarPreview} alt="Preview" className="w-full h-full object-cover" />
+              ) : (
+                <User size={24} className="text-zinc-500" />
+              )}
+            </div>
+            <div>
+              <SheetTitle className="text-zinc-100 mt-0">Add New Emcee</SheetTitle>
+              <SheetDescription className="text-zinc-400">
+                Create an emcee without leaving the roster table.
+              </SheetDescription>
+            </div>
           </SheetHeader>
           <div className="overflow-y-auto px-6 py-5">
             {createError ? (
@@ -989,7 +1001,7 @@ export default function EmceesManagementPage() {
             {isCreating ? (
               <p className="mb-4 text-sm text-zinc-400">Creating emcee...</p>
             ) : null}
-            <EmceeForm action={createEmcee} />
+            <EmceeForm action={createEmcee} onAvatarChange={setAddAvatarPreview} />
           </div>
         </SheetContent>
       </Sheet>
@@ -998,11 +1010,20 @@ export default function EmceesManagementPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4">
-            <SheetTitle className="text-zinc-100">Edit Emcee</SheetTitle>
-            <SheetDescription className="text-zinc-400">
-              Edit emcee details without leaving the roster table.
-            </SheetDescription>
+          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+            <div className="w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+              {editAvatarPreview ? (
+                <img src={editAvatarPreview} alt="Preview" className="w-full h-full object-cover" />
+              ) : (
+                <User size={24} className="text-zinc-500" />
+              )}
+            </div>
+            <div>
+              <SheetTitle className="text-zinc-100 mt-0">Edit Emcee</SheetTitle>
+              <SheetDescription className="text-zinc-400">
+                Edit emcee details without leaving the roster table.
+              </SheetDescription>
+            </div>
           </SheetHeader>
           <div className="overflow-y-auto px-6 py-5">
             {editError ? (
@@ -1018,6 +1039,7 @@ export default function EmceesManagementPage() {
                 key={editEmcee.id}
                 action={updateEmcee}
                 mode="edit"
+                onAvatarChange={setEditAvatarPreview}
                 initialValues={{
                   stage_name: editEmcee.stage_name || "",
                   full_name: editEmcee.real_name || "",
