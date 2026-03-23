@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
+import { useForm } from "react-hook-form";
 import { ChevronDown, CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
@@ -101,7 +102,6 @@ function isValidDate(date: Date | undefined) {
   if (!date) {
     return false;
   }
-
   return !isNaN(date.getTime());
 }
 
@@ -111,6 +111,42 @@ export default function EmceeForm({
   initialValues = {},
   initialId,
 }: EmceeFormProps) {
+  const {
+    register,
+    handleSubmit,
+    formState: { errors, isValid },
+    setValue,
+    watch,
+  } = useForm<{
+    stage_name: string;
+    full_name: string;
+    aliases: string;
+    hometown: string;
+    birthdate: string;
+    death_date: string;
+    sex: string;
+    debut_year: string;
+    bio: string;
+    slug: string;
+    status: string;
+    // Add avatar fields if needed
+  }>({
+    mode: "onChange",
+    defaultValues: {
+      stage_name: initialValues.stage_name || "",
+      full_name: initialValues.full_name || "",
+      aliases: initialValues.aliases || "",
+      hometown: initialValues.hometown || "",
+      birthdate: initialValues.birthdate ? (typeof initialValues.birthdate === "string" ? initialValues.birthdate : initialValues.birthdate ? new Date(initialValues.birthdate).toISOString().slice(0, 10) : "") : "",
+      death_date: initialValues.death_date ? (typeof initialValues.death_date === "string" ? initialValues.death_date : initialValues.death_date ? new Date(initialValues.death_date).toISOString().slice(0, 10) : "") : "",
+      sex: initialValues.sex || "male",
+      debut_year: initialValues.debut_year ? String(initialValues.debut_year) : "",
+      bio: initialValues.bio || "",
+      slug: initialValues.slug || "",
+      status: initialValues.status || "draft",
+      // Add avatar fields if needed
+    },
+  });
   // Avatar fallback logic
   const [avatarLoading, setAvatarLoading] = useState(false);
   const [avatarError, setAvatarError] = useState<string | null>(null);
@@ -133,11 +169,11 @@ export default function EmceeForm({
   const [deathDateValue, setDeathDateValue] = useState("");
   const [birthdateOpen, setBirthdateOpen] = useState(false);
   const [deathDateOpen, setDeathDateOpen] = useState(false);
-  const [sex, setSex] = useState("male");
+  // (removed local sex state, now using react-hook-form for sex)
   const [status, setStatus] = useState("draft");
   const [crewRows, setCrewRows] = useState<CrewRow[]>([]);
   const [socialRows, setSocialRows] = useState<SocialRow[]>([]);
-  const [slug, setSlug] = useState("");
+  const [slug, setSlug] = useState(initialValues.slug || "");
   // Close crew dropdown on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
@@ -263,7 +299,27 @@ export default function EmceeForm({
   }
 
   return (
-    <form action={action} className="w-full max-w-4xl">
+    <form
+      onSubmit={handleSubmit((data) => {
+        const formData = new FormData();
+        // Convert aliases to array for DB
+        const aliasesArray = data.aliases
+          ? data.aliases.split(',').map((a) => a.trim()).filter(Boolean)
+          : [];
+        // Convert to PostgreSQL array literal
+        const aliasesPgArray = `{${aliasesArray.map(a => `"${a.replace(/"/g, '\"')}"`).join(",")}}`;
+        Object.entries(data).forEach(([key, value]) => {
+          if (key === "aliases") {
+            formData.append("aliases", aliasesPgArray);
+          } else {
+            formData.append(key, value as string);
+          }
+        });
+        action(formData);
+      })}
+      className="w-full max-w-4xl"
+      noValidate
+    >
       <div className="space-y-10">
         {/* Profile Section */}
         <section className="space-y-6">
@@ -278,11 +334,13 @@ export default function EmceeForm({
               </Label>
               <Input
                 id="stage_name"
-                name="stage_name"
                 placeholder="e.g. Loonie"
-                required
-                defaultValue={initialValues.stage_name || ""}
+                aria-invalid={!!errors.stage_name}
+                {...register("stage_name", { required: "Stage name is required" })}
               />
+              {errors.stage_name && (
+                <p className="text-xs text-red-500">{errors.stage_name.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
                 Primary display name used in rosters and battle cards.
               </p>
@@ -291,10 +349,13 @@ export default function EmceeForm({
               <Label htmlFor="full_name">Full Name</Label>
               <Input
                 id="full_name"
-                name="full_name"
                 placeholder="Full Name"
-                defaultValue={initialValues.full_name || ""}
+                aria-invalid={!!errors.full_name}
+                {...register("full_name")}
               />
+              {errors.full_name && (
+                <p className="text-xs text-red-500">{errors.full_name.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
                 Legal or real name (optional).
               </p>
@@ -303,11 +364,14 @@ export default function EmceeForm({
               <Label htmlFor="aliases">Aliases</Label>
               <Input
                 id="aliases"
-                name="aliases"
                 placeholder="e.g. King Loon, L"
                 className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                defaultValue={initialValues.aliases || ""}
+                aria-invalid={!!errors.aliases}
+                {...register("aliases")}
               />
+              {errors.aliases && (
+                <p className="text-xs text-red-500">{errors.aliases.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
                 Alternate names or nicknames, comma-separated.
               </p>
@@ -316,11 +380,14 @@ export default function EmceeForm({
               <Label htmlFor="hometown">Hometown</Label>
               <Input
                 id="hometown"
-                name="hometown"
                 placeholder="Hometown"
                 className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                defaultValue={initialValues.hometown || ""}
+                aria-invalid={!!errors.hometown}
+                {...register("hometown")}
               />
+              {errors.hometown && (
+                <p className="text-xs text-red-500">{errors.hometown.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
                 City or location associated with the emcee.
               </p>
@@ -486,10 +553,9 @@ export default function EmceeForm({
             </Field>
             <div className="space-y-1.5">
               <Label>Sex</Label>
-              <input name="sex" type="hidden" value={sex} />
               <Select
-                value={sex || initialValues.sex || ""}
-                onValueChange={setSex}
+                value={watch("sex")}
+                onValueChange={value => setValue("sex", value, { shouldValidate: true })}
               >
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
                   <SelectValue placeholder="Select sex" />
@@ -499,11 +565,13 @@ export default function EmceeForm({
                   <SelectItem value="female">Female</SelectItem>
                   <SelectItem value="non-binary">Non-binary</SelectItem>
                   <SelectItem value="other">Other</SelectItem>
-                  <SelectItem value="prefer_not_to_say">
-                    Prefer not to say
-                  </SelectItem>
+                  <SelectItem value="prefer_not_to_say">Prefer not to say</SelectItem>
                 </SelectContent>
               </Select>
+              <input type="hidden" {...register("sex", { required: "Sex is required" })} />
+              {errors.sex && (
+                <p className="text-xs text-red-500">{errors.sex.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
                 Demographic field for archive metadata.
               </p>
@@ -512,15 +580,18 @@ export default function EmceeForm({
               <Label htmlFor="debut_year">Debut Year</Label>
               <Input
                 id="debut_year"
-                name="debut_year"
                 type="number"
                 inputMode="numeric"
                 min={1900}
                 max={2100}
                 placeholder="e.g. 2012"
                 className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                defaultValue={initialValues.debut_year || ""}
+                aria-invalid={!!errors.debut_year}
+                {...register("debut_year")}
               />
+              {errors.debut_year && (
+                <p className="text-xs text-red-500">{errors.debut_year.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
                 Year they first appeared in notable battles.
               </p>
@@ -919,15 +990,14 @@ export default function EmceeForm({
               </Label>
               <Input
                 id="slug"
-                name="slug"
                 placeholder="e.g. loonie"
                 className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                required
-                value={
-                  typeof slug !== "undefined" ? slug : initialValues.slug || ""
-                }
-                onChange={(e) => setSlug(e.target.value)}
+                aria-invalid={!!errors.slug}
+                {...register("slug", { required: "Slug is required" })}
               />
+              {errors.slug && (
+                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
                 Unique URL slug for this emcee (e.g. loonie, any-alias, etc).
               </p>
@@ -936,14 +1006,9 @@ export default function EmceeForm({
               <Label>
                 Publishing Status <span className="text-red-500">*</span>
               </Label>
-              <input
-                name="status"
-                type="hidden"
-                value={status || initialValues.status || ""}
-              />
               <Select
-                value={status || initialValues.status || ""}
-                onValueChange={setStatus}
+                value={watch("status")}
+                onValueChange={value => setValue('status', value, { shouldValidate: true })}
               >
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
                   <SelectValue placeholder="Select status" />
@@ -954,6 +1019,10 @@ export default function EmceeForm({
                   <SelectItem value="draft">Draft</SelectItem>
                 </SelectContent>
               </Select>
+              <input type="hidden" {...register("status", { required: "Status is required" })} />
+              {errors.status && (
+                <p className="text-xs text-red-500">{errors.status.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
                 Controls content visibility: published, unlisted, or draft.
               </p>
@@ -968,6 +1037,7 @@ export default function EmceeForm({
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
+          disabled={!isValid}
         >
           {mode === "edit" ? "Update Emcee" : "Create Emcee"}
         </Button>
