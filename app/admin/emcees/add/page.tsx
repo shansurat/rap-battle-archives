@@ -105,36 +105,19 @@ async function createEmcee(formData: FormData) {
     is_official_roster,
   };
 
-  let currentId = emcee_id || createRandomEmceeId();
   let createdEmcee: { id: string } | null = null;
 
-  for (let attempt = 0; attempt < 10; attempt++) {
-    const { data, error } = await supabase
-      .from("emcees")
-      .insert([
-        {
-          ...emceePayload,
-          id: currentId,
-        },
-      ])
-      .select("id")
-      .single();
+  const { data, error } = await supabase
+    .from("emcees")
+    .insert([
+      emceePayload,
+    ])
+    .select("id")
+    .single();
 
-    if (!error && data) {
-      createdEmcee = data;
-      break;
-    }
-
-    const isIdConflict =
-      error?.code === "23505" &&
-      ((error.details && error.details.includes("Key (id)=")) ||
-        (error.message && error.message.includes("(id)")));
-
-    if (isIdConflict) {
-      currentId = createRandomEmceeId();
-      continue;
-    }
-
+  if (!error && data) {
+    createdEmcee = data;
+  } else {
     return;
   }
 

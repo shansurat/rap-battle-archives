@@ -312,7 +312,6 @@ export default function EmceesManagementPage() {
       }
 
       const emceePayload: Record<string, unknown> = {
-        id: emcee_id || undefined,
         slug,
         stage_name,
         real_name: real_name || null,

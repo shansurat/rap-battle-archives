@@ -66,7 +66,6 @@ interface EmceeFormProps {
   action: (formData: FormData) => void | Promise<void>;
   mode?: EmceeFormMode;
   initialValues?: EmceeFormInitialValues;
-  initialId?: string | null;
 }
 
 type CrewOption = {
@@ -109,7 +108,6 @@ export default function EmceeForm({
   action,
   mode = "add",
   initialValues = {},
-  initialId,
 }: EmceeFormProps) {
   const {
     register,
@@ -129,6 +127,10 @@ export default function EmceeForm({
     bio: string;
     slug: string;
     status: string;
+    alt_text: string;
+    caption: string;
+    credit: string;
+    source_url: string;
     // Add avatar fields if needed
   }>({
     mode: "onChange",
@@ -144,6 +146,10 @@ export default function EmceeForm({
       bio: initialValues.bio || "",
       slug: initialValues.slug || "",
       status: initialValues.status || "draft",
+      alt_text: initialValues.avatar?.alt_text || "",
+      caption: initialValues.avatar?.caption || "",
+      credit: initialValues.avatar?.credit || "",
+      source_url: initialValues.avatar?.source_url || "",
       // Add avatar fields if needed
     },
   });
@@ -159,7 +165,6 @@ export default function EmceeForm({
   }>({});
   const inputRef = useRef<HTMLInputElement>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
-  // Removed displayId and setDisplayId, let Supabase handle ID
   const [isDragging, setIsDragging] = useState(false);
   const [birthdate, setBirthdate] = useState<Date | undefined>(undefined);
   const [deathDate, setDeathDate] = useState<Date | undefined>(undefined);
@@ -667,12 +672,9 @@ export default function EmceeForm({
                 <Label htmlFor="alt_text">Alt Text</Label>
                 <Input
                   id="alt_text"
-                  name="alt_text"
                   placeholder="Description of the image"
-                  value={avatarMeta.alt_text || ""}
-                  onChange={(e) =>
-                    setAvatarMeta({ ...avatarMeta, alt_text: e.target.value })
-                  }
+                  aria-invalid={!!errors.alt_text}
+                  {...register("alt_text")}
                 />
                 <p className="text-xs text-zinc-500">
                   Descriptive text for accessibility (optional).
@@ -682,12 +684,9 @@ export default function EmceeForm({
                 <Label htmlFor="caption">Caption</Label>
                 <Input
                   id="caption"
-                  name="caption"
                   placeholder="e.g. Loonie at the 2020 Championship"
-                  value={avatarMeta.caption || ""}
-                  onChange={(e) =>
-                    setAvatarMeta({ ...avatarMeta, caption: e.target.value })
-                  }
+                  aria-invalid={!!errors.caption}
+                  {...register("caption")}
                 />
                 <p className="text-xs text-zinc-500">
                   Caption to display with the image (optional).
@@ -697,12 +696,9 @@ export default function EmceeForm({
                 <Label htmlFor="credit">Credit</Label>
                 <Input
                   id="credit"
-                  name="credit"
                   placeholder="Photographer or source credit"
-                  value={avatarMeta.credit || ""}
-                  onChange={(e) =>
-                    setAvatarMeta({ ...avatarMeta, credit: e.target.value })
-                  }
+                  aria-invalid={!!errors.credit}
+                  {...register("credit")}
                 />
                 <p className="text-xs text-zinc-500">
                   Photo credit or photographer name (optional).
@@ -712,13 +708,10 @@ export default function EmceeForm({
                 <Label htmlFor="source_url">Source URL</Label>
                 <Input
                   id="source_url"
-                  name="source_url"
                   type="url"
                   placeholder="https://..."
-                  value={avatarMeta.source_url || ""}
-                  onChange={(e) =>
-                    setAvatarMeta({ ...avatarMeta, source_url: e.target.value })
-                  }
+                  aria-invalid={!!errors.source_url}
+                  {...register("source_url")}
                 />
                 <p className="text-xs text-zinc-500">
                   Original source link if applicable (optional).
