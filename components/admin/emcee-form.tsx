@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { ChevronDown, CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
+import Image from "next/image";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -656,16 +657,18 @@ export default function EmceeForm({
                     updatePreview(file);
                   }
                 }}
-                className={`w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isDragging
+                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isDragging
                   ? "border-red-500 bg-zinc-800"
                   : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
                   }`}
               >
                 {previewUrl ? (
-                  <img
+                  <Image
                     src={previewUrl}
                     alt="Avatar preview"
-                    className="h-full w-full object-cover"
+                    fill
+                    unoptimized
+                    className="object-cover"
                   />
                 ) : (
                   <div className="h-full w-full p-4 flex items-center justify-center text-center">

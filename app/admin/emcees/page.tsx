@@ -22,6 +22,7 @@ import {
   Pencil,
   User,
 } from "lucide-react";
+import Image from "next/image";
 
 type EmceeRow = {
   id: string;
@@ -831,11 +832,15 @@ export default function EmceesManagementPage() {
                     <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-[140px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
                       <div className="flex items-center gap-2">
                         {emcee.avatar && emcee.avatar.public_url ? (
-                          <img
-                            src={emcee.avatar.public_url}
-                            alt={emcee.stage_name || "Avatar"}
-                            className="w-8 h-8 rounded-full object-cover border border-zinc-700 bg-zinc-800"
-                          />
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800">
+                            <Image
+                              src={emcee.avatar.public_url}
+                              alt={emcee.stage_name || "Avatar"}
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          </div>
                         ) : null}
                         <span>{emcee.stage_name}</span>
                       </div>
@@ -978,9 +983,9 @@ export default function EmceesManagementPage() {
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
           <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
               {addAvatarPreview ? (
-                <img src={addAvatarPreview} alt="Preview" className="w-full h-full object-cover" />
+                <Image src={addAvatarPreview} alt="Preview" fill unoptimized className="object-cover" />
               ) : (
                 <User size={24} className="text-zinc-500" />
               )}
@@ -1011,9 +1016,9 @@ export default function EmceesManagementPage() {
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
           <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
               {editAvatarPreview ? (
-                <img src={editAvatarPreview} alt="Preview" className="w-full h-full object-cover" />
+                <Image src={editAvatarPreview} alt="Preview" fill unoptimized className="object-cover" />
               ) : (
                 <User size={24} className="text-zinc-500" />
               )}
