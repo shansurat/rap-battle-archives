@@ -76,7 +76,7 @@ export default function EmceesManagementPage() {
       const birthdate = String(formData.get("birthdate") || "").trim();
       const death_date = String(formData.get("death_date") || "").trim();
       const sex = String(formData.get("sex") || "").trim();
-      const rawStatus = String(formData.get("status") || "")
+      const status = String(formData.get("status") || "")
         .trim()
         .toLowerCase();
       const validStatuses = new Set(["published", "unlisted", "draft"]);
@@ -86,13 +86,12 @@ export default function EmceesManagementPage() {
         setEditError("Stage name and slug are required.");
         return;
       }
-      if (!validStatuses.has(rawStatus)) {
+      if (!validStatuses.has(status)) {
         setEditError(
           "Roster status must be one of: published, unlisted, or draft.",
         );
         return;
       }
-      const status = rawStatus;
       const imageFile = formData.get("image") as File | null;
       let avatarImageId: string | null = null;
       if (imageFile && imageFile.size > 0) {
@@ -121,6 +120,11 @@ export default function EmceesManagementPage() {
                 storage_path: filePath,
                 public_url: publicUrl,
                 file_size_bytes: imageFile.size || null,
+                alt_text: String(formData.get("alt_text") || "").trim() || null,
+                caption: String(formData.get("caption") || "").trim() || null,
+                credit: String(formData.get("credit") || "").trim() || null,
+                source_url:
+                  String(formData.get("source_url") || "").trim() || null,
               },
             ],
             { onConflict: "storage_path" },
@@ -239,7 +243,7 @@ export default function EmceesManagementPage() {
       const birthdate = String(formData.get("birthdate") || "").trim();
       const death_date = String(formData.get("death_date") || "").trim();
       const sex = String(formData.get("sex") || "").trim();
-      const rawStatus = String(formData.get("status") || "")
+      const status = String(formData.get("status") || "")
         .trim()
         .toLowerCase();
       const validStatuses = new Set(["published", "unlisted", "draft"]);
@@ -251,14 +255,12 @@ export default function EmceesManagementPage() {
         return;
       }
 
-      if (!validStatuses.has(rawStatus)) {
+      if (!validStatuses.has(status)) {
         setCreateError(
           "Roster status must be one of: published, unlisted, or draft.",
         );
         return;
       }
-
-      const status = rawStatus;
 
       const imageFile = formData.get("image") as File | null;
       let avatarImageId: string | null = null;
