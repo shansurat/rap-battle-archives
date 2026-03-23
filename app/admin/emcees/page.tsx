@@ -44,6 +44,8 @@ type EmceeRow = {
   crews?: { crew_id: string; is_active_member: boolean }[];
   socials?: { platform_name: string; url: string }[];
   status: string;
+  created_at?: string;
+  updated_at?: string;
 };
 
 type FetchError = {
@@ -291,6 +293,9 @@ export default function EmceesManagementPage() {
     { label: "Death Date", value: "death_date" },
     { label: "Debut Year", value: "debut_year" },
     { label: "Sex", value: "sex" },
+    { label: "Hometown", value: "hometown" },
+    { label: "Created At", value: "created_at" },
+    { label: "Updated At", value: "updated_at" },
   ];
   const [sortBy, setSortBy] = useState<keyof EmceeRow>(sortColumns[0].value);
   const [sortAsc, setSortAsc] = useState<boolean>(true);
@@ -308,7 +313,7 @@ export default function EmceesManagementPage() {
       .from("emcees")
       .select(
         `
-        id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, updated_at,
+        id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
         avatar_image:avatar (id, public_url, alt_text),
         emcee_crews (crew_id, is_active_member),
         emcee_socials (platform_name, url)
@@ -544,13 +549,13 @@ export default function EmceesManagementPage() {
 
   const renderSortIndicator = (column: keyof EmceeRow) => {
     if (sortBy !== column) {
-      return <ArrowUpDown size={12} className="text-zinc-500" />;
+      return <ArrowUpDown size={12} className="text-zinc-500 shrink-0" />;
     }
 
     return sortAsc ? (
-      <ArrowUp size={12} className="text-red-400" />
+      <ArrowUp size={12} className="text-red-400 shrink-0" />
     ) : (
-      <ArrowDown size={12} className="text-red-400" />
+      <ArrowDown size={12} className="text-red-400 shrink-0" />
     );
   };
 
@@ -817,6 +822,51 @@ export default function EmceesManagementPage() {
                       {renderSortIndicator("debut_year")}
                     </div>
                   </th>
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("hometown")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "hometown")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Hometown"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Hometown</span>
+                      {renderSortIndicator("hometown")}
+                    </div>
+                  </th>
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("created_at")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "created_at")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Created At"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Created At</span>
+                      {renderSortIndicator("created_at")}
+                    </div>
+                  </th>
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("updated_at")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "updated_at")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Updated At"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Updated At</span>
+                      {renderSortIndicator("updated_at")}
+                    </div>
+                  </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[90px]">
                     Actions
                   </th>
@@ -873,6 +923,19 @@ export default function EmceesManagementPage() {
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.debut_year}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.hometown}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.created_at
+                        ? new Date(emcee.created_at).toLocaleDateString()
+                        : ""}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.updated_at
+                        ? new Date(emcee.updated_at).toLocaleDateString()
+                        : ""}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[90px]">
                       <div className="flex items-center gap-1.5">
