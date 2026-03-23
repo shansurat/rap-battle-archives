@@ -218,20 +218,17 @@ export default function EmceesManagementPage() {
 
       await supabase.from("emcee_socials").delete().eq("emcee_id", emcee_id);
       
-      const socialPlatforms = formData
-        .getAll("social_platform")
-        .map((value) => String(value || "").trim());
-      const socialUrls = formData
-        .getAll("social_url")
-        .map((value) => String(value || "").trim());
-
-      const socialsToInsert = socialPlatforms
-        .map((platform_name, index) => ({
+      let socialsToInsert: any[] = [];
+      try {
+        const socialsList = JSON.parse(String(formData.get("socials_json") || "[]"));
+        socialsToInsert = socialsList.map((s: any) => ({
           emcee_id,
-          platform_name,
-          url: socialUrls[index] || "",
-        }))
-        .filter((social) => social.platform_name && social.url);
+          platform_name: String(s.platform_name || "").trim(),
+          url: String(s.url || "").trim(),
+        })).filter((s: any) => s.platform_name && s.url);
+      } catch (e) {
+        console.error("Failed to parse socials JSON for update", e);
+      }
 
       if (socialsToInsert.length > 0) {
         const { error: socialsInsertError } = await supabase
@@ -246,20 +243,17 @@ export default function EmceesManagementPage() {
 
       await supabase.from("emcee_crews").delete().eq("emcee_id", emcee_id);
 
-      const crewIds = formData
-        .getAll("crew_id")
-        .map((value) => String(value || "").trim());
-      const crewMemberFlags = formData
-        .getAll("crew_is_active_member")
-        .map((value) => String(value || "").trim() === "true");
-
-      const crewLinksToInsert = crewIds
-        .map((crew_id, index) => ({
+      let crewLinksToInsert: any[] = [];
+      try {
+        const crewsList = JSON.parse(String(formData.get("crews_json") || "[]"));
+        crewLinksToInsert = crewsList.map((c: any) => ({
           emcee_id,
-          crew_id,
-          is_active_member: crewMemberFlags[index] ?? false,
-        }))
-        .filter((crewLink) => crewLink.crew_id);
+          crew_id: String(c.crew_id || "").trim(),
+          is_active_member: !!c.is_active_member,
+        })).filter((c: any) => c.crew_id);
+      } catch (e) {
+        console.error("Failed to parse crews JSON for update", e);
+      }
 
       if (crewLinksToInsert.length > 0) {
         const { error: crewsInsertError } = await supabase
@@ -463,20 +457,17 @@ export default function EmceesManagementPage() {
         return;
       }
 
-      const socialPlatforms = formData
-        .getAll("social_platform")
-        .map((value) => String(value || "").trim());
-      const socialUrls = formData
-        .getAll("social_url")
-        .map((value) => String(value || "").trim());
-
-      const socialsToInsert = socialPlatforms
-        .map((platform_name, index) => ({
+      let socialsToInsert: any[] = [];
+      try {
+        const socialsList = JSON.parse(String(formData.get("socials_json") || "[]"));
+        socialsToInsert = socialsList.map((s: any) => ({
           emcee_id: createdEmcee.id,
-          platform_name,
-          url: socialUrls[index] || "",
-        }))
-        .filter((social) => social.platform_name && social.url);
+          platform_name: String(s.platform_name || "").trim(),
+          url: String(s.url || "").trim(),
+        })).filter((s: any) => s.platform_name && s.url);
+      } catch (e) {
+        console.error("Failed to parse socials JSON", e);
+      }
 
       if (socialsToInsert.length > 0) {
         const { error: socialsInsertError } = await supabase
@@ -489,20 +480,17 @@ export default function EmceesManagementPage() {
         }
       }
 
-      const crewIds = formData
-        .getAll("crew_id")
-        .map((value) => String(value || "").trim());
-      const crewMemberFlags = formData
-        .getAll("crew_is_active_member")
-        .map((value) => String(value || "").trim() === "true");
-
-      const crewLinksToInsert = crewIds
-        .map((crew_id, index) => ({
+      let crewLinksToInsert: any[] = [];
+      try {
+        const crewsList = JSON.parse(String(formData.get("crews_json") || "[]"));
+        crewLinksToInsert = crewsList.map((c: any) => ({
           emcee_id: createdEmcee.id,
-          crew_id,
-          is_active_member: crewMemberFlags[index] ?? false,
-        }))
-        .filter((crewLink) => crewLink.crew_id);
+          crew_id: String(c.crew_id || "").trim(),
+          is_active_member: !!c.is_active_member,
+        })).filter((c: any) => c.crew_id);
+      } catch (e) {
+        console.error("Failed to parse crews JSON", e);
+      }
 
       if (crewLinksToInsert.length > 0) {
         const { error: crewsInsertError } = await supabase
