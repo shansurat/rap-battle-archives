@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { ChevronDown, CalendarIcon } from "lucide-react";
 import { format } from "date-fns";
 import { Input } from "@/components/ui/input";
@@ -109,6 +109,7 @@ export default function EmceeForm({
   const {
     register,
     handleSubmit,
+    control,
     formState: { errors, isValid },
     setValue,
     watch,
@@ -131,6 +132,8 @@ export default function EmceeForm({
       credit: string;
       source_url: string;
     };
+    crews: { crew_id: string; is_active_member: boolean }[];
+    socials: { platform_name: string; url: string }[];
   }>({
     mode: "onChange",
     defaultValues: {
@@ -166,8 +169,37 @@ export default function EmceeForm({
         credit: initialValues.avatar?.credit || "",
         source_url: initialValues.avatar?.source_url || "",
       },
+      crews: initialValues.crews || [],
+      socials: initialValues.socials || [],
     },
   });
+
+  const { 
+    fields: crewFields, 
+    append: appendCrew, 
+    remove: removeCrew,
+    update: updateCrew 
+  } = useFieldArray({
+    control,
+    name: "crews",
+  });
+
+  const { 
+    fields: socialFields, 
+    append: appendSocial, 
+    remove: removeSocial 
+  } = useFieldArray({
+    control,
+    name: "socials",
+  });
+
+  // Independent state solely for the custom dropdown UI toggle.
+  const [crewDropdownState, setCrewDropdownState] = useState<boolean[]>(
+    initialValues.crews ? initialValues.crews.map(() => false) : []
+  );
+  const [crewFilterState, setCrewFilterState] = useState<string[]>(
+    initialValues.crews ? initialValues.crews.map(() => "") : []
+  );
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     initialValues.avatar?.public_url || null
@@ -181,46 +213,23 @@ export default function EmceeForm({
   const [deathDateValue, setDeathDateValue] = useState("");
   const [birthdateOpen, setBirthdateOpen] = useState(false);
   const [deathDateOpen, setDeathDateOpen] = useState(false);
-  const [crewRows, setCrewRows] = useState<CrewRow[]>(
-    initialValues.crews
-      ? initialValues.crews.map((c, i) => ({
-        id: Date.now() + i,
-        crewId: c.crew_id,
-        isActive: c.is_active_member,
-        open: false,
-        filter: "",
-      }))
-      : []
-  );
-  const [socialRows, setSocialRows] = useState<SocialRow[]>(
-    initialValues.socials
-      ? initialValues.socials.map((s, i) => ({
-        id: Date.now() + i,
-        platform_name: s.platform_name,
-        url: s.url,
-      }))
-      : []
-  );
   // Close crew dropdown on outside click
   useEffect(() => {
     function handleClick(e: MouseEvent) {
-      // Only close if click is outside any open dropdown
-      const dropdowns = document.querySelectorAll(".crew-dropdown");
-      let inside = false;
-      dropdowns.forEach((el) => {
-        if (el.contains(e.target as Node)) inside = true;
-      });
-      if (!inside) {
-        setCrewRows((prev) =>
-          prev.map((row) => (row.open ? { ...row, open: false } : row)),
-        );
+      if (crewDropdownState.some(isOpen => isOpen)) {
+        const dropdowns = document.querySelectorAll(".crew-dropdown");
+        let inside = false;
+        dropdowns.forEach((el) => {
+          if (el.contains(e.target as Node)) inside = true;
+        });
+        if (!inside) {
+          setCrewDropdownState(prev => prev.map(() => false));
+        }
       }
     }
-    if (crewRows.some((row) => row.open)) {
-      document.addEventListener("mousedown", handleClick);
-      return () => document.removeEventListener("mousedown", handleClick);
-    }
-  }, [crewRows]);
+    document.addEventListener("mousedown", handleClick);
+    return () => document.removeEventListener("mousedown", handleClick);
+  }, [crewDropdownState]);
   const [crews, setCrews] = useState<CrewOption[]>([]);
 
   useEffect(() => {
@@ -304,6 +313,10 @@ export default function EmceeForm({
         formData.set("caption", data.avatar?.caption || "");
         formData.set("credit", data.avatar?.credit || "");
         formData.set("source_url", data.avatar?.source_url || "");
+
+        // Inject the strictly validated react-hook-form JSON structures
+        formData.set("crews_json", JSON.stringify(data.crews || []));
+        formData.set("socials_json", JSON.stringify(data.socials || []));
 
         action(formData);
       })}
@@ -754,16 +767,9 @@ export default function EmceeForm({
               variant="outline"
               size="sm"
               onClick={() => {
-                setCrewRows((prev) => [
-                  ...prev,
-                  {
-                    id: Date.now(),
-                    crewId: null,
-                    isActive: false,
-                    open: false,
-                    filter: "",
-                  },
-                ]);
+                appendCrew({ crew_id: "", is_active_member: false });
+                setCrewDropdownState((prev) => [...prev, false]);
+                setCrewFilterState((prev) => [...prev, ""]);
               }}
               className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
@@ -779,43 +785,32 @@ export default function EmceeForm({
             </p>
           ) : (
             <div className="space-y-3">
-              {crewRows.map((row) => (
+              {crewFields.map((field, index) => (
                 <div
-                  key={row.id}
+                  key={field.id}
                   className="grid grid-cols-1 md:grid-cols-[minmax(0,1fr)_160px_90px] gap-2 items-center"
                 >
-                  <input
-                    type="hidden"
-                    name="crew_id"
-                    value={row.crewId || ""}
-                  />
-                  <input
-                    type="hidden"
-                    name="crew_is_active_member"
-                    value={row.isActive ? "true" : "false"}
-                  />
-                  {/* Custom Crew Dropdown with filter */}
+                  <input type="hidden" {...register(`crews.${index}.crew_id`)} />
                   <div className="relative crew-dropdown">
                     <button
                       type="button"
                       className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full flex items-center justify-between"
-                      onClick={() =>
-                        setCrewRows((prev) =>
-                          prev.map((r) =>
-                            r.id === row.id ? { ...r, open: !r.open } : r,
-                          ),
-                        )
-                      }
+                      onClick={() => {
+                        setCrewDropdownState(prev => {
+                          const newState = [...prev];
+                          newState[index] = !newState[index];
+                          return newState;
+                        });
+                      }}
                     >
                       <span>
-                        {row.crewId
-                          ? crews.find((c) => c.id === row.crewId)?.name ||
-                          "Select crew"
+                        {field.crew_id
+                          ? crews.find((c) => c.id === field.crew_id)?.name || "Select crew"
                           : "Select crew"}
                       </span>
                       <ChevronDown size={16} />
                     </button>
-                    {row.open && (
+                    {crewDropdownState[index] && (
                       <div
                         className="absolute left-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50"
                         onClick={(e) => e.stopPropagation()}
@@ -824,24 +819,22 @@ export default function EmceeForm({
                           type="text"
                           className="h-9 rounded-none border-x-0 border-t-0 border-b border-zinc-700 bg-zinc-800 text-zinc-100"
                           placeholder="Search crews..."
-                          value={row.filter || ""}
+                          value={crewFilterState[index] || ""}
                           onChange={(e) => {
                             const value = e.target.value;
-                            setCrewRows((prev) =>
-                              prev.map((r) =>
-                                r.id === row.id ? { ...r, filter: value } : r,
-                              ),
-                            );
+                            setCrewFilterState(prev => {
+                              const next = [...prev];
+                              next[index] = value;
+                              return next;
+                            });
                           }}
                           autoFocus
                         />
                         <div className="max-h-48 overflow-y-auto">
                           {crews
                             .filter((c) =>
-                              row.filter
-                                ? c.name
-                                  .toLowerCase()
-                                  .includes(row.filter.toLowerCase())
+                              crewFilterState[index]
+                                ? c.name.toLowerCase().includes(crewFilterState[index].toLowerCase())
                                 : true,
                             )
                             .slice(0, 10)
@@ -849,20 +842,19 @@ export default function EmceeForm({
                               <button
                                 key={crew.id}
                                 type="button"
-                                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${row.crewId === crew.id ? "bg-zinc-800 text-red-500 font-semibold" : "text-zinc-100"}`}
+                                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${field.crew_id === crew.id ? "bg-zinc-800 text-red-500 font-semibold" : "text-zinc-100"}`}
                                 onClick={() => {
-                                  setCrewRows((prev) =>
-                                    prev.map((r) =>
-                                      r.id === row.id
-                                        ? {
-                                          ...r,
-                                          crewId: crew.id,
-                                          open: false,
-                                          filter: "",
-                                        }
-                                        : r,
-                                    ),
-                                  );
+                                  updateCrew(index, { ...field, crew_id: crew.id });
+                                  setCrewDropdownState(prev => {
+                                    const newState = [...prev];
+                                    newState[index] = false;
+                                    return newState;
+                                  });
+                                  setCrewFilterState(prev => {
+                                    const next = [...prev];
+                                    next[index] = "";
+                                    return next;
+                                  });
                                 }}
                               >
                                 {crew.name}
@@ -876,16 +868,7 @@ export default function EmceeForm({
                     <span className="relative inline-flex items-center cursor-pointer">
                       <input
                         type="checkbox"
-                        name="is_active_member"
-                        checked={row.isActive}
-                        onChange={(e) => {
-                          const checked = e.target.checked;
-                          setCrewRows((prev) =>
-                            prev.map((r) =>
-                              r.id === row.id ? { ...r, isActive: checked } : r,
-                            ),
-                          );
-                        }}
+                        {...register(`crews.${index}.is_active_member`)}
                         className="sr-only peer"
                       />
                       <div className="w-10 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
@@ -898,9 +881,9 @@ export default function EmceeForm({
                     variant="outline"
                     size="sm"
                     onClick={() => {
-                      setCrewRows((prev) =>
-                        prev.filter((r) => r.id !== row.id),
-                      );
+                      removeCrew(index);
+                      setCrewDropdownState(prev => [...prev.slice(0, index), ...prev.slice(index + 1)]);
+                      setCrewFilterState(prev => [...prev.slice(0, index), ...prev.slice(index + 1)]);
                     }}
                     className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                   >
@@ -919,9 +902,7 @@ export default function EmceeForm({
               type="button"
               variant="outline"
               size="sm"
-              onClick={() => {
-                setSocialRows((prev) => [...prev, { id: Date.now() }]);
-              }}
+              onClick={() => appendSocial({ platform_name: "", url: "" })}
               className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
               Add Social
@@ -933,33 +914,27 @@ export default function EmceeForm({
           </p>
 
           <div className="space-y-3">
-            {socialRows.map((row) => (
+            {socialFields.map((field, index) => (
               <div
-                key={row.id}
+                key={field.id}
                 className="grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)_90px] gap-2 items-start"
               >
                 <Input
-                  name="social_platform"
+                  {...register(`socials.${index}.platform_name`)}
                   placeholder="Platform"
-                  defaultValue={row.platform_name || ""}
                   className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 />
                 <Input
-                  name="social_url"
+                  {...register(`socials.${index}.url`)}
                   type="url"
                   placeholder="https://..."
-                  defaultValue={row.url || ""}
                   className="h-10 border-zinc-800 bg-zinc-900 text-white"
                 />
                 <Button
                   type="button"
                   variant="outline"
                   size="sm"
-                  onClick={() => {
-                    setSocialRows((prev) =>
-                      prev.filter((item) => item.id !== row.id),
-                    );
-                  }}
+                  onClick={() => removeSocial(index)}
                   className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                 >
                   Remove
