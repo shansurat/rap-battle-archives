@@ -25,7 +25,11 @@ import {
 type EmceeRow = {
   id: string;
   slug: string | null;
-  avatar: { id: string; public_url: string } | null;
+  avatar: { 
+    id: string; 
+    public_url: string;
+    alt_text?: string;
+  } | null;
   stage_name: string | null;
   real_name: string | null;
   aliases: string | null;
@@ -35,6 +39,9 @@ type EmceeRow = {
   debut_year: number | null;
   bio_markdown: string | null;
   hometown: string | null;
+  crews?: { crew_id: string; is_active_member: boolean }[];
+  socials?: { platform_name: string; url: string }[];
+  status: string;
 };
 
 type FetchError = {
@@ -70,12 +77,13 @@ export default function EmceesManagementPage() {
       const slug = String(formData.get("slug") || "").trim();
       const stage_name = String(formData.get("stage_name") || "").trim();
       const real_name = String(formData.get("full_name") || "").trim();
-      const aliases = String(formData.get("aliases") || "").trim();
+      const aliasesStr = String(formData.get("aliases") || "").trim();
+      const aliases = aliasesStr ? aliasesStr.split(",").map(a => a.trim()).filter(Boolean) : null;
       const hometown = String(formData.get("hometown") || "").trim();
       const bio = String(formData.get("bio") || "").trim();
       const birthdate = String(formData.get("birthdate") || "").trim();
       const death_date = String(formData.get("death_date") || "").trim();
-      const sex = String(formData.get("sex") || "").trim();
+      const sex = String(formData.get("sex") || "").trim() || "male";
       const status = String(formData.get("status") || "")
         .trim()
         .toLowerCase();
@@ -95,6 +103,16 @@ export default function EmceesManagementPage() {
       const imageFile = formData.get("image") as File | null;
       let avatarImageId: string | null = null;
       if (imageFile && imageFile.size > 0) {
+        let oldStoragePath: string | null = null;
+        if (editEmcee?.avatar?.id) {
+          const { data: oldImage } = await supabase
+            .from("images")
+            .select("storage_path")
+            .eq("id", editEmcee.avatar.id)
+            .single();
+          oldStoragePath = oldImage?.storage_path || null;
+        }
+
         const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
         const filePath = `emcees/avatars/${slug}.${fileExt}`;
         const { error: uploadError } = await supabase.storage
@@ -107,30 +125,63 @@ export default function EmceesManagementPage() {
           setEditError(uploadError.message);
           return;
         }
+
+        // In edit mode, explicitly replace the original first by actively deleting the old file from the bucket
+        if (oldStoragePath) {
+          await supabase.storage.from("images").remove([oldStoragePath]);
+        }
+
         const { data: publicUrlData } = supabase.storage
           .from("images")
           .getPublicUrl(filePath);
         const publicUrl = publicUrlData.publicUrl;
-        const { data: imageRecord, error: imageInsertError } = await supabase
-          .from("images")
-          .upsert(
-            [
-              {
-                file_name: imageFile.name || `${slug}.${fileExt}`,
-                storage_path: filePath,
-                public_url: publicUrl,
-                file_size_bytes: imageFile.size || null,
-                alt_text: String(formData.get("alt_text") || "").trim() || null,
-                caption: String(formData.get("caption") || "").trim() || null,
-                credit: String(formData.get("credit") || "").trim() || null,
-                source_url:
-                  String(formData.get("source_url") || "").trim() || null,
-              },
-            ],
-            { onConflict: "storage_path" },
-          )
-          .select("id")
-          .single();
+
+        let imageRecord;
+        let imageInsertError;
+
+        if (editEmcee?.avatar?.id) {
+          // Explicitly update its data on the images table
+          const { data, error } = await supabase
+            .from("images")
+            .update({
+              file_name: imageFile.name || `${slug}.${fileExt}`,
+              storage_path: filePath,
+              public_url: publicUrl,
+              file_size_bytes: imageFile.size || null,
+              alt_text: String(formData.get("alt_text") || "").trim() || null,
+              caption: String(formData.get("caption") || "").trim() || null,
+              credit: String(formData.get("credit") || "").trim() || null,
+              source_url: String(formData.get("source_url") || "").trim() || null,
+            })
+            .eq("id", editEmcee.avatar.id)
+            .select("id")
+            .single();
+          imageRecord = data;
+          imageInsertError = error;
+        } else {
+          const { data, error } = await supabase
+            .from("images")
+            .upsert(
+              [
+                {
+                  file_name: imageFile.name || `${slug}.${fileExt}`,
+                  storage_path: filePath,
+                  public_url: publicUrl,
+                  file_size_bytes: imageFile.size || null,
+                  alt_text: String(formData.get("alt_text") || "").trim() || null,
+                  caption: String(formData.get("caption") || "").trim() || null,
+                  credit: String(formData.get("credit") || "").trim() || null,
+                  source_url: String(formData.get("source_url") || "").trim() || null,
+                },
+              ],
+              { onConflict: "storage_path" }
+            )
+            .select("id")
+            .single();
+          imageRecord = data;
+          imageInsertError = error;
+        }
+
         if (imageInsertError || !imageRecord) {
           setEditError(
             imageInsertError?.message || "Unable to save image metadata.",
@@ -164,6 +215,63 @@ export default function EmceesManagementPage() {
         setEditError(emceeUpdateError.message || "Unable to update emcee.");
         return;
       }
+
+      await supabase.from("emcee_socials").delete().eq("emcee_id", emcee_id);
+      
+      const socialPlatforms = formData
+        .getAll("social_platform")
+        .map((value) => String(value || "").trim());
+      const socialUrls = formData
+        .getAll("social_url")
+        .map((value) => String(value || "").trim());
+
+      const socialsToInsert = socialPlatforms
+        .map((platform_name, index) => ({
+          emcee_id,
+          platform_name,
+          url: socialUrls[index] || "",
+        }))
+        .filter((social) => social.platform_name && social.url);
+
+      if (socialsToInsert.length > 0) {
+        const { error: socialsInsertError } = await supabase
+          .from("emcee_socials")
+          .insert(socialsToInsert);
+
+        if (socialsInsertError) {
+          setEditError(socialsInsertError.message);
+          return;
+        }
+      }
+
+      await supabase.from("emcee_crews").delete().eq("emcee_id", emcee_id);
+
+      const crewIds = formData
+        .getAll("crew_id")
+        .map((value) => String(value || "").trim());
+      const crewMemberFlags = formData
+        .getAll("crew_is_active_member")
+        .map((value) => String(value || "").trim() === "true");
+
+      const crewLinksToInsert = crewIds
+        .map((crew_id, index) => ({
+          emcee_id,
+          crew_id,
+          is_active_member: crewMemberFlags[index] ?? false,
+        }))
+        .filter((crewLink) => crewLink.crew_id);
+
+      if (crewLinksToInsert.length > 0) {
+        const { error: crewsInsertError } = await supabase
+          .from("emcee_crews")
+          .insert(crewLinksToInsert);
+
+        if (crewsInsertError) {
+          setEditError(crewsInsertError.message);
+          return;
+        }
+      }
+
       await fetchEmcees();
       setEditSheetOpen(false);
       setEditEmcee(null);
@@ -200,8 +308,10 @@ export default function EmceesManagementPage() {
       .from("emcees")
       .select(
         `
-        id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown,
-        avatar_image:avatar (id, public_url)
+        id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, updated_at,
+        avatar_image:avatar (id, public_url, alt_text),
+        emcee_crews (crew_id, is_active_member),
+        emcee_socials (platform_name, url)
       `,
       )
       .order("created_at", { ascending: false });
@@ -214,11 +324,17 @@ export default function EmceesManagementPage() {
     const mapped = (data as any[]).map((row) => ({
       ...row,
       avatar: row.avatar_image
-        ? { id: row.avatar_image.id, public_url: row.avatar_image.public_url }
+        ? { 
+            id: row.avatar_image.id, 
+            public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
+            alt_text: row.avatar_image.alt_text || undefined
+          }
         : null,
       aliases: Array.isArray(row.aliases)
         ? row.aliases.join(", ")
         : row.aliases || "",
+      crews: row.emcee_crews || [],
+      socials: row.emcee_socials || [],
     }));
     setError(null);
     setEmcees(mapped);
@@ -237,12 +353,13 @@ export default function EmceesManagementPage() {
       const slug = String(formData.get("slug") || "").trim();
       const stage_name = String(formData.get("stage_name") || "").trim();
       const real_name = String(formData.get("full_name") || "").trim();
-      const aliases = String(formData.get("aliases") || "").trim();
+      const aliasesStr = String(formData.get("aliases") || "").trim();
+      const aliases = aliasesStr ? aliasesStr.split(",").map(a => a.trim()).filter(Boolean) : null;
       const hometown = String(formData.get("hometown") || "").trim();
       const bio = String(formData.get("bio") || "").trim();
       const birthdate = String(formData.get("birthdate") || "").trim();
       const death_date = String(formData.get("death_date") || "").trim();
-      const sex = String(formData.get("sex") || "").trim();
+      const sex = String(formData.get("sex") || "").trim() || "male";
       const status = String(formData.get("status") || "")
         .trim()
         .toLowerCase();
@@ -296,6 +413,10 @@ export default function EmceesManagementPage() {
                 storage_path: filePath,
                 public_url: publicUrl,
                 file_size_bytes: imageFile.size || null,
+                alt_text: String(formData.get("alt_text") || "").trim() || null,
+                caption: String(formData.get("caption") || "").trim() || null,
+                credit: String(formData.get("credit") || "").trim() || null,
+                source_url: String(formData.get("source_url") || "").trim() || null,
               },
             ],
             { onConflict: "storage_path" },
@@ -906,6 +1027,7 @@ export default function EmceesManagementPage() {
             ) : null}
             {editEmcee && (
               <EmceeForm
+                key={editEmcee.id}
                 action={updateEmcee}
                 mode="edit"
                 initialValues={{
@@ -920,6 +1042,9 @@ export default function EmceesManagementPage() {
                   bio: editEmcee.bio_markdown || "",
                   slug: editEmcee.slug || "",
                   avatar: editEmcee.avatar,
+                  crews: editEmcee.crews,
+                  socials: editEmcee.socials,
+                  status: editEmcee.status,
                 }}
               />
             )}
