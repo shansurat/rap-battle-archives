@@ -212,6 +212,7 @@ export default function EmceeForm({
   );
 
   const watchedStageName = watch("stage_name");
+  const watchedCrews = watch("crews");
 
   useEffect(() => {
     if (onStageNameChange) {
@@ -893,11 +894,16 @@ export default function EmceeForm({
                         />
                         <div className="max-h-48 overflow-y-auto">
                           {crews
-                            .filter((c) =>
-                              crewFilterState[index]
+                            .filter((c) => {
+                              const isSelectedElsewhere = watchedCrews?.some(
+                                (wc, i) => i !== index && wc.crew_id === c.id
+                              );
+                              if (isSelectedElsewhere) return false;
+
+                              return crewFilterState[index]
                                 ? c.name.toLowerCase().includes(crewFilterState[index].toLowerCase())
-                                : true,
-                            )
+                                : true;
+                            })
                             .slice(0, 10)
                             .map((crew) => (
                               <button
