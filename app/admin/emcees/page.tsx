@@ -915,7 +915,6 @@ export default function EmceesManagementPage() {
                               src={emcee.avatar.public_url}
                               alt={emcee.stage_name || "Avatar"}
                               fill
-                              unoptimized
                               className="object-cover"
                             />
                           </div>

@@ -94,8 +94,8 @@ async function EmceeGrid() {
                   src={emcee.avatarUrl}
                   alt={emcee.avatarAlt}
                   fill
-                  unoptimized
                   className="object-cover transition-all duration-700 ease-in-out group-hover:scale-105 group-hover:opacity-90 grayscale group-hover:grayscale-0"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                 />
               ) : (
                 <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
