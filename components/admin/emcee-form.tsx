@@ -3,9 +3,10 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { ChevronDown, CalendarIcon } from "lucide-react";
+import { Check, CalendarIcon, ChevronDown, User } from "lucide-react";
 import { format } from "date-fns";
 import Image from "next/image";
+import Compressor from "compressorjs";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -307,19 +308,36 @@ export default function EmceeForm({
       return;
     }
 
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
+    new Compressor(file, {
+      quality: 0.8,
+      width: 1080,
+      height: 1080,
+      resize: "cover",
+      mimeType: "image/jpeg",
+      success(result) {
+        if (previewUrl) {
+          URL.revokeObjectURL(previewUrl);
+        }
 
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
+        const url = URL.createObjectURL(result);
+        setPreviewUrl(url);
 
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(file);
+        const dataTransfer = new DataTransfer();
+        const compressedFile = new File([result], file.name.replace(/\.[^/.]+$/, ".jpg"), {
+          type: "image/jpeg",
+          lastModified: Date.now(),
+        });
+        
+        dataTransfer.items.add(compressedFile);
 
-    if (inputRef.current) {
-      inputRef.current.files = dataTransfer.files;
-    }
+        if (inputRef.current) {
+          inputRef.current.files = dataTransfer.files;
+        }
+      },
+      error(err) {
+        console.error("Image compression error:", err.message);
+      },
+    });
   }
 
   return (
