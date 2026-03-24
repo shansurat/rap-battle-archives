@@ -31,6 +31,9 @@ type EmceeRow = {
     id: string;
     public_url: string;
     alt_text?: string;
+    caption?: string;
+    credit?: string;
+    source_url?: string;
   } | null;
   stage_name: string | null;
   real_name: string | null;
@@ -340,7 +343,7 @@ export default function EmceesManagementPage() {
       .select(
         `
         id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
-        avatar_image:avatar (id, public_url, alt_text),
+        avatar_image:avatar (id, public_url, alt_text, caption, credit, source_url),
         emcee_crews (crew_id, is_active_member),
         emcee_socials (platform_name, url)
       `,
@@ -358,7 +361,10 @@ export default function EmceesManagementPage() {
         ? {
           id: row.avatar_image.id,
           public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
-          alt_text: row.avatar_image.alt_text || undefined
+          alt_text: row.avatar_image.alt_text || undefined,
+          caption: row.avatar_image.caption || undefined,
+          credit: row.avatar_image.credit || undefined,
+          source_url: row.avatar_image.source_url || undefined,
         }
         : null,
       aliases: Array.isArray(row.aliases)

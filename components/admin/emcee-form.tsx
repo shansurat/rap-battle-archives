@@ -116,7 +116,7 @@ export default function EmceeForm({
     register,
     handleSubmit,
     control,
-    formState: { errors, isValid },
+    formState: { errors, isValid, isDirty },
     setValue,
     watch,
   } = useForm<{
@@ -261,32 +261,6 @@ export default function EmceeForm({
     };
   }, [previewUrl]);
 
-  // Fetch additional avatar metadata dynamically
-  useEffect(() => {
-    async function fetchAvatarMetadata(avatarId: string) {
-      try {
-        const supabase = createClient();
-        const { data, error } = await supabase
-          .from("images")
-          .select("caption, credit, source_url")
-          .eq("id", avatarId)
-          .single();
-
-        if (data) {
-          if (data.caption) setValue("avatar.caption", data.caption, { shouldValidate: true });
-          if (data.credit) setValue("avatar.credit", data.credit, { shouldValidate: true });
-          if (data.source_url) setValue("avatar.source_url", data.source_url, { shouldValidate: true });
-        }
-      } catch (err) {
-        console.error("Failed to load extra avatar metadata", err);
-      }
-    }
-
-    if (initialValues.avatar?.id) {
-      fetchAvatarMetadata(initialValues.avatar.id);
-    }
-  }, [initialValues.avatar?.id, setValue]);
-
   useEffect(() => {
     const supabase = createClient();
 
@@ -303,6 +277,8 @@ export default function EmceeForm({
 
     loadCrews();
   }, []);
+
+  const [avatarChanged, setAvatarChanged] = useState(false);
 
   function updatePreview(file: File) {
     if (!file.type.startsWith("image/")) {
@@ -333,6 +309,7 @@ export default function EmceeForm({
 
         if (inputRef.current) {
           inputRef.current.files = dataTransfer.files;
+          setAvatarChanged(true);
         }
       },
       error(err) {
@@ -986,17 +963,31 @@ export default function EmceeForm({
                 key={field.id}
                 className="grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)_90px] gap-2 items-start"
               >
-                <Input
-                  {...register(`socials.${index}.platform_name`)}
-                  placeholder="Platform"
-                  className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                />
-                <Input
-                  {...register(`socials.${index}.url`)}
-                  type="url"
-                  placeholder="https://..."
-                  className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                />
+                <div className="space-y-1">
+                  <Input
+                    {...register(`socials.${index}.platform_name`, { required: "Platform required" })}
+                    placeholder="Platform"
+                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                  />
+                  {errors.socials?.[index]?.platform_name && (
+                    <p className="text-xs text-red-500">
+                      {errors.socials[index]?.platform_name?.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <Input
+                    {...register(`socials.${index}.url`, { required: "URL required" })}
+                    type="url"
+                    placeholder="https://..."
+                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                  />
+                  {errors.socials?.[index]?.url && (
+                    <p className="text-xs text-red-500">
+                      {errors.socials[index]?.url?.message}
+                    </p>
+                  )}
+                </div>
                 <Button
                   type="button"
                   variant="outline"
@@ -1080,7 +1071,7 @@ export default function EmceeForm({
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-          disabled={!isValid}
+          disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged)}
         >
           {mode === "edit" ? "Update Emcee" : "Create Emcee"}
         </Button>
