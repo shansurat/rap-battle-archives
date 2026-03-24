@@ -122,7 +122,7 @@ export default function EmceesManagementPage() {
         }
 
         const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-        const filePath = `emcees/avatars/${slug}.${fileExt}`;
+        const filePath = `emcees/${emcee_id}/avatar/avatar.${fileExt}`;
         const { error: uploadError } = await supabase.storage
           .from("images")
           .upload(filePath, imageFile, {
@@ -415,7 +415,7 @@ export default function EmceesManagementPage() {
 
       if (imageFile && imageFile.size > 0) {
         const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-        const filePath = `emcees/avatars/${slug}.${fileExt}`;
+        const filePath = `emcees/${emcee_id}/avatar/avatar.${fileExt}`;
 
         const { error: uploadError } = await supabase.storage
           .from("images")
