@@ -1,194 +1,330 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useForm, useFieldArray } from "react-hook-form";
+import Image from "next/image";
+import Compressor from "compressorjs";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
-type CrewFormProps = {
+export type CrewFormMode = "add" | "edit";
+
+export interface CrewFormInitialValues {
+  name?: string;
+  slug?: string;
+  status?: string;
+  aliases?: string;
+  region?: string;
+  country?: string;
+  founded_year?: number | string;
+  is_active?: boolean;
+  description?: string;
+  logo?: {
+    id: string;
+    public_url?: string;
+    alt_text?: string;
+    caption?: string;
+    credit?: string;
+    source_url?: string;
+  } | null;
+  socials?: { platform: string; url: string }[];
+}
+
+interface CrewFormProps {
   action: (formData: FormData) => void | Promise<void>;
-};
+  mode?: CrewFormMode;
+  initialValues?: CrewFormInitialValues;
+  onLogoChange?: (url: string | null) => void;
+  onNameChange?: (name: string) => void;
+}
 
-export default function CrewForm({ action }: CrewFormProps) {
-  const logoInputRef = useRef<HTMLInputElement>(null);
-  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+export default function CrewForm({
+  action,
+  mode = "add",
+  initialValues = {},
+  onLogoChange,
+  onNameChange,
+}: CrewFormProps) {
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isValid, isDirty },
+    watch,
+    setValue,
+  } = useForm<{
+    name: string;
+    slug: string;
+    status: string;
+    aliases: string;
+    region: string;
+    country: string;
+    founded_year: string;
+    is_active: boolean;
+    description: string;
+    logo: {
+      alt_text: string;
+      caption: string;
+      credit: string;
+      source_url: string;
+    };
+    socials: { platform: string; url: string }[];
+  }>({
+    mode: "onChange",
+    defaultValues: {
+      name: initialValues.name || "",
+      slug: initialValues.slug || "",
+      status: initialValues.status || "published",
+      aliases: initialValues.aliases || "",
+      region: initialValues.region || "",
+      country: initialValues.country || "Philippines",
+      founded_year: initialValues.founded_year
+        ? String(initialValues.founded_year)
+        : "",
+      is_active:
+        initialValues.is_active !== undefined ? initialValues.is_active : true,
+      description: initialValues.description || "",
+      logo: {
+        alt_text: initialValues.logo?.alt_text || "",
+        caption: initialValues.logo?.caption || "",
+        credit: initialValues.logo?.credit || "",
+        source_url: initialValues.logo?.source_url || "",
+      },
+      socials: initialValues.socials || [],
+    },
+  });
+
+  const {
+    fields: socialFields,
+    append: appendSocial,
+    remove: removeSocial,
+  } = useFieldArray({
+    control,
+    name: "socials",
+  });
+
+  const inputRef = useRef<HTMLInputElement | null>(null);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(
+    initialValues.logo?.public_url || null,
+  );
   const [isDragging, setIsDragging] = useState(false);
-  const [socialRows, setSocialRows] = useState([{ id: 1 }]);
+  const [logoChanged, setLogoChanged] = useState(false);
+
+  const watchedName = watch("name");
+
+  useEffect(() => {
+    if (onNameChange) {
+      onNameChange(watchedName || "");
+    }
+  }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    if (onLogoChange) {
+      onLogoChange(previewUrl);
+    }
+  }, [previewUrl, onLogoChange]);
 
   useEffect(() => {
     return () => {
-      if (previewUrl) {
+      if (previewUrl && previewUrl.startsWith("blob:")) {
         URL.revokeObjectURL(previewUrl);
       }
     };
   }, [previewUrl]);
 
-  function updateLogoPreview(file: File) {
+  function updatePreview(file: File) {
     if (!file.type.startsWith("image/")) {
       return;
     }
 
-    if (previewUrl) {
-      URL.revokeObjectURL(previewUrl);
-    }
+    new Compressor(file, {
+      quality: 0.8,
+      width: 1080,
+      height: 1080,
+      resize: "cover",
+      mimeType: "image/jpeg",
+      success(result) {
+        if (previewUrl && previewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(previewUrl);
+        }
 
-    const url = URL.createObjectURL(file);
-    setPreviewUrl(url);
+        const url = URL.createObjectURL(result);
+        setPreviewUrl(url);
 
-    const dataTransfer = new DataTransfer();
-    dataTransfer.items.add(file);
+        const dataTransfer = new DataTransfer();
+        const compressedFile = new File(
+          [result],
+          file.name.replace(/\.[^/.]+$/, ".jpg"),
+          {
+            type: "image/jpeg",
+            lastModified: Date.now(),
+          },
+        );
 
-    if (logoInputRef.current) {
-      logoInputRef.current.files = dataTransfer.files;
-    }
+        dataTransfer.items.add(compressedFile);
+
+        if (inputRef.current) {
+          inputRef.current.files = dataTransfer.files;
+          setLogoChanged(true);
+        }
+      },
+      error(err) {
+        console.error("Image compression error:", err.message);
+      },
+    });
   }
 
   return (
     <form
-      action={action}
+      onSubmit={handleSubmit((data, event) => {
+        const formElement = event?.target as HTMLFormElement;
+        const formData = new FormData(formElement);
+
+        formData.set("alt_text", data.logo?.alt_text || "");
+        formData.set("caption", data.logo?.caption || "");
+        formData.set("credit", data.logo?.credit || "");
+        formData.set("source_url", data.logo?.source_url || "");
+
+        // Inject the strictly validated react-hook-form JSON structures
+        formData.set("socials_json", JSON.stringify(data.socials || []));
+        formData.set("is_active", data.is_active ? "true" : "false");
+
+        action(formData);
+      })}
       className="w-full max-w-4xl"
+      noValidate
     >
-      <div className="space-y-8">
-        <section className="space-y-5 relative">
+      <div className="space-y-10">
+        {/* Crew Profile Section */}
+        <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">
               Crew Profile
             </h2>
           </div>
 
-          <div className="grid grid-cols-1 lg:grid-cols-[minmax(0,1fr)_260px] gap-6 items-start">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-              <div className="md:col-span-2 space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">
-                  Crew ID <span className="text-red-500">*</span>
-                </label>
-                <input
-                  name="crew_id"
-                  placeholder="e.g. uprising"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
-                  required
-                />
-                <p className="text-xs text-zinc-500">
-                  Unique text identifier for this crew (required).
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="md:col-span-2 space-y-1.5">
+              <Label htmlFor="name">
+                Crew Name <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="name"
+                placeholder="e.g. Uprising Fam"
+                aria-invalid={!!errors.name}
+                {...register("name", {
+                  required: "Crew name is required",
+                })}
+              />
+              {errors.name && (
+                <p className="text-xs text-red-500">
+                  {errors.name.message as string}
                 </p>
-              </div>
+              )}
+              <p className="text-xs text-zinc-500">
+                Official crew name used across roster and battle records.
+              </p>
+            </div>
 
-              <div className="md:col-span-2 space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">
-                  Crew Name <span className="text-red-500">*</span>
-                </label>
-                <input
-                  name="name"
-                  placeholder="e.g. Uprising Fam"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
-                  required
-                />
-                <p className="text-xs text-zinc-500">
-                  Official crew name used across roster and battle records.
-                </p>
-              </div>
 
-              <div className="md:col-span-2 space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">
-                  Aliases
-                </label>
-                <input
-                  name="aliases"
-                  placeholder="e.g. Uprising, UPR"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
-                />
-                <p className="text-xs text-zinc-500">
-                  Comma-separated list of other names the crew is known by.
-                </p>
-              </div>
 
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">
-                  Region
-                </label>
-                <input
-                  name="region"
-                  placeholder="e.g. Metro Manila"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
-                />
-                <p className="text-xs text-zinc-500">
-                  Primary location or region associated with this crew.
+            <div className="md:col-span-2 space-y-1.5">
+              <Label htmlFor="aliases">Aliases</Label>
+              <Input
+                id="aliases"
+                placeholder="e.g. Uprising, UPR"
+                aria-invalid={!!errors.aliases}
+                {...register("aliases")}
+              />
+              {errors.aliases && (
+                <p className="text-xs text-red-500">
+                  {errors.aliases.message as string}
                 </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">
-                  Country
-                </label>
-                <input
-                  name="country"
-                  placeholder="e.g. Philippines"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
-                />
-                <p className="text-xs text-zinc-500">
-                  Country where the crew is based.
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">
-                  Founded Year
-                </label>
-                <input
-                  name="founded_year"
-                  type="number"
-                  min={1900}
-                  max={2100}
-                  placeholder="e.g. 2014"
-                  className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
-                />
-                <p className="text-xs text-zinc-500">
-                  Year the crew was formed (optional).
-                </p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">
-                  Status
-                </label>
-                <label className="flex items-center gap-3 text-sm text-zinc-300 select-none">
-                  <span className="relative inline-flex items-center cursor-pointer">
-                    <input
-                      type="checkbox"
-                      name="is_active"
-                      defaultChecked
-                      className="sr-only peer"
-                    />
-                    <div className="w-10 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
-                    <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-md transition-transform peer-checked:translate-x-4"></div>
-                  </span>
-                  <span>Is Active</span>
-                </label>
-                <p className="text-xs text-zinc-500">
-                  Inactive crews remain in records but are flagged as inactive.
-                </p>
-              </div>
-
-              <div className="md:col-span-2 space-y-1.5">
-                <label className="text-sm font-medium text-zinc-200">
-                  Description (Markdown)
-                </label>
-                <textarea
-                  name="description"
-                  rows={8}
-                  placeholder="# Crew Background\n\n- Origin story\n- Members and style\n\n**Notable battles:** ..."
-                  className="p-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full font-mono text-sm leading-6"
-                />
-                <p className="text-xs text-zinc-500">
-                  Markdown supported (headings, lists, links, emphasis). Use
-                  this to summarize crew history and identity.
-                </p>
-              </div>
+              )}
+              <p className="text-xs text-zinc-500">
+                Comma-separated list of other names the crew is known by.
+              </p>
             </div>
 
             <div className="space-y-1.5">
-              <label className="text-sm font-medium text-zinc-200">
-                Logo <span className="text-red-500">*</span>
+              <Label htmlFor="region">Region</Label>
+              <Input
+                id="region"
+                placeholder="e.g. Metro Manila"
+                {...register("region")}
+              />
+              <p className="text-xs text-zinc-500">
+                Primary location or region associated with this crew.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="country">Country</Label>
+              <Input
+                id="country"
+                placeholder="e.g. Philippines"
+                {...register("country")}
+              />
+              <p className="text-xs text-zinc-500">
+                Country where the crew is based.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="founded_year">Founded Year</Label>
+              <Input
+                id="founded_year"
+                type="number"
+                inputMode="numeric"
+                min={1900}
+                max={2100}
+                placeholder="e.g. 2014"
+                {...register("founded_year")}
+              />
+              <p className="text-xs text-zinc-500">
+                Year the crew was formed (optional).
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Status</Label>
+              <label className="flex items-center gap-3 text-sm text-zinc-300 select-none">
+                <span className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    {...register("is_active")}
+                    className="sr-only peer"
+                  />
+                  <div className="w-10 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
+                  <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-md transition-transform peer-checked:translate-x-4"></div>
+                </span>
+                <span>Is Active</span>
               </label>
+              <p className="text-xs text-zinc-500">
+                Inactive crews remain in records but are flagged as inactive.
+              </p>
+            </div>
+          </div>
+        </section>
+
+        {/* Logo Section */}
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2 flex items-center gap-1">
+            <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <div className="space-y-1.5">
               <div
-                onClick={() => logoInputRef.current?.click()}
+                onClick={() => inputRef.current?.click()}
                 onDragOver={(event) => {
                   event.preventDefault();
                   setIsDragging(true);
@@ -200,23 +336,24 @@ export default function CrewForm({ action }: CrewFormProps) {
                 onDrop={(event) => {
                   event.preventDefault();
                   setIsDragging(false);
-
                   const file = event.dataTransfer.files?.[0];
                   if (file) {
-                    updateLogoPreview(file);
+                    updatePreview(file);
                   }
                 }}
-                className={`w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
+                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
                   isDragging
                     ? "border-red-500 bg-zinc-800"
                     : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
                 }`}
               >
                 {previewUrl ? (
-                  <img
+                  <Image
                     src={previewUrl}
                     alt="Crew logo preview"
-                    className="h-full w-full object-contain p-4"
+                    fill
+                    unoptimized
+                    className="object-contain p-4"
                   />
                 ) : (
                   <div className="h-full w-full p-4 flex items-center justify-center text-center">
@@ -226,95 +363,238 @@ export default function CrewForm({ action }: CrewFormProps) {
                   </div>
                 )}
               </div>
+              <p className="text-xs text-zinc-500">
+                Square image works best for consistent crew thumbnails.
+              </p>
               <input
-                ref={logoInputRef}
-                name="logo"
+                id="image"
+                name="image"
                 type="file"
                 accept="image/*"
                 className="hidden"
+                ref={inputRef}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) {
-                    updateLogoPreview(file);
+                    updatePreview(file);
                   }
                 }}
               />
-              <p className="text-xs text-zinc-500">
-                Uploads to storage bucket{" "}
-                <span className="font-mono">images</span> in folder{" "}
-                <span className="font-mono">crews/</span>.
-              </p>
+            </div>
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label htmlFor="alt_text">Alt Text</Label>
+                <Input
+                  id="alt_text"
+                  placeholder="Description of the image"
+                  {...register("logo.alt_text")}
+                />
+                <p className="text-xs text-zinc-500">
+                  Descriptive text for accessibility.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="caption">Caption</Label>
+                <Input
+                  id="caption"
+                  placeholder="e.g. Uprising Fam crew logo"
+                  {...register("logo.caption")}
+                />
+                <p className="text-xs text-zinc-500">
+                  Caption to display with the image.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="credit">Credit</Label>
+                <Input
+                  id="credit"
+                  placeholder="Designer or source credit"
+                  {...register("logo.credit")}
+                />
+                <p className="text-xs text-zinc-500">
+                  Design credit or source name.
+                </p>
+              </div>
+              <div className="space-y-1.5">
+                <Label htmlFor="source_url">Source URL</Label>
+                <Input
+                  id="source_url"
+                  type="url"
+                  placeholder="https://..."
+                  {...register("logo.source_url")}
+                />
+                <p className="text-xs text-zinc-500">
+                  Original source link to the image.
+                </p>
+              </div>
             </div>
           </div>
+        </section>
 
-          <div className="space-y-4">
-            <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
-              <h3 className="text-sm font-semibold text-zinc-100">
-                Social Links
-              </h3>
-              <button
-                type="button"
-                onClick={() => {
-                  setSocialRows((prev) => [...prev, { id: Date.now() }]);
-                }}
-                className="px-2.5 py-1.5 rounded text-xs font-semibold bg-zinc-800 text-zinc-200 border border-zinc-700 hover:bg-zinc-700 transition-colors"
+        {/* Description Section */}
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">
+              Description
+            </h2>
+          </div>
+          <div className="space-y-3">
+            <Textarea
+              name="description"
+              rows={12}
+              placeholder={"# Crew Background\n\n- Origin story\n- Members and style\n\n**Notable battles:** ..."}
+              className="w-full min-h-[300px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
+              defaultValue={initialValues.description || ""}
+            />
+            <p className="text-sm text-zinc-400">
+              Write the profile in Markdown. You can use headings, lists, links,
+              emphasis, and line breaks.
+            </p>
+          </div>
+        </section>
+
+        {/* Socials Section */}
+        <section className="space-y-4">
+          <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-zinc-100">
+              Social Links
+            </h2>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={() => appendSocial({ platform: "", url: "" })}
+              className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+            >
+              Add Social
+            </Button>
+          </div>
+
+          <p className="text-sm text-zinc-400">
+            Add social profiles for this crew (e.g. YouTube, Facebook,
+            Instagram).
+          </p>
+
+          <div className="space-y-3">
+            {socialFields.map((field, index) => (
+              <div
+                key={field.id}
+                className="grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)_90px] gap-2 items-start"
               >
-                Add Social
-              </button>
-            </div>
-
-            <div className="space-y-3">
-              {socialRows.map((row, index) => (
-                <div
-                  key={row.id}
-                  className="grid grid-cols-1 md:grid-cols-[160px_minmax(0,1fr)_90px] gap-2 items-start"
-                >
-                  <input
-                    name="social_platform"
+                <div className="space-y-1">
+                  <Input
+                    {...register(`socials.${index}.platform`, {
+                      required: "Platform required",
+                    })}
                     placeholder="Platform"
-                    className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
                   />
-                  <input
-                    name="social_url"
+                  {errors.socials?.[index]?.platform && (
+                    <p className="text-xs text-red-500">
+                      {errors.socials[index]?.platform?.message}
+                    </p>
+                  )}
+                </div>
+                <div className="space-y-1">
+                  <Input
+                    {...register(`socials.${index}.url`, {
+                      required: "URL required",
+                    })}
                     type="url"
                     placeholder="https://..."
-                    className="h-10 px-3 bg-zinc-900 border border-zinc-800 rounded text-white w-full"
+                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
                   />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSocialRows((prev) => {
-                        if (prev.length === 1) {
-                          return prev;
-                        }
-
-                        return prev.filter((item) => item.id !== row.id);
-                      });
-                    }}
-                    disabled={socialRows.length === 1 && index === 0}
-                    className="h-10 px-3 rounded text-xs font-semibold bg-zinc-800 text-zinc-300 border border-zinc-700 hover:bg-zinc-700 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    Remove
-                  </button>
+                  {errors.socials?.[index]?.url && (
+                    <p className="text-xs text-red-500">
+                      {errors.socials[index]?.url?.message}
+                    </p>
+                  )}
                 </div>
-              ))}
-            </div>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => removeSocial(index)}
+                  className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                >
+                  Remove
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
 
-            <p className="text-xs text-zinc-500">
-              Add social profiles for this crew (e.g. YouTube, Facebook,
-              Instagram).
-            </p>
+        <section className="space-y-4">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">
+              Publishing Details
+            </h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <Label htmlFor="slug">
+                Slug <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="slug"
+                placeholder="e.g. uprising-fam"
+                className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                aria-invalid={!!errors.slug}
+                {...register("slug", { required: "Slug is required" })}
+              />
+              {errors.slug && (
+                <p className="text-xs text-red-500">
+                  {errors.slug.message as string}
+                </p>
+              )}
+              <p className="text-xs text-zinc-500">
+                Unique URL slug for this crew (e.g. uprising-fam).
+              </p>
+            </div>
+            <div className="space-y-1.5">
+              <Label>
+                Publishing Status <span className="text-red-500">*</span>
+              </Label>
+              <Select
+                value={watch("status")}
+                onValueChange={(value) =>
+                  setValue("status", value, { shouldValidate: true })
+                }
+              >
+                <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="published">Published</SelectItem>
+                  <SelectItem value="unlisted">Unlisted</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                </SelectContent>
+              </Select>
+              <input
+                type="hidden"
+                {...register("status", { required: "Status is required" })}
+              />
+              {errors.status && (
+                <p className="text-xs text-red-500">
+                  {errors.status.message as string}
+                </p>
+              )}
+              <p className="text-xs text-zinc-500">
+                Controls content visibility: published, unlisted, or draft.
+              </p>
+            </div>
           </div>
         </section>
       </div>
 
       <div className="pt-5">
-        <button
+        <Button
           type="submit"
-          className="bg-red-600 text-white font-bold px-5 py-2 rounded hover:bg-red-500 transition-colors"
+          className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
+          disabled={!isValid || (mode === "edit" && !isDirty && !logoChanged)}
         >
-          Create Crew
-        </button>
+          {mode === "edit" ? "Update Crew" : "Create Crew"}
+        </Button>
       </div>
     </form>
   );
