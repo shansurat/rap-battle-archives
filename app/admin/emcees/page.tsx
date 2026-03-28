@@ -112,8 +112,25 @@ export default function EmceesManagementPage() {
         return;
       }
       const imageFile = formData.get("image") as File | null;
+      const removeAvatar = formData.get("remove_avatar") === "true";
       let avatarImageId: string | null = null;
-      if (imageFile && imageFile.size > 0) {
+
+      // Handle avatar removal
+      if (removeAvatar && editEmcee?.avatar?.id) {
+        // Delete the storage file
+        const { data: oldImage } = await supabase
+          .from("images")
+          .select("storage_path")
+          .eq("id", editEmcee.avatar.id)
+          .single();
+        if (oldImage?.storage_path) {
+          await supabase.storage.from("images").remove([oldImage.storage_path]);
+        }
+        // Delete the images record
+        await supabase.from("images").delete().eq("id", editEmcee.avatar.id);
+      }
+
+      if (!removeAvatar && imageFile && imageFile.size > 0) {
         let oldStoragePath: string | null = null;
         if (editEmcee?.avatar?.id) {
           const { data: oldImage } = await supabase
@@ -219,7 +236,9 @@ export default function EmceesManagementPage() {
       if (editEmcee?.status !== status) emceePayload.status = status;
       if (editEmcee?.debut_year !== debut_year) emceePayload.debut_year = debut_year;
 
-      if (avatarImageId) {
+      if (removeAvatar && editEmcee?.avatar?.id) {
+        emceePayload.avatar = null;
+      } else if (avatarImageId) {
         emceePayload.avatar = avatarImageId;
       }
       

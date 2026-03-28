@@ -119,6 +119,7 @@ export default function EmceeForm({
     formState: { errors, isValid, isDirty },
     setValue,
     watch,
+    trigger,
   } = useForm<{
     stage_name: string;
     full_name: string;
@@ -210,6 +211,7 @@ export default function EmceeForm({
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     initialValues.avatar?.public_url || null
   );
+  const hasAvatarRef = useRef(!!initialValues.avatar?.public_url);
 
   const watchedStageName = watch("stage_name");
   const watchedCrews = watch("crews");
@@ -279,6 +281,26 @@ export default function EmceeForm({
   }, []);
 
   const [avatarChanged, setAvatarChanged] = useState(false);
+  const [avatarRemoved, setAvatarRemoved] = useState(false);
+
+  function removeAvatar() {
+    if (previewUrl && !initialValues.avatar?.public_url) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    hasAvatarRef.current = false;
+    setPreviewUrl(null);
+    setAvatarChanged(true);
+    setAvatarRemoved(true);
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+    // Clear metadata fields and re-validate (ref is already false so validation passes)
+    setValue("avatar.alt_text", "");
+    setValue("avatar.caption", "");
+    setValue("avatar.credit", "");
+    setValue("avatar.source_url", "");
+    trigger(["avatar.alt_text", "avatar.caption", "avatar.credit", "avatar.source_url"]);
+  }
 
   function updatePreview(file: File) {
     if (!file.type.startsWith("image/")) {
@@ -295,9 +317,9 @@ export default function EmceeForm({
         if (previewUrl) {
           URL.revokeObjectURL(previewUrl);
         }
-
         const url = URL.createObjectURL(result);
         setPreviewUrl(url);
+        hasAvatarRef.current = true;
 
         const dataTransfer = new DataTransfer();
         const compressedFile = new File([result], file.name.replace(/\.[^/.]+$/, ".jpg"), {
@@ -328,6 +350,9 @@ export default function EmceeForm({
         formData.set("caption", data.avatar?.caption || "");
         formData.set("credit", data.avatar?.credit || "");
         formData.set("source_url", data.avatar?.source_url || "");
+        if (avatarRemoved) {
+          formData.set("remove_avatar", "true");
+        }
 
         // Inject the strictly validated react-hook-form JSON structures
         formData.set("crews_json", JSON.stringify(data.crews || []));
@@ -640,9 +665,19 @@ export default function EmceeForm({
 
         {/* Avatar Section */}
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2 flex items-center gap-1">
+          <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
             <h2 className="text-base font-semibold text-zinc-100">Avatar</h2>
-            <span className="text-red-500">*</span>
+            {previewUrl && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={removeAvatar}
+                className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+              >
+                Remove Avatar
+              </Button>
+            )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-1.5">
@@ -678,7 +713,7 @@ export default function EmceeForm({
                     className="object-cover"
                   />
                 ) : (
-                  <div className="h-full w-full p-4 flex items-center justify-center text-center">
+                  <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
                     <p className="text-sm text-zinc-400">
                       Drag and drop avatar here, or click to browse.
                     </p>
@@ -694,26 +729,32 @@ export default function EmceeForm({
                 type="file"
                 accept="image/*"
                 className="hidden"
-                required={mode === "add" && !previewUrl}
                 ref={inputRef}
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) {
+                    setAvatarRemoved(false);
                     updatePreview(file);
                   }
                 }}
               />
+              <input type="hidden" name="remove_avatar" value={avatarRemoved ? "true" : "false"} />
             </div>
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label htmlFor="alt_text">Alt Text <span className="text-red-500">*</span></Label>
+                <Label htmlFor="alt_text" className={!previewUrl ? "text-zinc-600" : ""}>Alt Text {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
-                  required
-                  aria-required="true"
+                  disabled={!previewUrl}
+                  aria-required={!!previewUrl}
                   aria-invalid={!!errors.avatar?.alt_text}
-                  {...register("avatar.alt_text", { required: "Alt text is required for accessibility" })}
+                  {...register("avatar.alt_text", {
+                    validate: (value) => {
+                      if (hasAvatarRef.current && !value?.trim()) return "Alt text is required when avatar is set";
+                      return true;
+                    },
+                  })}
                 />
                 <p className="text-xs text-zinc-500">
                   Descriptive text for accessibility.
@@ -723,14 +764,19 @@ export default function EmceeForm({
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="caption">Caption <span className="text-red-500">*</span></Label>
+                <Label htmlFor="caption" className={!previewUrl ? "text-zinc-600" : ""}>Caption {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
                   id="caption"
                   placeholder="e.g. Loonie at the 2020 Championship"
-                  required
-                  aria-required="true"
+                  disabled={!previewUrl}
+                  aria-required={!!previewUrl}
                   aria-invalid={!!errors.avatar?.caption}
-                  {...register("avatar.caption", { required: "Caption is required" })}
+                  {...register("avatar.caption", {
+                    validate: (value) => {
+                      if (hasAvatarRef.current && !value?.trim()) return "Caption is required when avatar is set";
+                      return true;
+                    },
+                  })}
                 />
                 <p className="text-xs text-zinc-500">
                   Caption to display with the image.
@@ -740,14 +786,19 @@ export default function EmceeForm({
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="credit">Credit <span className="text-red-500">*</span></Label>
+                <Label htmlFor="credit" className={!previewUrl ? "text-zinc-600" : ""}>Credit {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
                   id="credit"
                   placeholder="Photographer or source credit"
-                  required
-                  aria-required="true"
+                  disabled={!previewUrl}
+                  aria-required={!!previewUrl}
                   aria-invalid={!!errors.avatar?.credit}
-                  {...register("avatar.credit", { required: "Credit is required" })}
+                  {...register("avatar.credit", {
+                    validate: (value) => {
+                      if (hasAvatarRef.current && !value?.trim()) return "Credit is required when avatar is set";
+                      return true;
+                    },
+                  })}
                 />
                 <p className="text-xs text-zinc-500">
                   Photo credit or photographer name.
@@ -757,15 +808,20 @@ export default function EmceeForm({
                 )}
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="source_url">Source URL <span className="text-red-500">*</span></Label>
+                <Label htmlFor="source_url" className={!previewUrl ? "text-zinc-600" : ""}>Source URL {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
                   id="source_url"
                   type="url"
                   placeholder="https://..."
-                  required
-                  aria-required="true"
+                  disabled={!previewUrl}
+                  aria-required={!!previewUrl}
                   aria-invalid={!!errors.avatar?.source_url}
-                  {...register("avatar.source_url", { required: "Source URL is required" })}
+                  {...register("avatar.source_url", {
+                    validate: (value) => {
+                      if (hasAvatarRef.current && !value?.trim()) return "Source URL is required when avatar is set";
+                      return true;
+                    },
+                  })}
                 />
                 <p className="text-xs text-zinc-500">
                   Original source link to the image.
