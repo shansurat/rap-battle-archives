@@ -326,7 +326,7 @@ export default function EmceeForm({
           type: "image/jpeg",
           lastModified: Date.now(),
         });
-        
+
         dataTransfer.items.add(compressedFile);
 
         if (inputRef.current) {
@@ -705,13 +705,21 @@ export default function EmceeForm({
                   }`}
               >
                 {previewUrl ? (
-                  <Image
-                    src={previewUrl}
-                    alt="Avatar preview"
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
+                  <>
+                    <Image
+                      src={previewUrl}
+                      alt="Avatar preview"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/80 opacity-0 hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
+                      <p className="text-sm text-white font-medium">
+                        Drag and drop avatar here, or click to browse.
+                      </p>
+                    </div>
+                  </>
+
                 ) : (
                   <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
                     <p className="text-sm text-zinc-400">
