@@ -217,7 +217,7 @@ export default function CrewForm({
         formData.set("caption", data.logo?.caption || "");
         formData.set("credit", data.logo?.credit || "");
         formData.set("source_url", data.logo?.source_url || "");
-        
+
         if (logoRemoved) {
           formData.set("remove_logo", "true");
         } else {
@@ -382,11 +382,10 @@ export default function CrewForm({
                     updatePreview(file);
                   }
                 }}
-                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
-                  isDragging
+                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isDragging
                     ? "border-red-500 bg-zinc-800"
                     : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
-                }`}
+                  }`}
               >
                 {previewUrl ? (
                   <>
