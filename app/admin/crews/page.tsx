@@ -110,9 +110,59 @@ export default function CrewsManagementPage() {
 
       // Handle logo upload (same pattern as emcee avatar)
       const imageFile = formData.get("image") as File | null;
+      const removeLogo = formData.get("remove_logo") === "true";
       let logoImageId: string | null = null;
 
-      if (imageFile && imageFile.size > 0) {
+      // Handle logo removal
+      if (removeLogo && editCrew?.logo?.id) {
+        const { data: oldImage } = await supabase
+          .from("images")
+          .select("storage_path")
+          .eq("id", editCrew.logo.id)
+          .single();
+        if (oldImage?.storage_path) {
+          await supabase.storage.from("images").remove([oldImage.storage_path]);
+        }
+        await supabase.from("images").delete().eq("id", editCrew.logo.id);
+      }
+
+      if (!removeLogo && editCrew?.logo?.id && (!imageFile || imageFile.size === 0)) {
+        const altText = String(formData.get("alt_text") || "").trim();
+        const captionText = String(formData.get("caption") || "").trim();
+        const creditText = String(formData.get("credit") || "").trim();
+        const sourceUrlText = String(formData.get("source_url") || "").trim();
+
+        if (!altText || !captionText || !creditText || !sourceUrlText) {
+          setEditError("All logo metadata fields are required.");
+          return;
+        }
+
+        const { error: metadataUpdateError } = await supabase
+          .from("images")
+          .update({
+            alt_text: altText,
+            caption: captionText,
+            credit: creditText,
+            source_url: sourceUrlText,
+          })
+          .eq("id", editCrew.logo.id);
+
+        if (metadataUpdateError) {
+          setEditError("Unable to update logo metadata.");
+          return;
+        }
+      }
+
+      if (!removeLogo && imageFile && imageFile.size > 0) {
+        const altText = String(formData.get("alt_text") || "").trim();
+        const captionText = String(formData.get("caption") || "").trim();
+        const creditText = String(formData.get("credit") || "").trim();
+        const sourceUrlText = String(formData.get("source_url") || "").trim();
+
+        if (!altText || !captionText || !creditText || !sourceUrlText) {
+          setEditError("All logo metadata fields are required when uploading a logo.");
+          return;
+        }
         // Delete old file from storage if replacing
         let oldStoragePath: string | null = null;
         if (editCrew?.logo?.id) {
@@ -223,7 +273,9 @@ export default function CrewsManagementPage() {
         crewPayload.founded_year = founded_year;
       if (editCrew?.is_active !== is_active) crewPayload.is_active = is_active;
 
-      if (logoImageId) {
+      if (removeLogo && editCrew?.logo?.id) {
+        crewPayload.logo = null;
+      } else if (logoImageId) {
         crewPayload.logo = logoImageId;
       }
 
@@ -386,6 +438,19 @@ export default function CrewsManagementPage() {
         return;
       }
 
+      const imageFile = formData.get("image") as File | null;
+      if (imageFile && imageFile.size > 0) {
+        const altText = String(formData.get("alt_text") || "").trim();
+        const captionText = String(formData.get("caption") || "").trim();
+        const creditText = String(formData.get("credit") || "").trim();
+        const sourceUrlText = String(formData.get("source_url") || "").trim();
+
+        if (!altText || !captionText || !creditText || !sourceUrlText) {
+          setCreateError("All logo metadata fields are required when uploading a logo.");
+          return;
+        }
+      }
+
       // First, insert crew to get auto-generated ID
       const crewPayload: Record<string, unknown> = {
         name,
@@ -413,8 +478,6 @@ export default function CrewsManagementPage() {
       const crew_id = createdCrew.id;
 
       // Handle logo upload
-      const imageFile = formData.get("image") as File | null;
-
       if (imageFile && imageFile.size > 0) {
         const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
         const filePath = `crews/${crew_id}/logo/${slug}.${fileExt}`;
@@ -718,6 +781,9 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("name")}
                     </div>
                   </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px]">
+                    Slug
+                  </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
                     Aliases
                   </th>
@@ -784,9 +850,6 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("status")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px]">
-                    Slug
-                  </th>
                   <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
                     onClick={() => handleHeaderSort("created_at")}
@@ -850,6 +913,9 @@ export default function CrewsManagementPage() {
                         <span className="truncate">{crew.name}</span>
                       </div>
                     </td>
+                    <td className="px-2 py-1 text-zinc-400 font-mono text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {crew.slug || "—"}
+                    </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {crew.aliases || "—"}
                     </td>
@@ -883,9 +949,6 @@ export default function CrewsManagementPage() {
                       >
                         {crew.status}
                       </span>
-                    </td>
-                    <td className="px-2 py-1 text-zinc-400 font-mono text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.slug || "—"}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {crew.created_at
