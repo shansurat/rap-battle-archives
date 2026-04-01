@@ -230,10 +230,10 @@ export default function CrewForm({
 
         action(formData);
       })}
-      className="w-full max-w-4xl"
+      className="flex flex-col h-full w-full overflow-hidden"
       noValidate
     >
-      <div className="space-y-10">
+      <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         {/* Crew Profile Section */}
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
@@ -383,8 +383,8 @@ export default function CrewForm({
                   }
                 }}
                 className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                  ? "border-red-500 bg-zinc-800"
+                  : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
                   }`}
               >
                 {previewUrl ? (
@@ -679,7 +679,7 @@ export default function CrewForm({
         </section>
       </div>
 
-      <div className="pt-5">
+      <div className="form-footer flex-shrink-0 border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex justify-end">
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"

@@ -1087,7 +1087,7 @@ export default function CrewsManagementPage() {
               </SheetDescription>
             </div>
           </SheetHeader>
-          <div className="overflow-y-auto px-6 py-5">
+          <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {createError ? (
               <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
                 {createError}
@@ -1152,7 +1152,7 @@ export default function CrewsManagementPage() {
               </button>
             </div>
           </SheetHeader>
-          <div className="overflow-y-auto px-6 py-5">
+          <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {activeTab === "details" ? (
               <>
                 {editError ? (
@@ -1187,7 +1187,7 @@ export default function CrewsManagementPage() {
                 )}
               </>
             ) : (
-              <div className="space-y-4">
+              <div className="space-y-4 px-6 py-5">
                 <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
                   {!editCrew?.members || editCrew.members.length === 0 ? (
                     <div className="col-span-full py-8 text-center bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-400 text-sm">
