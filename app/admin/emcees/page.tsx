@@ -342,6 +342,7 @@ export default function EmceesManagementPage() {
     { label: "Debut Year", value: "debut_year" },
     { label: "Sex", value: "sex" },
     { label: "Hometown", value: "hometown" },
+    { label: "Status", value: "status" },
     { label: "Created At", value: "created_at" },
     { label: "Updated At", value: "updated_at" },
   ];
@@ -890,6 +891,21 @@ export default function EmceesManagementPage() {
                   </th>
                   <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    onClick={() => handleHeaderSort("status")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "status")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Status"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Status</span>
+                      {renderSortIndicator("status")}
+                    </div>
+                  </th>
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "created_at")
@@ -980,6 +996,19 @@ export default function EmceesManagementPage() {
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.hometown}
+                    </td>
+                    <td className="px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                          emcee.status === "published"
+                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                            : emcee.status === "unlisted"
+                              ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
+                              : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
+                        }`}
+                      >
+                        {emcee.status}
+                      </span>
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.created_at
