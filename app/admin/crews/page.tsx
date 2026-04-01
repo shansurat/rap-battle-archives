@@ -1100,6 +1100,7 @@ export default function CrewsManagementPage() {
               action={createCrew}
               onLogoChange={setAddLogoPreview}
               onNameChange={setAddName}
+              onClose={() => setAddSheetOpen(false)}
             />
           </div>
         </SheetContent>
@@ -1183,6 +1184,7 @@ export default function CrewsManagementPage() {
                     }}
                     onLogoChange={setEditLogoPreview}
                     onNameChange={setEditName}
+                    onClose={() => setEditSheetOpen(false)}
                   />
                 )}
               </>

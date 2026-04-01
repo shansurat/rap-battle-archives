@@ -45,6 +45,7 @@ interface CrewFormProps {
   initialValues?: CrewFormInitialValues;
   onLogoChange?: (url: string | null) => void;
   onNameChange?: (name: string) => void;
+  onClose?: () => void;
 }
 
 export default function CrewForm({
@@ -53,6 +54,7 @@ export default function CrewForm({
   initialValues = {},
   onLogoChange,
   onNameChange,
+  onClose,
 }: CrewFormProps) {
   const {
     register,
@@ -62,6 +64,7 @@ export default function CrewForm({
     watch,
     setValue,
     trigger,
+    reset,
   } = useForm<{
     name: string;
     slug: string;
@@ -679,7 +682,19 @@ export default function CrewForm({
         </section>
       </div>
 
-      <div className="form-footer flex-shrink-0 border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex justify-end">
+      <div className="flex-shrink-0 border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex justify-between">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            reset();
+            if (onClose) onClose();
+          }}
+          className="mr-2 h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+        >
+          Cancel
+        </Button>
+
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
