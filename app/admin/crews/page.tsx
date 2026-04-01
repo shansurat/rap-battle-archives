@@ -869,12 +869,12 @@ export default function CrewsManagementPage() {
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {crew.created_at
-                        ? new Date(crew.created_at).toLocaleDateString()
+                        ? new Date(crew.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
                         : ""}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {crew.updated_at
-                        ? new Date(crew.updated_at).toLocaleDateString()
+                        ? new Date(crew.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
                         : ""}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[70px]">

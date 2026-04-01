@@ -967,12 +967,12 @@ export default function EmceesManagementPage() {
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.birthdate
-                        ? new Date(emcee.birthdate).toLocaleDateString()
+                        ? new Date(emcee.birthdate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
                         : ""}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.death_date
-                        ? new Date(emcee.death_date).toLocaleDateString()
+                        ? new Date(emcee.death_date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
                         : ""}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
@@ -983,12 +983,12 @@ export default function EmceesManagementPage() {
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.created_at
-                        ? new Date(emcee.created_at).toLocaleDateString()
+                        ? new Date(emcee.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
                         : ""}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.updated_at
-                        ? new Date(emcee.updated_at).toLocaleDateString()
+                        ? new Date(emcee.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
                         : ""}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[90px]">
