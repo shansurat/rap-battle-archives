@@ -19,6 +19,8 @@ import {
   ChevronRight,
   Pencil,
   Users,
+  User,
+  FileText,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -42,6 +44,13 @@ type CrewRow = {
   founded_year: number | null;
   is_active: boolean;
   socials?: { platform: string; url: string }[];
+  members?: {
+    id: string;
+    stage_name: string;
+    slug: string;
+    avatar_url?: string;
+    is_active_member: boolean;
+  }[];
   created_at?: string;
   updated_at?: string;
 };
@@ -56,6 +65,7 @@ export default function CrewsManagementPage() {
   const [rowsDropdownOpen, setRowsDropdownOpen] = useState(false);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState<"details" | "members">("details");
   const [addLogoPreview, setAddLogoPreview] = useState<string | null>(null);
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
   const [addName, setAddName] = useState<string>("");
@@ -68,6 +78,7 @@ export default function CrewsManagementPage() {
 
   const openEditSheet = (crew: CrewRow) => {
     setEditCrew(crew);
+    setActiveTab("details");
     setEditSheetOpen(true);
     setEditError(null);
   };
@@ -307,7 +318,11 @@ export default function CrewsManagementPage() {
         `
         id, name, slug, status, aliases, logo, description, region, country, founded_year, is_active, created_at, updated_at,
         logo_image:logo (id, public_url, alt_text, caption, credit, source_url),
-        crew_socials (platform, url)
+        crew_socials (platform, url),
+        emcee_crews (
+          is_active_member,
+          emcees (id, stage_name, slug, avatar:images (public_url))
+        )
       `,
       )
       .order("created_at", { ascending: false });
@@ -321,18 +336,25 @@ export default function CrewsManagementPage() {
       ...row,
       logo: row.logo_image
         ? {
-            id: row.logo_image.id,
-            public_url: row.logo_image.public_url,
-            alt_text: row.logo_image.alt_text || undefined,
-            caption: row.logo_image.caption || undefined,
-            credit: row.logo_image.credit || undefined,
-            source_url: row.logo_image.source_url || undefined,
-          }
+          id: row.logo_image.id,
+          public_url: row.logo_image.public_url,
+          alt_text: row.logo_image.alt_text || undefined,
+          caption: row.logo_image.caption || undefined,
+          credit: row.logo_image.credit || undefined,
+          source_url: row.logo_image.source_url || undefined,
+        }
         : null,
       aliases: Array.isArray(row.aliases)
         ? row.aliases.join(", ")
         : row.aliases || "",
       socials: row.crew_socials || [],
+      members: row.emcee_crews?.map((ec: any) => ({
+        id: ec.emcees.id,
+        stage_name: ec.emcees.stage_name,
+        slug: ec.emcees.slug,
+        avatar_url: ec.emcees.avatar?.public_url,
+        is_active_member: ec.is_active_member,
+      })) || [],
     }));
     setError(null);
     setCrews(mapped);
@@ -546,16 +568,16 @@ export default function CrewsManagementPage() {
     filter.trim() === ""
       ? crews
       : crews.filter((crew) => {
-          const q = filter.toLowerCase();
-          return (
-            (crew.name && crew.name.toLowerCase().includes(q)) ||
-            (crew.id && crew.id.toLowerCase().includes(q)) ||
-            (typeof crew.aliases === "string" &&
-              crew.aliases.toLowerCase().includes(q)) ||
-            (crew.region && crew.region.toLowerCase().includes(q)) ||
-            (crew.country && crew.country.toLowerCase().includes(q))
-          );
-        });
+        const q = filter.toLowerCase();
+        return (
+          (crew.name && crew.name.toLowerCase().includes(q)) ||
+          (crew.id && crew.id.toLowerCase().includes(q)) ||
+          (typeof crew.aliases === "string" &&
+            crew.aliases.toLowerCase().includes(q)) ||
+          (crew.region && crew.region.toLowerCase().includes(q)) ||
+          (crew.country && crew.country.toLowerCase().includes(q))
+        );
+      });
   filteredCrews = [...filteredCrews].sort((a, b) => {
     const aVal = a[sortBy] ?? "";
     const bVal = b[sortBy] ?? "";
@@ -842,24 +864,22 @@ export default function CrewsManagementPage() {
                     </td>
                     <td className="px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                          crew.is_active
-                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                            : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
-                        }`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.is_active
+                          ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                          : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
+                          }`}
                       >
                         {crew.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
                     <td className="px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                          crew.status === "published"
-                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                            : crew.status === "unlisted"
-                              ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
-                              : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
-                        }`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.status === "published"
+                          ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                          : crew.status === "unlisted"
+                            ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
+                            : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
+                          }`}
                       >
                         {crew.status}
                       </span>
@@ -1021,7 +1041,11 @@ export default function CrewsManagementPage() {
           </div>
         </SheetContent>
       </Sheet>
-      <Sheet open={editSheetOpen} onOpenChange={setEditSheetOpen}>
+
+      <Sheet open={editSheetOpen} onOpenChange={(open) => {
+        setEditSheetOpen(open);
+        if (!open) setActiveTab("details");
+      }}>
         <SheetContent
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
@@ -1053,37 +1077,87 @@ export default function CrewsManagementPage() {
                 Edit crew details without leaving the roster table.
               </SheetDescription>
             </div>
+
+            <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+              <button type="button" onClick={() => setActiveTab("details")} className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === 'details' ? 'bg-zinc-800 text-red-500' : 'text-zinc-400 hover:text-white hover:bg-zinc-800'}`}>
+                <FileText size={14} />
+                Details
+              </button>
+              <button type="button" onClick={() => setActiveTab("members")} className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === 'members' ? 'bg-zinc-800 text-red-500' : 'text-zinc-400 hover:text-white hover:bg-zinc-800'}`}>
+                <Users size={14} />
+                Members
+              </button>
+            </div>
           </SheetHeader>
           <div className="overflow-y-auto px-6 py-5">
-            {editError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                {editError}
-              </p>
-            ) : null}
-            {isEditing ? (
-              <p className="mb-4 text-sm text-zinc-400">Updating crew...</p>
-            ) : null}
-            {editCrew && (
-              <CrewForm
-                key={editCrew.id}
-                action={updateCrew}
-                mode="edit"
-                onLogoChange={setEditLogoPreview}
-                onNameChange={setEditName}
-                initialValues={{
-                  name: editCrew.name || "",
-                  slug: editCrew.slug || "",
-                  status: editCrew.status || "published",
-                  aliases: editCrew.aliases || "",
-                  region: editCrew.region || "",
-                  country: editCrew.country || "",
-                  founded_year: editCrew.founded_year || "",
-                  is_active: editCrew.is_active,
-                  description: editCrew.description || "",
-                  logo: editCrew.logo,
-                  socials: editCrew.socials,
-                }}
-              />
+            {activeTab === "details" ? (
+              <>
+                {editError ? (
+                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                    {editError}
+                  </p>
+                ) : null}
+                {isEditing ? (
+                  <p className="mb-4 text-sm text-zinc-400">Updating crew...</p>
+                ) : null}
+                {editCrew && (
+                  <CrewForm
+                    key={editCrew.id}
+                    mode="edit"
+                    action={updateCrew}
+                    initialValues={{
+                      name: editCrew.name || "",
+                      slug: editCrew.slug || "",
+                      aliases: editCrew.aliases || "",
+                      description: editCrew.description || "",
+                      region: editCrew.region || "",
+                      country: editCrew.country || "",
+                      founded_year: editCrew.founded_year || "",
+                      status: editCrew.status,
+                      is_active: editCrew.is_active,
+                      socials: editCrew.socials || [],
+                      logo: editCrew.logo,
+                    }}
+                    onLogoChange={setEditLogoPreview}
+                    onNameChange={setEditName}
+                  />
+                )}
+              </>
+            ) : (
+              <div className="space-y-4">
+                <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
+                  {!editCrew?.members || editCrew.members.length === 0 ? (
+                    <div className="col-span-full py-8 text-center bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-400 text-sm">
+                      No members assigned to this crew yet.
+                    </div>
+                  ) : (
+                    editCrew.members.map((member) => (
+                      <div key={member.id} className="flex items-center gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors">
+                        <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 shrink-0">
+                          {member.avatar_url ? (
+                            <Image src={member.avatar_url} alt={member.stage_name} fill className="object-cover" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <User size={18} className="text-zinc-500" />
+                            </div>
+                          )}
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className="font-semibold text-sm text-zinc-200 truncate">{member.stage_name}</p>
+                          <p className="text-xs text-zinc-500 font-mono truncate">{member.slug}</p>
+                        </div>
+                        <div className="shrink-0 flex items-center">
+                          {member.is_active_member ? (
+                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold bg-green-500/20 text-green-400 border border-green-500/30">ACTIVE</span>
+                          ) : (
+                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-700/30 text-zinc-400 border border-zinc-600/30">INACTIVE</span>
+                          )}
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              </div>
             )}
           </div>
         </SheetContent>
