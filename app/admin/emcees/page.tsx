@@ -130,7 +130,43 @@ export default function EmceesManagementPage() {
         await supabase.from("images").delete().eq("id", editEmcee.avatar.id);
       }
 
+      if (!removeAvatar && editEmcee?.avatar?.id && (!imageFile || imageFile.size === 0)) {
+        const altText = String(formData.get("alt_text") || "").trim();
+        const captionText = String(formData.get("caption") || "").trim();
+        const creditText = String(formData.get("credit") || "").trim();
+        const sourceUrlText = String(formData.get("source_url") || "").trim();
+
+        if (!altText || !captionText || !creditText || !sourceUrlText) {
+          setEditError("All avatar metadata fields are required.");
+          return;
+        }
+
+        const { error: metadataUpdateError } = await supabase
+          .from("images")
+          .update({
+            alt_text: altText,
+            caption: captionText,
+            credit: creditText,
+            source_url: sourceUrlText,
+          })
+          .eq("id", editEmcee.avatar.id);
+        
+        if (metadataUpdateError) {
+          setEditError("Unable to update image metadata.");
+          return;
+        }
+      }
+
       if (!removeAvatar && imageFile && imageFile.size > 0) {
+        const altText = String(formData.get("alt_text") || "").trim();
+        const captionText = String(formData.get("caption") || "").trim();
+        const creditText = String(formData.get("credit") || "").trim();
+        const sourceUrlText = String(formData.get("source_url") || "").trim();
+
+        if (!altText || !captionText || !creditText || !sourceUrlText) {
+          setEditError("All avatar metadata fields are required when uploading an avatar.");
+          return;
+        }
         let oldStoragePath: string | null = null;
         if (editEmcee?.avatar?.id) {
           const { data: oldImage } = await supabase
@@ -440,6 +476,15 @@ export default function EmceesManagementPage() {
       let avatarImageId: string | null = null;
 
       if (imageFile && imageFile.size > 0) {
+        const altText = String(formData.get("alt_text") || "").trim();
+        const captionText = String(formData.get("caption") || "").trim();
+        const creditText = String(formData.get("credit") || "").trim();
+        const sourceUrlText = String(formData.get("source_url") || "").trim();
+
+        if (!altText || !captionText || !creditText || !sourceUrlText) {
+          setCreateError("All avatar metadata fields are required when uploading an avatar.");
+          return;
+        }
         const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
         const filePath = `emcees/${emcee_id}/avatar/${slug}.${fileExt}`;
 
