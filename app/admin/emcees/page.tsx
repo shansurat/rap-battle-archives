@@ -150,7 +150,7 @@ export default function EmceesManagementPage() {
             source_url: sourceUrlText,
           })
           .eq("id", editEmcee.avatar.id);
-        
+
         if (metadataUpdateError) {
           setEditError("Unable to update image metadata.");
           return;
@@ -810,11 +810,11 @@ export default function EmceesManagementPage() {
             <table className="w-full min-w-[2400px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[140px] w-[140px] border-r border-zinc-700 font-mono text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-700 font-mono text-xs">
                     ID
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[140px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs cursor-pointer hover:text-white"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[113px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("stage_name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "stage_name")
@@ -829,7 +829,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[320px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[313px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
                     onClick={() => handleHeaderSort("slug")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "slug")
@@ -935,21 +935,6 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px]"
-                    onClick={() => handleHeaderSort("status")}
-                    onKeyDown={(event) =>
-                      handleHeaderSortKeyDown(event, "status")
-                    }
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Sort by Status"
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Status</span>
-                      {renderSortIndicator("status")}
-                    </div>
-                  </th>
-                  <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
@@ -979,6 +964,21 @@ export default function EmceesManagementPage() {
                       {renderSortIndicator("updated_at")}
                     </div>
                   </th>
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 right-[90px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-700"
+                    onClick={() => handleHeaderSort("status")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "status")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Status"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Status</span>
+                      {renderSortIndicator("status")}
+                    </div>
+                  </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 w-20 min-w-[90px]">
                     Actions
                   </th>
@@ -993,7 +993,7 @@ export default function EmceesManagementPage() {
                     <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-800">
                       {emcee.id}
                     </td>
-                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-[140px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
+                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-[113px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
                       <div className="flex items-center gap-2">
                         {emcee.avatar && emcee.avatar.public_url ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
@@ -1012,7 +1012,7 @@ export default function EmceesManagementPage() {
                         <span className="truncate">{emcee.stage_name}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[320px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800 min-w-[180px] w-[180px]">
+                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[313px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800 min-w-[180px] w-[180px]">
                       {emcee.slug}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
@@ -1042,7 +1042,18 @@ export default function EmceesManagementPage() {
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.hometown || "—"}
                     </td>
-                    <td className="px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.created_at
+                        ? new Date(emcee.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                        : "—"}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.updated_at
+                        ? new Date(emcee.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                        : "—"}
+                    </td>
+                    <td className="px-2 py-1 whitespace-nowrap sticky right-[90px] z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${emcee.status === "published"
                           ? "bg-green-500/20 text-green-400 border border-green-500/30"
@@ -1053,16 +1064,6 @@ export default function EmceesManagementPage() {
                       >
                         {emcee.status}
                       </span>
-                    </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {emcee.created_at
-                        ? new Date(emcee.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
-                        : "—"}
-                    </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {emcee.updated_at
-                        ? new Date(emcee.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
-                        : "—"}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[90px]">
                       <div className="flex items-center gap-1.5">
