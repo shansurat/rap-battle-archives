@@ -61,6 +61,7 @@ export default function CrewForm({
     formState: { errors, isValid, isDirty },
     watch,
     setValue,
+    trigger,
   } = useForm<{
     name: string;
     slug: string;
@@ -116,8 +117,28 @@ export default function CrewForm({
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     initialValues.logo?.public_url || null,
   );
+  const hasLogoRef = useRef(!!initialValues.logo?.public_url);
   const [isDragging, setIsDragging] = useState(false);
   const [logoChanged, setLogoChanged] = useState(false);
+  const [logoRemoved, setLogoRemoved] = useState(false);
+
+  function removeLogo() {
+    if (previewUrl && !initialValues.logo?.public_url) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    hasLogoRef.current = false;
+    setPreviewUrl(null);
+    setLogoChanged(true);
+    setLogoRemoved(true);
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+    setValue("logo.alt_text", "");
+    setValue("logo.caption", "");
+    setValue("logo.credit", "");
+    setValue("logo.source_url", "");
+    trigger(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
+  }
 
   const watchedName = watch("name");
 
@@ -159,6 +180,9 @@ export default function CrewForm({
 
         const url = URL.createObjectURL(result);
         setPreviewUrl(url);
+        hasLogoRef.current = true;
+        setLogoChanged(true);
+        setLogoRemoved(false);
 
         const dataTransfer = new DataTransfer();
         const compressedFile = new File(
@@ -193,6 +217,12 @@ export default function CrewForm({
         formData.set("caption", data.logo?.caption || "");
         formData.set("credit", data.logo?.credit || "");
         formData.set("source_url", data.logo?.source_url || "");
+        
+        if (logoRemoved) {
+          formData.set("remove_logo", "true");
+        } else {
+          formData.set("remove_logo", "false");
+        }
 
         // Inject the strictly validated react-hook-form JSON structures
         formData.set("socials_json", JSON.stringify(data.socials || []));
@@ -318,8 +348,19 @@ export default function CrewForm({
 
         {/* Logo Section */}
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2 flex items-center gap-1">
+          <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
             <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+            {previewUrl && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={removeLogo}
+                className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+              >
+                Remove Logo
+              </Button>
+            )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-1.5">
@@ -348,13 +389,20 @@ export default function CrewForm({
                 }`}
               >
                 {previewUrl ? (
-                  <Image
-                    src={previewUrl}
-                    alt="Crew logo preview"
-                    fill
-                    unoptimized
-                    className="object-contain p-4"
-                  />
+                  <>
+                    <Image
+                      src={previewUrl}
+                      alt="Crew logo preview"
+                      fill
+                      unoptimized
+                      className="object-contain p-4"
+                    />
+                    <div className="absolute inset-0 bg-black/80 opacity-0 hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
+                      <p className="text-sm text-white font-medium">
+                        Drag and drop logo here, or click to browse.
+                      </p>
+                    </div>
+                  </>
                 ) : (
                   <div className="h-full w-full p-4 flex items-center justify-center text-center">
                     <p className="text-sm text-zinc-400">
@@ -376,6 +424,7 @@ export default function CrewForm({
                 onChange={(event) => {
                   const file = event.target.files?.[0];
                   if (file) {
+                    setLogoRemoved(false);
                     updatePreview(file);
                   }
                 }}
@@ -383,46 +432,90 @@ export default function CrewForm({
             </div>
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label htmlFor="alt_text">Alt Text</Label>
+                <Label htmlFor="alt_text" className={!previewUrl ? "text-zinc-600" : ""}>Alt Text {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
-                  {...register("logo.alt_text")}
+                  disabled={!previewUrl}
+                  aria-required={!!previewUrl}
+                  aria-invalid={!!errors.logo?.alt_text}
+                  {...register("logo.alt_text", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) return "Alt text is required when logo is set";
+                      return true;
+                    },
+                  })}
                 />
+                {errors.logo?.alt_text && (
+                  <p className="text-xs text-red-500">{errors.logo.alt_text.message}</p>
+                )}
                 <p className="text-xs text-zinc-500">
                   Descriptive text for accessibility.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="caption">Caption</Label>
+                <Label htmlFor="caption" className={!previewUrl ? "text-zinc-600" : ""}>Caption {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
                   id="caption"
                   placeholder="e.g. Uprising Fam crew logo"
-                  {...register("logo.caption")}
+                  disabled={!previewUrl}
+                  aria-required={!!previewUrl}
+                  aria-invalid={!!errors.logo?.caption}
+                  {...register("logo.caption", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) return "Caption is required when logo is set";
+                      return true;
+                    },
+                  })}
                 />
+                {errors.logo?.caption && (
+                  <p className="text-xs text-red-500">{errors.logo.caption.message}</p>
+                )}
                 <p className="text-xs text-zinc-500">
                   Caption to display with the image.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="credit">Credit</Label>
+                <Label htmlFor="credit" className={!previewUrl ? "text-zinc-600" : ""}>Credit {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
                   id="credit"
                   placeholder="Designer or source credit"
-                  {...register("logo.credit")}
+                  disabled={!previewUrl}
+                  aria-required={!!previewUrl}
+                  aria-invalid={!!errors.logo?.credit}
+                  {...register("logo.credit", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) return "Credit is required when logo is set";
+                      return true;
+                    },
+                  })}
                 />
+                {errors.logo?.credit && (
+                  <p className="text-xs text-red-500">{errors.logo.credit.message}</p>
+                )}
                 <p className="text-xs text-zinc-500">
                   Design credit or source name.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="source_url">Source URL</Label>
+                <Label htmlFor="source_url" className={!previewUrl ? "text-zinc-600" : ""}>Source URL {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
                   id="source_url"
                   type="url"
                   placeholder="https://..."
-                  {...register("logo.source_url")}
+                  disabled={!previewUrl}
+                  aria-required={!!previewUrl}
+                  aria-invalid={!!errors.logo?.source_url}
+                  {...register("logo.source_url", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) return "Source URL is required when logo is set";
+                      return true;
+                    },
+                  })}
                 />
+                {errors.logo?.source_url && (
+                  <p className="text-xs text-red-500">{errors.logo.source_url.message}</p>
+                )}
                 <p className="text-xs text-zinc-500">
                   Original source link to the image.
                 </p>
@@ -591,7 +684,7 @@ export default function CrewForm({
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-          disabled={!isValid || (mode === "edit" && !isDirty && !logoChanged)}
+          disabled={!isValid || (mode === "edit" && !isDirty && !logoChanged && !logoRemoved)}
         >
           {mode === "edit" ? "Update Crew" : "Create Crew"}
         </Button>
