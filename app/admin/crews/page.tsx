@@ -675,7 +675,7 @@ export default function CrewsManagementPage() {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[1200px] text-left text-xs table-fixed">
+            <table className="w-full min-w-[1800px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[140px] w-[140px] border-r border-zinc-700 font-mono text-xs">
@@ -700,7 +700,7 @@ export default function CrewsManagementPage() {
                     Aliases
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px]"
                     onClick={() => handleHeaderSort("region")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "region")
@@ -715,7 +715,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px]"
                     onClick={() => handleHeaderSort("country")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "country")
@@ -730,7 +730,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px]"
                     onClick={() => handleHeaderSort("founded_year")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "founded_year")
@@ -744,11 +744,11 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("founded_year")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px]">
                     Active
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px]"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -762,11 +762,11 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("status")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px]">
                     Slug
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "created_at")
@@ -781,7 +781,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
                     onClick={() => handleHeaderSort("updated_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "updated_at")
@@ -795,7 +795,7 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("updated_at")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[70px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[70px] w-[70px]">
                     Actions
                   </th>
                 </tr>

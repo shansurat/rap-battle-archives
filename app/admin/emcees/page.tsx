@@ -219,15 +219,15 @@ export default function EmceesManagementPage() {
         avatarImageId = imageRecord.id;
       }
       const emceePayload: Record<string, unknown> = {};
-      
+
       if (editEmcee?.slug !== slug) emceePayload.slug = slug;
       if (editEmcee?.stage_name !== stage_name) emceePayload.stage_name = stage_name;
       if (editEmcee?.real_name !== (real_name || null)) emceePayload.real_name = real_name || null;
-      
+
       const currentAliases = editEmcee?.aliases || "";
       const newAliases = aliases ? aliases.join(", ") : "";
       if (currentAliases !== newAliases) emceePayload.aliases = aliases || null;
-      
+
       if (editEmcee?.hometown !== (hometown || null)) emceePayload.hometown = hometown || null;
       if (editEmcee?.bio_markdown !== (bio || null)) emceePayload.bio_markdown = bio || null;
       if (editEmcee?.birthdate !== (birthdate || null)) emceePayload.birthdate = birthdate || null;
@@ -241,7 +241,7 @@ export default function EmceesManagementPage() {
       } else if (avatarImageId) {
         emceePayload.avatar = avatarImageId;
       }
-      
+
       if (Object.keys(emceePayload).length > 0) {
         const { error: emceeUpdateError } = await supabase
           .from("emcees")
@@ -273,7 +273,7 @@ export default function EmceesManagementPage() {
       }));
 
       const socialsChanged = JSON.stringify(currentSocials) !== JSON.stringify(socialsToInsert);
-      
+
       if (socialsChanged) {
         await supabase.from("emcee_socials").delete().eq("emcee_id", emcee_id);
         if (socialsToInsert.length > 0) {
@@ -762,7 +762,7 @@ export default function EmceesManagementPage() {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[1590px] text-left text-xs table-fixed">
+            <table className="w-full min-w-[2400px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[140px] w-[140px] border-r border-zinc-700 font-mono text-xs">
@@ -784,7 +784,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[320px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[320px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
                     onClick={() => handleHeaderSort("slug")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "slug")
@@ -813,11 +813,11 @@ export default function EmceesManagementPage() {
                       {renderSortIndicator("real_name")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
                     Aliases
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[80px] w-[80px]"
                     onClick={() => handleHeaderSort("sex")}
                     onKeyDown={(event) => handleHeaderSortKeyDown(event, "sex")}
                     role="button"
@@ -830,7 +830,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
                     onClick={() => handleHeaderSort("birthdate")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "birthdate")
@@ -845,7 +845,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
                     onClick={() => handleHeaderSort("death_date")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "death_date")
@@ -860,7 +860,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px]"
                     onClick={() => handleHeaderSort("debut_year")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "debut_year")
@@ -875,7 +875,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px]"
                     onClick={() => handleHeaderSort("hometown")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "hometown")
@@ -890,7 +890,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px]"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -905,7 +905,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "created_at")
@@ -920,7 +920,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
                     onClick={() => handleHeaderSort("updated_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "updated_at")
@@ -934,7 +934,7 @@ export default function EmceesManagementPage() {
                       {renderSortIndicator("updated_at")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[90px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 w-20 min-w-[90px]">
                     Actions
                   </th>
                 </tr>
@@ -967,7 +967,7 @@ export default function EmceesManagementPage() {
                         <span className="truncate">{emcee.stage_name}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[320px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800">
+                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[320px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800 min-w-[180px] w-[180px]">
                       {emcee.slug}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
@@ -999,13 +999,12 @@ export default function EmceesManagementPage() {
                     </td>
                     <td className="px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                          emcee.status === "published"
-                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                            : emcee.status === "unlisted"
-                              ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
-                              : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
-                        }`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${emcee.status === "published"
+                          ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                          : emcee.status === "unlisted"
+                            ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
+                            : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
+                          }`}
                       >
                         {emcee.status}
                       </span>
