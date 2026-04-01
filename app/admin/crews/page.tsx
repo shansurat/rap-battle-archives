@@ -763,7 +763,7 @@ export default function CrewsManagementPage() {
             <table className="w-full min-w-[1800px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[140px] w-[140px] border-r border-zinc-700 font-mono text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[120px] w-[120px] border-r border-zinc-700 font-mono text-xs">
                     ID
                   </th>
                   <th
@@ -781,7 +781,7 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("name")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 left-[340px] z-50 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-700">
                     Slug
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
@@ -836,21 +836,6 @@ export default function CrewsManagementPage() {
                     Active
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px]"
-                    onClick={() => handleHeaderSort("status")}
-                    onKeyDown={(event) =>
-                      handleHeaderSortKeyDown(event, "status")
-                    }
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Sort by Status"
-                  >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Status</span>
-                      {renderSortIndicator("status")}
-                    </div>
-                  </th>
-                  <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
@@ -878,6 +863,21 @@ export default function CrewsManagementPage() {
                     <div className="flex w-full items-center justify-between gap-2">
                       <span>Updated At</span>
                       {renderSortIndicator("updated_at")}
+                    </div>
+                  </th>
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 right-[70px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-700"
+                    onClick={() => handleHeaderSort("status")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "status")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Status"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Status</span>
+                      {renderSortIndicator("status")}
                     </div>
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[70px] w-[70px]">
@@ -913,7 +913,7 @@ export default function CrewsManagementPage() {
                         <span className="truncate">{crew.name}</span>
                       </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-400 font-mono text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-400 font-mono text-xs whitespace-nowrap sticky left-[340px] z-30 border-r border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {crew.slug || "—"}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
@@ -938,7 +938,17 @@ export default function CrewsManagementPage() {
                         {crew.is_active ? "Active" : "Inactive"}
                       </span>
                     </td>
-                    <td className="px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {crew.created_at
+                        ? new Date(crew.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                        : ""}
+                    </td>
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {crew.updated_at
+                        ? new Date(crew.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                        : ""}
+                    </td>
+                    <td className="px-2 py-1 whitespace-nowrap sticky right-[70px] z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.status === "published"
                           ? "bg-green-500/20 text-green-400 border border-green-500/30"
@@ -949,16 +959,6 @@ export default function CrewsManagementPage() {
                       >
                         {crew.status}
                       </span>
-                    </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.created_at
-                        ? new Date(crew.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
-                        : ""}
-                    </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.updated_at
-                        ? new Date(crew.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
-                        : ""}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[70px]">
                       <div className="flex items-center gap-1.5">
