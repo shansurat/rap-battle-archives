@@ -65,6 +65,7 @@ interface EmceeFormProps {
   initialValues?: EmceeFormInitialValues;
   onAvatarChange?: (url: string | null) => void;
   onStageNameChange?: (name: string) => void;
+  onClose?: () => void;
 }
 
 type CrewOption = {
@@ -101,6 +102,7 @@ export default function EmceeForm({
   initialValues = {},
   onAvatarChange,
   onStageNameChange,
+  onClose,
 }: EmceeFormProps) {
   const {
     register,
@@ -110,6 +112,7 @@ export default function EmceeForm({
     setValue,
     watch,
     trigger,
+    reset,
   } = useForm<{
     stage_name: string;
     full_name: string;
@@ -364,10 +367,10 @@ export default function EmceeForm({
 
         action(formData);
       })}
-      className="w-full max-w-4xl"
+      className="flex flex-col h-full w-full overflow-hidden"
       noValidate
     >
-      <div className="space-y-10">
+      <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         {/* Profile Section */}
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
@@ -1195,11 +1198,23 @@ export default function EmceeForm({
         {/* Removed duplicate Bio field. */}
       </div>
 
-      <div className="pt-5">
+      <div className="flex-shrink-0 border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex justify-between">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => {
+            reset();
+            if (onClose) onClose();
+          }}
+          className="mr-2 h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+        >
+          Cancel
+        </Button>
+
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-          disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged)}
+          disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged && !avatarRemoved)}
         >
           {mode === "edit" ? "Update Emcee" : "Create Emcee"}
         </Button>

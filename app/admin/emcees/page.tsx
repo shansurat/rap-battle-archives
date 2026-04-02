@@ -1192,7 +1192,7 @@ export default function EmceesManagementPage() {
               </SheetDescription>
             </div>
           </SheetHeader>
-          <div className="overflow-y-auto px-6 py-5">
+          <div className="overflow-y-auto">
             {createError ? (
               <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
                 {createError}
@@ -1231,7 +1231,7 @@ export default function EmceesManagementPage() {
               </SheetDescription>
             </div>
           </SheetHeader>
-          <div className="overflow-y-auto px-6 py-5">
+          <div className="overflow-y-auto">
             {editError ? (
               <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
                 {editError}
