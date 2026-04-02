@@ -1,9 +1,9 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { Check, CalendarIcon, ChevronDown, User, Loader2 } from "lucide-react";
+import { Check, CalendarIcon, ChevronDown, User, Loader2, X } from "lucide-react";
 import { format } from "date-fns";
 import Image from "next/image";
 import Compressor from "compressorjs";
@@ -36,6 +36,7 @@ import {
 export type EmceeFormMode = "add" | "edit";
 
 export interface EmceeFormInitialValues {
+  id?: string;
   stage_name?: string;
   full_name?: string;
   aliases?: string;
@@ -206,8 +207,15 @@ export default function EmceeForm({
   );
   const hasAvatarRef = useRef(!!initialValues.avatar?.public_url);
 
+  // Slug validation state
+  const [slugCheckLoading, setSlugCheckLoading] = useState(false);
+  const [slugExists, setSlugExists] = useState(false);
+  const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const originalSlugRef = useRef(initialValues.slug || "");
+
   const watchedStageName = watch("stage_name");
   const watchedCrews = watch("crews");
+  const watchedSlug = watch("slug");
 
   useEffect(() => {
     if (onStageNameChange) {
@@ -286,6 +294,61 @@ export default function EmceeForm({
 
     loadCrews();
   }, []);
+
+  // Debounced slug existence checker
+  const checkSlugExists = useCallback(async (slug: string) => {
+    if (!slug.trim()) {
+      setSlugExists(false);
+      return;
+    }
+
+    setSlugCheckLoading(true);
+    
+    const supabase = createClient();
+    let query = supabase
+      .from("emcees")
+      .select("id")
+      .eq("slug", slug.toLowerCase());
+
+    // In edit mode, exclude the current emcee from the duplicate check
+    if (mode === "edit" && initialValues.id) {
+      query = query.neq("id", initialValues.id);
+    }
+
+    const { data, error } = await query;
+
+    setSlugCheckLoading(false);
+    
+    if (!error) {
+      setSlugExists((data && data.length > 0) ? true : false);
+    }
+  }, [mode, initialValues.id]);
+
+  // Debounce the slug check
+  useEffect(() => {
+    // Clear previous timeout
+    if (slugCheckTimeoutRef.current) {
+      clearTimeout(slugCheckTimeoutRef.current);
+    }
+
+    // Only check if slug has changed from original (for edit mode) or in add mode
+    const slugChanged = watchedSlug !== originalSlugRef.current;
+    if (!slugChanged && mode === "edit") {
+      setSlugExists(false);
+      return;
+    }
+
+    // Set new timeout for debounced check
+    slugCheckTimeoutRef.current = setTimeout(() => {
+      checkSlugExists(watchedSlug);
+    }, 500); // 500ms debounce
+
+    return () => {
+      if (slugCheckTimeoutRef.current) {
+        clearTimeout(slugCheckTimeoutRef.current);
+      }
+    };
+  }, [watchedSlug, checkSlugExists, mode]);
 
   const [avatarChanged, setAvatarChanged] = useState(false);
   const [avatarRemoved, setAvatarRemoved] = useState(false);
@@ -1145,16 +1208,34 @@ export default function EmceeForm({
               <Label htmlFor="slug">
                 Slug <span className="text-red-500">*</span>
               </Label>
-              <Input
-                id="slug"
-                placeholder="e.g. loonie"
-                className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                aria-invalid={!!errors.slug}
-                {...register("slug", { required: "Slug is required" })}
-              />
+              <div className="relative">
+                <Input
+                  id="slug"
+                  placeholder="e.g. loonie"
+                  className="h-10 border-zinc-800 bg-zinc-900 text-white pr-10"
+                  aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
+                  {...register("slug", { required: "Slug is required" })}
+                />
+                {watchedSlug && (
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    {slugCheckLoading ? (
+                      <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />
+                    ) : slugExists ? (
+                      <X className="w-4 h-4 text-red-500" />
+                    ) : (
+                      <Check className="w-4 h-4 text-green-500" />
+                    )}
+                  </div>
+                )}
+              </div>
               {errors.slug && (
                 <p className="text-xs text-red-500">
                   {errors.slug.message as string}
+                </p>
+              )}
+              {watchedSlug && !errors.slug && slugExists && (
+                <p className="text-xs text-red-500">
+                  This slug already exists. Please choose a different one.
                 </p>
               )}
               <p className="text-xs text-zinc-500">
@@ -1215,7 +1296,7 @@ export default function EmceeForm({
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-          disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged && !avatarRemoved) || isSubmitting}
+          disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged && !avatarRemoved) || isSubmitting || slugCheckLoading || slugExists}
         >
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {mode === "edit" ? "Update Emcee" : "Create Emcee"}
