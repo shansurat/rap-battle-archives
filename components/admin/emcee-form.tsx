@@ -456,15 +456,8 @@ export default function EmceeForm({
             <Field className="space-y-1.5 gap-0">
               <FieldLabel htmlFor="birthdate">Birthdate</FieldLabel>
               <input
-                name="birthdate"
                 type="hidden"
-                value={
-                  birthdate
-                    ? format(birthdate, "yyyy-MM-dd")
-                    : initialValues.birthdate
-                      ? format(new Date(initialValues.birthdate), "yyyy-MM-dd")
-                      : ""
-                }
+                {...register("birthdate")}
               />
               <InputGroup className="h-10 border-zinc-800 bg-zinc-900 text-zinc-100">
                 <InputGroupInput
@@ -484,6 +477,10 @@ export default function EmceeForm({
                     if (isValidDate(nextDate)) {
                       setBirthdate(nextDate);
                       setBirthMonth(nextDate);
+                      setValue("birthdate", format(nextDate, "yyyy-MM-dd"), { shouldDirty: true, shouldValidate: true });
+                    } else if (!nextValue) {
+                      setBirthdate(undefined);
+                      setValue("birthdate", "", { shouldDirty: true, shouldValidate: true });
                     }
                   }}
                   onKeyDown={(e) => {
@@ -522,6 +519,7 @@ export default function EmceeForm({
                           setBirthdate(date);
                           setBirthMonth(date);
                           setBirthdateValue(formatDateInput(date));
+                          setValue("birthdate", date ? format(date, "yyyy-MM-dd") : "", { shouldDirty: true, shouldValidate: true });
                           setBirthdateOpen(false);
                         }}
                       />
@@ -534,15 +532,8 @@ export default function EmceeForm({
             <Field className="space-y-1.5 gap-0">
               <FieldLabel htmlFor="death_date">Death Date</FieldLabel>
               <input
-                name="death_date"
                 type="hidden"
-                value={
-                  deathDate
-                    ? format(deathDate, "yyyy-MM-dd")
-                    : initialValues.death_date
-                      ? format(new Date(initialValues.death_date), "yyyy-MM-dd")
-                      : ""
-                }
+                {...register("death_date")}
               />
               <InputGroup className="h-10 border-zinc-800 bg-zinc-900 text-zinc-100">
                 <InputGroupInput
@@ -562,6 +553,10 @@ export default function EmceeForm({
                     if (isValidDate(nextDate)) {
                       setDeathDate(nextDate);
                       setDeathMonth(nextDate);
+                      setValue("death_date", format(nextDate, "yyyy-MM-dd"), { shouldDirty: true, shouldValidate: true });
+                    } else if (!nextValue) {
+                      setDeathDate(undefined);
+                      setValue("death_date", "", { shouldDirty: true, shouldValidate: true });
                     }
                   }}
                   onKeyDown={(e) => {
@@ -600,6 +595,7 @@ export default function EmceeForm({
                           setDeathDate(date);
                           setDeathMonth(date);
                           setDeathDateValue(formatDateInput(date));
+                          setValue("death_date", date ? format(date, "yyyy-MM-dd") : "", { shouldDirty: true, shouldValidate: true });
                           setDeathDateOpen(false);
                         }}
                       />
