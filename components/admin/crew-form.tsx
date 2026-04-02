@@ -653,7 +653,7 @@ export default function CrewForm({
               <Select
                 value={watch("status")}
                 onValueChange={(value) =>
-                  setValue("status", value, { shouldValidate: true })
+                  setValue("status", value, { shouldValidate: true, shouldDirty: true })
                 }
               >
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">

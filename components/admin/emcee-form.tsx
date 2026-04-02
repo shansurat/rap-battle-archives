@@ -616,7 +616,7 @@ export default function EmceeForm({
               <Select
                 value={watch("sex")}
                 onValueChange={(value) =>
-                  setValue("sex", value, { shouldValidate: true })
+                  setValue("sex", value, { shouldValidate: true, shouldDirty: true })
                 }
               >
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
@@ -1167,7 +1167,7 @@ export default function EmceeForm({
               <Select
                 value={watch("status")}
                 onValueChange={(value) =>
-                  setValue("status", value, { shouldValidate: true })
+                  setValue("status", value, { shouldValidate: true, shouldDirty: true })
                 }
               >
                 <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
