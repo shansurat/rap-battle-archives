@@ -536,11 +536,10 @@ export default function CrewForm({
           </div>
           <div className="space-y-3">
             <Textarea
-              name="description"
               rows={12}
               placeholder={"# Crew Background\n\n- Origin story\n- Members and style\n\n**Notable battles:** ..."}
               className="w-full min-h-[300px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
-              defaultValue={initialValues.description || ""}
+              {...register("description")}
             />
             <p className="text-sm text-zinc-400">
               Write the profile in Markdown. You can use headings, lists, links,

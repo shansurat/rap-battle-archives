@@ -856,11 +856,10 @@ export default function EmceeForm({
           </div>
           <div className="space-y-3">
             <Textarea
-              name="bio"
               placeholder="# Early Years\n\n- Battle rap origins\n- Major milestones\n\n**Notable style:** ..."
               rows={12}
               className="w-full min-h-[300px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
-              defaultValue={initialValues.bio || ""}
+              {...register("bio")}
             />
             <p className="text-sm text-zinc-400">
               Write the profile in Markdown. You can use headings, lists, links,
