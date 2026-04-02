@@ -1170,6 +1170,7 @@ export default function CrewsManagementPage() {
                     mode="edit"
                     action={updateCrew}
                     initialValues={{
+                      id: editCrew.id,
                       name: editCrew.name || "",
                       slug: editCrew.slug || "",
                       aliases: editCrew.aliases || "",

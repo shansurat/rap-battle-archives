@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -20,6 +21,7 @@ import {
 export type CrewFormMode = "add" | "edit";
 
 export interface CrewFormInitialValues {
+  id?: string;
   name?: string;
   slug?: string;
   status?: string;
@@ -122,6 +124,10 @@ export default function CrewForm({
     initialValues.logo?.public_url || null,
   );
   const hasLogoRef = useRef(!!initialValues.logo?.public_url);
+  const [slugCheckLoading, setSlugCheckLoading] = useState(false);
+  const [slugExists, setSlugExists] = useState(false);
+  const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const originalSlugRef = useRef(initialValues.slug || "");
   const [isDragging, setIsDragging] = useState(false);
   const [logoChanged, setLogoChanged] = useState(false);
   const [logoRemoved, setLogoRemoved] = useState(false);
@@ -150,6 +156,7 @@ export default function CrewForm({
   }
 
   const watchedName = watch("name");
+  const watchedSlug = watch("slug");
 
   useEffect(() => {
     if (onNameChange) {
@@ -162,6 +169,52 @@ export default function CrewForm({
       onLogoChange(previewUrl);
     }
   }, [previewUrl, onLogoChange]);
+
+  const checkSlugExists = useCallback(async (slug: string) => {
+    if (!slug.trim()) {
+      setSlugExists(false);
+      return;
+    }
+
+    setSlugCheckLoading(true);
+
+    const supabase = createClient();
+    let query = supabase.from("crews").select("id").eq("slug", slug.toLowerCase());
+
+    if (mode === "edit" && initialValues.id) {
+      query = query.neq("id", initialValues.id);
+    }
+
+    const { data, error } = await query;
+
+    setSlugCheckLoading(false);
+
+    if (!error) {
+      setSlugExists((data && data.length > 0) ? true : false);
+    }
+  }, [mode, initialValues.id]);
+
+  useEffect(() => {
+    if (slugCheckTimeoutRef.current) {
+      clearTimeout(slugCheckTimeoutRef.current);
+    }
+
+    const slugChanged = watchedSlug !== originalSlugRef.current;
+    if (!slugChanged && mode === "edit") {
+      setSlugExists(false);
+      return;
+    }
+
+    slugCheckTimeoutRef.current = setTimeout(() => {
+      checkSlugExists(watchedSlug);
+    }, 500);
+
+    return () => {
+      if (slugCheckTimeoutRef.current) {
+        clearTimeout(slugCheckTimeoutRef.current);
+      }
+    };
+  }, [watchedSlug, checkSlugExists, mode]);
 
   useEffect(() => {
     return () => {
@@ -636,16 +689,41 @@ export default function CrewForm({
               <Label htmlFor="slug">
                 Slug <span className="text-red-500">*</span>
               </Label>
-              <Input
-                id="slug"
-                placeholder="e.g. uprising-fam"
-                className="h-10 border-zinc-800 bg-zinc-900 text-white"
-                aria-invalid={!!errors.slug}
-                {...register("slug", { required: "Slug is required" })}
-              />
+              <div className="relative">
+                <Input
+                  id="slug"
+                  placeholder="e.g. uprising-fam"
+                  className="h-10 border-zinc-800 bg-zinc-900 text-white pr-10"
+                  aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
+                  {...register("slug", {
+                    required: "Slug is required",
+                    pattern: {
+                      value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+                      message:
+                        "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
+                    },
+                  })}
+                />
+                {watchedSlug && (
+                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
+                    {slugCheckLoading ? (
+                      <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />
+                    ) : slugExists ? (
+                      <X className="w-4 h-4 text-red-500" />
+                    ) : (
+                      <Check className="w-4 h-4 text-green-500" />
+                    )}
+                  </div>
+                )}
+              </div>
               {errors.slug && (
                 <p className="text-xs text-red-500">
                   {errors.slug.message as string}
+                </p>
+              )}
+              {watchedSlug && !errors.slug && slugExists && (
+                <p className="text-xs text-red-500">
+                  This slug already exists. Please choose a different one.
                 </p>
               )}
               <p className="text-xs text-zinc-500">
@@ -704,7 +782,7 @@ export default function CrewForm({
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-          disabled={!isValid || (mode === "edit" && !isDirty && !logoChanged && !logoRemoved) || isSubmitting}
+          disabled={!isValid || (mode === "edit" && !isDirty && !logoChanged && !logoRemoved) || isSubmitting || slugCheckLoading || slugExists}
         >
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {mode === "edit" ? "Update Crew" : "Create Crew"}
