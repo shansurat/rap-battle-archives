@@ -1205,6 +1205,7 @@ export default function EmceesManagementPage() {
               action={createEmcee}
               onAvatarChange={setAddAvatarPreview}
               onStageNameChange={setAddStageName}
+              onClose={() => setAddSheetOpen(false)}
             />
           </div>
         </SheetContent>
@@ -1247,6 +1248,7 @@ export default function EmceesManagementPage() {
                 mode="edit"
                 onAvatarChange={setEditAvatarPreview}
                 onStageNameChange={setEditStageName}
+                onClose={() => setEditSheetOpen(false)}
                 initialValues={{
                   stage_name: editEmcee.stage_name || "",
                   full_name: editEmcee.real_name || "",
