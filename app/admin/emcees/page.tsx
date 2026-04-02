@@ -1238,9 +1238,9 @@ export default function EmceesManagementPage() {
                 {editError}
               </p>
             ) : null}
-            {isEditing ? (
+            {/* {isEditing ? (
               <p className="mb-4 text-sm text-zinc-400">Updating emcee...</p>
-            ) : null}
+            ) : null} */}
             {editEmcee && (
               <EmceeForm
                 key={editEmcee.id}

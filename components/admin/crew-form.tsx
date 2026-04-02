@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -60,7 +61,7 @@ export default function CrewForm({
     register,
     handleSubmit,
     control,
-    formState: { errors, isValid, isDirty },
+    formState: { errors, isValid, isDirty, isSubmitting },
     watch,
     setValue,
     trigger,
@@ -212,7 +213,7 @@ export default function CrewForm({
 
   return (
     <form
-      onSubmit={handleSubmit((data, event) => {
+      onSubmit={handleSubmit(async (data, event) => {
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
 
@@ -231,7 +232,7 @@ export default function CrewForm({
         formData.set("socials_json", JSON.stringify(data.socials || []));
         formData.set("is_active", data.is_active ? "true" : "false");
 
-        action(formData);
+        await action(formData);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate
@@ -698,8 +699,9 @@ export default function CrewForm({
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-          disabled={!isValid || (mode === "edit" && !isDirty && !logoChanged && !logoRemoved)}
+          disabled={!isValid || (mode === "edit" && !isDirty && !logoChanged && !logoRemoved) || isSubmitting}
         >
+          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {mode === "edit" ? "Update Crew" : "Create Crew"}
         </Button>
       </div>

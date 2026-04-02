@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { Check, CalendarIcon, ChevronDown, User } from "lucide-react";
+import { Check, CalendarIcon, ChevronDown, User, Loader2 } from "lucide-react";
 import { format } from "date-fns";
 import Image from "next/image";
 import Compressor from "compressorjs";
@@ -108,7 +108,7 @@ export default function EmceeForm({
     register,
     handleSubmit,
     control,
-    formState: { errors, isValid, isDirty },
+    formState: { errors, isValid, isDirty, isSubmitting },
     setValue,
     watch,
     trigger,
@@ -349,7 +349,7 @@ export default function EmceeForm({
 
   return (
     <form
-      onSubmit={handleSubmit((data, event) => {
+      onSubmit={handleSubmit(async (data, event) => {
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
 
@@ -365,7 +365,7 @@ export default function EmceeForm({
         formData.set("crews_json", JSON.stringify(data.crews || []));
         formData.set("socials_json", JSON.stringify(data.socials || []));
 
-        action(formData);
+        await action(formData);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate
@@ -1214,8 +1214,9 @@ export default function EmceeForm({
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-          disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged && !avatarRemoved)}
+          disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged && !avatarRemoved) || isSubmitting}
         >
+          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {mode === "edit" ? "Update Emcee" : "Create Emcee"}
         </Button>
       </div>
