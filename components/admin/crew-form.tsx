@@ -132,8 +132,13 @@ export default function CrewForm({
     }
     hasLogoRef.current = false;
     setPreviewUrl(null);
-    setLogoChanged(true);
-    setLogoRemoved(true);
+    if (initialValues.logo?.public_url) {
+      setLogoRemoved(true);
+      setLogoChanged(false);
+    } else {
+      setLogoRemoved(false);
+      setLogoChanged(false);
+    }
     if (inputRef.current) {
       inputRef.current.value = "";
     }
@@ -203,6 +208,7 @@ export default function CrewForm({
         if (inputRef.current) {
           inputRef.current.files = dataTransfer.files;
           setLogoChanged(true);
+          trigger(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
         }
       },
       error(err) {

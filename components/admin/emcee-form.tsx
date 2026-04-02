@@ -296,8 +296,13 @@ export default function EmceeForm({
     }
     hasAvatarRef.current = false;
     setPreviewUrl(null);
-    setAvatarChanged(true);
-    setAvatarRemoved(true);
+    if (initialValues.avatar?.public_url) {
+      setAvatarRemoved(true);
+      setAvatarChanged(false);
+    } else {
+      setAvatarRemoved(false);
+      setAvatarChanged(false);
+    }
     if (inputRef.current) {
       inputRef.current.value = "";
     }
@@ -339,6 +344,7 @@ export default function EmceeForm({
         if (inputRef.current) {
           inputRef.current.files = dataTransfer.files;
           setAvatarChanged(true);
+          trigger(["avatar.alt_text", "avatar.caption", "avatar.credit", "avatar.source_url"]);
         }
       },
       error(err) {
