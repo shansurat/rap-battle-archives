@@ -1198,9 +1198,6 @@ export default function EmceesManagementPage() {
                 {createError}
               </p>
             ) : null}
-            {isCreating ? (
-              <p className="mb-4 text-sm text-zinc-400">Creating emcee...</p>
-            ) : null}
             <EmceeForm
               action={createEmcee}
               onAvatarChange={setAddAvatarPreview}
