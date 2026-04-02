@@ -1214,7 +1214,13 @@ export default function EmceeForm({
                   placeholder="e.g. loonie"
                   className="h-10 border-zinc-800 bg-zinc-900 text-white pr-10"
                   aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
-                  {...register("slug", { required: "Slug is required" })}
+                  {...register("slug", {
+                    required: "Slug is required",
+                    pattern: {
+                      value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+                      message: "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)"
+                    }
+                  })}
                 />
                 {watchedSlug && (
                   <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
