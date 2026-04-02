@@ -11,6 +11,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
 import {
   ArrowDown,
   ArrowUp,
@@ -71,6 +72,7 @@ export default function EmceesManagementPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
   const openEditSheet = (emcee: EmceeRow) => {
     setEditEmcee(emcee);
     setEditSheetOpen(true);
@@ -393,44 +395,50 @@ export default function EmceesManagementPage() {
   const [page, setPage] = useState(1);
 
   const fetchEmcees = async () => {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("emcees")
-      .select(
-        `
+    setIsLoading(true);
+
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("emcees")
+        .select(
+          `
         id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
         avatar_image:avatar (id, public_url, alt_text, caption, credit, source_url),
         emcee_crews (crew_id, is_active_member),
         emcee_socials (platform_name, url)
       `,
-      )
-      .order("created_at", { ascending: false });
+        )
+        .order("created_at", { ascending: false });
 
-    if (error) {
-      setError(error);
-      return;
+      if (error) {
+        setError(error);
+        return;
+      }
+
+      const mapped = (data as any[]).map((row) => ({
+        ...row,
+        avatar: row.avatar_image
+          ? {
+              id: row.avatar_image.id,
+              public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
+              alt_text: row.avatar_image.alt_text || undefined,
+              caption: row.avatar_image.caption || undefined,
+              credit: row.avatar_image.credit || undefined,
+              source_url: row.avatar_image.source_url || undefined,
+            }
+          : null,
+        aliases: Array.isArray(row.aliases)
+          ? row.aliases.join(", ")
+          : row.aliases || "",
+        crews: row.emcee_crews || [],
+        socials: row.emcee_socials || [],
+      }));
+      setError(null);
+      setEmcees(mapped);
+    } finally {
+      setIsLoading(false);
     }
-
-    const mapped = (data as any[]).map((row) => ({
-      ...row,
-      avatar: row.avatar_image
-        ? {
-          id: row.avatar_image.id,
-          public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
-          alt_text: row.avatar_image.alt_text || undefined,
-          caption: row.avatar_image.caption || undefined,
-          credit: row.avatar_image.credit || undefined,
-          source_url: row.avatar_image.source_url || undefined,
-        }
-        : null,
-      aliases: Array.isArray(row.aliases)
-        ? row.aliases.join(", ")
-        : row.aliases || "",
-      crews: row.emcee_crews || [],
-      socials: row.emcee_socials || [],
-    }));
-    setError(null);
-    setEmcees(mapped);
   };
 
   const createEmcee = async (formData: FormData) => {
@@ -702,6 +710,7 @@ export default function EmceesManagementPage() {
     (page - 1) * pageSize,
     page * pageSize,
   );
+  const skeletonRowCount = Math.max(pageSize, 16);
 
   const handlePageInput = (e: React.ChangeEvent<HTMLInputElement>) => {
     let val = parseInt(e.target.value, 10);
@@ -800,7 +809,84 @@ export default function EmceesManagementPage() {
         ? createPortal(headerActions, headerActionsRoot)
         : null}
 
-      {!emcees || emcees.length === 0 ? (
+      {isLoading ? (
+        <div className="flex flex-col flex-1 min-h-0">
+          <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
+            <table className="w-full min-w-[2400px] text-left text-xs table-fixed">
+              <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
+                <tr>
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-700 font-mono text-xs">
+                    ID
+                  </th>
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[113px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs">
+                    Stage Name
+                  </th>
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[313px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 font-mono text-xs">
+                    Slug
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px]">
+                    Real Name
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
+                    Aliases
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px]">
+                    Sex
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
+                    Birthdate
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
+                    Death Date
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px]">
+                    Debut Year
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px]">
+                    Hometown
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px]">
+                    Created At
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px]">
+                    Updated At
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-[90px] z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[120px] w-[120px]">
+                    Status
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 w-20 min-w-[90px]">
+                    Actions
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-800">
+                {Array.from({ length: skeletonRowCount }).map((_, index) => (
+                  <tr
+                    key={index}
+                    className="group odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    style={{ opacity: Math.max(0.35, 1 - index * 0.08) }}
+                  >
+                    <td className="px-3 py-2 sticky left-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[140px] w-[140px]"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="px-3 py-2 sticky left-[113px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]"><div className="flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-28 bg-zinc-800" /></div></td>
+                    <td className="px-3 py-2 sticky left-[313px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-36 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-16 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-32 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-32 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-20 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
+                    <td className="px-2 py-1 sticky right-[90px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800"><Skeleton className="h-5 w-20 rounded-full bg-zinc-800" /></td>
+                    <td className="px-2 py-1 sticky right-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800"><Skeleton className="h-8 w-16 rounded-full bg-zinc-800" /></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : !emcees || emcees.length === 0 ? (
         <div className="bg-zinc-900 border border-zinc-800 p-6 text-zinc-400">
           No emcees found yet. Add your first emcee to populate the roster.
         </div>
