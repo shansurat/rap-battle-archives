@@ -2,7 +2,18 @@
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect } from "react";
 import { createPortal } from "react-dom";
+import { deleteCrewAction } from "./actions";
 import CrewForm from "@/components/admin/crew-form";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import {
   Sheet,
   SheetContent,
@@ -10,14 +21,18 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
+  AlertTriangle,
   ArrowDown,
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
+  Loader2,
   Pencil,
   Users,
   User,
@@ -72,10 +87,13 @@ export default function CrewsManagementPage() {
   const [addName, setAddName] = useState<string>("");
   const [editName, setEditName] = useState<string>("");
   const [editCrew, setEditCrew] = useState<CrewRow | null>(null);
+  const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
+  const [deleteConfirmName, setDeleteConfirmName] = useState("");
   const [createError, setCreateError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
 
   const openEditSheet = (crew: CrewRow) => {
@@ -83,6 +101,43 @@ export default function CrewsManagementPage() {
     setActiveTab("details");
     setEditSheetOpen(true);
     setEditError(null);
+    setDeleteConfirmOpen(false);
+    setDeleteConfirmName("");
+  };
+
+  const connectedMembersCount = editCrew?.members?.length || 0;
+  const expectedDeleteName = (editCrew?.name || "").trim();
+  const canConfirmDelete =
+    !!expectedDeleteName && deleteConfirmName.trim() === expectedDeleteName;
+
+  const deleteCrew = async () => {
+    if (!editCrew?.id) {
+      return;
+    }
+
+    setIsDeleting(true);
+    setEditError(null);
+
+    try {
+      const result = await deleteCrewAction(editCrew.id);
+
+      if (!result.ok) {
+        setEditError(result.error || "Unable to delete crew.");
+        return;
+      }
+
+      await fetchCrews();
+      setDeleteConfirmOpen(false);
+      setDeleteConfirmName("");
+      setEditSheetOpen(false);
+      setEditCrew(null);
+      setEditName("");
+      setEditLogoPreview(null);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Unable to delete crew.");
+    } finally {
+      setIsDeleting(false);
+    }
   };
 
   const updateCrew = async (formData: FormData) => {
@@ -1204,6 +1259,19 @@ export default function CrewsManagementPage() {
             </div>
           </SheetHeader>
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
+            {editCrew ? (
+              <div className="border-b border-zinc-800 px-6 py-3 flex items-center justify-end">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                  onClick={() => setDeleteConfirmOpen(true)}
+                  disabled={isDeleting}
+                >
+                  Delete crew
+                </Button>
+              </div>
+            ) : null}
             {activeTab === "details" ? (
               <>
                 {editError ? (
@@ -1278,6 +1346,55 @@ export default function CrewsManagementPage() {
           </div>
         </SheetContent>
       </Sheet>
+
+      <AlertDialog open={deleteConfirmOpen} onOpenChange={setDeleteConfirmOpen}>
+        <AlertDialogContent className="z-[130]">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="flex items-center gap-2">
+              <AlertTriangle className="h-5 w-5 text-amber-400" />
+              Delete crew?
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              This action cannot be undone.
+              It will permanently delete the crew <span className="font-semibold text-zinc-100">{expectedDeleteName || "(unnamed crew)"}</span> and remove <span className="font-semibold text-zinc-100">{connectedMembersCount}</span> member connection{connectedMembersCount === 1 ? "" : "s"} from this crew.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="space-y-2">
+            <p className="text-sm text-zinc-300">
+              Type <span className="font-semibold text-zinc-100">{expectedDeleteName || "the crew name"}</span> below to confirm.
+            </p>
+            <Input
+              value={deleteConfirmName}
+              onChange={(event) => setDeleteConfirmName(event.target.value)}
+              placeholder={expectedDeleteName || "Crew name"}
+              autoComplete="off"
+              spellCheck={false}
+              className="border-zinc-700 bg-zinc-900 text-zinc-100"
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
+            <AlertDialogAction
+              variant="destructive"
+              className="bg-red-600 text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:text-zinc-500 disabled:opacity-60"
+              onClick={(event) => {
+                event.preventDefault();
+                deleteCrew();
+              }}
+              disabled={isDeleting || !canConfirmDelete}
+            >
+              {isDeleting ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                  Deleting...
+                </>
+              ) : (
+                "Delete crew"
+              )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
