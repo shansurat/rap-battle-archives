@@ -276,9 +276,9 @@ export default function CrewsManagementPage() {
       if (editCrew?.is_active !== is_active) crewPayload.is_active = is_active;
 
       if (removeLogo && editCrew?.logo?.id) {
-        crewPayload.logo = null;
+        crewPayload.logo_id = null;
       } else if (logoImageId) {
-        crewPayload.logo = logoImageId;
+        crewPayload.logo_id = logoImageId;
       }
 
       if (Object.keys(crewPayload).length > 0) {
@@ -373,8 +373,8 @@ export default function CrewsManagementPage() {
         .from("crews")
         .select(
           `
-        id, name, slug, status, aliases, logo, description, region, country, founded_year, is_active, created_at, updated_at,
-        logo_image:logo (id, public_url, alt_text, caption, credit, source_url),
+        id, name, slug, status, aliases, logo_id, description, region, country, founded_year, is_active, created_at, updated_at,
+        logo_image:logo_id (id, public_url, alt_text, caption, credit, source_url),
         crew_socials (platform, url),
         emcee_crews (
           is_active_member,
@@ -538,7 +538,7 @@ export default function CrewsManagementPage() {
         // Update crew with logo FK
         const { error: logoUpdateError } = await supabase
           .from("crews")
-          .update({ logo: imageRecord.id })
+          .update({ logo_id: imageRecord.id })
           .eq("id", crew_id);
 
         if (logoUpdateError) {

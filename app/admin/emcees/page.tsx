@@ -275,9 +275,9 @@ export default function EmceesManagementPage() {
       if (editEmcee?.debut_year !== debut_year) emceePayload.debut_year = debut_year;
 
       if (removeAvatar && editEmcee?.avatar?.id) {
-        emceePayload.avatar = null;
+        emceePayload.avatar_id = null;
       } else if (avatarImageId) {
-        emceePayload.avatar = avatarImageId;
+        emceePayload.avatar_id = avatarImageId;
       }
 
       if (Object.keys(emceePayload).length > 0) {
@@ -403,8 +403,8 @@ export default function EmceesManagementPage() {
         .from("emcees")
         .select(
           `
-        id, slug, avatar, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
-        avatar_image:avatar (id, public_url, alt_text, caption, credit, source_url),
+        id, slug, avatar_id, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
+        avatar_image:avatar_id (id, public_url, alt_text, caption, credit, source_url),
         emcee_crews (crew_id, is_active_member),
         emcee_socials (platform_name, url)
       `,
@@ -559,7 +559,7 @@ export default function EmceesManagementPage() {
       };
 
       if (avatarImageId) {
-        emceePayload.avatar = avatarImageId;
+        emceePayload.avatar_id = avatarImageId;
       }
 
       const { data: createdEmcee, error: emceeInsertError } = await supabase
@@ -1333,6 +1333,7 @@ export default function EmceesManagementPage() {
                 onStageNameChange={setEditStageName}
                 onClose={() => setEditSheetOpen(false)}
                 initialValues={{
+                  id: editEmcee.id,
                   stage_name: editEmcee.stage_name || "",
                   full_name: editEmcee.real_name || "",
                   aliases: editEmcee.aliases || "",
