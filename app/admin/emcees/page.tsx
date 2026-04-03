@@ -63,7 +63,9 @@ export default function EmceesManagementPage() {
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [addAvatarPreview, setAddAvatarPreview] = useState<string | null>(null);
-  const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null);
+  const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(
+    null,
+  );
   const [addStageName, setAddStageName] = useState<string>("");
   const [editStageName, setEditStageName] = useState<string>("");
   const [editEmcee, setEditEmcee] = useState<EmceeRow | null>(null);
@@ -91,7 +93,12 @@ export default function EmceesManagementPage() {
       const stage_name = String(formData.get("stage_name") || "").trim();
       const real_name = String(formData.get("full_name") || "").trim();
       const aliasesStr = String(formData.get("aliases") || "").trim();
-      const aliases = aliasesStr ? aliasesStr.split(",").map(a => a.trim()).filter(Boolean) : null;
+      const aliases = aliasesStr
+        ? aliasesStr
+            .split(",")
+            .map((a) => a.trim())
+            .filter(Boolean)
+        : null;
       const hometown = String(formData.get("hometown") || "").trim();
       const bio = String(formData.get("bio") || "").trim();
       const birthdate = String(formData.get("birthdate") || "").trim();
@@ -132,7 +139,11 @@ export default function EmceesManagementPage() {
         await supabase.from("images").delete().eq("id", editEmcee.avatar.id);
       }
 
-      if (!removeAvatar && editEmcee?.avatar?.id && (!imageFile || imageFile.size === 0)) {
+      if (
+        !removeAvatar &&
+        editEmcee?.avatar?.id &&
+        (!imageFile || imageFile.size === 0)
+      ) {
         const altText = String(formData.get("alt_text") || "").trim();
         const captionText = String(formData.get("caption") || "").trim();
         const creditText = String(formData.get("credit") || "").trim();
@@ -166,7 +177,9 @@ export default function EmceesManagementPage() {
         const sourceUrlText = String(formData.get("source_url") || "").trim();
 
         if (!altText || !captionText || !creditText || !sourceUrlText) {
-          setEditError("All avatar metadata fields are required when uploading an avatar.");
+          setEditError(
+            "All avatar metadata fields are required when uploading an avatar.",
+          );
           return;
         }
         let oldStoragePath: string | null = null;
@@ -217,7 +230,8 @@ export default function EmceesManagementPage() {
               alt_text: String(formData.get("alt_text") || "").trim() || null,
               caption: String(formData.get("caption") || "").trim() || null,
               credit: String(formData.get("credit") || "").trim() || null,
-              source_url: String(formData.get("source_url") || "").trim() || null,
+              source_url:
+                String(formData.get("source_url") || "").trim() || null,
             })
             .eq("id", editEmcee.avatar.id)
             .select("id")
@@ -234,13 +248,15 @@ export default function EmceesManagementPage() {
                   storage_path: filePath,
                   public_url: publicUrl,
                   file_size_bytes: imageFile.size || null,
-                  alt_text: String(formData.get("alt_text") || "").trim() || null,
+                  alt_text:
+                    String(formData.get("alt_text") || "").trim() || null,
                   caption: String(formData.get("caption") || "").trim() || null,
                   credit: String(formData.get("credit") || "").trim() || null,
-                  source_url: String(formData.get("source_url") || "").trim() || null,
+                  source_url:
+                    String(formData.get("source_url") || "").trim() || null,
                 },
               ],
-              { onConflict: "storage_path" }
+              { onConflict: "storage_path" },
             )
             .select("id")
             .single();
@@ -259,20 +275,27 @@ export default function EmceesManagementPage() {
       const emceePayload: Record<string, unknown> = {};
 
       if (editEmcee?.slug !== slug) emceePayload.slug = slug;
-      if (editEmcee?.stage_name !== stage_name) emceePayload.stage_name = stage_name;
-      if (editEmcee?.real_name !== (real_name || null)) emceePayload.real_name = real_name || null;
+      if (editEmcee?.stage_name !== stage_name)
+        emceePayload.stage_name = stage_name;
+      if (editEmcee?.real_name !== (real_name || null))
+        emceePayload.real_name = real_name || null;
 
       const currentAliases = editEmcee?.aliases || "";
       const newAliases = aliases ? aliases.join(", ") : "";
       if (currentAliases !== newAliases) emceePayload.aliases = aliases || null;
 
-      if (editEmcee?.hometown !== (hometown || null)) emceePayload.hometown = hometown || null;
-      if (editEmcee?.bio_markdown !== (bio || null)) emceePayload.bio_markdown = bio || null;
-      if (editEmcee?.birthdate !== (birthdate || null)) emceePayload.birthdate = birthdate || null;
-      if (editEmcee?.death_date !== (death_date || null)) emceePayload.death_date = death_date || null;
+      if (editEmcee?.hometown !== (hometown || null))
+        emceePayload.hometown = hometown || null;
+      if (editEmcee?.bio_markdown !== (bio || null))
+        emceePayload.bio_markdown = bio || null;
+      if (editEmcee?.birthdate !== (birthdate || null))
+        emceePayload.birthdate = birthdate || null;
+      if (editEmcee?.death_date !== (death_date || null))
+        emceePayload.death_date = death_date || null;
       if (editEmcee?.sex !== (sex || null)) emceePayload.sex = sex || null;
       if (editEmcee?.status !== status) emceePayload.status = status;
-      if (editEmcee?.debut_year !== debut_year) emceePayload.debut_year = debut_year;
+      if (editEmcee?.debut_year !== debut_year)
+        emceePayload.debut_year = debut_year;
 
       if (removeAvatar && editEmcee?.avatar?.id) {
         emceePayload.avatar_id = null;
@@ -294,23 +317,28 @@ export default function EmceesManagementPage() {
 
       let socialsToInsert: any[] = [];
       try {
-        const socialsList = JSON.parse(String(formData.get("socials_json") || "[]"));
-        socialsToInsert = socialsList.map((s: any) => ({
-          emcee_id,
-          platform_name: String(s.platform_name || "").trim(),
-          url: String(s.url || "").trim(),
-        })).filter((s: any) => s.platform_name && s.url);
+        const socialsList = JSON.parse(
+          String(formData.get("socials_json") || "[]"),
+        );
+        socialsToInsert = socialsList
+          .map((s: any) => ({
+            emcee_id,
+            platform_name: String(s.platform_name || "").trim(),
+            url: String(s.url || "").trim(),
+          }))
+          .filter((s: any) => s.platform_name && s.url);
       } catch (e) {
         console.error("Failed to parse socials JSON for update", e);
       }
 
-      const currentSocials = (editEmcee?.socials || []).map(s => ({
+      const currentSocials = (editEmcee?.socials || []).map((s) => ({
         emcee_id,
         platform_name: s.platform_name,
-        url: s.url
+        url: s.url,
       }));
 
-      const socialsChanged = JSON.stringify(currentSocials) !== JSON.stringify(socialsToInsert);
+      const socialsChanged =
+        JSON.stringify(currentSocials) !== JSON.stringify(socialsToInsert);
 
       if (socialsChanged) {
         await supabase.from("emcee_socials").delete().eq("emcee_id", emcee_id);
@@ -328,23 +356,28 @@ export default function EmceesManagementPage() {
 
       let crewLinksToInsert: any[] = [];
       try {
-        const crewsList = JSON.parse(String(formData.get("crews_json") || "[]"));
-        crewLinksToInsert = crewsList.map((c: any) => ({
-          emcee_id,
-          crew_id: String(c.crew_id || "").trim(),
-          is_active_member: !!c.is_active_member,
-        })).filter((c: any) => c.crew_id);
+        const crewsList = JSON.parse(
+          String(formData.get("crews_json") || "[]"),
+        );
+        crewLinksToInsert = crewsList
+          .map((c: any) => ({
+            emcee_id,
+            crew_id: String(c.crew_id || "").trim(),
+            is_active_member: !!c.is_active_member,
+          }))
+          .filter((c: any) => c.crew_id);
       } catch (e) {
         console.error("Failed to parse crews JSON for update", e);
       }
 
-      const currentCrews = (editEmcee?.crews || []).map(c => ({
+      const currentCrews = (editEmcee?.crews || []).map((c) => ({
         emcee_id,
         crew_id: c.crew_id,
-        is_active_member: c.is_active_member
+        is_active_member: c.is_active_member,
       }));
 
-      const crewsChanged = JSON.stringify(currentCrews) !== JSON.stringify(crewLinksToInsert);
+      const crewsChanged =
+        JSON.stringify(currentCrews) !== JSON.stringify(crewLinksToInsert);
 
       if (crewsChanged) {
         await supabase.from("emcee_crews").delete().eq("emcee_id", emcee_id);
@@ -455,7 +488,12 @@ export default function EmceesManagementPage() {
       const stage_name = String(formData.get("stage_name") || "").trim();
       const real_name = String(formData.get("full_name") || "").trim();
       const aliasesStr = String(formData.get("aliases") || "").trim();
-      const aliases = aliasesStr ? aliasesStr.split(",").map(a => a.trim()).filter(Boolean) : null;
+      const aliases = aliasesStr
+        ? aliasesStr
+            .split(",")
+            .map((a) => a.trim())
+            .filter(Boolean)
+        : null;
       const hometown = String(formData.get("hometown") || "").trim();
       const bio = String(formData.get("bio") || "").trim();
       const birthdate = String(formData.get("birthdate") || "").trim();
@@ -490,7 +528,9 @@ export default function EmceesManagementPage() {
         const sourceUrlText = String(formData.get("source_url") || "").trim();
 
         if (!altText || !captionText || !creditText || !sourceUrlText) {
-          setCreateError("All avatar metadata fields are required when uploading an avatar.");
+          setCreateError(
+            "All avatar metadata fields are required when uploading an avatar.",
+          );
           return;
         }
         const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
@@ -526,7 +566,8 @@ export default function EmceesManagementPage() {
                 alt_text: String(formData.get("alt_text") || "").trim() || null,
                 caption: String(formData.get("caption") || "").trim() || null,
                 credit: String(formData.get("credit") || "").trim() || null,
-                source_url: String(formData.get("source_url") || "").trim() || null,
+                source_url:
+                  String(formData.get("source_url") || "").trim() || null,
               },
             ],
             { onConflict: "storage_path" },
@@ -575,12 +616,16 @@ export default function EmceesManagementPage() {
 
       let socialsToInsert: any[] = [];
       try {
-        const socialsList = JSON.parse(String(formData.get("socials_json") || "[]"));
-        socialsToInsert = socialsList.map((s: any) => ({
-          emcee_id: createdEmcee.id,
-          platform_name: String(s.platform_name || "").trim(),
-          url: String(s.url || "").trim(),
-        })).filter((s: any) => s.platform_name && s.url);
+        const socialsList = JSON.parse(
+          String(formData.get("socials_json") || "[]"),
+        );
+        socialsToInsert = socialsList
+          .map((s: any) => ({
+            emcee_id: createdEmcee.id,
+            platform_name: String(s.platform_name || "").trim(),
+            url: String(s.url || "").trim(),
+          }))
+          .filter((s: any) => s.platform_name && s.url);
       } catch (e) {
         console.error("Failed to parse socials JSON", e);
       }
@@ -598,12 +643,16 @@ export default function EmceesManagementPage() {
 
       let crewLinksToInsert: any[] = [];
       try {
-        const crewsList = JSON.parse(String(formData.get("crews_json") || "[]"));
-        crewLinksToInsert = crewsList.map((c: any) => ({
-          emcee_id: createdEmcee.id,
-          crew_id: String(c.crew_id || "").trim(),
-          is_active_member: !!c.is_active_member,
-        })).filter((c: any) => c.crew_id);
+        const crewsList = JSON.parse(
+          String(formData.get("crews_json") || "[]"),
+        );
+        crewLinksToInsert = crewsList
+          .map((c: any) => ({
+            emcee_id: createdEmcee.id,
+            crew_id: String(c.crew_id || "").trim(),
+            is_active_member: !!c.is_active_member,
+          }))
+          .filter((c: any) => c.crew_id);
       } catch (e) {
         console.error("Failed to parse crews JSON", e);
       }
@@ -686,16 +735,16 @@ export default function EmceesManagementPage() {
     filter.trim() === ""
       ? emcees
       : emcees.filter((emcee) => {
-        const q = filter.toLowerCase();
-        return (
-          (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
-          (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
-          (typeof emcee.aliases === "string" &&
-            emcee.aliases.toLowerCase().includes(q)) ||
-          (Array.isArray(emcee.aliases) &&
-            emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
-        );
-      });
+          const q = filter.toLowerCase();
+          return (
+            (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
+            (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
+            (typeof emcee.aliases === "string" &&
+              emcee.aliases.toLowerCase().includes(q)) ||
+            (Array.isArray(emcee.aliases) &&
+              emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
+          );
+        });
   filteredEmcees = [...filteredEmcees].sort((a, b) => {
     const aVal = a[sortBy] ?? "";
     const bVal = b[sortBy] ?? "";
@@ -866,20 +915,51 @@ export default function EmceesManagementPage() {
                     className="group odd:bg-zinc-900/30 even:bg-zinc-900/10"
                     style={{ opacity: Math.max(0.35, 1 - index * 0.08) }}
                   >
-                    <td className="px-3 py-2 sticky left-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[140px] w-[140px]"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-3 py-2 sticky left-[113px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]"><div className="flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-28 bg-zinc-800" /></div></td>
-                    <td className="px-3 py-2 sticky left-[313px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-36 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-16 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-32 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-32 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-20 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 sticky right-[90px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800"><Skeleton className="h-5 w-20 rounded-full bg-zinc-800" /></td>
-                    <td className="px-2 py-1 sticky right-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800"><Skeleton className="h-8 w-16 rounded-full bg-zinc-800" /></td>
+                    <td className="px-3 py-2 sticky left-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[140px] w-[140px]">
+                      <Skeleton className="h-4 w-24 bg-zinc-800" />
+                    </td>
+                    <td className="px-3 py-2 sticky left-[113px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]">
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                        <Skeleton className="h-4 w-28 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="px-3 py-2 sticky left-[313px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]">
+                      <Skeleton className="h-4 w-24 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-36 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-28 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-16 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-32 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-32 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-20 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-24 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-28 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-28 bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 sticky right-[90px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800">
+                      <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
+                    </td>
+                    <td className="px-2 py-1 sticky right-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800">
+                      <Skeleton className="h-8 w-16 rounded-full bg-zinc-800" />
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -1114,12 +1194,18 @@ export default function EmceesManagementPage() {
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.birthdate
-                        ? new Date(emcee.birthdate).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                        ? new Date(emcee.birthdate).toLocaleDateString(
+                            "en-US",
+                            { month: "long", day: "numeric", year: "numeric" },
+                          )
                         : "—"}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.death_date
-                        ? new Date(emcee.death_date).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                        ? new Date(emcee.death_date).toLocaleDateString(
+                            "en-US",
+                            { month: "long", day: "numeric", year: "numeric" },
+                          )
                         : "—"}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
@@ -1131,22 +1217,29 @@ export default function EmceesManagementPage() {
 
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.created_at
-                        ? new Date(emcee.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                        ? new Date(emcee.created_at).toLocaleDateString(
+                            "en-US",
+                            { month: "long", day: "numeric", year: "numeric" },
+                          )
                         : "—"}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {emcee.updated_at
-                        ? new Date(emcee.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
+                        ? new Date(emcee.updated_at).toLocaleDateString(
+                            "en-US",
+                            { month: "long", day: "numeric", year: "numeric" },
+                          )
                         : "—"}
                     </td>
                     <td className="px-2 py-1 whitespace-nowrap sticky right-[90px] z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${emcee.status === "published"
-                          ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                          : emcee.status === "unlisted"
-                            ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
-                            : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
-                          }`}
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                          emcee.status === "published"
+                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                            : emcee.status === "unlisted"
+                              ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
+                              : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
+                        }`}
                       >
                         {emcee.status}
                       </span>
@@ -1264,14 +1357,25 @@ export default function EmceesManagementPage() {
           <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
             <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
               {addAvatarPreview ? (
-                <Image src={addAvatarPreview} alt="Preview" fill unoptimized className="object-cover" />
+                <Image
+                  src={addAvatarPreview}
+                  alt="Preview"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
               ) : (
                 <User size={24} className="text-zinc-500" />
               )}
             </div>
             <div>
               <SheetTitle className="text-zinc-100 mt-0">
-                Add {addStageName ? <span className="text-red-500">{addStageName}</span> : "New Emcee"}
+                Add{" "}
+                {addStageName ? (
+                  <span className="text-red-500">{addStageName}</span>
+                ) : (
+                  "New Emcee"
+                )}
               </SheetTitle>
               <SheetDescription className="text-zinc-400">
                 Create an emcee without leaving the roster table.
@@ -1301,17 +1405,28 @@ export default function EmceesManagementPage() {
           <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
             <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
               {editAvatarPreview ? (
-                <Image src={editAvatarPreview} alt="Preview" fill unoptimized className="object-cover" />
+                <Image
+                  src={editAvatarPreview}
+                  alt="Preview"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
               ) : (
                 <User size={24} className="text-zinc-500" />
               )}
             </div>
             <div>
               <SheetTitle className="text-zinc-100 mt-0">
-                Edit {editStageName ? <span className="text-red-500">{editStageName}</span> : "Emcee"}
+                Edit{" "}
+                {editStageName ? (
+                  <span className="text-red-500">{editStageName}</span>
+                ) : (
+                  "Emcee"
+                )}
               </SheetTitle>
               <SheetDescription className="text-zinc-400">
-                Edit emcee details without leaving the roster table.
+                {editEmcee?.id}
               </SheetDescription>
             </div>
           </SheetHeader>
