@@ -66,7 +66,7 @@ export default function CrewForm({
     formState: { errors, isValid, isDirty, isSubmitting },
     watch,
     setValue,
-    trigger,
+    clearErrors,
     reset,
   } = useForm<{
     name: string;
@@ -152,11 +152,21 @@ export default function CrewForm({
     setValue("logo.caption", "");
     setValue("logo.credit", "");
     setValue("logo.source_url", "");
-    trigger(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
+    clearErrors(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
   }
 
   const watchedName = watch("name");
   const watchedSlug = watch("slug");
+  const watchedAltText = watch("logo.alt_text");
+  const watchedCaption = watch("logo.caption");
+  const watchedCredit = watch("logo.credit");
+  const watchedSourceUrl = watch("logo.source_url");
+  const logoMetadataComplete =
+    !previewUrl ||
+    !!watchedAltText?.trim() &&
+    !!watchedCaption?.trim() &&
+    !!watchedCredit?.trim() &&
+    !!watchedSourceUrl?.trim();
 
   useEffect(() => {
     if (onNameChange) {
@@ -233,8 +243,8 @@ export default function CrewForm({
       quality: 0.8,
       width: 1080,
       height: 1080,
-      resize: "cover",
-      mimeType: "image/jpeg",
+      resize: "contain",
+      mimeType: "image/webp",
       success(result) {
         if (previewUrl && previewUrl.startsWith("blob:")) {
           URL.revokeObjectURL(previewUrl);
@@ -249,9 +259,9 @@ export default function CrewForm({
         const dataTransfer = new DataTransfer();
         const compressedFile = new File(
           [result],
-          file.name.replace(/\.[^/.]+$/, ".jpg"),
+          file.name.replace(/\.[^/.]+$/, ".webp"),
           {
-            type: "image/jpeg",
+            type: "image/webp",
             lastModified: Date.now(),
           },
         );
@@ -261,7 +271,7 @@ export default function CrewForm({
         if (inputRef.current) {
           inputRef.current.files = dataTransfer.files;
           setLogoChanged(true);
-          trigger(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
+          clearErrors(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
         }
       },
       error(err) {
@@ -782,7 +792,14 @@ export default function CrewForm({
         <Button
           type="submit"
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-          disabled={!isValid || (mode === "edit" && !isDirty && !logoChanged && !logoRemoved) || isSubmitting || slugCheckLoading || slugExists}
+          disabled={
+            !isValid ||
+            !logoMetadataComplete ||
+            (mode === "edit" && !isDirty && !logoChanged && !logoRemoved) ||
+            isSubmitting ||
+            slugCheckLoading ||
+            slugExists
+          }
         >
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           {mode === "edit" ? "Update Crew" : "Create Crew"}
