@@ -469,38 +469,115 @@ export default function CrewsManagementPage() {
       {isLoading ? (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[1800px] text-left text-xs table-fixed">
+            <table className="w-full min-w-[1800px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-700 text-xs">ID</th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[100px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-700 text-xs">Name</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 left-[300px] z-50 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-700">Slug</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">Aliases</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px]">Region</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px]">Country</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px]">Founded</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px]">Active</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px]">Created At</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px]">Updated At</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-[70px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-700">Status</th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[70px] w-[70px]">Actions</th>
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-600/50 text-xs">
+                    ID
+                  </th>
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[110px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-600/50 text-xs">
+                    Name
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 left-[330px] z-50 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                    Slug
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
+                    Aliases
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                    Region
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                    Country
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px] border-r border-zinc-600/50">
+                    Founded
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px] border-r border-zinc-600/50">
+                    Active
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] border-r border-zinc-600/50">
+                    Created At
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px]">
+                    Updated At
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-[77px] z-50 bg-zinc-800 min-w-[120px] w-[120px] border-l border-zinc-600/50">
+                    Status
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[70px] w-[70px]">
+                    Actions
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800">
                 {Array.from({ length: skeletonRowCount }).map((_, index) => (
-                  <tr key={index} className="group odd:bg-zinc-900/30 even:bg-zinc-900/10" style={{ opacity: Math.max(0.35, 1 - index * 0.04) }}>
-                    <td className="px-3 py-2 sticky left-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[140px] w-[140px]"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-3 py-2 sticky left-[100px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[200px] w-[200px]"><div className="flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-32 bg-zinc-800" /></div></td>
-                    <td className="px-2 py-1 sticky left-[300px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-32 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-16 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-5 w-20 rounded-full bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
-                    <td className="px-2 py-1 sticky right-[70px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800"><Skeleton className="h-5 w-20 rounded-full bg-zinc-800" /></td>
-                    <td className="px-2 py-1 sticky right-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /></td>
+                  <tr
+                    key={index}
+                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    style={{ opacity: Math.max(0.35, 1 - index * 0.04) }}
+                  >
+                    <td className="sticky left-0 z-30 min-w-[100px] w-[100px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-20 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="sticky left-[110px] z-30 min-w-[200px] w-[200px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                        <Skeleton className="h-4 w-32 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="sticky left-[330px] z-30 min-w-[150px] w-[150px] p-0">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-32 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-16 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-28 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                        <Skeleton className="h-4 w-28 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="sticky right-[77px] z-30 p-0">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
+                        <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="sticky right-0 z-30 min-w-[70px] p-0">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -514,14 +591,14 @@ export default function CrewsManagementPage() {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[1800px] text-left text-xs table-fixed">
+            <table className="w-full min-w-[1800px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-700 text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-600/50 text-xs">
                     ID
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[100px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-700 text-xs cursor-pointer hover:text-white"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[110px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-600/50 text-xs cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "name")
@@ -535,14 +612,14 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("name")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 left-[300px] z-50 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-700">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 left-[330px] z-50 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
                     Slug
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Aliases
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("region")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "region")
@@ -557,7 +634,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("country")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "country")
@@ -572,7 +649,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("founded_year")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "founded_year")
@@ -586,11 +663,11 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("founded_year")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px] border-r border-zinc-600/50">
                     Active
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "created_at")
@@ -620,7 +697,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 right-[70px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-700"
+                    className="p-2.5 whitespace-nowrap sticky top-0 right-[77px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-600/50"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -634,7 +711,7 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("status")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[70px] w-[70px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[70px] w-[70px]">
                     Actions
                   </th>
                 </tr>
@@ -643,15 +720,17 @@ export default function CrewsManagementPage() {
                 {paginatedCrews.map((crew) => (
                   <tr
                     key={crew.id}
-                    className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="px-3 py-2 text-xs whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-800">
-                      {crew.id}
+                    <td className="sticky left-0 z-30 min-w-[100px] w-[100px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs whitespace-nowrap text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {crew.id}
+                      </div>
                     </td>
-                    <td className="px-3 py-2 text-xs whitespace-nowrap sticky left-[100px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[200px] w-[200px] border-r border-zinc-800">
-                      <div className="flex items-center gap-2">
+                    <td className="sticky left-[110px] z-30 min-w-[200px] w-[200px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {crew.logo && crew.logo.public_url ? (
-                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
                               src={crew.logo.public_url}
                               alt={crew.name || "Logo"}
@@ -660,62 +739,86 @@ export default function CrewsManagementPage() {
                             />
                           </div>
                         ) : (
-                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0">
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
                             <Users size={16} className="text-zinc-500" />
                           </div>
                         )}
                         <span className="truncate">{crew.name}</span>
                       </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-400 text-xs whitespace-nowrap sticky left-[300px] z-30 border-r border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.slug || "—"}
+                    <td className="sticky left-[330px] z-30 min-w-[150px] w-[150px] p-0">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-400 text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {crew.slug || "—"}
+                      </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.aliases || "—"}
+                    <td className="min-w-[180px] w-[180px] z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {crew.aliases || "—"}
+                      </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.region || "—"}
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {crew.region || "—"}
+                      </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.country || "—"}
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {crew.country || "—"}
+                      </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.founded_year || "—"}
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {crew.founded_year || "—"}
+                      </div>
                     </td>
-                    <td className="px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.is_active
-                          ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                          : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
-                          }`}
-                      >
-                        {crew.is_active ? "Active" : "Inactive"}
-                      </span>
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.is_active ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}
+                        >
+                          {crew.is_active ? "Active" : "Inactive"}
+                        </span>
+                      </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.created_at
-                        ? new Date(crew.created_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
-                        : ""}
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {crew.created_at
+                          ? new Date(crew.created_at).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            )
+                          : ""}
+                      </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.updated_at
-                        ? new Date(crew.updated_at).toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" })
-                        : ""}
+                    <td className="z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {crew.updated_at
+                          ? new Date(crew.updated_at).toLocaleDateString(
+                              "en-US",
+                              {
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            )
+                          : ""}
+                      </div>
                     </td>
-                    <td className="px-2 py-1 whitespace-nowrap sticky right-[70px] z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.status === "published"
-                          ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                          : crew.status === "unlisted"
-                            ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
-                            : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
-                          }`}
-                      >
-                        {crew.status}
-                      </span>
+                    <td className="sticky right-[77px] z-30 p-0">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" : crew.status === "unlisted" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}
+                        >
+                          {crew.status}
+                        </span>
+                      </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[70px]">
-                      <div className="flex items-center gap-1.5">
+                    <td className="sticky right-0 z-30 min-w-[70px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-1.5 px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
                         <button
                           type="button"
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
@@ -860,10 +963,13 @@ export default function CrewsManagementPage() {
         </SheetContent>
       </Sheet>
 
-      <Sheet open={editSheetOpen} onOpenChange={(open) => {
-        setEditSheetOpen(open);
-        if (!open) setActiveTab("details");
-      }}>
+      <Sheet
+        open={editSheetOpen}
+        onOpenChange={(open) => {
+          setEditSheetOpen(open);
+          if (!open) setActiveTab("details");
+        }}
+      >
         <SheetContent
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
@@ -897,11 +1003,19 @@ export default function CrewsManagementPage() {
             </div>
 
             <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
-              <button type="button" onClick={() => setActiveTab("details")} className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === 'details' ? 'bg-zinc-800 text-red-500' : 'text-zinc-400 hover:text-white hover:bg-zinc-800'}`}>
+              <button
+                type="button"
+                onClick={() => setActiveTab("details")}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+              >
                 <FileText size={14} />
                 Details
               </button>
-              <button type="button" onClick={() => setActiveTab("members")} className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === 'members' ? 'bg-zinc-800 text-red-500' : 'text-zinc-400 hover:text-white hover:bg-zinc-800'}`}>
+              <button
+                type="button"
+                onClick={() => setActiveTab("members")}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "members" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+              >
                 <Users size={14} />
                 Members
               </button>
@@ -965,10 +1079,18 @@ export default function CrewsManagementPage() {
                     </div>
                   ) : (
                     editCrew.members.map((member) => (
-                      <div key={member.id} className="flex items-center gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors">
+                      <div
+                        key={member.id}
+                        className="flex items-center gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
+                      >
                         <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 shrink-0">
                           {member.avatar_url ? (
-                            <Image src={member.avatar_url} alt={member.stage_name} fill className="object-cover" />
+                            <Image
+                              src={member.avatar_url}
+                              alt={member.stage_name}
+                              fill
+                              className="object-cover"
+                            />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
                               <User size={18} className="text-zinc-500" />
@@ -976,14 +1098,22 @@ export default function CrewsManagementPage() {
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-sm text-zinc-200 truncate">{member.stage_name}</p>
-                          <p className="text-xs text-zinc-500 truncate">{member.slug}</p>
+                          <p className="font-semibold text-sm text-zinc-200 truncate">
+                            {member.stage_name}
+                          </p>
+                          <p className="text-xs text-zinc-500 truncate">
+                            {member.slug}
+                          </p>
                         </div>
                         <div className="shrink-0 flex items-center">
                           {member.is_active_member ? (
-                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold bg-green-500/20 text-green-400 border border-green-500/30">ACTIVE</span>
+                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold bg-green-500/20 text-green-400 border border-green-500/30">
+                              ACTIVE
+                            </span>
                           ) : (
-                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-700/30 text-zinc-400 border border-zinc-600/30">INACTIVE</span>
+                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-700/30 text-zinc-400 border border-zinc-600/30">
+                              INACTIVE
+                            </span>
                           )}
                         </div>
                       </div>
@@ -1004,13 +1134,25 @@ export default function CrewsManagementPage() {
               Delete crew?
             </AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone.
-              It will permanently delete the crew <span className="font-semibold text-zinc-100">{expectedDeleteName || "(unnamed crew)"}</span> and remove <span className="font-semibold text-zinc-100">{connectedMembersCount}</span> member connection{connectedMembersCount === 1 ? "" : "s"} from this crew.
+              This action cannot be undone. It will permanently delete the crew{" "}
+              <span className="font-semibold text-zinc-100">
+                {expectedDeleteName || "(unnamed crew)"}
+              </span>{" "}
+              and remove{" "}
+              <span className="font-semibold text-zinc-100">
+                {connectedMembersCount}
+              </span>{" "}
+              member connection{connectedMembersCount === 1 ? "" : "s"} from
+              this crew.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
             <p className="text-sm text-zinc-300">
-              Type <span className="font-semibold text-zinc-100">{expectedDeleteName || "the crew name"}</span> below to confirm.
+              Type{" "}
+              <span className="font-semibold text-zinc-100">
+                {expectedDeleteName || "the crew name"}
+              </span>{" "}
+              below to confirm.
             </p>
             <Input
               value={deleteConfirmName}
