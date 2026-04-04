@@ -69,7 +69,6 @@ export default function EmceesManagementPage() {
   const [addStageName, setAddStageName] = useState<string>("");
   const [editStageName, setEditStageName] = useState<string>("");
   const [editEmcee, setEditEmcee] = useState<EmceeRow | null>(null);
-  const [newEmceeId, setNewEmceeId] = useState<string | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -481,9 +480,6 @@ export default function EmceesManagementPage() {
     try {
       const supabase = createClient();
 
-      const emcee_id = String(
-        formData.get("emcee_id") || newEmceeId || "",
-      ).trim();
       const slug = String(formData.get("slug") || "").trim();
       const stage_name = String(formData.get("stage_name") || "").trim();
       const real_name = String(formData.get("full_name") || "").trim();
@@ -519,7 +515,31 @@ export default function EmceesManagementPage() {
       }
 
       const imageFile = formData.get("image") as File | null;
-      let avatarImageId: string | null = null;
+
+      const emceePayload: Record<string, unknown> = {
+        slug,
+        stage_name,
+        real_name: real_name || null,
+        aliases: aliases || null,
+        hometown: hometown || null,
+        bio_markdown: bio || null,
+        birthdate: birthdate || null,
+        death_date: death_date || null,
+        sex: sex || null,
+        status,
+        debut_year,
+      };
+
+      const { data: createdEmcee, error: emceeInsertError } = await supabase
+        .from("emcees")
+        .insert([emceePayload])
+        .select("id")
+        .single();
+
+      if (emceeInsertError || !createdEmcee) {
+        setCreateError(emceeInsertError?.message || "Unable to create emcee.");
+        return;
+      }
 
       if (imageFile && imageFile.size > 0) {
         const altText = String(formData.get("alt_text") || "").trim();
@@ -533,8 +553,9 @@ export default function EmceesManagementPage() {
           );
           return;
         }
+
         const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-        const filePath = `emcees/${emcee_id}/avatar/${slug}.${fileExt}`;
+        const filePath = `emcees/${createdEmcee.id}/avatar/${slug}.${fileExt}`;
 
         const { error: uploadError } = await supabase.storage
           .from("images")
@@ -563,11 +584,10 @@ export default function EmceesManagementPage() {
                 storage_path: filePath,
                 public_url: publicUrl,
                 file_size_bytes: imageFile.size || null,
-                alt_text: String(formData.get("alt_text") || "").trim() || null,
-                caption: String(formData.get("caption") || "").trim() || null,
-                credit: String(formData.get("credit") || "").trim() || null,
-                source_url:
-                  String(formData.get("source_url") || "").trim() || null,
+                alt_text: altText,
+                caption: captionText,
+                credit: creditText,
+                source_url: sourceUrlText,
               },
             ],
             { onConflict: "storage_path" },
@@ -582,36 +602,15 @@ export default function EmceesManagementPage() {
           return;
         }
 
-        avatarImageId = imageRecord.id;
-      }
+        const { error: avatarUpdateError } = await supabase
+          .from("emcees")
+          .update({ avatar_id: imageRecord.id })
+          .eq("id", createdEmcee.id);
 
-      const emceePayload: Record<string, unknown> = {
-        slug,
-        stage_name,
-        real_name: real_name || null,
-        aliases: aliases || null,
-        hometown: hometown || null,
-        bio_markdown: bio || null,
-        birthdate: birthdate || null,
-        death_date: death_date || null,
-        sex: sex || null,
-        status,
-        debut_year,
-      };
-
-      if (avatarImageId) {
-        emceePayload.avatar_id = avatarImageId;
-      }
-
-      const { data: createdEmcee, error: emceeInsertError } = await supabase
-        .from("emcees")
-        .insert([emceePayload])
-        .select("id")
-        .single();
-
-      if (emceeInsertError || !createdEmcee) {
-        setCreateError(emceeInsertError?.message || "Unable to create emcee.");
-        return;
+        if (avatarUpdateError) {
+          setCreateError(avatarUpdateError.message || "Unable to link avatar.");
+          return;
+        }
       }
 
       let socialsToInsert: any[] = [];
@@ -718,13 +717,10 @@ export default function EmceesManagementPage() {
   }, []);
 
   useEffect(() => {
-    if (addSheetOpen && !newEmceeId) {
-    }
-
     if (addSheetOpen) {
       setCreateError(null);
     }
-  }, [addSheetOpen, newEmceeId]);
+  }, [addSheetOpen]);
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
