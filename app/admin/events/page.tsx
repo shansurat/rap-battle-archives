@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import Image from "next/image";
 import EventForm from "@/components/admin/event-form";
 import { createEventAction, updateEventAction } from "./actions";
 import {
@@ -42,7 +43,17 @@ type EventRow = {
   poster_id: string | null;
   created_at?: string;
   updated_at?: string;
-  league?: { name: string | null } | null;
+  league?: {
+    name: string | null;
+    logo?: {
+      id: string;
+      public_url: string;
+      alt_text?: string;
+      caption?: string;
+      credit?: string;
+      source_url?: string;
+    } | null;
+  } | null;
   series?: { name: string | null } | null;
   division?: { name: string | null } | null;
   logo?: {
@@ -67,6 +78,8 @@ type FetchError = {
   message: string;
 };
 
+type SortKey = keyof EventRow | "league_name";
+
 export default function AdminEventsPage() {
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
@@ -84,16 +97,19 @@ export default function AdminEventsPage() {
   const [error, setError] = useState<FetchError | null>(null);
   const [filter, setFilter] = useState("");
 
-  const sortColumns: Array<{ label: string; value: keyof EventRow }> = [
+  const sortColumns: Array<{ label: string; value: SortKey }> = [
+    { label: "ID", value: "id" },
     { label: "Event Name", value: "event_name" },
     { label: "Slug", value: "slug" },
+    { label: "League", value: "league_name" },
     { label: "Venue", value: "venue_name" },
     { label: "City", value: "city" },
     { label: "Start Date", value: "start_date" },
+    { label: "End Date", value: "end_date" },
     { label: "Status", value: "status" },
     { label: "Updated At", value: "updated_at" },
   ];
-  const [sortBy, setSortBy] = useState<keyof EventRow>(sortColumns[0].value);
+  const [sortBy, setSortBy] = useState<SortKey>(sortColumns[0].value);
   const [sortAsc, setSortAsc] = useState(true);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
 
@@ -126,7 +142,10 @@ export default function AdminEventsPage() {
             poster_id,
             created_at,
             updated_at,
-            league:leagues!events_league_id_fkey(name),
+            league:leagues!events_league_id_fkey(
+              name,
+              logo_image:logo_id(id, public_url, alt_text, caption, credit, source_url)
+            ),
             series:event_series!events_series_id_fkey(name),
             division:divisions!events_division_id_fkey(name),
             logo_image:images!events_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
@@ -142,7 +161,24 @@ export default function AdminEventsPage() {
 
       const mapped = (data || []).map((row: any) => ({
         ...row,
-        league: Array.isArray(row.league) ? row.league[0] : row.league,
+        league: (() => {
+          const leagueRow = Array.isArray(row.league) ? row.league[0] : row.league;
+          if (!leagueRow) return null;
+
+          return {
+            name: leagueRow.name,
+            logo: leagueRow.logo_image
+              ? {
+                  id: leagueRow.logo_image.id,
+                  public_url: leagueRow.logo_image.public_url,
+                  alt_text: leagueRow.logo_image.alt_text || undefined,
+                  caption: leagueRow.logo_image.caption || undefined,
+                  credit: leagueRow.logo_image.credit || undefined,
+                  source_url: leagueRow.logo_image.source_url || undefined,
+                }
+              : null,
+          };
+        })(),
         series: Array.isArray(row.series) ? row.series[0] : row.series,
         division: Array.isArray(row.division) ? row.division[0] : row.division,
         logo: row.logo_image
@@ -238,7 +274,7 @@ export default function AdminEventsPage() {
     setEditError(null);
   };
 
-  const renderSortIndicator = (column: keyof EventRow) => {
+  const renderSortIndicator = (column: SortKey) => {
     if (sortBy !== column) {
       return <ArrowUpDown size={12} className="text-zinc-500 shrink-0" />;
     }
@@ -267,9 +303,46 @@ export default function AdminEventsPage() {
     );
   });
 
+  const handleSortClick = (column: SortKey) => {
+    setSortBy((prev) => {
+      if (prev === column) {
+        setSortAsc((prevAsc) => !prevAsc);
+        return prev;
+      }
+
+      setSortAsc(true);
+      return column;
+    });
+  };
+
+  const getSortValue = (row: EventRow, key: SortKey): string | number => {
+    if (key === "league_name") {
+      return row.league?.name?.toLowerCase() || "";
+    }
+
+    const value = row[key];
+    if (value === null || value === undefined) {
+      return "";
+    }
+
+    if (typeof value === "string") {
+      return value.toLowerCase();
+    }
+
+    if (typeof value === "number") {
+      return value;
+    }
+
+    if (typeof value === "boolean") {
+      return value ? 1 : 0;
+    }
+
+    return String(value).toLowerCase();
+  };
+
   const sorted = [...filtered].sort((a, b) => {
-    const aVal = (a[sortBy] ?? "") as string | number | boolean;
-    const bVal = (b[sortBy] ?? "") as string | number | boolean;
+    const aVal = getSortValue(a, sortBy);
+    const bVal = getSortValue(b, sortBy);
     if (aVal < bVal) return sortAsc ? -1 : 1;
     if (aVal > bVal) return sortAsc ? 1 : -1;
     return 0;
@@ -371,45 +444,174 @@ export default function AdminEventsPage() {
       {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
 
       <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-        <table className="w-full min-w-[1500px] text-left text-xs table-fixed">
+        <table className="w-full min-w-[1750px] text-left text-xs table-fixed">
           <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
             <tr>
-              <th className="px-3 py-2">Event Name</th>
-              <th className="px-3 py-2">League</th>
-              <th className="px-3 py-2">Slug</th>
-              <th className="px-3 py-2">Venue</th>
-              <th className="px-3 py-2">City</th>
-              <th className="px-3 py-2">Start Date</th>
-              <th className="px-3 py-2">End Date</th>
-              <th className="px-3 py-2">Status</th>
-              <th className="px-3 py-2">Actions</th>
+              <th className="sticky top-0 left-0 z-50 bg-zinc-800 px-3 py-2 border-r border-zinc-700 min-w-[120px] w-[120px] text-zinc-200 font-mono">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
+                  onClick={() => handleSortClick("id")}
+                  aria-label="Sort by ID"
+                >
+                  <span>ID</span>
+                  {renderSortIndicator("id")}
+                </button>
+              </th>
+              <th className="sticky top-0 left-[113px] z-50 bg-zinc-800 px-3 py-2 border-r border-zinc-700 min-w-[220px] w-[220px] text-zinc-200 font-mono">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
+                  onClick={() => handleSortClick("event_name")}
+                  aria-label="Sort by event name"
+                >
+                  <span>Event Name</span>
+                  {renderSortIndicator("event_name")}
+                </button>
+              </th>
+              <th className="sticky top-0 left-[333px] z-50 bg-zinc-800 px-3 py-2 border-r border-zinc-700 min-w-[180px] w-[180px]">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
+                  onClick={() => handleSortClick("slug")}
+                  aria-label="Sort by slug"
+                >
+                  <span>Slug</span>
+                  {renderSortIndicator("slug")}
+                </button>
+              </th>
+              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[200px] w-[200px]">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
+                  onClick={() => handleSortClick("league_name")}
+                  aria-label="Sort by league"
+                >
+                  <span>League</span>
+                  {renderSortIndicator("league_name")}
+                </button>
+              </th>
+              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[180px] w-[180px]">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
+                  onClick={() => handleSortClick("venue_name")}
+                  aria-label="Sort by venue"
+                >
+                  <span>Venue</span>
+                  {renderSortIndicator("venue_name")}
+                </button>
+              </th>
+              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[130px] w-[130px]">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
+                  onClick={() => handleSortClick("city")}
+                  aria-label="Sort by city"
+                >
+                  <span>City</span>
+                  {renderSortIndicator("city")}
+                </button>
+              </th>
+              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[140px] w-[140px]">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
+                  onClick={() => handleSortClick("start_date")}
+                  aria-label="Sort by start date"
+                >
+                  <span>Start Date</span>
+                  {renderSortIndicator("start_date")}
+                </button>
+              </th>
+              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[140px] w-[140px]">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
+                  onClick={() => handleSortClick("end_date")}
+                  aria-label="Sort by end date"
+                >
+                  <span>End Date</span>
+                  {renderSortIndicator("end_date")}
+                </button>
+              </th>
+              <th className="sticky top-0 right-[90px] z-50 bg-zinc-800 px-3 py-2 border-l border-zinc-700 min-w-[120px] w-[120px]">
+                <button
+                  type="button"
+                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
+                  onClick={() => handleSortClick("status")}
+                  aria-label="Sort by status"
+                >
+                  <span>Status</span>
+                  {renderSortIndicator("status")}
+                </button>
+              </th>
+              <th className="sticky top-0 right-0 z-50 bg-zinc-800 px-3 py-2 border-l border-zinc-700 min-w-[90px] w-[90px]">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800">
             {isLoading
               ? Array.from({ length: 10 }).map((_, idx) => (
-                  <tr key={`skeleton-${idx}`}>
-                    <td className="px-3 py-2"><Skeleton className="h-4 w-40 bg-zinc-800" /></td>
-                    <td className="px-3 py-2"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-3 py-2"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-3 py-2"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
-                    <td className="px-3 py-2"><Skeleton className="h-4 w-20 bg-zinc-800" /></td>
-                    <td className="px-3 py-2"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-3 py-2"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-3 py-2"><Skeleton className="h-5 w-16 bg-zinc-800" /></td>
-                    <td className="px-3 py-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /></td>
+                  <tr key={`skeleton-${idx}`} className="group odd:bg-zinc-900/30 even:bg-zinc-900/10">
+                    <td className="sticky left-0 z-30 border-r border-zinc-800 px-3 py-2 min-w-[120px] w-[120px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="sticky left-[113px] z-30 border-r border-zinc-800 px-3 py-2 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><div className="flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-32 bg-zinc-800" /></div></td>
+                    <td className="sticky left-[333px] z-30 border-r border-zinc-800 px-3 py-2 min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="px-3 py-2 min-w-[200px] w-[200px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><div className="flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-24 bg-zinc-800" /></div></td>
+                    <td className="px-3 py-2 min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
+                    <td className="px-3 py-2 min-w-[130px] w-[130px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-20 bg-zinc-800" /></td>
+                    <td className="px-3 py-2 min-w-[140px] w-[140px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="px-3 py-2 min-w-[140px] w-[140px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="sticky right-[90px] z-30 border-l border-zinc-800 px-3 py-2 min-w-[120px] w-[120px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-5 w-16 bg-zinc-800" /></td>
+                    <td className="sticky right-0 z-30 border-l border-zinc-800 px-3 py-2 min-w-[90px] w-[90px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /></td>
                   </tr>
                 ))
               : sorted.map((eventRow) => (
-                  <tr key={eventRow.id} className="odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
-                    <td className="px-3 py-2 text-zinc-100">{eventRow.event_name || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300">{eventRow.league?.name || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300">{eventRow.slug || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300">{eventRow.venue_name || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300">{eventRow.city || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300">{eventRow.start_date || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300">{eventRow.end_date || "-"}</td>
-                    <td className="px-3 py-2">
+                  <tr key={eventRow.id} className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
+                    <td className="sticky left-0 z-30 border-r border-zinc-800 px-3 py-2 text-xs font-mono text-zinc-300 min-w-[120px] w-[120px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.id}</td>
+                    <td className="sticky left-[113px] z-30 border-r border-zinc-800 px-3 py-2 text-zinc-200 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="flex items-center gap-2">
+                        {eventRow.logo?.public_url ? (
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                            <Image
+                              src={eventRow.logo.public_url}
+                              alt={eventRow.logo.alt_text || eventRow.event_name || "Event logo"}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
+                            <span className="text-[10px] font-semibold text-zinc-500">E</span>
+                          </div>
+                        )}
+                        <span className="truncate">{eventRow.event_name || "-"}</span>
+                      </div>
+                    </td>
+                    <td className="sticky left-[333px] z-30 border-r border-zinc-800 px-3 py-2 text-zinc-300 font-semibold min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.slug || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300 min-w-[200px] w-[200px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="flex items-center gap-2">
+                        {eventRow.league?.logo?.public_url ? (
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                            <Image
+                              src={eventRow.league.logo.public_url}
+                              alt={eventRow.league.logo.alt_text || eventRow.league.name || "League logo"}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
+                            <span className="text-[10px] font-semibold text-zinc-500">L</span>
+                          </div>
+                        )}
+                        <span className="truncate">{eventRow.league?.name || "-"}</span>
+                      </div>
+                    </td>
+                    <td className="px-3 py-2 text-zinc-300 min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.venue_name || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300 min-w-[130px] w-[130px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.city || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300 min-w-[140px] w-[140px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.start_date || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300 min-w-[140px] w-[140px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.end_date || "-"}</td>
+                    <td className="sticky right-[90px] z-30 border-l border-zinc-800 px-3 py-2 min-w-[120px] w-[120px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
                           eventRow.status === "published"
@@ -422,7 +624,7 @@ export default function AdminEventsPage() {
                         {eventRow.status}
                       </span>
                     </td>
-                    <td className="px-3 py-2">
+                    <td className="sticky right-0 z-30 border-l border-zinc-800 px-3 py-2 min-w-[90px] w-[90px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <button
                         type="button"
                         className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
