@@ -99,11 +99,23 @@ export const DatepickerCalendar: React.FC<DatepickerCalendarProps> = ({
     return new Date(date.getFullYear(), date.getMonth(), 1).getDay();
   }
 
+  function isSameMonth(a: Date, b: Date) {
+    return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
+  }
+
   // Calendar grid
   const daysInMonth = getDaysInMonth(month);
   const firstDayOfWeek = getFirstDayOfWeek(month);
-  const weeks: (Date | null)[][] = [];
-  let week: (Date | null)[] = Array(firstDayOfWeek).fill(null);
+  const prevMonth = new Date(month.getFullYear(), month.getMonth() - 1, 1);
+  const prevMonthDays = getDaysInMonth(prevMonth);
+  const weeks: Date[][] = [];
+  let week: Date[] = [];
+
+  // Fill leading days from previous month.
+  for (let i = firstDayOfWeek - 1; i >= 0; i--) {
+    week.push(new Date(prevMonth.getFullYear(), prevMonth.getMonth(), prevMonthDays - i));
+  }
+
   for (let day = 1; day <= daysInMonth; day++) {
     week.push(new Date(month.getFullYear(), month.getMonth(), day));
     if (week.length === 7) {
@@ -111,8 +123,15 @@ export const DatepickerCalendar: React.FC<DatepickerCalendarProps> = ({
       week = [];
     }
   }
+
+  // Fill trailing days from next month.
   if (week.length) {
-    while (week.length < 7) week.push(null);
+    const nextMonth = new Date(month.getFullYear(), month.getMonth() + 1, 1);
+    let day = 1;
+    while (week.length < 7) {
+      week.push(new Date(nextMonth.getFullYear(), nextMonth.getMonth(), day));
+      day += 1;
+    }
     weeks.push(week);
   }
 
@@ -187,24 +206,27 @@ export const DatepickerCalendar: React.FC<DatepickerCalendarProps> = ({
             <tr key={i}>
               {week.map((date, j) => (
                 <td key={j} className="p-0">
-                  {date ? (
-                    <Button
-                      type="button"
-                      variant={isSameDay(date, selected) ? "default" : "ghost"}
-                      size="icon"
-                      className={cn(
-                        "w-8 h-8 rounded-full mx-auto my-1",
-                        isSameDay(date, selected) &&
-                          "bg-primary text-primary-foreground",
-                      )}
-                      onClick={() => onSelect?.(date)}
-                      aria-label={date.toDateString()}
-                    >
-                      {date.getDate()}
-                    </Button>
-                  ) : (
-                    <span className="inline-block w-8 h-8" />
-                  )}
+                  <Button
+                    type="button"
+                    variant={isSameDay(date, selected) ? "default" : "ghost"}
+                    size="icon"
+                    className={cn(
+                      "w-8 h-8 rounded-full mx-auto my-1",
+                      !isSameMonth(date, month) && "text-muted-foreground/55",
+                      isSameDay(date, selected) &&
+                        "bg-primary text-primary-foreground",
+                    )}
+                    onClick={() => {
+                      onSelect?.(date);
+                      if (!isSameMonth(date, month)) {
+                        setMonth(date);
+                        onMonthChange?.(date);
+                      }
+                    }}
+                    aria-label={date.toDateString()}
+                  >
+                    {date.getDate()}
+                  </Button>
                 </td>
               ))}
             </tr>
