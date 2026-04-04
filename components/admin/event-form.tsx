@@ -142,7 +142,9 @@ export default function EventForm({
       country: initialValues.country || "Philippines",
       start_date: initialValues.start_date || "",
       end_date: initialValues.end_date || "",
-      edition_number: initialValues.edition_number ? String(initialValues.edition_number) : "",
+      edition_number: initialValues.edition_number
+        ? String(initialValues.edition_number)
+        : "",
       status: initialValues.status || "published",
       logo: {
         alt_text: initialValues.logo?.alt_text || "",
@@ -199,19 +201,26 @@ export default function EventForm({
     const supabase = createClient();
 
     async function loadOptions() {
-      const [leaguesRes, seriesRes, divisionsRes, parentEventsRes] = await Promise.all([
-        supabase
-          .from("leagues")
-          .select("id, name, logo_image:logo_id(public_url)")
-          .order("name", { ascending: true }),
-        supabase.from("event_series").select("id, name").order("name", { ascending: true }),
-        supabase.from("divisions").select("id, name").order("name", { ascending: true }),
-        supabase
-          .from("events")
-          .select("id, event_name, league_id")
-          .order("event_name", { ascending: true })
-          .limit(500),
-      ]);
+      const [leaguesRes, seriesRes, divisionsRes, parentEventsRes] =
+        await Promise.all([
+          supabase
+            .from("leagues")
+            .select("id, name, logo_image:logo_id(public_url)")
+            .order("name", { ascending: true }),
+          supabase
+            .from("event_series")
+            .select("id, name")
+            .order("name", { ascending: true }),
+          supabase
+            .from("divisions")
+            .select("id, name")
+            .order("name", { ascending: true }),
+          supabase
+            .from("events")
+            .select("id, event_name, league_id")
+            .order("event_name", { ascending: true })
+            .limit(500),
+        ]);
 
       if (!leaguesRes.error && leaguesRes.data) {
         setLeagueOptions(
@@ -227,13 +236,19 @@ export default function EventForm({
 
       if (!seriesRes.error && seriesRes.data) {
         setSeriesOptions(
-          seriesRes.data.map((row: any) => ({ id: row.id, label: row.name || row.id })),
+          seriesRes.data.map((row: any) => ({
+            id: row.id,
+            label: row.name || row.id,
+          })),
         );
       }
 
       if (!divisionsRes.error && divisionsRes.data) {
         setDivisionOptions(
-          divisionsRes.data.map((row: any) => ({ id: row.id, label: row.name || row.id })),
+          divisionsRes.data.map((row: any) => ({
+            id: row.id,
+            label: row.name || row.id,
+          })),
         );
       }
 
@@ -278,20 +293,34 @@ export default function EventForm({
 
   useEffect(() => {
     if (!selectedLeagueId && selectedParentEventId) {
-      setValue("parent_event_id", "", { shouldDirty: true, shouldValidate: true });
+      setValue("parent_event_id", "", {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
       return;
     }
 
     if (
       selectedLeagueId &&
       selectedParentEventId &&
-      !filteredParentEventOptions.some((opt) => opt.id === selectedParentEventId)
+      !filteredParentEventOptions.some(
+        (opt) => opt.id === selectedParentEventId,
+      )
     ) {
-      setValue("parent_event_id", "", { shouldDirty: true, shouldValidate: true });
+      setValue("parent_event_id", "", {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
     }
-  }, [selectedLeagueId, selectedParentEventId, filteredParentEventOptions, setValue]);
+  }, [
+    selectedLeagueId,
+    selectedParentEventId,
+    filteredParentEventOptions,
+    setValue,
+  ]);
 
-  const selectedLeague = leagueOptions.find((opt) => opt.id === selectedLeagueId) || null;
+  const selectedLeague =
+    leagueOptions.find((opt) => opt.id === selectedLeagueId) || null;
 
   const toInputDate = (date: Date) => {
     const year = date.getFullYear();
@@ -338,7 +367,12 @@ export default function EventForm({
     setValue("logo.caption", "");
     setValue("logo.credit", "");
     setValue("logo.source_url", "");
-    clearErrors(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
+    clearErrors([
+      "logo.alt_text",
+      "logo.caption",
+      "logo.credit",
+      "logo.source_url",
+    ]);
   }
 
   function removePoster() {
@@ -362,7 +396,12 @@ export default function EventForm({
     setValue("poster.caption", "");
     setValue("poster.credit", "");
     setValue("poster.source_url", "");
-    clearErrors(["poster.alt_text", "poster.caption", "poster.credit", "poster.source_url"]);
+    clearErrors([
+      "poster.alt_text",
+      "poster.caption",
+      "poster.credit",
+      "poster.source_url",
+    ]);
   }
 
   function updateLogoPreview(file: File) {
@@ -400,7 +439,12 @@ export default function EventForm({
 
         if (logoInputRef.current) {
           logoInputRef.current.files = dataTransfer.files;
-          clearErrors(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
+          clearErrors([
+            "logo.alt_text",
+            "logo.caption",
+            "logo.credit",
+            "logo.source_url",
+          ]);
         }
       },
       error(err) {
@@ -444,7 +488,12 @@ export default function EventForm({
 
         if (posterInputRef.current) {
           posterInputRef.current.files = dataTransfer.files;
-          clearErrors(["poster.alt_text", "poster.caption", "poster.credit", "poster.source_url"]);
+          clearErrors([
+            "poster.alt_text",
+            "poster.caption",
+            "poster.credit",
+            "poster.source_url",
+          ]);
         }
       },
       error(err) {
@@ -521,7 +570,10 @@ export default function EventForm({
                 type="hidden"
                 {...register("league_id", { required: "League is required" })}
               />
-              <Popover open={leaguePopoverOpen} onOpenChange={setLeaguePopoverOpen}>
+              <Popover
+                open={leaguePopoverOpen}
+                onOpenChange={setLeaguePopoverOpen}
+              >
                 <PopoverTrigger asChild>
                   <Button
                     id="league_id"
@@ -543,14 +595,23 @@ export default function EventForm({
                           unoptimized
                         />
                       ) : null}
-                      <span className={selectedLeague ? "truncate" : "truncate text-zinc-500"}>
-                        {selectedLeague ? selectedLeague.label : "Select league"}
+                      <span
+                        className={
+                          selectedLeague ? "truncate" : "truncate text-zinc-500"
+                        }
+                      >
+                        {selectedLeague
+                          ? selectedLeague.label
+                          : "Select league"}
                       </span>
                     </span>
                     <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="z-[130] w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                <PopoverContent
+                  className="z-[130] w-[var(--radix-popover-trigger-width)] p-0"
+                  align="start"
+                >
                   <Command>
                     <CommandInput
                       placeholder="Search leagues..."
@@ -614,7 +675,9 @@ export default function EventForm({
                 </PopoverContent>
               </Popover>
               {errors.league_id && (
-                <p className="text-xs text-red-500">{errors.league_id.message}</p>
+                <p className="text-xs text-red-500">
+                  {errors.league_id.message}
+                </p>
               )}
             </div>
 
@@ -630,7 +693,10 @@ export default function EventForm({
                       required: "Start date is required",
                     })}
                   />
-                  <Popover open={startDatePopoverOpen} onOpenChange={setStartDatePopoverOpen}>
+                  <Popover
+                    open={startDatePopoverOpen}
+                    onOpenChange={setStartDatePopoverOpen}
+                  >
                     <PopoverTrigger asChild>
                       <Button
                         id="start_date"
@@ -639,27 +705,38 @@ export default function EventForm({
                         aria-invalid={!!errors.start_date}
                         className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900"
                       >
-                        <span className={watch("start_date") ? "" : "text-zinc-500"}>
+                        <span
+                          className={watch("start_date") ? "" : "text-zinc-500"}
+                        >
                           {formatDisplayDate(watch("start_date"))}
                         </span>
                         <CalendarIcon className="size-4 opacity-60" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="z-[130] w-auto p-0" align="start">
+                    <PopoverContent
+                      className="z-[130] w-auto p-0"
+                      align="start"
+                    >
                       <DatepickerCalendar
                         selected={fromInputDate(watch("start_date"))}
                         onSelect={(date) => {
-                          setValue("start_date", date ? toInputDate(date) : "", {
-                            shouldDirty: true,
-                            shouldValidate: true,
-                          });
+                          setValue(
+                            "start_date",
+                            date ? toInputDate(date) : "",
+                            {
+                              shouldDirty: true,
+                              shouldValidate: true,
+                            },
+                          );
                           setStartDatePopoverOpen(false);
                         }}
                       />
                     </PopoverContent>
                   </Popover>
                   {errors.start_date && (
-                    <p className="text-xs text-red-500">{errors.start_date.message}</p>
+                    <p className="text-xs text-red-500">
+                      {errors.start_date.message}
+                    </p>
                   )}
                 </div>
 
@@ -671,7 +748,10 @@ export default function EventForm({
                     End Date
                   </Label>
                   <input type="hidden" {...register("end_date")} />
-                  <Popover open={endDatePopoverOpen} onOpenChange={setEndDatePopoverOpen}>
+                  <Popover
+                    open={endDatePopoverOpen}
+                    onOpenChange={setEndDatePopoverOpen}
+                  >
                     <PopoverTrigger asChild>
                       <Button
                         id="end_date"
@@ -680,13 +760,18 @@ export default function EventForm({
                         disabled={!selectedStartDate}
                         className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900 disabled:opacity-60"
                       >
-                        <span className={watch("end_date") ? "" : "text-zinc-500"}>
+                        <span
+                          className={watch("end_date") ? "" : "text-zinc-500"}
+                        >
                           {formatDisplayDate(watch("end_date"))}
                         </span>
                         <CalendarIcon className="size-4 opacity-60" />
                       </Button>
                     </PopoverTrigger>
-                    <PopoverContent className="z-[130] w-auto p-0" align="start">
+                    <PopoverContent
+                      className="z-[130] w-auto p-0"
+                      align="start"
+                    >
                       <DatepickerCalendar
                         selected={fromInputDate(watch("end_date"))}
                         onSelect={(date) => {
@@ -714,14 +799,21 @@ export default function EventForm({
               <Select
                 value={watch("parent_event_id") || "__none__"}
                 onValueChange={(value) => {
-                  setValue("parent_event_id", value === "__none__" ? "" : value, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
+                  setValue(
+                    "parent_event_id",
+                    value === "__none__" ? "" : value,
+                    {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    },
+                  );
                 }}
                 disabled={!selectedLeagueId}
               >
-                <SelectTrigger id="parent_event_id" className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                <SelectTrigger
+                  id="parent_event_id"
+                  className="h-10 w-full border-zinc-800 bg-zinc-900 text-white"
+                >
                   <SelectValue
                     placeholder={
                       selectedLeagueId
@@ -742,53 +834,6 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="series_id">Series</Label>
-              <input type="hidden" {...register("series_id")} />
-              <Select
-                value={watch("series_id") || "__none__"}
-                onValueChange={(value) => {
-                  setValue("series_id", value === "__none__" ? "" : value, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                }}
-              >
-                <SelectTrigger id="series_id" className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
-                  <SelectValue placeholder="Select series" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="__none__">None</SelectItem>
-                  {seriesOptions.map((opt) => (
-                    <SelectItem key={opt.id} value={opt.id}>
-                      {opt.label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="edition_number"
-                className={!selectedSeriesId ? "text-zinc-600" : ""}
-              >
-                Edition Number
-              </Label>
-              <Input
-                id="edition_number"
-                type="number"
-                inputMode="numeric"
-                min={1}
-                placeholder={
-                  selectedSeriesId ? "e.g. 7" : "Select a series first"
-                }
-                disabled={!selectedSeriesId}
-                className={!selectedSeriesId ? "opacity-70" : ""}
-                {...register("edition_number")}
-              />
-            </div>
-
-            <div className="space-y-1.5">
               <Label htmlFor="division_id">Division</Label>
               <input type="hidden" {...register("division_id")} />
               <Select
@@ -800,7 +845,10 @@ export default function EventForm({
                   });
                 }}
               >
-                <SelectTrigger id="division_id" className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                <SelectTrigger
+                  id="division_id"
+                  className="h-10 w-full border-zinc-800 bg-zinc-900 text-white"
+                >
                   <SelectValue placeholder="Select division" />
                 </SelectTrigger>
                 <SelectContent className="z-[130]">
@@ -813,7 +861,59 @@ export default function EventForm({
                 </SelectContent>
               </Select>
             </div>
+            <div className="space-y-1.5">
+              <div className="grid grid-cols-2 gap-5">
+                <div className="space-y-1.5">
+                  <Label htmlFor="series_id">Series</Label>
+                  <input type="hidden" {...register("series_id")} />
+                  <Select
+                    value={watch("series_id") || "__none__"}
+                    onValueChange={(value) => {
+                      setValue("series_id", value === "__none__" ? "" : value, {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    }}
+                  >
+                    <SelectTrigger
+                      id="series_id"
+                      className="h-10 w-full border-zinc-800 bg-zinc-900 text-white"
+                    >
+                      <SelectValue placeholder="Select series" />
+                    </SelectTrigger>
+                    <SelectContent className="z-[130]">
+                      <SelectItem value="__none__">None</SelectItem>
+                      {seriesOptions.map((opt) => (
+                        <SelectItem key={opt.id} value={opt.id}>
+                          {opt.label}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
 
+                <div className="space-y-1.5">
+                  <Label
+                    htmlFor="edition_number"
+                    className={!selectedSeriesId ? "text-zinc-600" : ""}
+                  >
+                    Edition Number
+                  </Label>
+                  <Input
+                    id="edition_number"
+                    type="number"
+                    inputMode="numeric"
+                    min={1}
+                    placeholder={
+                      selectedSeriesId ? "e.g. 7" : "Select a series first"
+                    }
+                    disabled={!selectedSeriesId}
+                    className={!selectedSeriesId ? "opacity-70" : ""}
+                    {...register("edition_number")}
+                  />
+                </div>
+              </div>
+            </div>
           </div>
         </section>
 
@@ -1317,7 +1417,7 @@ export default function EventForm({
                 <p className="text-xs text-red-500">{errors.slug.message}</p>
               )}
             </div>
-            
+
             <div className="space-y-1.5">
               <Label htmlFor="status">
                 Status <span className="text-red-500">*</span>
