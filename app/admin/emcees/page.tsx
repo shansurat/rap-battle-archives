@@ -402,46 +402,46 @@ export default function EmceesManagementPage() {
             <table className="w-full min-w-[2400px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] text-xs border-r border-zinc-600/50">
                     ID
                   </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[100px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[100px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50">
                     Stage Name
                   </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[280px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[280px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50">
                     Slug
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] border-r border-zinc-600/50">
                     Real Name
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Aliases
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px] border-r border-zinc-600/50">
                     Sex
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Birthdate
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Death Date
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px] border-r border-zinc-600/50">
                     Debut Year
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
                     Hometown
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] border-r border-zinc-600/50">
                     Created At
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] border-r border-zinc-600/50">
                     Updated At
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-[90px] z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[120px] w-[120px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-[90px] z-50 bg-zinc-800 text-zinc-300 min-w-[120px] w-[120px] border-r border-zinc-600/50">
                     Status
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 w-20 min-w-[90px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 w-20 min-w-[90px]">
                     Actions
                   </th>
                 </tr>
@@ -450,52 +450,52 @@ export default function EmceesManagementPage() {
                 {Array.from({ length: skeletonRowCount }).map((_, index) => (
                   <tr
                     key={index}
-                    className="group odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 "
                     style={{ opacity: Math.max(0.35, 1 - index * 0.08) }}
                   >
-                    <td className="px-3 py-2 sticky left-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 min-w-[140px] w-[140px]">
+                    <td className="px-3 py-2 sticky left-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 min-w-[140px] w-[140px] border-r border-zinc-600/50">
                       <Skeleton className="h-4 w-24 bg-zinc-800" />
                     </td>
-                    <td className="px-3 py-2 sticky left-[100px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 min-w-[180px] w-[180px]">
+                    <td className="px-3 py-2 sticky left-[100px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                       <div className="flex items-center gap-2">
                         <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="px-3 py-2 sticky left-[280px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]">
+                    <td className="px-3 py-2 sticky left-[280px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                       <Skeleton className="h-4 w-24 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 z-0">
                       <Skeleton className="h-4 w-36 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 z-0">
                       <Skeleton className="h-4 w-28 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 z-0">
                       <Skeleton className="h-4 w-16 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 z-0">
                       <Skeleton className="h-4 w-32 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 z-0">
                       <Skeleton className="h-4 w-32 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 z-0">
                       <Skeleton className="h-4 w-20 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 z-0">
                       <Skeleton className="h-4 w-24 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 z-0">
                       <Skeleton className="h-4 w-28 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 z-0">
                       <Skeleton className="h-4 w-28 bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 sticky right-[90px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800">
+                    <td className="px-2 py-1 sticky right-[90px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                       <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
                     </td>
-                    <td className="px-2 py-1 sticky right-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-800">
+                    <td className="px-2 py-1 sticky right-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-8 w-16 rounded-full bg-zinc-800" />
                     </td>
                   </tr>
@@ -514,11 +514,11 @@ export default function EmceesManagementPage() {
             <table className="w-full min-w-[2400px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] text-xs border-r border-zinc-600/50">
                     ID
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[calc(99px+1rem)] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs cursor-pointer hover:text-white"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[calc(99px+1rem)] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs cursor-pointer hover:text-white border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("stage_name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "stage_name")
@@ -533,7 +533,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[calc(280px+2.5rem)] z-50 bg-zinc-800 text-zinc-200 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[calc(282px+2.5rem)] z-50 bg-zinc-800 text-zinc-200 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("slug")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "slug")
@@ -548,7 +548,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] cursor-pointer hover:text-white border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("real_name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "real_name")
@@ -562,11 +562,11 @@ export default function EmceesManagementPage() {
                       {renderSortIndicator("real_name")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Aliases
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[80px] w-[80px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[80px] w-[80px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("sex")}
                     onKeyDown={(event) => handleHeaderSortKeyDown(event, "sex")}
                     role="button"
@@ -579,7 +579,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("birthdate")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "birthdate")
@@ -594,7 +594,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("death_date")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "death_date")
@@ -609,7 +609,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("debut_year")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "debut_year")
@@ -624,7 +624,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("hometown")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "hometown")
@@ -639,7 +639,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "created_at")
@@ -654,7 +654,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("updated_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "updated_at")
@@ -669,7 +669,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 right-[91px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-700"
+                    className="p-2.5 whitespace-nowrap sticky top-0 right-[91px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -683,7 +683,7 @@ export default function EmceesManagementPage() {
                       {renderSortIndicator("status")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 w-20 min-w-[90px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 w-20 min-w-[90px]">
                     Actions
                   </th>
                 </tr>
@@ -694,10 +694,10 @@ export default function EmceesManagementPage() {
                     key={emcee.id}
                     className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="px-3 py-2 text-xs font-mono font-light whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px]">
+                    <td className="px-3 py-2 text-xs font-mono font-light whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-600/50">
                       {emcee.id}
                     </td>
-                    <td className="px-3 py-2 text-xs whitespace-nowrap sticky left-[calc(99px+1rem)] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px]">
+                    <td className="px-3 py-2 text-xs whitespace-nowrap sticky left-[calc(99px+1rem)] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                       <div className="flex items-center gap-2">
                         {emcee.avatar && emcee.avatar.public_url ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
@@ -716,21 +716,21 @@ export default function EmceesManagementPage() {
                         <span className="truncate">{emcee.stage_name}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2 font-light font-mono text-zinc-200 whitespace-nowrap sticky left-[calc(280px+2.5rem)] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800 min-w-[180px] w-[180px]">
+                    <td className="px-3 py-2 font-light font-mono text-zinc-200 whitespace-nowrap sticky left-[calc(282px+2.5rem)] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                       {emcee.slug}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 z-0">
                       {emcee.real_name || "—"}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 z-0">
                       {emcee.aliases || "—"}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 z-0">
                       {emcee.sex
                         ? emcee.sex.charAt(0).toUpperCase() + emcee.sex.slice(1)
                         : "—"}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 z-0">
                       {emcee.birthdate
                         ? new Date(emcee.birthdate).toLocaleDateString(
                             "en-US",
@@ -738,7 +738,7 @@ export default function EmceesManagementPage() {
                           )
                         : "—"}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 z-0">
                       {emcee.death_date
                         ? new Date(emcee.death_date).toLocaleDateString(
                             "en-US",
@@ -746,14 +746,14 @@ export default function EmceesManagementPage() {
                           )
                         : "—"}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 z-0">
                       {emcee.debut_year || "—"}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 z-0">
                       {emcee.hometown || "—"}
                     </td>
 
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 z-0">
                       {emcee.created_at
                         ? new Date(emcee.created_at).toLocaleDateString(
                             "en-US",
@@ -761,7 +761,7 @@ export default function EmceesManagementPage() {
                           )
                         : "—"}
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 z-0">
                       {emcee.updated_at
                         ? new Date(emcee.updated_at).toLocaleDateString(
                             "en-US",
@@ -769,7 +769,7 @@ export default function EmceesManagementPage() {
                           )
                         : "—"}
                     </td>
-                    <td className="px-2 py-1 whitespace-nowrap sticky right-[91px] z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 whitespace-nowrap sticky right-[91px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
                           emcee.status === "published"
