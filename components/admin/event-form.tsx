@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
-import { Check, ChevronsUpDown } from "lucide-react";
+import { CalendarIcon, Check, ChevronsUpDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { DatepickerCalendar } from "@/components/ui/datepicker-calendar";
 
 export type EventFormMode = "add" | "edit";
 
@@ -175,6 +176,8 @@ export default function EventForm({
 
   const [leagueOptions, setLeagueOptions] = useState<Option[]>([]);
   const [leaguePopoverOpen, setLeaguePopoverOpen] = useState(false);
+  const [startDatePopoverOpen, setStartDatePopoverOpen] = useState(false);
+  const [endDatePopoverOpen, setEndDatePopoverOpen] = useState(false);
   const [seriesOptions, setSeriesOptions] = useState<Option[]>([]);
   const [divisionOptions, setDivisionOptions] = useState<Option[]>([]);
   const [parentEventOptions, setParentEventOptions] = useState<Option[]>([]);
@@ -263,6 +266,30 @@ export default function EventForm({
   }, [selectedSeriesId, setValue, clearErrors]);
 
   const selectedLeague = leagueOptions.find((opt) => opt.id === selectedLeagueId) || null;
+
+  const toInputDate = (date: Date) => {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
+  };
+
+  const fromInputDate = (value: string) => {
+    if (!value) return undefined;
+    const [year, month, day] = value.split("-").map(Number);
+    if (!year || !month || !day) return undefined;
+    return new Date(year, month - 1, day);
+  };
+
+  const formatDisplayDate = (value: string) => {
+    const date = fromInputDate(value);
+    if (!date) return "Pick a date";
+    return date.toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  };
 
   function removeLogo() {
     if (logoPreviewUrl && !initialValues.logo?.public_url) {
@@ -566,13 +593,79 @@ export default function EventForm({
             <div className="space-y-1.5">
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="start_date">Start Date</Label>
-                  <Input id="start_date" type="date" {...register("start_date")} />
+                  <Label htmlFor="start_date">
+                    Start Date <span className="text-red-500">*</span>
+                  </Label>
+                  <input
+                    type="hidden"
+                    {...register("start_date", {
+                      required: "Start date is required",
+                    })}
+                  />
+                  <Popover open={startDatePopoverOpen} onOpenChange={setStartDatePopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        id="start_date"
+                        type="button"
+                        variant="outline"
+                        aria-invalid={!!errors.start_date}
+                        className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900"
+                      >
+                        <span className={watch("start_date") ? "" : "text-zinc-500"}>
+                          {formatDisplayDate(watch("start_date"))}
+                        </span>
+                        <CalendarIcon className="size-4 opacity-60" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="z-[130] w-auto p-0" align="start">
+                      <DatepickerCalendar
+                        selected={fromInputDate(watch("start_date"))}
+                        onSelect={(date) => {
+                          setValue("start_date", date ? toInputDate(date) : "", {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
+                          setStartDatePopoverOpen(false);
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
+                  {errors.start_date && (
+                    <p className="text-xs text-red-500">{errors.start_date.message}</p>
+                  )}
                 </div>
 
                 <div className="space-y-1.5">
                   <Label htmlFor="end_date">End Date</Label>
-                  <Input id="end_date" type="date" {...register("end_date")} />
+                  <input type="hidden" {...register("end_date")} />
+                  <Popover open={endDatePopoverOpen} onOpenChange={setEndDatePopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <Button
+                        id="end_date"
+                        type="button"
+                        variant="outline"
+                        disabled={!watch("start_date")}
+                        className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900 disabled:opacity-60"
+                      >
+                        <span className={watch("end_date") ? "" : "text-zinc-500"}>
+                          {formatDisplayDate(watch("end_date"))}
+                        </span>
+                        <CalendarIcon className="size-4 opacity-60" />
+                      </Button>
+                    </PopoverTrigger>
+                    <PopoverContent className="z-[130] w-auto p-0" align="start">
+                      <DatepickerCalendar
+                        selected={fromInputDate(watch("end_date"))}
+                        onSelect={(date) => {
+                          setValue("end_date", date ? toInputDate(date) : "", {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
+                          setEndDatePopoverOpen(false);
+                        }}
+                      />
+                    </PopoverContent>
+                  </Popover>
                 </div>
               </div>
             </div>
