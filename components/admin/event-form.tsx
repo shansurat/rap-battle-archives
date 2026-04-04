@@ -47,6 +47,7 @@ export interface EventFormInitialValues {
   google_maps_url?: string;
   city?: string;
   country?: string;
+  description?: string;
   start_date?: string;
   end_date?: string;
   edition_number?: number | string;
@@ -110,6 +111,7 @@ export default function EventForm({
     google_maps_url: string;
     city: string;
     country: string;
+    description: string;
     start_date: string;
     end_date: string;
     edition_number: string;
@@ -140,6 +142,7 @@ export default function EventForm({
       google_maps_url: initialValues.google_maps_url || "",
       city: initialValues.city || "",
       country: initialValues.country || "Philippines",
+      description: initialValues.description || "",
       start_date: initialValues.start_date || "",
       end_date: initialValues.end_date || "",
       edition_number: initialValues.edition_number
@@ -967,6 +970,23 @@ export default function EventForm({
                 {...register("google_maps_url")}
               />
             </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">
+              Description
+            </h2>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="description">Event Description</Label>
+            <Textarea
+              id="description"
+              placeholder="Add event context, format, and notable details..."
+              className="min-h-[120px] border-zinc-800 bg-zinc-900 text-zinc-100"
+              {...register("description")}
+            />
           </div>
         </section>
 
