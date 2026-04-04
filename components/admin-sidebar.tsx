@@ -27,23 +27,22 @@ type AdminSidebarProps = {
 
 const sidebarGroups = [
   {
-    title: "Organization",
+    title: "ORGANIZATION",
     links: [
       { href: "/admin/leagues", label: "Leagues", icon: Shield },
       { href: "/admin/divisions", label: "Divisions", icon: Map },
-      { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
     ],
   },
   {
-    title: "Live Events",
+    title: "EVENTS",
     links: [
-      { href: "/admin/event-series", label: "Event Series", icon: Layers },
+      { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
       { href: "/admin/events", label: "Events", icon: Calendar },
       { href: "/admin/battles", label: "Battles", icon: Swords },
     ],
   },
   {
-    title: "People",
+    title: "PEOPLE",
     links: [
       { href: "/admin/emcees", label: "Emcees", icon: Mic2 },
       { href: "/admin/crews", label: "Crews", icon: Users },
@@ -58,7 +57,7 @@ const publicLinks = [
 
 function getLinkClass(isActive: boolean, collapsed: boolean) {
   return isActive
-    ? `flex w-full items-center rounded-md text-sm font-semibold bg-red-900 text-red-100 border border-red-700 ${
+    ? `flex w-full items-center rounded-md text-sm font-semibold bg-red-900 text-white border border-red-700 ${
         collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
       }`
     : `flex w-full items-center rounded-md text-sm font-semibold text-zinc-300 hover:text-white transition-colors ${
@@ -129,7 +128,7 @@ export function AdminSidebar({
             className={index > 0 ? "mt-5" : ""}
           >
             {!collapsed && (
-              <p className="px-1 text-xs font-bold uppercase text-zinc-500">
+              <p className="px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
                 {group.title}
               </p>
             )}
@@ -148,7 +147,7 @@ export function AdminSidebar({
                     className={getLinkClass(isActive, collapsed)}
                     title={collapsed ? item.label : undefined}
                   >
-                    <Icon size={16} />
+                    <Icon size={16} strokeWidth={2} className="shrink-0" />
                     {!collapsed && <span>{item.label}</span>}
                   </Link>
                 );
