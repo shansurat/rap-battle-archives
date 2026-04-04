@@ -113,6 +113,7 @@ export default function EmceeForm({
     setValue,
     watch,
     trigger,
+    clearErrors,
     reset,
   } = useForm<{
     stage_name: string;
@@ -413,7 +414,12 @@ export default function EmceeForm({
         if (inputRef.current) {
           inputRef.current.files = dataTransfer.files;
           setAvatarChanged(true);
-          trigger(["avatar.alt_text", "avatar.caption", "avatar.credit", "avatar.source_url"]);
+          clearErrors([
+            "avatar.alt_text",
+            "avatar.caption",
+            "avatar.credit",
+            "avatar.source_url",
+          ]);
         }
       },
       error(err) {
