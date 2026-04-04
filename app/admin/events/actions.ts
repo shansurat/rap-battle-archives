@@ -47,6 +47,17 @@ function validateMetadata(metadata: ReturnType<typeof metadataFromForm>) {
   return !!metadata.alt_text && !!metadata.caption && !!metadata.credit && !!metadata.source_url;
 }
 
+function sanitizeForStorageFileName(value: string) {
+  const sanitized = value
+    .trim()
+    .replace(/\s+/g, "-")
+    .replace(/[^a-zA-Z0-9-_]/g, "-")
+    .replace(/-+/g, "-")
+    .replace(/^-+|-+$/g, "");
+
+  return sanitized;
+}
+
 export async function createEventAction(formData: FormData): Promise<EventActionResult> {
   const supabase = await createClient();
 
@@ -130,9 +141,10 @@ export async function createEventAction(formData: FormData): Promise<EventAction
 
   if (imageFile && imageFile.size > 0) {
     const resolvedEventId = createdEvent.id;
+    const baseFileName = sanitizeForStorageFileName(event_name) || resolvedEventId;
 
     const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `events/${resolvedEventId}/logo/${slug || resolvedEventId}.${fileExt}`;
+    const filePath = `events/${resolvedEventId}/logo/${baseFileName}.${fileExt}`;
 
     const { error: uploadError } = await supabase.storage
       .from("images")
@@ -154,7 +166,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
       .upsert(
         [
           {
-            file_name: imageFile.name || `${slug || resolvedEventId}.${fileExt}`,
+            file_name: `${baseFileName}.${fileExt}`,
             storage_path: filePath,
             public_url: publicUrlData.publicUrl,
             file_size_bytes: imageFile.size || null,
@@ -185,9 +197,10 @@ export async function createEventAction(formData: FormData): Promise<EventAction
 
   if (posterFile && posterFile.size > 0) {
     const resolvedEventId = createdEvent.id;
+    const baseFileName = sanitizeForStorageFileName(event_name) || resolvedEventId;
 
     const fileExt = posterFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `events/${resolvedEventId}/poster/${slug || resolvedEventId}.${fileExt}`;
+    const filePath = `events/${resolvedEventId}/poster/${baseFileName}.${fileExt}`;
 
     const { error: uploadError } = await supabase.storage
       .from("images")
@@ -209,7 +222,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
       .upsert(
         [
           {
-            file_name: posterFile.name || `${slug || resolvedEventId}.${fileExt}`,
+            file_name: `${baseFileName}.${fileExt}`,
             storage_path: filePath,
             public_url: publicUrlData.publicUrl,
             file_size_bytes: posterFile.size || null,
@@ -351,8 +364,9 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       oldStoragePath = oldImage?.storage_path || null;
     }
 
+    const baseFileName = sanitizeForStorageFileName(event_name) || event_id;
     const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `events/${event_id}/logo/${slug || event_id}.${fileExt}`;
+    const filePath = `events/${event_id}/logo/${baseFileName}.${fileExt}`;
 
     const { error: uploadError } = await supabase.storage
       .from("images")
@@ -377,7 +391,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       const { data: imageRecord, error: imageUpdateError } = await supabase
         .from("images")
         .update({
-          file_name: imageFile.name || `${slug || event_id}.${fileExt}`,
+          file_name: `${baseFileName}.${fileExt}`,
           storage_path: filePath,
           public_url: publicUrlData.publicUrl,
           file_size_bytes: imageFile.size || null,
@@ -401,7 +415,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
         .upsert(
           [
             {
-              file_name: imageFile.name || `${slug || event_id}.${fileExt}`,
+              file_name: `${baseFileName}.${fileExt}`,
               storage_path: filePath,
               public_url: publicUrlData.publicUrl,
               file_size_bytes: imageFile.size || null,
@@ -476,8 +490,9 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       oldStoragePath = oldImage?.storage_path || null;
     }
 
+    const baseFileName = sanitizeForStorageFileName(event_name) || event_id;
     const fileExt = posterFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `events/${event_id}/poster/${slug || event_id}.${fileExt}`;
+    const filePath = `events/${event_id}/poster/${baseFileName}.${fileExt}`;
 
     const { error: uploadError } = await supabase.storage
       .from("images")
@@ -502,7 +517,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       const { data: imageRecord, error: imageUpdateError } = await supabase
         .from("images")
         .update({
-          file_name: posterFile.name || `${slug || event_id}.${fileExt}`,
+          file_name: `${baseFileName}.${fileExt}`,
           storage_path: filePath,
           public_url: publicUrlData.publicUrl,
           file_size_bytes: posterFile.size || null,
@@ -526,7 +541,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
         .upsert(
           [
             {
-              file_name: posterFile.name || `${slug || event_id}.${fileExt}`,
+              file_name: `${baseFileName}.${fileExt}`,
               storage_path: filePath,
               public_url: publicUrlData.publicUrl,
               file_size_bytes: posterFile.size || null,
