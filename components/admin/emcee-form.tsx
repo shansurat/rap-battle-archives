@@ -972,16 +972,23 @@ export default function EmceeForm({
           ) : (
             <div className="space-y-2">
               {crewFields.map((field, index) => (
-                <div
-                  key={field.id}
-                  className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2.5 transition-colors hover:border-zinc-700"
-                >
-                  <input type="hidden" {...register(`crews.${index}.crew_id`)} />
+                <div key={field.id} className="space-y-1.5">
+                  <div className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2.5 transition-colors hover:border-zinc-700">
+                  <input
+                    type="hidden"
+                    {...register(`crews.${index}.crew_id`, {
+                      required: "Select crew is required",
+                    })}
+                  />
                   {/* Crew selector */}
                   <div className="relative crew-dropdown flex-1 min-w-0 max-w-[340px]">
                     <button
                       type="button"
-                      className="h-9 px-3 bg-zinc-800 border border-zinc-700 rounded-md text-white text-sm w-full flex items-center justify-between gap-2 hover:border-zinc-600 transition-colors"
+                      className={`h-9 px-3 bg-zinc-800 border rounded-md text-white text-sm w-full flex items-center justify-between gap-2 transition-colors ${
+                        errors.crews?.[index]?.crew_id
+                          ? "border-red-500/60"
+                          : "border-zinc-700 hover:border-zinc-600"
+                      }`}
                       onClick={() => {
                         setCrewDropdownState(prev => {
                           const newState = [...prev];
@@ -1063,6 +1070,7 @@ export default function EmceeForm({
                                   className={`w-full text-left px-3 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3 transition-colors ${field.crew_id === crew.id ? "bg-zinc-800" : ""}`}
                                   onClick={() => {
                                     updateCrew(index, { ...field, crew_id: crew.id });
+                                    clearErrors(`crews.${index}.crew_id`);
                                     setCrewDropdownState(prev => {
                                       const newState = [...prev];
                                       newState[index] = false;
@@ -1140,6 +1148,12 @@ export default function EmceeForm({
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 6h18" /><path d="M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6" /><path d="M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2" /><line x1="10" x2="10" y1="11" y2="17" /><line x1="14" x2="14" y1="11" y2="17" /></svg>
                   </button>
+                </div>
+                {errors.crews?.[index]?.crew_id && (
+                  <p className="text-xs text-red-500">
+                    {errors.crews[index]?.crew_id?.message as string}
+                  </p>
+                )}
                 </div>
               ))}
             </div>
