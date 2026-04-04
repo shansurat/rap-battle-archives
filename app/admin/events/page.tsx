@@ -1,9 +1,531 @@
+"use client";
+
+import { createClient } from "@/lib/supabase/client";
+import { useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import EventForm from "@/components/admin/event-form";
+import { createEventAction, updateEventAction } from "./actions";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronDown,
+  Pencil,
+} from "lucide-react";
+
+type EventRow = {
+  id: string;
+  event_name: string | null;
+  slug: string | null;
+  status: string;
+  league_id: string | null;
+  series_id: string | null;
+  division_id: string | null;
+  parent_event_id: string | null;
+  venue_name: string | null;
+  address: string | null;
+  google_maps_url: string | null;
+  city: string | null;
+  country: string | null;
+  start_date: string | null;
+  end_date: string | null;
+  edition_number: number | null;
+  logo_id: string | null;
+  poster_id: string | null;
+  created_at?: string;
+  updated_at?: string;
+  league?: { name: string | null } | null;
+  series?: { name: string | null } | null;
+  division?: { name: string | null } | null;
+  logo?: {
+    id: string;
+    public_url: string;
+    alt_text?: string;
+    caption?: string;
+    credit?: string;
+    source_url?: string;
+  } | null;
+  poster?: {
+    id: string;
+    public_url: string;
+    alt_text?: string;
+    caption?: string;
+    credit?: string;
+    source_url?: string;
+  } | null;
+};
+
+type FetchError = {
+  message: string;
+};
+
 export default function AdminEventsPage() {
+  const [headerActionsRoot, setHeaderActionsRoot] =
+    useState<HTMLElement | null>(null);
+  const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [addName, setAddName] = useState("");
+  const [editName, setEditName] = useState("");
+  const [editEvent, setEditEvent] = useState<EventRow | null>(null);
+  const [createError, setCreateError] = useState<string | null>(null);
+  const [editError, setEditError] = useState<string | null>(null);
+  const [isCreating, setIsCreating] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [isLoading, setIsLoading] = useState(true);
+  const [events, setEvents] = useState<EventRow[]>([]);
+  const [error, setError] = useState<FetchError | null>(null);
+  const [filter, setFilter] = useState("");
+
+  const sortColumns: Array<{ label: string; value: keyof EventRow }> = [
+    { label: "Event Name", value: "event_name" },
+    { label: "Slug", value: "slug" },
+    { label: "Venue", value: "venue_name" },
+    { label: "City", value: "city" },
+    { label: "Start Date", value: "start_date" },
+    { label: "Status", value: "status" },
+    { label: "Updated At", value: "updated_at" },
+  ];
+  const [sortBy, setSortBy] = useState<keyof EventRow>(sortColumns[0].value);
+  const [sortAsc, setSortAsc] = useState(true);
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+
+  const fetchEvents = async () => {
+    setIsLoading(true);
+
+    try {
+      const supabase = createClient();
+      const { data, error: fetchError } = await supabase
+        .from("events")
+        .select(
+          `
+            id,
+            event_name,
+            slug,
+            status,
+            league_id,
+            series_id,
+            division_id,
+            parent_event_id,
+            venue_name,
+            address,
+            google_maps_url,
+            city,
+            country,
+            start_date,
+            end_date,
+            edition_number,
+            logo_id,
+            poster_id,
+            created_at,
+            updated_at,
+            league:leagues!events_league_id_fkey(name),
+            series:event_series!events_series_id_fkey(name),
+            division:divisions!events_division_id_fkey(name),
+            logo_image:images!events_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
+            poster_image:images!events_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
+          `,
+        )
+        .order("created_at", { ascending: false });
+
+      if (fetchError) {
+        setError({ message: fetchError.message });
+        return;
+      }
+
+      const mapped = (data || []).map((row: any) => ({
+        ...row,
+        league: Array.isArray(row.league) ? row.league[0] : row.league,
+        series: Array.isArray(row.series) ? row.series[0] : row.series,
+        division: Array.isArray(row.division) ? row.division[0] : row.division,
+        logo: row.logo_image
+          ? {
+              id: row.logo_image.id,
+              public_url: row.logo_image.public_url,
+              alt_text: row.logo_image.alt_text || undefined,
+              caption: row.logo_image.caption || undefined,
+              credit: row.logo_image.credit || undefined,
+              source_url: row.logo_image.source_url || undefined,
+            }
+          : null,
+        poster: row.poster_image
+          ? {
+              id: row.poster_image.id,
+              public_url: row.poster_image.public_url,
+              alt_text: row.poster_image.alt_text || undefined,
+              caption: row.poster_image.caption || undefined,
+              credit: row.poster_image.credit || undefined,
+              source_url: row.poster_image.source_url || undefined,
+            }
+          : null,
+      })) as EventRow[];
+
+      setEvents(mapped);
+      setError(null);
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const createEvent = async (formData: FormData) => {
+    setIsCreating(true);
+    setCreateError(null);
+
+    try {
+      const result = await createEventAction(formData);
+      if (!result.ok) {
+        setCreateError(result.error || "Unable to create event.");
+        return;
+      }
+
+      await fetchEvents();
+      setAddSheetOpen(false);
+    } catch (err) {
+      setCreateError(err instanceof Error ? err.message : "Unable to create event.");
+    } finally {
+      setIsCreating(false);
+    }
+  };
+
+  const updateEvent = async (formData: FormData) => {
+    setIsEditing(true);
+    setEditError(null);
+
+    try {
+      const eventId = editEvent?.id || "";
+      formData.set("event_id", eventId);
+
+      const result = await updateEventAction(formData);
+      if (!result.ok) {
+        setEditError(result.error || "Unable to update event.");
+        return;
+      }
+
+      await fetchEvents();
+      setEditSheetOpen(false);
+      setEditEvent(null);
+    } catch (err) {
+      setEditError(err instanceof Error ? err.message : "Unable to update event.");
+    } finally {
+      setIsEditing(false);
+    }
+  };
+
+  useEffect(() => {
+    fetchEvents();
+  }, []);
+
+  useEffect(() => {
+    if (addSheetOpen) {
+      setCreateError(null);
+    }
+  }, [addSheetOpen]);
+
+  useEffect(() => {
+    setHeaderActionsRoot(document.getElementById("admin-header-actions"));
+  }, []);
+
+  const openEditSheet = (eventRow: EventRow) => {
+    setEditEvent(eventRow);
+    setEditSheetOpen(true);
+    setEditError(null);
+  };
+
+  const renderSortIndicator = (column: keyof EventRow) => {
+    if (sortBy !== column) {
+      return <ArrowUpDown size={12} className="text-zinc-500 shrink-0" />;
+    }
+
+    return sortAsc ? (
+      <ArrowUp size={12} className="text-red-400 shrink-0" />
+    ) : (
+      <ArrowDown size={12} className="text-red-400 shrink-0" />
+    );
+  };
+
+  const filtered = events.filter((eventRow) => {
+    if (!filter.trim()) {
+      return true;
+    }
+
+    const q = filter.toLowerCase();
+    return (
+      eventRow.event_name?.toLowerCase().includes(q) ||
+      eventRow.slug?.toLowerCase().includes(q) ||
+      eventRow.city?.toLowerCase().includes(q) ||
+      eventRow.country?.toLowerCase().includes(q) ||
+      eventRow.address?.toLowerCase().includes(q) ||
+      eventRow.venue_name?.toLowerCase().includes(q) ||
+      eventRow.league?.name?.toLowerCase().includes(q)
+    );
+  });
+
+  const sorted = [...filtered].sort((a, b) => {
+    const aVal = (a[sortBy] ?? "") as string | number | boolean;
+    const bVal = (b[sortBy] ?? "") as string | number | boolean;
+    if (aVal < bVal) return sortAsc ? -1 : 1;
+    if (aVal > bVal) return sortAsc ? 1 : -1;
+    return 0;
+  });
+
+  if (error) {
+    return (
+      <div className="w-full p-4">
+        <p className="text-red-400">Error loading events: {error.message}</p>
+      </div>
+    );
+  }
+
+  const headerActions = (
+    <div className="flex items-center gap-2 flex-wrap justify-end">
+      <div className="relative">
+        <button
+          type="button"
+          className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"
+          onClick={() => setSortDropdownOpen((o) => !o)}
+          aria-haspopup="listbox"
+          aria-expanded={sortDropdownOpen}
+        >
+          <span className="truncate">
+            {sortColumns.find((opt) => opt.value === sortBy)?.label}
+          </span>
+          <span className="ml-4 flex items-center gap-2">
+            <span
+              className={`px-2 py-0.5 rounded text-xs border ${
+                sortAsc
+                  ? "bg-zinc-800 text-zinc-200 border-zinc-700"
+                  : "bg-zinc-900 text-zinc-400 border-zinc-700"
+              }`}
+            >
+              {sortAsc ? "Asc" : "Desc"}
+            </span>
+            <ChevronDown size={16} />
+          </span>
+        </button>
+        {sortDropdownOpen && (
+          <div className="absolute right-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50">
+            {sortColumns.map((opt) => (
+              <button
+                key={opt.value}
+                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${
+                  sortBy === opt.value
+                    ? "bg-zinc-800 text-red-500 font-semibold"
+                    : "text-zinc-200"
+                }`}
+                onClick={() => {
+                  setSortBy(opt.value);
+                  setSortDropdownOpen(false);
+                }}
+                type="button"
+              >
+                {opt.label}
+              </button>
+            ))}
+            <div className="border-t border-zinc-800 mt-1 flex items-center justify-between px-3 py-2">
+              <span className="text-xs text-zinc-400">Sort direction</span>
+              <button
+                className={`rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2 ${
+                  sortAsc
+                    ? "bg-zinc-800 text-zinc-200"
+                    : "bg-zinc-900 text-zinc-400"
+                }`}
+                onClick={() => setSortAsc((prev) => !prev)}
+                aria-label="Toggle sort direction"
+                type="button"
+              >
+                {sortAsc ? "Asc" : "Desc"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      <input
+        type="text"
+        value={filter}
+        onChange={(e) => setFilter(e.target.value)}
+        placeholder="Filter events..."
+        className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
+        aria-label="Filter events"
+      />
+
+      <button
+        type="button"
+        onClick={() => setAddSheetOpen(true)}
+        className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
+      >
+        Add New Event
+      </button>
+    </div>
+  );
+
   return (
-    <div className="space-y-2">
-      <p className="text-zinc-400">
-        Database management for events will be added here.
-      </p>
+    <div className="w-full flex h-full flex-col">
+      {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
+
+      <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
+        <table className="w-full min-w-[1500px] text-left text-xs table-fixed">
+          <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
+            <tr>
+              <th className="px-3 py-2">Event Name</th>
+              <th className="px-3 py-2">League</th>
+              <th className="px-3 py-2">Slug</th>
+              <th className="px-3 py-2">Venue</th>
+              <th className="px-3 py-2">City</th>
+              <th className="px-3 py-2">Start Date</th>
+              <th className="px-3 py-2">End Date</th>
+              <th className="px-3 py-2">Status</th>
+              <th className="px-3 py-2">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-zinc-800">
+            {isLoading
+              ? Array.from({ length: 10 }).map((_, idx) => (
+                  <tr key={`skeleton-${idx}`}>
+                    <td className="px-3 py-2"><Skeleton className="h-4 w-40 bg-zinc-800" /></td>
+                    <td className="px-3 py-2"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="px-3 py-2"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="px-3 py-2"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
+                    <td className="px-3 py-2"><Skeleton className="h-4 w-20 bg-zinc-800" /></td>
+                    <td className="px-3 py-2"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="px-3 py-2"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
+                    <td className="px-3 py-2"><Skeleton className="h-5 w-16 bg-zinc-800" /></td>
+                    <td className="px-3 py-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /></td>
+                  </tr>
+                ))
+              : sorted.map((eventRow) => (
+                  <tr key={eventRow.id} className="odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
+                    <td className="px-3 py-2 text-zinc-100">{eventRow.event_name || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300">{eventRow.league?.name || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300">{eventRow.slug || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300">{eventRow.venue_name || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300">{eventRow.city || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300">{eventRow.start_date || "-"}</td>
+                    <td className="px-3 py-2 text-zinc-300">{eventRow.end_date || "-"}</td>
+                    <td className="px-3 py-2">
+                      <span
+                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                          eventRow.status === "published"
+                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                            : eventRow.status === "unlisted"
+                              ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
+                              : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
+                        }`}
+                      >
+                        {eventRow.status}
+                      </span>
+                    </td>
+                    <td className="px-3 py-2">
+                      <button
+                        type="button"
+                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                        aria-label={`Edit ${eventRow.event_name || "event"}`}
+                        title="Edit"
+                        onClick={() => openEditSheet(eventRow)}
+                      >
+                        <Pencil size={14} />
+                      </button>
+                    </td>
+                  </tr>
+                ))}
+          </tbody>
+        </table>
+      </div>
+
+      <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
+        <SheetContent
+          side="right"
+          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
+        >
+          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+              <span className="text-zinc-500 text-xl">E</span>
+            </div>
+            <div>
+              <SheetTitle className="text-zinc-100 mt-0">
+                Add {addName ? <span className="text-red-500">{addName}</span> : "New Event"}
+              </SheetTitle>
+              <SheetDescription className="text-zinc-400">
+                Create an event without leaving the roster table.
+              </SheetDescription>
+            </div>
+          </SheetHeader>
+          <div className="overflow-y-auto">
+            {createError ? (
+              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                {createError}
+              </p>
+            ) : null}
+            <EventForm
+              action={createEvent}
+              onNameChange={setAddName}
+              onClose={() => setAddSheetOpen(false)}
+            />
+          </div>
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={editSheetOpen} onOpenChange={setEditSheetOpen}>
+        <SheetContent
+          side="right"
+          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
+        >
+          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+              <span className="text-zinc-500 text-xl">E</span>
+            </div>
+            <div>
+              <SheetTitle className="text-zinc-100 mt-0">
+                Edit {editName ? <span className="text-red-500">{editName}</span> : "Event"}
+              </SheetTitle>
+              <SheetDescription className="text-zinc-400">{editEvent?.id}</SheetDescription>
+            </div>
+          </SheetHeader>
+          <div className="overflow-y-auto">
+            {editError ? (
+              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                {editError}
+              </p>
+            ) : null}
+            {editEvent && (
+              <EventForm
+                key={editEvent.id}
+                action={updateEvent}
+                mode="edit"
+                onNameChange={setEditName}
+                onClose={() => setEditSheetOpen(false)}
+                initialValues={{
+                  id: editEvent.id,
+                  event_name: editEvent.event_name || "",
+                  slug: editEvent.slug || "",
+                  league_id: editEvent.league_id || "",
+                  series_id: editEvent.series_id || "",
+                  division_id: editEvent.division_id || "",
+                  parent_event_id: editEvent.parent_event_id || "",
+                  venue_name: editEvent.venue_name || "",
+                  address: editEvent.address || "",
+                  google_maps_url: editEvent.google_maps_url || "",
+                  city: editEvent.city || "",
+                  country: editEvent.country || "Philippines",
+                  start_date: editEvent.start_date || "",
+                  end_date: editEvent.end_date || "",
+                  edition_number: editEvent.edition_number || "",
+                  status: editEvent.status,
+                  logo: editEvent.logo,
+                  poster: editEvent.poster,
+                }}
+              />
+            )}
+          </div>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }
