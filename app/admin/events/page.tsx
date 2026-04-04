@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Image from "next/image";
 import EventForm from "@/components/admin/event-form";
@@ -112,6 +112,7 @@ export default function AdminEventsPage() {
   const [sortBy, setSortBy] = useState<SortKey>(sortColumns[0].value);
   const [sortAsc, setSortAsc] = useState(true);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const sortDropdownRef = useRef<HTMLDivElement | null>(null);
 
   const fetchEvents = async () => {
     setIsLoading(true);
@@ -268,6 +269,26 @@ export default function AdminEventsPage() {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
   }, []);
 
+  useEffect(() => {
+    if (!sortDropdownOpen) {
+      return;
+    }
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        sortDropdownRef.current &&
+        !sortDropdownRef.current.contains(event.target as Node)
+      ) {
+        setSortDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [sortDropdownOpen]);
+
   const openEditSheet = (eventRow: EventRow) => {
     setEditEvent(eventRow);
     setEditSheetOpen(true);
@@ -366,7 +387,7 @@ export default function AdminEventsPage() {
 
   const headerActions = (
     <div className="flex items-center gap-2 flex-wrap justify-end">
-      <div className="relative">
+      <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
           className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"

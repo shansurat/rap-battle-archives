@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { createEmceeAction, updateEmceeAction } from "./actions";
 import EmceeForm from "@/components/admin/emcee-form";
@@ -123,6 +123,7 @@ export default function EmceesManagementPage() {
   const [sortBy, setSortBy] = useState<keyof EmceeRow>(sortColumns[0].value);
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
   const [emcees, setEmcees] = useState<EmceeRow[]>([]);
   const [error, setError] = useState<FetchError | null>(null);
@@ -247,6 +248,26 @@ export default function EmceesManagementPage() {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
   }, []);
 
+  useEffect(() => {
+    if (!sortDropdownOpen) {
+      return;
+    }
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        sortDropdownRef.current &&
+        !sortDropdownRef.current.contains(event.target as Node)
+      ) {
+        setSortDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [sortDropdownOpen]);
+
   // Live filter and sort logic
   let filteredEmcees =
     filter.trim() === ""
@@ -295,7 +316,7 @@ export default function EmceesManagementPage() {
 
   const headerActions = (
     <div className="flex items-center gap-2 flex-wrap justify-end">
-      <div className="relative">
+      <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
           className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"

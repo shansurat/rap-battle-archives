@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { createLeagueAction, updateLeagueAction } from "./actions";
 import LeagueForm from "@/components/admin/league-form";
@@ -84,6 +84,7 @@ export default function AdminLeaguesPage() {
   const [sortBy, setSortBy] = useState<keyof LeagueRow>(sortColumns[0].value);
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
   const [leagues, setLeagues] = useState<LeagueRow[]>([]);
   const [error, setError] = useState<FetchError | null>(null);
@@ -232,6 +233,26 @@ export default function AdminLeaguesPage() {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
   }, []);
 
+  useEffect(() => {
+    if (!sortDropdownOpen) {
+      return;
+    }
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        sortDropdownRef.current &&
+        !sortDropdownRef.current.contains(event.target as Node)
+      ) {
+        setSortDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [sortDropdownOpen]);
+
   let filteredLeagues =
     filter.trim() === ""
       ? leagues
@@ -283,7 +304,7 @@ export default function AdminLeaguesPage() {
 
   const headerActions = (
     <div className="flex items-center gap-2 flex-wrap justify-end">
-      <div className="relative">
+      <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
           className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"
