@@ -402,13 +402,13 @@ export default function EmceesManagementPage() {
             <table className="w-full min-w-[2400px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-700 text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] text-xs">
                     ID
                   </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[113px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[100px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs">
                     Stage Name
                   </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[313px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[280px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs">
                     Slug
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px]">
@@ -453,16 +453,16 @@ export default function EmceesManagementPage() {
                     className="group odd:bg-zinc-900/30 even:bg-zinc-900/10"
                     style={{ opacity: Math.max(0.35, 1 - index * 0.08) }}
                   >
-                    <td className="px-3 py-2 sticky left-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[140px] w-[140px]">
+                    <td className="px-3 py-2 sticky left-0 z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 min-w-[140px] w-[140px]">
                       <Skeleton className="h-4 w-24 bg-zinc-800" />
                     </td>
-                    <td className="px-3 py-2 sticky left-[113px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]">
+                    <td className="px-3 py-2 sticky left-[100px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 min-w-[180px] w-[180px]">
                       <div className="flex items-center gap-2">
                         <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="px-3 py-2 sticky left-[313px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]">
+                    <td className="px-3 py-2 sticky left-[280px] z-30 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-800 min-w-[180px] w-[180px]">
                       <Skeleton className="h-4 w-24 bg-zinc-800" />
                     </td>
                     <td className="px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
@@ -514,11 +514,11 @@ export default function EmceesManagementPage() {
             <table className="w-full min-w-[2400px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-700 text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] text-xs">
                     ID
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[113px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] border-r border-zinc-700 text-xs cursor-pointer hover:text-white"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[calc(99px+1rem)] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("stage_name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "stage_name")
@@ -533,7 +533,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[313px] z-50 bg-zinc-800 text-zinc-200 border-r border-zinc-700 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[calc(280px+2.5rem)] z-50 bg-zinc-800 text-zinc-200 cursor-pointer hover:text-white min-w-[180px] w-[180px]"
                     onClick={() => handleHeaderSort("slug")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "slug")
@@ -669,7 +669,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 right-[90px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-700"
+                    className="p-2.5 whitespace-nowrap sticky top-0 right-[91px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-700"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -694,10 +694,10 @@ export default function EmceesManagementPage() {
                     key={emcee.id}
                     className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="px-3 py-2 text-xs whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-800">
+                    <td className="px-3 py-2 text-xs font-mono font-light whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px]">
                       {emcee.id}
                     </td>
-                    <td className="px-3 py-2 text-xs whitespace-nowrap sticky left-[113px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-800">
+                    <td className="px-3 py-2 text-xs whitespace-nowrap sticky left-[calc(99px+1rem)] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[180px] w-[180px]">
                       <div className="flex items-center gap-2">
                         {emcee.avatar && emcee.avatar.public_url ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
@@ -716,7 +716,7 @@ export default function EmceesManagementPage() {
                         <span className="truncate">{emcee.stage_name}</span>
                       </div>
                     </td>
-                    <td className="px-3 py-2 font-semibold text-zinc-200 whitespace-nowrap sticky left-[313px] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800 min-w-[180px] w-[180px]">
+                    <td className="px-3 py-2 font-light font-mono text-zinc-200 whitespace-nowrap sticky left-[calc(280px+2.5rem)] z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-800 min-w-[180px] w-[180px]">
                       {emcee.slug}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
@@ -769,7 +769,7 @@ export default function EmceesManagementPage() {
                           )
                         : "—"}
                     </td>
-                    <td className="px-2 py-1 whitespace-nowrap sticky right-[90px] z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 whitespace-nowrap sticky right-[91px] z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <span
                         className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
                           emcee.status === "published"
@@ -782,7 +782,7 @@ export default function EmceesManagementPage() {
                         {emcee.status}
                       </span>
                     </td>
-                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 border-l border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[90px]">
+                    <td className="px-2 py-1 text-zinc-300 whitespace-nowrap sticky right-0 z-30 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[90px]">
                       <div className="flex items-center gap-1.5">
                         <Link
                           href={
