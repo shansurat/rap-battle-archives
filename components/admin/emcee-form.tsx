@@ -272,7 +272,7 @@ export default function EmceeForm({
         .from("crews")
         .select(`
           id, name, founded_year, status, is_active,
-          logo_image:logo (public_url),
+          logo_image:logo_id (public_url),
           emcee_crews (emcee_id)
         `)
         .order("name", { ascending: true });
@@ -289,6 +289,12 @@ export default function EmceeForm({
             member_count: c.emcee_crews?.length || 0,
           }))
         );
+        return;
+      }
+
+      if (error) {
+        console.error("Failed to load crews for emcee form", error.message);
+        setCrews([]);
       }
     }
 
