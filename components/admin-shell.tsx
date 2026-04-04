@@ -60,13 +60,6 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       };
     }
 
-    if (path === "/admin/crews/add") {
-      return {
-        title: "Add New Crew",
-        description: "Create a new crew and define its core details.",
-      };
-    }
-
     if (path === "/admin/judges") {
       return {
         title: "Judges",
