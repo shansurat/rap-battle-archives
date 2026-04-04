@@ -789,15 +789,6 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="country">Country</Label>
-              <Input
-                id="country"
-                placeholder="e.g. Philippines"
-                {...register("country")}
-              />
-            </div>
-
-            <div className="space-y-1.5">
               <Label htmlFor="division_id">Division</Label>
               <input type="hidden" {...register("division_id")} />
               <Select
@@ -855,6 +846,15 @@ export default function EventForm({
                 id="city"
                 placeholder="e.g. Quezon City"
                 {...register("city")}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="country">Country</Label>
+              <Input
+                id="country"
+                placeholder="e.g. Philippines"
+                {...register("country")}
               />
             </div>
 
