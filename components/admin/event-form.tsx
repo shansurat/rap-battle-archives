@@ -73,6 +73,7 @@ type Option = {
   id: string;
   label: string;
   logo_url?: string | null;
+  league_id?: string | null;
 };
 
 interface EventFormProps {
@@ -183,6 +184,7 @@ export default function EventForm({
   const [parentEventOptions, setParentEventOptions] = useState<Option[]>([]);
   const selectedSeriesId = watch("series_id");
   const selectedLeagueId = watch("league_id");
+  const selectedParentEventId = watch("parent_event_id");
   const selectedStartDate = watch("start_date");
 
   const watchedName = watch("event_name");
@@ -206,7 +208,7 @@ export default function EventForm({
         supabase.from("divisions").select("id, name").order("name", { ascending: true }),
         supabase
           .from("events")
-          .select("id, event_name")
+          .select("id, event_name, league_id")
           .order("event_name", { ascending: true })
           .limit(500),
       ]);
@@ -239,7 +241,11 @@ export default function EventForm({
         setParentEventOptions(
           parentEventsRes.data
             .filter((row: any) => row.id !== initialValues.id)
-            .map((row: any) => ({ id: row.id, label: row.event_name || row.id })),
+            .map((row: any) => ({
+              id: row.id,
+              label: row.event_name || row.id,
+              league_id: row.league_id || null,
+            })),
         );
       }
     }
@@ -265,6 +271,25 @@ export default function EventForm({
       clearErrors("edition_number");
     }
   }, [selectedSeriesId, setValue, clearErrors]);
+
+  const filteredParentEventOptions = parentEventOptions.filter(
+    (opt) => !!selectedLeagueId && opt.league_id === selectedLeagueId,
+  );
+
+  useEffect(() => {
+    if (!selectedLeagueId && selectedParentEventId) {
+      setValue("parent_event_id", "", { shouldDirty: true, shouldValidate: true });
+      return;
+    }
+
+    if (
+      selectedLeagueId &&
+      selectedParentEventId &&
+      !filteredParentEventOptions.some((opt) => opt.id === selectedParentEventId)
+    ) {
+      setValue("parent_event_id", "", { shouldDirty: true, shouldValidate: true });
+    }
+  }, [selectedLeagueId, selectedParentEventId, filteredParentEventOptions, setValue]);
 
   const selectedLeague = leagueOptions.find((opt) => opt.id === selectedLeagueId) || null;
 
@@ -594,7 +619,7 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <div className="grid grid-cols-2 gap-3">
+              <div className="grid grid-cols-2 gap-5">
                 <div className="space-y-1.5">
                   <Label htmlFor="start_date">
                     Start Date <span className="text-red-500">*</span>
@@ -679,7 +704,12 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="parent_event_id">Parent Event</Label>
+              <Label
+                htmlFor="parent_event_id"
+                className={!selectedLeagueId ? "text-zinc-600" : ""}
+              >
+                Parent Event
+              </Label>
               <input type="hidden" {...register("parent_event_id")} />
               <Select
                 value={watch("parent_event_id") || "__none__"}
@@ -689,13 +719,20 @@ export default function EventForm({
                     shouldValidate: true,
                   });
                 }}
+                disabled={!selectedLeagueId}
               >
                 <SelectTrigger id="parent_event_id" className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
-                  <SelectValue placeholder="Select parent event" />
+                  <SelectValue
+                    placeholder={
+                      selectedLeagueId
+                        ? "Select parent event"
+                        : "Select league first"
+                    }
+                  />
                 </SelectTrigger>
                 <SelectContent className="z-[130]">
                   <SelectItem value="__none__">None</SelectItem>
-                  {parentEventOptions.map((opt) => (
+                  {filteredParentEventOptions.map((opt) => (
                     <SelectItem key={opt.id} value={opt.id}>
                       {opt.label}
                     </SelectItem>
