@@ -128,11 +128,10 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
         />
 
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="z-[60] shrink-0 border-b border-zinc-800 bg-zinc-950/95 px-4 py-3 backdrop-blur md:px-6">
-            <div className="flex items-center justify-between gap-4">
+          <header className="z-[60] h-[56px] shrink-0 border-b border-zinc-800 bg-zinc-950/95 px-6 backdrop-blur">
+            <div className="flex h-full items-center justify-between gap-4">
               <div>
                 <h1 className="text-xl font-bold text-white md:text-2xl">{headerContent.title}</h1>
-                <p className="mt-1 text-xs text-zinc-400 md:text-sm">{headerContent.description}</p>
               </div>
               <div id="admin-header-actions" className="flex shrink-0 items-center gap-2" />
             </div>
