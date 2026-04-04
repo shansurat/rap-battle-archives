@@ -303,16 +303,24 @@ export default function AdminEventsPage() {
     );
   });
 
-  const handleSortClick = (column: SortKey) => {
-    setSortBy((prev) => {
-      if (prev === column) {
-        setSortAsc((prevAsc) => !prevAsc);
-        return prev;
-      }
-
+  const handleHeaderSort = (column: SortKey) => {
+    if (sortBy === column) {
+      setSortAsc((prev) => !prev);
+    } else {
+      setSortBy(column);
       setSortAsc(true);
-      return column;
-    });
+    }
+    setSortDropdownOpen(false);
+  };
+
+  const handleHeaderSortKeyDown = (
+    event: React.KeyboardEvent<HTMLTableCellElement>,
+    column: SortKey,
+  ) => {
+    if (event.key === "Enter" || event.key === " ") {
+      event.preventDefault();
+      handleHeaderSort(column);
+    }
   };
 
   const getSortValue = (row: EventRow, key: SortKey): string | number => {
@@ -447,106 +455,124 @@ export default function AdminEventsPage() {
         <table className="w-full min-w-[1750px] text-left text-xs table-fixed">
           <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
             <tr>
-              <th className="sticky top-0 left-0 z-50 bg-zinc-800 px-3 py-2 border-r border-zinc-700 min-w-[120px] w-[120px] text-zinc-200 font-mono">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
-                  onClick={() => handleSortClick("id")}
-                  aria-label="Sort by ID"
-                >
+              <th
+                className="p-2.5 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 border-r border-zinc-700 min-w-[120px] w-[120px] text-zinc-200 font-mono text-xs cursor-pointer hover:text-white"
+                onClick={() => handleHeaderSort("id")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "id")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by ID"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>ID</span>
                   {renderSortIndicator("id")}
-                </button>
+                </div>
               </th>
-              <th className="sticky top-0 left-[113px] z-50 bg-zinc-800 px-3 py-2 border-r border-zinc-700 min-w-[220px] w-[220px] text-zinc-200 font-mono">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
-                  onClick={() => handleSortClick("event_name")}
-                  aria-label="Sort by event name"
-                >
+              <th
+                className="p-2.5 whitespace-nowrap sticky top-0 left-[113px] z-50 bg-zinc-800 border-r border-zinc-700 min-w-[220px] w-[220px] text-zinc-200 font-mono text-xs cursor-pointer hover:text-white"
+                onClick={() => handleHeaderSort("event_name")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "event_name")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by Event Name"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>Event Name</span>
                   {renderSortIndicator("event_name")}
-                </button>
+                </div>
               </th>
-              <th className="sticky top-0 left-[333px] z-50 bg-zinc-800 px-3 py-2 border-r border-zinc-700 min-w-[180px] w-[180px]">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
-                  onClick={() => handleSortClick("slug")}
-                  aria-label="Sort by slug"
-                >
+              <th
+                className="p-2.5 whitespace-nowrap sticky top-0 left-[333px] z-50 bg-zinc-800 border-r border-zinc-700 min-w-[180px] w-[180px] cursor-pointer hover:text-white"
+                onClick={() => handleHeaderSort("slug")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by Slug"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>Slug</span>
                   {renderSortIndicator("slug")}
-                </button>
+                </div>
               </th>
-              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[200px] w-[200px]">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
-                  onClick={() => handleSortClick("league_name")}
-                  aria-label="Sort by league"
-                >
+              <th
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[200px] w-[200px] cursor-pointer hover:text-white"
+                onClick={() => handleHeaderSort("league_name")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "league_name")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by League"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>League</span>
                   {renderSortIndicator("league_name")}
-                </button>
+                </div>
               </th>
-              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[180px] w-[180px]">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
-                  onClick={() => handleSortClick("venue_name")}
-                  aria-label="Sort by venue"
-                >
+              <th
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] cursor-pointer hover:text-white"
+                onClick={() => handleHeaderSort("venue_name")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "venue_name")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by Venue"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>Venue</span>
                   {renderSortIndicator("venue_name")}
-                </button>
+                </div>
               </th>
-              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[130px] w-[130px]">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
-                  onClick={() => handleSortClick("city")}
-                  aria-label="Sort by city"
-                >
+              <th
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[130px] w-[130px] cursor-pointer hover:text-white"
+                onClick={() => handleHeaderSort("city")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "city")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by City"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>City</span>
                   {renderSortIndicator("city")}
-                </button>
+                </div>
               </th>
-              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[140px] w-[140px]">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
-                  onClick={() => handleSortClick("start_date")}
-                  aria-label="Sort by start date"
-                >
+              <th
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] cursor-pointer hover:text-white"
+                onClick={() => handleHeaderSort("start_date")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "start_date")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by Start Date"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>Start Date</span>
                   {renderSortIndicator("start_date")}
-                </button>
+                </div>
               </th>
-              <th className="sticky top-0 z-40 bg-zinc-800 px-3 py-2 min-w-[140px] w-[140px]">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
-                  onClick={() => handleSortClick("end_date")}
-                  aria-label="Sort by end date"
-                >
+              <th
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] cursor-pointer hover:text-white"
+                onClick={() => handleHeaderSort("end_date")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "end_date")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by End Date"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>End Date</span>
                   {renderSortIndicator("end_date")}
-                </button>
+                </div>
               </th>
-              <th className="sticky top-0 right-[90px] z-50 bg-zinc-800 px-3 py-2 border-l border-zinc-700 min-w-[120px] w-[120px]">
-                <button
-                  type="button"
-                  className="inline-flex items-center gap-1 text-left hover:text-zinc-100 transition-colors"
-                  onClick={() => handleSortClick("status")}
-                  aria-label="Sort by status"
-                >
+              <th
+                className="p-2.5 whitespace-nowrap sticky top-0 right-[90px] z-50 bg-zinc-800 border-l border-zinc-700 min-w-[120px] w-[120px] cursor-pointer hover:text-white"
+                onClick={() => handleHeaderSort("status")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "status")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by Status"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>Status</span>
                   {renderSortIndicator("status")}
-                </button>
+                </div>
               </th>
-              <th className="sticky top-0 right-0 z-50 bg-zinc-800 px-3 py-2 border-l border-zinc-700 min-w-[90px] w-[90px]">Actions</th>
+              <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[90px] w-[90px]">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800">
