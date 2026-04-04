@@ -3,11 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
-  CalendarDays,
+  Calendar,
   ChevronLeft,
   ChevronRight,
   Gavel,
   Globe2,
+  Layers,
+  Map,
   Mic2,
   Shield,
   Swords,
@@ -23,14 +25,31 @@ type AdminSidebarProps = {
   onToggle: () => void;
 };
 
-const databaseManagementLinks = [
-  { href: "/admin/emcees", label: "Emcees", icon: Mic2 },
-  { href: "/admin/crews", label: "Crews", icon: Users },
-  { href: "/admin/judges", label: "Judges", icon: Gavel },
-  { href: "/admin/battles", label: "Battles", icon: Swords },
-  { href: "/admin/leagues", label: "Leagues", icon: Shield },
-  { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
-  { href: "/admin/events", label: "Events", icon: CalendarDays },
+const sidebarGroups = [
+  {
+    title: "Organization",
+    links: [
+      { href: "/admin/leagues", label: "Leagues", icon: Shield },
+      { href: "/admin/divisions", label: "Divisions", icon: Map },
+      { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
+    ],
+  },
+  {
+    title: "Live Events",
+    links: [
+      { href: "/admin/event-series", label: "Event Series", icon: Layers },
+      { href: "/admin/events", label: "Events", icon: Calendar },
+      { href: "/admin/battles", label: "Battles", icon: Swords },
+    ],
+  },
+  {
+    title: "People",
+    links: [
+      { href: "/admin/emcees", label: "Emcees", icon: Mic2 },
+      { href: "/admin/crews", label: "Crews", icon: Users },
+      { href: "/admin/judges", label: "Judges", icon: Gavel },
+    ],
+  },
 ];
 
 const publicLinks = [
@@ -104,29 +123,39 @@ export function AdminSidebar({
       )}
 
       <div className="mt-4 flex-1 overflow-y-auto">
-        {!collapsed && (
-          <p className="text-zinc-500 text-xs uppercase font-bold px-1">
-            Database Management
-          </p>
-        )}
-        <nav className="mt-2 flex flex-col gap-1.5" aria-label="Database Management">
-          {databaseManagementLinks.map((item) => {
-            const isActive = pathname === item.href;
-            const Icon = item.icon as LucideIcon;
+        {sidebarGroups.map((group, index) => (
+          <div
+            key={group.title}
+            className={index > 0 ? "mt-5" : ""}
+          >
+            {!collapsed && (
+              <p className="px-1 text-xs font-bold uppercase text-zinc-500">
+                {group.title}
+              </p>
+            )}
+            <nav
+              className="mt-2 flex flex-col gap-1.5"
+              aria-label={group.title}
+            >
+              {group.links.map((item) => {
+                const isActive = pathname === item.href;
+                const Icon = item.icon as LucideIcon;
 
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={getLinkClass(isActive, collapsed)}
-                title={collapsed ? item.label : undefined}
-              >
-                <Icon size={16} />
-                {!collapsed && <span>{item.label}</span>}
-              </Link>
-            );
-          })}
-        </nav>
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={getLinkClass(isActive, collapsed)}
+                    title={collapsed ? item.label : undefined}
+                  >
+                    <Icon size={16} />
+                    {!collapsed && <span>{item.label}</span>}
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+        ))}
       </div>
 
       <div className="mt-3 border-t border-zinc-800 pt-3">
