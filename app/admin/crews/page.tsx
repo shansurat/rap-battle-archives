@@ -472,8 +472,8 @@ export default function CrewsManagementPage() {
             <table className="w-full min-w-[1800px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[120px] w-[120px] border-r border-zinc-700 font-mono text-xs">ID</th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[113px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-700 font-mono text-xs">Name</th>
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[120px] w-[120px] border-r border-zinc-700 text-xs">ID</th>
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[113px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-700 text-xs">Name</th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 left-[313px] z-50 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-700">Slug</th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px]">Aliases</th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px]">Region</th>
@@ -517,11 +517,11 @@ export default function CrewsManagementPage() {
             <table className="w-full min-w-[1800px] text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[120px] w-[120px] border-r border-zinc-700 font-mono text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[120px] w-[120px] border-r border-zinc-700 text-xs">
                     ID
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[113px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-700 font-mono text-xs cursor-pointer hover:text-white"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[113px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-700 text-xs cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "name")
@@ -645,10 +645,10 @@ export default function CrewsManagementPage() {
                     key={crew.id}
                     className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-800">
+                    <td className="px-3 py-2 text-xs whitespace-nowrap sticky left-0 z-30 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-800">
                       {crew.id}
                     </td>
-                    <td className="px-3 py-2 text-xs font-mono whitespace-nowrap sticky left-[113px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[200px] w-[200px] border-r border-zinc-800">
+                    <td className="px-3 py-2 text-xs whitespace-nowrap sticky left-[113px] z-30 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 min-w-[200px] w-[200px] border-r border-zinc-800">
                       <div className="flex items-center gap-2">
                         {crew.logo && crew.logo.public_url ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
@@ -667,7 +667,7 @@ export default function CrewsManagementPage() {
                         <span className="truncate">{crew.name}</span>
                       </div>
                     </td>
-                    <td className="px-2 py-1 text-zinc-400 font-mono text-xs whitespace-nowrap sticky left-[313px] z-30 border-r border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="px-2 py-1 text-zinc-400 text-xs whitespace-nowrap sticky left-[313px] z-30 border-r border-zinc-800 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {crew.slug || "—"}
                     </td>
                     <td className="px-2 py-1 text-zinc-300 whitespace-nowrap min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
@@ -977,7 +977,7 @@ export default function CrewsManagementPage() {
                         </div>
                         <div className="flex-1 min-w-0">
                           <p className="font-semibold text-sm text-zinc-200 truncate">{member.stage_name}</p>
-                          <p className="text-xs text-zinc-500 font-mono truncate">{member.slug}</p>
+                          <p className="text-xs text-zinc-500 truncate">{member.slug}</p>
                         </div>
                         <div className="shrink-0 flex items-center">
                           {member.is_active_member ? (
