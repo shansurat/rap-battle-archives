@@ -139,12 +139,12 @@ export function AdminSidebar({
         ))}
       </div>
 
-      <div className="mt-3 border-t border-zinc-800 pt-3 flex items-center justify-center">
+      <div className="mt-3 border-t border-zinc-800 pt-2.5 flex items-center justify-center">
         <button
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="h-8 w-8 rounded-md border border-zinc-700 bg-zinc-900 text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors flex items-center justify-center"
+          className="inline-flex h-7 w-7 items-center justify-center rounded text-zinc-500 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700/60 transition-colors"
         >
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>
