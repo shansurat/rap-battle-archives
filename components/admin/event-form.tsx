@@ -5,10 +5,31 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
+import { Check, ChevronsUpDown } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 export type EventFormMode = "add" | "edit";
 
@@ -50,6 +71,7 @@ export interface EventFormInitialValues {
 type Option = {
   id: string;
   label: string;
+  logo_url?: string | null;
 };
 
 interface EventFormProps {
@@ -152,10 +174,12 @@ export default function EventForm({
   const [isPosterDragging, setIsPosterDragging] = useState(false);
 
   const [leagueOptions, setLeagueOptions] = useState<Option[]>([]);
+  const [leaguePopoverOpen, setLeaguePopoverOpen] = useState(false);
   const [seriesOptions, setSeriesOptions] = useState<Option[]>([]);
   const [divisionOptions, setDivisionOptions] = useState<Option[]>([]);
   const [parentEventOptions, setParentEventOptions] = useState<Option[]>([]);
   const selectedSeriesId = watch("series_id");
+  const selectedLeagueId = watch("league_id");
 
   const watchedName = watch("event_name");
 
@@ -170,7 +194,10 @@ export default function EventForm({
 
     async function loadOptions() {
       const [leaguesRes, seriesRes, divisionsRes, parentEventsRes] = await Promise.all([
-        supabase.from("leagues").select("id, name").order("name", { ascending: true }),
+        supabase
+          .from("leagues")
+          .select("id, name, logo_image:logo_id(public_url)")
+          .order("name", { ascending: true }),
         supabase.from("event_series").select("id, name").order("name", { ascending: true }),
         supabase.from("divisions").select("id, name").order("name", { ascending: true }),
         supabase
@@ -182,7 +209,13 @@ export default function EventForm({
 
       if (!leaguesRes.error && leaguesRes.data) {
         setLeagueOptions(
-          leaguesRes.data.map((row: any) => ({ id: row.id, label: row.name || row.id })),
+          leaguesRes.data.map((row: any) => ({
+            id: row.id,
+            label: row.name || row.id,
+            logo_url: Array.isArray(row.logo_image)
+              ? row.logo_image[0]?.public_url || null
+              : row.logo_image?.public_url || null,
+          })),
         );
       }
 
@@ -228,6 +261,8 @@ export default function EventForm({
       clearErrors("edition_number");
     }
   }, [selectedSeriesId, setValue, clearErrors]);
+
+  const selectedLeague = leagueOptions.find((opt) => opt.id === selectedLeagueId) || null;
 
   function removeLogo() {
     if (logoPreviewUrl && !initialValues.logo?.public_url) {
@@ -427,18 +462,105 @@ export default function EventForm({
 
             <div className="space-y-1.5">
               <Label htmlFor="league_id">League</Label>
-              <select
-                id="league_id"
-                className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-white"
-                {...register("league_id")}
-              >
-                <option value="">None</option>
-                {leagueOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+              <input
+                type="hidden"
+                {...register("league_id", { required: "League is required" })}
+              />
+              <Popover open={leaguePopoverOpen} onOpenChange={setLeaguePopoverOpen}>
+                <PopoverTrigger asChild>
+                  <Button
+                    id="league_id"
+                    type="button"
+                    variant="outline"
+                    role="combobox"
+                    aria-expanded={leaguePopoverOpen}
+                    aria-invalid={!!errors.league_id}
+                    className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900"
+                  >
+                    <span className="flex min-w-0 items-center gap-2 truncate">
+                      {selectedLeague?.logo_url ? (
+                        <Image
+                          src={selectedLeague.logo_url}
+                          alt={selectedLeague.label}
+                          width={18}
+                          height={18}
+                          className="rounded-full object-cover"
+                          unoptimized
+                        />
+                      ) : null}
+                      <span className={selectedLeague ? "truncate" : "truncate text-zinc-500"}>
+                        {selectedLeague ? selectedLeague.label : "Select league"}
+                      </span>
+                    </span>
+                    <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="z-[130] w-[var(--radix-popover-trigger-width)] p-0" align="start">
+                  <Command>
+                    <CommandInput
+                      placeholder="Search leagues..."
+                      className="focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+                    />
+                    <CommandList>
+                      <CommandEmpty>No league found.</CommandEmpty>
+                      <CommandGroup>
+                        <CommandItem
+                          value="none"
+                          onSelect={() => {
+                            setValue("league_id", "", {
+                              shouldDirty: true,
+                              shouldValidate: true,
+                            });
+                            setLeaguePopoverOpen(false);
+                          }}
+                        >
+                          <span className="text-zinc-300">None</span>
+                          <Check
+                            className={`ml-auto size-4 ${!selectedLeagueId ? "opacity-100" : "opacity-0"}`}
+                          />
+                        </CommandItem>
+                        {leagueOptions.map((opt) => (
+                          <CommandItem
+                            key={opt.id}
+                            value={`${opt.label} ${opt.id}`}
+                            onSelect={() => {
+                              setValue("league_id", opt.id, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              });
+                              setLeaguePopoverOpen(false);
+                            }}
+                          >
+                            <span className="flex min-w-0 items-center gap-2">
+                              {opt.logo_url ? (
+                                <Image
+                                  src={opt.logo_url}
+                                  alt={opt.label}
+                                  width={18}
+                                  height={18}
+                                  className="rounded-full object-cover"
+                                  unoptimized
+                                />
+                              ) : (
+                                <span className="flex size-[18px] items-center justify-center rounded-full bg-zinc-700 text-[10px] text-zinc-300">
+                                  {opt.label.charAt(0).toUpperCase()}
+                                </span>
+                              )}
+                              <span className="truncate">{opt.label}</span>
+                            </span>
+                            <Check
+                              className={`ml-auto size-4 ${selectedLeagueId === opt.id ? "opacity-100" : "opacity-0"}`}
+                            />
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+              {errors.league_id && (
+                <p className="text-xs text-red-500">{errors.league_id.message}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -457,34 +579,54 @@ export default function EventForm({
 
             <div className="space-y-1.5">
               <Label htmlFor="parent_event_id">Parent Event</Label>
-              <select
-                id="parent_event_id"
-                className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-white"
-                {...register("parent_event_id")}
+              <input type="hidden" {...register("parent_event_id")} />
+              <Select
+                value={watch("parent_event_id") || "__none__"}
+                onValueChange={(value) => {
+                  setValue("parent_event_id", value === "__none__" ? "" : value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
               >
-                <option value="">None</option>
-                {parentEventOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="parent_event_id" className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                  <SelectValue placeholder="Select parent event" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="__none__">None</SelectItem>
+                  {parentEventOptions.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="series_id">Series</Label>
-              <select
-                id="series_id"
-                className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-white"
-                {...register("series_id")}
+              <input type="hidden" {...register("series_id")} />
+              <Select
+                value={watch("series_id") || "__none__"}
+                onValueChange={(value) => {
+                  setValue("series_id", value === "__none__" ? "" : value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
               >
-                <option value="">None</option>
-                {seriesOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="series_id" className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                  <SelectValue placeholder="Select series" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="__none__">None</SelectItem>
+                  {seriesOptions.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
             <div className="space-y-1.5">
@@ -514,18 +656,28 @@ export default function EventForm({
 
             <div className="space-y-1.5">
               <Label htmlFor="division_id">Division</Label>
-              <select
-                id="division_id"
-                className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-white"
-                {...register("division_id")}
+              <input type="hidden" {...register("division_id")} />
+              <Select
+                value={watch("division_id") || "__none__"}
+                onValueChange={(value) => {
+                  setValue("division_id", value === "__none__" ? "" : value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
               >
-                <option value="">None</option>
-                {divisionOptions.map((opt) => (
-                  <option key={opt.id} value={opt.id}>
-                    {opt.label}
-                  </option>
-                ))}
-              </select>
+                <SelectTrigger id="division_id" className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                  <SelectValue placeholder="Select division" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="__none__">None</SelectItem>
+                  {divisionOptions.map((opt) => (
+                    <SelectItem key={opt.id} value={opt.id}>
+                      {opt.label}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
             </div>
 
           </div>
@@ -1009,25 +1161,53 @@ export default function EventForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label htmlFor="slug">Slug</Label>
+              <Label htmlFor="slug">
+                Slug <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="slug"
                 placeholder="isabuhay-2025-finals"
-                {...register("slug")}
+                aria-invalid={!!errors.slug}
+                {...register("slug", { required: "Slug is required" })}
               />
+              {errors.slug && (
+                <p className="text-xs text-red-500">{errors.slug.message}</p>
+              )}
             </div>
             
             <div className="space-y-1.5">
-              <Label htmlFor="status">Status</Label>
-              <select
-                id="status"
-                className="h-10 w-full rounded-md border border-zinc-800 bg-zinc-900 px-3 text-sm text-white"
-                {...register("status", { required: true })}
+              <Label htmlFor="status">
+                Status <span className="text-red-500">*</span>
+              </Label>
+              <input
+                type="hidden"
+                {...register("status", { required: "Status is required" })}
+              />
+              <Select
+                value={watch("status") || "published"}
+                onValueChange={(value) => {
+                  setValue("status", value, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
               >
-                <option value="published">Published</option>
-                <option value="unlisted">Unlisted</option>
-                <option value="draft">Draft</option>
-              </select>
+                <SelectTrigger
+                  id="status"
+                  aria-invalid={!!errors.status}
+                  className="h-10 w-full border-zinc-800 bg-zinc-900 text-white"
+                >
+                  <SelectValue placeholder="Select status" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="published">Published</SelectItem>
+                  <SelectItem value="unlisted">Unlisted</SelectItem>
+                  <SelectItem value="draft">Draft</SelectItem>
+                </SelectContent>
+              </Select>
+              {errors.status && (
+                <p className="text-xs text-red-500">{errors.status.message}</p>
+              )}
             </div>
           </div>
         </section>
