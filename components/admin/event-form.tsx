@@ -183,6 +183,7 @@ export default function EventForm({
   const [parentEventOptions, setParentEventOptions] = useState<Option[]>([]);
   const selectedSeriesId = watch("series_id");
   const selectedLeagueId = watch("league_id");
+  const selectedStartDate = watch("start_date");
 
   const watchedName = watch("event_name");
 
@@ -488,7 +489,9 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="league_id">League</Label>
+              <Label htmlFor="league_id">
+                League <span className="text-red-500">*</span>
+              </Label>
               <input
                 type="hidden"
                 {...register("league_id", { required: "League is required" })}
@@ -636,7 +639,12 @@ export default function EventForm({
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="end_date">End Date</Label>
+                  <Label
+                    htmlFor="end_date"
+                    className={!selectedStartDate ? "text-zinc-600" : ""}
+                  >
+                    End Date
+                  </Label>
                   <input type="hidden" {...register("end_date")} />
                   <Popover open={endDatePopoverOpen} onOpenChange={setEndDatePopoverOpen}>
                     <PopoverTrigger asChild>
@@ -644,7 +652,7 @@ export default function EventForm({
                         id="end_date"
                         type="button"
                         variant="outline"
-                        disabled={!watch("start_date")}
+                        disabled={!selectedStartDate}
                         className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900 disabled:opacity-60"
                       >
                         <span className={watch("end_date") ? "" : "text-zinc-500"}>
@@ -723,7 +731,12 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="edition_number">Edition Number</Label>
+              <Label
+                htmlFor="edition_number"
+                className={!selectedSeriesId ? "text-zinc-600" : ""}
+              >
+                Edition Number
+              </Label>
               <Input
                 id="edition_number"
                 type="number"
