@@ -81,6 +81,13 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       };
     }
 
+    if (path === "/admin/divisions") {
+      return {
+        title: "Divisions",
+        description: "Manage division records and publishing state.",
+      };
+    }
+
     if (path === "/admin/tournaments") {
       return {
         title: "Tournaments",
