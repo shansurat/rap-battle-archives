@@ -470,14 +470,16 @@ export default function AdminEventsPage() {
 
   return (
     <div className="w-full flex h-full flex-col">
-      {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
+      {headerActionsRoot
+        ? createPortal(headerActions, headerActionsRoot)
+        : null}
 
       <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-        <table className="w-full min-w-[1750px] text-left text-xs table-fixed">
+        <table className="w-full min-w-[1750px] border-separate border-spacing-0 text-left text-xs table-fixed">
           <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
             <tr>
               <th
-                className="p-2.5 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 border-r border-zinc-700 min-w-[100px] w-[100px] text-zinc-200 text-xs cursor-pointer hover:text-white"
+                className="p-2.5 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 border-r border-zinc-600/50 min-w-[100px] w-[100px] text-zinc-200 text-xs cursor-pointer hover:text-white"
                 onClick={() => handleHeaderSort("id")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "id")}
                 role="button"
@@ -490,9 +492,11 @@ export default function AdminEventsPage() {
                 </div>
               </th>
               <th
-                className="p-2.5 whitespace-nowrap sticky top-0 left-[calc(100px+1rem)] z-50 bg-zinc-800 border-r border-zinc-700 min-w-[220px] w-[220px] text-zinc-200 text-xs cursor-pointer hover:text-white"
+                className="p-2.5 whitespace-nowrap sticky top-0 left-[117px] z-50 bg-zinc-800 border-r border-zinc-600/50 min-w-[220px] w-[220px] text-zinc-200 text-xs cursor-pointer hover:text-white"
                 onClick={() => handleHeaderSort("event_name")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "event_name")}
+                onKeyDown={(event) =>
+                  handleHeaderSortKeyDown(event, "event_name")
+                }
                 role="button"
                 tabIndex={0}
                 aria-label="Sort by Event Name"
@@ -503,7 +507,7 @@ export default function AdminEventsPage() {
                 </div>
               </th>
               <th
-                className="p-2.5 whitespace-nowrap sticky top-0 left-[calc(120px+220px)] z-50 bg-zinc-800 border-r border-zinc-700 min-w-[180px] w-[180px] cursor-pointer hover:text-white"
+                className="p-2.5 whitespace-nowrap sticky top-0 left-[374px] z-50 bg-zinc-800 border-r border-zinc-600/50 min-w-[180px] w-[180px] cursor-pointer hover:text-white"
                 onClick={() => handleHeaderSort("slug")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
                 role="button"
@@ -516,9 +520,11 @@ export default function AdminEventsPage() {
                 </div>
               </th>
               <th
-                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[200px] w-[200px] cursor-pointer hover:text-white"
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[200px] w-[200px] cursor-pointer hover:text-white border-r border-zinc-600/50"
                 onClick={() => handleHeaderSort("league_name")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "league_name")}
+                onKeyDown={(event) =>
+                  handleHeaderSortKeyDown(event, "league_name")
+                }
                 role="button"
                 tabIndex={0}
                 aria-label="Sort by League"
@@ -529,9 +535,11 @@ export default function AdminEventsPage() {
                 </div>
               </th>
               <th
-                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] cursor-pointer hover:text-white"
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] cursor-pointer hover:text-white border-r border-zinc-600/50"
                 onClick={() => handleHeaderSort("venue_name")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "venue_name")}
+                onKeyDown={(event) =>
+                  handleHeaderSortKeyDown(event, "venue_name")
+                }
                 role="button"
                 tabIndex={0}
                 aria-label="Sort by Venue"
@@ -542,7 +550,7 @@ export default function AdminEventsPage() {
                 </div>
               </th>
               <th
-                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[130px] w-[130px] cursor-pointer hover:text-white"
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[130px] w-[130px] cursor-pointer hover:text-white border-r border-zinc-600/50"
                 onClick={() => handleHeaderSort("city")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "city")}
                 role="button"
@@ -555,9 +563,11 @@ export default function AdminEventsPage() {
                 </div>
               </th>
               <th
-                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] cursor-pointer hover:text-white"
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] cursor-pointer hover:text-white border-r border-zinc-600/50"
                 onClick={() => handleHeaderSort("start_date")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "start_date")}
+                onKeyDown={(event) =>
+                  handleHeaderSortKeyDown(event, "start_date")
+                }
                 role="button"
                 tabIndex={0}
                 aria-label="Sort by Start Date"
@@ -570,7 +580,9 @@ export default function AdminEventsPage() {
               <th
                 className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] cursor-pointer hover:text-white"
                 onClick={() => handleHeaderSort("end_date")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "end_date")}
+                onKeyDown={(event) =>
+                  handleHeaderSortKeyDown(event, "end_date")
+                }
                 role="button"
                 tabIndex={0}
                 aria-label="Sort by End Date"
@@ -581,7 +593,7 @@ export default function AdminEventsPage() {
                 </div>
               </th>
               <th
-                className="p-2.5 whitespace-nowrap sticky top-0 right-[90px] z-50 bg-zinc-800 border-l border-zinc-700 min-w-[120px] w-[120px] cursor-pointer hover:text-white"
+                className="p-2.5 whitespace-nowrap sticky top-0 right-[106px] z-50 bg-zinc-800 border-l border-zinc-600/50 min-w-[120px] w-[120px] cursor-pointer hover:text-white"
                 onClick={() => handleHeaderSort("status")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "status")}
                 role="button"
@@ -593,94 +605,188 @@ export default function AdminEventsPage() {
                   {renderSortIndicator("status")}
                 </div>
               </th>
-              <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-700 min-w-[90px] w-[90px]">Actions</th>
+              <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[90px] w-[90px]">
+                Actions
+              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800">
             {isLoading
               ? Array.from({ length: 10 }).map((_, idx) => (
-                  <tr key={`skeleton-${idx}`} className="group odd:bg-zinc-900/30 even:bg-zinc-900/10">
-                    <td className="sticky left-0 z-30 border-r border-zinc-800 px-3 py-2 min-w-[120px] w-[120px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="sticky left-[calc(120px)] z-30 border-r border-zinc-800 px-3 py-2 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><div className="flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-32 bg-zinc-800" /></div></td>
-                    <td className="sticky left-[calc(120px+220px)] z-30 border-r border-zinc-800 px-3 py-2 min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-3 py-2 min-w-[200px] w-[200px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><div className="flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-24 bg-zinc-800" /></div></td>
-                    <td className="px-3 py-2 min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-28 bg-zinc-800" /></td>
-                    <td className="px-3 py-2 min-w-[130px] w-[130px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-20 bg-zinc-800" /></td>
-                    <td className="px-3 py-2 min-w-[140px] w-[140px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="px-3 py-2 min-w-[140px] w-[140px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-4 w-24 bg-zinc-800" /></td>
-                    <td className="sticky right-[90px] z-30 border-l border-zinc-800 px-3 py-2 min-w-[120px] w-[120px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-5 w-16 bg-zinc-800" /></td>
-                    <td className="sticky right-0 z-30 border-l border-zinc-800 px-3 py-2 min-w-[90px] w-[90px] group-odd:bg-zinc-900 group-even:bg-zinc-950"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /></td>
+                  <tr
+                    key={`skeleton-${idx}`}
+                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                  >
+                    <td className="sticky left-0 z-30 min-w-[100px] w-[100px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="sticky left-[117px] z-30 min-w-[220px] w-[220px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                        <Skeleton className="h-4 w-32 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="sticky left-[374px] z-30 min-w-[180px] w-[180px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[200px] w-[200px]">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-28 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[130px] w-[130px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-20 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="sticky right-[106px] z-30 min-w-[120px] w-[120px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
+                        <Skeleton className="h-5 w-16 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="sticky right-0 z-30 min-w-[90px] w-[90px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                      </div>
+                    </td>
                   </tr>
                 ))
               : sorted.map((eventRow) => (
-                  <tr key={eventRow.id} className="group odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
-                    <td className="sticky left-0 z-30 border-r border-zinc-800 px-3 py-2 text-xs text-zinc-300 min-w-[100px] w-[100px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.id}</td>
-                    <td className="sticky left-[calc(100px+1rem)] z-30 border-r border-zinc-800 px-3 py-2 text-zinc-200 min-w-[220px] w-[220px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2">
+                  <tr
+                    key={eventRow.id}
+                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                  >
+                    <td className="sticky left-0 z-30 min-w-[100px] w-[100px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {eventRow.id}
+                      </div>
+                    </td>
+                    <td className="sticky left-[117px] z-30 min-w-[220px] w-[220px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {eventRow.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
                               src={eventRow.logo.public_url}
-                              alt={eventRow.logo.alt_text || eventRow.event_name || "Event logo"}
+                              alt={
+                                eventRow.logo.alt_text ||
+                                eventRow.event_name ||
+                                "Event logo"
+                              }
                               fill
                               className="object-cover"
                             />
                           </div>
                         ) : (
                           <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <span className="text-[10px] font-semibold text-zinc-500">E</span>
+                            <span className="text-[10px] font-semibold text-zinc-500">
+                              E
+                            </span>
                           </div>
                         )}
-                        <span className="truncate">{eventRow.event_name || "-"}</span>
+                        <span className="truncate">
+                          {eventRow.event_name || "-"}
+                        </span>
                       </div>
                     </td>
-                    <td className="sticky left-[calc(120px+220px)] z-30 border-r border-zinc-800 px-3 py-2 text-zinc-300 font-semibold min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.slug || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300 min-w-[200px] w-[200px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2">
+                    <td className="sticky left-[374px] z-30 min-w-[180px] w-[180px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 font-semibold group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {eventRow.slug || "-"}
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[200px] w-[200px]">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {eventRow.league?.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
                               src={eventRow.league.logo.public_url}
-                              alt={eventRow.league.logo.alt_text || eventRow.league.name || "League logo"}
+                              alt={
+                                eventRow.league.logo.alt_text ||
+                                eventRow.league.name ||
+                                "League logo"
+                              }
                               fill
                               className="object-cover"
                             />
                           </div>
                         ) : (
                           <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <span className="text-[10px] font-semibold text-zinc-500">L</span>
+                            <span className="text-[10px] font-semibold text-zinc-500">
+                              L
+                            </span>
                           </div>
                         )}
-                        <span className="truncate">{eventRow.league?.name || "-"}</span>
+                        <span className="truncate">
+                          {eventRow.league?.name || "-"}
+                        </span>
                       </div>
                     </td>
-                    <td className="px-3 py-2 text-zinc-300 min-w-[180px] w-[180px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.venue_name || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300 min-w-[130px] w-[130px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.city || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300 min-w-[140px] w-[140px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.start_date || "-"}</td>
-                    <td className="px-3 py-2 text-zinc-300 min-w-[140px] w-[140px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{eventRow.end_date || "-"}</td>
-                    <td className="sticky right-[90px] z-30 border-l border-zinc-800 px-3 py-2 min-w-[120px] w-[120px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <span
-                        className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                          eventRow.status === "published"
-                            ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                            : eventRow.status === "unlisted"
-                              ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
-                              : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
-                        }`}
-                      >
-                        {eventRow.status}
-                      </span>
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {eventRow.venue_name || "-"}
+                      </div>
                     </td>
-                    <td className="sticky right-0 z-30 border-l border-zinc-800 px-3 py-2 min-w-[90px] w-[90px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <button
-                        type="button"
-                        className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
-                        aria-label={`Edit ${eventRow.event_name || "event"}`}
-                        title="Edit"
-                        onClick={() => openEditSheet(eventRow)}
-                      >
-                        <Pencil size={14} />
-                      </button>
+                    <td className="z-0 p-0 relative min-w-[130px] w-[130px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {eventRow.city || "-"}
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {eventRow.start_date || "-"}
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {eventRow.end_date || "-"}
+                      </div>
+                    </td>
+                    <td className="sticky right-[106px] z-30 min-w-[120px] w-[120px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
+                            eventRow.status === "published"
+                              ? "bg-green-500/20 text-green-400 border border-green-500/30"
+                              : eventRow.status === "unlisted"
+                                ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
+                                : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
+                          }`}
+                        >
+                          {eventRow.status}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="sticky right-0 z-30 min-w-[90px] w-[90px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
+                        <button
+                          type="button"
+                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
+                          aria-label={`Edit ${eventRow.event_name || "event"}`}
+                          title="Edit"
+                          onClick={() => openEditSheet(eventRow)}
+                        >
+                          <Pencil size={14} />
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -699,7 +805,12 @@ export default function AdminEventsPage() {
             </div>
             <div>
               <SheetTitle className="text-zinc-100 mt-0">
-                Add {addName ? <span className="text-red-500">{addName}</span> : "New Event"}
+                Add{" "}
+                {addName ? (
+                  <span className="text-red-500">{addName}</span>
+                ) : (
+                  "New Event"
+                )}
               </SheetTitle>
               <SheetDescription className="text-zinc-400">
                 Create an event without leaving the roster table.
@@ -732,9 +843,16 @@ export default function AdminEventsPage() {
             </div>
             <div>
               <SheetTitle className="text-zinc-100 mt-0">
-                Edit {editName ? <span className="text-red-500">{editName}</span> : "Event"}
+                Edit{" "}
+                {editName ? (
+                  <span className="text-red-500">{editName}</span>
+                ) : (
+                  "Event"
+                )}
               </SheetTitle>
-              <SheetDescription className="text-zinc-400">{editEvent?.id}</SheetDescription>
+              <SheetDescription className="text-zinc-400">
+                {editEvent?.id}
+              </SheetDescription>
             </div>
           </SheetHeader>
           <div className="overflow-y-auto">
