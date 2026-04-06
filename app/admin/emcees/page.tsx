@@ -3,6 +3,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import useSWR from "swr";
 import { createEmceeAction, updateEmceeAction } from "./actions";
 import EmceeForm from "@/components/admin/emcee-form";
 import {
@@ -53,10 +54,6 @@ type EmceeRow = {
   updated_at?: string;
 };
 
-type FetchError = {
-  message: string;
-};
-
 export default function EmceesManagementPage() {
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
@@ -74,7 +71,6 @@ export default function EmceesManagementPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
   const openEditSheet = (emcee: EmceeRow) => {
     setEditEmcee(emcee);
     setEditSheetOpen(true);
@@ -96,7 +92,7 @@ export default function EmceesManagementPage() {
         return;
       }
 
-      await fetchEmcees();
+      await mutate();
       setEditSheetOpen(false);
       setEditEmcee(null);
     } catch (err) {
@@ -125,58 +121,59 @@ export default function EmceesManagementPage() {
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
-  const [emcees, setEmcees] = useState<EmceeRow[]>([]);
-  const [error, setError] = useState<FetchError | null>(null);
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
 
-  const fetchEmcees = async () => {
-    setIsLoading(true);
+  const fetchEmcees = async (): Promise<EmceeRow[]> => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("emcees")
+      .select(
+        `
+      id, slug, avatar_id, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
+      avatar_image:avatar_id (id, public_url, alt_text, caption, credit, source_url),
+      emcee_crews (crew_id, is_active_member),
+      emcee_socials (platform_name, url)
+    `,
+      )
+      .order("created_at", { ascending: false });
 
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("emcees")
-        .select(
-          `
-        id, slug, avatar_id, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
-        avatar_image:avatar_id (id, public_url, alt_text, caption, credit, source_url),
-        emcee_crews (crew_id, is_active_member),
-        emcee_socials (platform_name, url)
-      `,
-        )
-        .order("created_at", { ascending: false });
-
-      if (error) {
-        setError(error);
-        return;
-      }
-
-      const mapped = (data as any[]).map((row) => ({
-        ...row,
-        avatar: row.avatar_image
-          ? {
-              id: row.avatar_image.id,
-              public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
-              alt_text: row.avatar_image.alt_text || undefined,
-              caption: row.avatar_image.caption || undefined,
-              credit: row.avatar_image.credit || undefined,
-              source_url: row.avatar_image.source_url || undefined,
-            }
-          : null,
-        aliases: Array.isArray(row.aliases)
-          ? row.aliases.join(", ")
-          : row.aliases || "",
-        crews: row.emcee_crews || [],
-        socials: row.emcee_socials || [],
-      }));
-      setError(null);
-      setEmcees(mapped);
-    } finally {
-      setIsLoading(false);
+    if (error) {
+      throw new Error(error.message || "Unable to fetch emcees.");
     }
+
+    return (data as any[]).map((row) => ({
+      ...row,
+      avatar: row.avatar_image
+        ? {
+            id: row.avatar_image.id,
+            public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
+            alt_text: row.avatar_image.alt_text || undefined,
+            caption: row.avatar_image.caption || undefined,
+            credit: row.avatar_image.credit || undefined,
+            source_url: row.avatar_image.source_url || undefined,
+          }
+        : null,
+      aliases: Array.isArray(row.aliases)
+        ? row.aliases.join(", ")
+        : row.aliases || "",
+      crews: row.emcee_crews || [],
+      socials: row.emcee_socials || [],
+    }));
   };
+
+  const {
+    data: emcees = [],
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<EmceeRow[], Error>("admin-emcees", fetchEmcees, {
+    dedupingInterval: 30_000,
+    revalidateOnFocus: false,
+    revalidateOnReconnect: true,
+    keepPreviousData: true,
+  });
 
   const createEmcee = async (formData: FormData) => {
     setIsCreating(true);
@@ -189,7 +186,7 @@ export default function EmceesManagementPage() {
         return;
       }
 
-      await fetchEmcees();
+      await mutate();
       setAddSheetOpen(false);
     } catch (err) {
       setCreateError(
@@ -233,10 +230,6 @@ export default function EmceesManagementPage() {
       <ArrowDown size={12} className="text-red-400 shrink-0" />
     );
   };
-
-  useEffect(() => {
-    fetchEmcees();
-  }, []);
 
   useEffect(() => {
     if (addSheetOpen) {

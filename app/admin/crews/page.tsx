@@ -2,6 +2,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import useSWR from "swr";
 import { createCrewAction, deleteCrewAction, updateCrewAction } from "./actions";
 import CrewForm from "@/components/admin/crew-form";
 import {
@@ -71,10 +72,6 @@ type CrewRow = {
   updated_at?: string;
 };
 
-type FetchError = {
-  message: string;
-};
-
 export default function CrewsManagementPage() {
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
@@ -94,7 +91,6 @@ export default function CrewsManagementPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
   const openEditSheet = (crew: CrewRow) => {
     setEditCrew(crew);
@@ -126,7 +122,7 @@ export default function CrewsManagementPage() {
         return;
       }
 
-      await fetchCrews();
+      await mutate();
       setDeleteConfirmOpen(false);
       setDeleteConfirmName("");
       setEditSheetOpen(false);
@@ -159,7 +155,7 @@ export default function CrewsManagementPage() {
         return;
       }
 
-      await fetchCrews();
+      await mutate();
       setEditSheetOpen(false);
       setEditCrew(null);
     } catch (err) {
@@ -185,67 +181,68 @@ export default function CrewsManagementPage() {
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
-  const [crews, setCrews] = useState<CrewRow[]>([]);
-  const [error, setError] = useState<FetchError | null>(null);
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
 
-  const fetchCrews = async () => {
-    setIsLoading(true);
+  const fetchCrews = async (): Promise<CrewRow[]> => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("crews")
+      .select(
+        `
+      id, name, slug, status, aliases, logo_id, description, region, country, founded_year, is_active, created_at, updated_at,
+      logo_image:logo_id (id, public_url, alt_text, caption, credit, source_url),
+      crew_socials (platform, url),
+      emcee_crews (
+        is_active_member,
+        emcees (id, stage_name, slug, avatar:images (public_url))
+      )
+    `,
+      )
+      .order("created_at", { ascending: false });
 
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("crews")
-        .select(
-          `
-        id, name, slug, status, aliases, logo_id, description, region, country, founded_year, is_active, created_at, updated_at,
-        logo_image:logo_id (id, public_url, alt_text, caption, credit, source_url),
-        crew_socials (platform, url),
-        emcee_crews (
-          is_active_member,
-          emcees (id, stage_name, slug, avatar:images (public_url))
-        )
-      `,
-        )
-        .order("created_at", { ascending: false });
-
-      if (error) {
-        setError(error);
-        return;
-      }
-
-      const mapped = (data as any[]).map((row) => ({
-        ...row,
-        logo: row.logo_image
-          ? {
-              id: row.logo_image.id,
-              public_url: row.logo_image.public_url,
-              alt_text: row.logo_image.alt_text || undefined,
-              caption: row.logo_image.caption || undefined,
-              credit: row.logo_image.credit || undefined,
-              source_url: row.logo_image.source_url || undefined,
-            }
-          : null,
-        aliases: Array.isArray(row.aliases)
-          ? row.aliases.join(", ")
-          : row.aliases || "",
-        socials: row.crew_socials || [],
-        members: row.emcee_crews?.map((ec: any) => ({
-          id: ec.emcees.id,
-          stage_name: ec.emcees.stage_name,
-          slug: ec.emcees.slug,
-          avatar_url: ec.emcees.avatar?.public_url,
-          is_active_member: ec.is_active_member,
-        })) || [],
-      }));
-      setError(null);
-      setCrews(mapped);
-    } finally {
-      setIsLoading(false);
+    if (error) {
+      throw new Error(error.message || "Unable to fetch crews.");
     }
+
+    return (data as any[]).map((row) => ({
+      ...row,
+      logo: row.logo_image
+        ? {
+            id: row.logo_image.id,
+            public_url: row.logo_image.public_url,
+            alt_text: row.logo_image.alt_text || undefined,
+            caption: row.logo_image.caption || undefined,
+            credit: row.logo_image.credit || undefined,
+            source_url: row.logo_image.source_url || undefined,
+          }
+        : null,
+      aliases: Array.isArray(row.aliases)
+        ? row.aliases.join(", ")
+        : row.aliases || "",
+      socials: row.crew_socials || [],
+      members: row.emcee_crews?.map((ec: any) => ({
+        id: ec.emcees.id,
+        stage_name: ec.emcees.stage_name,
+        slug: ec.emcees.slug,
+        avatar_url: ec.emcees.avatar?.public_url,
+        is_active_member: ec.is_active_member,
+      })) || [],
+    }));
   };
+
+  const {
+    data: crews = [],
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<CrewRow[], Error>("admin-crews", fetchCrews, {
+    dedupingInterval: 30_000,
+    revalidateOnFocus: false,
+    revalidateOnReconnect: true,
+    keepPreviousData: true,
+  });
 
   const createCrew = async (formData: FormData) => {
     setIsCreating(true);
@@ -259,7 +256,7 @@ export default function CrewsManagementPage() {
         return;
       }
 
-      await fetchCrews();
+      await mutate();
       setAddSheetOpen(false);
     } catch (err) {
       setCreateError(
@@ -303,10 +300,6 @@ export default function CrewsManagementPage() {
       <ArrowDown size={12} className="text-red-400 shrink-0" />
     );
   };
-
-  useEffect(() => {
-    fetchCrews();
-  }, []);
 
   useEffect(() => {
     if (addSheetOpen) {

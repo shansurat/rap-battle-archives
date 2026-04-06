@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import useSWR from "swr";
 import { createLeagueAction, updateLeagueAction } from "./actions";
 import LeagueForm from "@/components/admin/league-form";
 import {
@@ -49,10 +50,6 @@ type LeagueRow = {
   updated_at?: string;
 };
 
-type FetchError = {
-  message: string;
-};
-
 export default function AdminLeaguesPage() {
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
@@ -68,7 +65,6 @@ export default function AdminLeaguesPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
 
   const sortColumns: Array<{ label: string; value: keyof LeagueRow }> = [
     { label: "Name", value: "name" },
@@ -86,8 +82,6 @@ export default function AdminLeaguesPage() {
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
-  const [leagues, setLeagues] = useState<LeagueRow[]>([]);
-  const [error, setError] = useState<FetchError | null>(null);
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
@@ -98,50 +92,54 @@ export default function AdminLeaguesPage() {
     setEditError(null);
   };
 
-  const fetchLeagues = async () => {
-    setIsLoading(true);
-    try {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("leagues")
-        .select(
-          `
-        id, name, aliases, slug, description, status, founder, country, year_established, is_active, logo_id, created_at, updated_at,
-        league_socials (platform_name, url),
-        logo_image:logo_id (id, public_url, alt_text, caption, credit, source_url)
-      `,
-        )
-        .order("created_at", { ascending: false });
+  const fetchLeagues = async (): Promise<LeagueRow[]> => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("leagues")
+      .select(
+        `
+      id, name, aliases, slug, description, status, founder, country, year_established, is_active, logo_id, created_at, updated_at,
+      league_socials (platform_name, url),
+      logo_image:logo_id (id, public_url, alt_text, caption, credit, source_url)
+    `,
+      )
+      .order("created_at", { ascending: false });
 
-      if (error) {
-        setError(error);
-        return;
-      }
-
-      const mapped = (data as any[]).map((row) => ({
-        ...row,
-        aliases: Array.isArray(row.aliases) ? row.aliases.join(", ") : row.aliases || "",
-        socials: (row.league_socials || []).map((social: any) => ({
-          platform: social.platform_name,
-          url: social.url,
-        })),
-        logo: row.logo_image
-          ? {
-              id: row.logo_image.id,
-              public_url: row.logo_image.public_url,
-              alt_text: row.logo_image.alt_text || undefined,
-              caption: row.logo_image.caption || undefined,
-              credit: row.logo_image.credit || undefined,
-              source_url: row.logo_image.source_url || undefined,
-            }
-          : null,
-      }));
-      setError(null);
-      setLeagues(mapped);
-    } finally {
-      setIsLoading(false);
+    if (error) {
+      throw new Error(error.message || "Unable to fetch leagues.");
     }
+
+    return (data as any[]).map((row) => ({
+      ...row,
+      aliases: Array.isArray(row.aliases) ? row.aliases.join(", ") : row.aliases || "",
+      socials: (row.league_socials || []).map((social: any) => ({
+        platform: social.platform_name,
+        url: social.url,
+      })),
+      logo: row.logo_image
+        ? {
+            id: row.logo_image.id,
+            public_url: row.logo_image.public_url,
+            alt_text: row.logo_image.alt_text || undefined,
+            caption: row.logo_image.caption || undefined,
+            credit: row.logo_image.credit || undefined,
+            source_url: row.logo_image.source_url || undefined,
+          }
+        : null,
+    }));
   };
+
+  const {
+    data: leagues = [],
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<LeagueRow[]>("admin-leagues", fetchLeagues, {
+    dedupingInterval: 30_000,
+    revalidateOnFocus: false,
+    revalidateOnReconnect: true,
+    keepPreviousData: true,
+  });
 
   const createLeague = async (formData: FormData) => {
     setIsCreating(true);
@@ -154,7 +152,7 @@ export default function AdminLeaguesPage() {
         return;
       }
 
-      await fetchLeagues();
+      await mutate();
       setAddSheetOpen(false);
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : "Unable to create league.");
@@ -176,7 +174,7 @@ export default function AdminLeaguesPage() {
         return;
       }
 
-      await fetchLeagues();
+      await mutate();
       setEditSheetOpen(false);
       setEditLeague(null);
     } catch (err) {
@@ -218,10 +216,6 @@ export default function AdminLeaguesPage() {
       <ArrowDown size={12} className="text-red-400 shrink-0" />
     );
   };
-
-  useEffect(() => {
-    fetchLeagues();
-  }, []);
 
   useEffect(() => {
     if (addSheetOpen) {
