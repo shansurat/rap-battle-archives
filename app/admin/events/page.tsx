@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import useSWR from "swr";
 import Image from "next/image";
 import EventForm from "@/components/admin/event-form";
 import { createEventAction, updateEventAction } from "./actions";
@@ -74,10 +75,6 @@ type EventRow = {
   } | null;
 };
 
-type FetchError = {
-  message: string;
-};
-
 type SortKey = keyof EventRow | "league_name";
 
 const formatHumanReadableDate = (value: string | null | undefined) => {
@@ -108,9 +105,6 @@ export default function AdminEventsPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [isLoading, setIsLoading] = useState(true);
-  const [events, setEvents] = useState<EventRow[]>([]);
-  const [error, setError] = useState<FetchError | null>(null);
   const [filter, setFilter] = useState("");
 
   const sortColumns: Array<{ label: string; value: SortKey }> = [
@@ -130,102 +124,104 @@ export default function AdminEventsPage() {
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
 
-  const fetchEvents = async () => {
-    setIsLoading(true);
+  const fetchEvents = async (): Promise<EventRow[]> => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("events")
+      .select(
+        `
+          id,
+          event_name,
+          slug,
+          status,
+          league_id,
+          series_id,
+          division_id,
+          parent_event_id,
+          venue_name,
+          address,
+          google_maps_url,
+          city,
+          country,
+          start_date,
+          end_date,
+          edition_number,
+          logo_id,
+          poster_id,
+          created_at,
+          updated_at,
+          league:leagues!events_league_id_fkey(
+            name,
+            logo_image:logo_id(id, public_url, alt_text, caption, credit, source_url)
+          ),
+          series:event_series!events_series_id_fkey(name),
+          division:divisions!events_division_id_fkey(name),
+          logo_image:images!events_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
+          poster_image:images!events_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
+        `,
+      )
+      .order("created_at", { ascending: false });
 
-    try {
-      const supabase = createClient();
-      const { data, error: fetchError } = await supabase
-        .from("events")
-        .select(
-          `
-            id,
-            event_name,
-            slug,
-            status,
-            league_id,
-            series_id,
-            division_id,
-            parent_event_id,
-            venue_name,
-            address,
-            google_maps_url,
-            city,
-            country,
-            start_date,
-            end_date,
-            edition_number,
-            logo_id,
-            poster_id,
-            created_at,
-            updated_at,
-            league:leagues!events_league_id_fkey(
-              name,
-              logo_image:logo_id(id, public_url, alt_text, caption, credit, source_url)
-            ),
-            series:event_series!events_series_id_fkey(name),
-            division:divisions!events_division_id_fkey(name),
-            logo_image:images!events_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
-            poster_image:images!events_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
-          `,
-        )
-        .order("created_at", { ascending: false });
-
-      if (fetchError) {
-        setError({ message: fetchError.message });
-        return;
-      }
-
-      const mapped = (data || []).map((row: any) => ({
-        ...row,
-        league: (() => {
-          const leagueRow = Array.isArray(row.league) ? row.league[0] : row.league;
-          if (!leagueRow) return null;
-
-          return {
-            name: leagueRow.name,
-            logo: leagueRow.logo_image
-              ? {
-                  id: leagueRow.logo_image.id,
-                  public_url: leagueRow.logo_image.public_url,
-                  alt_text: leagueRow.logo_image.alt_text || undefined,
-                  caption: leagueRow.logo_image.caption || undefined,
-                  credit: leagueRow.logo_image.credit || undefined,
-                  source_url: leagueRow.logo_image.source_url || undefined,
-                }
-              : null,
-          };
-        })(),
-        series: Array.isArray(row.series) ? row.series[0] : row.series,
-        division: Array.isArray(row.division) ? row.division[0] : row.division,
-        logo: row.logo_image
-          ? {
-              id: row.logo_image.id,
-              public_url: row.logo_image.public_url,
-              alt_text: row.logo_image.alt_text || undefined,
-              caption: row.logo_image.caption || undefined,
-              credit: row.logo_image.credit || undefined,
-              source_url: row.logo_image.source_url || undefined,
-            }
-          : null,
-        poster: row.poster_image
-          ? {
-              id: row.poster_image.id,
-              public_url: row.poster_image.public_url,
-              alt_text: row.poster_image.alt_text || undefined,
-              caption: row.poster_image.caption || undefined,
-              credit: row.poster_image.credit || undefined,
-              source_url: row.poster_image.source_url || undefined,
-            }
-          : null,
-      })) as EventRow[];
-
-      setEvents(mapped);
-      setError(null);
-    } finally {
-      setIsLoading(false);
+    if (error) {
+      throw new Error(error.message || "Unable to fetch events.");
     }
+
+    return (data || []).map((row: any) => ({
+      ...row,
+      league: (() => {
+        const leagueRow = Array.isArray(row.league) ? row.league[0] : row.league;
+        if (!leagueRow) return null;
+
+        return {
+          name: leagueRow.name,
+          logo: leagueRow.logo_image
+            ? {
+                id: leagueRow.logo_image.id,
+                public_url: leagueRow.logo_image.public_url,
+                alt_text: leagueRow.logo_image.alt_text || undefined,
+                caption: leagueRow.logo_image.caption || undefined,
+                credit: leagueRow.logo_image.credit || undefined,
+                source_url: leagueRow.logo_image.source_url || undefined,
+              }
+            : null,
+        };
+      })(),
+      series: Array.isArray(row.series) ? row.series[0] : row.series,
+      division: Array.isArray(row.division) ? row.division[0] : row.division,
+      logo: row.logo_image
+        ? {
+            id: row.logo_image.id,
+            public_url: row.logo_image.public_url,
+            alt_text: row.logo_image.alt_text || undefined,
+            caption: row.logo_image.caption || undefined,
+            credit: row.logo_image.credit || undefined,
+            source_url: row.logo_image.source_url || undefined,
+          }
+        : null,
+      poster: row.poster_image
+        ? {
+            id: row.poster_image.id,
+            public_url: row.poster_image.public_url,
+            alt_text: row.poster_image.alt_text || undefined,
+            caption: row.poster_image.caption || undefined,
+            credit: row.poster_image.credit || undefined,
+            source_url: row.poster_image.source_url || undefined,
+          }
+        : null,
+    })) as EventRow[];
   };
+
+  const {
+    data: events = [],
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<EventRow[]>("admin-events", fetchEvents, {
+    dedupingInterval: 30_000,
+    revalidateOnFocus: false,
+    revalidateOnReconnect: true,
+    keepPreviousData: true,
+  });
 
   const createEvent = async (formData: FormData) => {
     setIsCreating(true);
@@ -238,7 +234,7 @@ export default function AdminEventsPage() {
         return;
       }
 
-      await fetchEvents();
+      await mutate();
       setAddSheetOpen(false);
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : "Unable to create event.");
@@ -261,7 +257,7 @@ export default function AdminEventsPage() {
         return;
       }
 
-      await fetchEvents();
+      await mutate();
       setEditSheetOpen(false);
       setEditEvent(null);
     } catch (err) {
@@ -270,10 +266,6 @@ export default function AdminEventsPage() {
       setIsEditing(false);
     }
   };
-
-  useEffect(() => {
-    fetchEvents();
-  }, []);
 
   useEffect(() => {
     if (addSheetOpen) {
