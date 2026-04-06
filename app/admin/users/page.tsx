@@ -1,5 +1,21 @@
 import { createClient } from "@/lib/supabase/server";
 
+const formatHumanReadableDate = (value: string | null | undefined) => {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "-";
+  }
+
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+};
+
 export default async function UserManagement() {
   const supabase = await createClient();
 
@@ -50,7 +66,7 @@ export default async function UserManagement() {
                   </span>
                 </td>
                 <td className="p-4 text-zinc-500 text-sm">
-                  {new Date(profile.created_at).toLocaleDateString()}
+                  {formatHumanReadableDate(profile.created_at)}
                 </td>
                 <td className="p-4 text-right">
                   {/* We will add a Server Action here later to change roles */}

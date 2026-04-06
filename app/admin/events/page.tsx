@@ -80,6 +80,22 @@ type FetchError = {
 
 type SortKey = keyof EventRow | "league_name";
 
+const formatHumanReadableDate = (value: string | null | undefined) => {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "-";
+  }
+
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+};
+
 export default function AdminEventsPage() {
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
@@ -752,12 +768,12 @@ export default function AdminEventsPage() {
                     </td>
                     <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {eventRow.start_date || "-"}
+                        {formatHumanReadableDate(eventRow.start_date)}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {eventRow.end_date || "-"}
+                        {formatHumanReadableDate(eventRow.end_date)}
                       </div>
                     </td>
                     <td className="sticky right-[106px] z-30 min-w-[120px] w-[120px] p-0">
