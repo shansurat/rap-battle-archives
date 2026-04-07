@@ -211,7 +211,10 @@ export default function TournamentForm({
 
             <div className="space-y-1.5">
               <Label htmlFor="league_id">League</Label>
-              <input type="hidden" {...register("league_id")} />
+              <input
+                type="hidden"
+                {...register("league_id", { required: "League is required" })}
+              />
               <LeagueDropdown
                 id="league_id"
                 value={selectedLeagueId || ""}
@@ -223,13 +226,20 @@ export default function TournamentForm({
                   });
                 }}
               />
+              {errors.league_id && (
+                <p className="text-xs text-red-500">
+                  {errors.league_id.message as string}
+                </p>
+              )}
               <p className="text-xs text-zinc-500">
-                Optional. Assign this tournament to a specific league.
+                Assign this tournament to a specific league.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="year">Year</Label>
+              <Label htmlFor="year">
+                Year <span className="text-red-500">*</span>
+              </Label>
               <Input
                 id="year"
                 type="number"
@@ -237,6 +247,7 @@ export default function TournamentForm({
                 className="h-11"
                 aria-invalid={!!errors.year}
                 {...register("year", {
+                  required: "Year is required",
                   validate: (value) => {
                     if (!value?.trim()) {
                       return true;
@@ -269,11 +280,17 @@ export default function TournamentForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="champion_id">Champion</Label>
-              <input type="hidden" {...register("champion_id")} />
+              <Label htmlFor="champion_id">
+                Champion <span className="text-red-500">*</span>
+              </Label>
+              <input
+                type="hidden"
+                {...register("champion_id", { required: "Champion is required" })}
+              />
               <EmceeDropdown
                 id="champion_id"
                 value={selectedChampionId || ""}
+                ariaInvalid={!!errors.champion_id}
                 placeholder="Select champion"
                 onValueChange={(emceeId) => {
                   setValue("champion_id", emceeId, {
@@ -282,11 +299,21 @@ export default function TournamentForm({
                   });
                 }}
               />
+              {errors.champion_id && (
+                <p className="text-xs text-red-500">
+                  {errors.champion_id.message as string}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="runner_up_id">Runner-up</Label>
-              <input type="hidden" {...register("runner_up_id")} />
+              <Label htmlFor="runner_up_id">
+                Runner-up <span className="text-red-500">*</span>
+              </Label>
+              <input
+                type="hidden"
+                {...register("runner_up_id", { required: "Runner-up is required" })}
+              />
               <EmceeDropdown
                 id="runner_up_id"
                 value={selectedRunnerUpId || ""}
