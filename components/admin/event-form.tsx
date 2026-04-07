@@ -75,6 +75,7 @@ type Option = {
   label: string;
   logo_url?: string | null;
   league_id?: string | null;
+  division_count?: number;
 };
 
 interface EventFormProps {
@@ -216,7 +217,7 @@ export default function EventForm({
             .order("name", { ascending: true }),
           supabase
             .from("divisions")
-            .select("id, name")
+            .select("id, name, league_id")
             .order("name", { ascending: true }),
           supabase
             .from("events")
@@ -226,6 +227,21 @@ export default function EventForm({
         ]);
 
       if (!leaguesRes.error && leaguesRes.data) {
+        const divisionCounts = new Map<string, number>();
+
+        if (!divisionsRes.error && divisionsRes.data) {
+          for (const division of divisionsRes.data as Array<{ league_id?: string | null }>) {
+            if (!division.league_id) {
+              continue;
+            }
+
+            divisionCounts.set(
+              division.league_id,
+              (divisionCounts.get(division.league_id) || 0) + 1,
+            );
+          }
+        }
+
         setLeagueOptions(
           leaguesRes.data.map((row: any) => ({
             id: row.id,
@@ -233,6 +249,7 @@ export default function EventForm({
             logo_url: Array.isArray(row.logo_image)
               ? row.logo_image[0]?.public_url || null
               : row.logo_image?.public_url || null,
+            division_count: divisionCounts.get(row.id) || 0,
           })),
         );
       }
@@ -324,6 +341,9 @@ export default function EventForm({
 
   const selectedLeague =
     leagueOptions.find((opt) => opt.id === selectedLeagueId) || null;
+
+  const formatDivisionCount = (count: number) =>
+    `${count} division${count === 1 ? "" : "s"}`;
 
   const toInputDate = (date: Date) => {
     const year = date.getFullYear();
@@ -604,7 +624,7 @@ export default function EventForm({
                         }
                       >
                         {selectedLeague
-                          ? selectedLeague.label
+                          ? `${selectedLeague.label} (${formatDivisionCount(selectedLeague.division_count || 0)})`
                           : "Select league"}
                       </span>
                     </span>
@@ -641,7 +661,7 @@ export default function EventForm({
                         {leagueOptions.map((opt) => (
                           <CommandItem
                             key={opt.id}
-                            value={`${opt.label} ${opt.id}`}
+                            value={`${opt.label} ${formatDivisionCount(opt.division_count || 0)} ${opt.id}`}
                             onSelect={() => {
                               setValue("league_id", opt.id, {
                                 shouldDirty: true,
@@ -665,7 +685,10 @@ export default function EventForm({
                                   {opt.label.charAt(0).toUpperCase()}
                                 </span>
                               )}
-                              <span className="truncate">{opt.label}</span>
+                              <span className="min-w-0 truncate">{opt.label}</span>
+                            </span>
+                            <span className="ml-3 shrink-0 text-xs text-zinc-500">
+                              {formatDivisionCount(opt.division_count || 0)}
                             </span>
                             <Check
                               className={`ml-auto size-4 ${selectedLeagueId === opt.id ? "opacity-100" : "opacity-0"}`}

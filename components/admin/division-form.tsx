@@ -3,8 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import Image from "next/image";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -16,6 +15,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import LeagueDropdown from "@/components/global/league-dropdown";
 
 export type DivisionFormMode = "add" | "edit";
 
@@ -27,13 +27,6 @@ export interface DivisionFormInitialValues {
   status?: string;
   description?: string | null;
 }
-
-type LeagueOption = {
-  id: string;
-  name: string;
-  logo_url?: string | null;
-  logo_alt_text?: string | null;
-};
 
 interface DivisionFormProps {
   action: (formData: FormData) => void | Promise<void>;
@@ -73,7 +66,6 @@ export default function DivisionForm({
     },
   });
 
-  const [leagueOptions, setLeagueOptions] = useState<LeagueOption[]>([]);
   const [slugCheckLoading, setSlugCheckLoading] = useState(false);
   const [slugExists, setSlugExists] = useState(false);
   const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -82,41 +74,12 @@ export default function DivisionForm({
   const watchedName = watch("name");
   const watchedSlug = watch("slug");
   const selectedLeagueId = watch("league_id");
-  const selectedLeague = leagueOptions.find((league) => league.id === selectedLeagueId);
 
   useEffect(() => {
     if (onNameChange) {
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
-
-  useEffect(() => {
-    const supabase = createClient();
-
-    const loadLeagues = async () => {
-      const { data, error } = await supabase
-        .from("leagues")
-        .select("id, name, logo_image:logo_id(public_url, alt_text)")
-        .order("name", { ascending: true });
-
-      if (!error && data) {
-        setLeagueOptions(
-          data.map((league: any) => ({
-            id: league.id,
-            name: league.name || league.id,
-            logo_url: Array.isArray(league.logo_image)
-              ? league.logo_image[0]?.public_url || null
-              : league.logo_image?.public_url || null,
-            logo_alt_text: Array.isArray(league.logo_image)
-              ? league.logo_image[0]?.alt_text || null
-              : league.logo_image?.alt_text || null,
-          })),
-        );
-      }
-    };
-
-    loadLeagues();
-  }, []);
 
   const checkSlugExists = useCallback(
     async (slug: string) => {
@@ -210,72 +173,29 @@ export default function DivisionForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="league_id">League</Label>
-              <input type="hidden" {...register("league_id")} />
-              <Select
-                value={watch("league_id") || "__none__"}
-                onValueChange={(value) => {
-                  setValue("league_id", value === "__none__" ? "" : value, {
+              <Label htmlFor="league_id">
+                League <span className="text-red-500">*</span>
+              </Label>
+              <input
+                type="hidden"
+                {...register("league_id", { required: "League is required" })}
+              />
+              <LeagueDropdown
+                id="league_id"
+                value={selectedLeagueId || ""}
+                ariaInvalid={!!errors.league_id}
+                onValueChange={(leagueId) => {
+                  setValue("league_id", leagueId, {
                     shouldDirty: true,
                     shouldValidate: true,
                   });
                 }}
-              >
-                <SelectTrigger
-                  id="league_id"
-                  className="h-10 w-full border-zinc-800 bg-zinc-900 text-white"
-                >
-                  <SelectValue asChild>
-                    {selectedLeague ? (
-                      <span className="flex items-center gap-2">
-                        {selectedLeague.logo_url ? (
-                          <span className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
-                            <Image
-                              src={selectedLeague.logo_url}
-                              alt={selectedLeague.logo_alt_text || selectedLeague.name || "League logo"}
-                              fill
-                              className="object-cover"
-                            />
-                          </span>
-                        ) : (
-                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[9px] font-semibold text-zinc-500">
-                            L
-                          </span>
-                        )}
-                        <span className="truncate">{selectedLeague.name}</span>
-                      </span>
-                    ) : (
-                      <span>No league (global division)</span>
-                    )}
-                  </SelectValue>
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="__none__">No league (global division)</SelectItem>
-                  {leagueOptions.map((league) => (
-                    <SelectItem key={league.id} value={league.id}>
-                      <span className="flex items-center gap-2">
-                        {league.logo_url ? (
-                          <span className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
-                            <Image
-                              src={league.logo_url}
-                              alt={league.logo_alt_text || league.name || "League logo"}
-                              fill
-                              className="object-cover"
-                            />
-                          </span>
-                        ) : (
-                          <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[9px] font-semibold text-zinc-500">
-                            L
-                          </span>
-                        )}
-                        <span>{league.name}</span>
-                      </span>
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              />
+              {errors.league_id && (
+                <p className="text-xs text-red-500">{errors.league_id.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
-                Optional. Set this to scope the division to a specific league.
+                Select which league this division belongs to.
               </p>
             </div>
           </div>
