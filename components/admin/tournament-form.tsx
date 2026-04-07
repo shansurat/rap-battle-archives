@@ -1,6 +1,5 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { Check, Loader2, X } from "lucide-react";
@@ -9,14 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import LeagueDropdown from "@/components/global/league-dropdown";
+import EmceeDropdown from "@/components/global/emcee-dropdown";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 
 export type TournamentFormMode = "add" | "edit";
 
@@ -39,12 +32,6 @@ interface TournamentFormProps {
   onNameChange?: (name: string) => void;
   onClose?: () => void;
 }
-
-type EmceeOption = {
-  id: string;
-  stage_name: string | null;
-  real_name: string | null;
-};
 
 const publishingStatusOptions = [
   { value: "published", label: "Published" },
@@ -90,7 +77,6 @@ export default function TournamentForm({
     },
   });
 
-  const [emceeOptions, setEmceeOptions] = useState<EmceeOption[]>([]);
   const [slugCheckLoading, setSlugCheckLoading] = useState(false);
   const [slugExists, setSlugExists] = useState(false);
   const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -107,24 +93,6 @@ export default function TournamentForm({
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
-
-  useEffect(() => {
-    const supabase = createClient();
-
-    async function loadEmcees() {
-      const { data, error } = await supabase
-        .from("emcees")
-        .select("id, stage_name, real_name")
-        .order("stage_name", { ascending: true })
-        .limit(1000);
-
-      if (!error && data) {
-        setEmceeOptions(data as EmceeOption[]);
-      }
-    }
-
-    loadEmcees();
-  }, []);
 
   const checkSlugExists = useCallback(
     async (slug: string) => {
@@ -199,14 +167,6 @@ export default function TournamentForm({
     clearErrors,
     errors.runner_up_id?.type,
   ]);
-
-  const emceeLabel = (emcee: EmceeOption) => {
-    if (emcee.stage_name && emcee.real_name) {
-      return `${emcee.stage_name} (${emcee.real_name})`;
-    }
-
-    return emcee.stage_name || emcee.real_name || emcee.id;
-  };
 
   return (
     <form
@@ -311,57 +271,34 @@ export default function TournamentForm({
             <div className="space-y-1.5">
               <Label htmlFor="champion_id">Champion</Label>
               <input type="hidden" {...register("champion_id")} />
-              <Select
+              <EmceeDropdown
+                id="champion_id"
                 value={selectedChampionId || ""}
-                onValueChange={(nextValue) =>
-                  setValue("champion_id", nextValue === "none" ? "" : nextValue, {
+                placeholder="Select champion"
+                onValueChange={(emceeId) => {
+                  setValue("champion_id", emceeId, {
                     shouldDirty: true,
                     shouldValidate: true,
-                  })
-                }
-              >
-                <SelectTrigger id="champion_id" className="h-11 w-full border-zinc-800 bg-zinc-900 text-white">
-                  <SelectValue placeholder="Select champion" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="none">No champion</SelectItem>
-                  {emceeOptions.map((emcee) => (
-                    <SelectItem key={emcee.id} value={emcee.id}>
-                      {emceeLabel(emcee)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                  });
+                }}
+              />
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="runner_up_id">Runner-up</Label>
               <input type="hidden" {...register("runner_up_id")} />
-              <Select
+              <EmceeDropdown
+                id="runner_up_id"
                 value={selectedRunnerUpId || ""}
-                onValueChange={(nextValue) =>
-                  setValue("runner_up_id", nextValue === "none" ? "" : nextValue, {
+                ariaInvalid={!!errors.runner_up_id}
+                placeholder="Select runner-up"
+                onValueChange={(emceeId) => {
+                  setValue("runner_up_id", emceeId, {
                     shouldDirty: true,
                     shouldValidate: true,
-                  })
-                }
-              >
-                <SelectTrigger
-                  id="runner_up_id"
-                  aria-invalid={!!errors.runner_up_id}
-                  className="h-11 w-full border-zinc-800 bg-zinc-900 text-white"
-                >
-                  <SelectValue placeholder="Select runner-up" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="none">No runner-up</SelectItem>
-                  {emceeOptions.map((emcee) => (
-                    <SelectItem key={emcee.id} value={emcee.id}>
-                      {emceeLabel(emcee)}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                  });
+                }}
+              />
               {errors.runner_up_id && (
                 <p className="text-xs text-red-500">{errors.runner_up_id.message as string}</p>
               )}
