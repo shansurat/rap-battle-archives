@@ -55,6 +55,32 @@ const emceeDisplayName = (emcee: { stage_name: string | null; real_name: string 
   return emcee.stage_name || emcee.real_name || "Unknown emcee";
 };
 
+const avatarColors = [
+  "bg-red-600/25 text-red-100",
+  "bg-orange-600/25 text-orange-100",
+  "bg-amber-600/25 text-amber-100",
+  "bg-emerald-600/25 text-emerald-100",
+  "bg-cyan-600/25 text-cyan-100",
+  "bg-blue-600/25 text-blue-100",
+  "bg-violet-600/25 text-violet-100",
+  "bg-fuchsia-600/25 text-fuchsia-100",
+];
+
+const getAvatarFallbackClasses = (seed: string) => {
+  let hash = 0;
+
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+
+  return avatarColors[hash % avatarColors.length];
+};
+
+const getAvatarInitial = (emcee: { stage_name: string | null; real_name: string | null }) => {
+  const baseName = emcee.stage_name || emcee.real_name || "";
+  return baseName.trim().charAt(0).toUpperCase() || "M";
+};
+
 async function loadBattleParticipation(
   supabase: ReturnType<typeof createClient>,
 ): Promise<BattleParticipation[]> {
@@ -251,17 +277,21 @@ export default function EmceeDropdown({
           {selectedEmcee ? (
             <span className="flex min-w-0 items-center gap-2 text-left">
               {selectedEmcee.avatar_url ? (
-                <span className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full bg-transparent">
                   <Image
                     src={selectedEmcee.avatar_url}
                     alt={selectedEmcee.avatar_alt_text || emceeDisplayName(selectedEmcee)}
                     fill
-                    className="object-cover"
+                    className="object-contain"
                   />
                 </span>
               ) : (
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[9px] font-semibold text-zinc-500">
-                  M
+                <span
+                  className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${getAvatarFallbackClasses(
+                    selectedEmcee.stage_name || selectedEmcee.real_name || selectedEmcee.id,
+                  )}`}
+                >
+                  {getAvatarInitial(selectedEmcee)}
                 </span>
               )}
               <span className="truncate">{emceeDisplayName(selectedEmcee)}</span>
@@ -330,17 +360,21 @@ export default function EmceeDropdown({
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <span className="flex min-w-0 items-start gap-2">
                       {emcee.avatar_url ? (
-                        <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-full bg-transparent">
                           <Image
                             src={emcee.avatar_url}
                             alt={emcee.avatar_alt_text || emceeDisplayName(emcee)}
                             fill
-                            className="object-cover"
+                            className="object-contain"
                           />
                         </span>
                       ) : (
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[9px] font-semibold text-zinc-500">
-                          M
+                        <span
+                          className={`mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold ${getAvatarFallbackClasses(
+                            emcee.stage_name || emcee.real_name || emcee.id,
+                          )}`}
+                        >
+                          {getAvatarInitial(emcee)}
                         </span>
                       )}
                       <span className="flex min-w-0 flex-col">
