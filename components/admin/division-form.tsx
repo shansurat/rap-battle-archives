@@ -8,14 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import LeagueDropdown from "@/components/global/league-dropdown";
+import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
 
 export type DivisionFormMode = "add" | "edit";
 
@@ -272,7 +266,8 @@ export default function DivisionForm({
                 Published Status <span className="text-red-500">*</span>
               </Label>
               <input type="hidden" {...register("status", { required: true })} />
-              <Select
+              <PublishedStatusDropdown
+                id="status"
                 value={watch("status") || "active"}
                 onValueChange={(value) =>
                   setValue("status", value, {
@@ -280,16 +275,7 @@ export default function DivisionForm({
                     shouldDirty: true,
                   })
                 }
-              >
-                <SelectTrigger className="!h-11 min-h-11 w-full border-zinc-800 bg-zinc-900 text-white">
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="active">Published</SelectItem>
-                  <SelectItem value="inactive">Unlisted</SelectItem>
-                  <SelectItem value="archived">Draft</SelectItem>
-                </SelectContent>
-              </Select>
+              />
               <p className="text-xs text-zinc-500">
                 Controls visibility state for this division.
               </p>

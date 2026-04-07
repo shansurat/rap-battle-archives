@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { DatepickerCalendar } from "@/components/ui/datepicker-calendar";
 import LeagueDropdown from "@/components/global/league-dropdown";
+import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
 
 export type EventFormMode = "add" | "edit";
 
@@ -68,6 +69,12 @@ type Option = {
   label: string;
   league_id?: string | null;
 };
+
+const publishingStatusOptions = [
+  { value: "published", label: "Published" },
+  { value: "unlisted", label: "Unlisted" },
+  { value: "draft", label: "Draft" },
+];
 
 interface EventFormProps {
   action: (formData: FormData) => void | Promise<void>;
@@ -1324,28 +1331,18 @@ export default function EventForm({
                 type="hidden"
                 {...register("status", { required: "Status is required" })}
               />
-              <Select
+              <PublishedStatusDropdown
+                id="status"
                 value={watch("status") || "published"}
+                ariaInvalid={!!errors.status}
+                options={publishingStatusOptions}
                 onValueChange={(value) => {
                   setValue("status", value, {
                     shouldDirty: true,
                     shouldValidate: true,
                   });
                 }}
-              >
-                <SelectTrigger
-                  id="status"
-                  aria-invalid={!!errors.status}
-                  className="h-10 w-full border-zinc-800 bg-zinc-900 text-white"
-                >
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="published">Published</SelectItem>
-                  <SelectItem value="unlisted">Unlisted</SelectItem>
-                  <SelectItem value="draft">Draft</SelectItem>
-                </SelectContent>
-              </Select>
+              />
               {errors.status && (
                 <p className="text-xs text-red-500">{errors.status.message}</p>
               )}

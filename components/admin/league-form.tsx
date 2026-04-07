@@ -16,6 +16,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
@@ -51,6 +52,12 @@ interface LeagueFormProps {
   onNameChange?: (name: string) => void;
   onClose?: () => void;
 }
+
+const publishingStatusOptions = [
+  { value: "published", label: "Published" },
+  { value: "unlisted", label: "Unlisted" },
+  { value: "draft", label: "Draft" },
+];
 
 export default function LeagueForm({
   action,
@@ -706,21 +713,15 @@ export default function LeagueForm({
               <Label>
                 Publishing Status <span className="text-red-500">*</span>
               </Label>
-              <Select
+              <PublishedStatusDropdown
+                id="status"
                 value={watch("status")}
+                options={publishingStatusOptions}
+                ariaInvalid={!!errors.status}
                 onValueChange={(value) =>
                   setValue("status", value, { shouldValidate: true, shouldDirty: true })
                 }
-              >
-                <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
-                  <SelectValue placeholder="Select status" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="published">Published</SelectItem>
-                  <SelectItem value="unlisted">Unlisted</SelectItem>
-                  <SelectItem value="draft">Draft</SelectItem>
-                </SelectContent>
-              </Select>
+              />
               <input
                 type="hidden"
                 {...register("status", { required: "Status is required" })}
