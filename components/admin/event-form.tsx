@@ -5,19 +5,11 @@ import { useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
-import { CalendarIcon, Check, ChevronsUpDown } from "lucide-react";
+import { CalendarIcon } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import {
   Popover,
   PopoverContent,
@@ -31,6 +23,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { DatepickerCalendar } from "@/components/ui/datepicker-calendar";
+import LeagueDropdown from "@/components/global/league-dropdown";
 
 export type EventFormMode = "add" | "edit";
 
@@ -73,9 +66,7 @@ export interface EventFormInitialValues {
 type Option = {
   id: string;
   label: string;
-  logo_url?: string | null;
   league_id?: string | null;
-  division_count?: number;
 };
 
 interface EventFormProps {
@@ -181,8 +172,6 @@ export default function EventForm({
   const [posterRemoved, setPosterRemoved] = useState(false);
   const [isPosterDragging, setIsPosterDragging] = useState(false);
 
-  const [leagueOptions, setLeagueOptions] = useState<Option[]>([]);
-  const [leaguePopoverOpen, setLeaguePopoverOpen] = useState(false);
   const [startDatePopoverOpen, setStartDatePopoverOpen] = useState(false);
   const [endDatePopoverOpen, setEndDatePopoverOpen] = useState(false);
   const [seriesOptions, setSeriesOptions] = useState<Option[]>([]);
@@ -205,12 +194,8 @@ export default function EventForm({
     const supabase = createClient();
 
     async function loadOptions() {
-      const [leaguesRes, seriesRes, divisionsRes, parentEventsRes] =
+      const [seriesRes, divisionsRes, parentEventsRes] =
         await Promise.all([
-          supabase
-            .from("leagues")
-            .select("id, name, logo_image:logo_id(public_url)")
-            .order("name", { ascending: true }),
           supabase
             .from("event_series")
             .select("id, name")
@@ -225,34 +210,6 @@ export default function EventForm({
             .order("event_name", { ascending: true })
             .limit(500),
         ]);
-
-      if (!leaguesRes.error && leaguesRes.data) {
-        const divisionCounts = new Map<string, number>();
-
-        if (!divisionsRes.error && divisionsRes.data) {
-          for (const division of divisionsRes.data as Array<{ league_id?: string | null }>) {
-            if (!division.league_id) {
-              continue;
-            }
-
-            divisionCounts.set(
-              division.league_id,
-              (divisionCounts.get(division.league_id) || 0) + 1,
-            );
-          }
-        }
-
-        setLeagueOptions(
-          leaguesRes.data.map((row: any) => ({
-            id: row.id,
-            label: row.name || row.id,
-            logo_url: Array.isArray(row.logo_image)
-              ? row.logo_image[0]?.public_url || null
-              : row.logo_image?.public_url || null,
-            division_count: divisionCounts.get(row.id) || 0,
-          })),
-        );
-      }
 
       if (!seriesRes.error && seriesRes.data) {
         setSeriesOptions(
@@ -338,12 +295,6 @@ export default function EventForm({
     filteredParentEventOptions,
     setValue,
   ]);
-
-  const selectedLeague =
-    leagueOptions.find((opt) => opt.id === selectedLeagueId) || null;
-
-  const formatDivisionCount = (count: number) =>
-    `${count} division${count === 1 ? "" : "s"}`;
 
   const toInputDate = (date: Date) => {
     const year = date.getFullYear();
@@ -593,113 +544,17 @@ export default function EventForm({
                 type="hidden"
                 {...register("league_id", { required: "League is required" })}
               />
-              <Popover
-                open={leaguePopoverOpen}
-                onOpenChange={setLeaguePopoverOpen}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    id="league_id"
-                    type="button"
-                    variant="outline"
-                    role="combobox"
-                    aria-expanded={leaguePopoverOpen}
-                    aria-invalid={!!errors.league_id}
-                    className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900"
-                  >
-                    <span className="flex min-w-0 items-center gap-2 truncate">
-                      {selectedLeague?.logo_url ? (
-                        <Image
-                          src={selectedLeague.logo_url}
-                          alt={selectedLeague.label}
-                          width={18}
-                          height={18}
-                          className="rounded-full object-cover"
-                          unoptimized
-                        />
-                      ) : null}
-                      <span
-                        className={
-                          selectedLeague ? "truncate" : "truncate text-zinc-500"
-                        }
-                      >
-                        {selectedLeague
-                          ? `${selectedLeague.label} (${formatDivisionCount(selectedLeague.division_count || 0)})`
-                          : "Select league"}
-                      </span>
-                    </span>
-                    <ChevronsUpDown className="size-4 shrink-0 opacity-50" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent
-                  className="z-[130] w-[var(--radix-popover-trigger-width)] p-0"
-                  align="start"
-                >
-                  <Command>
-                    <CommandInput
-                      placeholder="Search leagues..."
-                      className="focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
-                    />
-                    <CommandList>
-                      <CommandEmpty>No league found.</CommandEmpty>
-                      <CommandGroup>
-                        <CommandItem
-                          value="none"
-                          onSelect={() => {
-                            setValue("league_id", "", {
-                              shouldDirty: true,
-                              shouldValidate: true,
-                            });
-                            setLeaguePopoverOpen(false);
-                          }}
-                        >
-                          <span className="text-zinc-300">None</span>
-                          <Check
-                            className={`ml-auto size-4 ${!selectedLeagueId ? "opacity-100" : "opacity-0"}`}
-                          />
-                        </CommandItem>
-                        {leagueOptions.map((opt) => (
-                          <CommandItem
-                            key={opt.id}
-                            value={`${opt.label} ${formatDivisionCount(opt.division_count || 0)} ${opt.id}`}
-                            onSelect={() => {
-                              setValue("league_id", opt.id, {
-                                shouldDirty: true,
-                                shouldValidate: true,
-                              });
-                              setLeaguePopoverOpen(false);
-                            }}
-                          >
-                            <span className="flex min-w-0 items-center gap-2">
-                              {opt.logo_url ? (
-                                <Image
-                                  src={opt.logo_url}
-                                  alt={opt.label}
-                                  width={18}
-                                  height={18}
-                                  className="rounded-full object-cover"
-                                  unoptimized
-                                />
-                              ) : (
-                                <span className="flex size-[18px] items-center justify-center rounded-full bg-zinc-700 text-[10px] text-zinc-300">
-                                  {opt.label.charAt(0).toUpperCase()}
-                                </span>
-                              )}
-                              <span className="min-w-0 truncate">{opt.label}</span>
-                            </span>
-                            <span className="ml-3 shrink-0 text-xs text-zinc-500">
-                              {formatDivisionCount(opt.division_count || 0)}
-                            </span>
-                            <Check
-                              className={`ml-auto size-4 ${selectedLeagueId === opt.id ? "opacity-100" : "opacity-0"}`}
-                            />
-                          </CommandItem>
-                        ))}
-                      </CommandGroup>
-                    </CommandList>
-                  </Command>
-                </PopoverContent>
-              </Popover>
+              <LeagueDropdown
+                id="league_id"
+                value={selectedLeagueId || ""}
+                ariaInvalid={!!errors.league_id}
+                onValueChange={(leagueId) => {
+                  setValue("league_id", leagueId, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
+              />
               {errors.league_id && (
                 <p className="text-xs text-red-500">
                   {errors.league_id.message}
