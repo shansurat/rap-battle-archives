@@ -159,6 +159,7 @@ export default function DivisionForm({
               <Input
                 id="name"
                 placeholder="e.g. Pro Division"
+                className="h-11"
                 aria-invalid={!!errors.name}
                 {...register("name", {
                   required: "Division name is required",
@@ -231,7 +232,7 @@ export default function DivisionForm({
                 <Input
                   id="slug"
                   placeholder="e.g. pro-division"
-                  className="pr-10"
+                  className="h-11 pr-10"
                   aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
                   {...register("slug", {
                     pattern: {
@@ -280,7 +281,7 @@ export default function DivisionForm({
                   })
                 }
               >
-                <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                <SelectTrigger className="!h-11 min-h-11 w-full border-zinc-800 bg-zinc-900 text-white">
                   <SelectValue placeholder="Select status" />
                 </SelectTrigger>
                 <SelectContent className="z-[130]">
