@@ -199,16 +199,16 @@ export default function LeagueDropdown({
           {selectedLeague ? (
             <span className="flex min-w-0 items-center gap-2 text-left">
               {selectedLeague.logo_url ? (
-                <span className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                <span className="relative h-6 w-6 shrink-0 overflow-hidden bg-transparent">
                   <Image
                     src={selectedLeague.logo_url}
                     alt={selectedLeague.logo_alt_text || selectedLeague.name || "League logo"}
                     fill
-                    className="object-cover"
+                    className="object-contain"
                   />
                 </span>
               ) : (
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[9px] font-semibold text-zinc-500">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500">
                   L
                 </span>
               )}
@@ -283,16 +283,16 @@ export default function LeagueDropdown({
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <span className="flex min-w-0 items-start gap-2">
                       {league.logo_url ? (
-                        <span className="relative mt-0.5 h-5 w-5 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden bg-transparent">
                           <Image
                             src={league.logo_url}
                             alt={league.logo_alt_text || league.name || "League logo"}
                             fill
-                            className="object-cover"
+                            className="object-contain"
                           />
                         </span>
                       ) : (
-                        <span className="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[9px] font-semibold text-zinc-500">
+                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500">
                           L
                         </span>
                       )}
