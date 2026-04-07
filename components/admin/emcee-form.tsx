@@ -509,7 +509,7 @@ export default function EmceeForm({
               <Input
                 id="aliases"
                 placeholder="e.g. King Loon, L"
-                className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.aliases}
                 {...register("aliases")}
               />
@@ -527,7 +527,7 @@ export default function EmceeForm({
               <Input
                 id="hometown"
                 placeholder="Hometown"
-                className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.hometown}
                 {...register("hometown")}
               />
@@ -547,7 +547,7 @@ export default function EmceeForm({
                 type="hidden"
                 {...register("birthdate")}
               />
-              <InputGroup className="h-10 border-zinc-800 bg-zinc-900 text-zinc-100">
+              <InputGroup className="h-11 border-zinc-800 bg-zinc-900 text-zinc-100">
                 <InputGroupInput
                   id="birthdate"
                   value={
@@ -623,7 +623,7 @@ export default function EmceeForm({
                 type="hidden"
                 {...register("death_date")}
               />
-              <InputGroup className="h-10 border-zinc-800 bg-zinc-900 text-zinc-100">
+              <InputGroup className="h-11 border-zinc-800 bg-zinc-900 text-zinc-100">
                 <InputGroupInput
                   id="death_date"
                   value={
@@ -703,7 +703,7 @@ export default function EmceeForm({
                   setValue("sex", value, { shouldValidate: true, shouldDirty: true })
                 }
               >
-                <SelectTrigger className="h-10 w-full border-zinc-800 bg-zinc-900 text-white">
+                <SelectTrigger className="h-11 w-full border-zinc-800 bg-zinc-900 text-white">
                   <SelectValue placeholder="Select sex" />
                 </SelectTrigger>
                 <SelectContent className="z-[130]">
@@ -738,7 +738,7 @@ export default function EmceeForm({
                 min={1900}
                 max={2100}
                 placeholder="e.g. 2012"
-                className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.debut_year}
                 {...register("debut_year")}
               />
@@ -1195,7 +1195,7 @@ export default function EmceeForm({
                   <Input
                     {...register(`socials.${index}.platform_name`, { required: "Platform required" })}
                     placeholder="Platform"
-                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   />
                   {errors.socials?.[index]?.platform_name && (
                     <p className="text-xs text-red-500">
@@ -1208,7 +1208,7 @@ export default function EmceeForm({
                     {...register(`socials.${index}.url`, { required: "URL required" })}
                     type="url"
                     placeholder="https://..."
-                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   />
                   {errors.socials?.[index]?.url && (
                     <p className="text-xs text-red-500">
@@ -1245,7 +1245,7 @@ export default function EmceeForm({
                 <Input
                   id="slug"
                   placeholder="e.g. loonie"
-                  className="h-10 border-zinc-800 bg-zinc-900 text-white pr-10"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
                   aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
                   {...register("slug", {
                     required: "Slug is required",

@@ -658,7 +658,7 @@ export default function CrewForm({
                       required: "Platform required",
                     })}
                     placeholder="Platform"
-                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   />
                   {errors.socials?.[index]?.platform && (
                     <p className="text-xs text-red-500">
@@ -673,7 +673,7 @@ export default function CrewForm({
                     })}
                     type="url"
                     placeholder="https://..."
-                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   />
                   {errors.socials?.[index]?.url && (
                     <p className="text-xs text-red-500">
@@ -710,7 +710,7 @@ export default function CrewForm({
                 <Input
                   id="slug"
                   placeholder="e.g. uprising-fam"
-                  className="h-10 border-zinc-800 bg-zinc-900 text-white pr-10"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
                   aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
                   {...register("slug", {
                     required: "Slug is required",

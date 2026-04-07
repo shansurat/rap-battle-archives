@@ -591,7 +591,7 @@ export default function EventForm({
                         type="button"
                         variant="outline"
                         aria-invalid={!!errors.start_date}
-                        className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900"
+                        className="h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900"
                       >
                         <span
                           className={watch("start_date") ? "" : "text-zinc-500"}
@@ -646,7 +646,7 @@ export default function EventForm({
                         type="button"
                         variant="outline"
                         disabled={!selectedStartDate}
-                        className="h-10 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900 disabled:opacity-60"
+                        className="h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900 disabled:opacity-60"
                       >
                         <span
                           className={watch("end_date") ? "" : "text-zinc-500"}
@@ -700,7 +700,7 @@ export default function EventForm({
               >
                 <SelectTrigger
                   id="parent_event_id"
-                  className="h-10 w-full border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 w-full border-zinc-800 bg-zinc-900 text-white"
                 >
                   <SelectValue
                     placeholder={
@@ -735,7 +735,7 @@ export default function EventForm({
               >
                 <SelectTrigger
                   id="division_id"
-                  className="h-10 w-full border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 w-full border-zinc-800 bg-zinc-900 text-white"
                 >
                   <SelectValue placeholder="Select division" />
                 </SelectTrigger>
@@ -765,7 +765,7 @@ export default function EventForm({
                   >
                     <SelectTrigger
                       id="series_id"
-                      className="h-10 w-full border-zinc-800 bg-zinc-900 text-white"
+                      className="h-11 w-full border-zinc-800 bg-zinc-900 text-white"
                     >
                       <SelectValue placeholder="Select series" />
                     </SelectTrigger>

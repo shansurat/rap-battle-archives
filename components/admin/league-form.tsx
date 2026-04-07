@@ -626,7 +626,7 @@ export default function LeagueForm({
                       required: "Platform required",
                     })}
                     placeholder="Platform"
-                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   />
                   {errors.socials?.[index]?.platform && (
                     <p className="text-xs text-red-500">
@@ -641,7 +641,7 @@ export default function LeagueForm({
                     })}
                     type="url"
                     placeholder="https://..."
-                    className="h-10 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   />
                   {errors.socials?.[index]?.url && (
                     <p className="text-xs text-red-500">
