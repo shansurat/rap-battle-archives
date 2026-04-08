@@ -174,8 +174,13 @@ export default function EventSeriesForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="league_id">League</Label>
-              <input type="hidden" {...register("league_id")} />
+              <Label htmlFor="league_id">
+                League <span className="text-red-500">*</span>
+              </Label>
+              <input
+                type="hidden"
+                {...register("league_id", { required: "League is required" })}
+              />
               <LeagueDropdown
                 id="league_id"
                 value={selectedLeagueId || ""}
@@ -187,8 +192,13 @@ export default function EventSeriesForm({
                   });
                 }}
               />
+              {errors.league_id && (
+                <p className="text-xs text-red-500">
+                  {errors.league_id.message as string}
+                </p>
+              )}
               <p className="text-xs text-zinc-500">
-                Optional. Link the series to a specific league.
+                Required. Choose which league this event series belongs to.
               </p>
             </div>
           </div>

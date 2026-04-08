@@ -45,6 +45,10 @@ export async function createEventSeriesAction(
     return { ok: false, error: "Event series name is required." };
   }
 
+  if (!league_id) {
+    return { ok: false, error: "League is required." };
+  }
+
   const slugError = validateSlug(slug);
   if (slugError) {
     return { ok: false, error: slugError };
@@ -88,6 +92,10 @@ export async function updateEventSeriesAction(
 
   if (!name) {
     return { ok: false, error: "Event series name is required." };
+  }
+
+  if (!league_id) {
+    return { ok: false, error: "League is required." };
   }
 
   const slugError = validateSlug(slug);
