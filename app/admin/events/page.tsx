@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
 import EventForm from "@/components/admin/event-form";
+import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createEventAction, updateEventAction } from "./actions";
 import {
   Sheet,
@@ -103,6 +104,9 @@ export default function AdminEventsPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [filter, setFilter] = useState("");
+  const pageSizeOptions = [50, 100, 200];
+  const [pageSize, setPageSize] = useState(50);
+  const [page, setPage] = useState(1);
 
   const sortColumns: Array<{ label: string; value: SortKey }> = [
     { label: "ID", value: "id" },
@@ -376,6 +380,13 @@ export default function AdminEventsPage() {
     return 0;
   });
 
+  const totalPages = sorted.length ? Math.ceil(sorted.length / pageSize) : 1;
+  const currentPage = Math.min(page, totalPages);
+  const paginatedEvents = sorted.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize,
+  );
+
   if (error) {
     return (
       <div className="w-full p-4">
@@ -423,6 +434,7 @@ export default function AdminEventsPage() {
                 onClick={() => {
                   setSortBy(opt.value);
                   setSortDropdownOpen(false);
+                  setPage(1);
                 }}
                 type="button"
               >
@@ -437,7 +449,10 @@ export default function AdminEventsPage() {
                     ? "bg-zinc-800 text-zinc-200"
                     : "bg-zinc-900 text-zinc-400"
                 }`}
-                onClick={() => setSortAsc((prev) => !prev)}
+                onClick={() => {
+                  setSortAsc((prev) => !prev);
+                  setPage(1);
+                }}
                 aria-label="Toggle sort direction"
                 type="button"
               >
@@ -451,7 +466,10 @@ export default function AdminEventsPage() {
       <input
         type="text"
         value={filter}
-        onChange={(e) => setFilter(e.target.value)}
+        onChange={(e) => {
+          setFilter(e.target.value);
+          setPage(1);
+        }}
         placeholder="Filter events..."
         className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
         aria-label="Filter events"
@@ -655,7 +673,7 @@ export default function AdminEventsPage() {
                     </td>
                   </tr>
                 ))
-              : sorted.map((eventRow) => (
+              : paginatedEvents.map((eventRow) => (
                   <tr
                     key={eventRow.id}
                     className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
@@ -772,6 +790,19 @@ export default function AdminEventsPage() {
           </tbody>
         </table>
       </div>
+
+      <AdminTableFooter
+        page={currentPage}
+        totalPages={totalPages}
+        pageSize={pageSize}
+        pageSizeOptions={pageSizeOptions}
+        totalItems={sorted.length}
+        onPageChange={setPage}
+        onPageSizeChange={(nextSize) => {
+          setPageSize(nextSize);
+          setPage(1);
+        }}
+      />
 
       <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
         <SheetContent
