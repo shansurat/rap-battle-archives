@@ -1,11 +1,11 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
-import { CalendarIcon } from "lucide-react";
+import { CalendarIcon, Check, Loader2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -184,10 +184,15 @@ export default function EventForm({
   const [endDatePopoverOpen, setEndDatePopoverOpen] = useState(false);
   const [divisionOptions, setDivisionOptions] = useState<Option[]>([]);
   const [parentEventOptions, setParentEventOptions] = useState<Option[]>([]);
+  const [editionCheckLoading, setEditionCheckLoading] = useState(false);
+  const [editionExists, setEditionExists] = useState(false);
+  const editionCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const editionCheckRequestIdRef = useRef(0);
   const selectedSeriesId = watch("series_id");
   const selectedLeagueId = watch("league_id");
   const selectedParentEventId = watch("parent_event_id");
   const selectedStartDate = watch("start_date");
+  const watchedEditionNumber = watch("edition_number");
 
   const watchedName = watch("event_name");
 
@@ -255,12 +260,84 @@ export default function EventForm({
     if (!selectedSeriesId) {
       setValue("edition_number", "");
       clearErrors("edition_number");
+      setEditionExists(false);
+      setEditionCheckLoading(false);
     }
   }, [selectedSeriesId, setValue, clearErrors]);
+
+  const checkEditionExists = useCallback(
+    async (seriesId: string, editionValue: string) => {
+      const parsed = Number(editionValue);
+      if (!seriesId || !editionValue || !Number.isInteger(parsed) || parsed < 1) {
+        setEditionExists(false);
+        setEditionCheckLoading(false);
+        return;
+      }
+
+      const requestId = editionCheckRequestIdRef.current + 1;
+      editionCheckRequestIdRef.current = requestId;
+      setEditionCheckLoading(true);
+
+      const supabase = createClient();
+      let query = supabase
+        .from("events")
+        .select("id")
+        .eq("series_id", seriesId)
+        .eq("edition_number", parsed)
+        .limit(1);
+
+      if (mode === "edit" && initialValues.id) {
+        query = query.neq("id", initialValues.id);
+      }
+
+      const { data, error } = await query;
+
+      if (editionCheckRequestIdRef.current !== requestId) {
+        return;
+      }
+
+      setEditionCheckLoading(false);
+
+      if (error) {
+        setEditionExists(false);
+        return;
+      }
+
+      setEditionExists((data?.length || 0) > 0);
+    },
+    [mode, initialValues.id],
+  );
+
+  useEffect(() => {
+    if (editionCheckTimeoutRef.current) {
+      clearTimeout(editionCheckTimeoutRef.current);
+    }
+
+    const trimmedEdition = (watchedEditionNumber || "").trim();
+    if (!selectedSeriesId || !trimmedEdition) {
+      setEditionExists(false);
+      setEditionCheckLoading(false);
+      return;
+    }
+
+    editionCheckTimeoutRef.current = setTimeout(() => {
+      checkEditionExists(selectedSeriesId, trimmedEdition);
+    }, 400);
+
+    return () => {
+      if (editionCheckTimeoutRef.current) {
+        clearTimeout(editionCheckTimeoutRef.current);
+      }
+    };
+  }, [selectedSeriesId, watchedEditionNumber, checkEditionExists]);
 
   const filteredParentEventOptions = parentEventOptions.filter(
     (opt) => !!selectedLeagueId && opt.league_id === selectedLeagueId,
   );
+  const shouldShowEditionCheck =
+    !!selectedSeriesId &&
+    !!(watchedEditionNumber || "").trim() &&
+    Number(watchedEditionNumber) > 0;
 
   useEffect(() => {
     if (!selectedLeagueId && selectedParentEventId) {
@@ -473,6 +550,10 @@ export default function EventForm({
   return (
     <form
       onSubmit={handleSubmit(async (_data, event) => {
+        if (editionCheckLoading || editionExists) {
+          return;
+        }
+
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
 
@@ -765,18 +846,56 @@ export default function EventForm({
                   >
                     Edition Number
                   </Label>
-                  <Input
-                    id="edition_number"
-                    type="number"
-                    inputMode="numeric"
-                    min={1}
-                    placeholder={
-                      selectedSeriesId ? "e.g. 7" : "Select a series first"
-                    }
-                    disabled={!selectedSeriesId}
-                    className={!selectedSeriesId ? "opacity-70" : ""}
-                    {...register("edition_number")}
-                  />
+                  <div className="relative">
+                    <Input
+                      id="edition_number"
+                      type="number"
+                      inputMode="numeric"
+                      min={1}
+                      step={1}
+                      placeholder={
+                        selectedSeriesId ? "e.g. 7" : "Select a series first"
+                      }
+                      disabled={!selectedSeriesId}
+                      aria-invalid={editionExists ? true : undefined}
+                      className={!selectedSeriesId ? "opacity-70" : "pr-10"}
+                      {...register("edition_number", {
+                        validate: (value) => {
+                          if (!value || !value.trim()) {
+                            return true;
+                          }
+
+                          const parsed = Number(value);
+                          if (!Number.isInteger(parsed) || parsed < 1) {
+                            return "Edition number must be a positive whole number.";
+                          }
+
+                          return true;
+                        },
+                      })}
+                    />
+                    {shouldShowEditionCheck && (
+                      <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center">
+                        {editionCheckLoading ? (
+                          <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+                        ) : editionExists ? (
+                          <X className="h-4 w-4 text-red-500" />
+                        ) : (
+                          <Check className="h-4 w-4 text-green-500" />
+                        )}
+                      </div>
+                    )}
+                  </div>
+                  {shouldShowEditionCheck && !editionCheckLoading && editionExists && (
+                    <p className="text-xs text-red-500">
+                      This edition already exists for the selected series.
+                    </p>
+                  )}
+                  {errors.edition_number && (
+                    <p className="text-xs text-red-500">
+                      {errors.edition_number.message as string}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -1342,7 +1461,13 @@ export default function EventForm({
         )}
         <Button
           type="submit"
-          disabled={isSubmitting || !isValid || (mode === "edit" && !isDirty)}
+          disabled={
+            isSubmitting ||
+            !isValid ||
+            (mode === "edit" && !isDirty) ||
+            editionCheckLoading ||
+            editionExists
+          }
           className="bg-red-600 text-white hover:bg-red-500"
         >
           {isSubmitting

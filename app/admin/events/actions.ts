@@ -58,6 +58,35 @@ function sanitizeForStorageFileName(value: string) {
   return sanitized;
 }
 
+async function hasEditionConflict(
+  supabase: any,
+  seriesId: string | null,
+  editionNumber: number | null,
+  excludeEventId?: string,
+) {
+  if (!seriesId || !editionNumber) {
+    return false;
+  }
+
+  let query = supabase
+    .from("events")
+    .select("id")
+    .eq("series_id", seriesId)
+    .eq("edition_number", editionNumber)
+    .limit(1);
+
+  if (excludeEventId) {
+    query = query.neq("id", excludeEventId);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    return false;
+  }
+
+  return (data?.length || 0) > 0;
+}
+
 export async function createEventAction(formData: FormData): Promise<EventActionResult> {
   const supabase = await createClient();
 
@@ -90,6 +119,20 @@ export async function createEventAction(formData: FormData): Promise<EventAction
 
   if (start_date && end_date && end_date < start_date) {
     return { ok: false, error: "End date cannot be earlier than start date." };
+  }
+
+  if (edition_number !== null && (!Number.isInteger(edition_number) || edition_number < 1)) {
+    return {
+      ok: false,
+      error: "Edition number must be a positive whole number.",
+    };
+  }
+
+  if (await hasEditionConflict(supabase, series_id, edition_number)) {
+    return {
+      ok: false,
+      error: "Edition number already exists for the selected event series.",
+    };
   }
 
   const imageFile = formData.get("image") as File | null;
@@ -291,6 +334,20 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
 
   if (start_date && end_date && end_date < start_date) {
     return { ok: false, error: "End date cannot be earlier than start date." };
+  }
+
+  if (edition_number !== null && (!Number.isInteger(edition_number) || edition_number < 1)) {
+    return {
+      ok: false,
+      error: "Edition number must be a positive whole number.",
+    };
+  }
+
+  if (await hasEditionConflict(supabase, series_id, edition_number, event_id)) {
+    return {
+      ok: false,
+      error: "Edition number already exists for the selected event series.",
+    };
   }
 
   const { data: existingEvent, error: existingEventError } = await supabase
