@@ -80,8 +80,20 @@ type TournamentRow = {
     } | null;
   } | null;
   poster?: {
+    id: string;
     public_url: string;
     alt_text?: string;
+    caption?: string;
+    credit?: string;
+    source_url?: string;
+  } | null;
+  logo?: {
+    id: string;
+    public_url: string;
+    alt_text?: string;
+    caption?: string;
+    credit?: string;
+    source_url?: string;
   } | null;
 };
 
@@ -228,7 +240,8 @@ export default function AdminTournamentsPage() {
             real_name,
             avatar_image:avatar_id(public_url, alt_text)
           ),
-          poster_image:images!tournaments_poster_id_fkey(public_url, alt_text)
+          logo_image:images!tournaments_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
+          poster_image:images!tournaments_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
         `,
       )
       .order("created_at", { ascending: false });
@@ -335,8 +348,22 @@ export default function AdminTournamentsPage() {
       })(),
       poster: row.poster_image
         ? {
+            id: row.poster_image.id,
             public_url: row.poster_image.public_url,
             alt_text: row.poster_image.alt_text || undefined,
+            caption: row.poster_image.caption || undefined,
+            credit: row.poster_image.credit || undefined,
+            source_url: row.poster_image.source_url || undefined,
+          }
+        : null,
+      logo: row.logo_image
+        ? {
+            id: row.logo_image.id,
+            public_url: row.logo_image.public_url,
+            alt_text: row.logo_image.alt_text || undefined,
+            caption: row.logo_image.caption || undefined,
+            credit: row.logo_image.credit || undefined,
+            source_url: row.logo_image.source_url || undefined,
           }
         : null,
     }));
@@ -1107,8 +1134,27 @@ export default function AdminTournamentsPage() {
                   year: editTournament.year,
                   champion_id: editTournament.champion_id || "",
                   runner_up_id: editTournament.runner_up_id || "",
-                  poster_id: editTournament.poster_id || "",
                   status: editTournament.status,
+                  logo: editTournament.logo
+                    ? {
+                        id: editTournament.logo.id,
+                        public_url: editTournament.logo.public_url,
+                        alt_text: editTournament.logo.alt_text || "",
+                        caption: editTournament.logo.caption || "",
+                        credit: editTournament.logo.credit || "",
+                        source_url: editTournament.logo.source_url || "",
+                      }
+                    : null,
+                  poster: editTournament.poster
+                    ? {
+                        id: editTournament.poster.id,
+                        public_url: editTournament.poster.public_url,
+                        alt_text: editTournament.poster.alt_text || "",
+                        caption: editTournament.poster.caption || "",
+                        credit: editTournament.poster.credit || "",
+                        source_url: editTournament.poster.source_url || "",
+                      }
+                    : null,
                 }}
               />
             )}

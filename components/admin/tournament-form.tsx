@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import Image from "next/image";
+import Compressor from "compressorjs";
 import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -23,8 +25,23 @@ export interface TournamentFormInitialValues {
   year?: number | null;
   champion_id?: string | null;
   runner_up_id?: string | null;
-  poster_id?: string | null;
   status?: string;
+  logo?: {
+    id: string;
+    public_url?: string;
+    alt_text?: string;
+    caption?: string;
+    credit?: string;
+    source_url?: string;
+  } | null;
+  poster?: {
+    id: string;
+    public_url?: string;
+    alt_text?: string;
+    caption?: string;
+    credit?: string;
+    source_url?: string;
+  } | null;
 }
 
 interface TournamentFormProps {
@@ -64,8 +81,19 @@ export default function TournamentForm({
     year: string;
     champion_id: string;
     runner_up_id: string;
-    poster_id: string;
     status: string;
+    logo: {
+      alt_text: string;
+      caption: string;
+      credit: string;
+      source_url: string;
+    };
+    poster: {
+      alt_text: string;
+      caption: string;
+      credit: string;
+      source_url: string;
+    };
   }>({
     mode: "onChange",
     defaultValues: {
@@ -76,14 +104,40 @@ export default function TournamentForm({
       year: initialValues.year ? String(initialValues.year) : "",
       champion_id: initialValues.champion_id || "",
       runner_up_id: initialValues.runner_up_id || "",
-      poster_id: initialValues.poster_id || "",
       status: initialValues.status || "published",
+      logo: {
+        alt_text: initialValues.logo?.alt_text || "",
+        caption: initialValues.logo?.caption || "",
+        credit: initialValues.logo?.credit || "",
+        source_url: initialValues.logo?.source_url || "",
+      },
+      poster: {
+        alt_text: initialValues.poster?.alt_text || "",
+        caption: initialValues.poster?.caption || "",
+        credit: initialValues.poster?.credit || "",
+        source_url: initialValues.poster?.source_url || "",
+      },
     },
   });
 
   const [yearCheckLoading, setYearCheckLoading] = useState(false);
   const [yearExists, setYearExists] = useState(false);
   const [isSeriesDropdownDisabled, setIsSeriesDropdownDisabled] = useState(true);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(
+    initialValues.logo?.public_url || null,
+  );
+  const hasLogoRef = useRef(!!initialValues.logo?.public_url);
+  const [logoRemoved, setLogoRemoved] = useState(false);
+  const [isLogoDragging, setIsLogoDragging] = useState(false);
+
+  const posterInputRef = useRef<HTMLInputElement | null>(null);
+  const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(
+    initialValues.poster?.public_url || null,
+  );
+  const hasPosterRef = useRef(!!initialValues.poster?.public_url);
+  const [posterRemoved, setPosterRemoved] = useState(false);
+  const [isPosterDragging, setIsPosterDragging] = useState(false);
   const yearCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const previousLeagueIdRef = useRef(initialValues.league_id || "");
 
@@ -93,12 +147,44 @@ export default function TournamentForm({
   const watchedYear = watch("year");
   const selectedChampionId = watch("champion_id");
   const selectedRunnerUpId = watch("runner_up_id");
+  const watchedLogoAltText = watch("logo.alt_text");
+  const watchedLogoCaption = watch("logo.caption");
+  const watchedLogoCredit = watch("logo.credit");
+  const watchedLogoSourceUrl = watch("logo.source_url");
+  const watchedPosterAltText = watch("poster.alt_text");
+  const watchedPosterCaption = watch("poster.caption");
+  const watchedPosterCredit = watch("poster.credit");
+  const watchedPosterSourceUrl = watch("poster.source_url");
+  const logoMetadataComplete =
+    !logoPreviewUrl ||
+    (!!watchedLogoAltText?.trim() &&
+      !!watchedLogoCaption?.trim() &&
+      !!watchedLogoCredit?.trim() &&
+      !!watchedLogoSourceUrl?.trim());
+  const posterMetadataComplete =
+    !posterPreviewUrl ||
+    (!!watchedPosterAltText?.trim() &&
+      !!watchedPosterCaption?.trim() &&
+      !!watchedPosterCredit?.trim() &&
+      !!watchedPosterSourceUrl?.trim());
 
   useEffect(() => {
     if (onNameChange) {
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    return () => {
+      if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(logoPreviewUrl);
+      }
+
+      if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(posterPreviewUrl);
+      }
+    };
+  }, [logoPreviewUrl, posterPreviewUrl]);
 
   useEffect(() => {
     if (previousLeagueIdRef.current === selectedLeagueId) {
@@ -221,6 +307,162 @@ export default function TournamentForm({
     errors.runner_up_id?.type,
   ]);
 
+  function removeLogo() {
+    if (logoPreviewUrl && !initialValues.logo?.public_url) {
+      URL.revokeObjectURL(logoPreviewUrl);
+    }
+
+    hasLogoRef.current = false;
+    setLogoPreviewUrl(null);
+    if (initialValues.logo?.public_url) {
+      setLogoRemoved(true);
+    } else {
+      setLogoRemoved(false);
+    }
+
+    if (logoInputRef.current) {
+      logoInputRef.current.value = "";
+    }
+
+    setValue("logo.alt_text", "");
+    setValue("logo.caption", "");
+    setValue("logo.credit", "");
+    setValue("logo.source_url", "");
+    clearErrors([
+      "logo.alt_text",
+      "logo.caption",
+      "logo.credit",
+      "logo.source_url",
+    ]);
+  }
+
+  function removePoster() {
+    if (posterPreviewUrl && !initialValues.poster?.public_url) {
+      URL.revokeObjectURL(posterPreviewUrl);
+    }
+
+    hasPosterRef.current = false;
+    setPosterPreviewUrl(null);
+    if (initialValues.poster?.public_url) {
+      setPosterRemoved(true);
+    } else {
+      setPosterRemoved(false);
+    }
+
+    if (posterInputRef.current) {
+      posterInputRef.current.value = "";
+    }
+
+    setValue("poster.alt_text", "");
+    setValue("poster.caption", "");
+    setValue("poster.credit", "");
+    setValue("poster.source_url", "");
+    clearErrors([
+      "poster.alt_text",
+      "poster.caption",
+      "poster.credit",
+      "poster.source_url",
+    ]);
+  }
+
+  function updateLogoPreview(file: File) {
+    if (!file.type.startsWith("image/")) {
+      return;
+    }
+
+    new Compressor(file, {
+      quality: 0.8,
+      width: 1440,
+      height: 1440,
+      resize: "contain",
+      mimeType: "image/webp",
+      success(result) {
+        if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(logoPreviewUrl);
+        }
+
+        const url = URL.createObjectURL(result);
+        setLogoPreviewUrl(url);
+        hasLogoRef.current = true;
+        setLogoRemoved(false);
+
+        const dataTransfer = new DataTransfer();
+        const compressedFile = new File(
+          [result],
+          file.name.replace(/\.[^/.]+$/, ".webp"),
+          {
+            type: "image/webp",
+            lastModified: Date.now(),
+          },
+        );
+
+        dataTransfer.items.add(compressedFile);
+
+        if (logoInputRef.current) {
+          logoInputRef.current.files = dataTransfer.files;
+          clearErrors([
+            "logo.alt_text",
+            "logo.caption",
+            "logo.credit",
+            "logo.source_url",
+          ]);
+        }
+      },
+      error(err) {
+        console.error("Image compression error:", err.message);
+      },
+    });
+  }
+
+  function updatePosterPreview(file: File) {
+    if (!file.type.startsWith("image/")) {
+      return;
+    }
+
+    new Compressor(file, {
+      quality: 0.84,
+      width: 1800,
+      height: 2400,
+      resize: "contain",
+      mimeType: "image/webp",
+      success(result) {
+        if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(posterPreviewUrl);
+        }
+
+        const url = URL.createObjectURL(result);
+        setPosterPreviewUrl(url);
+        hasPosterRef.current = true;
+        setPosterRemoved(false);
+
+        const dataTransfer = new DataTransfer();
+        const compressedFile = new File(
+          [result],
+          file.name.replace(/\.[^/.]+$/, ".webp"),
+          {
+            type: "image/webp",
+            lastModified: Date.now(),
+          },
+        );
+
+        dataTransfer.items.add(compressedFile);
+
+        if (posterInputRef.current) {
+          posterInputRef.current.files = dataTransfer.files;
+          clearErrors([
+            "poster.alt_text",
+            "poster.caption",
+            "poster.credit",
+            "poster.source_url",
+          ]);
+        }
+      },
+      error(err) {
+        console.error("Poster compression error:", err.message);
+      },
+    });
+  }
+
   return (
     <form
       onSubmit={handleSubmit(async (data, event) => {
@@ -233,8 +475,17 @@ export default function TournamentForm({
         formData.set("series_id", data.series_id || "");
         formData.set("champion_id", data.champion_id || "");
         formData.set("runner_up_id", data.runner_up_id || "");
-        formData.set("poster_id", data.poster_id || "");
         formData.set("status", data.status || "published");
+        formData.set("alt_text", data.logo?.alt_text || "");
+        formData.set("caption", data.logo?.caption || "");
+        formData.set("credit", data.logo?.credit || "");
+        formData.set("source_url", data.logo?.source_url || "");
+        formData.set("poster_alt_text", data.poster?.alt_text || "");
+        formData.set("poster_caption", data.poster?.caption || "");
+        formData.set("poster_credit", data.poster?.credit || "");
+        formData.set("poster_source_url", data.poster?.source_url || "");
+        formData.set("remove_logo", logoRemoved ? "true" : "false");
+        formData.set("remove_poster", posterRemoved ? "true" : "false");
 
         await action(formData);
       })}
@@ -436,20 +687,411 @@ export default function TournamentForm({
 
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <div
+                onClick={() => logoInputRef.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsLogoDragging(true);
+                }}
+                onDragLeave={(event) => {
+                  event.preventDefault();
+                  setIsLogoDragging(false);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setIsLogoDragging(false);
+                  const file = event.dataTransfer.files?.[0];
+                  if (file) {
+                    updateLogoPreview(file);
+                  }
+                }}
+                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
+                  isLogoDragging
+                    ? "border-red-500 bg-zinc-800"
+                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                }`}
+              >
+                {logoPreviewUrl ? (
+                  <>
+                    <Image
+                      src={logoPreviewUrl}
+                      alt="Tournament logo preview"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/70 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center text-sm text-white">
+                      Drag and drop logo here, or click to browse.
+                    </div>
+                  </>
+                ) : (
+                  <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
+                    <p className="text-sm text-zinc-400">
+                      Drag and drop logo here, or click to browse.
+                    </p>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-zinc-500">
+                Use a clean square logo for best table and sheet presentation.
+              </p>
+
+              <input
+                id="image"
+                name="image"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                ref={logoInputRef}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    updateLogoPreview(file);
+                  }
+                }}
+              />
+
+              {logoPreviewUrl ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={removeLogo}
+                  className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+                >
+                  Remove Logo
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="alt_text"
+                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Alt Text {logoPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="alt_text"
+                  placeholder="Description of the logo"
+                  disabled={!logoPreviewUrl}
+                  aria-required={!!logoPreviewUrl}
+                  aria-invalid={!!errors.logo?.alt_text}
+                  {...register("logo.alt_text", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) {
+                        return "Alt text is required when logo is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.logo?.alt_text && (
+                  <p className="text-xs text-red-500">
+                    {errors.logo.alt_text.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="caption"
+                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Caption {logoPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="caption"
+                  placeholder="e.g. Tournament official logo"
+                  disabled={!logoPreviewUrl}
+                  aria-required={!!logoPreviewUrl}
+                  aria-invalid={!!errors.logo?.caption}
+                  {...register("logo.caption", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) {
+                        return "Caption is required when logo is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.logo?.caption && (
+                  <p className="text-xs text-red-500">
+                    {errors.logo.caption.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="credit"
+                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Credit {logoPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="credit"
+                  placeholder="Designer or source credit"
+                  disabled={!logoPreviewUrl}
+                  aria-required={!!logoPreviewUrl}
+                  aria-invalid={!!errors.logo?.credit}
+                  {...register("logo.credit", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) {
+                        return "Credit is required when logo is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.logo?.credit && (
+                  <p className="text-xs text-red-500">
+                    {errors.logo.credit.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="source_url"
+                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Source URL {logoPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="source_url"
+                  type="url"
+                  placeholder="https://..."
+                  disabled={!logoPreviewUrl}
+                  aria-required={!!logoPreviewUrl}
+                  aria-invalid={!!errors.logo?.source_url}
+                  {...register("logo.source_url", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) {
+                        return "Source URL is required when logo is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.logo?.source_url && (
+                  <p className="text-xs text-red-500">
+                    {errors.logo.source_url.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Poster</h2>
           </div>
 
-          <div className="space-y-1.5">
-            <Label htmlFor="poster_id">Poster ID</Label>
-            <Input
-              id="poster_id"
-              placeholder="Optional image UUID"
-              className="h-11"
-              {...register("poster_id")}
-            />
-            <p className="text-xs text-zinc-500">
-              Optional. Set an existing image record ID to link a poster.
-            </p>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <div
+                onClick={() => posterInputRef.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsPosterDragging(true);
+                }}
+                onDragLeave={(event) => {
+                  event.preventDefault();
+                  setIsPosterDragging(false);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setIsPosterDragging(false);
+                  const file = event.dataTransfer.files?.[0];
+                  if (file) {
+                    updatePosterPreview(file);
+                  }
+                }}
+                className={`relative w-full aspect-[2/3] border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
+                  isPosterDragging
+                    ? "border-red-500 bg-zinc-800"
+                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                }`}
+              >
+                {posterPreviewUrl ? (
+                  <>
+                    <Image
+                      src={posterPreviewUrl}
+                      alt="Poster preview"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/70 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center text-sm text-white">
+                      Drag and drop poster here, or click to browse.
+                    </div>
+                  </>
+                ) : (
+                  <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
+                    <p className="text-sm text-zinc-400">
+                      Drag and drop poster here, or click to browse.
+                    </p>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-zinc-500">
+                Recommended ratio: 2:3 for poster and social previews.
+              </p>
+
+              <input
+                id="poster_image"
+                name="poster_image"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                ref={posterInputRef}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    updatePosterPreview(file);
+                  }
+                }}
+              />
+
+              {posterPreviewUrl ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={removePoster}
+                  className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+                >
+                  Remove Poster
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="poster_alt_text"
+                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Alt Text {posterPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="poster_alt_text"
+                  placeholder="Description of the poster"
+                  disabled={!posterPreviewUrl}
+                  aria-required={!!posterPreviewUrl}
+                  aria-invalid={!!errors.poster?.alt_text}
+                  {...register("poster.alt_text", {
+                    validate: (value) => {
+                      if (hasPosterRef.current && !value?.trim()) {
+                        return "Alt text is required when poster is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.poster?.alt_text && (
+                  <p className="text-xs text-red-500">
+                    {errors.poster.alt_text.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="poster_caption"
+                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Caption {posterPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="poster_caption"
+                  placeholder="e.g. Official tournament poster"
+                  disabled={!posterPreviewUrl}
+                  aria-required={!!posterPreviewUrl}
+                  aria-invalid={!!errors.poster?.caption}
+                  {...register("poster.caption", {
+                    validate: (value) => {
+                      if (hasPosterRef.current && !value?.trim()) {
+                        return "Caption is required when poster is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.poster?.caption && (
+                  <p className="text-xs text-red-500">
+                    {errors.poster.caption.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="poster_credit"
+                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Credit {posterPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="poster_credit"
+                  placeholder="Designer or source credit"
+                  disabled={!posterPreviewUrl}
+                  aria-required={!!posterPreviewUrl}
+                  aria-invalid={!!errors.poster?.credit}
+                  {...register("poster.credit", {
+                    validate: (value) => {
+                      if (hasPosterRef.current && !value?.trim()) {
+                        return "Credit is required when poster is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.poster?.credit && (
+                  <p className="text-xs text-red-500">
+                    {errors.poster.credit.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="poster_source_url"
+                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Source URL {posterPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="poster_source_url"
+                  type="url"
+                  placeholder="https://..."
+                  disabled={!posterPreviewUrl}
+                  aria-required={!!posterPreviewUrl}
+                  aria-invalid={!!errors.poster?.source_url}
+                  {...register("poster.source_url", {
+                    validate: (value) => {
+                      if (hasPosterRef.current && !value?.trim()) {
+                        return "Source URL is required when poster is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.poster?.source_url && (
+                  <p className="text-xs text-red-500">
+                    {errors.poster.source_url.message}
+                  </p>
+                )}
+              </div>
+            </div>
           </div>
         </section>
 
@@ -519,7 +1161,15 @@ export default function TournamentForm({
           </Button>
           <Button
             type="submit"
-            disabled={isSubmitting || !isValid || !isDirty || yearExists || !!errors.runner_up_id}
+            disabled={
+              isSubmitting ||
+              !isValid ||
+              !isDirty ||
+              yearExists ||
+              !!errors.runner_up_id ||
+              !logoMetadataComplete ||
+              !posterMetadataComplete
+            }
             className="bg-red-600 text-white hover:bg-red-500"
           >
             {isSubmitting
