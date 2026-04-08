@@ -1,27 +1,25 @@
 "use client";
 
+import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Check, Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import LeagueDropdown from "@/components/global/league-dropdown";
 import EmceeDropdown from "@/components/global/emcee-dropdown";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
+import TournamentSeriesDropdown from "@/components/global/tournament-series-dropdown";
 
 export type TournamentFormMode = "add" | "edit";
 
 export interface TournamentFormInitialValues {
   id?: string;
-  league_id?: string | null;
-  name?: string;
+  series_id?: string | null;
   year?: number | null;
   champion_id?: string | null;
   runner_up_id?: string | null;
-  slug?: string;
-  description?: string | null;
+  poster_id?: string | null;
   status?: string;
 }
 
@@ -55,57 +53,57 @@ export default function TournamentForm({
     setError,
     clearErrors,
   } = useForm<{
-    league_id: string;
-    name: string;
+    series_id: string;
     year: string;
     champion_id: string;
     runner_up_id: string;
-    slug: string;
-    description: string;
+    poster_id: string;
     status: string;
   }>({
     mode: "onChange",
     defaultValues: {
-      league_id: initialValues.league_id || "",
-      name: initialValues.name || "",
+      series_id: initialValues.series_id || "",
       year: initialValues.year ? String(initialValues.year) : "",
       champion_id: initialValues.champion_id || "",
       runner_up_id: initialValues.runner_up_id || "",
-      slug: initialValues.slug || "",
-      description: initialValues.description || "",
+      poster_id: initialValues.poster_id || "",
       status: initialValues.status || "published",
     },
   });
 
-  const [slugCheckLoading, setSlugCheckLoading] = useState(false);
-  const [slugExists, setSlugExists] = useState(false);
-  const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const originalSlugRef = useRef(initialValues.slug || "");
+  const [yearCheckLoading, setYearCheckLoading] = useState(false);
+  const [yearExists, setYearExists] = useState(false);
+  const yearCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const watchedName = watch("name");
-  const watchedSlug = watch("slug");
-  const selectedLeagueId = watch("league_id");
+  const selectedSeriesId = watch("series_id");
+  const watchedYear = watch("year");
   const selectedChampionId = watch("champion_id");
   const selectedRunnerUpId = watch("runner_up_id");
 
   useEffect(() => {
     if (onNameChange) {
-      onNameChange(watchedName || "");
+      onNameChange(watchedYear || "");
     }
-  }, [watchedName, onNameChange]);
+  }, [watchedYear, onNameChange]);
 
-  const checkSlugExists = useCallback(
-    async (slug: string) => {
-      const normalized = slug.trim().toLowerCase();
-      if (!normalized) {
-        setSlugExists(false);
+  const checkTournamentExists = useCallback(
+    async (seriesId: string, yearValue: string) => {
+      const parsedYear = Number(yearValue);
+      if (!seriesId || !yearValue || !Number.isInteger(parsedYear) || parsedYear < 1) {
+        setYearExists(false);
+        setYearCheckLoading(false);
         return;
       }
 
-      setSlugCheckLoading(true);
+      setYearCheckLoading(true);
 
       const supabase = createClient();
-      let query = supabase.from("tournaments").select("id").eq("slug", normalized);
+      let query = supabase
+        .from("tournaments")
+        .select("id")
+        .eq("series_id", seriesId)
+        .eq("year", parsedYear)
+        .limit(1);
 
       if (mode === "edit" && initialValues.id) {
         query = query.neq("id", initialValues.id);
@@ -113,36 +111,55 @@ export default function TournamentForm({
 
       const { data, error } = await query;
 
-      setSlugCheckLoading(false);
+      setYearCheckLoading(false);
 
-      if (!error) {
-        setSlugExists((data && data.length > 0) ? true : false);
+      if (error) {
+        setYearExists(false);
+        return;
       }
+
+      setYearExists((data?.length || 0) > 0);
     },
     [mode, initialValues.id],
   );
 
   useEffect(() => {
-    if (slugCheckTimeoutRef.current) {
-      clearTimeout(slugCheckTimeoutRef.current);
+    if (yearCheckTimeoutRef.current) {
+      clearTimeout(yearCheckTimeoutRef.current);
     }
 
-    const slugChanged = watchedSlug !== originalSlugRef.current;
-    if (!slugChanged && mode === "edit") {
-      setSlugExists(false);
+    const trimmedYear = (watchedYear || "").trim();
+    if (!selectedSeriesId || !trimmedYear) {
+      setYearExists(false);
+      setYearCheckLoading(false);
+      clearErrors("year");
       return;
     }
 
-    slugCheckTimeoutRef.current = setTimeout(() => {
-      checkSlugExists(watchedSlug || "");
-    }, 500);
+    yearCheckTimeoutRef.current = setTimeout(() => {
+      checkTournamentExists(selectedSeriesId, trimmedYear);
+    }, 400);
 
     return () => {
-      if (slugCheckTimeoutRef.current) {
-        clearTimeout(slugCheckTimeoutRef.current);
+      if (yearCheckTimeoutRef.current) {
+        clearTimeout(yearCheckTimeoutRef.current);
       }
     };
-  }, [watchedSlug, checkSlugExists, mode]);
+  }, [selectedSeriesId, watchedYear, checkTournamentExists, clearErrors]);
+
+  useEffect(() => {
+    if (yearExists) {
+      setError("year", {
+        type: "validate",
+        message: "This tournament series already has an entry for that year.",
+      });
+      return;
+    }
+
+    if (errors.year?.type === "validate") {
+      clearErrors("year");
+    }
+  }, [yearExists, setError, clearErrors, errors.year?.type]);
 
   useEffect(() => {
     if (
@@ -174,9 +191,10 @@ export default function TournamentForm({
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
 
-        formData.set("league_id", data.league_id || "");
+        formData.set("series_id", data.series_id || "");
         formData.set("champion_id", data.champion_id || "");
         formData.set("runner_up_id", data.runner_up_id || "");
+        formData.set("poster_id", data.poster_id || "");
         formData.set("status", data.status || "published");
 
         await action(formData);
@@ -191,48 +209,32 @@ export default function TournamentForm({
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="name">
-                Tournament Name <span className="text-red-500">*</span>
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="series_id">
+                Tournament Series <span className="text-red-500">*</span>
               </Label>
-              <Input
-                id="name"
-                placeholder="e.g. Isabuhay Tournament"
-                className="h-11"
-                aria-invalid={!!errors.name}
-                {...register("name", {
-                  required: "Tournament name is required",
-                })}
-              />
-              {errors.name && (
-                <p className="text-xs text-red-500">{errors.name.message as string}</p>
-              )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="league_id">League</Label>
               <input
                 type="hidden"
-                {...register("league_id", { required: "League is required" })}
+                {...register("series_id", { required: "Tournament series is required" })}
               />
-              <LeagueDropdown
-                id="league_id"
-                value={selectedLeagueId || ""}
-                ariaInvalid={!!errors.league_id}
-                onValueChange={(leagueId) => {
-                  setValue("league_id", leagueId, {
+              <TournamentSeriesDropdown
+                id="series_id"
+                value={selectedSeriesId || ""}
+                ariaInvalid={!!errors.series_id}
+                onValueChange={(seriesId) => {
+                  setValue("series_id", seriesId, {
                     shouldDirty: true,
                     shouldValidate: true,
                   });
                 }}
               />
-              {errors.league_id && (
+              {errors.series_id && (
                 <p className="text-xs text-red-500">
-                  {errors.league_id.message as string}
+                  {errors.series_id.message as string}
                 </p>
               )}
               <p className="text-xs text-zinc-500">
-                Assign this tournament to a specific league.
+                Select the tournament series this entry belongs to.
               </p>
             </div>
 
@@ -244,7 +246,7 @@ export default function TournamentForm({
                 id="year"
                 type="number"
                 placeholder="e.g. 2025"
-                className="h-11"
+                className="h-11 pr-10"
                 aria-invalid={!!errors.year}
                 {...register("year", {
                   required: "Year is required",
@@ -258,14 +260,20 @@ export default function TournamentForm({
                       return "Year must be a whole number.";
                     }
 
-                    if (parsed < 1970 || parsed > 2100) {
-                      return "Year must be between 1970 and 2100.";
+                    if (parsed < 1) {
+                      return "Year must be a positive whole number.";
                     }
 
                     return true;
                   },
                 })}
               />
+              {yearCheckLoading ? (
+                <p className="flex items-center gap-2 text-xs text-zinc-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Checking year availability...
+                </p>
+              ) : null}
               {errors.year && (
                 <p className="text-xs text-red-500">{errors.year.message as string}</p>
               )}
@@ -280,13 +288,8 @@ export default function TournamentForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="champion_id">
-                Champion <span className="text-red-500">*</span>
-              </Label>
-              <input
-                type="hidden"
-                {...register("champion_id", { required: "Champion is required" })}
-              />
+              <Label htmlFor="champion_id">Champion</Label>
+              <input type="hidden" {...register("champion_id")} />
               <EmceeDropdown
                 id="champion_id"
                 value={selectedChampionId || ""}
@@ -304,16 +307,14 @@ export default function TournamentForm({
                   {errors.champion_id.message as string}
                 </p>
               )}
+              <p className="text-xs text-zinc-500">
+                Optional. Leave empty if the tournament has no recorded champion.
+              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="runner_up_id">
-                Runner-up <span className="text-red-500">*</span>
-              </Label>
-              <input
-                type="hidden"
-                {...register("runner_up_id", { required: "Runner-up is required" })}
-              />
+              <Label htmlFor="runner_up_id">Runner-up</Label>
+              <input type="hidden" {...register("runner_up_id")} />
               <EmceeDropdown
                 id="runner_up_id"
                 value={selectedRunnerUpId || ""}
@@ -327,24 +328,33 @@ export default function TournamentForm({
                 }}
               />
               {errors.runner_up_id && (
-                <p className="text-xs text-red-500">{errors.runner_up_id.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.runner_up_id.message as string}
+                </p>
               )}
+              <p className="text-xs text-zinc-500">
+                Optional. Leave empty if the runner-up is not set.
+              </p>
             </div>
           </div>
         </section>
 
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Description</h2>
+            <h2 className="text-base font-semibold text-zinc-100">Poster</h2>
           </div>
 
-          <div className="space-y-3">
-            <Textarea
-              rows={8}
-              placeholder="Optional notes about format, rounds, participating emcees, and outcomes."
-              className="w-full min-h-[220px] border-zinc-800 bg-zinc-900 text-sm leading-6 text-zinc-100"
-              {...register("description")}
+          <div className="space-y-1.5">
+            <Label htmlFor="poster_id">Poster ID</Label>
+            <Input
+              id="poster_id"
+              placeholder="Optional image UUID"
+              className="h-11"
+              {...register("poster_id")}
             />
+            <p className="text-xs text-zinc-500">
+              Optional. Set an existing image record ID to link a poster.
+            </p>
           </div>
         </section>
 
@@ -354,47 +364,6 @@ export default function TournamentForm({
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="slug">
-                Slug <span className="text-red-500">*</span>
-              </Label>
-              <div className="relative">
-                <Input
-                  id="slug"
-                  placeholder="e.g. isabuhay-2025"
-                  className="h-11 pr-10"
-                  aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
-                  {...register("slug", {
-                    required: "Slug is required",
-                    pattern: {
-                      value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-                      message:
-                        "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
-                    },
-                  })}
-                />
-                {watchedSlug && (
-                  <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1">
-                    {slugCheckLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-                    ) : slugExists ? (
-                      <X className="h-4 w-4 text-red-500" />
-                    ) : (
-                      <Check className="h-4 w-4 text-green-500" />
-                    )}
-                  </div>
-                )}
-              </div>
-              {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
-              )}
-              {watchedSlug && !errors.slug && slugExists && (
-                <p className="text-xs text-red-500">
-                  This slug already exists. Please choose a different one.
-                </p>
-              )}
-            </div>
-
             <div className="space-y-1.5">
               <Label>
                 Published Status <span className="text-red-500">*</span>
@@ -429,13 +398,7 @@ export default function TournamentForm({
           </Button>
           <Button
             type="submit"
-            disabled={
-              isSubmitting ||
-              !isValid ||
-              !isDirty ||
-              slugExists ||
-              !!errors.runner_up_id
-            }
+            disabled={isSubmitting || !isValid || !isDirty || yearExists || !!errors.runner_up_id}
             className="bg-red-600 text-white hover:bg-red-500"
           >
             {isSubmitting

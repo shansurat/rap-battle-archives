@@ -52,27 +52,53 @@ function validateChampionPair(championId: string | null, runnerUpId: string | nu
   return null;
 }
 
+async function hasTournamentConflict(
+  supabase: any,
+  seriesId: string | null,
+  year: number | null,
+  excludeTournamentId?: string,
+) {
+  if (!seriesId || !year) {
+    return false;
+  }
+
+  let query = supabase
+    .from("tournaments")
+    .select("id")
+    .eq("series_id", seriesId)
+    .eq("year", year)
+    .limit(1);
+
+  if (excludeTournamentId) {
+    query = query.neq("id", excludeTournamentId);
+  }
+
+  const { data, error } = await query;
+  if (error) {
+    return false;
+  }
+
+  return (data?.length || 0) > 0;
+}
+
 export async function createTournamentAction(
   formData: FormData,
 ): Promise<TournamentActionResult> {
   const supabase = await createClient();
 
-  const league_id = stringOrNull(formData.get("league_id"));
-  const name = String(formData.get("name") || "").trim();
+  const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
   const champion_id = stringOrNull(formData.get("champion_id"));
   const runner_up_id = stringOrNull(formData.get("runner_up_id"));
-  const slug = String(formData.get("slug") || "").trim().toLowerCase();
-  const description = stringOrNull(formData.get("description"));
+  const poster_id = stringOrNull(formData.get("poster_id"));
   const status = normalizeStatus(formData.get("status"));
 
-  if (!name) {
-    return { ok: false, error: "Tournament name is required." };
+  if (!series_id) {
+    return { ok: false, error: "Tournament series is required." };
   }
 
-  const slugError = validateSlug(slug);
-  if (slugError) {
-    return { ok: false, error: slugError };
+  if (!year || !Number.isInteger(year) || year < 1) {
+    return { ok: false, error: "Year must be a positive whole number." };
   }
 
   const championError = validateChampionPair(champion_id, runner_up_id);
@@ -80,14 +106,16 @@ export async function createTournamentAction(
     return { ok: false, error: championError };
   }
 
+  if (await hasTournamentConflict(supabase, series_id, year)) {
+    return { ok: false, error: "This tournament series already has an entry for that year." };
+  }
+
   const payload = {
-    league_id,
-    name,
+    series_id,
     year,
     champion_id,
     runner_up_id,
-    slug,
-    description,
+    poster_id,
     status,
   };
 
@@ -113,22 +141,19 @@ export async function updateTournamentAction(
     return { ok: false, error: "Tournament ID is required." };
   }
 
-  const league_id = stringOrNull(formData.get("league_id"));
-  const name = String(formData.get("name") || "").trim();
+  const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
   const champion_id = stringOrNull(formData.get("champion_id"));
   const runner_up_id = stringOrNull(formData.get("runner_up_id"));
-  const slug = String(formData.get("slug") || "").trim().toLowerCase();
-  const description = stringOrNull(formData.get("description"));
+  const poster_id = stringOrNull(formData.get("poster_id"));
   const status = normalizeStatus(formData.get("status"));
 
-  if (!name) {
-    return { ok: false, error: "Tournament name is required." };
+  if (!series_id) {
+    return { ok: false, error: "Tournament series is required." };
   }
 
-  const slugError = validateSlug(slug);
-  if (slugError) {
-    return { ok: false, error: slugError };
+  if (!year || !Number.isInteger(year) || year < 1) {
+    return { ok: false, error: "Year must be a positive whole number." };
   }
 
   const championError = validateChampionPair(champion_id, runner_up_id);
@@ -136,14 +161,16 @@ export async function updateTournamentAction(
     return { ok: false, error: championError };
   }
 
+  if (await hasTournamentConflict(supabase, series_id, year, tournament_id)) {
+    return { ok: false, error: "This tournament series already has an entry for that year." };
+  }
+
   const payload = {
-    league_id,
-    name,
+    series_id,
     year,
     champion_id,
     runner_up_id,
-    slug,
-    description,
+    poster_id,
     status,
   };
 

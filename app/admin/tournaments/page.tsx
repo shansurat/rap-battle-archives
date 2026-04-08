@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
-import TournamentForm from "@/components/admin/tournament-form";
+import TournamentForm from "../../../components/admin/tournament-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createTournamentAction, updateTournamentAction } from "./actions";
 import {
@@ -26,22 +26,28 @@ import {
 
 type TournamentRow = {
   id: string;
-  league_id: string | null;
-  name: string;
+  series_id: string | null;
   year: number | null;
   champion_id: string | null;
   runner_up_id: string | null;
-  slug: string;
-  description: string | null;
+  poster_id: string | null;
   status: string;
   created_at: string;
   updated_at: string;
-  league?: {
+  series?: {
     id: string;
     name: string | null;
     logo?: {
       public_url: string;
       alt_text?: string;
+    } | null;
+    league?: {
+      id: string;
+      name: string | null;
+      logo?: {
+        public_url: string;
+        alt_text?: string;
+      } | null;
     } | null;
   } | null;
   champion?: {
@@ -62,9 +68,18 @@ type TournamentRow = {
       alt_text?: string;
     } | null;
   } | null;
+  poster?: {
+    public_url: string;
+    alt_text?: string;
+  } | null;
 };
 
-type SortKey = keyof TournamentRow | "league_name" | "champion_name" | "runner_up_name";
+type SortKey =
+  | keyof TournamentRow
+  | "series_name"
+  | "league_name"
+  | "champion_name"
+  | "runner_up_name";
 
 const formatHumanReadableDate = (value: string | null | undefined) => {
   if (!value) return "-";
@@ -138,8 +153,7 @@ export default function AdminTournamentsPage() {
 
   const sortColumns: Array<{ label: string; value: SortKey }> = [
     { label: "ID", value: "id" },
-    { label: "Tournament", value: "name" },
-    { label: "Slug", value: "slug" },
+    { label: "Tournament Series", value: "series_name" },
     { label: "League", value: "league_name" },
     { label: "Year", value: "year" },
     { label: "Champion", value: "champion_name" },
@@ -163,20 +177,23 @@ export default function AdminTournamentsPage() {
       .select(
         `
           id,
-          league_id,
-          name,
           year,
           champion_id,
           runner_up_id,
-          slug,
-          description,
+          series_id,
+          poster_id,
           status,
           created_at,
           updated_at,
-          league:leagues!tournaments_league_id_fkey(
+          series:tournament_series!tournaments_series_id_fkey(
             id,
             name,
-            logo_image:logo_id(public_url, alt_text)
+            logo_image:logo_id(public_url, alt_text),
+            league:leagues!tournament_series_league_id_fkey(
+              id,
+              name,
+              logo_image:logo_id(public_url, alt_text)
+            )
           ),
           champion:emcees!tournaments_champion_id_fkey(
             id,
@@ -189,7 +206,8 @@ export default function AdminTournamentsPage() {
             stage_name,
             real_name,
             avatar_image:avatar_id(public_url, alt_text)
-          )
+          ),
+          poster_image:images!tournaments_poster_id_fkey(public_url, alt_text)
         `,
       )
       .order("created_at", { ascending: false });
@@ -200,21 +218,41 @@ export default function AdminTournamentsPage() {
 
     return (data || []).map((row: any) => ({
       ...row,
-      league: (() => {
-        const leagueRow = Array.isArray(row.league) ? row.league[0] : row.league;
-        if (!leagueRow) {
+      series: (() => {
+        const seriesRow = Array.isArray(row.series) ? row.series[0] : row.series;
+        if (!seriesRow) {
           return null;
         }
 
         return {
-          id: leagueRow.id,
-          name: leagueRow.name,
-          logo: leagueRow.logo_image
+          id: seriesRow.id,
+          name: seriesRow.name,
+          logo: seriesRow.logo_image
             ? {
-                public_url: leagueRow.logo_image.public_url,
-                alt_text: leagueRow.logo_image.alt_text || undefined,
+                public_url: seriesRow.logo_image.public_url,
+                alt_text: seriesRow.logo_image.alt_text || undefined,
               }
             : null,
+          league: (() => {
+            const leagueRow = Array.isArray(seriesRow.league)
+              ? seriesRow.league[0]
+              : seriesRow.league;
+
+            if (!leagueRow) {
+              return null;
+            }
+
+            return {
+              id: leagueRow.id,
+              name: leagueRow.name,
+              logo: leagueRow.logo_image
+                ? {
+                    public_url: leagueRow.logo_image.public_url,
+                    alt_text: leagueRow.logo_image.alt_text || undefined,
+                  }
+                : null,
+            };
+          })(),
         };
       })(),
       champion: (() => {
@@ -257,6 +295,12 @@ export default function AdminTournamentsPage() {
             : null,
         };
       })(),
+      poster: row.poster_image
+        ? {
+            public_url: row.poster_image.public_url,
+            alt_text: row.poster_image.alt_text || undefined,
+          }
+        : null,
     }));
   };
 
@@ -376,11 +420,10 @@ export default function AdminTournamentsPage() {
     const q = filter.toLowerCase();
     return (
       tournament.id.toLowerCase().includes(q) ||
-      tournament.name?.toLowerCase().includes(q) ||
-      tournament.slug?.toLowerCase().includes(q) ||
+      tournament.series?.name?.toLowerCase().includes(q) ||
+      tournament.series?.league?.name?.toLowerCase().includes(q) ||
       String(tournament.year || "").toLowerCase().includes(q) ||
       tournament.status?.toLowerCase().includes(q) ||
-      tournament.league?.name?.toLowerCase().includes(q) ||
       emceeDisplayName(tournament.champion).toLowerCase().includes(q) ||
       emceeDisplayName(tournament.runner_up).toLowerCase().includes(q)
     );
@@ -407,8 +450,12 @@ export default function AdminTournamentsPage() {
   };
 
   const getSortValue = (row: TournamentRow, key: SortKey): string | number => {
+    if (key === "series_name") {
+      return row.series?.name?.toLowerCase() || "";
+    }
+
     if (key === "league_name") {
-      return row.league?.name?.toLowerCase() || "";
+      return row.series?.league?.name?.toLowerCase() || "";
     }
 
     if (key === "champion_name") {
@@ -419,7 +466,7 @@ export default function AdminTournamentsPage() {
       return emceeDisplayName(row.runner_up).toLowerCase();
     }
 
-    const value = row[key];
+    const value = row[key as keyof TournamentRow];
     if (value === null || value === undefined) {
       return "";
     }
@@ -572,32 +619,19 @@ export default function AdminTournamentsPage() {
               </th>
               <th
                 className="sticky left-[120px] top-0 z-50 min-w-[260px] w-[260px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white"
-                onClick={() => handleHeaderSort("name")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "name")}
+                onClick={() => handleHeaderSort("series_name")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "series_name")}
                 role="button"
                 tabIndex={0}
-                aria-label="Sort by Tournament"
+                aria-label="Sort by Tournament Series"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Tournament</span>
-                  {renderSortIndicator("name")}
+                  <span>Tournament Series</span>
+                  {renderSortIndicator("series_name")}
                 </div>
               </th>
               <th
                 className="sticky left-[380px] top-0 z-50 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
-                onClick={() => handleHeaderSort("slug")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
-                role="button"
-                tabIndex={0}
-                aria-label="Sort by Slug"
-              >
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Slug</span>
-                  {renderSortIndicator("slug")}
-                </div>
-              </th>
-              <th
-                className="sticky top-0 z-40 min-w-[240px] w-[240px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
                 onClick={() => handleHeaderSort("league_name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "league_name")}
                 role="button"
@@ -647,6 +681,9 @@ export default function AdminTournamentsPage() {
                   <span>Runner-up</span>
                   {renderSortIndicator("runner_up_name")}
                 </div>
+              </th>
+              <th className="sticky top-0 z-40 min-w-[160px] w-[160px] whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-zinc-300">
+                Poster
               </th>
               <th
                 className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
@@ -742,36 +779,31 @@ export default function AdminTournamentsPage() {
                       </div>
                     </td>
                     <td className="sticky left-[120px] z-30 min-w-[260px] w-[260px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <span className="truncate">{tournament.name || "-"}</span>
-                      </div>
-                    </td>
-                    <td className="sticky left-[380px] z-30 min-w-[220px] w-[220px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 font-semibold text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {tournament.slug || "-"}
-                      </div>
-                    </td>
-                    <td className="relative z-0 min-w-[240px] w-[240px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {tournament.league?.logo?.public_url ? (
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {tournament.series?.logo?.public_url ? (
                           <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
-                              src={tournament.league.logo.public_url}
-                              alt={tournament.league.logo.alt_text || tournament.league.name || "League logo"}
+                              src={tournament.series.logo.public_url}
+                              alt={tournament.series.logo.alt_text || tournament.series.name || "Tournament series logo"}
                               fill
                               className="object-cover"
                             />
                           </div>
                         ) : (
                           <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <span className="text-[10px] font-semibold text-zinc-500">L</span>
+                            <span className="text-[10px] font-semibold text-zinc-500">S</span>
                           </div>
                         )}
-                        <span className="truncate">{tournament.league?.name || "Global"}</span>
+                        <span className="flex min-w-0 flex-col">
+                          <span className="truncate">{tournament.series?.name || "-"}</span>
+                          <span className="truncate text-[11px] text-zinc-500">
+                            {tournament.series?.league?.name || "-"}
+                          </span>
+                        </span>
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[110px] w-[110px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="sticky left-[380px] z-30 min-w-[220px] w-[220px] p-0">
+                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 font-semibold text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {tournament.year || "-"}
                       </div>
                     </td>
@@ -833,6 +865,22 @@ export default function AdminTournamentsPage() {
                         )}
                       </div>
                     </td>
+                    <td className="relative z-0 min-w-[160px] w-[160px] p-0">
+                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {tournament.poster?.public_url ? (
+                          <div className="relative h-10 w-10 overflow-hidden rounded border border-zinc-700 bg-zinc-800">
+                            <Image
+                              src={tournament.poster.public_url}
+                              alt={tournament.poster.alt_text || `Poster for ${tournament.id}`}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <span className="text-zinc-400">-</span>
+                        )}
+                      </div>
+                    </td>
                     <td className="relative z-0 min-w-[140px] w-[140px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <span
@@ -863,7 +911,7 @@ export default function AdminTournamentsPage() {
                         <button
                           type="button"
                           className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
-                          aria-label={`Edit ${tournament.name || "tournament"}`}
+                          aria-label={`Edit tournament ${tournament.id}`}
                           title="Edit"
                           onClick={() => openEditSheet(tournament)}
                         >
@@ -956,13 +1004,11 @@ export default function AdminTournamentsPage() {
                 onClose={() => setEditSheetOpen(false)}
                 initialValues={{
                   id: editTournament.id,
-                  league_id: editTournament.league_id || "",
-                  name: editTournament.name || "",
+                  series_id: editTournament.series_id || "",
                   year: editTournament.year,
                   champion_id: editTournament.champion_id || "",
                   runner_up_id: editTournament.runner_up_id || "",
-                  slug: editTournament.slug || "",
-                  description: editTournament.description || "",
+                  poster_id: editTournament.poster_id || "",
                   status: editTournament.status,
                 }}
               />

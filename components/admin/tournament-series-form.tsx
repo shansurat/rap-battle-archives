@@ -3,6 +3,8 @@
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import Image from "next/image";
+import Compressor from "compressorjs";
 import { Check, Loader2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -18,15 +20,23 @@ export interface TournamentSeriesFormInitialValues {
   league_id?: string | null;
   name?: string;
   slug?: string;
-  logo_id?: string | null;
   status?: string;
   description?: string | null;
+  logo?: {
+    id: string;
+    public_url?: string;
+    alt_text?: string;
+    caption?: string;
+    credit?: string;
+    source_url?: string;
+  } | null;
 }
 
 interface TournamentSeriesFormProps {
   action: (formData: FormData) => void | Promise<void>;
   mode?: TournamentSeriesFormMode;
   initialValues?: TournamentSeriesFormInitialValues;
+  onLogoChange?: (url: string | null) => void;
   onNameChange?: (name: string) => void;
   onClose?: () => void;
 }
@@ -41,6 +51,7 @@ export default function TournamentSeriesForm({
   action,
   mode = "add",
   initialValues = {},
+  onLogoChange,
   onNameChange,
   onClose,
 }: TournamentSeriesFormProps) {
@@ -50,25 +61,44 @@ export default function TournamentSeriesForm({
     formState: { errors, isValid, isDirty, isSubmitting },
     watch,
     setValue,
+    clearErrors,
   } = useForm<{
     league_id: string;
     name: string;
     slug: string;
-    logo_id: string;
     status: string;
     description: string;
+    logo: {
+      alt_text: string;
+      caption: string;
+      credit: string;
+      source_url: string;
+    };
   }>({
     mode: "onChange",
     defaultValues: {
       league_id: initialValues.league_id || "",
       name: initialValues.name || "",
       slug: initialValues.slug || "",
-      logo_id: initialValues.logo_id || "",
       status: initialValues.status || "published",
       description: initialValues.description || "",
+      logo: {
+        alt_text: initialValues.logo?.alt_text || "",
+        caption: initialValues.logo?.caption || "",
+        credit: initialValues.logo?.credit || "",
+        source_url: initialValues.logo?.source_url || "",
+      },
     },
   });
 
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(
+    initialValues.logo?.public_url || null,
+  );
+  const hasLogoRef = useRef(!!initialValues.logo?.public_url);
+  const [isLogoDragging, setIsLogoDragging] = useState(false);
+  const [logoChanged, setLogoChanged] = useState(false);
+  const [logoRemoved, setLogoRemoved] = useState(false);
   const [slugCheckLoading, setSlugCheckLoading] = useState(false);
   const [slugExists, setSlugExists] = useState(false);
   const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -77,12 +107,36 @@ export default function TournamentSeriesForm({
   const watchedName = watch("name");
   const watchedSlug = watch("slug");
   const selectedLeagueId = watch("league_id");
+  const watchedAltText = watch("logo.alt_text");
+  const watchedCaption = watch("logo.caption");
+  const watchedCredit = watch("logo.credit");
+  const watchedSourceUrl = watch("logo.source_url");
+  const logoMetadataComplete =
+    !logoPreviewUrl ||
+    (!!watchedAltText?.trim() &&
+      !!watchedCaption?.trim() &&
+      !!watchedCredit?.trim() &&
+      !!watchedSourceUrl?.trim());
 
   useEffect(() => {
     if (onNameChange) {
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    if (onLogoChange) {
+      onLogoChange(logoPreviewUrl);
+    }
+  }, [logoPreviewUrl, onLogoChange]);
+
+  useEffect(() => {
+    return () => {
+      if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(logoPreviewUrl);
+      }
+    };
+  }, [logoPreviewUrl]);
 
   const checkSlugExists = useCallback(
     async (slug: string) => {
@@ -109,11 +163,92 @@ export default function TournamentSeriesForm({
       setSlugCheckLoading(false);
 
       if (!error) {
-        setSlugExists((data && data.length > 0) ? true : false);
+        setSlugExists(data && data.length > 0 ? true : false);
       }
     },
     [mode, initialValues.id],
   );
+
+  function removeLogo() {
+    if (logoPreviewUrl && !initialValues.logo?.public_url) {
+      URL.revokeObjectURL(logoPreviewUrl);
+    }
+
+    hasLogoRef.current = false;
+    setLogoPreviewUrl(null);
+    if (initialValues.logo?.public_url) {
+      setLogoRemoved(true);
+      setLogoChanged(false);
+    } else {
+      setLogoRemoved(false);
+      setLogoChanged(false);
+    }
+
+    if (logoInputRef.current) {
+      logoInputRef.current.value = "";
+    }
+
+    setValue("logo.alt_text", "");
+    setValue("logo.caption", "");
+    setValue("logo.credit", "");
+    setValue("logo.source_url", "");
+    clearErrors([
+      "logo.alt_text",
+      "logo.caption",
+      "logo.credit",
+      "logo.source_url",
+    ]);
+  }
+
+  function updateLogoPreview(file: File) {
+    if (!file.type.startsWith("image/")) {
+      return;
+    }
+
+    new Compressor(file, {
+      quality: 0.8,
+      width: 1080,
+      height: 1080,
+      resize: "contain",
+      mimeType: "image/webp",
+      success(result) {
+        if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(logoPreviewUrl);
+        }
+
+        const url = URL.createObjectURL(result);
+        setLogoPreviewUrl(url);
+        hasLogoRef.current = true;
+        setLogoChanged(true);
+        setLogoRemoved(false);
+
+        const dataTransfer = new DataTransfer();
+        const compressedFile = new File(
+          [result],
+          file.name.replace(/\.[^/.]+$/, ".webp"),
+          {
+            type: "image/webp",
+            lastModified: Date.now(),
+          },
+        );
+
+        dataTransfer.items.add(compressedFile);
+
+        if (logoInputRef.current) {
+          logoInputRef.current.files = dataTransfer.files;
+          clearErrors([
+            "logo.alt_text",
+            "logo.caption",
+            "logo.credit",
+            "logo.source_url",
+          ]);
+        }
+      },
+      error(err) {
+        console.error("Image compression error:", err.message);
+      },
+    });
+  }
 
   useEffect(() => {
     if (slugCheckTimeoutRef.current) {
@@ -145,6 +280,11 @@ export default function TournamentSeriesForm({
 
         formData.set("league_id", data.league_id || "");
         formData.set("status", data.status || "published");
+        formData.set("alt_text", data.logo?.alt_text || "");
+        formData.set("caption", data.logo?.caption || "");
+        formData.set("credit", data.logo?.credit || "");
+        formData.set("source_url", data.logo?.source_url || "");
+        formData.set("remove_logo", logoRemoved ? "true" : "false");
 
         await action(formData);
       })}
@@ -154,7 +294,9 @@ export default function TournamentSeriesForm({
       <div className="flex-1 space-y-10 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Tournament Series Details</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Tournament Series Details
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -172,7 +314,9 @@ export default function TournamentSeriesForm({
                 })}
               />
               {errors.name && (
-                <p className="text-xs text-red-500">{errors.name.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.name.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 The series label used across recurring tournaments.
@@ -212,7 +356,9 @@ export default function TournamentSeriesForm({
 
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Description</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Description
+            </h2>
           </div>
 
           <div className="space-y-3">
@@ -229,8 +375,224 @@ export default function TournamentSeriesForm({
         </section>
 
         <section className="space-y-6">
+          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+            {logoPreviewUrl && (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={removeLogo}
+                className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+              >
+                Remove Logo
+              </Button>
+            )}
+          </div>
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <div
+                onClick={() => logoInputRef.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsLogoDragging(true);
+                }}
+                onDragLeave={(event) => {
+                  event.preventDefault();
+                  setIsLogoDragging(false);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setIsLogoDragging(false);
+                  const file = event.dataTransfer.files?.[0];
+                  if (file) {
+                    updateLogoPreview(file);
+                  }
+                }}
+                className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors ${
+                  isLogoDragging
+                    ? "border-red-500 bg-zinc-800"
+                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                }`}
+              >
+                {logoPreviewUrl ? (
+                  <>
+                    <Image
+                      src={logoPreviewUrl}
+                      alt="Tournament series logo preview"
+                      fill
+                      unoptimized
+                      className="object-contain p-4"
+                    />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 opacity-0 transition-opacity hover:opacity-100">
+                      <p className="text-sm font-medium text-white">
+                        Drag and drop logo here, or click to browse.
+                      </p>
+                    </div>
+                  </>
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center p-4 text-center">
+                    <p className="text-sm text-zinc-400">
+                      Drag and drop logo here, or click to browse.
+                    </p>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-zinc-500">
+                Square artwork works best for tournament series thumbnails.
+              </p>
+              <input
+                id="image"
+                name="image"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                ref={logoInputRef}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    updateLogoPreview(file);
+                  }
+                }}
+              />
+              <input
+                type="hidden"
+                name="remove_logo"
+                value={logoRemoved ? "true" : "false"}
+              />
+            </div>
+
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="alt_text"
+                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Alt Text{" "}
+                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="alt_text"
+                  placeholder="Description of the logo"
+                  disabled={!logoPreviewUrl}
+                  aria-required={!!logoPreviewUrl}
+                  aria-invalid={!!errors.logo?.alt_text}
+                  {...register("logo.alt_text", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) {
+                        return "Alt text is required when logo is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.logo?.alt_text && (
+                  <p className="text-xs text-red-500">
+                    {errors.logo.alt_text.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="caption"
+                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Caption{" "}
+                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="caption"
+                  placeholder="e.g. Tournament series logo"
+                  disabled={!logoPreviewUrl}
+                  aria-required={!!logoPreviewUrl}
+                  aria-invalid={!!errors.logo?.caption}
+                  {...register("logo.caption", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) {
+                        return "Caption is required when logo is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.logo?.caption && (
+                  <p className="text-xs text-red-500">
+                    {errors.logo.caption.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="credit"
+                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Credit{" "}
+                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="credit"
+                  placeholder="Designer or source credit"
+                  disabled={!logoPreviewUrl}
+                  aria-required={!!logoPreviewUrl}
+                  aria-invalid={!!errors.logo?.credit}
+                  {...register("logo.credit", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) {
+                        return "Credit is required when logo is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.logo?.credit && (
+                  <p className="text-xs text-red-500">
+                    {errors.logo.credit.message}
+                  </p>
+                )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="source_url"
+                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                >
+                  Source URL{" "}
+                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="source_url"
+                  type="url"
+                  placeholder="https://..."
+                  disabled={!logoPreviewUrl}
+                  aria-required={!!logoPreviewUrl}
+                  aria-invalid={!!errors.logo?.source_url}
+                  {...register("logo.source_url", {
+                    validate: (value) => {
+                      if (hasLogoRef.current && !value?.trim()) {
+                        return "Source URL is required when logo is set";
+                      }
+                      return true;
+                    },
+                  })}
+                />
+                {errors.logo?.source_url && (
+                  <p className="text-xs text-red-500">
+                    {errors.logo.source_url.message}
+                  </p>
+                )}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Publishing Details
+            </h2>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -243,7 +605,11 @@ export default function TournamentSeriesForm({
                   id="slug"
                   placeholder="e.g. isabuhay"
                   className="h-11 pr-10"
-                  aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
+                  aria-invalid={
+                    errors.slug || (watchedSlug && slugExists)
+                      ? true
+                      : undefined
+                  }
                   {...register("slug", {
                     required: "Slug is required",
                     pattern: {
@@ -266,7 +632,9 @@ export default function TournamentSeriesForm({
                 )}
               </div>
               {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.slug.message as string}
+                </p>
               )}
               {watchedSlug && !errors.slug && slugExists && (
                 <p className="text-xs text-red-500">
@@ -279,23 +647,13 @@ export default function TournamentSeriesForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="logo_id">Logo ID</Label>
-              <Input
-                id="logo_id"
-                placeholder="Optional image UUID"
-                className="h-11"
-                {...register("logo_id")}
-              />
-              <p className="text-xs text-zinc-500">
-                Optional. Set an existing image record ID to link a logo.
-              </p>
-            </div>
-
-            <div className="space-y-1.5">
               <Label>
                 Published Status <span className="text-red-500">*</span>
               </Label>
-              <input type="hidden" {...register("status", { required: true })} />
+              <input
+                type="hidden"
+                {...register("status", { required: true })}
+              />
               <PublishedStatusDropdown
                 id="status"
                 options={publishingStatusOptions}
@@ -308,7 +666,8 @@ export default function TournamentSeriesForm({
                 }
               />
               <p className="text-xs text-zinc-500">
-                Controls whether this series is visible, hidden, or still in draft.
+                Controls whether this series is visible, hidden, or still in
+                draft.
               </p>
             </div>
           </div>
@@ -328,7 +687,13 @@ export default function TournamentSeriesForm({
           </Button>
           <Button
             type="submit"
-            disabled={isSubmitting || !isValid || !isDirty || slugExists}
+            disabled={
+              isSubmitting ||
+              !isValid ||
+              slugExists ||
+              !logoMetadataComplete ||
+              (mode === "edit" && !isDirty && !logoChanged && !logoRemoved)
+            }
             className="bg-red-600 text-white hover:bg-red-500"
           >
             {isSubmitting
