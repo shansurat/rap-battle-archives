@@ -102,6 +102,13 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       };
     }
 
+    if (path === "/admin/event-series") {
+      return {
+        title: "Event Series",
+        description: "Manage recurring event series and publishing state.",
+      };
+    }
+
     if (path === "/admin/users") {
       return {
         title: "User Management",

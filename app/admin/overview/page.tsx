@@ -37,6 +37,11 @@ const sections = [
     description: "Manage event entries and scheduling details.",
   },
   {
+    href: "/admin/event-series",
+    title: "Event Series",
+    description: "Manage recurring event series and publishing visibility.",
+  },
+  {
     href: "/admin/users",
     title: "Users",
     description: "Review users and role assignments.",
