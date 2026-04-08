@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Command,
   CommandEmpty,
@@ -33,6 +34,7 @@ type EventSeriesDropdownProps = {
   onValueChange: (seriesId: string) => void;
   ariaInvalid?: boolean;
   placeholder?: string;
+  triggerClassName?: string;
 };
 
 export default function EventSeriesDropdown({
@@ -42,6 +44,7 @@ export default function EventSeriesDropdown({
   onValueChange,
   ariaInvalid,
   placeholder = "Select series",
+  triggerClassName,
 }: EventSeriesDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -165,12 +168,16 @@ export default function EventSeriesDropdown({
         <Button
           id={id}
           type="button"
+          data-slot="input-group-control"
           variant="outline"
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
           disabled={!leagueId}
-          className="h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60"
+          className={cn(
+            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
+            triggerClassName,
+          )}
         >
           {selectedSeries ? (
             <span className="truncate text-left">{selectedSeries.name}</span>

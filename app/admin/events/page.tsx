@@ -35,7 +35,7 @@ type EventRow = {
   google_maps_url: string | null;
   city: string | null;
   country: string | null;
-  start_date: string | null;
+  date: string | null;
   edition_number: number | null;
   logo_id: string | null;
   poster_id: string | null;
@@ -111,7 +111,7 @@ export default function AdminEventsPage() {
     { label: "League", value: "league_name" },
     { label: "Venue", value: "venue_name" },
     { label: "City", value: "city" },
-    { label: "Date", value: "start_date" },
+    { label: "Date", value: "date" },
     { label: "Status", value: "status" },
     { label: "Updated At", value: "updated_at" },
   ];
@@ -137,7 +137,7 @@ export default function AdminEventsPage() {
           google_maps_url,
           city,
           country,
-          start_date,
+          date,
           edition_number,
           logo_id,
           poster_id,
@@ -563,9 +563,9 @@ export default function AdminEventsPage() {
               </th>
               <th
                 className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] cursor-pointer hover:text-white border-r border-zinc-600/50"
-                onClick={() => handleHeaderSort("start_date")}
+                onClick={() => handleHeaderSort("date")}
                 onKeyDown={(event) =>
-                  handleHeaderSortKeyDown(event, "start_date")
+                  handleHeaderSortKeyDown(event, "date")
                 }
                 role="button"
                 tabIndex={0}
@@ -573,7 +573,7 @@ export default function AdminEventsPage() {
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>Date</span>
-                  {renderSortIndicator("start_date")}
+                  {renderSortIndicator("date")}
                 </div>
               </th>
               <th
@@ -736,7 +736,7 @@ export default function AdminEventsPage() {
                     </td>
                     <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {formatHumanReadableDate(eventRow.start_date)}
+                        {formatHumanReadableDate(eventRow.date)}
                       </div>
                     </td>
                     <td className="sticky right-[106px] z-30 min-w-[120px] w-[120px] p-0">
@@ -858,7 +858,7 @@ export default function AdminEventsPage() {
                   google_maps_url: editEvent.google_maps_url || "",
                   city: editEvent.city || "",
                   country: editEvent.country || "Philippines",
-                  start_date: editEvent.start_date || "",
+                  date: editEvent.date || "",
                   edition_number: editEvent.edition_number || "",
                   status: editEvent.status,
                   logo: editEvent.logo,

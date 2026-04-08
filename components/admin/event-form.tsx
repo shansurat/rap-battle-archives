@@ -15,17 +15,12 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { DatepickerCalendar } from "@/components/ui/datepicker-calendar";
+import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import LeagueDropdown from "@/components/global/league-dropdown";
 import EventSeriesDropdown from "@/components/global/event-series-dropdown";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
+import { cn } from "@/lib/utils";
 
 export type EventFormMode = "add" | "edit";
 
@@ -41,7 +36,7 @@ export interface EventFormInitialValues {
   city?: string;
   country?: string;
   description?: string;
-  start_date?: string;
+  date?: string;
   edition_number?: number | string;
   status?: string;
   logo?: {
@@ -101,7 +96,7 @@ export default function EventForm({
     city: string;
     country: string;
     description: string;
-    start_date: string;
+    date: string;
     edition_number: string;
     status: string;
     logo: {
@@ -129,7 +124,7 @@ export default function EventForm({
       city: initialValues.city || "",
       country: initialValues.country || "Philippines",
       description: initialValues.description || "",
-      start_date: initialValues.start_date || "",
+      date: initialValues.date || "",
       edition_number: initialValues.edition_number
         ? String(initialValues.edition_number)
         : "",
@@ -545,12 +540,12 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="start_date">
+              <Label htmlFor="date">
                 Date <span className="text-red-500">*</span>
               </Label>
               <input
                 type="hidden"
-                {...register("start_date", {
+                {...register("date", {
                   required: "Date is required",
                 })}
               />
@@ -560,23 +555,23 @@ export default function EventForm({
               >
                 <PopoverTrigger asChild>
                   <Button
-                    id="start_date"
+                    id="date"
                     type="button"
                     variant="outline"
-                    aria-invalid={!!errors.start_date}
+                    aria-invalid={!!errors.date}
                     className="h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900"
                   >
-                    <span className={watch("start_date") ? "" : "text-zinc-500"}>
-                      {formatDisplayDate(watch("start_date"))}
+                    <span className={watch("date") ? "" : "text-zinc-500"}>
+                      {formatDisplayDate(watch("date"))}
                     </span>
                     <CalendarIcon className="size-4 opacity-60" />
                   </Button>
                 </PopoverTrigger>
                 <PopoverContent className="z-[130] w-auto p-0" align="start">
                   <DatepickerCalendar
-                    selected={fromInputDate(watch("start_date"))}
+                    selected={fromInputDate(watch("date"))}
                     onSelect={(date) => {
-                      setValue("start_date", date ? toInputDate(date) : "", {
+                      setValue("date", date ? toInputDate(date) : "", {
                         shouldDirty: true,
                         shouldValidate: true,
                       });
@@ -585,55 +580,49 @@ export default function EventForm({
                   />
                 </PopoverContent>
               </Popover>
-              {errors.start_date && (
+              {errors.date && (
                 <p className="text-xs text-red-500">
-                  {errors.start_date.message}
+                  {errors.date.message}
                 </p>
               )}
             </div>
 
-            <div className="space-y-1.5">
-              <div className="grid grid-cols-2 gap-5">
-                <div className="space-y-1.5">
-                  <Label htmlFor="series_id">Series</Label>
-                  <input type="hidden" {...register("series_id")} />
-                  <EventSeriesDropdown
-                    id="series_id"
-                    value={watch("series_id") || ""}
-                    leagueId={selectedLeagueId || ""}
-                    ariaInvalid={!!errors.series_id}
-                    onValueChange={(seriesId) => {
-                      setValue("series_id", seriesId, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                    }}
-                  />
-                  <p className="text-xs text-zinc-500">
-                    Filtered by the selected league. Showing up to 5 results.
-                  </p>
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label
-                    htmlFor="edition_number"
-                    className={!selectedSeriesId ? "text-zinc-600" : ""}
-                  >
-                    Edition Number
-                  </Label>
-                  <div className="relative">
-                    <Input
+            <div className="relative space-y-1.5">
+              <Label htmlFor="series_id">
+                Series &amp; Edition
+              </Label>
+              <div className="space-y-1.5">
+                <input type="hidden" {...register("series_id")} />
+                <div className="relative">
+                  <InputGroup className="h-11 overflow-hidden border-zinc-800 bg-zinc-900">
+                    <EventSeriesDropdown
+                      id="series_id"
+                      value={watch("series_id") || ""}
+                      leagueId={selectedLeagueId || ""}
+                      ariaInvalid={!!errors.series_id}
+                      triggerClassName="!w-auto flex-[1.4] min-w-0 rounded-none border-0 border-r border-zinc-800 bg-transparent hover:bg-zinc-800/70"
+                      onValueChange={(seriesId) => {
+                        setValue("series_id", seriesId, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                      }}
+                    />
+                    <InputGroupInput
                       id="edition_number"
                       type="number"
                       inputMode="numeric"
                       min={1}
                       step={1}
                       placeholder={
-                        selectedSeriesId ? "e.g. 7" : "Select a series first"
+                        selectedSeriesId ? "e.g. 7" : "Select series first"
                       }
                       disabled={!selectedSeriesId}
                       aria-invalid={editionExists ? true : undefined}
-                      className={!selectedSeriesId ? "opacity-70" : "pr-10"}
+                      className={cn(
+                        "!flex-[0.9] !w-auto min-w-[140px] pr-10 text-base text-white placeholder:text-zinc-500",
+                        !selectedSeriesId ? "opacity-70" : "",
+                      )}
                       {...register("edition_number", {
                         validate: (value) => {
                           if (!value || !value.trim()) {
@@ -649,29 +638,34 @@ export default function EventForm({
                         },
                       })}
                     />
-                    {shouldShowEditionCheck && (
-                      <div className="pointer-events-none absolute right-3 top-1/2 flex -translate-y-1/2 items-center">
-                        {editionCheckLoading ? (
-                          <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-                        ) : editionExists ? (
-                          <X className="h-4 w-4 text-red-500" />
-                        ) : (
-                          <Check className="h-4 w-4 text-green-500" />
-                        )}
-                      </div>
-                    )}
-                  </div>
-                  {shouldShowEditionCheck && !editionCheckLoading && editionExists && (
-                    <p className="text-xs text-red-500">
-                      This edition already exists for the selected series.
-                    </p>
-                  )}
-                  {errors.edition_number && (
-                    <p className="text-xs text-red-500">
-                      {errors.edition_number.message as string}
-                    </p>
+                  </InputGroup>
+                  {shouldShowEditionCheck && (
+                    <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
+                      {editionCheckLoading ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
+                      ) : editionExists ? (
+                        <X className="h-4 w-4 text-red-500" />
+                      ) : (
+                        <Check className="h-4 w-4 text-green-500" />
+                      )}
+                    </div>
                   )}
                 </div>
+                {shouldShowEditionCheck && !editionCheckLoading && editionExists && (
+                  <p className="text-xs text-red-500">
+                    This edition already exists for the selected series.
+                  </p>
+                )}
+                {errors.series_id && (
+                  <p className="text-xs text-red-500">
+                    {errors.series_id.message}
+                  </p>
+                )}
+                {errors.edition_number && (
+                  <p className="text-xs text-red-500">
+                    {errors.edition_number.message as string}
+                  </p>
+                )}
               </div>
             </div>
           </div>

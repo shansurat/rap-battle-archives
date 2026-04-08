@@ -99,7 +99,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
   const google_maps_url = stringOrNull(formData.get("google_maps_url"));
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
-  const start_date = stringOrNull(formData.get("start_date"));
+  const date = stringOrNull(formData.get("date"));
   const edition_number = intOrNull(formData.get("edition_number"));
   const status = String(formData.get("status") || "published").trim().toLowerCase();
 
@@ -160,8 +160,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
         google_maps_url,
         city,
         country,
-        start_date,
-        end_date: null,
+        date,
         edition_number,
         status,
       },
@@ -305,7 +304,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
   const google_maps_url = stringOrNull(formData.get("google_maps_url"));
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
-  const start_date = stringOrNull(formData.get("start_date"));
+  const date = stringOrNull(formData.get("date"));
   const edition_number = intOrNull(formData.get("edition_number"));
   const status = String(formData.get("status") || "published").trim().toLowerCase();
 
@@ -617,8 +616,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       google_maps_url,
       city,
       country,
-      start_date,
-      end_date: null,
+      date,
       edition_number,
       status,
       ...(removeLogo && existingEvent.logo_id ? { logo_id: null } : {}),
