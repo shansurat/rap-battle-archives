@@ -539,7 +539,7 @@ export default function AdminEventsPage() {
                 </div>
               </th>
               <th
-                className="p-2.5 whitespace-nowrap sticky top-0 left-[374px] z-50 bg-zinc-800 border-r border-zinc-600/50 min-w-[180px] w-[180px] cursor-pointer hover:text-white"
+                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 border-r border-zinc-600/50 min-w-[180px] w-[180px] cursor-pointer hover:text-white"
                 onClick={() => handleHeaderSort("slug")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
                 role="button"
@@ -645,7 +645,7 @@ export default function AdminEventsPage() {
                         <Skeleton className="h-4 w-32 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="sticky left-[374px] z-30 min-w-[180px] w-[180px] p-0">
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-24 bg-zinc-800" />
                       </div>
@@ -725,7 +725,7 @@ export default function AdminEventsPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="sticky left-[374px] z-30 min-w-[180px] w-[180px] p-0">
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 font-semibold group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {eventRow.slug || "-"}
                       </div>

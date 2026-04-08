@@ -393,7 +393,7 @@ export default function EmceesManagementPage() {
                   <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[100px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50">
                     Stage Name
                   </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[280px] z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50">
                     Slug
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] border-r border-zinc-600/50">
@@ -449,7 +449,7 @@ export default function EmceesManagementPage() {
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="sticky left-[280px] z-30 min-w-[180px] w-[180px] p-0">
+                    <td className="min-w-[180px] w-[180px] z-0 p-0 relative">
                       <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-24 bg-zinc-800" />
                       </div>
@@ -544,7 +544,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[calc(282px+2.5rem)] z-50 bg-zinc-800 text-zinc-200 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-200 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("slug")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "slug")
@@ -729,7 +729,7 @@ export default function EmceesManagementPage() {
                         <span className="truncate">{emcee.stage_name}</span>
                       </div>
                     </td>
-                    <td className="sticky left-[calc(282px+2.5rem)] z-30 min-w-[180px] w-[180px] p-0">
+                    <td className="min-w-[180px] w-[180px] z-0 p-0 relative">
                       <div className="absolute inset-0 flex items-center px-3 py-2 font-mono text-zinc-200 whitespace-nowrap font-light group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.slug}
                       </div>

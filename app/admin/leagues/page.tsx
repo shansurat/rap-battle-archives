@@ -395,7 +395,7 @@ export default function AdminLeaguesPage() {
                   <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[109px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-600/50 text-xs">
                     Name
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 left-[328px] z-50 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
                     Slug
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] border-r border-zinc-600/50">
@@ -448,7 +448,7 @@ export default function AdminLeaguesPage() {
                         <Skeleton className="h-4 w-32 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="sticky left-[328px] z-30 min-w-[150px] w-[150px] p-0">
+                    <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
                       <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-24 bg-zinc-800" />
                       </div>
@@ -537,7 +537,7 @@ export default function AdminLeaguesPage() {
                       {renderSortIndicator("name")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 left-[328px] z-50 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
                     Slug
                   </th>
                   <th
@@ -686,7 +686,7 @@ export default function AdminLeaguesPage() {
                         <span className="truncate">{league.name}</span>
                       </div>
                     </td>
-                    <td className="sticky left-[328px] z-30 min-w-[150px] w-[150px] p-0">
+                    <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {league.slug || "-"}
                       </div>

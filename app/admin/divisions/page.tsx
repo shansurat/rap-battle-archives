@@ -454,7 +454,7 @@ export default function AdminDivisionsPage() {
                 </div>
               </th>
               <th
-                className="sticky left-[370px] top-0 z-50 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
                 onClick={() => handleHeaderSort("slug")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
                 role="button"
@@ -540,7 +540,7 @@ export default function AdminDivisionsPage() {
                         <Skeleton className="h-4 w-40 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="sticky left-[370px] z-30 min-w-[220px] w-[220px] p-0">
+                    <td className="relative z-0 min-w-[220px] w-[220px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                         <Skeleton className="h-4 w-32 bg-zinc-800" />
                       </div>
@@ -587,7 +587,7 @@ export default function AdminDivisionsPage() {
                         <span className="truncate">{division.name || "-"}</span>
                       </div>
                     </td>
-                    <td className="sticky left-[370px] z-30 min-w-[220px] w-[220px] p-0">
+                    <td className="relative z-0 min-w-[220px] w-[220px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 font-semibold text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {division.slug || "-"}
                       </div>
