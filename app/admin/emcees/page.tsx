@@ -120,6 +120,7 @@ export default function EmceesManagementPage() {
   const [sortAsc, setSortAsc] = useState<boolean>(true);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
+  const rowsDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
@@ -260,6 +261,26 @@ export default function EmceesManagementPage() {
       document.removeEventListener("mousedown", handleOutsideClick);
     };
   }, [sortDropdownOpen]);
+
+  useEffect(() => {
+    if (!rowsDropdownOpen) {
+      return;
+    }
+
+    const handleOutsideClick = (event: MouseEvent) => {
+      if (
+        rowsDropdownRef.current &&
+        !rowsDropdownRef.current.contains(event.target as Node)
+      ) {
+        setRowsDropdownOpen(false);
+      }
+    };
+
+    document.addEventListener("mousedown", handleOutsideClick);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+    };
+  }, [rowsDropdownOpen]);
 
   // Live filter and sort logic
   let filteredEmcees =
@@ -909,7 +930,7 @@ export default function EmceesManagementPage() {
                 >
                   <ChevronRight size={18} />
                 </button>
-                <div className="relative ml-4">
+                <div className="relative ml-4" ref={rowsDropdownRef}>
                   <button
                     type="button"
                     className="px-2 h-7 rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs flex items-center gap-1 focus:outline-none"
