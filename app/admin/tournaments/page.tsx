@@ -874,26 +874,27 @@ export default function AdminTournamentsPage() {
                     </td>
                     <td className="sticky left-[120px] z-30 min-w-[260px] w-[260px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {tournament.series?.logo?.public_url ? (
-                          <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
-                            <Image
-                              src={tournament.series.logo.public_url}
-                              alt={tournament.series.logo.alt_text || tournament.series.name || "Tournament series logo"}
-                              fill
-                              className="object-cover"
-                            />
-                          </div>
+                        {tournament.series ? (
+                          <>
+                            {tournament.series.logo?.public_url ? (
+                              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                                <Image
+                                  src={tournament.series.logo.public_url}
+                                  alt={
+                                    tournament.series.logo.alt_text ||
+                                    tournament.series.name ||
+                                    "Tournament series logo"
+                                  }
+                                  fill
+                                  className="object-cover"
+                                />
+                              </div>
+                            ) : null}
+                            <span className="truncate">{tournament.series.name || "-"}</span>
+                          </>
                         ) : (
-                          <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <span className="text-[10px] font-semibold text-zinc-500">S</span>
-                          </div>
+                          <span>-</span>
                         )}
-                        <span className="flex min-w-0 flex-col">
-                          <span className="truncate">{tournament.series?.name || "-"}</span>
-                          <span className="truncate text-[11px] text-zinc-500">
-                            {tournament.series?.league?.name || "-"}
-                          </span>
-                        </span>
                       </div>
                     </td>
                     <td className="sticky left-[380px] z-30 min-w-[220px] w-[220px] p-0">
