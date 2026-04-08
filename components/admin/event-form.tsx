@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/select";
 import { DatepickerCalendar } from "@/components/ui/datepicker-calendar";
 import LeagueDropdown from "@/components/global/league-dropdown";
+import EventSeriesDropdown from "@/components/global/event-series-dropdown";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
 
 export type EventFormMode = "add" | "edit";
@@ -181,7 +182,6 @@ export default function EventForm({
 
   const [startDatePopoverOpen, setStartDatePopoverOpen] = useState(false);
   const [endDatePopoverOpen, setEndDatePopoverOpen] = useState(false);
-  const [seriesOptions, setSeriesOptions] = useState<Option[]>([]);
   const [divisionOptions, setDivisionOptions] = useState<Option[]>([]);
   const [parentEventOptions, setParentEventOptions] = useState<Option[]>([]);
   const selectedSeriesId = watch("series_id");
@@ -201,12 +201,8 @@ export default function EventForm({
     const supabase = createClient();
 
     async function loadOptions() {
-      const [seriesRes, divisionsRes, parentEventsRes] =
+      const [divisionsRes, parentEventsRes] =
         await Promise.all([
-          supabase
-            .from("event_series")
-            .select("id, name")
-            .order("name", { ascending: true }),
           supabase
             .from("divisions")
             .select("id, name, league_id")
@@ -217,15 +213,6 @@ export default function EventForm({
             .order("event_name", { ascending: true })
             .limit(500),
         ]);
-
-      if (!seriesRes.error && seriesRes.data) {
-        setSeriesOptions(
-          seriesRes.data.map((row: any) => ({
-            id: row.id,
-            label: row.name || row.id,
-          })),
-        );
-      }
 
       if (!divisionsRes.error && divisionsRes.data) {
         setDivisionOptions(
@@ -754,30 +741,21 @@ export default function EventForm({
                 <div className="space-y-1.5">
                   <Label htmlFor="series_id">Series</Label>
                   <input type="hidden" {...register("series_id")} />
-                  <Select
-                    value={watch("series_id") || "__none__"}
-                    onValueChange={(value) => {
-                      setValue("series_id", value === "__none__" ? "" : value, {
+                  <EventSeriesDropdown
+                    id="series_id"
+                    value={watch("series_id") || ""}
+                    leagueId={selectedLeagueId || ""}
+                    ariaInvalid={!!errors.series_id}
+                    onValueChange={(seriesId) => {
+                      setValue("series_id", seriesId, {
                         shouldDirty: true,
                         shouldValidate: true,
                       });
                     }}
-                  >
-                    <SelectTrigger
-                      id="series_id"
-                      className="h-11 w-full border-zinc-800 bg-zinc-900 text-white"
-                    >
-                      <SelectValue placeholder="Select series" />
-                    </SelectTrigger>
-                    <SelectContent className="z-[130]">
-                      <SelectItem value="__none__">None</SelectItem>
-                      {seriesOptions.map((opt) => (
-                        <SelectItem key={opt.id} value={opt.id}>
-                          {opt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  />
+                  <p className="text-xs text-zinc-500">
+                    Filtered by the selected league. Showing up to 5 results.
+                  </p>
                 </div>
 
                 <div className="space-y-1.5">
