@@ -17,6 +17,7 @@ export type TournamentFormMode = "add" | "edit";
 export interface TournamentFormInitialValues {
   id?: string;
   name?: string | null;
+  slug?: string | null;
   league_id?: string | null;
   series_id?: string | null;
   year?: number | null;
@@ -57,6 +58,7 @@ export default function TournamentForm({
     clearErrors,
   } = useForm<{
     name: string;
+    slug: string;
     league_id: string;
     series_id: string;
     year: string;
@@ -68,6 +70,7 @@ export default function TournamentForm({
     mode: "onChange",
     defaultValues: {
       name: initialValues.name || "",
+      slug: initialValues.slug || "",
       league_id: initialValues.league_id || "",
       series_id: initialValues.series_id || "",
       year: initialValues.year ? String(initialValues.year) : "",
@@ -225,6 +228,7 @@ export default function TournamentForm({
         const formData = new FormData(formElement);
 
         formData.set("name", data.name || "");
+        formData.set("slug", data.slug || "");
         formData.set("league_id", data.league_id || "");
         formData.set("series_id", data.series_id || "");
         formData.set("champion_id", data.champion_id || "");
@@ -471,6 +475,32 @@ export default function TournamentForm({
                   })
                 }
               />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="slug">
+                Slug <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="slug"
+                placeholder="e.g. isabuhay-semifinals-2025"
+                className="h-11"
+                aria-invalid={!!errors.slug}
+                {...register("slug", {
+                  required: "Slug is required",
+                  pattern: {
+                    value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+                    message:
+                      "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
+                  },
+                })}
+              />
+              {errors.slug && (
+                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
+              )}
+              <p className="text-xs text-zinc-500">
+                Unique URL slug for this tournament.
+              </p>
             </div>
           </div>
         </section>

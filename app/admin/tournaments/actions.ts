@@ -87,6 +87,7 @@ export async function createTournamentAction(
   const supabase = await createClient();
 
   const name = String(formData.get("name") || "").trim();
+  const slug = String(formData.get("slug") || "").trim().toLowerCase();
   const league_id = stringOrNull(formData.get("league_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
@@ -97,6 +98,11 @@ export async function createTournamentAction(
 
   if (!name) {
     return { ok: false, error: "Tournament name is required." };
+  }
+
+  const slugError = validateSlug(slug);
+  if (slugError) {
+    return { ok: false, error: slugError };
   }
 
   if (!league_id) {
@@ -118,6 +124,7 @@ export async function createTournamentAction(
 
   const payload = {
     name,
+    slug,
     league_id,
     series_id,
     year,
@@ -150,6 +157,7 @@ export async function updateTournamentAction(
   }
 
   const name = String(formData.get("name") || "").trim();
+  const slug = String(formData.get("slug") || "").trim().toLowerCase();
   const league_id = stringOrNull(formData.get("league_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
@@ -160,6 +168,11 @@ export async function updateTournamentAction(
 
   if (!name) {
     return { ok: false, error: "Tournament name is required." };
+  }
+
+  const slugError = validateSlug(slug);
+  if (slugError) {
+    return { ok: false, error: slugError };
   }
 
   if (!league_id) {
@@ -181,6 +194,7 @@ export async function updateTournamentAction(
 
   const payload = {
     name,
+    slug,
     league_id,
     series_id,
     year,

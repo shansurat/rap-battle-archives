@@ -27,6 +27,7 @@ import {
 type TournamentRow = {
   id: string;
   name: string | null;
+  slug: string | null;
   league_id: string | null;
   series_id: string | null;
   year: number | null;
@@ -165,6 +166,7 @@ export default function AdminTournamentsPage() {
     { label: "ID", value: "id" },
     { label: "Series", value: "series_name" },
     { label: "Name", value: "name" },
+    { label: "Slug", value: "slug" },
     { label: "League", value: "league_name" },
     { label: "Year", value: "year" },
     { label: "Champion", value: "champion_name" },
@@ -189,6 +191,7 @@ export default function AdminTournamentsPage() {
         `
           id,
           name,
+          slug,
           league_id,
           year,
           champion_id,
@@ -457,6 +460,7 @@ export default function AdminTournamentsPage() {
       tournament.id.toLowerCase().includes(q) ||
       tournament.series?.name?.toLowerCase().includes(q) ||
       tournament.name?.toLowerCase().includes(q) ||
+      tournament.slug?.toLowerCase().includes(q) ||
       tournament.league?.name?.toLowerCase().includes(q) ||
       tournament.series?.league?.name?.toLowerCase().includes(q) ||
       String(tournament.year || "").toLowerCase().includes(q) ||
@@ -638,7 +642,7 @@ export default function AdminTournamentsPage() {
       {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
 
       <div className="relative min-h-0 flex-1 overflow-auto border border-zinc-800 bg-zinc-900">
-        <table className="w-full min-w-[1960px] table-fixed border-separate border-spacing-0 text-left text-xs">
+        <table className="w-full min-w-[2180px] table-fixed border-separate border-spacing-0 text-left text-xs">
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
               <th
@@ -678,6 +682,19 @@ export default function AdminTournamentsPage() {
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>Tournament Name</span>
                   {renderSortIndicator("name")}
+                </div>
+              </th>
+              <th
+                className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                onClick={() => handleHeaderSort("slug")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by Slug"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span>Slug</span>
+                  {renderSortIndicator("slug")}
                 </div>
               </th>
               <th
@@ -801,7 +818,7 @@ export default function AdminTournamentsPage() {
                         <Skeleton className="h-4 w-32 bg-zinc-800" />
                       </div>
                     </td>
-                    {Array.from({ length: 8 }).map((__, index) => (
+                    {Array.from({ length: 9 }).map((__, index) => (
                       <td
                         key={index}
                         className="relative z-0 min-w-[180px] w-[180px] p-0"
@@ -855,6 +872,11 @@ export default function AdminTournamentsPage() {
                     <td className="sticky left-[380px] z-30 min-w-[220px] w-[220px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 font-semibold text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {tournament.name || "-"}
+                      </div>
+                    </td>
+                    <td className="relative z-0 min-w-[220px] w-[220px] p-0">
+                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 font-semibold text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {tournament.slug || "-"}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
@@ -1079,6 +1101,7 @@ export default function AdminTournamentsPage() {
                 initialValues={{
                   id: editTournament.id,
                   name: editTournament.name || "",
+                  slug: editTournament.slug || "",
                   league_id: editTournament.league_id || "",
                   series_id: editTournament.series_id || "",
                   year: editTournament.year,
