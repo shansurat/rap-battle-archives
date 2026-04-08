@@ -67,6 +67,8 @@ interface EventFormProps {
   action: (formData: FormData) => void | Promise<void>;
   mode?: EventFormMode;
   initialValues?: EventFormInitialValues;
+  onLogoChange?: (url: string | null) => void;
+  logoSectionId?: string;
   onNameChange?: (name: string) => void;
   onClose?: () => void;
 }
@@ -75,6 +77,8 @@ export default function EventForm({
   action,
   mode = "add",
   initialValues = {},
+  onLogoChange,
+  logoSectionId,
   onNameChange,
   onClose,
 }: EventFormProps) {
@@ -176,6 +180,12 @@ export default function EventForm({
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    if (onLogoChange) {
+      onLogoChange(logoPreviewUrl);
+    }
+  }, [logoPreviewUrl, onLogoChange]);
 
   useEffect(() => {
     return () => {
@@ -741,7 +751,7 @@ export default function EventForm({
           </div>
         </section>
 
-        <section className="space-y-6">
+        <section id={logoSectionId} className="space-y-6 scroll-mt-24">
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
           </div>

@@ -92,10 +92,14 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
 };
 
 export default function AdminEventsPage() {
+  const addLogoSectionId = "event-form-logo-section-add";
+  const editLogoSectionId = "event-form-logo-section-edit";
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [addLogoPreview, setAddLogoPreview] = useState<string | null>(null);
+  const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
   const [addName, setAddName] = useState("");
   const [editName, setEditName] = useState("");
   const [editEvent, setEditEvent] = useState<EventRow | null>(null);
@@ -265,6 +269,7 @@ export default function AdminEventsPage() {
   useEffect(() => {
     if (addSheetOpen) {
       setCreateError(null);
+      setAddLogoPreview(null);
     }
   }, [addSheetOpen]);
 
@@ -294,8 +299,18 @@ export default function AdminEventsPage() {
 
   const openEditSheet = (eventRow: EventRow) => {
     setEditEvent(eventRow);
+    setEditLogoPreview(eventRow.logo?.public_url || null);
     setEditSheetOpen(true);
     setEditError(null);
+  };
+
+  const scrollToLogoSection = (sectionId: string) => {
+    const target = document.getElementById(sectionId);
+    if (!target) {
+      return;
+    }
+
+    target.scrollIntoView({ behavior: "smooth", block: "start" });
   };
 
   const renderSortIndicator = (column: SortKey) => {
@@ -810,9 +825,31 @@ export default function AdminEventsPage() {
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
           <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-              <span className="text-zinc-500 text-xl">E</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => scrollToLogoSection(addLogoSectionId)}
+              className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${
+                addLogoPreview
+                  ? "border-0"
+                  : "border border-dashed border-zinc-700 hover:border-zinc-500"
+              }`}
+              aria-label="Jump to logo section"
+              title="Jump to logo section"
+            >
+              {addLogoPreview ? (
+                <Image
+                  src={addLogoPreview}
+                  alt="Preview"
+                  fill
+                  unoptimized
+                  className="object-contain"
+                />
+              ) : (
+                <span className="text-zinc-500 text-xl">
+                  {(addName || "").trim().charAt(0).toUpperCase() || "?"}
+                </span>
+              )}
+            </button>
             <div>
               <SheetTitle className="text-zinc-100 mt-0">
                 Add{" "}
@@ -835,6 +872,8 @@ export default function AdminEventsPage() {
             ) : null}
             <EventForm
               action={createEvent}
+              onLogoChange={setAddLogoPreview}
+              logoSectionId={addLogoSectionId}
               onNameChange={setAddName}
               onClose={() => setAddSheetOpen(false)}
             />
@@ -842,15 +881,48 @@ export default function AdminEventsPage() {
         </SheetContent>
       </Sheet>
 
-      <Sheet open={editSheetOpen} onOpenChange={setEditSheetOpen}>
+      <Sheet
+        open={editSheetOpen}
+        onOpenChange={(open) => {
+          setEditSheetOpen(open);
+          if (!open) {
+            setEditLogoPreview(null);
+          }
+        }}
+      >
         <SheetContent
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
           <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-              <span className="text-zinc-500 text-xl">E</span>
-            </div>
+            <button
+              type="button"
+              onClick={() => scrollToLogoSection(editLogoSectionId)}
+              className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${
+                editLogoPreview
+                  ? "border-0"
+                  : "border border-dashed border-zinc-700 hover:border-zinc-500"
+              }`}
+              aria-label="Jump to logo section"
+              title="Jump to logo section"
+            >
+              {editLogoPreview ? (
+                <Image
+                  src={editLogoPreview}
+                  alt="Preview"
+                  fill
+                  unoptimized
+                  className="object-contain"
+                />
+              ) : (
+                <span className="text-zinc-500 text-xl">
+                  {(editName || editEvent?.event_name || "")
+                    .trim()
+                    .charAt(0)
+                    .toUpperCase() || "?"}
+                </span>
+              )}
+            </button>
             <div>
               <SheetTitle className="text-zinc-100 mt-0">
                 Edit{" "}
@@ -876,6 +948,8 @@ export default function AdminEventsPage() {
                 key={editEvent.id}
                 action={updateEvent}
                 mode="edit"
+                onLogoChange={setEditLogoPreview}
+                logoSectionId={editLogoSectionId}
                 onNameChange={setEditName}
                 onClose={() => setEditSheetOpen(false)}
                 initialValues={{
