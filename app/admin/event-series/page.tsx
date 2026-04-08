@@ -7,10 +7,7 @@ import useSWR from "swr";
 import Image from "next/image";
 import EventSeriesForm from "@/components/admin/event-series-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
-import {
-  createEventSeriesAction,
-  updateEventSeriesAction,
-} from "./actions";
+import { createEventSeriesAction, updateEventSeriesAction } from "./actions";
 import {
   Sheet,
   SheetContent,
@@ -71,7 +68,9 @@ export default function AdminEventSeriesPage() {
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [addName, setAddName] = useState("");
   const [editName, setEditName] = useState("");
-  const [editEventSeries, setEditEventSeries] = useState<EventSeriesRow | null>(null);
+  const [editEventSeries, setEditEventSeries] = useState<EventSeriesRow | null>(
+    null,
+  );
   const [createError, setCreateError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
@@ -125,7 +124,9 @@ export default function AdminEventSeriesPage() {
     return (data || []).map((row: any) => ({
       ...row,
       league: (() => {
-        const leagueRow = Array.isArray(row.league) ? row.league[0] : row.league;
+        const leagueRow = Array.isArray(row.league)
+          ? row.league[0]
+          : row.league;
         if (!leagueRow) {
           return null;
         }
@@ -327,7 +328,9 @@ export default function AdminEventSeriesPage() {
   if (error) {
     return (
       <div className="w-full p-4">
-        <p className="text-red-400">Error loading event series: {error.message}</p>
+        <p className="text-red-400">
+          Error loading event series: {error.message}
+        </p>
       </div>
     );
   }
@@ -424,7 +427,9 @@ export default function AdminEventSeriesPage() {
 
   return (
     <div className="flex h-full w-full flex-col">
-      {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
+      {headerActionsRoot
+        ? createPortal(headerActions, headerActionsRoot)
+        : null}
 
       <div className="relative min-h-0 flex-1 overflow-auto border border-zinc-800 bg-zinc-900">
         <table className="w-full min-w-[1360px] table-fixed border-separate border-spacing-0 text-left text-xs">
@@ -472,7 +477,9 @@ export default function AdminEventSeriesPage() {
               <th
                 className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
                 onClick={() => handleHeaderSort("league_name")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "league_name")}
+                onKeyDown={(event) =>
+                  handleHeaderSortKeyDown(event, "league_name")
+                }
                 role="button"
                 tabIndex={0}
                 aria-label="Sort by League"
@@ -483,22 +490,11 @@ export default function AdminEventSeriesPage() {
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
-                onClick={() => handleHeaderSort("status")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "status")}
-                role="button"
-                tabIndex={0}
-                aria-label="Sort by Published Status"
-              >
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Published Status</span>
-                  {renderSortIndicator("status")}
-                </div>
-              </th>
-              <th
                 className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
                 onClick={() => handleHeaderSort("created_at")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "created_at")}
+                onKeyDown={(event) =>
+                  handleHeaderSortKeyDown(event, "created_at")
+                }
                 role="button"
                 tabIndex={0}
                 aria-label="Sort by Created At"
@@ -509,9 +505,11 @@ export default function AdminEventSeriesPage() {
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 hover:text-white"
                 onClick={() => handleHeaderSort("updated_at")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "updated_at")}
+                onKeyDown={(event) =>
+                  handleHeaderSortKeyDown(event, "updated_at")
+                }
                 role="button"
                 tabIndex={0}
                 aria-label="Sort by Updated At"
@@ -519,6 +517,19 @@ export default function AdminEventSeriesPage() {
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span>Updated At</span>
                   {renderSortIndicator("updated_at")}
+                </div>
+              </th>
+              <th
+                className="sticky right-[90px] top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                onClick={() => handleHeaderSort("status")}
+                onKeyDown={(event) => handleHeaderSortKeyDown(event, "status")}
+                role="button"
+                tabIndex={0}
+                aria-label="Sort by Published Status"
+              >
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span>Status</span>
+                  {renderSortIndicator("status")}
                 </div>
               </th>
               <th className="sticky right-0 top-0 z-50 min-w-[90px] w-[90px] whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 text-zinc-300">
@@ -553,19 +564,19 @@ export default function AdminEventSeriesPage() {
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[140px] w-[140px] p-0">
+                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
+                      <div className="absolute inset-0 flex items-center  bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="sticky right-[90px] z-30 min-w-[140px] w-[140px] p-0">
+                      <div className="absolute inset-0 flex items-center border-l border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                         <Skeleton className="h-4 w-20 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 min-w-[90px] w-[90px] p-0">
@@ -601,21 +612,39 @@ export default function AdminEventSeriesPage() {
                           <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
                               src={series.league.logo.public_url}
-                              alt={series.league.logo.alt_text || series.league.name || "League logo"}
+                              alt={
+                                series.league.logo.alt_text ||
+                                series.league.name ||
+                                "League logo"
+                              }
                               fill
                               className="object-cover"
                             />
                           </div>
                         ) : (
                           <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <span className="text-[10px] font-semibold text-zinc-500">L</span>
+                            <span className="text-[10px] font-semibold text-zinc-500">
+                              L
+                            </span>
                           </div>
                         )}
-                        <span className="truncate">{series.league?.name || "Global"}</span>
+                        <span className="truncate">
+                          {series.league?.name || "Global"}
+                        </span>
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[140px] w-[140px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
+                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {formatHumanReadableDate(series.created_at)}
+                      </div>
+                    </td>
+                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
+                      <div className="absolute inset-0 flex items-center  px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {formatHumanReadableDate(series.updated_at)}
+                      </div>
+                    </td>
+                    <td className="sticky right-[90px] z-30 min-w-[140px] w-[140px] p-0">
+                      <div className="absolute inset-0 flex items-center border-l border-zinc-600/50 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <span
                           className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
                             series.status === "published"
@@ -627,16 +656,6 @@ export default function AdminEventSeriesPage() {
                         >
                           {series.status}
                         </span>
-                      </div>
-                    </td>
-                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {formatHumanReadableDate(series.created_at)}
-                      </div>
-                    </td>
-                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {formatHumanReadableDate(series.updated_at)}
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 min-w-[90px] w-[90px] p-0">
@@ -682,7 +701,12 @@ export default function AdminEventSeriesPage() {
             </div>
             <div>
               <SheetTitle className="mt-0 text-zinc-100">
-                Add {addName ? <span className="text-red-500">{addName}</span> : "New Event Series"}
+                Add{" "}
+                {addName ? (
+                  <span className="text-red-500">{addName}</span>
+                ) : (
+                  "New Event Series"
+                )}
               </SheetTitle>
               <SheetDescription className="text-zinc-400">
                 Create an event series without leaving the table.
@@ -715,7 +739,12 @@ export default function AdminEventSeriesPage() {
             </div>
             <div>
               <SheetTitle className="mt-0 text-zinc-100">
-                Edit {editName ? <span className="text-red-500">{editName}</span> : "Event Series"}
+                Edit{" "}
+                {editName ? (
+                  <span className="text-red-500">{editName}</span>
+                ) : (
+                  "Event Series"
+                )}
               </SheetTitle>
               <SheetDescription className="text-zinc-400">
                 {editEventSeries?.id}
