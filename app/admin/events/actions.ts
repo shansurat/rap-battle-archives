@@ -94,15 +94,12 @@ export async function createEventAction(formData: FormData): Promise<EventAction
   const slug = stringOrNull(formData.get("slug"));
   const league_id = stringOrNull(formData.get("league_id"));
   const series_id = stringOrNull(formData.get("series_id"));
-  const division_id = stringOrNull(formData.get("division_id"));
-  const parent_event_id = stringOrNull(formData.get("parent_event_id"));
   const venue_name = stringOrNull(formData.get("venue_name"));
   const address = stringOrNull(formData.get("address"));
   const google_maps_url = stringOrNull(formData.get("google_maps_url"));
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
   const start_date = stringOrNull(formData.get("start_date"));
-  const end_date = stringOrNull(formData.get("end_date"));
   const edition_number = intOrNull(formData.get("edition_number"));
   const status = String(formData.get("status") || "published").trim().toLowerCase();
 
@@ -115,10 +112,6 @@ export async function createEventAction(formData: FormData): Promise<EventAction
       ok: false,
       error: "Publishing status must be one of: published, unlisted, or draft.",
     };
-  }
-
-  if (start_date && end_date && end_date < start_date) {
-    return { ok: false, error: "End date cannot be earlier than start date." };
   }
 
   if (edition_number !== null && (!Number.isInteger(edition_number) || edition_number < 1)) {
@@ -162,15 +155,13 @@ export async function createEventAction(formData: FormData): Promise<EventAction
         slug,
         league_id,
         series_id,
-        division_id,
-        parent_event_id,
         venue_name,
         address,
         google_maps_url,
         city,
         country,
         start_date,
-        end_date,
+        end_date: null,
         edition_number,
         status,
       },
@@ -309,15 +300,12 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
   const slug = stringOrNull(formData.get("slug"));
   const league_id = stringOrNull(formData.get("league_id"));
   const series_id = stringOrNull(formData.get("series_id"));
-  const division_id = stringOrNull(formData.get("division_id"));
-  const parent_event_id = stringOrNull(formData.get("parent_event_id"));
   const venue_name = stringOrNull(formData.get("venue_name"));
   const address = stringOrNull(formData.get("address"));
   const google_maps_url = stringOrNull(formData.get("google_maps_url"));
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
   const start_date = stringOrNull(formData.get("start_date"));
-  const end_date = stringOrNull(formData.get("end_date"));
   const edition_number = intOrNull(formData.get("edition_number"));
   const status = String(formData.get("status") || "published").trim().toLowerCase();
 
@@ -330,10 +318,6 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       ok: false,
       error: "Publishing status must be one of: published, unlisted, or draft.",
     };
-  }
-
-  if (start_date && end_date && end_date < start_date) {
-    return { ok: false, error: "End date cannot be earlier than start date." };
   }
 
   if (edition_number !== null && (!Number.isInteger(edition_number) || edition_number < 1)) {
@@ -628,15 +612,13 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       slug,
       league_id,
       series_id,
-      division_id,
-      parent_event_id,
       venue_name,
       address,
       google_maps_url,
       city,
       country,
       start_date,
-      end_date,
+      end_date: null,
       edition_number,
       status,
       ...(removeLogo && existingEvent.logo_id ? { logo_id: null } : {}),

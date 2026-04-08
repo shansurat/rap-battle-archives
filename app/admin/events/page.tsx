@@ -30,15 +30,12 @@ type EventRow = {
   status: string;
   league_id: string | null;
   series_id: string | null;
-  division_id: string | null;
-  parent_event_id: string | null;
   venue_name: string | null;
   address: string | null;
   google_maps_url: string | null;
   city: string | null;
   country: string | null;
   start_date: string | null;
-  end_date: string | null;
   edition_number: number | null;
   logo_id: string | null;
   poster_id: string | null;
@@ -114,8 +111,7 @@ export default function AdminEventsPage() {
     { label: "League", value: "league_name" },
     { label: "Venue", value: "venue_name" },
     { label: "City", value: "city" },
-    { label: "Start Date", value: "start_date" },
-    { label: "End Date", value: "end_date" },
+    { label: "Date", value: "start_date" },
     { label: "Status", value: "status" },
     { label: "Updated At", value: "updated_at" },
   ];
@@ -136,15 +132,12 @@ export default function AdminEventsPage() {
           status,
           league_id,
           series_id,
-          division_id,
-          parent_event_id,
           venue_name,
           address,
           google_maps_url,
           city,
           country,
           start_date,
-          end_date,
           edition_number,
           logo_id,
           poster_id,
@@ -155,7 +148,6 @@ export default function AdminEventsPage() {
             logo_image:logo_id(id, public_url, alt_text, caption, credit, source_url)
           ),
           series:event_series!events_series_id_fkey(name),
-          division:divisions!events_division_id_fkey(name),
           logo_image:images!events_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
           poster_image:images!events_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
         `,
@@ -187,7 +179,6 @@ export default function AdminEventsPage() {
         };
       })(),
       series: Array.isArray(row.series) ? row.series[0] : row.series,
-      division: Array.isArray(row.division) ? row.division[0] : row.division,
       logo: row.logo_image
         ? {
             id: row.logo_image.id,
@@ -578,26 +569,11 @@ export default function AdminEventsPage() {
                 }
                 role="button"
                 tabIndex={0}
-                aria-label="Sort by Start Date"
+                aria-label="Sort by Date"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Start Date</span>
+                  <span>Date</span>
                   {renderSortIndicator("start_date")}
-                </div>
-              </th>
-              <th
-                className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] cursor-pointer hover:text-white"
-                onClick={() => handleHeaderSort("end_date")}
-                onKeyDown={(event) =>
-                  handleHeaderSortKeyDown(event, "end_date")
-                }
-                role="button"
-                tabIndex={0}
-                aria-label="Sort by End Date"
-              >
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>End Date</span>
-                  {renderSortIndicator("end_date")}
                 </div>
               </th>
               <th
@@ -763,11 +739,6 @@ export default function AdminEventsPage() {
                         {formatHumanReadableDate(eventRow.start_date)}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {formatHumanReadableDate(eventRow.end_date)}
-                      </div>
-                    </td>
                     <td className="sticky right-[106px] z-30 min-w-[120px] w-[120px] p-0">
                       <div className="absolute inset-0 flex items-center px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
                         <span
@@ -882,15 +853,12 @@ export default function AdminEventsPage() {
                   slug: editEvent.slug || "",
                   league_id: editEvent.league_id || "",
                   series_id: editEvent.series_id || "",
-                  division_id: editEvent.division_id || "",
-                  parent_event_id: editEvent.parent_event_id || "",
                   venue_name: editEvent.venue_name || "",
                   address: editEvent.address || "",
                   google_maps_url: editEvent.google_maps_url || "",
                   city: editEvent.city || "",
                   country: editEvent.country || "Philippines",
                   start_date: editEvent.start_date || "",
-                  end_date: editEvent.end_date || "",
                   edition_number: editEvent.edition_number || "",
                   status: editEvent.status,
                   logo: editEvent.logo,
