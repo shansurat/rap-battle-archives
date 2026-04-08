@@ -37,6 +37,7 @@ interface TournamentSeriesFormProps {
   mode?: TournamentSeriesFormMode;
   initialValues?: TournamentSeriesFormInitialValues;
   onLogoChange?: (url: string | null) => void;
+  logoSectionId?: string;
   onNameChange?: (name: string) => void;
   onClose?: () => void;
 }
@@ -52,6 +53,7 @@ export default function TournamentSeriesForm({
   mode = "add",
   initialValues = {},
   onLogoChange,
+  logoSectionId,
   onNameChange,
   onClose,
 }: TournamentSeriesFormProps) {
@@ -374,7 +376,7 @@ export default function TournamentSeriesForm({
           </div>
         </section>
 
-        <section className="space-y-6">
+        <section id={logoSectionId} className="space-y-6 scroll-mt-24">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
             {logoPreviewUrl && (

@@ -74,6 +74,8 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
 };
 
 export default function AdminTournamentSeriesPage() {
+  const addLogoSectionId = "tournament-series-form-logo-section-add";
+  const editLogoSectionId = "tournament-series-form-logo-section-edit";
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
@@ -275,6 +277,13 @@ export default function AdminTournamentSeriesPage() {
     setEditSheetOpen(true);
     setEditError(null);
     setEditLogoPreview(series.logo?.public_url || null);
+  };
+
+  const scrollToLogoSection = (sectionId: string) => {
+    const section = document.getElementById(sectionId);
+    if (section) {
+      section.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
   };
 
   const renderSortIndicator = (column: SortKey) => {
@@ -729,17 +738,32 @@ export default function AdminTournamentSeriesPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
         >
-          <SheetHeader className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4">
-            {addLogoPreview ? (
-              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
+          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+            <button
+              type="button"
+              onClick={() => scrollToLogoSection(addLogoSectionId)}
+              className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${
+                addLogoPreview
+                  ? "border-0"
+                  : "border border-dashed border-zinc-700 hover:border-zinc-500"
+              }`}
+              aria-label="Jump to logo section"
+              title="Jump to logo section"
+            >
+              {addLogoPreview ? (
                 <Image
                   src={addLogoPreview}
-                  alt={addName ? `${addName} logo` : "Tournament series logo"}
+                  alt="Preview"
                   fill
-                  className="object-cover"
+                  unoptimized
+                  className="object-contain"
                 />
-              </div>
-            ) : null}
+              ) : (
+                <span className="text-zinc-500 text-xl">
+                  {(addName || "").trim().charAt(0).toUpperCase() || "?"}
+                </span>
+              )}
+            </button>
             <div>
               <SheetTitle className="mt-0 text-zinc-100">
                 Add {addName ? <span className="text-red-500">{addName}</span> : "New Tournament Series"}
@@ -758,6 +782,7 @@ export default function AdminTournamentSeriesPage() {
             <TournamentSeriesForm
               action={createTournamentSeries}
               onLogoChange={setAddLogoPreview}
+              logoSectionId={addLogoSectionId}
               onNameChange={setAddName}
               onClose={() => setAddSheetOpen(false)}
             />
@@ -765,22 +790,48 @@ export default function AdminTournamentSeriesPage() {
         </SheetContent>
       </Sheet>
 
-      <Sheet open={editSheetOpen} onOpenChange={setEditSheetOpen}>
+      <Sheet
+        open={editSheetOpen}
+        onOpenChange={(open) => {
+          setEditSheetOpen(open);
+          if (!open) {
+            setEditLogoPreview(null);
+          }
+        }}
+      >
         <SheetContent
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
         >
-          <SheetHeader className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4">
-            {editLogoPreview ? (
-              <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
+          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+            <button
+              type="button"
+              onClick={() => scrollToLogoSection(editLogoSectionId)}
+              className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${
+                editLogoPreview
+                  ? "border-0"
+                  : "border border-dashed border-zinc-700 hover:border-zinc-500"
+              }`}
+              aria-label="Jump to logo section"
+              title="Jump to logo section"
+            >
+              {editLogoPreview ? (
                 <Image
                   src={editLogoPreview}
-                  alt={editName ? `${editName} logo` : "Tournament series logo"}
+                  alt="Preview"
                   fill
-                  className="object-cover"
+                  unoptimized
+                  className="object-contain"
                 />
-              </div>
-            ) : null}
+              ) : (
+                <span className="text-zinc-500 text-xl">
+                  {(editName || editTournamentSeries?.name || "")
+                    .trim()
+                    .charAt(0)
+                    .toUpperCase() || "?"}
+                </span>
+              )}
+            </button>
             <div>
               <SheetTitle className="mt-0 text-zinc-100">
                 Edit {editName ? <span className="text-red-500">{editName}</span> : "Tournament Series"}
@@ -802,6 +853,7 @@ export default function AdminTournamentSeriesPage() {
                 action={updateTournamentSeries}
                 mode="edit"
                 onLogoChange={setEditLogoPreview}
+                logoSectionId={editLogoSectionId}
                 onNameChange={setEditName}
                 onClose={() => setEditSheetOpen(false)}
                 initialValues={{
