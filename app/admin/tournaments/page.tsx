@@ -49,11 +49,19 @@ type TournamentRow = {
     id: string;
     stage_name: string | null;
     real_name: string | null;
+    avatar?: {
+      public_url: string;
+      alt_text?: string;
+    } | null;
   } | null;
   runner_up?: {
     id: string;
     stage_name: string | null;
     real_name: string | null;
+    avatar?: {
+      public_url: string;
+      alt_text?: string;
+    } | null;
   } | null;
 };
 
@@ -85,6 +93,34 @@ const emceeDisplayName = (emcee?: { stage_name: string | null; real_name: string
   }
 
   return emcee.stage_name || emcee.real_name || "-";
+};
+
+const avatarColors = [
+  "bg-red-600/25 text-red-100",
+  "bg-orange-600/25 text-orange-100",
+  "bg-amber-600/25 text-amber-100",
+  "bg-emerald-600/25 text-emerald-100",
+  "bg-cyan-600/25 text-cyan-100",
+  "bg-blue-600/25 text-blue-100",
+  "bg-violet-600/25 text-violet-100",
+  "bg-fuchsia-600/25 text-fuchsia-100",
+];
+
+const getAvatarFallbackClasses = (seed: string) => {
+  let hash = 0;
+
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+
+  return avatarColors[hash % avatarColors.length];
+};
+
+const getAvatarInitial = (
+  emcee: { stage_name: string | null; real_name: string | null },
+) => {
+  const baseName = emcee.stage_name || emcee.real_name || "";
+  return baseName.trim().charAt(0).toUpperCase() || "M";
 };
 
 export default function AdminTournamentsPage() {
@@ -143,8 +179,18 @@ export default function AdminTournamentsPage() {
             name,
             logo_image:logo_id(public_url, alt_text)
           ),
-          champion:emcees!tournaments_champion_id_fkey(id, stage_name, real_name),
-          runner_up:emcees!tournaments_runner_up_id_fkey(id, stage_name, real_name)
+          champion:emcees!tournaments_champion_id_fkey(
+            id,
+            stage_name,
+            real_name,
+            avatar_image:avatar_id(public_url, alt_text)
+          ),
+          runner_up:emcees!tournaments_runner_up_id_fkey(
+            id,
+            stage_name,
+            real_name,
+            avatar_image:avatar_id(public_url, alt_text)
+          )
         `,
       )
       .order("created_at", { ascending: false });
@@ -172,8 +218,46 @@ export default function AdminTournamentsPage() {
             : null,
         };
       })(),
-      champion: Array.isArray(row.champion) ? row.champion[0] : row.champion,
-      runner_up: Array.isArray(row.runner_up) ? row.runner_up[0] : row.runner_up,
+      champion: (() => {
+        const championRow = Array.isArray(row.champion)
+          ? row.champion[0]
+          : row.champion;
+        if (!championRow) {
+          return null;
+        }
+
+        return {
+          id: championRow.id,
+          stage_name: championRow.stage_name,
+          real_name: championRow.real_name,
+          avatar: championRow.avatar_image
+            ? {
+                public_url: championRow.avatar_image.public_url,
+                alt_text: championRow.avatar_image.alt_text || undefined,
+              }
+            : null,
+        };
+      })(),
+      runner_up: (() => {
+        const runnerUpRow = Array.isArray(row.runner_up)
+          ? row.runner_up[0]
+          : row.runner_up;
+        if (!runnerUpRow) {
+          return null;
+        }
+
+        return {
+          id: runnerUpRow.id,
+          stage_name: runnerUpRow.stage_name,
+          real_name: runnerUpRow.real_name,
+          avatar: runnerUpRow.avatar_image
+            ? {
+                public_url: runnerUpRow.avatar_image.public_url,
+                alt_text: runnerUpRow.avatar_image.alt_text || undefined,
+              }
+            : null,
+        };
+      })(),
     }));
   };
 
@@ -707,13 +791,61 @@ export default function AdminTournamentsPage() {
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <span className="truncate">{emceeDisplayName(tournament.champion)}</span>
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {tournament.champion ? (
+                          <>
+                            {tournament.champion.avatar?.public_url ? (
+                              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                                <Image
+                                  src={tournament.champion.avatar.public_url}
+                                  alt={tournament.champion.avatar.alt_text || emceeDisplayName(tournament.champion)}
+                                  fill
+                                  className="object-contain"
+                                />
+                              </div>
+                            ) : (
+                              <div
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-[10px] font-semibold ${getAvatarFallbackClasses(
+                                  tournament.champion.stage_name || tournament.champion.real_name || "",
+                                )}`}
+                              >
+                                {getAvatarInitial(tournament.champion)}
+                              </div>
+                            )}
+                            <span className="truncate">{emceeDisplayName(tournament.champion)}</span>
+                          </>
+                        ) : (
+                          <span>-</span>
+                        )}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <span className="truncate">{emceeDisplayName(tournament.runner_up)}</span>
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {tournament.runner_up ? (
+                          <>
+                            {tournament.runner_up.avatar?.public_url ? (
+                              <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                                <Image
+                                  src={tournament.runner_up.avatar.public_url}
+                                  alt={tournament.runner_up.avatar.alt_text || emceeDisplayName(tournament.runner_up)}
+                                  fill
+                                  className="object-contain"
+                                />
+                              </div>
+                            ) : (
+                              <div
+                                className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-zinc-700 text-[10px] font-semibold ${getAvatarFallbackClasses(
+                                  tournament.runner_up.stage_name || tournament.runner_up.real_name || "",
+                                )}`}
+                              >
+                                {getAvatarInitial(tournament.runner_up)}
+                              </div>
+                            )}
+                            <span className="truncate">{emceeDisplayName(tournament.runner_up)}</span>
+                          </>
+                        ) : (
+                          <span>-</span>
+                        )}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[140px] w-[140px] p-0">
