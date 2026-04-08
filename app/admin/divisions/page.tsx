@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
 import DivisionForm from "@/components/admin/division-form";
+import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createDivisionAction, updateDivisionAction } from "./actions";
 import {
   Sheet,
@@ -20,8 +21,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Pencil,
 } from "lucide-react";
 
@@ -321,20 +320,6 @@ export default function AdminDivisionsPage() {
     currentPage * pageSize,
   );
   const skeletonRowCount = Math.max(Math.min(pageSize, 20), 10);
-
-  const handlePageInput = (event: React.ChangeEvent<HTMLInputElement>) => {
-    let value = parseInt(event.target.value, 10);
-
-    if (Number.isNaN(value) || value < 1) {
-      value = 1;
-    }
-
-    if (value > totalPages) {
-      value = totalPages;
-    }
-
-    setPage(value);
-  };
 
   if (error) {
     return (
@@ -676,73 +661,18 @@ export default function AdminDivisionsPage() {
         </table>
       </div>
 
-      <div className="border-x border-b border-zinc-800 bg-zinc-900 px-3 py-2">
-        <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-          <div className="flex items-center gap-2 text-zinc-400">
-            <span>Rows</span>
-            <select
-              value={pageSize}
-              onChange={(event) => {
-                const nextSize = Number(event.target.value) || 50;
-                setPageSize(nextSize);
-                setPage(1);
-              }}
-              className="rounded border border-zinc-700 bg-zinc-900 px-2 py-1 text-zinc-200"
-              aria-label="Rows per page"
-            >
-              {pageSizeOptions.map((option) => (
-                <option key={option} value={option}>
-                  {option}
-                </option>
-              ))}
-            </select>
-            <span>
-              {sorted.length === 0
-                ? "0 of 0"
-                : `${(currentPage - 1) * pageSize + 1}-${Math.min(
-                    currentPage * pageSize,
-                    sorted.length,
-                  )} of ${sorted.length}`}
-            </span>
-          </div>
-
-          <div className="flex items-center gap-2">
-            <button
-              type="button"
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-zinc-700 bg-zinc-900 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-40"
-              onClick={() => setPage((prev) => Math.max(1, prev - 1))}
-              disabled={currentPage <= 1}
-              aria-label="Previous page"
-            >
-              <ChevronLeft size={14} />
-            </button>
-
-            <div className="flex items-center gap-1 text-zinc-400">
-              <span>Page</span>
-              <input
-                type="number"
-                min={1}
-                max={totalPages}
-                value={currentPage}
-                onChange={handlePageInput}
-                className="h-8 w-16 rounded border border-zinc-700 bg-zinc-900 px-2 text-center text-zinc-200"
-                aria-label="Current page"
-              />
-              <span>of {totalPages}</span>
-            </div>
-
-            <button
-              type="button"
-              className="inline-flex h-8 w-8 items-center justify-center rounded border border-zinc-700 bg-zinc-900 text-zinc-300 disabled:cursor-not-allowed disabled:opacity-40"
-              onClick={() => setPage((prev) => Math.min(totalPages, prev + 1))}
-              disabled={currentPage >= totalPages}
-              aria-label="Next page"
-            >
-              <ChevronRight size={14} />
-            </button>
-          </div>
-        </div>
-      </div>
+      <AdminTableFooter
+        page={currentPage}
+        totalPages={totalPages}
+        pageSize={pageSize}
+        pageSizeOptions={pageSizeOptions}
+        totalItems={sorted.length}
+        onPageChange={setPage}
+        onPageSizeChange={(nextSize) => {
+          setPageSize(nextSize);
+          setPage(1);
+        }}
+      />
 
       <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
         <SheetContent

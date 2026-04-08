@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import useSWR from "swr";
 import { createLeagueAction, updateLeagueAction } from "./actions";
 import LeagueForm from "@/components/admin/league-form";
+import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
   Sheet,
   SheetContent,
@@ -19,8 +20,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
-  ChevronLeft,
-  ChevronRight,
   Pencil,
   User,
 } from "lucide-react";
@@ -53,7 +52,6 @@ type LeagueRow = {
 export default function AdminLeaguesPage() {
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
-  const [rowsDropdownOpen, setRowsDropdownOpen] = useState(false);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editSheetOpen, setEditSheetOpen] = useState(false);
   const [addLogoPreview, setAddLogoPreview] = useState<string | null>(null);
@@ -280,13 +278,6 @@ export default function AdminLeaguesPage() {
     page * pageSize,
   );
   const skeletonRowCount = Math.max(pageSize, 16);
-
-  const handlePageInput = (e: React.ChangeEvent<HTMLInputElement>) => {
-    let val = parseInt(e.target.value, 10);
-    if (isNaN(val) || val < 1) val = 1;
-    if (val > totalPages) val = totalPages;
-    setPage(val);
-  };
 
   if (error) {
     return (
@@ -804,83 +795,18 @@ export default function AdminLeaguesPage() {
             </table>
           </div>
 
-          <div
-            className="bg-zinc-900 border-x border-b border-zinc-800 w-full px-0 py-2"
-            style={{ boxShadow: "0 -2px 8px 0 rgba(0,0,0,0.12)" }}
-          >
-            <div className="flex justify-between items-center px-4 max-w-full">
-              <div className="flex items-center gap-2">
-                <button
-                  className="h-7 w-7 flex items-center justify-center rounded border border-zinc-700 bg-zinc-800 text-zinc-400 disabled:opacity-40"
-                  disabled={page === 1}
-                  onClick={() => setPage(page - 1)}
-                  aria-label="Previous page"
-                  type="button"
-                >
-                  <ChevronLeft size={18} />
-                </button>
-
-                <span className="text-xs text-zinc-400">Page</span>
-                <input
-                  type="number"
-                  min={1}
-                  max={totalPages}
-                  value={page}
-                  onChange={handlePageInput}
-                  className="w-10 h-7 text-center rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs focus:outline-none focus:ring-1 focus:ring-red-600"
-                  style={{ appearance: "textfield" }}
-                />
-                <span className="text-xs text-zinc-400">of {totalPages}</span>
-
-                <button
-                  className="h-7 w-7 flex items-center justify-center rounded border border-zinc-700 bg-zinc-800 text-zinc-400 disabled:opacity-40"
-                  disabled={page === totalPages}
-                  onClick={() => setPage(page + 1)}
-                  aria-label="Next page"
-                  type="button"
-                >
-                  <ChevronRight size={18} />
-                </button>
-
-                <div className="relative ml-4">
-                  <button
-                    type="button"
-                    className="px-2 h-7 rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-xs flex items-center gap-1 focus:outline-none"
-                    onClick={() => setRowsDropdownOpen((o) => !o)}
-                    aria-haspopup="listbox"
-                    aria-expanded={rowsDropdownOpen}
-                  >
-                    {pageSize} rows <ChevronDown size={14} />
-                  </button>
-                  {rowsDropdownOpen && (
-                    <div className="absolute left-0 bottom-8 mb-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50">
-                      {pageSizeOptions.map((size) => (
-                        <button
-                          key={size}
-                          className={`w-full text-left px-3 py-2 text-xs hover:bg-zinc-800 ${
-                            pageSize === size
-                              ? "bg-zinc-800 text-red-500 font-semibold"
-                              : "text-zinc-200"
-                          }`}
-                          onClick={() => {
-                            setPageSize(size);
-                            setPage(1);
-                            setRowsDropdownOpen(false);
-                          }}
-                          type="button"
-                        >
-                          {size} rows
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <span className="text-xs text-zinc-400">
-                {leagues.length} record{leagues.length === 1 ? "" : "s"}
-              </span>
-            </div>
-          </div>
+          <AdminTableFooter
+            page={page}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            pageSizeOptions={pageSizeOptions}
+            totalItems={leagues.length}
+            onPageChange={setPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
         </div>
       )}
 
