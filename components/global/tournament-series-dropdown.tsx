@@ -23,12 +23,16 @@ type TournamentSeriesOption = {
   id: string;
   name: string;
   league_name: string | null;
+  first_tournament_year: number | null;
 };
 
 type TournamentSeriesDropdownProps = {
   id?: string;
   value: string;
   onValueChange: (seriesId: string) => void;
+  leagueId?: string;
+  disabled?: boolean;
+  onDisabledStateChange?: (isDisabled: boolean) => void;
   ariaInvalid?: boolean;
   placeholder?: string;
   triggerClassName?: string;
@@ -38,6 +42,9 @@ export default function TournamentSeriesDropdown({
   id = "series_id",
   value,
   onValueChange,
+  leagueId,
+  disabled,
+  onDisabledStateChange,
   ariaInvalid,
   placeholder = "Select tournament series",
   triggerClassName,
@@ -59,25 +66,77 @@ export default function TournamentSeriesDropdown({
   }, [seriesOptions, search]);
 
   const selectedSeries = seriesOptions.find((series) => series.id === value) || null;
+  const isDisabled = !!disabled || seriesOptions.length === 0;
+
+  useEffect(() => {
+    if (onDisabledStateChange) {
+      onDisabledStateChange(isDisabled);
+    }
+  }, [isDisabled, onDisabledStateChange]);
+
+  useEffect(() => {
+    if (!value) {
+      return;
+    }
+
+    const stillValid = seriesOptions.some((series) => series.id === value);
+    if (!stillValid) {
+      onValueChange("");
+    }
+  }, [value, seriesOptions, onValueChange]);
 
   useEffect(() => {
     const supabase = createClient();
 
     const loadSeries = async () => {
-      const { data, error } = await supabase
+      if (!leagueId) {
+        setSeriesOptions([]);
+        return;
+      }
+
+      let query = supabase
         .from("tournament_series")
         .select(
           `
             id,
+            league_id,
             name,
             league:leagues!tournament_series_league_id_fkey(name)
           `,
-        )
-        .order("name", { ascending: true });
+        );
+
+      query = query.eq("league_id", leagueId);
+
+      const { data, error } = await query.order("name", { ascending: true });
 
       if (error || !data) {
         setSeriesOptions([]);
         return;
+      }
+
+      const seriesIds = (data || []).map((row: any) => row.id).filter(Boolean);
+      const firstTournamentYearBySeriesId = new Map<string, number>();
+
+      if (seriesIds.length > 0) {
+        const { data: tournamentsData } = await supabase
+          .from("tournaments")
+          .select("series_id, year")
+          .in("series_id", seriesIds)
+          .not("year", "is", null);
+
+        for (const tournament of tournamentsData || []) {
+          const seriesId = (tournament as any).series_id as string | null;
+          const year = (tournament as any).year as number | null;
+
+          if (!seriesId || !year) {
+            continue;
+          }
+
+          const existingYear = firstTournamentYearBySeriesId.get(seriesId);
+          if (existingYear === undefined || year < existingYear) {
+            firstTournamentYearBySeriesId.set(seriesId, year);
+          }
+        }
       }
 
       setSeriesOptions(
@@ -85,12 +144,13 @@ export default function TournamentSeriesDropdown({
           id: row.id,
           name: row.name || row.id,
           league_name: Array.isArray(row.league) ? row.league[0]?.name || null : row.league?.name || null,
+          first_tournament_year: firstTournamentYearBySeriesId.get(row.id) || null,
         })),
       );
     };
 
     loadSeries();
-  }, []);
+  }, [leagueId]);
 
   return (
     <Popover
@@ -107,19 +167,22 @@ export default function TournamentSeriesDropdown({
           id={id}
           type="button"
           variant="outline"
+          disabled={isDisabled}
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
           className={cn(
-            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white",
+            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
             triggerClassName,
           )}
         >
           {selectedSeries ? (
-            <span className="flex min-w-0 flex-col items-start text-left">
+            <span className="flex min-w-0 gap-2 items-start text-left">
               <span className="truncate">{selectedSeries.name}</span>
               <span className="truncate text-[11px] font-normal text-zinc-500">
-                {selectedSeries.league_name || "No league"}
+                {selectedSeries.first_tournament_year
+                  ? `Since ${selectedSeries.first_tournament_year}`
+                  : "Since first tournament"}
               </span>
             </span>
           ) : (
@@ -157,7 +220,7 @@ export default function TournamentSeriesDropdown({
       >
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder="Search tournament series..."
+            placeholder={leagueId ? "Search tournament series..." : "Select a league first"}
             value={search}
             onValueChange={setSearch}
             className="focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0"

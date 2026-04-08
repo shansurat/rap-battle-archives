@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import LeagueDropdown from "@/components/global/league-dropdown";
 import EmceeDropdown from "@/components/global/emcee-dropdown";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
 import TournamentSeriesDropdown from "@/components/global/tournament-series-dropdown";
@@ -15,6 +16,8 @@ export type TournamentFormMode = "add" | "edit";
 
 export interface TournamentFormInitialValues {
   id?: string;
+  name?: string | null;
+  league_id?: string | null;
   series_id?: string | null;
   year?: number | null;
   champion_id?: string | null;
@@ -53,6 +56,8 @@ export default function TournamentForm({
     setError,
     clearErrors,
   } = useForm<{
+    name: string;
+    league_id: string;
     series_id: string;
     year: string;
     champion_id: string;
@@ -62,6 +67,8 @@ export default function TournamentForm({
   }>({
     mode: "onChange",
     defaultValues: {
+      name: initialValues.name || "",
+      league_id: initialValues.league_id || "",
       series_id: initialValues.series_id || "",
       year: initialValues.year ? String(initialValues.year) : "",
       champion_id: initialValues.champion_id || "",
@@ -73,8 +80,12 @@ export default function TournamentForm({
 
   const [yearCheckLoading, setYearCheckLoading] = useState(false);
   const [yearExists, setYearExists] = useState(false);
+  const [isSeriesDropdownDisabled, setIsSeriesDropdownDisabled] = useState(true);
   const yearCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const previousLeagueIdRef = useRef(initialValues.league_id || "");
 
+  const watchedName = watch("name");
+  const selectedLeagueId = watch("league_id");
   const selectedSeriesId = watch("series_id");
   const watchedYear = watch("year");
   const selectedChampionId = watch("champion_id");
@@ -82,9 +93,31 @@ export default function TournamentForm({
 
   useEffect(() => {
     if (onNameChange) {
-      onNameChange(watchedYear || "");
+      onNameChange(watchedName || "");
     }
-  }, [watchedYear, onNameChange]);
+  }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    if (previousLeagueIdRef.current === selectedLeagueId) {
+      return;
+    }
+
+    previousLeagueIdRef.current = selectedLeagueId || "";
+
+    setValue("series_id", "", {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }, [selectedLeagueId, setValue]);
+
+  useEffect(() => {
+    if (!selectedLeagueId && selectedSeriesId) {
+      setValue("series_id", "", {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
+  }, [selectedLeagueId, selectedSeriesId, setValue]);
 
   const checkTournamentExists = useCallback(
     async (seriesId: string, yearValue: string) => {
@@ -191,6 +224,8 @@ export default function TournamentForm({
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
 
+        formData.set("name", data.name || "");
+        formData.set("league_id", data.league_id || "");
         formData.set("series_id", data.series_id || "");
         formData.set("champion_id", data.champion_id || "");
         formData.set("runner_up_id", data.runner_up_id || "");
@@ -209,17 +244,73 @@ export default function TournamentForm({
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="series_id">
-                Tournament Series <span className="text-red-500">*</span>
+            <div className="space-y-1.5">
+              <Label htmlFor="name">
+                Tournament Name <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="name"
+                placeholder="e.g. Isabuhay Semifinals"
+                className="h-11"
+                aria-invalid={!!errors.name}
+                {...register("name", {
+                  required: "Tournament name is required",
+                })}
+              />
+              {errors.name && (
+                <p className="text-xs text-red-500">{errors.name.message as string}</p>
+              )}
+              <p className="text-xs text-zinc-500">
+                Public-facing tournament title for this specific entry.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="league_id">
+                League <span className="text-red-500">*</span>
               </Label>
               <input
                 type="hidden"
-                {...register("series_id", { required: "Tournament series is required" })}
+                {...register("league_id", { required: "League is required" })}
+              />
+              <LeagueDropdown
+                id="league_id"
+                value={selectedLeagueId || ""}
+                ariaInvalid={!!errors.league_id}
+                onValueChange={(leagueId) => {
+                  setValue("league_id", leagueId, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
+              />
+              {errors.league_id && (
+                <p className="text-xs text-red-500">
+                  {errors.league_id.message as string}
+                </p>
+              )}
+              <p className="text-xs text-zinc-500">
+                Select the league this tournament belongs to.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="series_id"
+                className={isSeriesDropdownDisabled ? "text-zinc-600" : ""}
+              >
+                Tournament Series
+              </Label>
+              <input
+                type="hidden"
+                {...register("series_id")}
               />
               <TournamentSeriesDropdown
                 id="series_id"
                 value={selectedSeriesId || ""}
+                leagueId={selectedLeagueId || ""}
+                disabled={!selectedLeagueId}
+                onDisabledStateChange={setIsSeriesDropdownDisabled}
                 ariaInvalid={!!errors.series_id}
                 onValueChange={(seriesId) => {
                   setValue("series_id", seriesId, {
@@ -234,7 +325,7 @@ export default function TournamentForm({
                 </p>
               )}
               <p className="text-xs text-zinc-500">
-                Select the tournament series this entry belongs to.
+                Optional. Select the tournament series this entry belongs to.
               </p>
             </div>
 

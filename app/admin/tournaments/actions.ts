@@ -86,6 +86,8 @@ export async function createTournamentAction(
 ): Promise<TournamentActionResult> {
   const supabase = await createClient();
 
+  const name = String(formData.get("name") || "").trim();
+  const league_id = stringOrNull(formData.get("league_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
   const champion_id = stringOrNull(formData.get("champion_id"));
@@ -93,8 +95,12 @@ export async function createTournamentAction(
   const poster_id = stringOrNull(formData.get("poster_id"));
   const status = normalizeStatus(formData.get("status"));
 
-  if (!series_id) {
-    return { ok: false, error: "Tournament series is required." };
+  if (!name) {
+    return { ok: false, error: "Tournament name is required." };
+  }
+
+  if (!league_id) {
+    return { ok: false, error: "League is required." };
   }
 
   if (!year || !Number.isInteger(year) || year < 1) {
@@ -111,6 +117,8 @@ export async function createTournamentAction(
   }
 
   const payload = {
+    name,
+    league_id,
     series_id,
     year,
     champion_id,
@@ -141,6 +149,8 @@ export async function updateTournamentAction(
     return { ok: false, error: "Tournament ID is required." };
   }
 
+  const name = String(formData.get("name") || "").trim();
+  const league_id = stringOrNull(formData.get("league_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
   const champion_id = stringOrNull(formData.get("champion_id"));
@@ -148,8 +158,12 @@ export async function updateTournamentAction(
   const poster_id = stringOrNull(formData.get("poster_id"));
   const status = normalizeStatus(formData.get("status"));
 
-  if (!series_id) {
-    return { ok: false, error: "Tournament series is required." };
+  if (!name) {
+    return { ok: false, error: "Tournament name is required." };
+  }
+
+  if (!league_id) {
+    return { ok: false, error: "League is required." };
   }
 
   if (!year || !Number.isInteger(year) || year < 1) {
@@ -166,6 +180,8 @@ export async function updateTournamentAction(
   }
 
   const payload = {
+    name,
+    league_id,
     series_id,
     year,
     champion_id,
