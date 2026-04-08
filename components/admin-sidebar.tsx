@@ -10,6 +10,7 @@ import {
   Layers,
   Map,
   Mic2,
+  Network,
   Shield,
   Swords,
   Trophy,
@@ -36,6 +37,7 @@ const sidebarGroups = [
     title: "EVENTS",
     links: [
       { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
+      { href: "/admin/tournament-series", label: "Tournament Series", icon: Network },
       { href: "/admin/event-series", label: "Event Series", icon: Layers },
       { href: "/admin/events", label: "Events", icon: Calendar },
       { href: "/admin/battles", label: "Battles", icon: Swords },

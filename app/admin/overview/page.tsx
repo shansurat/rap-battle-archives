@@ -32,6 +32,11 @@ const sections = [
     description: "Manage tournament entities and structure.",
   },
   {
+    href: "/admin/tournament-series",
+    title: "Tournament Series",
+    description: "Manage recurring tournament series and publishing visibility.",
+  },
+  {
     href: "/admin/events",
     title: "Events",
     description: "Manage event entries and scheduling details.",
