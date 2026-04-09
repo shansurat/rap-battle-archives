@@ -229,6 +229,21 @@ export default function EmceesManagementPage() {
     );
   };
 
+  const getStageNameInitial = (stageName: string | null) => {
+    const trimmed = stageName?.trim();
+    return trimmed && trimmed.length > 0 ? trimmed.charAt(0).toUpperCase() : "?";
+  };
+
+  const getFallbackAvatarColor = (seed: string) => {
+    let hash = 0;
+    for (let i = 0; i < seed.length; i += 1) {
+      hash = (hash << 5) - hash + seed.charCodeAt(i);
+      hash |= 0;
+    }
+    const hue = Math.abs(hash) % 360;
+    return `hsl(${hue} 58% 38%)`;
+  };
+
   useEffect(() => {
     if (addSheetOpen) {
       setCreateError(null);
@@ -709,8 +724,15 @@ export default function EmceesManagementPage() {
                             />
                           </div>
                         ) : (
-                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <User size={16} className="text-zinc-500" />
+                          <div
+                            className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 text-[11px] font-semibold uppercase text-white"
+                            style={{
+                              backgroundColor: getFallbackAvatarColor(
+                                `${emcee.id}:${emcee.stage_name || "unknown"}`,
+                              ),
+                            }}
+                          >
+                            {getStageNameInitial(emcee.stage_name)}
                           </div>
                         )}
                         <div className="min-w-0">
