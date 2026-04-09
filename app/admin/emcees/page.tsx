@@ -21,8 +21,10 @@ import {
   ArrowUpDown,
   ChevronDown,
   Eye,
+  FileText,
   Pencil,
   User,
+  Users,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -54,26 +56,82 @@ type EmceeRow = {
   updated_at?: string;
 };
 
+const emceeSelectQuery = `
+      id, slug, avatar_id, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
+      avatar_image:avatar_id (id, public_url, alt_text, caption, credit, source_url),
+      emcee_crews (crew_id, is_active_member),
+      emcee_socials (platform_name, url)
+    `;
+
+function mapEmceeRow(row: any): EmceeRow {
+  return {
+    ...row,
+    avatar: row.avatar_image
+      ? {
+          id: row.avatar_image.id,
+          public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
+          alt_text: row.avatar_image.alt_text || undefined,
+          caption: row.avatar_image.caption || undefined,
+          credit: row.avatar_image.credit || undefined,
+          source_url: row.avatar_image.source_url || undefined,
+        }
+      : null,
+    aliases: Array.isArray(row.aliases) ? row.aliases.join(", ") : row.aliases || "",
+    has_avatar: Boolean(row.avatar_image?.public_url),
+    crews: row.emcee_crews || [],
+    socials: row.emcee_socials || [],
+  };
+}
+
 export default function EmceesManagementPage() {
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
-  const [addSheetOpen, setAddSheetOpen] = useState(false);
-  const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<"add" | "edit">("add");
   const [addAvatarPreview, setAddAvatarPreview] = useState<string | null>(null);
   const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(
     null,
   );
   const [addStageName, setAddStageName] = useState<string>("");
   const [editStageName, setEditStageName] = useState<string>("");
+  const [activeTab, setActiveTab] = useState<"details" | "crews">(
+    "details",
+  );
   const [editEmcee, setEditEmcee] = useState<EmceeRow | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const openEditSheet = (emcee: EmceeRow) => {
+    setSheetMode("edit");
+    setSheetOpen(true);
     setEditEmcee(emcee);
-    setEditSheetOpen(true);
+    setActiveTab("details");
     setEditError(null);
+  };
+
+  const openAddSheet = () => {
+    setSheetMode("add");
+    setSheetOpen(true);
+    setCreateError(null);
+    setEditError(null);
+    setEditEmcee(null);
+    setEditAvatarPreview(null);
+    setEditStageName("");
+  };
+
+  const scrollToEditSection = (section: "details" | "crews") => {
+    setActiveTab(section);
+    const targetId =
+      section === "crews"
+        ? "emcee-form-crews-section"
+        : "emcee-form-details-section";
+
+    requestAnimationFrame(() => {
+      document
+        .getElementById(targetId)
+        ?.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
   };
 
   const updateEmcee = async (formData: FormData) => {
@@ -88,16 +146,23 @@ export default function EmceesManagementPage() {
       const result = await updateEmceeAction(formData);
       if (!result.ok) {
         setEditError(result.error || "Unable to update emcee.");
-        return;
+        return result;
       }
 
-      await mutate();
-      setEditSheetOpen(false);
-      setEditEmcee(null);
+      const refreshedEmcees = await mutate();
+      const updatedEmcee = refreshedEmcees?.find((item) => item.id === emcee_id);
+      if (updatedEmcee) {
+        setEditEmcee(updatedEmcee);
+      }
+      return result;
     } catch (err) {
       setEditError(
         err instanceof Error ? err.message : "Unable to update emcee.",
       );
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : "Unable to update emcee.",
+      };
     } finally {
       setIsEditing(false);
     }
@@ -129,39 +194,29 @@ export default function EmceesManagementPage() {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("emcees")
-      .select(
-        `
-      id, slug, avatar_id, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
-      avatar_image:avatar_id (id, public_url, alt_text, caption, credit, source_url),
-      emcee_crews (crew_id, is_active_member),
-      emcee_socials (platform_name, url)
-    `,
-      )
+      .select(emceeSelectQuery)
       .order("created_at", { ascending: false });
 
     if (error) {
       throw new Error(error.message || "Unable to fetch emcees.");
     }
 
-    return (data as any[]).map((row) => ({
-      ...row,
-      avatar: row.avatar_image
-        ? {
-            id: row.avatar_image.id,
-            public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
-            alt_text: row.avatar_image.alt_text || undefined,
-            caption: row.avatar_image.caption || undefined,
-            credit: row.avatar_image.credit || undefined,
-            source_url: row.avatar_image.source_url || undefined,
-          }
-        : null,
-      aliases: Array.isArray(row.aliases)
-        ? row.aliases.join(", ")
-        : row.aliases || "",
-      has_avatar: Boolean(row.avatar_image?.public_url),
-      crews: row.emcee_crews || [],
-      socials: row.emcee_socials || [],
-    }));
+    return (data as any[]).map(mapEmceeRow);
+  };
+
+  const fetchEmceeById = async (id: string): Promise<EmceeRow | null> => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("emcees")
+      .select(emceeSelectQuery)
+      .eq("id", id)
+      .single();
+
+    if (error || !data) {
+      return null;
+    }
+
+    return mapEmceeRow(data);
   };
 
   const {
@@ -184,15 +239,33 @@ export default function EmceesManagementPage() {
       const result = await createEmceeAction(formData);
       if (!result.ok) {
         setCreateError(result.error || "Unable to create emcee.");
-        return;
+        return result;
+      }
+
+      const createdEmceeId = result.id;
+      if (createdEmceeId) {
+        const createdEmcee = await fetchEmceeById(createdEmceeId);
+        if (createdEmcee) {
+          setEditEmcee(createdEmcee);
+          setEditAvatarPreview(createdEmcee.avatar?.public_url || null);
+          setEditStageName(createdEmcee.stage_name || "");
+          setSheetMode("edit");
+          setActiveTab("details");
+          await mutate();
+          return result;
+        }
       }
 
       await mutate();
-      setAddSheetOpen(false);
+      return result;
     } catch (err) {
       setCreateError(
         err instanceof Error ? err.message : "Unable to create emcee.",
       );
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : "Unable to create emcee.",
+      };
     } finally {
       setIsCreating(false);
     }
@@ -250,10 +323,10 @@ export default function EmceesManagementPage() {
   };
 
   useEffect(() => {
-    if (addSheetOpen) {
+    if (sheetOpen && sheetMode === "add") {
       setCreateError(null);
     }
-  }, [addSheetOpen]);
+  }, [sheetOpen, sheetMode]);
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
@@ -387,7 +460,7 @@ export default function EmceesManagementPage() {
       />
       <button
         type="button"
-        onClick={() => setAddSheetOpen(true)}
+        onClick={openAddSheet}
         className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
       >
         Add New Emcee
@@ -927,124 +1000,155 @@ export default function EmceesManagementPage() {
         </div>
       )}
 
-      <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
+      <Sheet
+        open={sheetOpen}
+        onOpenChange={(open) => {
+          setSheetOpen(open);
+          if (!open) {
+            setSheetMode("add");
+            setActiveTab("details");
+            setEditEmcee(null);
+            setCreateError(null);
+            setEditError(null);
+          }
+        }}
+      >
         <SheetContent
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-              {addAvatarPreview ? (
-                <Image
-                  src={addAvatarPreview}
-                  alt="Preview"
-                  fill
-                  unoptimized
-                  className="object-cover"
+          {sheetMode === "add" ? (
+            <>
+              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+                  {addAvatarPreview ? (
+                    <Image
+                      src={addAvatarPreview}
+                      alt="Preview"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : (
+                    <User size={24} className="text-zinc-500" />
+                  )}
+                </div>
+                <div>
+                  <SheetTitle className="text-zinc-100 mt-0">
+                    Add{" "}
+                    {addStageName ? (
+                      <span className="text-red-500">{addStageName}</span>
+                    ) : (
+                      "New Emcee"
+                    )}
+                  </SheetTitle>
+                  <SheetDescription className="text-zinc-400">
+                    Create an emcee without leaving the roster table.
+                  </SheetDescription>
+                </div>
+              </SheetHeader>
+              <div className="overflow-y-auto">
+                {createError ? (
+                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                    {createError}
+                  </p>
+                ) : null}
+                <EmceeForm
+                  action={createEmcee as any}
+                  onAvatarChange={setAddAvatarPreview}
+                  onStageNameChange={setAddStageName}
+                  onClose={() => setSheetOpen(false)}
                 />
-              ) : (
-                <User size={24} className="text-zinc-500" />
-              )}
-            </div>
-            <div>
-              <SheetTitle className="text-zinc-100 mt-0">
-                Add{" "}
-                {addStageName ? (
-                  <span className="text-red-500">{addStageName}</span>
-                ) : (
-                  "New Emcee"
+              </div>
+            </>
+          ) : (
+            <>
+              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+                  {editAvatarPreview ? (
+                    <Image
+                      src={editAvatarPreview}
+                      alt="Preview"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : (
+                    <User size={24} className="text-zinc-500" />
+                  )}
+                </div>
+                <div>
+                  <SheetTitle className="text-zinc-100 mt-0">
+                    Edit{" "}
+                    {editStageName ? (
+                      <span className="text-red-500">{editStageName}</span>
+                    ) : (
+                      "Emcee"
+                    )}
+                  </SheetTitle>
+                  <SheetDescription className="text-zinc-400">
+                    {editEmcee?.id}
+                  </SheetDescription>
+                </div>
+                <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => scrollToEditSection("details")}
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  >
+                    <FileText size={14} />
+                    Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => scrollToEditSection("crews")}
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "crews" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  >
+                    <Users size={14} />
+                    Crews
+                  </button>
+                </div>
+              </SheetHeader>
+              <div className="overflow-y-auto">
+                {editError ? (
+                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                    {editError}
+                  </p>
+                ) : null}
+                {/* {isEditing ? (
+                  <p className="mb-4 text-sm text-zinc-400">Updating emcee...</p>
+                ) : null} */}
+                {editEmcee && (
+                  <EmceeForm
+                    key={editEmcee.id}
+                    action={updateEmcee as any}
+                    mode="edit"
+                    onAvatarChange={setEditAvatarPreview}
+                    onStageNameChange={setEditStageName}
+                    onClose={() => setSheetOpen(false)}
+                    initialValues={{
+                      id: editEmcee.id,
+                      stage_name: editEmcee.stage_name || "",
+                      full_name: editEmcee.real_name || "",
+                      aliases: editEmcee.aliases || "",
+                      hometown: editEmcee.hometown || "",
+                      birthdate: editEmcee.birthdate || "",
+                      death_date: editEmcee.death_date || "",
+                      sex: editEmcee.sex || "",
+                      debut_year: editEmcee.debut_year || "",
+                      bio: editEmcee.bio_markdown || "",
+                      slug: editEmcee.slug || "",
+                      avatar: editEmcee.avatar,
+                      crews: editEmcee.crews,
+                      socials: editEmcee.socials,
+                      status: editEmcee.status,
+                      updated_at: editEmcee.updated_at,
+                    }}
+                  />
                 )}
-              </SheetTitle>
-              <SheetDescription className="text-zinc-400">
-                Create an emcee without leaving the roster table.
-              </SheetDescription>
-            </div>
-          </SheetHeader>
-          <div className="overflow-y-auto">
-            {createError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                {createError}
-              </p>
-            ) : null}
-            <EmceeForm
-              action={createEmcee}
-              onAvatarChange={setAddAvatarPreview}
-              onStageNameChange={setAddStageName}
-              onClose={() => setAddSheetOpen(false)}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
-      <Sheet open={editSheetOpen} onOpenChange={setEditSheetOpen}>
-        <SheetContent
-          side="right"
-          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
-        >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-              {editAvatarPreview ? (
-                <Image
-                  src={editAvatarPreview}
-                  alt="Preview"
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
-              ) : (
-                <User size={24} className="text-zinc-500" />
-              )}
-            </div>
-            <div>
-              <SheetTitle className="text-zinc-100 mt-0">
-                Edit{" "}
-                {editStageName ? (
-                  <span className="text-red-500">{editStageName}</span>
-                ) : (
-                  "Emcee"
-                )}
-              </SheetTitle>
-              <SheetDescription className="text-zinc-400">
-                {editEmcee?.id}
-              </SheetDescription>
-            </div>
-          </SheetHeader>
-          <div className="overflow-y-auto">
-            {editError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                {editError}
-              </p>
-            ) : null}
-            {/* {isEditing ? (
-              <p className="mb-4 text-sm text-zinc-400">Updating emcee...</p>
-            ) : null} */}
-            {editEmcee && (
-              <EmceeForm
-                key={editEmcee.id}
-                action={updateEmcee}
-                mode="edit"
-                onAvatarChange={setEditAvatarPreview}
-                onStageNameChange={setEditStageName}
-                onClose={() => setEditSheetOpen(false)}
-                initialValues={{
-                  id: editEmcee.id,
-                  stage_name: editEmcee.stage_name || "",
-                  full_name: editEmcee.real_name || "",
-                  aliases: editEmcee.aliases || "",
-                  hometown: editEmcee.hometown || "",
-                  birthdate: editEmcee.birthdate || "",
-                  death_date: editEmcee.death_date || "",
-                  sex: editEmcee.sex || "",
-                  debut_year: editEmcee.debut_year || "",
-                  bio: editEmcee.bio_markdown || "",
-                  slug: editEmcee.slug || "",
-                  avatar: editEmcee.avatar,
-                  crews: editEmcee.crews,
-                  socials: editEmcee.socials,
-                  status: editEmcee.status,
-                }}
-              />
-            )}
-          </div>
+              </div>
+            </>
+          )}
         </SheetContent>
       </Sheet>
     </div>

@@ -36,6 +36,10 @@ import PublishedStatusDropdown from "@/components/global/published-status-dropdo
 
 export type EmceeFormMode = "add" | "edit";
 
+type EmceeActionResult =
+  | { ok: true; id?: string }
+  | { ok: false; error: string };
+
 export interface EmceeFormInitialValues {
   id?: string;
   stage_name?: string;
@@ -59,10 +63,11 @@ export interface EmceeFormInitialValues {
   } | null;
   crews?: { crew_id: string; is_active_member: boolean }[];
   socials?: { platform_name: string; url: string }[];
+  updated_at?: string;
 }
 
 interface EmceeFormProps {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => unknown | Promise<unknown>;
   mode?: EmceeFormMode;
   initialValues?: EmceeFormInitialValues;
   onAvatarChange?: (url: string | null) => void;
@@ -367,6 +372,16 @@ export default function EmceeForm({
   const [avatarChanged, setAvatarChanged] = useState(false);
   const [avatarRemoved, setAvatarRemoved] = useState(false);
 
+  const updatedAtLabel = initialValues.updated_at
+    ? new Date(initialValues.updated_at).toLocaleString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+      })
+    : null;
+
   function removeAvatar() {
     if (previewUrl && !initialValues.avatar?.public_url) {
       URL.revokeObjectURL(previewUrl);
@@ -453,14 +468,20 @@ export default function EmceeForm({
         formData.set("crews_json", JSON.stringify(data.crews || []));
         formData.set("socials_json", JSON.stringify(data.socials || []));
 
-        await action(formData);
+          const result = await action(formData);
+
+          if (result && typeof result === "object" && "ok" in result && result.ok) {
+            reset(data);
+            setAvatarChanged(false);
+            setAvatarRemoved(false);
+          }
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate
     >
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         {/* Profile Section */}
-        <section className="space-y-6">
+        <section id="emcee-form-details-section" className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Profile</h2>
           </div>
@@ -952,7 +973,7 @@ export default function EmceeForm({
           </div>
         </section>
         {/* Crew Section */}
-        <section className="space-y-4">
+        <section id="emcee-form-crews-section" className="space-y-4">
           <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-zinc-100">Crews</h2>
             <Button
@@ -1313,27 +1334,36 @@ export default function EmceeForm({
         {/* Removed duplicate Bio field. */}
       </div>
 
-      <div className="flex-shrink-0 border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex justify-between">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            reset();
-            if (onClose) onClose();
-          }}
-          className="mr-2 h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
-        >
-          Cancel
-        </Button>
+      <div className="flex-shrink-0 border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex items-center justify-between gap-4">
+        <div className="min-w-0 text-xs text-zinc-500">
+          {mode === "edit" && updatedAtLabel ? (
+            <span>
+              Last updated at <span className="text-zinc-300">{updatedAtLabel}</span>
+            </span>
+          ) : null}
+        </div>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => {
+              reset();
+              if (onClose) onClose();
+            }}
+            className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+          >
+            Cancel
+          </Button>
 
-        <Button
-          type="submit"
-          className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-          disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged && !avatarRemoved) || isSubmitting || slugCheckLoading || slugExists}
-        >
-          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {mode === "edit" ? "Update Emcee" : "Create Emcee"}
-        </Button>
+          <Button
+            type="submit"
+            className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
+            disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged && !avatarRemoved) || isSubmitting || slugCheckLoading || slugExists}
+          >
+            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+            {mode === "edit" ? "Update Emcee" : "Create Emcee"}
+          </Button>
+        </div>
       </div>
     </form>
   );

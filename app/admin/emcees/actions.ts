@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 
 type EmceeActionResult =
-  | { ok: true }
+  | { ok: true; id?: string }
   | { ok: false; error: string };
 
 function parseAliases(value: FormDataEntryValue | null): string[] | null {
@@ -209,7 +209,7 @@ export async function createEmceeAction(formData: FormData): Promise<EmceeAction
     }
   }
 
-  return { ok: true };
+  return { ok: true, id: createdEmcee.id };
 }
 
 export async function updateEmceeAction(formData: FormData): Promise<EmceeActionResult> {
@@ -454,5 +454,5 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
     }
   }
 
-  return { ok: true };
+  return { ok: true, id: emcee_id };
 }
