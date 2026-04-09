@@ -40,6 +40,7 @@ type EmceeRow = {
   stage_name: string | null;
   real_name: string | null;
   aliases: string | null;
+  has_avatar: boolean;
   sex: string | null;
   birthdate: string | null;
   death_date: string | null;
@@ -105,6 +106,7 @@ export default function EmceesManagementPage() {
     { label: "Stage Name", value: "stage_name" },
     { label: "Slug", value: "slug" },
     { label: "Real Name", value: "real_name" },
+    { label: "Has Avatar", value: "has_avatar" },
     { label: "Birthdate", value: "birthdate" },
     { label: "Death Date", value: "death_date" },
     { label: "Debut Year", value: "debut_year" },
@@ -156,6 +158,7 @@ export default function EmceesManagementPage() {
       aliases: Array.isArray(row.aliases)
         ? row.aliases.join(", ")
         : row.aliases || "",
+      has_avatar: Boolean(row.avatar_image?.public_url),
       crews: row.emcee_crews || [],
       socials: row.emcee_socials || [],
     }));
@@ -416,6 +419,9 @@ export default function EmceesManagementPage() {
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Aliases
                   </th>
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-200 min-w-[110px] w-[110px] text-xs border-r border-zinc-600/50">
+                    Has Avatar
+                  </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px] border-r border-zinc-600/50">
                     Sex
                   </th>
@@ -474,6 +480,11 @@ export default function EmceesManagementPage() {
                     <td className="z-0 p-0 relative">
                       <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="min-w-[110px] w-[110px] z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-10 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
@@ -584,6 +595,21 @@ export default function EmceesManagementPage() {
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Aliases
+                  </th>
+                  <th
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-200 cursor-pointer hover:text-white min-w-[110px] w-[110px] text-xs border-r border-zinc-600/50"
+                    onClick={() => handleHeaderSort("has_avatar")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "has_avatar")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Has Avatar"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Has Avatar</span>
+                      {renderSortIndicator("has_avatar")}
+                    </div>
                   </th>
                   <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[80px] w-[80px] border-r border-zinc-600/50"
@@ -760,6 +786,11 @@ export default function EmceesManagementPage() {
                     <td className="z-0 p-0 relative">
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.aliases || "—"}
+                      </div>
+                    </td>
+                    <td className="min-w-[110px] w-[110px] z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {emcee.has_avatar ? "Yes" : "No"}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
