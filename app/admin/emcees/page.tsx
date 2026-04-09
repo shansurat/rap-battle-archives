@@ -715,7 +715,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 right-[6rem] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-600/50"
+                    className="p-2.5 whitespace-nowrap sticky top-0 right-[calc(6rem-5px)] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-600/50"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -868,7 +868,7 @@ export default function EmceesManagementPage() {
                           : "—"}
                       </div>
                     </td>
-                    <td className="sticky right-[6rem] z-30 p-0">
+                    <td className="sticky right-[calc(6rem-5px)] z-30 p-0">
                       <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
                         <span
                           className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
