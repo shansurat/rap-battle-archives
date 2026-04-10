@@ -9,7 +9,7 @@ import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import LeagueDropdown from "@/components/global/league-dropdown";
+import LeagueDropdown from "@/components/global/organization-dropdown";
 import EmceeDropdown from "@/components/global/emcee-dropdown";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
 import TournamentSeriesDropdown from "@/components/global/tournament-series-dropdown";
@@ -20,7 +20,7 @@ export interface TournamentFormInitialValues {
   id?: string;
   name?: string | null;
   slug?: string | null;
-  league_id?: string | null;
+  organization_id?: string | null;
   series_id?: string | null;
   year?: number | null;
   champion_id?: string | null;
@@ -76,7 +76,7 @@ export default function TournamentForm({
   } = useForm<{
     name: string;
     slug: string;
-    league_id: string;
+    organization_id: string;
     series_id: string;
     year: string;
     champion_id: string;
@@ -99,7 +99,7 @@ export default function TournamentForm({
     defaultValues: {
       name: initialValues.name || "",
       slug: initialValues.slug || "",
-      league_id: initialValues.league_id || "",
+      organization_id: initialValues.organization_id || "",
       series_id: initialValues.series_id || "",
       year: initialValues.year ? String(initialValues.year) : "",
       champion_id: initialValues.champion_id || "",
@@ -139,10 +139,10 @@ export default function TournamentForm({
   const [posterRemoved, setPosterRemoved] = useState(false);
   const [isPosterDragging, setIsPosterDragging] = useState(false);
   const yearCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const previousLeagueIdRef = useRef(initialValues.league_id || "");
+  const previousLeagueIdRef = useRef(initialValues.organization_id || "");
 
   const watchedName = watch("name");
-  const selectedLeagueId = watch("league_id");
+  const selectedLeagueId = watch("organization_id");
   const selectedSeriesId = watch("series_id");
   const watchedYear = watch("year");
   const selectedChampionId = watch("champion_id");
@@ -471,7 +471,7 @@ export default function TournamentForm({
 
         formData.set("name", data.name || "");
         formData.set("slug", data.slug || "");
-        formData.set("league_id", data.league_id || "");
+        formData.set("organization_id", data.organization_id || "");
         formData.set("series_id", data.series_id || "");
         formData.set("champion_id", data.champion_id || "");
         formData.set("runner_up_id", data.runner_up_id || "");
@@ -521,31 +521,31 @@ export default function TournamentForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="league_id">
-                League <span className="text-red-500">*</span>
+              <Label htmlFor="organization_id">
+                Organization <span className="text-red-500">*</span>
               </Label>
               <input
                 type="hidden"
-                {...register("league_id", { required: "League is required" })}
+                {...register("organization_id", { required: "Organization is required" })}
               />
               <LeagueDropdown
-                id="league_id"
+                id="organization_id"
                 value={selectedLeagueId || ""}
-                ariaInvalid={!!errors.league_id}
+                ariaInvalid={!!errors.organization_id}
                 onValueChange={(leagueId) => {
-                  setValue("league_id", leagueId, {
+                  setValue("organization_id", leagueId, {
                     shouldDirty: true,
                     shouldValidate: true,
                   });
                 }}
               />
-              {errors.league_id && (
+              {errors.organization_id && (
                 <p className="text-xs text-red-500">
-                  {errors.league_id.message as string}
+                  {errors.organization_id.message as string}
                 </p>
               )}
               <p className="text-xs text-zinc-500">
-                Select the league this tournament belongs to.
+                Select the organization this tournament belongs to.
               </p>
             </div>
 

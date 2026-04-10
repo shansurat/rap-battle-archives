@@ -121,7 +121,7 @@ export async function createTournamentAction(
 
   const name = String(formData.get("name") || "").trim();
   const slug = String(formData.get("slug") || "").trim().toLowerCase();
-  const league_id = stringOrNull(formData.get("league_id"));
+  const organization_id = stringOrNull(formData.get("organization_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
   const champion_id = stringOrNull(formData.get("champion_id"));
@@ -141,8 +141,8 @@ export async function createTournamentAction(
     return { ok: false, error: slugError };
   }
 
-  if (!league_id) {
-    return { ok: false, error: "League is required." };
+  if (!organization_id) {
+    return { ok: false, error: "Organization is required." };
   }
 
   if (!year || !Number.isInteger(year) || year < 1) {
@@ -175,7 +175,7 @@ export async function createTournamentAction(
   const payload = {
     name,
     slug,
-    league_id,
+    organization_id,
     series_id,
     year,
     champion_id,
@@ -323,7 +323,7 @@ export async function updateTournamentAction(
 
   const name = String(formData.get("name") || "").trim();
   const slug = String(formData.get("slug") || "").trim().toLowerCase();
-  const league_id = stringOrNull(formData.get("league_id"));
+  const organization_id = stringOrNull(formData.get("organization_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
   const champion_id = stringOrNull(formData.get("champion_id"));
@@ -345,8 +345,8 @@ export async function updateTournamentAction(
     return { ok: false, error: slugError };
   }
 
-  if (!league_id) {
-    return { ok: false, error: "League is required." };
+  if (!organization_id) {
+    return { ok: false, error: "Organization is required." };
   }
 
   if (!year || !Number.isInteger(year) || year < 1) {
@@ -630,7 +630,7 @@ export async function updateTournamentAction(
   const payload = {
     name,
     slug,
-    league_id,
+    organization_id,
     series_id,
     year,
     champion_id,

@@ -66,7 +66,7 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
   const is_active = formData.get("is_active") === "true";
 
   if (!name || !slug) {
-    return { ok: false, error: "League name and slug are required." };
+    return { ok: false, error: "Organization name and slug are required." };
   }
 
   if (!validateStatus(status)) {
@@ -86,7 +86,7 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
   }
 
   const { data: createdLeague, error: leagueInsertError } = await supabase
-    .from("leagues")
+    .from("organizations")
     .insert([
       {
         name,
@@ -104,12 +104,12 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
     .single();
 
   if (leagueInsertError || !createdLeague) {
-    return { ok: false, error: leagueInsertError?.message || "Unable to create league." };
+    return { ok: false, error: leagueInsertError?.message || "Unable to create organization." };
   }
 
   if (imageFile && imageFile.size > 0) {
     const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `leagues/${createdLeague.id}/logo/${slug}.${fileExt}`;
+    const filePath = `organizations/${createdLeague.id}/logo/${slug}.${fileExt}`;
 
     const { error: uploadError } = await supabase.storage
       .from("images")
@@ -119,7 +119,7 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
       });
 
     if (uploadError) {
-      return { ok: false, error: uploadError.message || "Unable to upload league logo." };
+      return { ok: false, error: uploadError.message || "Unable to upload organization logo." };
     }
 
     const { data: publicUrlData } = supabase.storage
@@ -151,20 +151,20 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
     }
 
     const { error: logoUpdateError } = await supabase
-      .from("leagues")
+      .from("organizations")
       .update({ logo_id: imageRecord.id })
       .eq("id", createdLeague.id);
 
     if (logoUpdateError) {
-      return { ok: false, error: logoUpdateError.message || "Unable to link league logo." };
+      return { ok: false, error: logoUpdateError.message || "Unable to link organization logo." };
     }
   }
 
   const socials = parseSocials(formData.get("socials_json"));
   if (socials.length > 0) {
     const { error: socialsInsertError } = await supabase
-      .from("league_socials")
-      .insert(socials.map((social) => ({ ...social, league_id: createdLeague.id })));
+      .from("organization_socials")
+      .insert(socials.map((social) => ({ ...social, organization_id: createdLeague.id })));
 
     if (socialsInsertError) {
       return { ok: false, error: socialsInsertError.message || "Unable to save social links." };
@@ -177,9 +177,9 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
 export async function updateLeagueAction(formData: FormData): Promise<LeagueActionResult> {
   const supabase = await createClient();
 
-  const league_id = String(formData.get("league_id") || "").trim();
-  if (!league_id) {
-    return { ok: false, error: "League ID is required." };
+  const organization_id = String(formData.get("organization_id") || "").trim();
+  if (!organization_id) {
+    return { ok: false, error: "Organization ID is required." };
   }
 
   const name = String(formData.get("name") || "").trim();
@@ -194,7 +194,7 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
   const is_active = formData.get("is_active") === "true";
 
   if (!name || !slug) {
-    return { ok: false, error: "League name and slug are required." };
+    return { ok: false, error: "Organization name and slug are required." };
   }
 
   if (!validateStatus(status)) {
@@ -205,13 +205,13 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
   }
 
   const { data: existingLeague, error: existingLeagueError } = await supabase
-    .from("leagues")
+    .from("organizations")
     .select("id, logo_id")
-    .eq("id", league_id)
+    .eq("id", organization_id)
     .single();
 
   if (existingLeagueError || !existingLeague) {
-    return { ok: false, error: existingLeagueError?.message || "League not found." };
+    return { ok: false, error: existingLeagueError?.message || "Organization not found." };
   }
 
   const imageFile = formData.get("image") as File | null;
@@ -272,7 +272,7 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
     }
 
     const fileExt = imageFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `leagues/${league_id}/logo/${slug}.${fileExt}`;
+    const filePath = `organizations/${organization_id}/logo/${slug}.${fileExt}`;
 
     const { error: uploadError } = await supabase.storage
       .from("images")
@@ -282,7 +282,7 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
       });
 
     if (uploadError) {
-      return { ok: false, error: uploadError.message || "Unable to upload league logo." };
+      return { ok: false, error: uploadError.message || "Unable to upload organization logo." };
     }
 
     if (oldStoragePath && oldStoragePath !== filePath) {
@@ -363,20 +363,20 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
   }
 
   const { error: leagueUpdateError } = await supabase
-    .from("leagues")
+    .from("organizations")
     .update(leaguePayload)
-    .eq("id", league_id)
+    .eq("id", organization_id)
     .single();
 
   if (leagueUpdateError) {
-    return { ok: false, error: leagueUpdateError.message || "Unable to update league." };
+    return { ok: false, error: leagueUpdateError.message || "Unable to update organization." };
   }
 
   const socials = parseSocials(formData.get("socials_json"));
   const { error: socialsDeleteError } = await supabase
-    .from("league_socials")
+    .from("organization_socials")
     .delete()
-    .eq("league_id", league_id);
+    .eq("organization_id", organization_id);
 
   if (socialsDeleteError) {
     return { ok: false, error: socialsDeleteError.message || "Unable to update social links." };
@@ -384,8 +384,8 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
 
   if (socials.length > 0) {
     const { error: socialsInsertError } = await supabase
-      .from("league_socials")
-      .insert(socials.map((social) => ({ ...social, league_id })));
+      .from("organization_socials")
+      .insert(socials.map((social) => ({ ...social, organization_id })));
 
     if (socialsInsertError) {
       return { ok: false, error: socialsInsertError.message || "Unable to update social links." };

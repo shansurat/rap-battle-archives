@@ -153,9 +153,9 @@ export default function EmceeDropdown({
           .order("stage_name", { ascending: true })
           .limit(1000),
         supabase.from("emcee_crews").select("emcee_id"),
-        supabase.from("battles").select("id, league_id, event_id"),
-        supabase.from("events").select("id, league_id"),
-        supabase.from("tournaments").select("league_id, champion_id, runner_up_id"),
+        supabase.from("battles").select("id, organization_id, event_id"),
+        supabase.from("events").select("id, organization_id"),
+        supabase.from("tournaments").select("organization_id, champion_id, runner_up_id"),
         loadBattleParticipation(supabase),
       ]);
 
@@ -179,17 +179,17 @@ export default function EmceeDropdown({
 
       const eventsById = new Map<string, string>();
       if (!eventsRes.error && eventsRes.data) {
-        for (const eventRow of eventsRes.data as Array<{ id: string; league_id?: string | null }>) {
-          if (eventRow.league_id) {
-            eventsById.set(eventRow.id, eventRow.league_id);
+        for (const eventRow of eventsRes.data as Array<{ id: string; organization_id?: string | null }>) {
+          if (eventRow.organization_id) {
+            eventsById.set(eventRow.id, eventRow.organization_id);
           }
         }
       }
 
       const battleLeagueById = new Map<string, string>();
       if (!battlesRes.error && battlesRes.data) {
-        for (const battle of battlesRes.data as Array<{ id: string; league_id?: string | null; event_id?: string | null }>) {
-          const leagueId = battle.league_id || (battle.event_id ? eventsById.get(battle.event_id) : null);
+        for (const battle of battlesRes.data as Array<{ id: string; organization_id?: string | null; event_id?: string | null }>) {
+          const leagueId = battle.organization_id || (battle.event_id ? eventsById.get(battle.event_id) : null);
           if (leagueId) {
             battleLeagueById.set(battle.id, leagueId);
           }
@@ -214,20 +214,20 @@ export default function EmceeDropdown({
       }
 
       if (!tournamentsRes.error && tournamentsRes.data) {
-        for (const row of tournamentsRes.data as Array<{ league_id?: string | null; champion_id?: string | null; runner_up_id?: string | null }>) {
-          if (!row.league_id) {
+        for (const row of tournamentsRes.data as Array<{ organization_id?: string | null; champion_id?: string | null; runner_up_id?: string | null }>) {
+          if (!row.organization_id) {
             continue;
           }
 
           if (row.champion_id) {
             const championSet = leagueSets.get(row.champion_id) || new Set<string>();
-            championSet.add(row.league_id);
+            championSet.add(row.organization_id);
             leagueSets.set(row.champion_id, championSet);
           }
 
           if (row.runner_up_id) {
             const runnerUpSet = leagueSets.get(row.runner_up_id) || new Set<string>();
-            runnerUpSet.add(row.league_id);
+            runnerUpSet.add(row.organization_id);
             leagueSets.set(row.runner_up_id, runnerUpSet);
           }
         }
@@ -380,7 +380,7 @@ export default function EmceeDropdown({
                       <span className="flex min-w-0 flex-col">
                         <span className="truncate">{emceeDisplayName(emcee)}</span>
                         <span className="text-[11px] leading-4 text-zinc-400">
-                          {formatCount(emcee.battle_count, "battle", "battles")} · {formatCount(emcee.league_count, "league", "leagues")} · {formatCount(emcee.crew_count, "crew", "crews")}
+                          {formatCount(emcee.battle_count, "battle", "battles")} · {formatCount(emcee.league_count, "organization", "organizations")} · {formatCount(emcee.crew_count, "crew", "crews")}
                         </span>
                       </span>
                     </span>

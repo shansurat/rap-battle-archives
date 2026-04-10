@@ -51,11 +51,11 @@ const YearMeta = ({ year }: { year: number }) => {
 };
 
 export default function LeagueDropdown({
-  id = "league_id",
+  id = "organization_id",
   value,
   onValueChange,
   ariaInvalid,
-  placeholder = "Select league",
+  placeholder = "Select organization",
 }: LeagueDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -68,13 +68,13 @@ export default function LeagueDropdown({
       return leagueOptions;
     }
 
-    return leagueOptions.filter((league) => {
-      const yearToken = league.year_established ? String(league.year_established) : "";
-      return `${league.name} ${yearToken}`.toLowerCase().includes(query);
+    return leagueOptions.filter((organization) => {
+      const yearToken = organization.year_established ? String(organization.year_established) : "";
+      return `${organization.name} ${yearToken}`.toLowerCase().includes(query);
     });
   }, [leagueOptions, search]);
 
-  const selectedLeague = leagueOptions.find((league) => league.id === value) || null;
+  const selectedLeague = leagueOptions.find((organization) => organization.id === value) || null;
 
   useEffect(() => {
     const supabase = createClient();
@@ -82,11 +82,11 @@ export default function LeagueDropdown({
     const loadLeagues = async () => {
       const [leaguesRes, divisionsRes, eventsRes] = await Promise.all([
         supabase
-          .from("leagues")
+          .from("organizations")
           .select("id, name, year_established, logo_image:logo_id(public_url, alt_text)")
           .order("name", { ascending: true }),
-        supabase.from("divisions").select("id, league_id"),
-        supabase.from("events").select("id, league_id"),
+        supabase.from("divisions").select("id, organization_id"),
+        supabase.from("events").select("id, organization_id"),
       ]);
 
       if (leaguesRes.error || !leaguesRes.data) {
@@ -98,42 +98,42 @@ export default function LeagueDropdown({
       const battleCounts = new Map<string, number>();
 
       if (!divisionsRes.error && divisionsRes.data) {
-        for (const division of divisionsRes.data as Array<{ league_id?: string | null }>) {
-          if (!division.league_id) {
+        for (const division of divisionsRes.data as Array<{ organization_id?: string | null }>) {
+          if (!division.organization_id) {
             continue;
           }
 
           divisionCounts.set(
-            division.league_id,
-            (divisionCounts.get(division.league_id) || 0) + 1,
+            division.organization_id,
+            (divisionCounts.get(division.organization_id) || 0) + 1,
           );
         }
       }
 
       const eventsById = new Map<string, string>();
       if (!eventsRes.error && eventsRes.data) {
-        for (const eventRow of eventsRes.data as Array<{ id: string; league_id?: string | null }>) {
-          if (eventRow.league_id) {
+        for (const eventRow of eventsRes.data as Array<{ id: string; organization_id?: string | null }>) {
+          if (eventRow.organization_id) {
             eventCounts.set(
-              eventRow.league_id,
-              (eventCounts.get(eventRow.league_id) || 0) + 1,
+              eventRow.organization_id,
+              (eventCounts.get(eventRow.organization_id) || 0) + 1,
             );
-            eventsById.set(eventRow.id, eventRow.league_id);
+            eventsById.set(eventRow.id, eventRow.organization_id);
           }
         }
       }
 
-      const battlesByLeagueRes = await supabase.from("battles").select("id, league_id");
+      const battlesByLeagueRes = await supabase.from("battles").select("id, organization_id");
 
       if (!battlesByLeagueRes.error && battlesByLeagueRes.data) {
-        for (const battle of battlesByLeagueRes.data as Array<{ league_id?: string | null }>) {
-          if (!battle.league_id) {
+        for (const battle of battlesByLeagueRes.data as Array<{ organization_id?: string | null }>) {
+          if (!battle.organization_id) {
             continue;
           }
 
           battleCounts.set(
-            battle.league_id,
-            (battleCounts.get(battle.league_id) || 0) + 1,
+            battle.organization_id,
+            (battleCounts.get(battle.organization_id) || 0) + 1,
           );
         }
       } else {
@@ -156,19 +156,19 @@ export default function LeagueDropdown({
       }
 
       setLeagueOptions(
-        leaguesRes.data.map((league: any) => ({
-          id: league.id,
-          name: league.name || league.id,
-          year_established: league.year_established || null,
-          logo_url: Array.isArray(league.logo_image)
-            ? league.logo_image[0]?.public_url || null
-            : league.logo_image?.public_url || null,
-          logo_alt_text: Array.isArray(league.logo_image)
-            ? league.logo_image[0]?.alt_text || null
-            : league.logo_image?.alt_text || null,
-          division_count: divisionCounts.get(league.id) || 0,
-          event_count: eventCounts.get(league.id) || 0,
-          battle_count: battleCounts.get(league.id) || 0,
+        leaguesRes.data.map((organization: any) => ({
+          id: organization.id,
+          name: organization.name || organization.id,
+          year_established: organization.year_established || null,
+          logo_url: Array.isArray(organization.logo_image)
+            ? organization.logo_image[0]?.public_url || null
+            : organization.logo_image?.public_url || null,
+          logo_alt_text: Array.isArray(organization.logo_image)
+            ? organization.logo_image[0]?.alt_text || null
+            : organization.logo_image?.alt_text || null,
+          division_count: divisionCounts.get(organization.id) || 0,
+          event_count: eventCounts.get(organization.id) || 0,
+          battle_count: battleCounts.get(organization.id) || 0,
         })),
       );
     };
@@ -202,7 +202,7 @@ export default function LeagueDropdown({
                 <span className="relative h-6 w-6 shrink-0 overflow-hidden bg-transparent">
                   <Image
                     src={selectedLeague.logo_url}
-                    alt={selectedLeague.logo_alt_text || selectedLeague.name || "League logo"}
+                    alt={selectedLeague.logo_alt_text || selectedLeague.name || "Organization logo"}
                     fill
                     className="object-contain"
                   />
@@ -227,7 +227,7 @@ export default function LeagueDropdown({
               <span
                 role="button"
                 tabIndex={0}
-                aria-label="Clear selected league"
+                aria-label="Clear selected organization"
                 className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
                 onClick={(event) => {
                   event.stopPropagation();
@@ -258,35 +258,35 @@ export default function LeagueDropdown({
           shouldFilter={false}
         >
           <CommandInput
-            placeholder="Search leagues..."
+            placeholder="Search organizations..."
             value={search}
             onValueChange={setSearch}
             className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           />
           <CommandList>
-            <CommandEmpty>No leagues found.</CommandEmpty>
+            <CommandEmpty>No organizations found.</CommandEmpty>
             <CommandGroup>
-              {filteredLeagueOptions.map((league) => (
+              {filteredLeagueOptions.map((organization) => (
                 <CommandItem
-                  key={league.id}
-                  value={league.name}
+                  key={organization.id}
+                  value={organization.name}
                   className={
-                    value === league.id
+                    value === organization.id
                       ? "bg-zinc-800 text-white hover:bg-zinc-700 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-white"
                       : "text-zinc-100 hover:bg-zinc-800/80 hover:text-white data-[selected=true]:bg-zinc-800/80 data-[selected=true]:text-white"
                   }
                   onSelect={() => {
-                    onValueChange(league.id);
+                    onValueChange(organization.id);
                     setOpen(false);
                   }}
                 >
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <span className="flex min-w-0 items-start gap-2">
-                      {league.logo_url ? (
+                      {organization.logo_url ? (
                         <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden bg-transparent">
                           <Image
-                            src={league.logo_url}
-                            alt={league.logo_alt_text || league.name || "League logo"}
+                            src={organization.logo_url}
+                            alt={organization.logo_alt_text || organization.name || "Organization logo"}
                             fill
                             className="object-contain"
                           />
@@ -298,17 +298,17 @@ export default function LeagueDropdown({
                       )}
                       <span className="flex min-w-0 flex-col">
                         <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate">{league.name}</span>
-                          {league.year_established ? (
-                            <YearMeta year={league.year_established} />
+                          <span className="truncate">{organization.name}</span>
+                          {organization.year_established ? (
+                            <YearMeta year={organization.year_established} />
                           ) : null}
                         </span>
                         <span className="text-[11px] leading-4 text-zinc-400">
-                          {formatCount(league.division_count, "division", "divisions")} · {formatCount(league.event_count, "event", "events")} · {formatCount(league.battle_count, "battle", "battles")}
+                          {formatCount(organization.division_count, "division", "divisions")} · {formatCount(organization.event_count, "event", "events")} · {formatCount(organization.battle_count, "battle", "battles")}
                         </span>
                       </span>
                     </span>
-                    {value === league.id && <Check className="mt-0.5 h-4 w-4 shrink-0" />}
+                    {value === organization.id && <Check className="mt-0.5 h-4 w-4 shrink-0" />}
                   </span>
                 </CommandItem>
               ))}

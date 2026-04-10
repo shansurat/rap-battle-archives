@@ -35,7 +35,7 @@ export async function createDivisionAction(
 ): Promise<DivisionActionResult> {
   const supabase = await createClient();
 
-  const league_id = stringOrNull(formData.get("league_id"));
+  const organization_id = stringOrNull(formData.get("organization_id"));
   const name = String(formData.get("name") || "").trim();
   const slug = stringOrNull(formData.get("slug"))?.toLowerCase() || null;
   const status = normalizeStatus(formData.get("status"));
@@ -51,7 +51,7 @@ export async function createDivisionAction(
   }
 
   const payload = {
-    league_id,
+    organization_id,
     name,
     slug,
     status,
@@ -77,7 +77,7 @@ export async function updateDivisionAction(
     return { ok: false, error: "Division ID is required." };
   }
 
-  const league_id = stringOrNull(formData.get("league_id"));
+  const organization_id = stringOrNull(formData.get("organization_id"));
   const name = String(formData.get("name") || "").trim();
   const slug = stringOrNull(formData.get("slug"))?.toLowerCase() || null;
   const status = normalizeStatus(formData.get("status"));
@@ -93,7 +93,7 @@ export async function updateDivisionAction(
   }
 
   const payload = {
-    league_id,
+    organization_id,
     name,
     slug,
     status,

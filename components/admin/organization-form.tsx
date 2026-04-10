@@ -177,7 +177,7 @@ export default function LeagueForm({
 
       const supabase = createClient();
       let query = supabase
-        .from("leagues")
+        .from("organizations")
         .select("id")
         .eq("slug", slug.toLowerCase());
 
@@ -316,18 +316,18 @@ export default function LeagueForm({
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">League Details</h2>
+            <h2 className="text-base font-semibold text-zinc-100">Organization Details</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <Label htmlFor="name">
-                League Name <span className="text-red-500">*</span>
+                Organization Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. FlipTop"
                 aria-invalid={!!errors.name}
-                {...register("name", { required: "League name is required" })}
+                {...register("name", { required: "Organization name is required" })}
               />
               {errors.name && (
                 <p className="text-xs text-red-500">{errors.name.message as string}</p>
@@ -380,10 +380,10 @@ export default function LeagueForm({
                     })
                   }
                 />
-                Active League
+                Active Organization
               </Label>
               <p className="text-xs text-zinc-500">
-                Inactive leagues remain in records but are flagged as inactive.
+                Inactive organizations remain in records but are flagged as inactive.
               </p>
             </div>
           </div>
@@ -435,7 +435,7 @@ export default function LeagueForm({
                   <>
                     <Image
                       src={previewUrl}
-                      alt="League logo preview"
+                      alt="Organization logo preview"
                       fill
                       unoptimized
                       className="object-contain p-4"
@@ -455,7 +455,7 @@ export default function LeagueForm({
                 )}
               </div>
               <p className="text-xs text-zinc-500">
-                Square image works best for consistent league thumbnails.
+                Square image works best for consistent organization thumbnails.
               </p>
               <input
                 id="image"
@@ -591,7 +591,7 @@ export default function LeagueForm({
           <Textarea
             id="description"
             rows={6}
-            placeholder="Write a brief overview of the league"
+            placeholder="Write a brief overview of the organization"
             {...register("description")}
           />
         </section>
@@ -611,7 +611,7 @@ export default function LeagueForm({
           </div>
 
           <p className="text-sm text-zinc-400">
-            Add social profiles for this league (e.g. YouTube, Facebook, Instagram).
+            Add social profiles for this organization (e.g. YouTube, Facebook, Instagram).
           </p>
 
           <div className="space-y-3">
@@ -767,7 +767,7 @@ export default function LeagueForm({
           }
         >
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {mode === "edit" ? "Update League" : "Create League"}
+          {mode === "edit" ? "Update Organization" : "Create Organization"}
         </Button>
       </div>
     </form>

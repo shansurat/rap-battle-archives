@@ -17,7 +17,7 @@ import {
 } from "@/components/ui/popover";
 import { DatepickerCalendar } from "@/components/ui/datepicker-calendar";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
-import LeagueDropdown from "@/components/global/league-dropdown";
+import LeagueDropdown from "@/components/global/organization-dropdown";
 import EventSeriesDropdown from "@/components/global/event-series-dropdown";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
 import { cn } from "@/lib/utils";
@@ -28,7 +28,7 @@ export interface EventFormInitialValues {
   id?: string;
   event_name?: string;
   slug?: string;
-  league_id?: string;
+  organization_id?: string;
   series_id?: string;
   venue_name?: string;
   address?: string;
@@ -92,7 +92,7 @@ export default function EventForm({
   } = useForm<{
     event_name: string;
     slug: string;
-    league_id: string;
+    organization_id: string;
     series_id: string;
     venue_name: string;
     address: string;
@@ -120,7 +120,7 @@ export default function EventForm({
     defaultValues: {
       event_name: initialValues.event_name || "",
       slug: initialValues.slug || "",
-      league_id: initialValues.league_id || "",
+      organization_id: initialValues.organization_id || "",
       series_id: initialValues.series_id || "",
       venue_name: initialValues.venue_name || "",
       address: initialValues.address || "",
@@ -170,7 +170,7 @@ export default function EventForm({
   const editionCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const editionCheckRequestIdRef = useRef(0);
   const selectedSeriesId = watch("series_id");
-  const selectedLeagueId = watch("league_id");
+  const selectedLeagueId = watch("organization_id");
   const watchedEditionNumber = watch("edition_number");
 
   const watchedName = watch("event_name");
@@ -524,27 +524,27 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="league_id">
-                League <span className="text-red-500">*</span>
+              <Label htmlFor="organization_id">
+                Organization <span className="text-red-500">*</span>
               </Label>
               <input
                 type="hidden"
-                {...register("league_id", { required: "League is required" })}
+                {...register("organization_id", { required: "Organization is required" })}
               />
               <LeagueDropdown
-                id="league_id"
+                id="organization_id"
                 value={selectedLeagueId || ""}
-                ariaInvalid={!!errors.league_id}
+                ariaInvalid={!!errors.organization_id}
                 onValueChange={(leagueId) => {
-                  setValue("league_id", leagueId, {
+                  setValue("organization_id", leagueId, {
                     shouldDirty: true,
                     shouldValidate: true,
                   });
                 }}
               />
-              {errors.league_id && (
+              {errors.organization_id && (
                 <p className="text-xs text-red-500">
-                  {errors.league_id.message}
+                  {errors.organization_id.message}
                 </p>
               )}
             </div>

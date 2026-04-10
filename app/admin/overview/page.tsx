@@ -22,9 +22,9 @@ const sections = [
     description: "Track battle entries and related details.",
   },
   {
-    href: "/admin/leagues",
-    title: "Leagues",
-    description: "Maintain league records and coverage.",
+    href: "/admin/organizations",
+    title: "Organizations",
+    description: "Maintain organization records and coverage.",
   },
   {
     href: "/admin/tournaments",

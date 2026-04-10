@@ -22,7 +22,7 @@ import {
 type EventSeriesOption = {
   id: string;
   name: string;
-  league_id: string | null;
+  organization_id: string | null;
   edition_count: number;
   first_edition_year: number | null;
 };
@@ -56,7 +56,7 @@ export default function EventSeriesDropdown({
     }
 
     const query = search.trim().toLowerCase();
-    const inLeague = seriesOptions.filter((series) => series.league_id === leagueId);
+    const inLeague = seriesOptions.filter((series) => series.organization_id === leagueId);
 
     if (!query) {
       return inLeague;
@@ -79,7 +79,7 @@ export default function EventSeriesDropdown({
       const [seriesRes, eventsRes] = await Promise.all([
         supabase
           .from("event_series")
-          .select("id, name, league_id")
+          .select("id, name, organization_id")
           .order("name", { ascending: true })
           .limit(1000),
         supabase
@@ -124,7 +124,7 @@ export default function EventSeriesDropdown({
         seriesRes.data.map((row: any) => ({
           id: row.id,
           name: row.name || row.id,
-          league_id: row.league_id || null,
+          organization_id: row.organization_id || null,
           edition_count: editionsBySeries.get(row.id)?.count || 0,
           first_edition_year: editionsBySeries.get(row.id)?.firstYear || null,
         })),
@@ -145,7 +145,7 @@ export default function EventSeriesDropdown({
     }
 
     const selected = seriesOptions.find((series) => series.id === value);
-    if (selected && selected.league_id !== leagueId) {
+    if (selected && selected.organization_id !== leagueId) {
       onValueChange("");
     }
   }, [leagueId, value, seriesOptions, onValueChange]);
@@ -183,7 +183,7 @@ export default function EventSeriesDropdown({
             <span className="truncate text-left">{selectedSeries.name}</span>
           ) : (
             <span className="truncate text-zinc-400">
-              {leagueId ? placeholder : "Select league first"}
+              {leagueId ? placeholder : "Select organization first"}
             </span>
           )}
           <span className="ml-2 flex items-center gap-1">
@@ -226,8 +226,8 @@ export default function EventSeriesDropdown({
           <CommandList>
             <CommandEmpty>
               {leagueId
-                ? "No event series found for this league."
-                : "Select a league first."}
+                ? "No event series found for this organization."
+                : "Select a organization first."}
             </CommandEmpty>
             <CommandGroup>
               {visibleSeriesOptions.map((series) => (

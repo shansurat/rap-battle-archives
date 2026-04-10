@@ -8,14 +8,14 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import LeagueDropdown from "@/components/global/league-dropdown";
+import LeagueDropdown from "@/components/global/organization-dropdown";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
 
 export type DivisionFormMode = "add" | "edit";
 
 export interface DivisionFormInitialValues {
   id?: string;
-  league_id?: string | null;
+  organization_id?: string | null;
   name?: string;
   slug?: string | null;
   status?: string;
@@ -44,7 +44,7 @@ export default function DivisionForm({
     watch,
     setValue,
   } = useForm<{
-    league_id: string;
+    organization_id: string;
     name: string;
     slug: string;
     status: string;
@@ -52,7 +52,7 @@ export default function DivisionForm({
   }>({
     mode: "onChange",
     defaultValues: {
-      league_id: initialValues.league_id || "",
+      organization_id: initialValues.organization_id || "",
       name: initialValues.name || "",
       slug: initialValues.slug || "",
       status: initialValues.status || "active",
@@ -67,7 +67,7 @@ export default function DivisionForm({
 
   const watchedName = watch("name");
   const watchedSlug = watch("slug");
-  const selectedLeagueId = watch("league_id");
+  const selectedLeagueId = watch("organization_id");
 
   useEffect(() => {
     if (onNameChange) {
@@ -131,7 +131,7 @@ export default function DivisionForm({
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
 
-        formData.set("league_id", data.league_id || "");
+        formData.set("organization_id", data.organization_id || "");
         formData.set("status", data.status || "active");
 
         await action(formData);
@@ -168,29 +168,29 @@ export default function DivisionForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="league_id">
-                League <span className="text-red-500">*</span>
+              <Label htmlFor="organization_id">
+                Organization <span className="text-red-500">*</span>
               </Label>
               <input
                 type="hidden"
-                {...register("league_id", { required: "League is required" })}
+                {...register("organization_id", { required: "Organization is required" })}
               />
               <LeagueDropdown
-                id="league_id"
+                id="organization_id"
                 value={selectedLeagueId || ""}
-                ariaInvalid={!!errors.league_id}
+                ariaInvalid={!!errors.organization_id}
                 onValueChange={(leagueId) => {
-                  setValue("league_id", leagueId, {
+                  setValue("organization_id", leagueId, {
                     shouldDirty: true,
                     shouldValidate: true,
                   });
                 }}
               />
-              {errors.league_id && (
-                <p className="text-xs text-red-500">{errors.league_id.message as string}</p>
+              {errors.organization_id && (
+                <p className="text-xs text-red-500">{errors.organization_id.message as string}</p>
               )}
               <p className="text-xs text-zinc-500">
-                Select which league this division belongs to.
+                Select which organization this division belongs to.
               </p>
             </div>
           </div>

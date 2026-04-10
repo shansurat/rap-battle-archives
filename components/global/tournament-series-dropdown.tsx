@@ -99,13 +99,13 @@ export default function TournamentSeriesDropdown({
         .select(
           `
             id,
-            league_id,
+            organization_id,
             name,
-            league:leagues!tournament_series_league_id_fkey(name)
+            organization:organizations!tournament_series_organization_id_fkey(name)
           `,
         );
 
-      query = query.eq("league_id", leagueId);
+      query = query.eq("organization_id", leagueId);
 
       const { data, error } = await query.order("name", { ascending: true });
 
@@ -143,7 +143,7 @@ export default function TournamentSeriesDropdown({
         data.map((row: any) => ({
           id: row.id,
           name: row.name || row.id,
-          league_name: Array.isArray(row.league) ? row.league[0]?.name || null : row.league?.name || null,
+          league_name: Array.isArray(row.organization) ? row.organization[0]?.name || null : row.organization?.name || null,
           first_tournament_year: firstTournamentYearBySeriesId.get(row.id) || null,
         })),
       );
@@ -220,7 +220,7 @@ export default function TournamentSeriesDropdown({
       >
         <Command shouldFilter={false}>
           <CommandInput
-            placeholder={leagueId ? "Search tournament series..." : "Select a league first"}
+            placeholder={leagueId ? "Search tournament series..." : "Select a organization first"}
             value={search}
             onValueChange={setSearch}
             className="focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0"
@@ -248,7 +248,7 @@ export default function TournamentSeriesDropdown({
                         {series.name}
                       </span>
                       <span className="truncate text-xs text-zinc-500">
-                        {series.league_name || "No league"}
+                        {series.league_name || "No organization"}
                       </span>
                     </span>
                     {value === series.id && <Check className="mt-0.5 h-4 w-4 shrink-0" />}

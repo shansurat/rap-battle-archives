@@ -29,7 +29,7 @@ const sidebarGroups = [
   {
     title: "ORGANIZATION",
     links: [
-      { href: "/admin/leagues", label: "Leagues", icon: Shield },
+      { href: "/admin/organizations", label: "Organizations", icon: Shield },
       { href: "/admin/divisions", label: "Divisions", icon: Map },
     ],
   },

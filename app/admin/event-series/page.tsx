@@ -26,14 +26,14 @@ import {
 
 type EventSeriesRow = {
   id: string;
-  league_id: string | null;
+  organization_id: string | null;
   name: string;
   slug: string | null;
   status: string;
   description: string | null;
   created_at: string;
   updated_at: string;
-  league?: {
+  organization?: {
     id: string;
     name: string | null;
     logo?: {
@@ -81,7 +81,7 @@ export default function AdminEventSeriesPage() {
     { label: "ID", value: "id" },
     { label: "Event Series", value: "name" },
     { label: "Slug", value: "slug" },
-    { label: "League", value: "league_name" },
+    { label: "Organization", value: "league_name" },
     { label: "Published Status", value: "status" },
     { label: "Created At", value: "created_at" },
     { label: "Updated At", value: "updated_at" },
@@ -101,14 +101,14 @@ export default function AdminEventSeriesPage() {
       .select(
         `
           id,
-          league_id,
+          organization_id,
           name,
           slug,
           status,
           description,
           created_at,
           updated_at,
-          league:leagues!event_series_league_id_fkey(
+          organization:organizations!event_series_organization_id_fkey(
             id,
             name,
             logo_image:logo_id(public_url, alt_text)
@@ -123,10 +123,10 @@ export default function AdminEventSeriesPage() {
 
     return (data || []).map((row: any) => ({
       ...row,
-      league: (() => {
-        const leagueRow = Array.isArray(row.league)
-          ? row.league[0]
-          : row.league;
+      organization: (() => {
+        const leagueRow = Array.isArray(row.organization)
+          ? row.organization[0]
+          : row.organization;
         if (!leagueRow) {
           return null;
         }
@@ -264,7 +264,7 @@ export default function AdminEventSeriesPage() {
       series.name?.toLowerCase().includes(q) ||
       series.slug?.toLowerCase().includes(q) ||
       series.status?.toLowerCase().includes(q) ||
-      series.league?.name?.toLowerCase().includes(q)
+      series.organization?.name?.toLowerCase().includes(q)
     );
   });
 
@@ -290,7 +290,7 @@ export default function AdminEventSeriesPage() {
 
   const getSortValue = (row: EventSeriesRow, key: SortKey): string | number => {
     if (key === "league_name") {
-      return row.league?.name?.toLowerCase() || "";
+      return row.organization?.name?.toLowerCase() || "";
     }
 
     const value = row[key];
@@ -482,10 +482,10 @@ export default function AdminEventSeriesPage() {
                 }
                 role="button"
                 tabIndex={0}
-                aria-label="Sort by League"
+                aria-label="Sort by Organization"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>League</span>
+                  <span>Organization</span>
                   {renderSortIndicator("league_name")}
                 </div>
               </th>
@@ -608,14 +608,14 @@ export default function AdminEventSeriesPage() {
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {series.league?.logo?.public_url ? (
+                        {series.organization?.logo?.public_url ? (
                           <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
-                              src={series.league.logo.public_url}
+                              src={series.organization.logo.public_url}
                               alt={
-                                series.league.logo.alt_text ||
-                                series.league.name ||
-                                "League logo"
+                                series.organization.logo.alt_text ||
+                                series.organization.name ||
+                                "Organization logo"
                               }
                               fill
                               className="object-cover"
@@ -629,7 +629,7 @@ export default function AdminEventSeriesPage() {
                           </div>
                         )}
                         <span className="truncate">
-                          {series.league?.name || "Global"}
+                          {series.organization?.name || "Global"}
                         </span>
                       </div>
                     </td>
@@ -766,7 +766,7 @@ export default function AdminEventSeriesPage() {
                 onClose={() => setEditSheetOpen(false)}
                 initialValues={{
                   id: editEventSeries.id,
-                  league_id: editEventSeries.league_id || "",
+                  organization_id: editEventSeries.organization_id || "",
                   name: editEventSeries.name || "",
                   slug: editEventSeries.slug || "",
                   status: editEventSeries.status,

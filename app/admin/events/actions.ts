@@ -92,7 +92,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
 
   const event_name = String(formData.get("event_name") || "").trim();
   const slug = stringOrNull(formData.get("slug"));
-  const league_id = stringOrNull(formData.get("league_id"));
+  const organization_id = stringOrNull(formData.get("organization_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const venue_name = stringOrNull(formData.get("venue_name"));
   const address = stringOrNull(formData.get("address"));
@@ -153,7 +153,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
       {
         event_name,
         slug,
-        league_id,
+        organization_id,
         series_id,
         venue_name,
         address,
@@ -297,7 +297,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
 
   const event_name = String(formData.get("event_name") || "").trim();
   const slug = stringOrNull(formData.get("slug"));
-  const league_id = stringOrNull(formData.get("league_id"));
+  const organization_id = stringOrNull(formData.get("organization_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const venue_name = stringOrNull(formData.get("venue_name"));
   const address = stringOrNull(formData.get("address"));
@@ -609,7 +609,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
     .update({
       event_name,
       slug,
-      league_id,
+      organization_id,
       series_id,
       venue_name,
       address,

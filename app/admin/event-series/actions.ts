@@ -35,7 +35,7 @@ export async function createEventSeriesAction(
 ): Promise<EventSeriesActionResult> {
   const supabase = await createClient();
 
-  const league_id = stringOrNull(formData.get("league_id"));
+  const organization_id = stringOrNull(formData.get("organization_id"));
   const name = String(formData.get("name") || "").trim();
   const slug = stringOrNull(formData.get("slug"))?.toLowerCase() || null;
   const status = normalizeStatus(formData.get("status"));
@@ -45,8 +45,8 @@ export async function createEventSeriesAction(
     return { ok: false, error: "Event series name is required." };
   }
 
-  if (!league_id) {
-    return { ok: false, error: "League is required." };
+  if (!organization_id) {
+    return { ok: false, error: "Organization is required." };
   }
 
   const slugError = validateSlug(slug);
@@ -55,7 +55,7 @@ export async function createEventSeriesAction(
   }
 
   const payload = {
-    league_id,
+    organization_id,
     name,
     slug,
     status,
@@ -84,7 +84,7 @@ export async function updateEventSeriesAction(
     return { ok: false, error: "Event series ID is required." };
   }
 
-  const league_id = stringOrNull(formData.get("league_id"));
+  const organization_id = stringOrNull(formData.get("organization_id"));
   const name = String(formData.get("name") || "").trim();
   const slug = stringOrNull(formData.get("slug"))?.toLowerCase() || null;
   const status = normalizeStatus(formData.get("status"));
@@ -94,8 +94,8 @@ export async function updateEventSeriesAction(
     return { ok: false, error: "Event series name is required." };
   }
 
-  if (!league_id) {
-    return { ok: false, error: "League is required." };
+  if (!organization_id) {
+    return { ok: false, error: "Organization is required." };
   }
 
   const slugError = validateSlug(slug);
@@ -104,7 +104,7 @@ export async function updateEventSeriesAction(
   }
 
   const payload = {
-    league_id,
+    organization_id,
     name,
     slug,
     status,

@@ -28,7 +28,7 @@ type TournamentRow = {
   id: string;
   name: string | null;
   slug: string | null;
-  league_id: string | null;
+  organization_id: string | null;
   series_id: string | null;
   year: number | null;
   champion_id: string | null;
@@ -44,7 +44,7 @@ type TournamentRow = {
       public_url: string;
       alt_text?: string;
     } | null;
-    league?: {
+    organization?: {
       id: string;
       name: string | null;
       logo?: {
@@ -53,7 +53,7 @@ type TournamentRow = {
       } | null;
     } | null;
   } | null;
-  league?: {
+  organization?: {
     id: string;
     name: string | null;
     logo?: {
@@ -184,7 +184,7 @@ export default function AdminTournamentsPage() {
     { label: "Series", value: "series_name" },
     { label: "Name", value: "name" },
     { label: "Slug", value: "slug" },
-    { label: "League", value: "league_name" },
+    { label: "Organization", value: "league_name" },
     { label: "Year", value: "year" },
     { label: "Champion", value: "champion_name" },
     { label: "Runner-up", value: "runner_up_name" },
@@ -209,7 +209,7 @@ export default function AdminTournamentsPage() {
           id,
           name,
           slug,
-          league_id,
+          organization_id,
           year,
           champion_id,
           runner_up_id,
@@ -222,13 +222,13 @@ export default function AdminTournamentsPage() {
             id,
             name,
             logo_image:logo_id(public_url, alt_text),
-            league:leagues!tournament_series_league_id_fkey(
+            organization:organizations!tournament_series_organization_id_fkey(
               id,
               name,
               logo_image:logo_id(public_url, alt_text)
             )
           ),
-          league:leagues!tournaments_league_id_fkey(
+          organization:organizations!tournaments_organization_id_fkey(
             id,
             name,
             logo_image:logo_id(public_url, alt_text)
@@ -274,10 +274,10 @@ export default function AdminTournamentsPage() {
                 alt_text: seriesRow.logo_image.alt_text || undefined,
               }
             : null,
-          league: (() => {
-            const leagueRow = Array.isArray(seriesRow.league)
-              ? seriesRow.league[0]
-              : seriesRow.league;
+          organization: (() => {
+            const leagueRow = Array.isArray(seriesRow.organization)
+              ? seriesRow.organization[0]
+              : seriesRow.organization;
 
             if (!leagueRow) {
               return null;
@@ -296,10 +296,10 @@ export default function AdminTournamentsPage() {
           })(),
         };
       })(),
-      league: (() => {
-        const leagueRow = Array.isArray(row.league)
-          ? row.league[0]
-          : row.league;
+      organization: (() => {
+        const leagueRow = Array.isArray(row.organization)
+          ? row.organization[0]
+          : row.organization;
         if (!leagueRow) {
           return null;
         }
@@ -497,8 +497,8 @@ export default function AdminTournamentsPage() {
       tournament.series?.name?.toLowerCase().includes(q) ||
       tournament.name?.toLowerCase().includes(q) ||
       tournament.slug?.toLowerCase().includes(q) ||
-      tournament.league?.name?.toLowerCase().includes(q) ||
-      tournament.series?.league?.name?.toLowerCase().includes(q) ||
+      tournament.organization?.name?.toLowerCase().includes(q) ||
+      tournament.series?.organization?.name?.toLowerCase().includes(q) ||
       String(tournament.year || "")
         .toLowerCase()
         .includes(q) ||
@@ -535,8 +535,8 @@ export default function AdminTournamentsPage() {
 
     if (key === "league_name") {
       return (
-        row.league?.name?.toLowerCase() ||
-        row.series?.league?.name?.toLowerCase() ||
+        row.organization?.name?.toLowerCase() ||
+        row.series?.organization?.name?.toLowerCase() ||
         ""
       );
     }
@@ -753,10 +753,10 @@ export default function AdminTournamentsPage() {
                 }
                 role="button"
                 tabIndex={0}
-                aria-label="Sort by League"
+                aria-label="Sort by Organization"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>League</span>
+                  <span>Organization</span>
                   {renderSortIndicator("league_name")}
                 </div>
               </th>
@@ -944,14 +944,14 @@ export default function AdminTournamentsPage() {
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {tournament.league?.logo?.public_url ? (
+                        {tournament.organization?.logo?.public_url ? (
                           <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
-                              src={tournament.league.logo.public_url}
+                              src={tournament.organization.logo.public_url}
                               alt={
-                                tournament.league.logo.alt_text ||
-                                tournament.league.name ||
-                                "League logo"
+                                tournament.organization.logo.alt_text ||
+                                tournament.organization.name ||
+                                "Organization logo"
                               }
                               fill
                               className="object-cover"
@@ -965,8 +965,8 @@ export default function AdminTournamentsPage() {
                           </div>
                         )}
                         <span className="truncate">
-                          {tournament.league?.name ||
-                            tournament.series?.league?.name ||
+                          {tournament.organization?.name ||
+                            tournament.series?.organization?.name ||
                             "-"}
                         </span>
                       </div>
@@ -1183,7 +1183,7 @@ export default function AdminTournamentsPage() {
                   id: editTournament.id,
                   name: editTournament.name || "",
                   slug: editTournament.slug || "",
-                  league_id: editTournament.league_id || "",
+                  organization_id: editTournament.organization_id || "",
                   series_id: editTournament.series_id || "",
                   year: editTournament.year,
                   champion_id: editTournament.champion_id || "",

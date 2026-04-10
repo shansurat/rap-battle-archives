@@ -74,10 +74,10 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       };
     }
 
-    if (path === "/admin/leagues") {
+    if (path === "/admin/organizations") {
       return {
-        title: "Leagues",
-        description: "Maintain league records and coverage.",
+        title: "Organizations",
+        description: "Maintain organization records and coverage.",
       };
     }
 
