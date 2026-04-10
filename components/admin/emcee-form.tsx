@@ -313,6 +313,14 @@ export default function EmceeForm({
       })
     : null;
 
+  const canSubmit =
+    isValid &&
+    !(mode === "edit" && !isDirty && !avatarChanged && !avatarRemoved) &&
+    !slugCheckLoading &&
+    !slugExists;
+
+  const isSubmitDisabled = !canSubmit || isSubmitting;
+
   function removeAvatar() {
     if (previewUrl && !initialValues.avatar?.public_url) {
       URL.revokeObjectURL(previewUrl);
@@ -1130,35 +1138,44 @@ export default function EmceeForm({
         {/* Removed duplicate Bio field. */}
       </div>
 
-      <div className="flex-shrink-0 border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex items-center justify-between gap-4">
-        <div className="min-w-0 text-xs text-zinc-500">
-          {mode === "edit" && updatedAtLabel ? (
-            <span>
-              Last updated at <span className="text-zinc-300">{updatedAtLabel}</span>
-            </span>
-          ) : null}
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => {
-              reset();
-              if (onClose) onClose();
-            }}
-            className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
-          >
-            Cancel
-          </Button>
+      <div
+        className={`flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${
+          canSubmit
+            ? "max-h-24 border-zinc-800 py-4 opacity-100 translate-y-0"
+            : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+        }`}
+        aria-hidden={!canSubmit}
+      >
+        <div className="flex items-center justify-between gap-4">
+          <div className="min-w-0 text-xs text-zinc-500">
+            {mode === "edit" && updatedAtLabel ? (
+              <span>
+                Last updated at <span className="text-zinc-300">{updatedAtLabel}</span>
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                reset();
+                if (onClose) onClose();
+              }}
+              className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+            >
+              Cancel
+            </Button>
 
-          <Button
-            type="submit"
-            className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
-            disabled={!isValid || (mode === "edit" && !isDirty && !avatarChanged && !avatarRemoved) || isSubmitting || slugCheckLoading || slugExists}
-          >
-            {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {mode === "edit" ? "Update Emcee" : "Create Emcee"}
-          </Button>
+            <Button
+              type="submit"
+              className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
+              disabled={isSubmitDisabled}
+            >
+              {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+              {mode === "edit" ? "Update Emcee" : "Create Emcee"}
+            </Button>
+          </div>
         </div>
       </div>
     </form>
