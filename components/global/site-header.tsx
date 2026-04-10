@@ -19,6 +19,24 @@ export function SiteHeader() {
             >
               Roster
             </Link>
+            <Link
+              href="/crews"
+              className="flex items-center text-sm font-medium text-zinc-300 transition-colors hover:text-red-500"
+            >
+              Crews
+            </Link>
+            <Link
+              href="/leagues"
+              className="flex items-center text-sm font-medium text-zinc-300 transition-colors hover:text-red-500"
+            >
+              Leagues
+            </Link>
+            <Link
+              href="/battles"
+              className="flex items-center text-sm font-medium text-zinc-300 transition-colors hover:text-red-500"
+            >
+              Battles
+            </Link>
           </nav>
         </div>
         

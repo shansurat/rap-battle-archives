@@ -16,6 +16,15 @@ export function SiteFooter() {
           <Link href="/emcees" className="text-xs text-zinc-400 hover:text-red-500 transition-colors uppercase tracking-wider font-semibold">
             The Roster
           </Link>
+          <Link href="/crews" className="text-xs text-zinc-400 hover:text-red-500 transition-colors uppercase tracking-wider font-semibold">
+            Crews
+          </Link>
+          <Link href="/leagues" className="text-xs text-zinc-400 hover:text-red-500 transition-colors uppercase tracking-wider font-semibold">
+            Leagues
+          </Link>
+          <Link href="/battles" className="text-xs text-zinc-400 hover:text-red-500 transition-colors uppercase tracking-wider font-semibold">
+            Battles
+          </Link>
           <Link href="/admin/emcees" className="text-xs text-zinc-400 hover:text-white transition-colors uppercase tracking-wider font-semibold">
             Admin Access
           </Link>

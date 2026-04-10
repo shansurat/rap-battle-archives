@@ -29,7 +29,7 @@ async function EmceeGrid() {
 
   if (error) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-xl border border-red-900 bg-red-950/20 text-red-500">
+      <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
         <p>Database Error: {error.message}</p>
       </div>
     );
@@ -71,7 +71,7 @@ async function EmceeGrid() {
 
   if (emcees.length === 0) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center rounded-2xl border border-zinc-800 bg-zinc-900/40 text-zinc-500">
+      <div className="flex h-64 w-full flex-col items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/40 text-zinc-500">
         <p className="text-xl font-bold uppercase tracking-wider text-zinc-400">The roster is empty</p>
         <p className="mt-2 text-sm">No emcees have been published yet.</p>
       </div>
@@ -86,7 +86,7 @@ async function EmceeGrid() {
           key={emcee.id}
           className="group block h-full outline-none"
         >
-          <article className="flex h-full flex-col overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-950 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-red-900 group-hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)] group-focus-visible:ring-2 group-focus-visible:ring-red-500">
+          <article className="flex h-full flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-red-900 group-hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)] group-focus-visible:ring-2 group-focus-visible:ring-red-500">
 
             <figure className="relative aspect-square w-full overflow-hidden bg-zinc-900 m-0">
               {emcee.avatarUrl ? (
