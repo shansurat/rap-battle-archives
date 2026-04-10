@@ -591,7 +591,7 @@ export default function EmceesManagementPage() {
                 {Array.from({ length: skeletonRowCount }).map((_, index) => (
                   <tr
                     key={index}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10"
                     style={{ opacity: Math.max(0.35, 1 - index * 0.08) }}
                   >
                     <td className="sticky left-0 z-30 min-w-[180px] w-[180px] p-0">
@@ -866,7 +866,7 @@ export default function EmceesManagementPage() {
                 {paginatedEmcees.map((emcee) => (
                   <tr
                     key={emcee.id}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
                     <td className="sticky left-0 z-30 min-w-[180px] w-[180px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
@@ -894,14 +894,14 @@ export default function EmceesManagementPage() {
                         <div className="min-w-0 flex-1">
                           <button
                             type="button"
-                            className="block max-w-full truncate text-left underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                             onClick={() => openEditSheet(emcee)}
                             aria-label={`Edit ${emcee.stage_name || "emcee"}`}
                             title="Edit emcee"
                           >
                             {emcee.stage_name || "—"}
                           </button>
-                          <div className="truncate text-[10px] font-mono font-light normal-case text-zinc-400">
+                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
                             {emcee.id}
                           </div>
                         </div>
