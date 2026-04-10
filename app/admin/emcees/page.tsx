@@ -890,7 +890,7 @@ export default function EmceesManagementPage() {
                         <div className="min-w-0 flex-1">
                           <button
                             type="button"
-                            className="block max-w-full truncate text-left hover:underline underline-offset-2"
+                            className="block max-w-full truncate text-left underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                             onClick={() => openEditSheet(emcee)}
                             aria-label={`Edit ${emcee.stage_name || "emcee"}`}
                             title="Edit emcee"
