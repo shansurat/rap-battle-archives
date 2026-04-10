@@ -311,6 +311,7 @@ export default function EmceeForm({
         year: "numeric",
         hour: "numeric",
         minute: "2-digit",
+        second: "2-digit",
       })
     : null;
 
@@ -321,6 +322,21 @@ export default function EmceeForm({
     !slugExists;
 
   const isSubmitDisabled = !canSubmit || isSubmitting;
+
+  const handleResetForm = () => {
+    reset();
+
+    if (initialValues.avatar?.public_url) {
+      setPreviewUrl(initialValues.avatar.public_url);
+      hasAvatarRef.current = true;
+    } else {
+      setPreviewUrl(null);
+      hasAvatarRef.current = false;
+    }
+
+    setAvatarChanged(false);
+    setAvatarRemoved(false);
+  };
 
   function removeAvatar() {
     if (previewUrl && !initialValues.avatar?.public_url) {
@@ -1157,16 +1173,16 @@ export default function EmceeForm({
       <div
         className={`flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${
           canSubmit
-            ? "max-h-24 border-zinc-800 py-4 opacity-100 translate-y-0"
+            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
             : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
         }`}
         aria-hidden={!canSubmit}
       >
-        <div className="flex items-center justify-between gap-4">
-          <div className="min-w-0 text-xs text-zinc-500">
+        <div className="flex items-center justify-between gap-4 text-xs">
+          <div className="min-w-0 text-zinc-500">
             {mode === "edit" && updatedAtLabel ? (
               <span>
-                Last updated at <span className="text-zinc-300">{updatedAtLabel}</span>
+                Last updated at: <span className="text-zinc-400">{updatedAtLabel}</span>
               </span>
             ) : null}
           </div>
@@ -1174,22 +1190,19 @@ export default function EmceeForm({
             <Button
               type="button"
               variant="outline"
-              onClick={() => {
-                reset();
-                if (onClose) onClose();
-              }}
-              className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+              onClick={handleResetForm}
+              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
             >
-              Cancel
+              Reset
             </Button>
 
             <Button
               type="submit"
-              className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
+              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
               disabled={isSubmitDisabled}
             >
               {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-              {mode === "edit" ? "Update Emcee" : "Create Emcee"}
+              {mode === "edit" ? "Update" : "Create"}
             </Button>
           </div>
         </div>
