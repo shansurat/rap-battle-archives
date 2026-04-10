@@ -1,4 +1,37 @@
-// --- Type definitions and helpers ---
+"use client";
+import Link from "next/link";
+import { createClient } from "@/lib/supabase/client";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import useSWR from "swr";
+import {
+  createEmceeAction,
+  updateEmceeAction,
+  updateEmceeCrewsAction,
+} from "./actions";
+import EmceeForm from "@/components/admin/emcee-form";
+import CrewDropdown from "@/components/global/crew-dropdown";
+import AdminTableFooter from "@/components/admin/admin-table-footer";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronDown,
+  ExternalLink,
+  FileText,
+  User,
+  Users,
+} from "lucide-react";
+import Image from "next/image";
+
 type EmceeRow = {
   id: string;
   slug: string | null;
@@ -76,10 +109,6 @@ function mapEmceeRow(row: any): EmceeRow {
     socials: row.emcee_socials || [],
   };
 }
-"use client";
-import Link from "next/link";
-import { createClient } from "@/lib/supabase/client";
-
 
 export default function EmceesManagementPage() {
   const [headerActionsRoot, setHeaderActionsRoot] =
@@ -92,7 +121,7 @@ export default function EmceesManagementPage() {
   );
   const [addStageName, setAddStageName] = useState<string>("");
   const [editStageName, setEditStageName] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<"details" | "crews" | "battles">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "crews">("details");
   const [editEmcee, setEditEmcee] = useState<EmceeRow | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
@@ -108,7 +137,124 @@ export default function EmceesManagementPage() {
     setActiveTab("details");
     setEditError(null);
     setCrewsError(null);
+    setEditCrewLinks(emcee.crews || []);
+  };
 
+  const openAddSheet = () => {
+    setSheetMode("add");
+    setSheetOpen(true);
+    setCreateError(null);
+    setEditError(null);
+    setEditEmcee(null);
+    setEditAvatarPreview(null);
+    setEditStageName("");
+    setEditCrewLinks([]);
+    setCrewsError(null);
+  };
+
+  const saveCrewLinks = async () => {
+    if (!editEmcee) {
+      return;
+    }
+
+    setIsSavingCrews(true);
+    setCrewsError(null);
+
+    const formData = new FormData();
+    formData.set("emcee_id", editEmcee.id);
+    formData.set(
+      "crews_json",
+      JSON.stringify(
+        (editCrewLinks || []).map((crew) => ({
+          crew_id: crew.crew_id,
+          is_active_member: !!crew.is_active_member,
+        })),
+      ),
+    );
+
+    try {
+      const result = await updateEmceeCrewsAction(formData);
+      if (!result.ok) {
+        setCrewsError(result.error || "Unable to update crew memberships.");
+        return;
+      }
+
+      const refreshedEmcees = await mutate();
+      const updatedEmcee = refreshedEmcees?.find(
+        (item) => item.id === editEmcee.id,
+      );
+      if (updatedEmcee) {
+        setEditEmcee(updatedEmcee);
+        setEditCrewLinks(updatedEmcee.crews || []);
+      }
+    } catch (err) {
+      setCrewsError(
+        err instanceof Error
+          ? err.message
+          : "Unable to update crew memberships.",
+      );
+    } finally {
+      setIsSavingCrews(false);
+    }
+  };
+
+  const updateEmcee = async (formData: FormData) => {
+    setIsEditing(true);
+    setEditError(null);
+    try {
+      const emcee_id = String(
+        formData.get("emcee_id") || editEmcee?.id || "",
+      ).trim();
+      formData.set("emcee_id", emcee_id);
+
+      const result = await updateEmceeAction(formData);
+      if (!result.ok) {
+        setEditError(result.error || "Unable to update emcee.");
+        return result;
+      }
+
+      const refreshedEmcees = await mutate();
+      const updatedEmcee = refreshedEmcees?.find(
+        (item) => item.id === emcee_id,
+      );
+      if (updatedEmcee) {
+        setEditEmcee(updatedEmcee);
+      }
+      return result;
+    } catch (err) {
+      setEditError(
+        err instanceof Error ? err.message : "Unable to update emcee.",
+      );
+      return {
+        ok: false,
+        error: err instanceof Error ? err.message : "Unable to update emcee.",
+      };
+    } finally {
+      setIsEditing(false);
+    }
+  };
+  const sortColumns: Array<{ label: string; value: keyof EmceeRow }> = [
+    { label: "Stage Name", value: "stage_name" },
+    { label: "Slug", value: "slug" },
+    { label: "Real Name", value: "real_name" },
+    { label: "Has Avatar", value: "has_avatar" },
+    { label: "Birthdate", value: "birthdate" },
+    { label: "Death Date", value: "death_date" },
+    { label: "Debut Year", value: "debut_year" },
+    { label: "Sex", value: "sex" },
+    { label: "Hometown", value: "hometown" },
+    { label: "Status", value: "status" },
+    { label: "Created At", value: "created_at" },
+    { label: "Updated At", value: "updated_at" },
+  ];
+  const [sortBy, setSortBy] = useState<keyof EmceeRow>(sortColumns[0].value);
+  const [sortAsc, setSortAsc] = useState<boolean>(true);
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const sortDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [filter, setFilter] = useState("");
+  const pageSizeOptions = [50, 100, 200];
+  const [pageSize, setPageSize] = useState(50);
+  const [page, setPage] = useState(1);
 
   const fetchEmcees = async (): Promise<EmceeRow[]> => {
     const supabase = createClient();
@@ -1031,14 +1177,6 @@ export default function EmceesManagementPage() {
                     <Users size={14} />
                     Crews
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("battles")}
-                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "battles" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-                  >
-                    <span className="inline-block w-3 h-3 bg-red-500 rounded-full mr-1" />
-                    Battles
-                  </button>
                 </div>
               </SheetHeader>
               {activeTab === "details" ? (
@@ -1081,7 +1219,7 @@ export default function EmceesManagementPage() {
                     />
                   )}
                 </div>
-              ) : activeTab === "crews" ? (
+              ) : (
                 <div className="space-y-4 px-6 py-5">
                   <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2">
                     <h3 className="text-sm font-semibold text-zinc-100">
@@ -1196,22 +1334,7 @@ export default function EmceesManagementPage() {
                     </button>
                   </div>
                 </div>
-              ) : activeTab === "battles" ? (
-                <div className="space-y-4 px-6 py-5">
-                  <div className="flex items-center gap-3 border-b border-zinc-800 pb-2">
-                    <h3 className="text-sm font-semibold text-zinc-100">
-                      Battles
-                    </h3>
-                  </div>
-                  {editEmcee ? <EmceeBattles emceeId={editEmcee.id} /> : (
-                    <div className="py-8 text-center bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-400 text-sm">
-                      Battles for this emcee will be shown here.
-                    </div>
-                  )}
-                </div>
-              ) : null}
-
-
+              )}
             </>
           )}
         </SheetContent>
