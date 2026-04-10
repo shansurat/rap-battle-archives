@@ -7,6 +7,7 @@ import { Check, CalendarIcon, Loader2, X } from "lucide-react";
 import { format } from "date-fns";
 import Image from "next/image";
 import Compressor from "compressorjs";
+import { toast } from "@/components/ui/sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -407,13 +408,28 @@ export default function EmceeForm({
         formData.set("crews_json", JSON.stringify(data.crews || []));
         formData.set("socials_json", JSON.stringify(data.socials || []));
 
-          const result = await action(formData);
+        const result = await action(formData);
 
-          if (result && typeof result === "object" && "ok" in result && result.ok) {
-            reset(data);
-            setAvatarChanged(false);
-            setAvatarRemoved(false);
-          }
+        if (result && typeof result === "object" && "ok" in result && result.ok) {
+          toast.success(
+            mode === "edit"
+              ? "Emcee updated successfully."
+              : "Emcee created successfully.",
+          );
+          reset(data);
+          setAvatarChanged(false);
+          setAvatarRemoved(false);
+          return;
+        }
+
+        const errorMessage =
+          result && typeof result === "object" && "error" in result && result.error
+            ? String(result.error)
+            : mode === "edit"
+              ? "Unable to update emcee."
+              : "Unable to create emcee.";
+
+        toast.error(errorMessage);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate

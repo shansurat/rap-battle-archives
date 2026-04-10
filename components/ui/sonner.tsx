@@ -15,6 +15,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
 
   return (
     <Sonner
+      position="top-center"
+      richColors
       theme={theme as ToasterProps["theme"]}
       className="toaster group"
       icons={{
@@ -38,3 +40,4 @@ const Toaster = ({ ...props }: ToasterProps) => {
 }
 
 export { Toaster }
+export { toast } from "sonner"
