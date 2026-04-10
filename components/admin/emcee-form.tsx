@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { Check, CalendarIcon, ChevronDown, User, Loader2, X } from "lucide-react";
+import { Check, CalendarIcon, Loader2, X } from "lucide-react";
 import { format } from "date-fns";
 import Image from "next/image";
 import Compressor from "compressorjs";
@@ -33,6 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
+import CrewDropdown from "@/components/global/crew-dropdown";
 
 export type EmceeFormMode = "add" | "edit";
 
@@ -73,6 +74,7 @@ interface EmceeFormProps {
   onAvatarChange?: (url: string | null) => void;
   onStageNameChange?: (name: string) => void;
   onClose?: () => void;
+  showCrewsSection?: boolean;
 }
 
 const publishingStatusOptions = [
@@ -80,15 +82,6 @@ const publishingStatusOptions = [
   { value: "unlisted", label: "Unlisted" },
   { value: "draft", label: "Draft" },
 ];
-
-type CrewOption = {
-  id: string;
-  name: string;
-  logo_url?: string | null;
-  founded_year?: number | null;
-  is_active?: boolean;
-  member_count?: number;
-};
 
 function formatDateInput(date: Date | undefined) {
   if (!date) {
@@ -116,6 +109,7 @@ export default function EmceeForm({
   onAvatarChange,
   onStageNameChange,
   onClose,
+  showCrewsSection = true,
 }: EmceeFormProps) {
   const {
     register,
@@ -206,14 +200,6 @@ export default function EmceeForm({
     control,
     name: "socials",
   });
-
-  // Independent state solely for the custom dropdown UI toggle.
-  const [crewDropdownState, setCrewDropdownState] = useState<boolean[]>(
-    initialValues.crews ? initialValues.crews.map(() => false) : []
-  );
-  const [crewFilterState, setCrewFilterState] = useState<string[]>(
-    initialValues.crews ? initialValues.crews.map(() => "") : []
-  );
   const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     initialValues.avatar?.public_url || null
@@ -250,24 +236,6 @@ export default function EmceeForm({
   const [deathDateValue, setDeathDateValue] = useState("");
   const [birthdateOpen, setBirthdateOpen] = useState(false);
   const [deathDateOpen, setDeathDateOpen] = useState(false);
-  // Close crew dropdown on outside click
-  useEffect(() => {
-    function handleClick(e: MouseEvent) {
-      if (crewDropdownState.some(isOpen => isOpen)) {
-        const dropdowns = document.querySelectorAll(".crew-dropdown");
-        let inside = false;
-        dropdowns.forEach((el) => {
-          if (el.contains(e.target as Node)) inside = true;
-        });
-        if (!inside) {
-          setCrewDropdownState(prev => prev.map(() => false));
-        }
-      }
-    }
-    document.addEventListener("mousedown", handleClick);
-    return () => document.removeEventListener("mousedown", handleClick);
-  }, [crewDropdownState]);
-  const [crews, setCrews] = useState<CrewOption[]>([]);
 
   useEffect(() => {
     return () => {
@@ -276,43 +244,6 @@ export default function EmceeForm({
       }
     };
   }, [previewUrl]);
-
-  useEffect(() => {
-    const supabase = createClient();
-
-    async function loadCrews() {
-      const { data, error } = await supabase
-        .from("crews")
-        .select(`
-          id, name, founded_year, status, is_active,
-          logo_image:logo_id (public_url),
-          emcee_crews (emcee_id)
-        `)
-        .order("name", { ascending: true });
-
-      if (!error && data) {
-        setCrews(
-          (data as any[]).map((c) => ({
-            id: c.id,
-            name: c.name,
-            logo_url: c.logo_image?.public_url || null,
-            founded_year: c.founded_year,
-            status: c.status,
-            is_active: c.is_active,
-            member_count: c.emcee_crews?.length || 0,
-          }))
-        );
-        return;
-      }
-
-      if (error) {
-        console.error("Failed to load crews for emcee form", error.message);
-        setCrews([]);
-      }
-    }
-
-    loadCrews();
-  }, []);
 
   // Debounced slug existence checker
   const checkSlugExists = useCallback(async (slug: string) => {
@@ -973,6 +904,7 @@ export default function EmceeForm({
           </div>
         </section>
         {/* Crew Section */}
+        {showCrewsSection && (
         <section id="emcee-form-crews-section" className="space-y-4">
           <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
             <h2 className="text-base font-semibold text-zinc-100">Crews</h2>
@@ -982,8 +914,6 @@ export default function EmceeForm({
               size="sm"
               onClick={() => {
                 appendCrew({ crew_id: "", is_active_member: false });
-                setCrewDropdownState((prev) => [...prev, false]);
-                setCrewFilterState((prev) => [...prev, ""]);
               }}
               className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
             >
@@ -993,12 +923,7 @@ export default function EmceeForm({
           <p className="text-sm text-zinc-400">
             Add one or more crews this emcee is or was a member of.
           </p>
-          {crews.length === 0 ? (
-            <p className="text-xs text-zinc-500">
-              No crews found. Create crews first.
-            </p>
-          ) : (
-            <div className="space-y-2">
+          <div className="space-y-2">
               {crewFields.map((field, index) => (
                 <div key={field.id} className="space-y-1.5">
                   <div className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2.5 transition-colors hover:border-zinc-700">
@@ -1008,146 +933,19 @@ export default function EmceeForm({
                       required: "Select crew is required",
                     })}
                   />
-                  {/* Crew selector */}
-                  <div className="relative crew-dropdown flex-1 min-w-0 max-w-[340px]">
-                    <button
-                      type="button"
-                      className={`h-9 px-3 bg-zinc-800 border rounded-md text-white text-sm w-full flex items-center justify-between gap-2 transition-colors ${
-                        errors.crews?.[index]?.crew_id
-                          ? "border-red-500/60"
-                          : "border-zinc-700 hover:border-zinc-600"
-                      }`}
-                      onClick={() => {
-                        setCrewDropdownState(prev => {
-                          const newState = [...prev];
-                          newState[index] = !newState[index];
-                          return newState;
-                        });
+                  <div className="flex-1 min-w-0 max-w-[340px]">
+                    <CrewDropdown
+                      id={`crew-picker-${index}`}
+                      value={field.crew_id || ""}
+                      ariaInvalid={!!errors.crews?.[index]?.crew_id}
+                      onValueChange={(nextCrewId) => {
+                        updateCrew(index, { ...field, crew_id: nextCrewId });
+                        clearErrors(`crews.${index}.crew_id`);
                       }}
-                    >
-                      <span className="flex items-center gap-2 truncate">
-                        {(() => {
-                          const selected = field.crew_id
-                            ? crews.find((c) => c.id === field.crew_id)
-                            : null;
-                          if (!selected) return <span className="text-zinc-500">Select crew</span>;
-                          return (
-                            <>
-                              {selected.logo_url ? (
-                                <Image
-                                  src={selected.logo_url}
-                                  alt={selected.name}
-                                  width={20}
-                                  height={20}
-                                  className="rounded-full object-cover"
-                                  unoptimized
-                                />
-                              ) : (
-                                <span className="w-5 h-5 rounded-full bg-zinc-700 flex items-center justify-center text-[10px] text-zinc-400">
-                                  {selected.name.charAt(0).toUpperCase()}
-                                </span>
-                              )}
-                              <span className="truncate">{selected.name}</span>
-                            </>
-                          );
-                        })()}
-                      </span>
-                      <ChevronDown size={14} className="text-zinc-500 flex-shrink-0" />
-                    </button>
-                    {crewDropdownState[index] && (
-                      <div
-                        className="absolute left-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded-lg shadow-xl z-50 overflow-hidden"
-                        onClick={(e) => e.stopPropagation()}
-                      >
-                        <Input
-                          type="text"
-                          className="h-9 rounded-none border-x-0 border-t-0 border-b border-zinc-700 bg-zinc-800 text-zinc-100 text-sm"
-                          placeholder="Search crews..."
-                          value={crewFilterState[index] || ""}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            setCrewFilterState(prev => {
-                              const next = [...prev];
-                              next[index] = value;
-                              return next;
-                            });
-                          }}
-                          autoFocus
-                        />
-                        <div className="max-h-[240px] overflow-y-auto">
-                          {crews
-                            .filter((c) => {
-                              const isSelectedElsewhere = watchedCrews?.some(
-                                (wc, i) => i !== index && wc.crew_id === c.id
-                              );
-                              if (isSelectedElsewhere) return false;
-
-                              return crewFilterState[index]
-                                ? c.name.toLowerCase().includes(crewFilterState[index].toLowerCase())
-                                : true;
-                            })
-                            .slice(0, 5)
-                            .map((crew) => {
-                              const years = crew.founded_year
-                                ? new Date().getFullYear() - crew.founded_year
-                                : null;
-                              return (
-                                <button
-                                  key={crew.id}
-                                  type="button"
-                                  className={`w-full text-left px-3 py-2.5 text-sm hover:bg-zinc-800 flex items-center gap-3 transition-colors ${field.crew_id === crew.id ? "bg-zinc-800" : ""}`}
-                                  onClick={() => {
-                                    updateCrew(index, { ...field, crew_id: crew.id });
-                                    clearErrors(`crews.${index}.crew_id`);
-                                    setCrewDropdownState(prev => {
-                                      const newState = [...prev];
-                                      newState[index] = false;
-                                      return newState;
-                                    });
-                                    setCrewFilterState(prev => {
-                                      const next = [...prev];
-                                      next[index] = "";
-                                      return next;
-                                    });
-                                  }}
-                                >
-                                  {crew.logo_url ? (
-                                    <Image
-                                      src={crew.logo_url}
-                                      alt={crew.name}
-                                      width={28}
-                                      height={28}
-                                      className="rounded-full object-cover flex-shrink-0"
-                                      unoptimized
-                                    />
-                                  ) : (
-                                    <span className="w-7 h-7 rounded-full bg-zinc-700 flex items-center justify-center text-xs text-zinc-400 flex-shrink-0">
-                                      {crew.name.charAt(0).toUpperCase()}
-                                    </span>
-                                  )}
-                                  <div className="flex-1 min-w-0">
-                                    <div className={`font-medium truncate ${field.crew_id === crew.id ? "text-red-500" : "text-zinc-100"}`}>
-                                      {crew.name}
-                                      {field.crew_id === crew.id && (
-                                        <Check size={14} className="inline ml-1" />
-                                      )}
-                                    </div>
-                                    <div className="flex items-center gap-2 text-[11px] text-zinc-500">
-                                      {years !== null && (
-                                        <span>{years}yr{years !== 1 ? "s" : ""}</span>
-                                      )}
-                                      <span className={crew.is_active ? "text-green-500" : "text-zinc-500"}>
-                                        {crew.is_active ? "Active" : "Inactive"}
-                                      </span>
-                                      <span>{crew.member_count} member{crew.member_count !== 1 ? "s" : ""}</span>
-                                    </div>
-                                  </div>
-                                </button>
-                              );
-                            })}
-                        </div>
-                      </div>
-                    )}
+                      excludeIds={(watchedCrews || [])
+                        .map((row, rowIndex) => (rowIndex === index ? "" : row.crew_id))
+                        .filter(Boolean)}
+                    />
                   </div>
                   {/* Active member toggle */}
                   <label className="flex items-center gap-2 text-sm text-zinc-300 select-none whitespace-nowrap cursor-pointer">
@@ -1167,8 +965,6 @@ export default function EmceeForm({
                     type="button"
                     onClick={() => {
                       removeCrew(index);
-                      setCrewDropdownState(prev => [...prev.slice(0, index), ...prev.slice(index + 1)]);
-                      setCrewFilterState(prev => [...prev.slice(0, index), ...prev.slice(index + 1)]);
                     }}
                     className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-md text-zinc-500 hover:text-red-400 hover:bg-zinc-800 transition-colors ml-auto"
                     aria-label="Remove crew"
@@ -1185,8 +981,8 @@ export default function EmceeForm({
                 </div>
               ))}
             </div>
-          )}
         </section>
+        )}
 
         <section className="space-y-4">
           <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">

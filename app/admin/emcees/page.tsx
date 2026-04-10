@@ -4,8 +4,13 @@ import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
-import { createEmceeAction, updateEmceeAction } from "./actions";
+import {
+  createEmceeAction,
+  updateEmceeAction,
+  updateEmceeCrewsAction,
+} from "./actions";
 import EmceeForm from "@/components/admin/emcee-form";
+import CrewDropdown from "@/components/global/crew-dropdown";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
   Sheet,
@@ -49,7 +54,13 @@ type EmceeRow = {
   debut_year: number | null;
   bio_markdown: string | null;
   hometown: string | null;
-  crews?: { crew_id: string; is_active_member: boolean }[];
+  crews?: {
+    crew_id: string;
+    is_active_member: boolean;
+    crew_name?: string | null;
+    crew_slug?: string | null;
+    crew_logo_url?: string | null;
+  }[];
   socials?: { platform_name: string; url: string }[];
   status: string;
   created_at?: string;
@@ -59,7 +70,16 @@ type EmceeRow = {
 const emceeSelectQuery = `
       id, slug, avatar_id, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
       avatar_image:avatar_id (id, public_url, alt_text, caption, credit, source_url),
-      emcee_crews (crew_id, is_active_member),
+      emcee_crews (
+        crew_id,
+        is_active_member,
+        crew:crew_id (
+          id,
+          name,
+          slug,
+          logo_image:logo_id (public_url)
+        )
+      ),
       emcee_socials (platform_name, url)
     `;
 
@@ -78,7 +98,13 @@ function mapEmceeRow(row: any): EmceeRow {
       : null,
     aliases: Array.isArray(row.aliases) ? row.aliases.join(", ") : row.aliases || "",
     has_avatar: Boolean(row.avatar_image?.public_url),
-    crews: row.emcee_crews || [],
+    crews: (row.emcee_crews || []).map((crewLink: any) => ({
+      crew_id: crewLink.crew_id,
+      is_active_member: !!crewLink.is_active_member,
+      crew_name: crewLink.crew?.name || null,
+      crew_slug: crewLink.crew?.slug || null,
+      crew_logo_url: crewLink.crew?.logo_image?.public_url || null,
+    })),
     socials: row.emcee_socials || [],
   };
 }
@@ -102,12 +128,17 @@ export default function EmceesManagementPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const [editCrewLinks, setEditCrewLinks] = useState<EmceeRow["crews"]>([]);
+  const [isSavingCrews, setIsSavingCrews] = useState(false);
+  const [crewsError, setCrewsError] = useState<string | null>(null);
   const openEditSheet = (emcee: EmceeRow) => {
     setSheetMode("edit");
     setSheetOpen(true);
     setEditEmcee(emcee);
     setActiveTab("details");
     setEditError(null);
+    setCrewsError(null);
+    setEditCrewLinks(emcee.crews || []);
   };
 
   const openAddSheet = () => {
@@ -118,20 +149,52 @@ export default function EmceesManagementPage() {
     setEditEmcee(null);
     setEditAvatarPreview(null);
     setEditStageName("");
+    setEditCrewLinks([]);
+    setCrewsError(null);
   };
 
-  const scrollToEditSection = (section: "details" | "crews") => {
-    setActiveTab(section);
-    const targetId =
-      section === "crews"
-        ? "emcee-form-crews-section"
-        : "emcee-form-details-section";
+  const saveCrewLinks = async () => {
+    if (!editEmcee) {
+      return;
+    }
 
-    requestAnimationFrame(() => {
-      document
-        .getElementById(targetId)
-        ?.scrollIntoView({ behavior: "smooth", block: "start" });
-    });
+    setIsSavingCrews(true);
+    setCrewsError(null);
+
+    const formData = new FormData();
+    formData.set("emcee_id", editEmcee.id);
+    formData.set(
+      "crews_json",
+      JSON.stringify(
+        (editCrewLinks || []).map((crew) => ({
+          crew_id: crew.crew_id,
+          is_active_member: !!crew.is_active_member,
+        })),
+      ),
+    );
+
+    try {
+      const result = await updateEmceeCrewsAction(formData);
+      if (!result.ok) {
+        setCrewsError(result.error || "Unable to update crew memberships.");
+        return;
+      }
+
+      const refreshedEmcees = await mutate();
+      const updatedEmcee = refreshedEmcees?.find((item) => item.id === editEmcee.id);
+      if (updatedEmcee) {
+        setEditEmcee(updatedEmcee);
+        setEditCrewLinks(updatedEmcee.crews || []);
+      }
+    } catch (err) {
+      setCrewsError(
+        err instanceof Error
+          ? err.message
+          : "Unable to update crew memberships.",
+      );
+    } finally {
+      setIsSavingCrews(false);
+    }
   };
 
   const updateEmcee = async (formData: FormData) => {
@@ -1010,6 +1073,8 @@ export default function EmceesManagementPage() {
             setEditEmcee(null);
             setCreateError(null);
             setEditError(null);
+            setCrewsError(null);
+            setEditCrewLinks([]);
           }
         }}
       >
@@ -1093,7 +1158,7 @@ export default function EmceesManagementPage() {
                 <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
                   <button
                     type="button"
-                    onClick={() => scrollToEditSection("details")}
+                    onClick={() => setActiveTab("details")}
                     className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
                   >
                     <FileText size={14} />
@@ -1101,7 +1166,7 @@ export default function EmceesManagementPage() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => scrollToEditSection("crews")}
+                    onClick={() => setActiveTab("crews")}
                     className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "crews" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
                   >
                     <Users size={14} />
@@ -1109,44 +1174,157 @@ export default function EmceesManagementPage() {
                   </button>
                 </div>
               </SheetHeader>
-              <div className="overflow-y-auto">
-                {editError ? (
-                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                    {editError}
-                  </p>
-                ) : null}
-                {/* {isEditing ? (
-                  <p className="mb-4 text-sm text-zinc-400">Updating emcee...</p>
-                ) : null} */}
-                {editEmcee && (
-                  <EmceeForm
-                    key={editEmcee.id}
-                    action={updateEmcee as any}
-                    mode="edit"
-                    onAvatarChange={setEditAvatarPreview}
-                    onStageNameChange={setEditStageName}
-                    onClose={() => setSheetOpen(false)}
-                    initialValues={{
-                      id: editEmcee.id,
-                      stage_name: editEmcee.stage_name || "",
-                      full_name: editEmcee.real_name || "",
-                      aliases: editEmcee.aliases || "",
-                      hometown: editEmcee.hometown || "",
-                      birthdate: editEmcee.birthdate || "",
-                      death_date: editEmcee.death_date || "",
-                      sex: editEmcee.sex || "",
-                      debut_year: editEmcee.debut_year || "",
-                      bio: editEmcee.bio_markdown || "",
-                      slug: editEmcee.slug || "",
-                      avatar: editEmcee.avatar,
-                      crews: editEmcee.crews,
-                      socials: editEmcee.socials,
-                      status: editEmcee.status,
-                      updated_at: editEmcee.updated_at,
-                    }}
-                  />
-                )}
-              </div>
+              {activeTab === "details" ? (
+                <div className="overflow-y-auto">
+                  {editError ? (
+                    <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                      {editError}
+                    </p>
+                  ) : null}
+                  {editEmcee && (
+                    <EmceeForm
+                      key={editEmcee.id}
+                      action={updateEmcee as any}
+                      mode="edit"
+                      onAvatarChange={setEditAvatarPreview}
+                      onStageNameChange={setEditStageName}
+                      onClose={() => setSheetOpen(false)}
+                      showCrewsSection={false}
+                      initialValues={{
+                        id: editEmcee.id,
+                        stage_name: editEmcee.stage_name || "",
+                        full_name: editEmcee.real_name || "",
+                        aliases: editEmcee.aliases || "",
+                        hometown: editEmcee.hometown || "",
+                        birthdate: editEmcee.birthdate || "",
+                        death_date: editEmcee.death_date || "",
+                        sex: editEmcee.sex || "",
+                        debut_year: editEmcee.debut_year || "",
+                        bio: editEmcee.bio_markdown || "",
+                        slug: editEmcee.slug || "",
+                        avatar: editEmcee.avatar,
+                        crews: (editCrewLinks || []).map((crew) => ({
+                          crew_id: crew.crew_id,
+                          is_active_member: crew.is_active_member,
+                        })),
+                        socials: editEmcee.socials,
+                        status: editEmcee.status,
+                        updated_at: editEmcee.updated_at,
+                      }}
+                    />
+                  )}
+                </div>
+              ) : (
+                <div className="space-y-4 px-6 py-5">
+                  <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2">
+                    <h3 className="text-sm font-semibold text-zinc-100">Crew memberships</h3>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setEditCrewLinks((prev) => [
+                          ...(prev || []),
+                          {
+                            crew_id: "",
+                            is_active_member: false,
+                          },
+                        ]);
+                      }}
+                      className="h-8 rounded border border-zinc-700 bg-zinc-800 px-3 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
+                    >
+                      Add Crew
+                    </button>
+                  </div>
+                  {crewsError ? (
+                    <p className="rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                      {crewsError}
+                    </p>
+                  ) : null}
+                  <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
+                    {!editCrewLinks || editCrewLinks.length === 0 ? (
+                      <div className="col-span-full py-8 text-center bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-400 text-sm">
+                        No crews connected to this emcee yet.
+                      </div>
+                    ) : (
+                      editCrewLinks.map((crew, index) => {
+                        return (
+                        <div
+                          key={`${editEmcee?.id || "emcee"}:${index}:${crew.crew_id || "new"}`}
+                          className="flex items-center gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
+                        >
+                          <div className="flex-1 min-w-0">
+                            <CrewDropdown
+                              id={`edit-emcee-crew-${index}`}
+                              value={crew.crew_id || ""}
+                              onValueChange={(nextCrewId) => {
+                                setEditCrewLinks((prev) =>
+                                  (prev || []).map((entry, entryIndex) =>
+                                    entryIndex === index
+                                      ? {
+                                          ...entry,
+                                          crew_id: nextCrewId,
+                                        }
+                                      : entry,
+                                  ),
+                                );
+                              }}
+                              excludeIds={(editCrewLinks || [])
+                                .map((entry, entryIndex) =>
+                                  entryIndex === index ? "" : entry.crew_id,
+                                )
+                                .filter(Boolean)}
+                            />
+                          </div>
+                          <div className="shrink-0 flex items-center">
+                            <label className="inline-flex items-center gap-2 text-xs text-zinc-300">
+                              <input
+                                type="checkbox"
+                                checked={!!crew.is_active_member}
+                                onChange={(event) => {
+                                  setEditCrewLinks((prev) =>
+                                    (prev || []).map((entry, entryIndex) =>
+                                      entryIndex === index
+                                        ? {
+                                            ...entry,
+                                            is_active_member: event.target.checked,
+                                          }
+                                        : entry,
+                                    ),
+                                  );
+                                }}
+                              />
+                              Active
+                            </label>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditCrewLinks((prev) =>
+                                (prev || []).filter((_, entryIndex) => entryIndex !== index),
+                              );
+                            }}
+                            className="inline-flex h-8 w-8 items-center justify-center rounded text-zinc-400 hover:bg-zinc-800 hover:text-red-400"
+                            title="Remove crew"
+                            aria-label="Remove crew"
+                          >
+                            ×
+                          </button>
+                        </div>
+                      );
+                      })
+                    )}
+                  </div>
+                  <div className="flex justify-end pt-2">
+                    <button
+                      type="button"
+                      onClick={saveCrewLinks}
+                      disabled={isSavingCrews || !editEmcee}
+                      className="h-9 rounded bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+                    >
+                      {isSavingCrews ? "Saving..." : "Save Crews"}
+                    </button>
+                  </div>
+                </div>
+              )}
             </>
           )}
         </SheetContent>

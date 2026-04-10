@@ -456,3 +456,41 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
 
   return { ok: true, id: emcee_id };
 }
+
+export async function updateEmceeCrewsAction(formData: FormData): Promise<EmceeActionResult> {
+  const supabase = await createClient();
+
+  const emcee_id = String(formData.get("emcee_id") || "").trim();
+  if (!emcee_id) {
+    return { ok: false, error: "Emcee ID is required." };
+  }
+
+  const crewLinks = parseCrewLinks(formData.get("crews_json"));
+
+  const { error: crewsDeleteError } = await supabase
+    .from("emcee_crews")
+    .delete()
+    .eq("emcee_id", emcee_id);
+
+  if (crewsDeleteError) {
+    return {
+      ok: false,
+      error: crewsDeleteError.message || "Unable to update crew memberships.",
+    };
+  }
+
+  if (crewLinks.length > 0) {
+    const { error: crewsInsertError } = await supabase
+      .from("emcee_crews")
+      .insert(crewLinks.map((crew) => ({ ...crew, emcee_id })));
+
+    if (crewsInsertError) {
+      return {
+        ok: false,
+        error: crewsInsertError.message || "Unable to update crew memberships.",
+      };
+    }
+  }
+
+  return { ok: true, id: emcee_id };
+}
