@@ -905,12 +905,13 @@ export default function EmceesManagementPage() {
                             {emcee.id}
                           </div>
                         </div>
-                        {emcee.slug ? (
+                        {emcee.slug && emcee.status !== "draft" ? (
                           <Link
                             href={`/emcee/${emcee.slug}`}
                             className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
                             aria-label={`Open public page for ${emcee.stage_name || "emcee"}`}
-                            title="Open public emcee page"
+                            title="Open public emcee page in new tab"
+                            target="_blank"
                           >
                             <ExternalLink size={13} />
                           </Link>
