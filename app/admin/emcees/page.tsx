@@ -904,7 +904,7 @@ export default function EmceesManagementPage() {
                         {emcee.slug ? (
                           <Link
                             href={`/emcee/${emcee.slug}`}
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-zinc-700 hover:text-white"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto hover:bg-zinc-700 hover:text-white"
                             aria-label={`Open public page for ${emcee.stage_name || "emcee"}`}
                             title="Open public emcee page"
                           >
@@ -912,7 +912,7 @@ export default function EmceesManagementPage() {
                           </Link>
                         ) : (
                           <span
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
                             aria-hidden="true"
                           >
                             <ExternalLink size={13} />
