@@ -82,7 +82,7 @@ async function EmceeGrid() {
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {emcees.map((emcee) => (
         <Link
-          href={emcee.slug ? `/emcees/${emcee.slug}` : `#`}
+          href={emcee.slug ? `/emcee/${emcee.slug}` : `#`}
           key={emcee.id}
           className="group block h-full outline-none"
         >

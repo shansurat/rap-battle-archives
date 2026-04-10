@@ -1,0 +1,358 @@
+import { Suspense } from "react";
+import { notFound } from "next/navigation";
+import type { Metadata } from "next";
+import { createClient } from "@/lib/supabase/server";
+import Image from "next/image";
+import Link from "next/link";
+import { SiteHeader } from "@/components/global/site-header";
+import { SiteFooter } from "@/components/global/site-footer";
+import { ChevronLeft, ExternalLink } from "lucide-react";
+
+interface EmceePageProps {
+  params: Promise<{
+    slug: string;
+  }>;
+}
+
+async function EmceeDetail({ slug }: { slug: string }) {
+  const supabase = await createClient();
+
+  const { data, error } = await supabase
+    .from("emcees")
+    .select(`
+      id,
+      slug,
+      stage_name,
+      real_name,
+      aliases,
+      hometown,
+      birthdate,
+      death_date,
+      sex,
+      debut_year,
+      bio_markdown,
+      status,
+      updated_at,
+      avatar_id,
+      avatar_image:avatar_id (
+        id,
+        public_url,
+        alt_text,
+        caption,
+        credit,
+        source_url
+      ),
+      emcee_crews (
+        crew_id,
+        is_active_member,
+        crew:crew_id (
+          id,
+          name,
+          slug,
+          logo_id,
+          logo_image:logo_id (public_url)
+        )
+      ),
+      emcee_socials (platform_name, url)
+    `)
+    .eq("slug", slug)
+    .eq("status", "published")
+    .single();
+
+  if (error || !data) {
+    notFound();
+  }
+
+  const emcee = data;
+  const crews = emcee.emcee_crews || [];
+  const socials = emcee.emcee_socials || [];
+  const aliases = typeof emcee.aliases === "string"
+    ? emcee.aliases.split(",").map((a: string) => a.trim()).filter(Boolean)
+    : Array.isArray(emcee.aliases)
+    ? emcee.aliases.filter(Boolean)
+    : [];
+
+  const avatarUrl = emcee.avatar_image?.public_url;
+  const avatarAlt = emcee.avatar_image?.alt_text || emcee.stage_name || "Emcee Avatar";
+
+  const formatDate = (dateStr: string | null) => {
+    if (!dateStr) return null;
+    const date = new Date(dateStr);
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  };
+
+  return (
+    <article className="w-full">
+      {/* Back Button */}
+      <div className="max-w-6xl mx-auto px-6 pt-6 mb-8">
+        <Link
+          href="/emcees"
+          className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-zinc-400 hover:text-red-500 transition-colors"
+        >
+          <ChevronLeft className="h-4 w-4" />
+          Back to Roster
+        </Link>
+      </div>
+
+      {/* Hero Section */}
+      <div className="w-full bg-gradient-to-b from-zinc-900 to-zinc-950 border-b border-zinc-800">
+        <div className="max-w-6xl mx-auto px-6 py-12 md:py-20">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 items-start">
+            {/* Avatar Image - Left Side */}
+            <div className="md:col-span-1">
+              {avatarUrl ? (
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl">
+                  <Image
+                    src={avatarUrl}
+                    alt={avatarAlt}
+                    fill
+                    className="object-cover"
+                    sizes="(max-width: 768px) 100vw, 33vw"
+                    priority
+                  />
+                </div>
+              ) : (
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 flex items-center justify-center shadow-2xl">
+                  <span className="font-mono text-xs uppercase tracking-widest text-zinc-700">
+                    No Image
+                  </span>
+                </div>
+              )}
+            </div>
+
+            {/* Header & Meta Info - Right Side */}
+            <div className="md:col-span-2 flex flex-col justify-start">
+              {/* Title Section */}
+              <div className="mb-8">
+                <h1 className="text-6xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-white mb-3 leading-none">
+                  {emcee.stage_name || "Unknown Emcee"}
+                </h1>
+
+                {emcee.real_name && (
+                  <p className="text-xl md:text-2xl text-zinc-400 font-semibold">
+                    {emcee.real_name}
+                  </p>
+                )}
+              </div>
+
+              {/* Key Metadata Grid */}
+              <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-8">
+                {emcee.debut_year && (
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">
+                      Debut Year
+                    </p>
+                    <p className="text-2xl md:text-3xl font-black text-white">
+                      {emcee.debut_year}
+                    </p>
+                  </div>
+                )}
+
+                {emcee.hometown && (
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">
+                      Hometown
+                    </p>
+                    <p className="text-sm md:text-base text-zinc-300 font-semibold">
+                      {emcee.hometown}
+                    </p>
+                  </div>
+                )}
+
+                {emcee.sex && (
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">
+                      Gender
+                    </p>
+                    <p className="text-sm md:text-base text-zinc-300 font-semibold capitalize">
+                      {emcee.sex}
+                    </p>
+                  </div>
+                )}
+
+                {emcee.birthdate && (
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">
+                      Born
+                    </p>
+                    <p className="text-sm md:text-base text-zinc-300 font-semibold">
+                      {formatDate(emcee.birthdate)}
+                    </p>
+                  </div>
+                )}
+
+                {emcee.death_date && (
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">
+                      Died
+                    </p>
+                    <p className="text-sm md:text-base text-zinc-300 font-semibold">
+                      {formatDate(emcee.death_date)}
+                    </p>
+                  </div>
+                )}
+              </div>
+
+              {/* Aliases */}
+              {aliases.length > 0 && (
+                <div className="mb-8">
+                  <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">
+                    Also Known As
+                  </p>
+                  <p className="text-sm text-zinc-300">{aliases.join(", ")}</p>
+                </div>
+              )}
+
+              {/* Crews */}
+              {crews.length > 0 && (
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-3">
+                    Crews
+                  </p>
+                  <div className="flex flex-wrap gap-3">
+                    {crews
+                      .filter((c) => c.crew?.name)
+                      .map((crew) => (
+                        <Link
+                          key={crew.crew_id}
+                          href={`/crew/${crew.crew?.slug}` || "#"}
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-red-900/50 bg-red-950/20 text-xs font-bold uppercase tracking-wider text-red-400 hover:border-red-700 hover:bg-red-950/40 transition-all"
+                        >
+                          {crew.crew?.logo_image?.public_url && (
+                            <Image
+                              src={crew.crew.logo_image.public_url}
+                              alt={crew.crew.name || ""}
+                              width={16}
+                              height={16}
+                              className="rounded-full"
+                            />
+                          )}
+                          {crew.crew?.name}
+                        </Link>
+                      ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Content Sections */}
+      <div className="max-w-6xl mx-auto px-6 py-16 md:py-24">
+        {/* Bio / Description */}
+        {emcee.bio_markdown && (
+          <section className="mb-16 md:mb-24">
+            <h2 className="text-3xl font-black uppercase tracking-tighter text-white mb-6">
+              Biography
+            </h2>
+            <div className="prose prose-invert max-w-none">
+              <div className="text-zinc-300 leading-relaxed space-y-4 text-base md:text-lg">
+                {emcee.bio_markdown.split("\n\n").map((paragraph: string, idx: number) => (
+                  <p key={idx}>{paragraph}</p>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
+        {/* Socials */}
+        {socials.length > 0 && (
+          <section>
+            <h2 className="text-lg font-bold uppercase tracking-widest text-white mb-6">
+              Connect
+            </h2>
+            <div className="flex flex-wrap gap-3">
+              {socials.map((social) => (
+                <a
+                  key={`${social.platform_name}-${social.url}`}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-zinc-800 bg-zinc-900/50 text-xs font-semibold uppercase tracking-wider text-zinc-300 hover:border-red-900 hover:text-red-400 transition-all"
+                >
+                  {social.platform_name}
+                  <ExternalLink className="h-3 w-3" />
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
+    </article>
+  );
+}
+
+export async function generateMetadata(
+  { params }: EmceePageProps
+): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = await createClient();
+
+  const { data } = await supabase
+    .from("emcees")
+    .select("stage_name, bio_markdown")
+    .eq("slug", slug)
+    .eq("status", "published")
+    .single();
+
+  if (!data) {
+    return {
+      title: "Emcee Not Found",
+      description: "The requested emcee could not be found.",
+    };
+  }
+
+  const description =
+    data.bio_markdown?.substring(0, 160)?.concat("...") ||
+    `Learn more about ${data.stage_name}, a rapper in the Rap Battle Archives.`;
+
+  return {
+    title: `${data.stage_name} | Rap Battle Archives`,
+    description,
+    openGraph: {
+      title: `${data.stage_name} | Rap Battle Archives`,
+      description,
+      type: "profile",
+    },
+  };
+}
+
+export default async function EmceePage({ params }: EmceePageProps) {
+  const { slug } = await params;
+
+  return (
+    <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+      <SiteHeader />
+
+      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">
+        <Suspense
+          fallback={
+            <div className="flex flex-col items-center justify-center py-32 opacity-50">
+              <div className="h-1 w-64 overflow-hidden rounded-full bg-zinc-800">
+                <div className="h-full w-1/2 animate-[loading-bar_1.5s_infinite_linear] bg-red-600 origin-left" />
+              </div>
+              <style>{`
+                @keyframes loading-bar {
+                  0% { transform: translateX(-100%); }
+                  100% { transform: translateX(200%); }
+                }
+              `}</style>
+              <p className="mt-6 text-xs font-bold uppercase tracking-widest text-zinc-600">
+                Loading Emcee Profile...
+              </p>
+            </div>
+          }
+        >
+          <EmceeDetail slug={slug} />
+        </Suspense>
+      </main>
+
+      <SiteFooter />
+    </div>
+  );
+}
