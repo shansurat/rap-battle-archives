@@ -25,9 +25,8 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
-  Eye,
+  ExternalLink,
   FileText,
-  Pencil,
   User,
   Users,
 } from "lucide-react";
@@ -579,11 +578,8 @@ export default function EmceesManagementPage() {
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] border-r border-zinc-600/50">
                     Updated At
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-[90px] z-50 bg-zinc-800 text-zinc-300 min-w-[120px] w-[120px] border-l border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 min-w-[120px] w-[120px] border-l border-zinc-600/50">
                     Status
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 w-20 min-w-[90px] border-l border-zinc-600/50">
-                    Actions
                   </th>
                 </tr>
               </thead>
@@ -658,14 +654,9 @@ export default function EmceesManagementPage() {
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="sticky right-[90px] z-30 p-0">
+                    <td className="sticky right-0 z-30 p-0">
                       <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
                         <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[90px] p-0">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
-                        <Skeleton className="h-8 w-16 rounded-full bg-zinc-800" />
                       </div>
                     </td>
                   </tr>
@@ -851,7 +842,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 right-[calc(6rem-5px)] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-600/50"
+                    className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-600/50"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -864,9 +855,6 @@ export default function EmceesManagementPage() {
                       <span>Status</span>
                       {renderSortIndicator("status")}
                     </div>
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 w-20 min-w-[90px] border-l border-zinc-600/50">
-                    Actions
                   </th>
                 </tr>
               </thead>
@@ -899,14 +887,37 @@ export default function EmceesManagementPage() {
                             {getStageNameInitial(emcee.stage_name)}
                           </div>
                         )}
-                        <div className="min-w-0">
-                          <div className="truncate">
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            className="block max-w-full truncate text-left hover:underline underline-offset-2"
+                            onClick={() => openEditSheet(emcee)}
+                            aria-label={`Edit ${emcee.stage_name || "emcee"}`}
+                            title="Edit emcee"
+                          >
                             {emcee.stage_name || "—"}
-                          </div>
+                          </button>
                           <div className="truncate text-[10px] font-mono font-light normal-case text-zinc-400">
                             {emcee.id}
                           </div>
                         </div>
+                        {emcee.slug ? (
+                          <Link
+                            href={`/emcee/${emcee.slug}`}
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${emcee.stage_name || "emcee"}`}
+                            title="Open public emcee page"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="min-w-[180px] w-[180px] z-0 p-0 relative">
@@ -1004,7 +1015,7 @@ export default function EmceesManagementPage() {
                           : "—"}
                       </div>
                     </td>
-                    <td className="sticky right-[calc(6rem-5px)] z-30 p-0">
+                    <td className="sticky right-0 z-30 p-0">
                       <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
                         <span
                           className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
@@ -1017,29 +1028,6 @@ export default function EmceesManagementPage() {
                         >
                           {emcee.status}
                         </span>
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[90px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-1.5 px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
-                        <Link
-                          href={
-                            emcee.slug ? `/emcees#${emcee.slug}` : "/emcees"
-                          }
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
-                          aria-label={`View ${emcee.stage_name || "emcee"}`}
-                          title="View"
-                        >
-                          <Eye size={14} />
-                        </Link>
-                        <button
-                          type="button"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
-                          aria-label={`Edit ${emcee.stage_name || "emcee"}`}
-                          title="Edit"
-                          onClick={() => openEditSheet(emcee)}
-                        >
-                          <Pencil size={14} />
-                        </button>
                       </div>
                     </td>
                   </tr>
