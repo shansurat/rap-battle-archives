@@ -95,7 +95,9 @@ function mapEmceeRow(row: any): EmceeRow {
           source_url: row.avatar_image.source_url || undefined,
         }
       : null,
-    aliases: Array.isArray(row.aliases) ? row.aliases.join(", ") : row.aliases || "",
+    aliases: Array.isArray(row.aliases)
+      ? row.aliases.join(", ")
+      : row.aliases || "",
     has_avatar: Boolean(row.avatar_image?.public_url),
     crews: (row.emcee_crews || []).map((crewLink: any) => ({
       crew_id: crewLink.crew_id,
@@ -119,9 +121,7 @@ export default function EmceesManagementPage() {
   );
   const [addStageName, setAddStageName] = useState<string>("");
   const [editStageName, setEditStageName] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<"details" | "crews">(
-    "details",
-  );
+  const [activeTab, setActiveTab] = useState<"details" | "crews">("details");
   const [editEmcee, setEditEmcee] = useState<EmceeRow | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
@@ -180,7 +180,9 @@ export default function EmceesManagementPage() {
       }
 
       const refreshedEmcees = await mutate();
-      const updatedEmcee = refreshedEmcees?.find((item) => item.id === editEmcee.id);
+      const updatedEmcee = refreshedEmcees?.find(
+        (item) => item.id === editEmcee.id,
+      );
       if (updatedEmcee) {
         setEditEmcee(updatedEmcee);
         setEditCrewLinks(updatedEmcee.crews || []);
@@ -212,7 +214,9 @@ export default function EmceesManagementPage() {
       }
 
       const refreshedEmcees = await mutate();
-      const updatedEmcee = refreshedEmcees?.find((item) => item.id === emcee_id);
+      const updatedEmcee = refreshedEmcees?.find(
+        (item) => item.id === emcee_id,
+      );
       if (updatedEmcee) {
         setEditEmcee(updatedEmcee);
       }
@@ -1083,17 +1087,21 @@ export default function EmceesManagementPage() {
                       className="object-cover"
                     />
                   ) : (
-                    <User size={24} className="text-zinc-500" />
+                    <div
+                      className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                      style={{
+                        backgroundColor: getFallbackAvatarColor(
+                          `add:${addStageName || "New Emcee"}`,
+                        ),
+                      }}
+                    >
+                      {getStageNameInitial(addStageName || "New Emcee")}
+                    </div>
                   )}
                 </div>
                 <div>
                   <SheetTitle className="text-zinc-100 mt-0">
-                    Add{" "}
-                    {addStageName ? (
-                      <span className="text-red-500">{addStageName}</span>
-                    ) : (
-                      "New Emcee"
-                    )}
+                    New Emcee
                   </SheetTitle>
                   <SheetDescription className="text-zinc-400">
                     Create an emcee without leaving the roster table.
@@ -1116,8 +1124,8 @@ export default function EmceesManagementPage() {
             </>
           ) : (
             <>
-              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2">
+                <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
                   {editAvatarPreview ? (
                     <Image
                       src={editAvatarPreview}
@@ -1127,20 +1135,28 @@ export default function EmceesManagementPage() {
                       className="object-cover"
                     />
                   ) : (
-                    <User size={24} className="text-zinc-500" />
+                    <div
+                      className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                      style={{
+                        backgroundColor: getFallbackAvatarColor(
+                          `edit:${editEmcee?.id || "unknown"}:${editStageName || editEmcee?.stage_name || "Emcee"}`,
+                        ),
+                      }}
+                    >
+                      {getStageNameInitial(
+                        editStageName || editEmcee?.stage_name || "Emcee",
+                      )}
+                    </div>
                   )}
                 </div>
                 <div>
                   <SheetTitle className="text-zinc-100 mt-0">
-                    Edit{" "}
-                    {editStageName ? (
-                      <span className="text-red-500">{editStageName}</span>
-                    ) : (
-                      "Emcee"
-                    )}
+                    <span className="text-red-500">
+                      {editStageName || editEmcee?.stage_name || "Emcee"}
+                    </span>
                   </SheetTitle>
-                  <SheetDescription className="text-zinc-400">
-                    {editEmcee?.id}
+                  <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
+                    {editEmcee?.id || "—"}
                   </SheetDescription>
                 </div>
                 <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
@@ -1205,7 +1221,9 @@ export default function EmceesManagementPage() {
               ) : (
                 <div className="space-y-4 px-6 py-5">
                   <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2">
-                    <h3 className="text-sm font-semibold text-zinc-100">Crew memberships</h3>
+                    <h3 className="text-sm font-semibold text-zinc-100">
+                      Crew memberships
+                    </h3>
                     <button
                       type="button"
                       onClick={() => {
@@ -1235,69 +1253,72 @@ export default function EmceesManagementPage() {
                     ) : (
                       editCrewLinks.map((crew, index) => {
                         return (
-                        <div
-                          key={`${editEmcee?.id || "emcee"}:${index}:${crew.crew_id || "new"}`}
-                          className="flex items-center gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
-                        >
-                          <div className="flex-1 min-w-0">
-                            <CrewDropdown
-                              id={`edit-emcee-crew-${index}`}
-                              value={crew.crew_id || ""}
-                              onValueChange={(nextCrewId) => {
-                                setEditCrewLinks((prev) =>
-                                  (prev || []).map((entry, entryIndex) =>
-                                    entryIndex === index
-                                      ? {
-                                          ...entry,
-                                          crew_id: nextCrewId,
-                                        }
-                                      : entry,
-                                  ),
-                                );
-                              }}
-                              excludeIds={(editCrewLinks || [])
-                                .map((entry, entryIndex) =>
-                                  entryIndex === index ? "" : entry.crew_id,
-                                )
-                                .filter(Boolean)}
-                            />
-                          </div>
-                          <div className="shrink-0 flex items-center">
-                            <label className="inline-flex items-center gap-2 text-xs text-zinc-300">
-                              <input
-                                type="checkbox"
-                                checked={!!crew.is_active_member}
-                                onChange={(event) => {
+                          <div
+                            key={`${editEmcee?.id || "emcee"}:${index}:${crew.crew_id || "new"}`}
+                            className="flex items-center gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <CrewDropdown
+                                id={`edit-emcee-crew-${index}`}
+                                value={crew.crew_id || ""}
+                                onValueChange={(nextCrewId) => {
                                   setEditCrewLinks((prev) =>
                                     (prev || []).map((entry, entryIndex) =>
                                       entryIndex === index
                                         ? {
                                             ...entry,
-                                            is_active_member: event.target.checked,
+                                            crew_id: nextCrewId,
                                           }
                                         : entry,
                                     ),
                                   );
                                 }}
+                                excludeIds={(editCrewLinks || [])
+                                  .map((entry, entryIndex) =>
+                                    entryIndex === index ? "" : entry.crew_id,
+                                  )
+                                  .filter(Boolean)}
                               />
-                              Active
-                            </label>
+                            </div>
+                            <div className="shrink-0 flex items-center">
+                              <label className="inline-flex items-center gap-2 text-xs text-zinc-300">
+                                <input
+                                  type="checkbox"
+                                  checked={!!crew.is_active_member}
+                                  onChange={(event) => {
+                                    setEditCrewLinks((prev) =>
+                                      (prev || []).map((entry, entryIndex) =>
+                                        entryIndex === index
+                                          ? {
+                                              ...entry,
+                                              is_active_member:
+                                                event.target.checked,
+                                            }
+                                          : entry,
+                                      ),
+                                    );
+                                  }}
+                                />
+                                Active
+                              </label>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditCrewLinks((prev) =>
+                                  (prev || []).filter(
+                                    (_, entryIndex) => entryIndex !== index,
+                                  ),
+                                );
+                              }}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded text-zinc-400 hover:bg-zinc-800 hover:text-red-400"
+                              title="Remove crew"
+                              aria-label="Remove crew"
+                            >
+                              ×
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditCrewLinks((prev) =>
-                                (prev || []).filter((_, entryIndex) => entryIndex !== index),
-                              );
-                            }}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded text-zinc-400 hover:bg-zinc-800 hover:text-red-400"
-                            title="Remove crew"
-                            aria-label="Remove crew"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      );
+                        );
                       })
                     )}
                   </div>
