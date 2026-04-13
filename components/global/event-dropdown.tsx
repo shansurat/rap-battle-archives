@@ -33,6 +33,8 @@ type EventDropdownProps = {
   ariaInvalid?: boolean;
   placeholder?: string;
   triggerClassName?: string;
+  excludeEventId?: string;
+  onDisabledChange?: (disabled: boolean) => void;
 };
 
 export default function EventDropdown({
@@ -42,10 +44,19 @@ export default function EventDropdown({
   ariaInvalid,
   placeholder = "Select event",
   triggerClassName,
+  excludeEventId,
+  onDisabledChange,
 }: EventDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [eventOptions, setEventOptions] = useState<EventOption[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const isDisabled = loading || eventOptions.length === 0;
+
+  useEffect(() => {
+    onDisabledChange?.(isDisabled);
+  }, [isDisabled, onDisabledChange]);
 
   const filteredEventOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -71,19 +82,27 @@ export default function EventDropdown({
     const supabase = createClient();
 
     const loadEvents = async () => {
-      const { data, error } = await supabase
+      setLoading(true);
+      let query = supabase
         .from("events")
         .select("id, event_name, date, venue_name")
         .order("date", { ascending: false, nullsFirst: false })
         .limit(1000);
 
+      if (excludeEventId) {
+        query = query.neq("id", excludeEventId);
+      }
+
+      const { data, error } = await query;
+
       if (!error && data) {
         setEventOptions(data);
       }
+      setLoading(false);
     };
 
     loadEvents();
-  }, []);
+  }, [excludeEventId]);
 
   return (
     <Popover
@@ -104,8 +123,9 @@ export default function EventDropdown({
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
+          disabled={loading || eventOptions.length === 0}
           className={cn(
-            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white",
+            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed",
             triggerClassName,
           )}
         >
@@ -113,7 +133,7 @@ export default function EventDropdown({
             <span className="truncate text-left">{selectedEvent.event_name}</span>
           ) : (
             <span className="truncate text-zinc-400">
-              {placeholder}
+              {loading ? "Loading events..." : eventOptions.length === 0 ? "No available events" : placeholder}
             </span>
           )}
           <span className="ml-2 flex items-center gap-1">

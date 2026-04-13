@@ -38,6 +38,7 @@ type EventRow = {
   country: string | null;
   date: string | null;
   edition_number: number | null;
+  parent_event_id: string | null;
   logo_id: string | null;
   poster_id: string | null;
   created_at?: string;
@@ -147,6 +148,7 @@ export default function AdminEventsPage() {
           country,
           date,
           edition_number,
+          parent_event_id,
           logo_id,
           poster_id,
           created_at,
@@ -965,6 +967,7 @@ export default function AdminEventsPage() {
                   country: editEvent.country || "Philippines",
                   date: editEvent.date || "",
                   edition_number: editEvent.edition_number || "",
+                  parent_event_id: editEvent.parent_event_id || "",
                   status: editEvent.status,
                   logo: editEvent.logo,
                   poster: editEvent.poster,

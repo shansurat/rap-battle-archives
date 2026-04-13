@@ -19,6 +19,7 @@ import { DatepickerCalendar } from "@/components/ui/datepicker-calendar";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
 import LeagueDropdown from "@/components/global/organization-dropdown";
 import EventSeriesDropdown from "@/components/global/event-series-dropdown";
+import EventDropdown from "@/components/global/event-dropdown";
 import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
 import { cn } from "@/lib/utils";
 
@@ -55,6 +56,7 @@ export interface EventFormInitialValues {
     credit?: string;
     source_url?: string;
   } | null;
+  parent_event_id?: string | null;
 }
 
 const publishingStatusOptions = [
@@ -115,6 +117,7 @@ export default function EventForm({
       credit: string;
       source_url: string;
     };
+    parent_event_id: string;
   }>({
     mode: "onChange",
     defaultValues: {
@@ -145,6 +148,7 @@ export default function EventForm({
         credit: initialValues.poster?.credit || "",
         source_url: initialValues.poster?.source_url || "",
       },
+      parent_event_id: initialValues.parent_event_id || "",
     },
   });
 
@@ -167,6 +171,7 @@ export default function EventForm({
   const [startDatePopoverOpen, setStartDatePopoverOpen] = useState(false);
   const [editionCheckLoading, setEditionCheckLoading] = useState(false);
   const [editionExists, setEditionExists] = useState(false);
+  const [isParentDropdownDisabled, setIsParentDropdownDisabled] = useState(false);
   const editionCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const editionCheckRequestIdRef = useRef(0);
   const selectedSeriesId = watch("series_id");
@@ -491,6 +496,8 @@ export default function EventForm({
           formData.set("edition_number", "");
         }
 
+        formData.set("parent_event_id", watch("parent_event_id") || "");
+
         await action(formData);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
@@ -551,12 +558,17 @@ export default function EventForm({
 
             <div className="space-y-1.5">
               <Label htmlFor="date">
-                Date <span className="text-red-500">*</span>
+                Date {watch("parent_event_id") && <span className="text-red-500">*</span>}
               </Label>
               <input
                 type="hidden"
                 {...register("date", {
-                  required: "Date is required",
+                  validate: (value, formValues) => {
+                    if (formValues.parent_event_id && !value) {
+                      return "Date is required when a parent event is selected";
+                    }
+                    return true;
+                  }
                 })}
               />
               <Popover
@@ -677,6 +689,28 @@ export default function EventForm({
                   </p>
                 )}
               </div>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label 
+                htmlFor="parent_event_id" 
+                className={cn(isParentDropdownDisabled && "opacity-50")}
+              >
+                Parent Event
+              </Label>
+              <input type="hidden" {...register("parent_event_id")} />
+              <EventDropdown
+                id="parent_event_id"
+                value={watch("parent_event_id") || ""}
+                excludeEventId={initialValues.id}
+                onDisabledChange={setIsParentDropdownDisabled}
+                onValueChange={(eventId) => {
+                  setValue("parent_event_id", eventId, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
+              />
             </div>
           </div>
         </section>

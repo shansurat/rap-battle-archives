@@ -102,9 +102,14 @@ export async function createEventAction(formData: FormData): Promise<EventAction
   const date = stringOrNull(formData.get("date"));
   const edition_number = intOrNull(formData.get("edition_number"));
   const status = String(formData.get("status") || "published").trim().toLowerCase();
+  const parent_event_id = stringOrNull(formData.get("parent_event_id"));
 
   if (!event_name) {
     return { ok: false, error: "Event name is required." };
+  }
+
+  if (parent_event_id && !date) {
+    return { ok: false, error: "Date is required when a parent event is selected." };
   }
 
   if (!validateStatus(status)) {
@@ -163,6 +168,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
         date,
         edition_number,
         status,
+        parent_event_id,
       },
     ])
     .select("id")
@@ -307,9 +313,14 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
   const date = stringOrNull(formData.get("date"));
   const edition_number = intOrNull(formData.get("edition_number"));
   const status = String(formData.get("status") || "published").trim().toLowerCase();
+  const parent_event_id = stringOrNull(formData.get("parent_event_id"));
 
   if (!event_name) {
     return { ok: false, error: "Event name is required." };
+  }
+
+  if (parent_event_id && !date) {
+    return { ok: false, error: "Date is required when a parent event is selected." };
   }
 
   if (!validateStatus(status)) {
@@ -619,6 +630,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       date,
       edition_number,
       status,
+      parent_event_id,
       ...(removeLogo && existingEvent.logo_id ? { logo_id: null } : {}),
       ...(logoImageId ? { logo_id: logoImageId } : {}),
       ...(removePoster && existingEvent.poster_id ? { poster_id: null } : {}),
