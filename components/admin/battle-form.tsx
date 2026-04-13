@@ -1,0 +1,455 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { useForm, useFieldArray } from "react-hook-form";
+import { Check, X, Plus, Loader2 } from "lucide-react";
+import { toast } from "@/components/ui/sonner";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import { SlugField } from "./slug-field";
+import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
+import EventDropdown from "@/components/global/event-dropdown";
+import TournamentDropdown from "@/components/global/tournament-dropdown";
+import DivisionDropdown from "@/components/global/division-dropdown";
+import EmceeDropdown from "@/components/global/emcee-dropdown";
+
+export type BattleFormMode = "add" | "edit";
+
+type BattleActionResult =
+  | { ok: true; id?: string }
+  | { ok: false; error: string };
+
+export interface BattleFormInitialValues {
+  id?: string;
+  slug?: string | null;
+  event_id?: string | null;
+  tournament_id?: string | null;
+  division_id?: string | null;
+  tournament_stage?: string | null;
+  battle_format?: string | null;
+  vocal_format?: string | null;
+  primary_language?: string | null;
+  is_promo?: boolean;
+  host_id?: string | null;
+  guest_host_name?: string | null;
+  status?: string;
+  participants?: {
+    id?: string;
+    emcee_id: string;
+    team_side: string;
+    is_winner: boolean;
+  }[];
+  updated_at?: string;
+}
+
+interface BattleFormProps {
+  action: (formData: FormData) => unknown | Promise<unknown>;
+  mode?: BattleFormMode;
+  initialValues?: BattleFormInitialValues;
+  onSlugChange?: (slug: string) => void;
+  onClose?: () => void;
+  showParticipantsSection?: boolean;
+}
+
+const publishingStatusOptions = [
+  { value: "published", label: "Published" },
+  { value: "unlisted", label: "Unlisted" },
+  { value: "draft", label: "Draft" },
+];
+
+export default function BattleForm({
+  action,
+  mode = "add",
+  initialValues = {},
+  onSlugChange,
+  onClose,
+  showParticipantsSection = true,
+}: BattleFormProps) {
+  const {
+    register,
+    handleSubmit,
+    control,
+    formState: { errors, isValid, isDirty, isSubmitting },
+    setValue,
+    watch,
+    reset,
+  } = useForm({
+    mode: "onChange",
+    defaultValues: {
+      slug: initialValues.slug || "",
+      event_id: initialValues.event_id || "",
+      tournament_id: initialValues.tournament_id || "",
+      division_id: initialValues.division_id || "",
+      tournament_stage: initialValues.tournament_stage || "",
+      battle_format: initialValues.battle_format || "1v1",
+      vocal_format: initialValues.vocal_format || "a_cappella",
+      primary_language: initialValues.primary_language || "Tagalog",
+      is_promo: initialValues.is_promo || false,
+      host_id: initialValues.host_id || "",
+      guest_host_name: initialValues.guest_host_name || "",
+      status: initialValues.status || "draft",
+      participants: initialValues.participants || [],
+    },
+  });
+
+  const {
+    fields: participantFields,
+    append: appendParticipant,
+    remove: removeParticipant,
+    update: updateParticipant,
+  } = useFieldArray({
+    control,
+    name: "participants",
+  });
+
+  const watchedSlug = watch("slug");
+  
+  useEffect(() => {
+    if (onSlugChange && watchedSlug) {
+      onSlugChange(watchedSlug);
+    }
+  }, [watchedSlug, onSlugChange]);
+
+  const updatedAtLabel = initialValues.updated_at
+    ? new Date(initialValues.updated_at).toLocaleString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+    : null;
+
+  const canSubmit = isValid && (mode === "add" || isDirty);
+  const isSubmitDisabled = !canSubmit || isSubmitting;
+
+  const handleResetForm = () => {
+    reset();
+  };
+
+  return (
+    <form
+      id="battle-form"
+      onSubmit={handleSubmit(async (data, event) => {
+        const formElement = event?.target as HTMLFormElement;
+        const formData = new FormData(formElement);
+
+        formData.set("participants_json", JSON.stringify(data.participants || []));
+
+        const result = await action(formData) as BattleActionResult;
+
+        if (result?.ok) {
+          toast.success(
+            mode === "edit"
+              ? "Battle updated successfully."
+              : "Battle created successfully.",
+          );
+          reset(data);
+          return;
+        }
+
+        const errorMessage = result?.error || (mode === "edit" ? "Unable to update battle." : "Unable to create battle.");
+        toast.error(errorMessage);
+      })}
+      className="flex flex-col h-full w-full overflow-hidden"
+      noValidate
+    >
+      <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
+        <section id="battle-form-details-section" className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Metadata</h2>
+          </div>
+          
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5 md:col-span-2">
+              <SlugField
+                id="slug"
+                register={register}
+                errors={errors.slug}
+                watchValue={watchedSlug}
+                table="battles"
+                pathname="/battle"
+                mode={mode}
+                originalSlug={initialValues.slug || ""}
+              />
+              {errors.slug && (
+                <p className="text-xs text-red-500">
+                  {errors.slug.message as string}
+                </p>
+              )}
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Event</Label>
+              <EventDropdown
+                value={watch("event_id")}
+                onValueChange={(val) => setValue("event_id", val, { shouldDirty: true })}
+                placeholder="Select an Event..."
+              />
+              <input type="hidden" {...register("event_id")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Tournament</Label>
+              <TournamentDropdown
+                value={watch("tournament_id")}
+                onValueChange={(val) => setValue("tournament_id", val, { shouldDirty: true })}
+                placeholder="Select a Tournament..."
+              />
+              <input type="hidden" {...register("tournament_id")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Division</Label>
+              <DivisionDropdown
+                value={watch("division_id")}
+                onValueChange={(val) => setValue("division_id", val, { shouldDirty: true })}
+                placeholder="Select a Division..."
+              />
+              <input type="hidden" {...register("division_id")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="tournament_stage">Tournament Stage</Label>
+              <Input
+                id="tournament_stage"
+                placeholder="e.g. Quarterfinals"
+                {...register("tournament_stage")}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Format & Settings</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <Label>Battle Format</Label>
+              <Select
+                value={watch("battle_format")}
+                onValueChange={(value) => setValue("battle_format", value, { shouldValidate: true, shouldDirty: true })}
+              >
+                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
+                  <SelectValue placeholder="Format" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="1v1">1v1</SelectItem>
+                  <SelectItem value="2v2">2v2</SelectItem>
+                  <SelectItem value="Royal Rumble">Royal Rumble</SelectItem>
+                  <SelectItem value="Handicap">Handicap</SelectItem>
+                </SelectContent>
+              </Select>
+              <input type="hidden" {...register("battle_format")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label>Vocal Format</Label>
+              <Select
+                value={watch("vocal_format")}
+                onValueChange={(value) => setValue("vocal_format", value, { shouldValidate: true, shouldDirty: true })}
+              >
+                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
+                  <SelectValue placeholder="Vocal Format" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="a_cappella">A Cappella</SelectItem>
+                  <SelectItem value="on_beat">On Beat</SelectItem>
+                  <SelectItem value="written">Written</SelectItem>
+                  <SelectItem value="freestyle">Freestyle</SelectItem>
+                </SelectContent>
+              </Select>
+              <input type="hidden" {...register("vocal_format")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="primary_language">Primary Language</Label>
+              <Input
+                id="primary_language"
+                placeholder="e.g. Tagalog"
+                {...register("primary_language")}
+              />
+            </div>
+
+            <div className="space-y-1.5 flex flex-col justify-center gap-1.5 pt-4">
+              <Label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  className="rounded border-zinc-800 bg-zinc-900 text-red-600 focus:ring-red-600"
+                  {...register("is_promo")}
+                />
+                Is Promo Battle?
+              </Label>
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Host</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <Label>Emcee Host</Label>
+              <EmceeDropdown
+                value={watch("host_id")}
+                onValueChange={(val) => setValue("host_id", val, { shouldDirty: true })}
+                placeholder="Select Host Emcee..."
+              />
+              <input type="hidden" {...register("host_id")} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="guest_host_name">Guest Host Name</Label>
+              <Input
+                id="guest_host_name"
+                placeholder="Guest Host (if not emcee)"
+                {...register("guest_host_name")}
+              />
+            </div>
+          </div>
+        </section>
+
+        {showParticipantsSection && (
+          <section id="battle-form-participants-section" className="space-y-6">
+            <div className="border-b border-zinc-800 pb-2">
+              <h2 className="text-base font-semibold text-zinc-100">Participants</h2>
+            </div>
+            
+            <div className="space-y-3">
+              {participantFields.length === 0 ? (
+                <div className="p-4 border border-zinc-800 border-dashed rounded-md bg-zinc-900/50 text-center">
+                  <p className="text-sm text-zinc-400">No participants added yet.</p>
+                </div>
+              ) : (
+                <div className="space-y-4">
+                  {participantFields.map((field, index) => (
+                    <div key={field.id} className="p-4 border border-zinc-800 rounded-md bg-zinc-900/50 flex flex-col md:flex-row gap-4 items-start md:items-end">
+                      <div className="flex-1 space-y-1.5 w-full">
+                        <Label>Emcee</Label>
+                        <EmceeDropdown
+                          value={watch(`participants.${index}.emcee_id`) || ""}
+                          onValueChange={(val) => {
+                            setValue(`participants.${index}.emcee_id`, val, { shouldDirty: true });
+                          }}
+                          placeholder="Select Emcee..."
+                        />
+                        <input type="hidden" {...register(`participants.${index}.emcee_id`, { required: true })} />
+                      </div>
+                      
+                      <div className="w-full md:w-32 space-y-1.5">
+                        <Label>Side</Label>
+                        <Input
+                          placeholder="e.g. A"
+                          {...register(`participants.${index}.team_side`, { required: true })}
+                          className="h-11"
+                        />
+                      </div>
+
+                      <div className="flex items-center gap-2 h-11 w-full md:w-auto">
+                        <Label className="flex items-center gap-2 cursor-pointer text-sm whitespace-nowrap">
+                          <input
+                            type="checkbox"
+                            className="rounded border-zinc-800 bg-zinc-900 text-red-600 focus:ring-red-600"
+                            {...register(`participants.${index}.is_winner`)}
+                          />
+                          Win?
+                        </Label>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="ml-auto md:ml-2 text-zinc-500 hover:text-red-400"
+                          onClick={() => removeParticipant(index)}
+                        >
+                          <X className="h-4 w-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                className="w-full border-zinc-800 bg-zinc-900 hover:bg-zinc-800"
+                onClick={() => appendParticipant({ emcee_id: "", team_side: "A", is_winner: false })}
+              >
+                <Plus className="h-4 w-4 mr-2" />
+                Add Participant
+              </Button>
+            </div>
+          </section>
+        )}
+
+        <section id="battle-form-status-section" className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Publishing</h2>
+          </div>
+          <div className="max-w-md space-y-1.5">
+            <Label>Visibility Status</Label>
+            <PublishedStatusDropdown
+              value={watch("status")}
+              onValueChange={(val) => {
+                setValue("status", val, { shouldDirty: true, shouldValidate: true });
+              }}
+            />
+            <input type="hidden" {...register("status")} />
+          </div>
+        </section>
+      </div>
+
+      <div
+        className={`sticky bottom-0 z-50 border-t transition-all duration-300 ease-in-out bg-zinc-950 px-6 ${
+          canSubmit
+            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+        }`}
+        aria-hidden={!canSubmit}
+      >
+        <div className="flex items-center justify-between gap-4 text-xs">
+          <div className="min-w-0 text-zinc-500">
+            {mode === "edit" && updatedAtLabel ? (
+              <span>
+                Last updated at:{" "}
+                <span className="text-zinc-400">{updatedAtLabel}</span>
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleResetForm}
+              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            >
+              Reset
+            </Button>
+
+            <Button
+              type="submit"
+              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              disabled={isSubmitDisabled}
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {mode === "edit" ? "Update" : "Create"}
+            </Button>
+          </div>
+        </div>
+      </div>
+    </form>
+  );
+}

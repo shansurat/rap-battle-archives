@@ -102,6 +102,13 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       };
     }
 
+    if (path === "/admin/battles") {
+      return {
+        title: "Battles",
+        description: "Manage battle data, formats, participants, and visibility.",
+      };
+    }
+
     if (path === "/admin/event-series") {
       return {
         title: "Event Series",
