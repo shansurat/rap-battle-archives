@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
-import TournamentForm from "../../../components/admin/tournament-form";
+import TournamentForm from "@/components/admin/forms/tournament-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createTournamentAction, updateTournamentAction } from "./actions";
 import {

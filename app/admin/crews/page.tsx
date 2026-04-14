@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import { createCrewAction, deleteCrewAction, updateCrewAction } from "./actions";
-import CrewForm from "@/components/admin/crew-form";
+import CrewForm from "@/components/admin/forms/crew-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
   AlertDialog,

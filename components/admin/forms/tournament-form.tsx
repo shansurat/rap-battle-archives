@@ -5,40 +5,26 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
-import { CalendarIcon, Check, Loader2, X } from "lucide-react";
+import { Loader2 } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { Textarea } from "@/components/ui/textarea";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import { DatepickerCalendar } from "@/components/ui/datepicker-calendar";
-import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
-import LeagueDropdown from "@/components/global/organization-dropdown";
-import EventSeriesDropdown from "@/components/global/event-series-dropdown";
-import EventDropdown from "@/components/global/event-dropdown";
-import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
-import { cn } from "@/lib/utils";
+import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
+import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
+import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
+import TournamentSeriesDropdown from "@/components/admin/fields/tournament-series-dropdown";
 
-export type EventFormMode = "add" | "edit";
+export type TournamentFormMode = "add" | "edit";
 
-export interface EventFormInitialValues {
+export interface TournamentFormInitialValues {
   id?: string;
-  event_name?: string;
-  slug?: string;
-  organization_id?: string;
-  series_id?: string;
-  venue_name?: string;
-  address?: string;
-  google_maps_url?: string;
-  city?: string;
-  country?: string;
-  description?: string;
-  date?: string;
-  edition_number?: number | string;
+  name?: string | null;
+  slug?: string | null;
+  organization_id?: string | null;
+  series_id?: string | null;
+  year?: number | null;
+  champion_id?: string | null;
+  runner_up_id?: string | null;
   status?: string;
   logo?: {
     id: string;
@@ -56,7 +42,14 @@ export interface EventFormInitialValues {
     credit?: string;
     source_url?: string;
   } | null;
-  parent_event_id?: string | null;
+}
+
+interface TournamentFormProps {
+  action: (formData: FormData) => void | Promise<void>;
+  mode?: TournamentFormMode;
+  initialValues?: TournamentFormInitialValues;
+  onNameChange?: (name: string) => void;
+  onClose?: () => void;
 }
 
 const publishingStatusOptions = [
@@ -65,45 +58,29 @@ const publishingStatusOptions = [
   { value: "draft", label: "Draft" },
 ];
 
-interface EventFormProps {
-  action: (formData: FormData) => void | Promise<void>;
-  mode?: EventFormMode;
-  initialValues?: EventFormInitialValues;
-  onLogoChange?: (url: string | null) => void;
-  logoSectionId?: string;
-  onNameChange?: (name: string) => void;
-  onClose?: () => void;
-}
-
-export default function EventForm({
+export default function TournamentForm({
   action,
   mode = "add",
   initialValues = {},
-  onLogoChange,
-  logoSectionId,
   onNameChange,
   onClose,
-}: EventFormProps) {
+}: TournamentFormProps) {
   const {
     register,
     handleSubmit,
     formState: { errors, isValid, isDirty, isSubmitting },
     watch,
     setValue,
+    setError,
     clearErrors,
   } = useForm<{
-    event_name: string;
+    name: string;
     slug: string;
     organization_id: string;
     series_id: string;
-    venue_name: string;
-    address: string;
-    google_maps_url: string;
-    city: string;
-    country: string;
-    description: string;
-    date: string;
-    edition_number: string;
+    year: string;
+    champion_id: string;
+    runner_up_id: string;
     status: string;
     logo: {
       alt_text: string;
@@ -117,24 +94,16 @@ export default function EventForm({
       credit: string;
       source_url: string;
     };
-    parent_event_id: string;
   }>({
     mode: "onChange",
     defaultValues: {
-      event_name: initialValues.event_name || "",
+      name: initialValues.name || "",
       slug: initialValues.slug || "",
       organization_id: initialValues.organization_id || "",
       series_id: initialValues.series_id || "",
-      venue_name: initialValues.venue_name || "",
-      address: initialValues.address || "",
-      google_maps_url: initialValues.google_maps_url || "",
-      city: initialValues.city || "",
-      country: initialValues.country || "Philippines",
-      description: initialValues.description || "",
-      date: initialValues.date || "",
-      edition_number: initialValues.edition_number
-        ? String(initialValues.edition_number)
-        : "",
+      year: initialValues.year ? String(initialValues.year) : "",
+      champion_id: initialValues.champion_id || "",
+      runner_up_id: initialValues.runner_up_id || "",
       status: initialValues.status || "published",
       logo: {
         alt_text: initialValues.logo?.alt_text || "",
@@ -148,10 +117,12 @@ export default function EventForm({
         credit: initialValues.poster?.credit || "",
         source_url: initialValues.poster?.source_url || "",
       },
-      parent_event_id: initialValues.parent_event_id || "",
     },
   });
 
+  const [yearCheckLoading, setYearCheckLoading] = useState(false);
+  const [yearExists, setYearExists] = useState(false);
+  const [isSeriesDropdownDisabled, setIsSeriesDropdownDisabled] = useState(true);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(
     initialValues.logo?.public_url || null,
@@ -167,30 +138,41 @@ export default function EventForm({
   const hasPosterRef = useRef(!!initialValues.poster?.public_url);
   const [posterRemoved, setPosterRemoved] = useState(false);
   const [isPosterDragging, setIsPosterDragging] = useState(false);
+  const yearCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const previousLeagueIdRef = useRef(initialValues.organization_id || "");
 
-  const [startDatePopoverOpen, setStartDatePopoverOpen] = useState(false);
-  const [editionCheckLoading, setEditionCheckLoading] = useState(false);
-  const [editionExists, setEditionExists] = useState(false);
-  const [isParentDropdownDisabled, setIsParentDropdownDisabled] = useState(false);
-  const editionCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const editionCheckRequestIdRef = useRef(0);
-  const selectedSeriesId = watch("series_id");
+  const watchedName = watch("name");
   const selectedLeagueId = watch("organization_id");
-  const watchedEditionNumber = watch("edition_number");
-
-  const watchedName = watch("event_name");
+  const selectedSeriesId = watch("series_id");
+  const watchedYear = watch("year");
+  const selectedChampionId = watch("champion_id");
+  const selectedRunnerUpId = watch("runner_up_id");
+  const watchedLogoAltText = watch("logo.alt_text");
+  const watchedLogoCaption = watch("logo.caption");
+  const watchedLogoCredit = watch("logo.credit");
+  const watchedLogoSourceUrl = watch("logo.source_url");
+  const watchedPosterAltText = watch("poster.alt_text");
+  const watchedPosterCaption = watch("poster.caption");
+  const watchedPosterCredit = watch("poster.credit");
+  const watchedPosterSourceUrl = watch("poster.source_url");
+  const logoMetadataComplete =
+    !logoPreviewUrl ||
+    (!!watchedLogoAltText?.trim() &&
+      !!watchedLogoCaption?.trim() &&
+      !!watchedLogoCredit?.trim() &&
+      !!watchedLogoSourceUrl?.trim());
+  const posterMetadataComplete =
+    !posterPreviewUrl ||
+    (!!watchedPosterAltText?.trim() &&
+      !!watchedPosterCaption?.trim() &&
+      !!watchedPosterCredit?.trim() &&
+      !!watchedPosterSourceUrl?.trim());
 
   useEffect(() => {
     if (onNameChange) {
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
-
-  useEffect(() => {
-    if (onLogoChange) {
-      onLogoChange(logoPreviewUrl);
-    }
-  }, [logoPreviewUrl, onLogoChange]);
 
   useEffect(() => {
     return () => {
@@ -205,33 +187,44 @@ export default function EventForm({
   }, [logoPreviewUrl, posterPreviewUrl]);
 
   useEffect(() => {
-    if (!selectedSeriesId) {
-      setValue("edition_number", "");
-      clearErrors("edition_number");
-      setEditionExists(false);
-      setEditionCheckLoading(false);
+    if (previousLeagueIdRef.current === selectedLeagueId) {
+      return;
     }
-  }, [selectedSeriesId, setValue, clearErrors]);
 
-  const checkEditionExists = useCallback(
-    async (seriesId: string, editionValue: string) => {
-      const parsed = Number(editionValue);
-      if (!seriesId || !editionValue || !Number.isInteger(parsed) || parsed < 1) {
-        setEditionExists(false);
-        setEditionCheckLoading(false);
+    previousLeagueIdRef.current = selectedLeagueId || "";
+
+    setValue("series_id", "", {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+  }, [selectedLeagueId, setValue]);
+
+  useEffect(() => {
+    if (!selectedLeagueId && selectedSeriesId) {
+      setValue("series_id", "", {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    }
+  }, [selectedLeagueId, selectedSeriesId, setValue]);
+
+  const checkTournamentExists = useCallback(
+    async (seriesId: string, yearValue: string) => {
+      const parsedYear = Number(yearValue);
+      if (!seriesId || !yearValue || !Number.isInteger(parsedYear) || parsedYear < 1) {
+        setYearExists(false);
+        setYearCheckLoading(false);
         return;
       }
 
-      const requestId = editionCheckRequestIdRef.current + 1;
-      editionCheckRequestIdRef.current = requestId;
-      setEditionCheckLoading(true);
+      setYearCheckLoading(true);
 
       const supabase = createClient();
       let query = supabase
-        .from("events")
+        .from("tournaments")
         .select("id")
         .eq("series_id", seriesId)
-        .eq("edition_number", parsed)
+        .eq("year", parsedYear)
         .limit(1);
 
       if (mode === "edit" && initialValues.id) {
@@ -240,73 +233,79 @@ export default function EventForm({
 
       const { data, error } = await query;
 
-      if (editionCheckRequestIdRef.current !== requestId) {
-        return;
-      }
-
-      setEditionCheckLoading(false);
+      setYearCheckLoading(false);
 
       if (error) {
-        setEditionExists(false);
+        setYearExists(false);
         return;
       }
 
-      setEditionExists((data?.length || 0) > 0);
+      setYearExists((data?.length || 0) > 0);
     },
     [mode, initialValues.id],
   );
 
   useEffect(() => {
-    if (editionCheckTimeoutRef.current) {
-      clearTimeout(editionCheckTimeoutRef.current);
+    if (yearCheckTimeoutRef.current) {
+      clearTimeout(yearCheckTimeoutRef.current);
     }
 
-    const trimmedEdition = (watchedEditionNumber || "").trim();
-    if (!selectedSeriesId || !trimmedEdition) {
-      setEditionExists(false);
-      setEditionCheckLoading(false);
+    const trimmedYear = (watchedYear || "").trim();
+    if (!selectedSeriesId || !trimmedYear) {
+      setYearExists(false);
+      setYearCheckLoading(false);
+      clearErrors("year");
       return;
     }
 
-    editionCheckTimeoutRef.current = setTimeout(() => {
-      checkEditionExists(selectedSeriesId, trimmedEdition);
+    yearCheckTimeoutRef.current = setTimeout(() => {
+      checkTournamentExists(selectedSeriesId, trimmedYear);
     }, 400);
 
     return () => {
-      if (editionCheckTimeoutRef.current) {
-        clearTimeout(editionCheckTimeoutRef.current);
+      if (yearCheckTimeoutRef.current) {
+        clearTimeout(yearCheckTimeoutRef.current);
       }
     };
-  }, [selectedSeriesId, watchedEditionNumber, checkEditionExists]);
+  }, [selectedSeriesId, watchedYear, checkTournamentExists, clearErrors]);
 
-  const shouldShowEditionCheck =
-    !!selectedSeriesId &&
-    !!(watchedEditionNumber || "").trim() &&
-    Number(watchedEditionNumber) > 0;
+  useEffect(() => {
+    if (yearExists) {
+      setError("year", {
+        type: "validate",
+        message: "This tournament series already has an entry for that year.",
+      });
+      return;
+    }
 
-  const toInputDate = (date: Date) => {
-    const year = date.getFullYear();
-    const month = String(date.getMonth() + 1).padStart(2, "0");
-    const day = String(date.getDate()).padStart(2, "0");
-    return `${year}-${month}-${day}`;
-  };
+    if (errors.year?.type === "validate") {
+      clearErrors("year");
+    }
+  }, [yearExists, setError, clearErrors, errors.year?.type]);
 
-  const fromInputDate = (value: string) => {
-    if (!value) return undefined;
-    const [year, month, day] = value.split("-").map(Number);
-    if (!year || !month || !day) return undefined;
-    return new Date(year, month - 1, day);
-  };
+  useEffect(() => {
+    if (
+      selectedChampionId &&
+      selectedRunnerUpId &&
+      selectedChampionId === selectedRunnerUpId
+    ) {
+      setError("runner_up_id", {
+        type: "validate",
+        message: "Champion and runner-up must be different emcees.",
+      });
+      return;
+    }
 
-  const formatDisplayDate = (value: string) => {
-    const date = fromInputDate(value);
-    if (!date) return "Pick a date";
-    return date.toLocaleDateString(undefined, {
-      year: "numeric",
-      month: "short",
-      day: "numeric",
-    });
-  };
+    if (errors.runner_up_id?.type === "validate") {
+      clearErrors("runner_up_id");
+    }
+  }, [
+    selectedChampionId,
+    selectedRunnerUpId,
+    setError,
+    clearErrors,
+    errors.runner_up_id?.type,
+  ]);
 
   function removeLogo() {
     if (logoPreviewUrl && !initialValues.logo?.public_url) {
@@ -466,68 +465,59 @@ export default function EventForm({
 
   return (
     <form
-      onSubmit={handleSubmit(async (_data, event) => {
-        if (editionCheckLoading || editionExists) {
-          return;
-        }
-
+      onSubmit={handleSubmit(async (data, event) => {
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
 
-        formData.set("alt_text", watch("logo.alt_text") || "");
-        formData.set("caption", watch("logo.caption") || "");
-        formData.set("credit", watch("logo.credit") || "");
-        formData.set("source_url", watch("logo.source_url") || "");
-
-        formData.set("poster_alt_text", watch("poster.alt_text") || "");
-        formData.set("poster_caption", watch("poster.caption") || "");
-        formData.set("poster_credit", watch("poster.credit") || "");
-        formData.set("poster_source_url", watch("poster.source_url") || "");
-
-        if (logoRemoved) {
-          formData.set("remove_logo", "true");
-        }
-
-        if (posterRemoved) {
-          formData.set("remove_poster", "true");
-        }
-
-        if (!watch("series_id")) {
-          formData.set("edition_number", "");
-        }
-
-        formData.set("parent_event_id", watch("parent_event_id") || "");
+        formData.set("name", data.name || "");
+        formData.set("slug", data.slug || "");
+        formData.set("organization_id", data.organization_id || "");
+        formData.set("series_id", data.series_id || "");
+        formData.set("champion_id", data.champion_id || "");
+        formData.set("runner_up_id", data.runner_up_id || "");
+        formData.set("status", data.status || "published");
+        formData.set("alt_text", data.logo?.alt_text || "");
+        formData.set("caption", data.logo?.caption || "");
+        formData.set("credit", data.logo?.credit || "");
+        formData.set("source_url", data.logo?.source_url || "");
+        formData.set("poster_alt_text", data.poster?.alt_text || "");
+        formData.set("poster_caption", data.poster?.caption || "");
+        formData.set("poster_credit", data.poster?.credit || "");
+        formData.set("poster_source_url", data.poster?.source_url || "");
+        formData.set("remove_logo", logoRemoved ? "true" : "false");
+        formData.set("remove_poster", posterRemoved ? "true" : "false");
 
         await action(formData);
       })}
-      className="flex flex-col h-full w-full overflow-hidden"
+      className="flex h-full w-full flex-col overflow-hidden"
       noValidate
     >
-      <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
+      <div className="flex-1 space-y-10 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
-              Event Details
-            </h2>
+            <h2 className="text-base font-semibold text-zinc-100">Tournament Details</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="event_name">
-                Event Name <span className="text-red-500">*</span>
+              <Label htmlFor="name">
+                Tournament Name <span className="text-red-500">*</span>
               </Label>
               <Input
-                id="event_name"
-                placeholder="e.g. Isabuhay 2025 Finals"
-                aria-invalid={!!errors.event_name}
-                {...register("event_name", {
-                  required: "Event name is required",
+                id="name"
+                placeholder="e.g. Isabuhay Semifinals"
+                className="h-11"
+                aria-invalid={!!errors.name}
+                {...register("name", {
+                  required: "Tournament name is required",
                 })}
               />
-              {errors.event_name && (
-                <p className="text-xs text-red-500">
-                  {errors.event_name.message as string}
-                </p>
+              {errors.name && (
+                <p className="text-xs text-red-500">{errors.name.message as string}</p>
               )}
+              <p className="text-xs text-zinc-500">
+                Public-facing tournament title for this specific entry.
+              </p>
             </div>
 
             <div className="space-y-1.5">
@@ -551,245 +541,156 @@ export default function EventForm({
               />
               {errors.organization_id && (
                 <p className="text-xs text-red-500">
-                  {errors.organization_id.message}
+                  {errors.organization_id.message as string}
                 </p>
               )}
+              <p className="text-xs text-zinc-500">
+                Select the organization this tournament belongs to.
+              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="date">
-                Date {watch("parent_event_id") && <span className="text-red-500">*</span>}
+              <Label
+                htmlFor="series_id"
+                className={isSeriesDropdownDisabled ? "text-zinc-600" : ""}
+              >
+                Tournament Series
               </Label>
               <input
                 type="hidden"
-                {...register("date", {
-                  validate: (value, formValues) => {
-                    if (formValues.parent_event_id && !value) {
-                      return "Date is required when a parent event is selected";
-                    }
-                    return true;
-                  }
-                })}
+                {...register("series_id")}
               />
-              <Popover
-                open={startDatePopoverOpen}
-                onOpenChange={setStartDatePopoverOpen}
-              >
-                <PopoverTrigger asChild>
-                  <Button
-                    id="date"
-                    type="button"
-                    variant="outline"
-                    aria-invalid={!!errors.date}
-                    className="h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-900"
-                  >
-                    <span className={watch("date") ? "" : "text-zinc-500"}>
-                      {formatDisplayDate(watch("date"))}
-                    </span>
-                    <CalendarIcon className="size-4 opacity-60" />
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="z-[130] w-auto p-0" align="start">
-                  <DatepickerCalendar
-                    selected={fromInputDate(watch("date"))}
-                    onSelect={(date) => {
-                      setValue("date", date ? toInputDate(date) : "", {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                      setStartDatePopoverOpen(false);
-                    }}
-                  />
-                </PopoverContent>
-              </Popover>
-              {errors.date && (
-                <p className="text-xs text-red-500">
-                  {errors.date.message}
-                </p>
-              )}
-            </div>
-
-            <div className="relative space-y-1.5">
-              <Label htmlFor="series_id">
-                Series &amp; Edition
-              </Label>
-              <div className="space-y-1.5">
-                <input type="hidden" {...register("series_id")} />
-                <div className="relative">
-                  <InputGroup className="h-11 overflow-hidden border-zinc-800 bg-zinc-900">
-                    <EventSeriesDropdown
-                      id="series_id"
-                      value={watch("series_id") || ""}
-                      leagueId={selectedLeagueId || ""}
-                      ariaInvalid={!!errors.series_id}
-                      triggerClassName="!w-auto flex-[1.4] min-w-0 rounded-none border-0 border-r border-zinc-800 bg-transparent hover:bg-zinc-800/70"
-                      onValueChange={(seriesId) => {
-                        setValue("series_id", seriesId, {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        });
-                      }}
-                    />
-                    <InputGroupInput
-                      id="edition_number"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      step={1}
-                      placeholder={
-                        selectedSeriesId ? "e.g. 7" : "Select series first"
-                      }
-                      disabled={!selectedSeriesId}
-                      aria-invalid={editionExists ? true : undefined}
-                      className={cn(
-                        "!flex-[0.9] !w-auto min-w-[140px] pr-10 text-base text-white placeholder:text-zinc-500",
-                        !selectedSeriesId ? "opacity-70" : "",
-                      )}
-                      {...register("edition_number", {
-                        validate: (value) => {
-                          if (!value || !value.trim()) {
-                            return true;
-                          }
-
-                          const parsed = Number(value);
-                          if (!Number.isInteger(parsed) || parsed < 1) {
-                            return "Edition number must be a positive whole number.";
-                          }
-
-                          return true;
-                        },
-                      })}
-                    />
-                  </InputGroup>
-                  {shouldShowEditionCheck && (
-                    <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
-                      {editionCheckLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-                      ) : editionExists ? (
-                        <X className="h-4 w-4 text-red-500" />
-                      ) : (
-                        <Check className="h-4 w-4 text-green-500" />
-                      )}
-                    </div>
-                  )}
-                </div>
-                {shouldShowEditionCheck && !editionCheckLoading && editionExists && (
-                  <p className="text-xs text-red-500">
-                    This edition already exists for the selected series.
-                  </p>
-                )}
-                {errors.series_id && (
-                  <p className="text-xs text-red-500">
-                    {errors.series_id.message}
-                  </p>
-                )}
-                {errors.edition_number && (
-                  <p className="text-xs text-red-500">
-                    {errors.edition_number.message as string}
-                  </p>
-                )}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label 
-                htmlFor="parent_event_id" 
-                className={cn(isParentDropdownDisabled && "opacity-50")}
-              >
-                Parent Event
-              </Label>
-              <input type="hidden" {...register("parent_event_id")} />
-              <EventDropdown
-                id="parent_event_id"
-                value={watch("parent_event_id") || ""}
-                excludeEventId={initialValues.id}
-                onDisabledChange={setIsParentDropdownDisabled}
-                onValueChange={(eventId) => {
-                  setValue("parent_event_id", eventId, {
+              <TournamentSeriesDropdown
+                id="series_id"
+                value={selectedSeriesId || ""}
+                leagueId={selectedLeagueId || ""}
+                disabled={!selectedLeagueId}
+                onDisabledStateChange={setIsSeriesDropdownDisabled}
+                ariaInvalid={!!errors.series_id}
+                onValueChange={(seriesId) => {
+                  setValue("series_id", seriesId, {
                     shouldDirty: true,
                     shouldValidate: true,
                   });
                 }}
               />
+              {errors.series_id && (
+                <p className="text-xs text-red-500">
+                  {errors.series_id.message as string}
+                </p>
+              )}
+              <p className="text-xs text-zinc-500">
+                Optional. Select the tournament series this entry belongs to.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="year">
+                Year <span className="text-red-500">*</span>
+              </Label>
+              <Input
+                id="year"
+                type="number"
+                placeholder="e.g. 2025"
+                className="h-11 pr-10"
+                aria-invalid={!!errors.year}
+                {...register("year", {
+                  required: "Year is required",
+                  validate: (value) => {
+                    if (!value?.trim()) {
+                      return true;
+                    }
+
+                    const parsed = Number(value);
+                    if (!Number.isInteger(parsed)) {
+                      return "Year must be a whole number.";
+                    }
+
+                    if (parsed < 1) {
+                      return "Year must be a positive whole number.";
+                    }
+
+                    return true;
+                  },
+                })}
+              />
+              {yearCheckLoading ? (
+                <p className="flex items-center gap-2 text-xs text-zinc-500">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  Checking year availability...
+                </p>
+              ) : null}
+              {errors.year && (
+                <p className="text-xs text-red-500">{errors.year.message as string}</p>
+              )}
             </div>
           </div>
         </section>
 
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Venue</h2>
+            <h2 className="text-base font-semibold text-zinc-100">Placement</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="venue_name">Venue Name</Label>
-              <Input
-                id="venue_name"
-                placeholder="e.g. B-Side"
-                {...register("venue_name")}
+              <Label htmlFor="champion_id">Champion</Label>
+              <input type="hidden" {...register("champion_id")} />
+              <EmceeDropdown
+                id="champion_id"
+                value={selectedChampionId || ""}
+                ariaInvalid={!!errors.champion_id}
+                placeholder="Select champion"
+                onValueChange={(emceeId) => {
+                  setValue("champion_id", emceeId, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
               />
+              {errors.champion_id && (
+                <p className="text-xs text-red-500">
+                  {errors.champion_id.message as string}
+                </p>
+              )}
+              <p className="text-xs text-zinc-500">
+                Optional. Leave empty if the tournament has no recorded champion.
+              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="address">Address</Label>
-              <Input
-                id="address"
-                placeholder="e.g. 123 Tomas Morato Ave"
-                {...register("address")}
+              <Label htmlFor="runner_up_id">Runner-up</Label>
+              <input type="hidden" {...register("runner_up_id")} />
+              <EmceeDropdown
+                id="runner_up_id"
+                value={selectedRunnerUpId || ""}
+                ariaInvalid={!!errors.runner_up_id}
+                placeholder="Select runner-up"
+                onValueChange={(emceeId) => {
+                  setValue("runner_up_id", emceeId, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
               />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="city">City</Label>
-              <Input
-                id="city"
-                placeholder="e.g. Quezon City"
-                {...register("city")}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="country">Country</Label>
-              <Input
-                id="country"
-                placeholder="e.g. Philippines"
-                {...register("country")}
-              />
-            </div>
-
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="google_maps_url">Google Maps URL</Label>
-              <Input
-                id="google_maps_url"
-                type="url"
-                placeholder="https://maps.google.com/..."
-                {...register("google_maps_url")}
-              />
+              {errors.runner_up_id && (
+                <p className="text-xs text-red-500">
+                  {errors.runner_up_id.message as string}
+                </p>
+              )}
+              <p className="text-xs text-zinc-500">
+                Optional. Leave empty if the runner-up is not set.
+              </p>
             </div>
           </div>
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
-              Description
-            </h2>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="description">Event Description</Label>
-            <Textarea
-              id="description"
-              placeholder="Add event context, format, and notable details..."
-              className="min-h-[120px] border-zinc-800 bg-zinc-900 text-zinc-100"
-              {...register("description")}
-            />
-          </div>
-        </section>
-
-        <section id={logoSectionId} className="space-y-6 scroll-mt-24">
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="space-y-1.5">
               <div
                 onClick={() => logoInputRef.current?.click()}
@@ -819,7 +720,7 @@ export default function EventForm({
                   <>
                     <Image
                       src={logoPreviewUrl}
-                      alt="Logo preview"
+                      alt="Tournament logo preview"
                       fill
                       unoptimized
                       className="object-cover"
@@ -854,11 +755,6 @@ export default function EventForm({
                   }
                 }}
               />
-              <input
-                type="hidden"
-                name="remove_logo"
-                value={logoRemoved ? "true" : "false"}
-              />
 
               {logoPreviewUrl ? (
                 <Button
@@ -879,8 +775,7 @@ export default function EventForm({
                   htmlFor="alt_text"
                   className={!logoPreviewUrl ? "text-zinc-600" : ""}
                 >
-                  Alt Text{" "}
-                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  Alt Text {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="alt_text"
@@ -909,12 +804,11 @@ export default function EventForm({
                   htmlFor="caption"
                   className={!logoPreviewUrl ? "text-zinc-600" : ""}
                 >
-                  Caption{" "}
-                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  Caption {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="caption"
-                  placeholder="e.g. Event official logo"
+                  placeholder="e.g. Tournament official logo"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.caption}
@@ -939,8 +833,7 @@ export default function EventForm({
                   htmlFor="credit"
                   className={!logoPreviewUrl ? "text-zinc-600" : ""}
                 >
-                  Credit{" "}
-                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  Credit {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="credit"
@@ -969,8 +862,7 @@ export default function EventForm({
                   htmlFor="source_url"
                   className={!logoPreviewUrl ? "text-zinc-600" : ""}
                 >
-                  Source URL{" "}
-                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  Source URL {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="source_url"
@@ -1002,7 +894,8 @@ export default function EventForm({
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Poster</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
             <div className="space-y-1.5">
               <div
                 onClick={() => posterInputRef.current?.click()}
@@ -1067,11 +960,6 @@ export default function EventForm({
                   }
                 }}
               />
-              <input
-                type="hidden"
-                name="remove_poster"
-                value={posterRemoved ? "true" : "false"}
-              />
 
               {posterPreviewUrl ? (
                 <Button
@@ -1092,8 +980,7 @@ export default function EventForm({
                   htmlFor="poster_alt_text"
                   className={!posterPreviewUrl ? "text-zinc-600" : ""}
                 >
-                  Alt Text{" "}
-                  {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  Alt Text {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="poster_alt_text"
@@ -1122,12 +1009,11 @@ export default function EventForm({
                   htmlFor="poster_caption"
                   className={!posterPreviewUrl ? "text-zinc-600" : ""}
                 >
-                  Caption{" "}
-                  {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  Caption {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="poster_caption"
-                  placeholder="e.g. Official event poster"
+                  placeholder="e.g. Official tournament poster"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   aria-invalid={!!errors.poster?.caption}
@@ -1152,8 +1038,7 @@ export default function EventForm({
                   htmlFor="poster_credit"
                   className={!posterPreviewUrl ? "text-zinc-600" : ""}
                 >
-                  Credit{" "}
-                  {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  Credit {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="poster_credit"
@@ -1182,8 +1067,7 @@ export default function EventForm({
                   htmlFor="poster_source_url"
                   className={!posterPreviewUrl ? "text-zinc-600" : ""}
                 >
-                  Source URL{" "}
-                  {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  Source URL {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="poster_source_url"
@@ -1213,84 +1097,90 @@ export default function EventForm({
 
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
-              Publishing Details
-            </h2>
+            <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label>
+                Published Status <span className="text-red-500">*</span>
+              </Label>
+              <input type="hidden" {...register("status", { required: true })} />
+              <PublishedStatusDropdown
+                id="status"
+                options={publishingStatusOptions}
+                value={watch("status") || "published"}
+                onValueChange={(value) =>
+                  setValue("status", value, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
+              />
+            </div>
+
             <div className="space-y-1.5">
               <Label htmlFor="slug">
                 Slug <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="slug"
-                placeholder="isabuhay-2025-finals"
+                placeholder="e.g. isabuhay-semifinals-2025"
+                className="h-11"
                 aria-invalid={!!errors.slug}
-                {...register("slug", { required: "Slug is required" })}
+                {...register("slug", {
+                  required: "Slug is required",
+                  pattern: {
+                    value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+                    message:
+                      "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
+                  },
+                })}
               />
               {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message}</p>
+                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
               )}
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="status">
-                Status <span className="text-red-500">*</span>
-              </Label>
-              <input
-                type="hidden"
-                {...register("status", { required: "Status is required" })}
-              />
-              <PublishedStatusDropdown
-                id="status"
-                value={watch("status") || "published"}
-                ariaInvalid={!!errors.status}
-                options={publishingStatusOptions}
-                onValueChange={(value) => {
-                  setValue("status", value, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                }}
-              />
-              {errors.status && (
-                <p className="text-xs text-red-500">{errors.status.message}</p>
-              )}
+              <p className="text-xs text-zinc-500">
+                Unique URL slug for this tournament.
+              </p>
             </div>
           </div>
         </section>
       </div>
 
-      <div className="border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex items-center justify-end gap-2">
-        {onClose && (
+      <div className="sticky bottom-0 z-20 mt-auto border-t border-zinc-800 bg-zinc-950/95 px-6 py-4">
+        <div className="flex justify-end gap-2">
           <Button
             type="button"
             variant="outline"
-            className="border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
             onClick={onClose}
+            className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+            disabled={isSubmitting}
           >
             Cancel
           </Button>
-        )}
-        <Button
-          type="submit"
-          disabled={
-            isSubmitting ||
-            !isValid ||
-            (mode === "edit" && !isDirty) ||
-            editionCheckLoading ||
-            editionExists
-          }
-          className="bg-red-600 text-white hover:bg-red-500"
-        >
-          {isSubmitting
-            ? mode === "edit"
-              ? "Saving..."
-              : "Creating..."
-            : mode === "edit"
-              ? "Save Changes"
-              : "Create Event"}
-        </Button>
+          <Button
+            type="submit"
+            disabled={
+              isSubmitting ||
+              !isValid ||
+              !isDirty ||
+              yearExists ||
+              !!errors.runner_up_id ||
+              !logoMetadataComplete ||
+              !posterMetadataComplete
+            }
+            className="bg-red-600 text-white hover:bg-red-500"
+          >
+            {isSubmitting
+              ? mode === "edit"
+                ? "Saving..."
+                : "Creating..."
+              : mode === "edit"
+                ? "Save Changes"
+                : "Create Tournament"}
+          </Button>
+        </div>
       </div>
     </form>
   );

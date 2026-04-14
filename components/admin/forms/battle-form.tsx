@@ -14,12 +14,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { SlugField } from "./slug-field";
-import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
-import EventDropdown from "@/components/global/event-dropdown";
-import TournamentDropdown from "@/components/global/tournament-dropdown";
-import DivisionDropdown from "@/components/global/division-dropdown";
-import EmceeDropdown from "@/components/global/emcee-dropdown";
+import { SlugField } from "@/components/admin/fields/slug-field";
+import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
+import EventDropdown from "@/components/admin/fields/event-dropdown";
+import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
+import DivisionDropdown from "@/components/admin/fields/division-dropdown";
+import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
 
 export type BattleFormMode = "add" | "edit";
 

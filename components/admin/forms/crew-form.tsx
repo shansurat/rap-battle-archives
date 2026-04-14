@@ -2,13 +2,14 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
 import { Check, Loader2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -16,24 +17,21 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
-import { Textarea } from "@/components/ui/textarea";
-import { Switch } from "@/components/ui/switch";
+import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 
-export type LeagueFormMode = "add" | "edit";
+export type CrewFormMode = "add" | "edit";
 
-export interface LeagueFormInitialValues {
+export interface CrewFormInitialValues {
   id?: string;
   name?: string;
-  aliases?: string;
   slug?: string;
-  description?: string;
   status?: string;
-  founder?: string;
+  aliases?: string;
+  region?: string;
   country?: string;
-  year_established?: number | string;
+  founded_year?: number | string;
   is_active?: boolean;
-  socials?: { platform: string; url: string }[];
+  description?: string;
   logo?: {
     id: string;
     public_url?: string;
@@ -42,12 +40,13 @@ export interface LeagueFormInitialValues {
     credit?: string;
     source_url?: string;
   } | null;
+  socials?: { platform: string; url: string }[];
 }
 
-interface LeagueFormProps {
+interface CrewFormProps {
   action: (formData: FormData) => void | Promise<void>;
-  mode?: LeagueFormMode;
-  initialValues?: LeagueFormInitialValues;
+  mode?: CrewFormMode;
+  initialValues?: CrewFormInitialValues;
   onLogoChange?: (url: string | null) => void;
   onNameChange?: (name: string) => void;
   onClose?: () => void;
@@ -59,14 +58,14 @@ const publishingStatusOptions = [
   { value: "draft", label: "Draft" },
 ];
 
-export default function LeagueForm({
+export default function CrewForm({
   action,
   mode = "add",
   initialValues = {},
   onLogoChange,
   onNameChange,
   onClose,
-}: LeagueFormProps) {
+}: CrewFormProps) {
   const {
     register,
     handleSubmit,
@@ -78,47 +77,46 @@ export default function LeagueForm({
     reset,
   } = useForm<{
     name: string;
-    aliases: string;
     slug: string;
-    description: string;
     status: string;
-    founder: string;
+    aliases: string;
+    region: string;
     country: string;
-    year_established: string;
+    founded_year: string;
     is_active: boolean;
-    socials: { platform: string; url: string }[];
+    description: string;
     logo: {
       alt_text: string;
       caption: string;
       credit: string;
       source_url: string;
     };
+    socials: { platform: string; url: string }[];
   }>({
     mode: "onChange",
     defaultValues: {
       name: initialValues.name || "",
-      aliases: initialValues.aliases || "",
       slug: initialValues.slug || "",
-      description: initialValues.description || "",
       status: initialValues.status || "published",
-      founder: initialValues.founder || "",
-      country: initialValues.country || "",
-      year_established: initialValues.year_established
-        ? String(initialValues.year_established)
+      aliases: initialValues.aliases || "",
+      region: initialValues.region || "",
+      country: initialValues.country || "Philippines",
+      founded_year: initialValues.founded_year
+        ? String(initialValues.founded_year)
         : "",
       is_active:
         initialValues.is_active !== undefined ? initialValues.is_active : true,
-      socials: initialValues.socials || [],
+      description: initialValues.description || "",
       logo: {
         alt_text: initialValues.logo?.alt_text || "",
         caption: initialValues.logo?.caption || "",
         credit: initialValues.logo?.credit || "",
         source_url: initialValues.logo?.source_url || "",
       },
+      socials: initialValues.socials || [],
     },
   });
 
-  const inputRef = useRef<HTMLInputElement | null>(null);
   const {
     fields: socialFields,
     append: appendSocial,
@@ -127,22 +125,45 @@ export default function LeagueForm({
     control,
     name: "socials",
   });
+
+  const inputRef = useRef<HTMLInputElement | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(
     initialValues.logo?.public_url || null,
   );
   const hasLogoRef = useRef(!!initialValues.logo?.public_url);
-  const [isDragging, setIsDragging] = useState(false);
-  const [logoChanged, setLogoChanged] = useState(false);
-  const [logoRemoved, setLogoRemoved] = useState(false);
   const [slugCheckLoading, setSlugCheckLoading] = useState(false);
   const [slugExists, setSlugExists] = useState(false);
   const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const originalSlugRef = useRef(initialValues.slug || "");
+  const [isDragging, setIsDragging] = useState(false);
+  const [logoChanged, setLogoChanged] = useState(false);
+  const [logoRemoved, setLogoRemoved] = useState(false);
+
+  function removeLogo() {
+    if (previewUrl && !initialValues.logo?.public_url) {
+      URL.revokeObjectURL(previewUrl);
+    }
+    hasLogoRef.current = false;
+    setPreviewUrl(null);
+    if (initialValues.logo?.public_url) {
+      setLogoRemoved(true);
+      setLogoChanged(false);
+    } else {
+      setLogoRemoved(false);
+      setLogoChanged(false);
+    }
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+    setValue("logo.alt_text", "");
+    setValue("logo.caption", "");
+    setValue("logo.credit", "");
+    setValue("logo.source_url", "");
+    clearErrors(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
+  }
 
   const watchedName = watch("name");
   const watchedSlug = watch("slug");
-  const watchedStatus = watch("status");
-  const watchedIsActive = watch("is_active");
   const watchedAltText = watch("logo.alt_text");
   const watchedCaption = watch("logo.caption");
   const watchedCredit = watch("logo.credit");
@@ -166,35 +187,29 @@ export default function LeagueForm({
     }
   }, [previewUrl, onLogoChange]);
 
-  const checkSlugExists = useCallback(
-    async (slug: string) => {
-      if (!slug.trim()) {
-        setSlugExists(false);
-        return;
-      }
+  const checkSlugExists = useCallback(async (slug: string) => {
+    if (!slug.trim()) {
+      setSlugExists(false);
+      return;
+    }
 
-      setSlugCheckLoading(true);
+    setSlugCheckLoading(true);
 
-      const supabase = createClient();
-      let query = supabase
-        .from("organizations")
-        .select("id")
-        .eq("slug", slug.toLowerCase());
+    const supabase = createClient();
+    let query = supabase.from("crews").select("id").eq("slug", slug.toLowerCase());
 
-      if (mode === "edit" && initialValues.id) {
-        query = query.neq("id", initialValues.id);
-      }
+    if (mode === "edit" && initialValues.id) {
+      query = query.neq("id", initialValues.id);
+    }
 
-      const { data, error } = await query;
+    const { data, error } = await query;
 
-      setSlugCheckLoading(false);
+    setSlugCheckLoading(false);
 
-      if (!error) {
-        setSlugExists((data && data.length > 0) ? true : false);
-      }
-    },
-    [mode, initialValues.id],
-  );
+    if (!error) {
+      setSlugExists((data && data.length > 0) ? true : false);
+    }
+  }, [mode, initialValues.id]);
 
   useEffect(() => {
     if (slugCheckTimeoutRef.current) {
@@ -226,29 +241,6 @@ export default function LeagueForm({
     };
   }, [previewUrl]);
 
-  function removeLogo() {
-    if (previewUrl && !initialValues.logo?.public_url) {
-      URL.revokeObjectURL(previewUrl);
-    }
-    hasLogoRef.current = false;
-    setPreviewUrl(null);
-    if (initialValues.logo?.public_url) {
-      setLogoRemoved(true);
-      setLogoChanged(false);
-    } else {
-      setLogoRemoved(false);
-      setLogoChanged(false);
-    }
-    if (inputRef.current) {
-      inputRef.current.value = "";
-    }
-    setValue("logo.alt_text", "");
-    setValue("logo.caption", "");
-    setValue("logo.credit", "");
-    setValue("logo.source_url", "");
-    clearErrors(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
-  }
-
   function updatePreview(file: File) {
     if (!file.type.startsWith("image/")) {
       return;
@@ -264,9 +256,12 @@ export default function LeagueForm({
         if (previewUrl && previewUrl.startsWith("blob:")) {
           URL.revokeObjectURL(previewUrl);
         }
+
         const url = URL.createObjectURL(result);
         setPreviewUrl(url);
         hasLogoRef.current = true;
+        setLogoChanged(true);
+        setLogoRemoved(false);
 
         const dataTransfer = new DataTransfer();
         const compressedFile = new File(
@@ -302,11 +297,16 @@ export default function LeagueForm({
         formData.set("caption", data.logo?.caption || "");
         formData.set("credit", data.logo?.credit || "");
         formData.set("source_url", data.logo?.source_url || "");
-        formData.set("is_active", data.is_active ? "true" : "false");
-        formData.set("socials_json", JSON.stringify(data.socials || []));
+
         if (logoRemoved) {
           formData.set("remove_logo", "true");
+        } else {
+          formData.set("remove_logo", "false");
         }
+
+        // Inject the strictly validated react-hook-form JSON structures
+        formData.set("socials_json", JSON.stringify(data.socials || []));
+        formData.set("is_active", data.is_active ? "true" : "false");
 
         await action(formData);
       })}
@@ -314,81 +314,119 @@ export default function LeagueForm({
       noValidate
     >
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
+        {/* Crew Profile Section */}
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Organization Details</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Crew Profile
+            </h2>
           </div>
+
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
+            <div className="md:col-span-2 space-y-1.5">
               <Label htmlFor="name">
-                Organization Name <span className="text-red-500">*</span>
+                Crew Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
-                placeholder="e.g. FlipTop"
+                placeholder="e.g. Uprising Fam"
                 aria-invalid={!!errors.name}
-                {...register("name", { required: "Organization name is required" })}
+                {...register("name", {
+                  required: "Crew name is required",
+                })}
               />
               {errors.name && (
-                <p className="text-xs text-red-500">{errors.name.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.name.message as string}
+                </p>
               )}
+              <p className="text-xs text-zinc-500">
+                Official crew name used across roster and battle records.
+              </p>
             </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="founder">Founder</Label>
-              <Input id="founder" placeholder="Founder" {...register("founder")} />
-            </div>
 
-            <div className="space-y-1.5">
+
+            <div className="md:col-span-2 space-y-1.5">
               <Label htmlFor="aliases">Aliases</Label>
               <Input
                 id="aliases"
-                placeholder="Comma-separated aliases"
+                placeholder="e.g. Uprising, UPR"
                 aria-invalid={!!errors.aliases}
                 {...register("aliases")}
               />
               {errors.aliases && (
-                <p className="text-xs text-red-500">{errors.aliases.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.aliases.message as string}
+                </p>
               )}
+              <p className="text-xs text-zinc-500">
+                Comma-separated list of other names the crew is known by.
+              </p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="region">Region</Label>
+              <Input
+                id="region"
+                placeholder="e.g. Metro Manila"
+                {...register("region")}
+              />
+              <p className="text-xs text-zinc-500">
+                Primary location or region associated with this crew.
+              </p>
             </div>
 
             <div className="space-y-1.5">
               <Label htmlFor="country">Country</Label>
-              <Input id="country" placeholder="e.g. Philippines" {...register("country")} />
+              <Input
+                id="country"
+                placeholder="e.g. Philippines"
+                {...register("country")}
+              />
+              <p className="text-xs text-zinc-500">
+                Country where the crew is based.
+              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="year_established">Year Established</Label>
+              <Label htmlFor="founded_year">Founded Year</Label>
               <Input
-                id="year_established"
+                id="founded_year"
                 type="number"
+                inputMode="numeric"
                 min={1900}
                 max={2100}
-                placeholder="e.g. 2010"
-                {...register("year_established")}
+                placeholder="e.g. 2014"
+                {...register("founded_year")}
               />
+              <p className="text-xs text-zinc-500">
+                Year the crew was formed (optional).
+              </p>
             </div>
 
-            <div className="space-y-1.5 md:col-span-2">
-              <Label className="flex items-center gap-2 text-sm text-zinc-300 select-none cursor-pointer w-fit">
-                <Switch
-                  checked={watchedIsActive}
-                  onCheckedChange={(checked) =>
-                    setValue("is_active", checked, {
-                      shouldValidate: true,
-                      shouldDirty: true,
-                    })
-                  }
-                />
-                Active Organization
-              </Label>
+            <div className="space-y-1.5">
+              <Label>Status</Label>
+              <label className="flex items-center gap-3 text-sm text-zinc-300 select-none">
+                <span className="relative inline-flex items-center cursor-pointer">
+                  <input
+                    type="checkbox"
+                    {...register("is_active")}
+                    className="sr-only peer"
+                  />
+                  <div className="w-10 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
+                  <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-md transition-transform peer-checked:translate-x-4"></div>
+                </span>
+                <span>Is Active</span>
+              </label>
               <p className="text-xs text-zinc-500">
-                Inactive organizations remain in records but are flagged as inactive.
+                Inactive crews remain in records but are flagged as inactive.
               </p>
             </div>
           </div>
         </section>
 
+        {/* Logo Section */}
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
             <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
@@ -404,7 +442,6 @@ export default function LeagueForm({
               </Button>
             )}
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
             <div className="space-y-1.5">
               <div
@@ -425,17 +462,16 @@ export default function LeagueForm({
                     updatePreview(file);
                   }
                 }}
-                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
-                  isDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
-                }`}
+                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isDragging
+                  ? "border-red-500 bg-zinc-800"
+                  : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                  }`}
               >
                 {previewUrl ? (
                   <>
                     <Image
                       src={previewUrl}
-                      alt="Organization logo preview"
+                      alt="Crew logo preview"
                       fill
                       unoptimized
                       className="object-contain p-4"
@@ -455,7 +491,7 @@ export default function LeagueForm({
                 )}
               </div>
               <p className="text-xs text-zinc-500">
-                Square image works best for consistent organization thumbnails.
+                Square image works best for consistent crew thumbnails.
               </p>
               <input
                 id="image"
@@ -472,13 +508,7 @@ export default function LeagueForm({
                   }
                 }}
               />
-              <input
-                type="hidden"
-                name="remove_logo"
-                value={logoRemoved ? "true" : "false"}
-              />
             </div>
-
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <Label htmlFor="alt_text" className={!previewUrl ? "text-zinc-600" : ""}>Alt Text {previewUrl && <span className="text-red-500">*</span>}</Label>
@@ -490,9 +520,7 @@ export default function LeagueForm({
                   aria-invalid={!!errors.logo?.alt_text}
                   {...register("logo.alt_text", {
                     validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Alt text is required when logo is set";
-                      }
+                      if (hasLogoRef.current && !value?.trim()) return "Alt text is required when logo is set";
                       return true;
                     },
                   })}
@@ -504,20 +532,17 @@ export default function LeagueForm({
                   Descriptive text for accessibility.
                 </p>
               </div>
-
               <div className="space-y-1.5">
                 <Label htmlFor="caption" className={!previewUrl ? "text-zinc-600" : ""}>Caption {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
                   id="caption"
-                  placeholder="e.g. FlipTop official logo"
+                  placeholder="e.g. Uprising Fam crew logo"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.caption}
                   {...register("logo.caption", {
                     validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Caption is required when logo is set";
-                      }
+                      if (hasLogoRef.current && !value?.trim()) return "Caption is required when logo is set";
                       return true;
                     },
                   })}
@@ -529,7 +554,6 @@ export default function LeagueForm({
                   Caption to display with the image.
                 </p>
               </div>
-
               <div className="space-y-1.5">
                 <Label htmlFor="credit" className={!previewUrl ? "text-zinc-600" : ""}>Credit {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
@@ -540,9 +564,7 @@ export default function LeagueForm({
                   aria-invalid={!!errors.logo?.credit}
                   {...register("logo.credit", {
                     validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Credit is required when logo is set";
-                      }
+                      if (hasLogoRef.current && !value?.trim()) return "Credit is required when logo is set";
                       return true;
                     },
                   })}
@@ -554,7 +576,6 @@ export default function LeagueForm({
                   Design credit or source name.
                 </p>
               </div>
-
               <div className="space-y-1.5">
                 <Label htmlFor="source_url" className={!previewUrl ? "text-zinc-600" : ""}>Source URL {previewUrl && <span className="text-red-500">*</span>}</Label>
                 <Input
@@ -566,9 +587,7 @@ export default function LeagueForm({
                   aria-invalid={!!errors.logo?.source_url}
                   {...register("logo.source_url", {
                     validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Source URL is required when logo is set";
-                      }
+                      if (hasLogoRef.current && !value?.trim()) return "Source URL is required when logo is set";
                       return true;
                     },
                   })}
@@ -584,21 +603,33 @@ export default function LeagueForm({
           </div>
         </section>
 
-        <section className="space-y-4">
+        {/* Description Section */}
+        <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Description</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Description
+            </h2>
           </div>
-          <Textarea
-            id="description"
-            rows={6}
-            placeholder="Write a brief overview of the organization"
-            {...register("description")}
-          />
+          <div className="space-y-3">
+            <Textarea
+              rows={12}
+              placeholder={"# Crew Background\n\n- Origin story\n- Members and style\n\n**Notable battles:** ..."}
+              className="w-full min-h-[300px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
+              {...register("description")}
+            />
+            <p className="text-sm text-zinc-400">
+              Write the profile in Markdown. You can use headings, lists, links,
+              emphasis, and line breaks.
+            </p>
+          </div>
         </section>
 
+        {/* Socials Section */}
         <section className="space-y-4">
           <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-zinc-100">Socials</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Social Links
+            </h2>
             <Button
               type="button"
               variant="outline"
@@ -611,7 +642,8 @@ export default function LeagueForm({
           </div>
 
           <p className="text-sm text-zinc-400">
-            Add social profiles for this organization (e.g. YouTube, Facebook, Instagram).
+            Add social profiles for this crew (e.g. YouTube, Facebook,
+            Instagram).
           </p>
 
           <div className="space-y-3">
@@ -663,9 +695,11 @@ export default function LeagueForm({
           </div>
         </section>
 
-        <section className="space-y-6">
+        <section className="space-y-4">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Publishing Details
+            </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
@@ -675,8 +709,8 @@ export default function LeagueForm({
               <div className="relative">
                 <Input
                   id="slug"
-                  placeholder="e.g. fliptop"
-                  className="pr-10"
+                  placeholder="e.g. uprising-fam"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
                   aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
                   {...register("slug", {
                     required: "Slug is required",
@@ -700,15 +734,19 @@ export default function LeagueForm({
                 )}
               </div>
               {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.slug.message as string}
+                </p>
               )}
               {watchedSlug && !errors.slug && slugExists && (
                 <p className="text-xs text-red-500">
                   This slug already exists. Please choose a different one.
                 </p>
               )}
+              <p className="text-xs text-zinc-500">
+                Unique URL slug for this crew (e.g. uprising-fam).
+              </p>
             </div>
-
             <div className="space-y-1.5">
               <Label>
                 Publishing Status <span className="text-red-500">*</span>
@@ -727,7 +765,9 @@ export default function LeagueForm({
                 {...register("status", { required: "Status is required" })}
               />
               {errors.status && (
-                <p className="text-xs text-red-500">{errors.status.message as string}</p>
+                <p className="text-xs text-red-500">
+                  {errors.status.message as string}
+                </p>
               )}
               <p className="text-xs text-zinc-500">
                 Controls content visibility: published, unlisted, or draft.
@@ -755,11 +795,7 @@ export default function LeagueForm({
           className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
           disabled={
             !isValid ||
-            !watchedName?.trim() ||
-            !watchedSlug?.trim() ||
-            !watchedStatus?.trim() ||
             !logoMetadataComplete ||
-            Object.keys(errors).length > 0 ||
             (mode === "edit" && !isDirty && !logoChanged && !logoRemoved) ||
             isSubmitting ||
             slugCheckLoading ||
@@ -767,7 +803,7 @@ export default function LeagueForm({
           }
         >
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {mode === "edit" ? "Update Organization" : "Create Organization"}
+          {mode === "edit" ? "Update Crew" : "Create Crew"}
         </Button>
       </div>
     </form>

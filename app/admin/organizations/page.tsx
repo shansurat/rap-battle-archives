@@ -5,7 +5,7 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import { createLeagueAction, updateLeagueAction } from "./actions";
-import LeagueForm from "@/components/admin/organization-form";
+import LeagueForm from "@/components/admin/forms/organization-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
   Sheet,

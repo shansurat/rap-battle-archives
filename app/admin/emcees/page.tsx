@@ -9,8 +9,8 @@ import {
   updateEmceeAction,
   updateEmceeCrewsAction,
 } from "./actions";
-import EmceeForm from "@/components/admin/emcee-form";
-import CrewDropdown from "@/components/global/crew-dropdown";
+import EmceeForm from "@/components/admin/forms/emcee-form";
+import CrewDropdown from "@/components/admin/fields/crew-dropdown";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
   Sheet,

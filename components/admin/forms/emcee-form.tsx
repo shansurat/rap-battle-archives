@@ -3,20 +3,15 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { Check, CalendarIcon, Loader2, X } from "lucide-react";
-import { format } from "date-fns";
+import { Loader2 } from "lucide-react";
 import Image from "next/image";
 import Compressor from "compressorjs";
 import { toast } from "@/components/ui/sonner";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
-import { DatepickerCalendar } from "../ui/datepicker-calendar";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
+import DatepickerField from "@/components/admin/fields/datepicker-field";
+
 import { Textarea } from "@/components/ui/textarea";
 import {
   Field,
@@ -24,14 +19,7 @@ import {
   FieldError,
   FieldLabel,
 } from "@/components/ui/field";
-import { SlugField } from "./slug-field";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupButton,
-  InputGroupInput,
-} from "@/components/ui/input-group";
-
+import { SlugField } from "@/components/admin/fields/slug-field";
 import {
   Select,
   SelectContent,
@@ -39,8 +27,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
-import CrewDropdown from "@/components/global/crew-dropdown";
+import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
+import CrewDropdown from "@/components/admin/fields/crew-dropdown";
 
 export type EmceeFormMode = "add" | "edit";
 
@@ -90,24 +78,7 @@ const publishingStatusOptions = [
   { value: "draft", label: "Draft" },
 ];
 
-function formatDateInput(date: Date | undefined) {
-  if (!date) {
-    return "";
-  }
 
-  return date.toLocaleDateString("en-US", {
-    day: "2-digit",
-    month: "long",
-    year: "numeric",
-  });
-}
-
-function isValidDate(date: Date | undefined) {
-  if (!date) {
-    return false;
-  }
-  return !isNaN(date.getTime());
-}
 
 export default function EmceeForm({
   action,
@@ -229,14 +200,7 @@ export default function EmceeForm({
     }
   }, [previewUrl, onAvatarChange]);
   const [isDragging, setIsDragging] = useState(false);
-  const [birthdate, setBirthdate] = useState<Date | undefined>(undefined);
-  const [deathDate, setDeathDate] = useState<Date | undefined>(undefined);
-  const [birthMonth, setBirthMonth] = useState<Date | undefined>(undefined);
-  const [deathMonth, setDeathMonth] = useState<Date | undefined>(undefined);
-  const [birthdateValue, setBirthdateValue] = useState("");
-  const [deathDateValue, setDeathDateValue] = useState("");
-  const [birthdateOpen, setBirthdateOpen] = useState(false);
-  const [deathDateOpen, setDeathDateOpen] = useState(false);
+
 
   useEffect(() => {
     return () => {
@@ -498,167 +462,35 @@ export default function EmceeForm({
             <Field className="space-y-1.5 gap-0">
               <FieldLabel htmlFor="birthdate">Birthdate</FieldLabel>
               <input type="hidden" {...register("birthdate")} />
-              <InputGroup className="h-11 border-zinc-800 bg-zinc-900 text-zinc-100">
-                <InputGroupInput
-                  id="birthdate"
-                  value={
-                    birthdateValue ||
-                    (initialValues.birthdate
-                      ? formatDateInput(new Date(initialValues.birthdate))
-                      : "")
-                  }
-                  placeholder="March 17, 2026"
-                  className="text-white"
-                  onChange={(e) => {
-                    const nextValue = e.target.value;
-                    const nextDate = new Date(nextValue);
-                    setBirthdateValue(nextValue);
-                    if (isValidDate(nextDate)) {
-                      setBirthdate(nextDate);
-                      setBirthMonth(nextDate);
-                      setValue("birthdate", format(nextDate, "yyyy-MM-dd"), {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                    } else if (!nextValue) {
-                      setBirthdate(undefined);
-                      setValue("birthdate", "", {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowDown") {
-                      e.preventDefault();
-                      setBirthdateOpen(true);
-                    }
-                  }}
-                />
-                <InputGroupAddon align="inline-end">
-                  <Popover open={birthdateOpen} onOpenChange={setBirthdateOpen}>
-                    <PopoverTrigger asChild>
-                      <InputGroupButton
-                        id="birthdate-picker"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label="Select birthdate"
-                        className="text-zinc-300 hover:text-zinc-100"
-                      >
-                        <CalendarIcon />
-                        <span className="sr-only">Select birthdate</span>
-                      </InputGroupButton>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="z-[130] w-[var(--radix-popover-trigger-width)] min-w-[340px] overflow-hidden p-0"
-                      align="end"
-                      alignOffset={-8}
-                      sideOffset={10}
-                    >
-                      <DatepickerCalendar
-                        selected={birthdate}
-                        month={birthMonth}
-                        onMonthChange={setBirthMonth}
-                        className="w-full"
-                        onSelect={(date: Date | undefined) => {
-                          setBirthdate(date);
-                          setBirthMonth(date);
-                          setBirthdateValue(formatDateInput(date));
-                          setValue(
-                            "birthdate",
-                            date ? format(date, "yyyy-MM-dd") : "",
-                            { shouldDirty: true, shouldValidate: true },
-                          );
-                          setBirthdateOpen(false);
-                        }}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </InputGroupAddon>
-              </InputGroup>
+              <DatepickerField
+                id="birthdate"
+                value={watch("birthdate")}
+                onChange={(date: string) => {
+                  setValue("birthdate", date, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
+                placeholder="March 17, 2026"
+                ariaInvalid={!!errors.birthdate}
+              />
               <p className="text-xs text-zinc-500">Date of birth (optional).</p>
             </Field>
             <Field className="space-y-1.5 gap-0">
               <FieldLabel htmlFor="death_date">Death Date</FieldLabel>
               <input type="hidden" {...register("death_date")} />
-              <InputGroup className="h-11 border-zinc-800 bg-zinc-900 text-zinc-100">
-                <InputGroupInput
-                  id="death_date"
-                  value={
-                    deathDateValue ||
-                    (initialValues.death_date
-                      ? formatDateInput(new Date(initialValues.death_date))
-                      : "")
-                  }
-                  placeholder="March 17, 2026"
-                  className="text-white"
-                  onChange={(e) => {
-                    const nextValue = e.target.value;
-                    const nextDate = new Date(nextValue);
-                    setDeathDateValue(nextValue);
-                    if (isValidDate(nextDate)) {
-                      setDeathDate(nextDate);
-                      setDeathMonth(nextDate);
-                      setValue("death_date", format(nextDate, "yyyy-MM-dd"), {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                    } else if (!nextValue) {
-                      setDeathDate(undefined);
-                      setValue("death_date", "", {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      });
-                    }
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "ArrowDown") {
-                      e.preventDefault();
-                      setDeathDateOpen(true);
-                    }
-                  }}
-                />
-                <InputGroupAddon align="inline-end">
-                  <Popover open={deathDateOpen} onOpenChange={setDeathDateOpen}>
-                    <PopoverTrigger asChild>
-                      <InputGroupButton
-                        id="death-date-picker"
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label="Select death date"
-                        className="text-zinc-300 hover:text-zinc-100"
-                      >
-                        <CalendarIcon />
-                        <span className="sr-only">Select death date</span>
-                      </InputGroupButton>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      className="z-[130] w-[var(--radix-popover-trigger-width)] min-w-[340px] overflow-hidden p-0"
-                      align="end"
-                      alignOffset={-8}
-                      sideOffset={10}
-                    >
-                      <DatepickerCalendar
-                        selected={deathDate}
-                        month={deathMonth}
-                        onMonthChange={setDeathMonth}
-                        className="w-full"
-                        onSelect={(date: Date | undefined) => {
-                          setDeathDate(date);
-                          setDeathMonth(date);
-                          setDeathDateValue(formatDateInput(date));
-                          setValue(
-                            "death_date",
-                            date ? format(date, "yyyy-MM-dd") : "",
-                            { shouldDirty: true, shouldValidate: true },
-                          );
-                          setDeathDateOpen(false);
-                        }}
-                      />
-                    </PopoverContent>
-                  </Popover>
-                </InputGroupAddon>
-              </InputGroup>
+              <DatepickerField
+                id="death_date"
+                value={watch("death_date")}
+                onChange={(date: string) => {
+                  setValue("death_date", date, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
+                placeholder="March 17, 2026"
+                ariaInvalid={!!errors.death_date}
+              />
               <p className="text-xs text-zinc-500">
                 Date of death (if applicable).
               </p>

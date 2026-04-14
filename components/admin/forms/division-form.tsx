@@ -8,8 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
-import LeagueDropdown from "@/components/global/organization-dropdown";
-import PublishedStatusDropdown from "@/components/global/published-status-dropdown";
+import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
+import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 
 export type DivisionFormMode = "add" | "edit";
 

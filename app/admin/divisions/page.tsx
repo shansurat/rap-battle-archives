@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
-import DivisionForm from "@/components/admin/division-form";
+import DivisionForm from "@/components/admin/forms/division-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createDivisionAction, updateDivisionAction } from "./actions";
 import {

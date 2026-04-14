@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
-import EventForm from "@/components/admin/event-form";
+import EventForm from "@/components/admin/forms/event-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createEventAction, updateEventAction } from "./actions";
 import {

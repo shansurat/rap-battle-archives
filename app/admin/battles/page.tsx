@@ -9,7 +9,7 @@ import {
   createBattleAction,
   updateBattleAction,
 } from "./actions";
-import BattleForm from "@/components/admin/battle-form";
+import BattleForm from "@/components/admin/forms/battle-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
   Sheet,
