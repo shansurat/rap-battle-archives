@@ -161,7 +161,7 @@ export default function EmceesManagementPage() {
           const participant = battle.battle_participants[0];
           const event = Array.isArray(battle.event) ? battle.event[0] : battle.event;
           const videos = Array.isArray(battle.battle_videos) ? battle.battle_videos : (battle.battle_videos ? [battle.battle_videos] : []);
-          
+
           return {
             id: battle.id,
             title: battle.slug ? battle.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "Untitled Battle",
@@ -1390,27 +1390,31 @@ export default function EmceesManagementPage() {
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col h-[calc(100vh-140px)] overflow-hidden px-6 py-5">
-                  <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2 mb-4 shrink-0">
-                    <div>
-                      <h3 className="text-sm font-semibold text-zinc-100">
-                        {emceeBattles ? `${emceeBattles.length} Battles` : "Battles"}
-                      </h3>
-                      {emceeBattles && emceeBattles.length > 0 && (
-                        <p className="text-[10px] text-zinc-500 font-mono tracking-wider uppercase mt-0.5">
-                          {Object.entries(
-                            emceeBattles.reduce((acc: any, b: any) => {
-                              const f = b.battle_format || "Unknown";
-                              acc[f] = (acc[f] || 0) + 1;
-                              return acc;
-                            }, {})
-                          ).map(([f, c]) => `${c} • ${f}`).join(" | ")}
-                        </p>
-                      )}
-                    </div>
+                <div className="flex flex-col overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
+
+                    <h3 className="text-lg font-semibold text-zinc-100">
+                      {emceeBattles ? `${emceeBattles.length} Battles` : "Battles"}
+                    </h3>
+                    {emceeBattles && emceeBattles.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {Object.entries(
+                          emceeBattles.reduce((acc: any, b: any) => {
+                            const f = b.battle_format || "Unknown";
+                            acc[f] = (acc[f] || 0) + 1;
+                            return acc;
+                          }, {})
+                        ).map(([f, c]) => (
+                          <div key={f as string} className="flex items-center gap-1.5 rounded-sm border border-zinc-800 bg-zinc-900/80 px-1.5 py-[2px] shadow-sm">
+                            <span className="text-[10px] font-bold text-zinc-300">{c as number}</span>
+                            <span className="text-[9px] font-mono tracking-widest uppercase text-zinc-500">{f as string}</span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                  
-                  <div className="flex-1 overflow-y-auto pr-2 pb-10 space-y-2">
+
+                  <div className="flex-1 overflow-y-auto px-6 py-2 space-y-2">
                     {loadingBattles ? (
                       <div className="space-y-2">
                         <Skeleton className="h-20 w-full bg-zinc-800/50" />
