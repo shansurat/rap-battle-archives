@@ -3,6 +3,53 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 
+// Assign participant letters: a, b, c, ...
+function getParticipantLetter(idx: number) {
+  return String.fromCharCode(97 + idx); // 97 = 'a'
+}
+
+function formatBattleTitle(slug: string | null) {
+  if (!slug) return "Untitled Battle";
+  try {
+    return String(slug)
+      .split("-")
+      .map((word) => {
+        if (!word) return "";
+        if (word.toLowerCase() === "vs") return "vs";
+        return word.charAt(0).toUpperCase() + word.slice(1);
+      })
+      .join(" ");
+  } catch (e) {
+    return "Untitled Battle";
+  }
+}
+
+function formatDate(dateStr: string | null) {
+  if (!dateStr) return null;
+  try {
+    const date = new Date(dateStr);
+    if (isNaN(date.getTime())) return null;
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "long",
+      day: "numeric",
+    });
+  } catch (e) {
+    return null;
+  }
+}
+
+// Group participants by team_side (for team battles)
+function groupParticipantsByTeam(participants: any[]) {
+  const teamMap: Record<string, any[]> = {};
+  participants.forEach((p) => {
+    const side = p.teamSide || p.team_side || '';
+    if (!teamMap[side]) teamMap[side] = [];
+    teamMap[side].push(p);
+  });
+  return teamMap;
+}
+
 async function BattlesGrid() {
   const supabase = await createClient();
   const { data, error } = await supabase
@@ -45,36 +92,13 @@ async function BattlesGrid() {
   const battles = (data || []).map((row: any) => {
     const host = Array.isArray(row.host) ? row.host[0] : row.host;
     const event = Array.isArray(row.event) ? row.event[0] : row.event;
-    const tournament = Array.isArray(row.tournament)
-      ? row.tournament[0]
-      : row.tournament;
-    const division = Array.isArray(row.division) ? row.division[0] : row.division;
-    const videos = Array.isArray(row.battle_videos) ? row.battle_videos : [];
-    const participants = Array.isArray(row.battle_participants)
-      ? row.battle_participants
-      : [];
-
-    const sortedVideos = [...videos].sort((a: any, b: any) => {
-      const aTime = new Date(a.published_at || a.created_at || 0).getTime();
-      const bTime = new Date(b.published_at || b.created_at || 0).getTime();
-      return bTime - aTime;
-    });
-
-    const preferredVideo =
-      sortedVideos.find((video: any) => video.youtube_id && video.status === "active") ||
-      sortedVideos.find((video: any) => video.youtube_id);
-    const youtubeId = preferredVideo?.youtube_id || null;
-    const thumbnailUrl = youtubeId
-      ? `https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`
-      : null;
-    const primaryParticipants = participants.slice(0, 2).map((participant: any) => {
-      return participant.billed_as || participant.emcee?.stage_name || "Unknown participant";
-    });
-    const battleTitle =
-      primaryParticipants.length >= 2
-        ? `${primaryParticipants[0]} vs ${primaryParticipants[1]}`
-        : primaryParticipants[0] || event?.event_name || tournament?.name || "Battle";
-
+    const tournament = row.tournament && Array.isArray(row.tournament) ? row.tournament[0] : row.tournament;
+    const division = row.division && Array.isArray(row.division) ? row.division[0] : row.division;
+    const participants = row.battle_participants && Array.isArray(row.battle_participants) ? row.battle_participants : [];
+    const battleTitle = row.slug ? formatBattleTitle(row.slug) : "Untitled Battle";
+    const youtubeId = row.battle_videos && Array.isArray(row.battle_videos) && row.battle_videos.length > 0 ? row.battle_videos[0].youtube_id : null;
+    const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null;
+    const youtubePublishedAt = row.battle_videos && Array.isArray(row.battle_videos) && row.battle_videos.length > 0 ? row.battle_videos[0].published_at : null;
     return {
       id: row.id,
       slug: row.slug || null,
@@ -88,19 +112,18 @@ async function BattlesGrid() {
       eventName: event?.event_name || null,
       eventCity: event?.city || null,
       eventCountry: event?.country || null,
-      eventDate: event?.date || null,
+      eventDate: event?.date || youtubePublishedAt || null,
       tournamentName: tournament?.name || null,
       tournamentYear: tournament?.year || null,
       divisionName: division?.name || null,
       title: battleTitle,
-      youtubeId,
-      thumbnailUrl,
+      youtubeId: youtubeId,
+      thumbnailUrl: thumbnailUrl,
       participants: participants.map((participant: any) => {
-        const emcee = Array.isArray(participant.emcee) ? participant.emcee[0] : participant.emcee;
-        const organization = Array.isArray(participant.organization)
+        const emcee = participant.emcee && Array.isArray(participant.emcee) ? participant.emcee[0] : participant.emcee;
+        const organization = participant.organization && Array.isArray(participant.organization)
           ? participant.organization[0]
           : participant.organization;
-
         return {
           teamSide: participant.team_side || null,
           billedAs: participant.billed_as || null,
@@ -114,131 +137,114 @@ async function BattlesGrid() {
       createdAt: row.created_at || null,
     };
   });
+// ...existing code...
+    if (!battles.length) {
+      return (
+        <div className="flex h-64 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950/20 text-zinc-400">
+          <p>No battles found.</p>
+        </div>
+      );
+    }
 
-  if (battles.length === 0) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/40 text-zinc-500">
-        <p className="text-xl font-bold uppercase tracking-wider text-zinc-400">No battles yet</p>
-        <p className="mt-2 text-sm">No battles have been published yet.</p>
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+        {battles.map((battle) => {
+          // Assign participant labels: a, b, c, ...
+          const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+            ...p,
+            label: getParticipantLetter(idx),
+          }));
+
+          return (
+            <article key={battle.id} className="group flex h-full flex-col rounded-xl border border-white/5 bg-white/[0.02] overflow-hidden transition-all duration-300 hover:border-red-500/30 hover:bg-white/[0.04] hover:shadow-[0_0_30px_-5px_rgba(220,38,38,0.15)] relative">
+              <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
+              <div className="relative overflow-hidden bg-zinc-900 border-b border-white/5">
+                {battle.thumbnailUrl ? (
+                  <img
+                    src={battle.thumbnailUrl}
+                    alt={`${battle.eventName || battle.tournamentName || "Battle"} thumbnail`}
+                    className="aspect-video w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    loading="lazy"
+                  />
+                ) : (
+                  <div className="flex aspect-video w-full items-center justify-center bg-zinc-900/50 text-xs uppercase tracking-widest text-zinc-600">
+                    No Video Thumbnail
+                  </div>
+                )}
+                {battle.isPromo && (
+                  <div className="absolute top-3 right-3 flex flex-col gap-2 items-end">
+                    <span className="rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow-lg backdrop-blur-md">Promo</span>
+                  </div>
+                )}
+              </div>
+
+              <div className="flex flex-col flex-grow p-6 relative z-10">
+                <div className="flex flex-wrap items-center gap-x-2 gap-y-2 mb-3">
+                  <span className="rounded-full bg-zinc-800/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-300 border border-zinc-700/50">
+                    {battle.divisionName || "Open Division"}
+                  </span>
+                  <span className="rounded-full bg-zinc-800/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-300 border border-zinc-700/50">
+                    {battle.battleFormat}
+                  </span>
+                  {battle.language && battle.language !== "Unknown" && (
+                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                      {battle.language}
+                    </span>
+                  )}
+                </div>
+
+                <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-white mb-4 line-clamp-2 leading-none group-hover:text-red-400 transition-colors duration-300">
+                  {battle.title}
+                </h2>
+
+                {(battle.eventName || battle.eventCity || battle.eventDate) && (
+                  <div className="flex items-center gap-3 mb-6 pb-6 border-b border-white/5">
+                    <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0">
+                      <svg className="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                      </svg>
+                    </div>
+                    <div className="flex flex-col overflow-hidden">
+                      <span className="text-sm font-semibold text-zinc-300 truncate">{battle.eventName || battle.tournamentName || "Event"}</span>
+                      <span className="text-xs text-zinc-500 truncate">
+                        {[
+                          [battle.eventCity, battle.eventCountry].filter(Boolean).join(', '),
+                          battle.eventDate ? formatDate(battle.eventDate) : null
+                        ].filter(Boolean).join(' • ')}
+                      </span>
+                    </div>
+                  </div>
+                )}
+
+                {/* Participants */}
+                <div className="mt-auto">
+                  <div className="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-3">The Matchup</div>
+                  <div className="flex flex-col gap-2">
+                    {participantsWithLabels.map((p: any) => (
+                      <div key={p.label} className="flex items-center justify-between group/participant p-2 rounded-lg bg-white/[0.02] hover:bg-white/[0.05] transition-colors border border-transparent hover:border-white/5">
+                        <div className="flex items-center gap-3 overflow-hidden">
+                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-800/80 font-mono text-[10px] font-bold text-zinc-400 border border-zinc-700/50">
+                            {p.label}
+                          </span>
+                          <span className="truncate text-sm font-bold text-zinc-200 group-hover/participant:text-white transition-colors">
+                            {p.billedAs || p.emceeName || "Unknown"}
+                          </span>
+                        </div>
+                        {p.isWinner && (
+                          <span className="ml-2 flex-shrink-0 rounded-full border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-green-400 shadow-[0_0_10px_-2px_rgba(74,222,128,0.2)]">
+                            Winner
+                          </span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </article>
+          );
+        })}
       </div>
     );
-  }
-
-  return (
-    <div className="grid grid-cols-1 gap-6 md:grid-cols-2 xl:grid-cols-3">
-      {battles.map((battle) => (
-        <article
-          key={battle.id}
-          className="group flex h-full flex-col rounded-lg border border-zinc-800 bg-zinc-950 p-6 transition-all duration-300 hover:-translate-y-1 hover:border-red-900 hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)]"
-        >
-          <div className="mb-4 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900">
-            {battle.thumbnailUrl ? (
-              <img
-                src={battle.thumbnailUrl}
-                alt={`${battle.eventName || battle.tournamentName || "Battle"} thumbnail`}
-                className="aspect-video w-full object-cover transition-transform duration-500 group-hover:scale-[1.02]"
-                loading="lazy"
-              />
-            ) : (
-              <div className="flex aspect-video w-full items-center justify-center text-xs uppercase tracking-widest text-zinc-600">
-                No Video Thumbnail
-              </div>
-            )}
-          </div>
-
-          <div className="mb-4 flex items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="line-clamp-2 text-2xl font-black uppercase tracking-tight text-white transition-colors group-hover:text-red-500">
-                {battle.title}
-              </h2>
-              <p className="mt-1 text-xs uppercase tracking-widest text-zinc-500">
-                {battle.divisionName || "Open Division"}
-                {battle.tournamentStage ? ` • ${battle.tournamentStage}` : ""}
-              </p>
-            </div>
-            {battle.isPromo ? (
-              <span className="shrink-0 rounded-full border border-yellow-500/40 bg-yellow-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-yellow-300">
-                Promo
-              </span>
-            ) : null}
-          </div>
-
-          <div className="space-y-2 text-sm text-zinc-300">
-            <p>
-              <span className="mr-2 text-xs font-bold tracking-wider text-zinc-600">FORMAT</span>
-              {battle.battleFormat} • {battle.vocalFormat}
-            </p>
-            <p>
-              <span className="mr-2 text-xs font-bold tracking-wider text-zinc-600">LANGUAGE</span>
-              {battle.language}
-            </p>
-            {(battle.eventCity || battle.eventCountry) && (
-              <p>
-                <span className="mr-2 text-xs font-bold tracking-wider text-zinc-600">LOCATION</span>
-                {[battle.eventCity, battle.eventCountry].filter(Boolean).join(", ")}
-              </p>
-            )}
-            {battle.hostName || battle.guestHostName ? (
-              <p>
-                <span className="mr-2 text-xs font-bold tracking-wider text-zinc-600">HOST</span>
-                {battle.hostName || battle.guestHostName}
-              </p>
-            ) : null}
-          </div>
-
-          {battle.participants.length > 0 ? (
-            <div className="mt-5 grid gap-2 border-t border-zinc-800 pt-4 text-sm">
-              {battle.participants.slice(0, 2).map((participant: any, index: number) => (
-                <div
-                  key={`${battle.id}:${participant.teamSide || index}`}
-                  className="flex items-center justify-between gap-3 rounded-lg border border-zinc-800 bg-zinc-900/40 px-3 py-2"
-                >
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold text-zinc-100">
-                      {participant.billedAs || participant.emceeName || "Unknown participant"}
-                    </p>
-                    <p className="truncate text-xs uppercase tracking-widest text-zinc-500">
-                      {participant.teamSide || `Side ${index + 1}`}
-                      {participant.organizationName ? ` • ${participant.organizationName}` : ""}
-                    </p>
-                  </div>
-                  {participant.isWinner ? (
-                    <span className="shrink-0 rounded-full border border-green-500/40 bg-green-500/15 px-2 py-1 text-[10px] font-bold uppercase tracking-widest text-green-300">
-                      Winner
-                    </span>
-                  ) : null}
-                </div>
-              ))}
-              {battle.participants.length > 2 ? (
-                <p className="pt-1 text-[10px] uppercase tracking-widest text-zinc-600">
-                  +{battle.participants.length - 2} more participant{battle.participants.length - 2 === 1 ? "" : "s"}
-                </p>
-              ) : null}
-            </div>
-          ) : null}
-
-          <div className="mt-auto pt-5 text-xs font-mono text-zinc-500">
-            <p>{battle.slug ? `/battles/${battle.slug}` : battle.id}</p>
-            <p className="mt-1 text-[10px] uppercase tracking-widest text-zinc-600">
-              {battle.updatedAt
-                ? `Updated ${new Date(battle.updatedAt).toLocaleDateString("en-US", {
-                    month: "short",
-                    day: "numeric",
-                    year: "numeric",
-                  })}`
-                : battle.createdAt
-                  ? `Created ${new Date(battle.createdAt).toLocaleDateString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                    })}`
-                  : ""}
-            </p>
-          </div>
-        </article>
-      ))}
-    </div>
-  );
 }
 
 export default function BattlesPage() {

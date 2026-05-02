@@ -13,12 +13,9 @@ export interface SelectInPopoverProps extends React.ComponentProps<typeof Select
   container?: HTMLElement | null;
 }
 
-export const SelectInPopover = React.forwardRef<
-  React.ElementRef<typeof Select>,
-  SelectInPopoverProps
->(({ container, children, ...props }, ref) => {
+export const SelectInPopover = ({ container, children, ...props }: SelectInPopoverProps) => {
   return (
-    <Select ref={ref} {...props}>
+    <Select {...props}>
       {React.Children.map(children, (child) => {
         if (
           React.isValidElement(child) &&
@@ -34,7 +31,7 @@ export const SelectInPopover = React.forwardRef<
       })}
     </Select>
   );
-});
+};
 
 SelectInPopover.displayName = "SelectInPopover";
 

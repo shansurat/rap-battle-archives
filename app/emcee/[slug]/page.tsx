@@ -72,8 +72,9 @@ async function EmceeDetail({ slug }: { slug: string }) {
     ? emcee.aliases.filter(Boolean)
     : [];
 
-  const avatarUrl = emcee.avatar_image?.public_url;
-  const avatarAlt = emcee.avatar_image?.alt_text || emcee.stage_name || "Emcee Avatar";
+  const avatarImage = Array.isArray(emcee.avatar_image) ? emcee.avatar_image[0] : emcee.avatar_image;
+  const avatarUrl = avatarImage?.public_url;
+  const avatarAlt = avatarImage?.alt_text || emcee.stage_name || "Emcee Avatar";
 
   const formatDate = (dateStr: string | null) => {
     if (!dateStr) return null;
@@ -215,16 +216,19 @@ async function EmceeDetail({ slug }: { slug: string }) {
                   </p>
                   <div className="flex flex-wrap gap-3">
                     {crews
-                      .filter((c) => c.crew?.name)
-                      .map((crew) => (
+                      .map((c: any) => ({ ...c, crew: Array.isArray(c.crew) ? c.crew[0] : c.crew }))
+                      .filter((c: any) => c.crew?.name)
+                      .map((crew: any) => {
+                        const logoImage = Array.isArray(crew.crew?.logo_image) ? crew.crew?.logo_image[0] : crew.crew?.logo_image;
+                        return (
                         <Link
                           key={crew.crew_id}
                           href={`/crew/${crew.crew?.slug}` || "#"}
                           className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-red-900/50 bg-red-950/20 text-xs font-bold uppercase tracking-wider text-red-400 hover:border-red-700 hover:bg-red-950/40 transition-all"
                         >
-                          {crew.crew?.logo_image?.public_url && (
+                          {logoImage?.public_url && (
                             <Image
-                              src={crew.crew.logo_image.public_url}
+                              src={logoImage.public_url}
                               alt={crew.crew.name || ""}
                               width={16}
                               height={16}
@@ -233,7 +237,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
                           )}
                           {crew.crew?.name}
                         </Link>
-                      ))}
+                      )})}
                   </div>
                 </div>
               )}
