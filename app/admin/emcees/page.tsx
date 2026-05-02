@@ -29,6 +29,7 @@ import {
   FileText,
   User,
   Users,
+  Swords,
 } from "lucide-react";
 import Image from "next/image";
 
@@ -121,7 +122,9 @@ export default function EmceesManagementPage() {
   );
   const [addStageName, setAddStageName] = useState<string>("");
   const [editStageName, setEditStageName] = useState<string>("");
-  const [activeTab, setActiveTab] = useState<"details" | "crews">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "crews" | "battles">(
+    "details",
+  );
   const [editEmcee, setEditEmcee] = useState<EmceeRow | null>(null);
   const [createError, setCreateError] = useState<string | null>(null);
   const [editError, setEditError] = useState<string | null>(null);
@@ -130,6 +133,45 @@ export default function EmceesManagementPage() {
   const [editCrewLinks, setEditCrewLinks] = useState<EmceeRow["crews"]>([]);
   const [isSavingCrews, setIsSavingCrews] = useState(false);
   const [crewsError, setCrewsError] = useState<string | null>(null);
+
+  const { data: emceeBattles, isLoading: loadingBattles } = useSWR(
+    editEmcee && activeTab === "battles" ? ["emcee_battles", editEmcee.id] : null,
+    async ([, id]) => {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("battles")
+        .select(`
+          id,
+          slug,
+          status,
+          battle_format,
+          event:event_id(date),
+          battle_participants!inner (
+            is_winner,
+            emcee_id
+          )
+        `)
+        .eq("battle_participants.emcee_id", id);
+
+      if (error) throw error;
+
+      return (data || [])
+        .map((battle: any) => {
+          const participant = battle.battle_participants[0];
+          const event = Array.isArray(battle.event) ? battle.event[0] : battle.event;
+          
+          return {
+            id: battle.id,
+            title: battle.slug ? battle.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "Untitled Battle",
+            status: battle.status,
+            event_date: event ? event.date : null,
+            battle_format: battle.battle_format,
+            is_winner: participant ? participant.is_winner : false
+          };
+        })
+        .sort((a: any, b: any) => new Date(b.event_date || 0).getTime() - new Date(a.event_date || 0).getTime());
+    }
+  );
   const openEditSheet = (emcee: EmceeRow) => {
     setSheetMode("edit");
     setSheetOpen(true);
@@ -1155,9 +1197,7 @@ export default function EmceesManagementPage() {
                 </div>
                 <div>
                   <SheetTitle className="text-zinc-100 mt-0">
-                    <span className="text-red-500">
-                      {editStageName || editEmcee?.stage_name || "Emcee"}
-                    </span>
+                    {editStageName || editEmcee?.stage_name || "Emcee"}
                   </SheetTitle>
                   <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
                     {editEmcee?.id || "—"}
@@ -1179,6 +1219,14 @@ export default function EmceesManagementPage() {
                   >
                     <Users size={14} />
                     Crews
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("battles")}
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "battles" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  >
+                    <Swords size={14} />
+                    Battles
                   </button>
                 </div>
               </SheetHeader>
@@ -1222,7 +1270,7 @@ export default function EmceesManagementPage() {
                     />
                   )}
                 </div>
-              ) : (
+              ) : activeTab === "crews" ? (
                 <div className="space-y-4 px-6 py-5">
                   <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2">
                     <h3 className="text-sm font-semibold text-zinc-100">
@@ -1336,6 +1384,49 @@ export default function EmceesManagementPage() {
                       {isSavingCrews ? "Saving..." : "Save Crews"}
                     </button>
                   </div>
+                </div>
+              ) : (
+                <div className="space-y-4 px-6 py-5">
+                  <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2">
+                    <h3 className="text-sm font-semibold text-zinc-100">
+                      Battles
+                    </h3>
+                  </div>
+                  {loadingBattles ? (
+                    <div className="space-y-2">
+                      <Skeleton className="h-16 w-full bg-zinc-800/50" />
+                      <Skeleton className="h-16 w-full bg-zinc-800/50" />
+                      <Skeleton className="h-16 w-full bg-zinc-800/50" />
+                    </div>
+                  ) : emceeBattles && emceeBattles.length > 0 ? (
+                    <div className="flex flex-col gap-2">
+                      {emceeBattles.map((battle) => (
+                        <div key={battle.id} className="flex items-center justify-between p-3 rounded-md border border-zinc-800 bg-zinc-900/50">
+                          <div>
+                            <p className="text-sm font-semibold text-zinc-200">{battle.title}</p>
+                            <p className="text-xs text-zinc-500 mt-1">
+                              {battle.event_date ? new Date(battle.event_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : "No date"}
+                              {battle.battle_format && ` • ${battle.battle_format}`}
+                            </p>
+                          </div>
+                          <div className="flex flex-col items-end gap-2">
+                            <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-zinc-800 text-zinc-400"}`}>
+                              {battle.status}
+                            </span>
+                            {battle.is_winner && (
+                              <span className="text-[9px] text-green-500 font-bold uppercase tracking-widest flex items-center gap-1 bg-green-500/10 px-1.5 py-0.5 rounded">
+                                <Swords size={10} /> Winner
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500">
+                      No battles associated with this emcee yet.
+                    </div>
+                  )}
                 </div>
               )}
             </>
