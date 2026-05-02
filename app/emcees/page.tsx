@@ -4,6 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
+import { Swords, Calendar, Trophy } from "lucide-react";
 
 async function EmceeGrid() {
   const supabase = await createClient();
@@ -22,7 +23,14 @@ async function EmceeGrid() {
         alt_text
       ),
       emcee_crews ( crews ( name ) ),
-      emcee_tags ( tags ( name ) )
+      emcee_tags ( tags ( name ) ),
+      battle_participants (
+        battle:battle_id (
+          id,
+          event_id,
+          tournament_id
+        )
+      )
     `)
     .eq("status", "published")
     .order("stage_name", { ascending: true });
@@ -56,6 +64,20 @@ async function EmceeGrid() {
       }
     }
 
+    const battleParticipants = row.battle_participants || [];
+    let battlesCount = 0;
+    const eventsSet = new Set();
+    const tournamentsSet = new Set();
+
+    battleParticipants.forEach((bp: any) => {
+      const battle = Array.isArray(bp.battle) ? bp.battle[0] : bp.battle;
+      if (battle) {
+        battlesCount++;
+        if (battle.event_id) eventsSet.add(battle.event_id);
+        if (battle.tournament_id) tournamentsSet.add(battle.tournament_id);
+      }
+    });
+
     return {
       id: row.id,
       slug: row.slug,
@@ -66,6 +88,9 @@ async function EmceeGrid() {
       tags,
       avatarUrl,
       avatarAlt,
+      battlesCount,
+      eventsCount: eventsSet.size,
+      tournamentsCount: tournamentsSet.size,
     };
   });
 
@@ -112,24 +137,42 @@ async function EmceeGrid() {
               </h2>
 
               {emcee.crews.length > 0 && (
-                <p className="mb-5 text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
+                <p className="mb-4 text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
                   {emcee.crews.join(" • ")}
                 </p>
               )}
 
-              <div className="mt-auto flex flex-col gap-1.5 opacity-80 transition-opacity group-hover:opacity-100">
-                {emcee.hometown && (
-                  <p className="text-sm text-zinc-300">
-                    <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">FROM</span>
-                    {emcee.hometown}
-                  </p>
-                )}
-                {emcee.aliases.length > 0 && (
-                  <p className="line-clamp-1 text-sm text-zinc-300">
-                    <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">AKA</span>
-                    {emcee.aliases.join(", ")}
-                  </p>
-                )}
+              <div className="mt-auto flex flex-col gap-4 opacity-80 transition-opacity group-hover:opacity-100">
+                {/* Stats Row */}
+                <div className="flex flex-wrap items-center gap-4 text-zinc-400">
+                  <div className="flex items-center gap-1.5" title="Battles">
+                    <Swords className="h-4 w-4" />
+                    <span className="text-sm font-bold font-mono">{emcee.battlesCount}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5" title="Events">
+                    <Calendar className="h-4 w-4" />
+                    <span className="text-sm font-bold font-mono">{emcee.eventsCount}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5" title="Tournaments">
+                    <Trophy className="h-4 w-4" />
+                    <span className="text-sm font-bold font-mono">{emcee.tournamentsCount}</span>
+                  </div>
+                </div>
+
+                <div className="flex flex-col gap-1.5">
+                  {emcee.hometown && (
+                    <p className="text-sm text-zinc-300">
+                      <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">FROM</span>
+                      {emcee.hometown}
+                    </p>
+                  )}
+                  {emcee.aliases.length > 0 && (
+                    <p className="line-clamp-1 text-sm text-zinc-300">
+                      <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">AKA</span>
+                      {emcee.aliases.join(", ")}
+                    </p>
+                  )}
+                </div>
               </div>
             </div>
           </article>

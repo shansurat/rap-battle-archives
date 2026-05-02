@@ -156,87 +156,74 @@ async function BattlesGrid() {
           }));
 
           return (
-            <article key={battle.id} className="group flex h-full flex-col rounded-xl border border-white/5 bg-white/[0.02] overflow-hidden transition-all duration-300 hover:border-red-500/30 hover:bg-white/[0.04] hover:shadow-[0_0_30px_-5px_rgba(220,38,38,0.15)] relative">
-              <div className="absolute inset-0 bg-gradient-to-br from-red-500/5 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500 pointer-events-none" />
-              <div className="relative overflow-hidden bg-zinc-900 border-b border-white/5">
+            <article key={battle.id} className="group flex h-full flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-all duration-300 hover:-translate-y-1 hover:border-red-900 hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)]">
+              <figure className="relative aspect-video w-full overflow-hidden bg-zinc-900 m-0">
                 {battle.thumbnailUrl ? (
                   <img
                     src={battle.thumbnailUrl}
                     alt={`${battle.eventName || battle.tournamentName || "Battle"} thumbnail`}
-                    className="aspect-video w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                    className="object-cover w-full h-full transition-all duration-700 ease-in-out group-hover:scale-105 group-hover:opacity-90 grayscale group-hover:grayscale-0"
                     loading="lazy"
                   />
                 ) : (
-                  <div className="flex aspect-video w-full items-center justify-center bg-zinc-900/50 text-xs uppercase tracking-widest text-zinc-600">
-                    No Video Thumbnail
+                  <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
+                    <span className="font-mono text-xs uppercase tracking-widest text-zinc-700">No Video Thumbnail</span>
                   </div>
                 )}
                 {battle.isPromo && (
-                  <div className="absolute top-3 right-3 flex flex-col gap-2 items-end">
+                  <div className="absolute top-3 right-3 z-20">
                     <span className="rounded-full bg-red-600 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-white shadow-lg backdrop-blur-md">Promo</span>
                   </div>
                 )}
-              </div>
+                {/* Fade gradient spanning over the bottom of the image behind the text */}
+                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
+              </figure>
 
-              <div className="flex flex-col flex-grow p-6 relative z-10">
-                <div className="flex flex-wrap items-center gap-x-2 gap-y-2 mb-3">
-                  <span className="rounded-full bg-zinc-800/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-300 border border-zinc-700/50">
-                    {battle.divisionName || "Open Division"}
-                  </span>
-                  <span className="rounded-full bg-zinc-800/50 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider text-zinc-300 border border-zinc-700/50">
-                    {battle.battleFormat}
-                  </span>
-                  {battle.language && battle.language !== "Unknown" && (
-                    <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
-                      {battle.language}
-                    </span>
-                  )}
-                </div>
-
-                <h2 className="text-xl md:text-2xl font-black uppercase tracking-tight text-white mb-4 line-clamp-2 leading-none group-hover:text-red-400 transition-colors duration-300">
+              <div className="relative z-10 -mt-16 flex flex-1 flex-col p-6 pt-0">
+                <h2 className="mb-1 text-2xl font-black tracking-tighter text-white drop-shadow-md transition-colors group-hover:text-red-500 line-clamp-2">
                   {battle.title}
                 </h2>
 
-                {(battle.eventName || battle.eventCity || battle.eventDate) && (
-                  <div className="flex items-center gap-3 mb-6 pb-6 border-b border-white/5">
-                    <div className="w-8 h-8 rounded-full bg-white/5 flex items-center justify-center flex-shrink-0">
-                      <svg className="w-4 h-4 text-zinc-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <div className="mb-5 text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
+                  {battle.divisionName || "Open Division"} • {battle.battleFormat}
+                  {battle.language && battle.language !== "Unknown" && ` • ${battle.language}`}
+                </div>
+
+                <div className="mt-auto flex flex-col gap-4 opacity-80 transition-opacity group-hover:opacity-100">
+                  {(battle.eventName || battle.eventCity || battle.eventDate) && (
+                    <div className="flex items-center gap-2 text-zinc-300 text-sm">
+                      <svg className="w-4 h-4 text-zinc-600 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                         <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                       </svg>
-                    </div>
-                    <div className="flex flex-col overflow-hidden">
-                      <span className="text-sm font-semibold text-zinc-300 truncate">{battle.eventName || battle.tournamentName || "Event"}</span>
-                      <span className="text-xs text-zinc-500 truncate">
-                        {[
-                          [battle.eventCity, battle.eventCountry].filter(Boolean).join(', '),
-                          battle.eventDate ? formatDate(battle.eventDate) : null
-                        ].filter(Boolean).join(' • ')}
-                      </span>
-                    </div>
-                  </div>
-                )}
-
-                {/* Participants */}
-                <div className="mt-auto">
-                  <div className="text-[10px] font-black uppercase tracking-widest text-zinc-500 mb-3">The Matchup</div>
-                  <div className="flex flex-col gap-2">
-                    {participantsWithLabels.map((p: any) => (
-                      <div key={p.label} className="flex items-center justify-between group/participant p-2 rounded-lg bg-white/[0.02] hover:bg-white/[0.05] transition-colors border border-transparent hover:border-white/5">
-                        <div className="flex items-center gap-3 overflow-hidden">
-                          <span className="flex h-6 w-6 items-center justify-center rounded-full bg-zinc-800/80 font-mono text-[10px] font-bold text-zinc-400 border border-zinc-700/50">
-                            {p.label}
-                          </span>
-                          <span className="truncate text-sm font-bold text-zinc-200 group-hover/participant:text-white transition-colors">
-                            {p.billedAs || p.emceeName || "Unknown"}
-                          </span>
-                        </div>
-                        {p.isWinner && (
-                          <span className="ml-2 flex-shrink-0 rounded-full border border-green-500/30 bg-green-500/10 px-2 py-0.5 text-[9px] font-black uppercase tracking-widest text-green-400 shadow-[0_0_10px_-2px_rgba(74,222,128,0.2)]">
-                            Winner
-                          </span>
-                        )}
+                      <div className="flex flex-col overflow-hidden">
+                        <span className="font-semibold truncate text-zinc-200">{battle.eventName || battle.tournamentName || "Event"}</span>
+                        <span className="text-[11px] font-bold text-zinc-500 tracking-wider uppercase truncate">
+                          {[
+                            [battle.eventCity, battle.eventCountry].filter(Boolean).join(', '),
+                            battle.eventDate ? formatDate(battle.eventDate) : null
+                          ].filter(Boolean).join(' • ')}
+                        </span>
                       </div>
-                    ))}
+                    </div>
+                  )}
+
+                  <div>
+                    <div className="mb-2 text-[10px] font-bold tracking-wider text-zinc-600 uppercase">The Matchup</div>
+                    <div className="flex flex-col gap-1.5">
+                      {participantsWithLabels.map((p: any) => (
+                        <div key={p.label} className="flex items-center justify-between text-sm group/participant">
+                          <div className="flex items-center gap-2 overflow-hidden">
+                            <span className="font-mono text-xs font-bold text-zinc-600 transition-colors group-hover/participant:text-zinc-400">{p.label}</span>
+                            <span className="truncate font-semibold text-zinc-300 transition-colors group-hover/participant:text-white">{p.billedAs || p.emceeName || "Unknown"}</span>
+                          </div>
+                          {p.isWinner && (
+                            <span className="ml-2 flex-shrink-0 rounded bg-green-500/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-green-500 border border-green-500/20 shadow-[0_0_10px_-2px_rgba(74,222,128,0.2)]">
+                              Winner
+                            </span>
+                          )}
+                        </div>
+                      ))}
+                    </div>
                   </div>
                 </div>
               </div>
