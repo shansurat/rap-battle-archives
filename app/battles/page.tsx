@@ -79,7 +79,7 @@ async function BattlesGrid() {
       division:division_id(id, name, slug)
     `)
     .eq("status", "published")
-    .order("updated_at", { ascending: false });
+    .order("created_at", { ascending: false });
 
   if (error) {
     return (
@@ -137,6 +137,14 @@ async function BattlesGrid() {
       createdAt: row.created_at || null,
     };
   });
+
+  battles.sort((a, b) => {
+    const timeA = new Date(a.eventDate || a.createdAt).getTime();
+    const timeB = new Date(b.eventDate || b.createdAt).getTime();
+    const validTimeA = isNaN(timeA) ? 0 : timeA;
+    const validTimeB = isNaN(timeB) ? 0 : timeB;
+    return validTimeB - validTimeA;
+  });
 // ...existing code...
     if (!battles.length) {
       return (
@@ -156,13 +164,13 @@ async function BattlesGrid() {
           }));
 
           return (
-            <article key={battle.id} className="group flex h-full flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-all duration-300 hover:-translate-y-1 hover:border-red-900 hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)]">
-              <figure className="relative aspect-video w-full overflow-hidden bg-zinc-900 m-0">
+            <article key={battle.id} className="group flex h-full flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-all duration-300 hover:-translate-y-1 hover:border-red-900 hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)] transform-gpu">
+              <figure className="relative aspect-video w-full overflow-hidden rounded-t-lg bg-zinc-900 m-0 transform-gpu">
                 {battle.thumbnailUrl ? (
                   <img
                     src={battle.thumbnailUrl}
                     alt={`${battle.eventName || battle.tournamentName || "Battle"} thumbnail`}
-                    className="object-cover w-full h-full transition-all duration-700 ease-in-out group-hover:scale-105 group-hover:opacity-90 grayscale group-hover:grayscale-0"
+                    className="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-in-out group-hover:scale-105 group-hover:opacity-90 grayscale group-hover:grayscale-0"
                     loading="lazy"
                   />
                 ) : (
@@ -184,7 +192,7 @@ async function BattlesGrid() {
                   {battle.title}
                 </h2>
 
-                <div className="mb-5 text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
+                <div className="mb-5 text-xs font-bold uppercase tracking-widest text-zinc-500 line-clamp-1">
                   {battle.divisionName || "Open Division"} • {battle.battleFormat}
                   {battle.language && battle.language !== "Unknown" && ` • ${battle.language}`}
                 </div>
@@ -209,21 +217,34 @@ async function BattlesGrid() {
 
                   <div>
                     <div className="mb-2 text-[10px] font-bold tracking-wider text-zinc-600 uppercase">The Matchup</div>
-                    <div className="flex flex-col gap-1.5">
+                    <div className="flex flex-wrap gap-1.5 pr-12">
                       {participantsWithLabels.map((p: any) => (
-                        <div key={p.label} className="flex items-center justify-between text-sm group/participant">
-                          <div className="flex items-center gap-2 overflow-hidden">
-                            <span className="font-mono text-xs font-bold text-zinc-600 transition-colors group-hover/participant:text-zinc-400">{p.label}</span>
-                            <span className="truncate font-semibold text-zinc-300 transition-colors group-hover/participant:text-white">{p.billedAs || p.emceeName || "Unknown"}</span>
-                          </div>
+                        <div 
+                          key={p.label} 
+                          className={`flex items-center gap-1.5 rounded-md border px-2.5 py-1 transition-colors ${
+                            p.isWinner 
+                              ? "bg-green-500/10 border-green-500/20 text-green-400 shadow-[0_0_10px_-2px_rgba(74,222,128,0.1)]" 
+                              : "bg-white/5 border-white/5 text-zinc-300 hover:bg-white/10 hover:text-white"
+                          }`}
+                        >
                           {p.isWinner && (
-                            <span className="ml-2 flex-shrink-0 rounded bg-green-500/10 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-widest text-green-500 border border-green-500/20 shadow-[0_0_10px_-2px_rgba(74,222,128,0.2)]">
-                              Winner
-                            </span>
+                            <svg className="w-3 h-3 text-green-500 flex-shrink-0" fill="currentColor" viewBox="0 0 24 24">
+                              <path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z" />
+                            </svg>
                           )}
+                          <span className="truncate text-xs font-semibold">{p.billedAs || p.emceeName || "Unknown"}</span>
                         </div>
                       ))}
                     </div>
+                  </div>
+                </div>
+                
+                {/* Hover Action Button */}
+                <div className="absolute bottom-6 right-6 z-20 translate-x-4 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white shadow-[0_0_15px_rgba(220,38,38,0.5)]">
+                    <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2.5} d="M9 5l7 7-7 7" />
+                    </svg>
                   </div>
                 </div>
               </div>
