@@ -145,7 +145,8 @@ export default function EmceesManagementPage() {
           slug,
           status,
           battle_format,
-          event:event_id(date),
+          event:event_id(date, event_name),
+          battle_videos(youtube_id),
           battle_participants!inner (
             is_winner,
             emcee_id
@@ -159,12 +160,15 @@ export default function EmceesManagementPage() {
         .map((battle: any) => {
           const participant = battle.battle_participants[0];
           const event = Array.isArray(battle.event) ? battle.event[0] : battle.event;
+          const videos = Array.isArray(battle.battle_videos) ? battle.battle_videos : (battle.battle_videos ? [battle.battle_videos] : []);
           
           return {
             id: battle.id,
             title: battle.slug ? battle.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "Untitled Battle",
             status: battle.status,
             event_date: event ? event.date : null,
+            event_name: event ? event.event_name : null,
+            youtube_id: videos.length > 0 ? videos[0].youtube_id : null,
             battle_format: battle.battle_format,
             is_winner: participant ? participant.is_winner : false
           };
@@ -1386,47 +1390,74 @@ export default function EmceesManagementPage() {
                   </div>
                 </div>
               ) : (
-                <div className="space-y-4 px-6 py-5">
-                  <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2">
-                    <h3 className="text-sm font-semibold text-zinc-100">
-                      Battles
-                    </h3>
-                  </div>
-                  {loadingBattles ? (
-                    <div className="space-y-2">
-                      <Skeleton className="h-16 w-full bg-zinc-800/50" />
-                      <Skeleton className="h-16 w-full bg-zinc-800/50" />
-                      <Skeleton className="h-16 w-full bg-zinc-800/50" />
+                <div className="flex flex-col h-[calc(100vh-140px)] overflow-hidden px-6 py-5">
+                  <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2 mb-4 shrink-0">
+                    <div>
+                      <h3 className="text-sm font-semibold text-zinc-100">
+                        {emceeBattles ? `${emceeBattles.length} Battles` : "Battles"}
+                      </h3>
+                      {emceeBattles && emceeBattles.length > 0 && (
+                        <p className="text-[10px] text-zinc-500 font-mono tracking-wider uppercase mt-0.5">
+                          {Object.entries(
+                            emceeBattles.reduce((acc: any, b: any) => {
+                              const f = b.battle_format || "Unknown";
+                              acc[f] = (acc[f] || 0) + 1;
+                              return acc;
+                            }, {})
+                          ).map(([f, c]) => `${c} • ${f}`).join(" | ")}
+                        </p>
+                      )}
                     </div>
-                  ) : emceeBattles && emceeBattles.length > 0 ? (
-                    <div className="flex flex-col gap-2">
-                      {emceeBattles.map((battle) => (
-                        <div key={battle.id} className="flex items-center justify-between p-3 rounded-md border border-zinc-800 bg-zinc-900/50">
-                          <div>
-                            <p className="text-sm font-semibold text-zinc-200">{battle.title}</p>
-                            <p className="text-xs text-zinc-500 mt-1">
-                              {battle.event_date ? new Date(battle.event_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : "No date"}
-                              {battle.battle_format && ` • ${battle.battle_format}`}
+                  </div>
+                  
+                  <div className="flex-1 overflow-y-auto pr-2 pb-10 space-y-2">
+                    {loadingBattles ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                      </div>
+                    ) : emceeBattles && emceeBattles.length > 0 ? (
+                      emceeBattles.map((battle: any) => (
+                        <div key={battle.id} className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors">
+                          {battle.youtube_id ? (
+                            <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
+                              <Image src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`} alt={battle.title} fill className="object-cover" />
+                            </div>
+                          ) : (
+                            <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
+                              <Swords size={20} className="text-zinc-600" />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0 flex flex-col justify-center">
+                            <p className="text-sm font-semibold text-zinc-200 truncate">{battle.title}</p>
+                            <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
+                              {battle.event_name || "Unknown Event"}
+                            </p>
+                            <p className="text-[10px] text-zinc-500 mt-1 flex items-center gap-1.5">
+                              <span>{battle.event_date ? new Date(battle.event_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : "No date"}</span>
+                              <span className="w-1 h-1 rounded-full bg-zinc-700"></span>
+                              <span>{battle.battle_format}</span>
                             </p>
                           </div>
-                          <div className="flex flex-col items-end gap-2">
-                            <span className={`text-[10px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-zinc-800 text-zinc-400"}`}>
+                          <div className="flex flex-col items-end justify-between ml-2">
+                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-zinc-800 text-zinc-400"}`}>
                               {battle.status}
                             </span>
                             {battle.is_winner && (
-                              <span className="text-[9px] text-green-500 font-bold uppercase tracking-widest flex items-center gap-1 bg-green-500/10 px-1.5 py-0.5 rounded">
+                              <span className="text-[9px] text-yellow-500 font-bold uppercase tracking-widest flex items-center gap-1 bg-yellow-500/10 px-1.5 py-0.5 rounded">
                                 <Swords size={10} /> Winner
                               </span>
                             )}
                           </div>
                         </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500">
-                      No battles associated with this emcee yet.
-                    </div>
-                  )}
+                      ))
+                    ) : (
+                      <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500 mt-4">
+                        No battles associated with this emcee yet.
+                      </div>
+                    )}
+                  </div>
                 </div>
               )}
             </>
