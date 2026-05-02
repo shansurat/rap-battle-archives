@@ -87,13 +87,13 @@ function mapEmceeRow(row: any): EmceeRow {
     ...row,
     avatar: row.avatar_image
       ? {
-          id: row.avatar_image.id,
-          public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
-          alt_text: row.avatar_image.alt_text || undefined,
-          caption: row.avatar_image.caption || undefined,
-          credit: row.avatar_image.credit || undefined,
-          source_url: row.avatar_image.source_url || undefined,
-        }
+        id: row.avatar_image.id,
+        public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
+        alt_text: row.avatar_image.alt_text || undefined,
+        caption: row.avatar_image.caption || undefined,
+        credit: row.avatar_image.credit || undefined,
+        source_url: row.avatar_image.source_url || undefined,
+      }
       : null,
     aliases: Array.isArray(row.aliases)
       ? row.aliases.join(", ")
@@ -361,7 +361,7 @@ export default function EmceesManagementPage() {
 
   const renderSortIndicator = (column: keyof EmceeRow) => {
     if (sortBy !== column) {
-      return <ArrowUpDown size={12} className="text-zinc-500 shrink-0" />;
+      return <ArrowUpDown size={12} className="shrink-0" />;
     }
 
     return sortAsc ? (
@@ -370,6 +370,10 @@ export default function EmceesManagementPage() {
       <ArrowDown size={12} className="text-red-400 shrink-0" />
     );
   };
+
+  const renderColumnLabelColor = (column: keyof EmceeRow) => {
+    if (sortBy == column) return "text-red-400"
+  }
 
   const getStageNameInitial = (stageName: string | null) => {
     const trimmed = stageName?.trim();
@@ -423,16 +427,16 @@ export default function EmceesManagementPage() {
     filter.trim() === ""
       ? emcees
       : emcees.filter((emcee) => {
-          const q = filter.toLowerCase();
-          return (
-            (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
-            (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
-            (typeof emcee.aliases === "string" &&
-              emcee.aliases.toLowerCase().includes(q)) ||
-            (Array.isArray(emcee.aliases) &&
-              emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
-          );
-        });
+        const q = filter.toLowerCase();
+        return (
+          (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
+          (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
+          (typeof emcee.aliases === "string" &&
+            emcee.aliases.toLowerCase().includes(q)) ||
+          (Array.isArray(emcee.aliases) &&
+            emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
+        );
+      });
   filteredEmcees = [...filteredEmcees].sort((a, b) => {
     const aVal = a[sortBy] ?? "";
     const bVal = b[sortBy] ?? "";
@@ -463,7 +467,7 @@ export default function EmceesManagementPage() {
       <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
-          className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"
+          className="rounded border border-zinc-700 bg-zinc-900 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"
           onClick={() => setSortDropdownOpen((o) => !o)}
           aria-haspopup="listbox"
           aria-expanded={sortDropdownOpen}
@@ -473,7 +477,7 @@ export default function EmceesManagementPage() {
           </span>
           <span className="ml-4 flex items-center gap-2">
             <span
-              className={`px-2 py-0.5 rounded text-xs border ${sortAsc ? "bg-zinc-800 text-zinc-200 border-zinc-700" : "bg-zinc-900 text-zinc-400 border-zinc-700"}`}
+              className={`px-2 py-0.5 rounded text-xs border ${sortAsc ? "bg-zinc-800 border-zinc-700" : "bg-zinc-900 text-zinc-400 border-zinc-700"}`}
             >
               {sortAsc ? "Asc" : "Desc"}
             </span>
@@ -521,7 +525,7 @@ export default function EmceesManagementPage() {
           setPage(1);
         }}
         placeholder="Filter emcees..."
-        className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
+        className="rounded border border-zinc-700 bg-zinc-900 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
         aria-label="Filter emcees"
       />
       <button
@@ -546,10 +550,10 @@ export default function EmceesManagementPage() {
             <table className="w-full min-w-[2400px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50">
                     Stage Name
                   </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50">
                     Slug
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] border-r border-zinc-600/50">
@@ -558,7 +562,7 @@ export default function EmceesManagementPage() {
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Aliases
                   </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-200 min-w-[110px] w-[110px] text-xs border-r border-zinc-600/50">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[110px] w-[110px] text-xs border-r border-zinc-600/50">
                     Has Avatar
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px] border-r border-zinc-600/50">
@@ -680,7 +684,7 @@ export default function EmceesManagementPage() {
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[180px] w-[180px] text-xs cursor-pointer hover:text-white border-r border-zinc-600/50"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 min-w-[180px] w-[180px] text-xs cursor-pointer hover:text-white border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("stage_name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "stage_name")
@@ -690,12 +694,12 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Stage Name"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Stage Name</span>
+                      <span className={renderColumnLabelColor("stage_name")}>Stage Name</span>
                       {renderSortIndicator("stage_name")}
                     </div>
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-200 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("slug")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "slug")
@@ -705,7 +709,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Slug"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Slug</span>
+                      <span className={renderColumnLabelColor("slug")}>Slug</span>
                       {renderSortIndicator("slug")}
                     </div>
                   </th>
@@ -720,7 +724,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Real Name"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Real Name</span>
+                      <span className={renderColumnLabelColor("real_name")}>Real Name</span>
                       {renderSortIndicator("real_name")}
                     </div>
                   </th>
@@ -728,7 +732,7 @@ export default function EmceesManagementPage() {
                     Aliases
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 text-zinc-200 cursor-pointer hover:text-white min-w-[110px] w-[110px] text-xs border-r border-zinc-600/50"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[110px] w-[110px] text-xs border-r border-zinc-600/50"
                     onClick={() => handleHeaderSort("has_avatar")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "has_avatar")
@@ -738,7 +742,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Has Avatar"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Has Avatar</span>
+                      <span className={renderColumnLabelColor("has_avatar")}>Has Avatar</span>
                       {renderSortIndicator("has_avatar")}
                     </div>
                   </th>
@@ -751,7 +755,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Sex"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Sex</span>
+                      <span className={renderColumnLabelColor("sex")}>Sex</span>
                       {renderSortIndicator("sex")}
                     </div>
                   </th>
@@ -766,7 +770,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Birthdate"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Birthdate</span>
+                      <span className={renderColumnLabelColor("birthdate")}>Birthdate</span>
                       {renderSortIndicator("birthdate")}
                     </div>
                   </th>
@@ -781,7 +785,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Death Date"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Death Date</span>
+                      <span className={renderColumnLabelColor("death_date")}>Death Date</span>
                       {renderSortIndicator("death_date")}
                     </div>
                   </th>
@@ -796,7 +800,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Debut Year"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Debut Year</span>
+                      <span className={renderColumnLabelColor("debut_year")}>Debut Year</span>
                       {renderSortIndicator("debut_year")}
                     </div>
                   </th>
@@ -811,7 +815,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Hometown"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Hometown</span>
+                      <span className={renderColumnLabelColor("hometown")}>Hometown</span>
                       {renderSortIndicator("hometown")}
                     </div>
                   </th>
@@ -826,7 +830,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Created At"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Created At</span>
+                      <span className={renderColumnLabelColor("created_at")}>Created At</span>
                       {renderSortIndicator("created_at")}
                     </div>
                   </th>
@@ -841,7 +845,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Updated At"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Updated At</span>
+                      <span className={renderColumnLabelColor("updated_at")}>Updated At</span>
                       {renderSortIndicator("updated_at")}
                     </div>
                   </th>
@@ -856,7 +860,7 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Status"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span>Status</span>
+                      <span className={renderColumnLabelColor("status")}>Status</span>
                       {renderSortIndicator("status")}
                     </div>
                   </th>
@@ -869,7 +873,7 @@ export default function EmceesManagementPage() {
                     className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
                     <td className="sticky left-0 z-30 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.avatar && emcee.avatar.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
@@ -926,7 +930,7 @@ export default function EmceesManagementPage() {
                       </div>
                     </td>
                     <td className="min-w-[180px] w-[180px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 font-mono text-zinc-200 whitespace-nowrap font-light group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 font-mono whitespace-nowrap font-light group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.slug}
                       </div>
                     </td>
@@ -949,7 +953,7 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.sex
                           ? emcee.sex.charAt(0).toUpperCase() +
-                            emcee.sex.slice(1)
+                          emcee.sex.slice(1)
                           : "—"}
                       </div>
                     </td>
@@ -957,13 +961,13 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.birthdate
                           ? new Date(emcee.birthdate).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "—"}
                       </div>
                     </td>
@@ -971,13 +975,13 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.death_date
                           ? new Date(emcee.death_date).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "—"}
                       </div>
                     </td>
@@ -996,13 +1000,13 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.created_at
                           ? new Date(emcee.created_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "—"}
                       </div>
                     </td>
@@ -1010,26 +1014,25 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 ">
                         {emcee.updated_at
                           ? new Date(emcee.updated_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "—"}
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 p-0">
                       <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
                         <span
-                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                            emcee.status === "published"
-                              ? "border border-green-500/30 bg-green-500/20 text-green-400"
-                              : emcee.status === "unlisted"
-                                ? "border border-yellow-500/30 bg-yellow-500/20 text-yellow-400"
-                                : "border border-zinc-600/30 bg-zinc-700/30 text-zinc-400"
-                          }`}
+                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${emcee.status === "published"
+                            ? "border border-green-500/30 bg-green-500/20 text-green-400"
+                            : emcee.status === "unlisted"
+                              ? "border border-yellow-500/30 bg-yellow-500/20 text-yellow-400"
+                              : "border border-zinc-600/30 bg-zinc-700/30 text-zinc-400"
+                            }`}
                         >
                           {emcee.status}
                         </span>
@@ -1236,7 +1239,7 @@ export default function EmceesManagementPage() {
                           },
                         ]);
                       }}
-                      className="h-8 rounded border border-zinc-700 bg-zinc-800 px-3 text-xs font-semibold text-zinc-200 hover:bg-zinc-700"
+                      className="h-8 rounded border border-zinc-700 bg-zinc-800 px-3 text-xs font-semibold hover:bg-zinc-700"
                     >
                       Add Crew
                     </button>
@@ -1267,9 +1270,9 @@ export default function EmceesManagementPage() {
                                     (prev || []).map((entry, entryIndex) =>
                                       entryIndex === index
                                         ? {
-                                            ...entry,
-                                            crew_id: nextCrewId,
-                                          }
+                                          ...entry,
+                                          crew_id: nextCrewId,
+                                        }
                                         : entry,
                                     ),
                                   );
@@ -1291,10 +1294,10 @@ export default function EmceesManagementPage() {
                                       (prev || []).map((entry, entryIndex) =>
                                         entryIndex === index
                                           ? {
-                                              ...entry,
-                                              is_active_member:
-                                                event.target.checked,
-                                            }
+                                            ...entry,
+                                            is_active_member:
+                                              event.target.checked,
+                                          }
                                           : entry,
                                       ),
                                     );
