@@ -127,14 +127,14 @@ export default function AdminEventsPage() {
           slug,
           status,
           battle_format,
-          battle_videos(youtube_id)
+          youtube_videos(youtube_id)
         `)
         .eq("event_id", id);
 
       if (error) throw error;
 
       return (data || []).map((battle: any) => {
-        const videos = Array.isArray(battle.battle_videos) ? battle.battle_videos : (battle.battle_videos ? [battle.battle_videos] : []);
+        const videos = Array.isArray(battle.youtube_videos) ? battle.youtube_videos : (battle.youtube_videos ? [battle.youtube_videos] : []);
 
         return {
           id: battle.id,

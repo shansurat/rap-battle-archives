@@ -146,7 +146,7 @@ export default function EmceesManagementPage() {
           status,
           battle_format,
           event:event_id(date, event_name),
-          battle_videos(youtube_id),
+          youtube_videos(youtube_id),
           battle_participants!inner (
             is_winner,
             emcee_id
@@ -160,7 +160,7 @@ export default function EmceesManagementPage() {
         .map((battle: any) => {
           const participant = battle.battle_participants[0];
           const event = Array.isArray(battle.event) ? battle.event[0] : battle.event;
-          const videos = Array.isArray(battle.battle_videos) ? battle.battle_videos : (battle.battle_videos ? [battle.battle_videos] : []);
+          const videos = Array.isArray(battle.youtube_videos) ? battle.youtube_videos : (battle.youtube_videos ? [battle.youtube_videos] : []);
 
           return {
             id: battle.id,

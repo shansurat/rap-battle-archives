@@ -65,7 +65,7 @@ async function BattlesGrid() {
       guest_host_name,
       created_at,
       updated_at,
-      battle_videos(youtube_id, status, published_at, created_at),
+      youtube_videos(youtube_id, status, published_at, created_at),
       battle_participants(
         team_side,
         billed_as,
@@ -96,9 +96,9 @@ async function BattlesGrid() {
     const division = row.division && Array.isArray(row.division) ? row.division[0] : row.division;
     const participants = row.battle_participants && Array.isArray(row.battle_participants) ? row.battle_participants : [];
     const battleTitle = row.slug ? formatBattleTitle(row.slug) : "Untitled Battle";
-    const youtubeId = row.battle_videos && Array.isArray(row.battle_videos) && row.battle_videos.length > 0 ? row.battle_videos[0].youtube_id : null;
+    const youtubeId = row.youtube_videos && Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].youtube_id : null;
     const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null;
-    const youtubePublishedAt = row.battle_videos && Array.isArray(row.battle_videos) && row.battle_videos.length > 0 ? row.battle_videos[0].published_at : null;
+    const youtubePublishedAt = row.youtube_videos && Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].published_at : null;
     return {
       id: row.id,
       slug: row.slug || null,
