@@ -859,38 +859,29 @@ export default function AdminEventsPage() {
           {sheetMode === "add" ? (
             <>
               <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => scrollToLogoSection(addLogoSectionId)}
-                  className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${addLogoPreview
-                    ? "border-0"
-                    : "border border-dashed border-zinc-700 hover:border-zinc-500"
-                    }`}
-                  aria-label="Jump to logo section"
-                  title="Jump to logo section"
-                >
+                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
                   {addLogoPreview ? (
                     <Image
                       src={addLogoPreview}
                       alt="Preview"
                       fill
                       unoptimized
-                      className="object-contain"
+                      className="object-cover"
                     />
                   ) : (
-                    <span className="text-zinc-500 text-xl">
-                      {(addName || "").trim().charAt(0).toUpperCase() || "?"}
-                    </span>
+                    <div
+                      className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                      style={{
+                        backgroundColor: `hsl(${Math.abs((addName || "Event").split("").reduce((a, b) => a + b.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
+                      }}
+                    >
+                      {(addName || "New Event").trim().charAt(0).toUpperCase() || "?"}
+                    </div>
                   )}
-                </button>
+                </div>
                 <div>
                   <SheetTitle className="text-zinc-100 mt-0">
-                    Add{" "}
-                    {addName ? (
-                      <span className="text-red-500">{addName}</span>
-                    ) : (
-                      "New Event"
-                    )}
+                    {addName || "New Event"}
                   </SheetTitle>
                   <SheetDescription className="text-zinc-400">
                     Create an event without leaving the roster table.
@@ -914,45 +905,33 @@ export default function AdminEventsPage() {
             </>
           ) : (
             <>
-              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-                <button
-                  type="button"
-                  onClick={() => scrollToLogoSection(editLogoSectionId)}
-                  className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${editLogoPreview
-                    ? "border-0"
-                    : "border border-dashed border-zinc-700 hover:border-zinc-500"
-                    }`}
-                  aria-label="Jump to logo section"
-                  title="Jump to logo section"
-                >
+              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2">
+                <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
                   {editLogoPreview ? (
                     <Image
                       src={editLogoPreview}
                       alt="Preview"
                       fill
                       unoptimized
-                      className="object-contain"
+                      className="object-cover"
                     />
                   ) : (
-                    <span className="text-zinc-500 text-xl">
-                      {(editName || editEvent?.event_name || "")
-                        .trim()
-                        .charAt(0)
-                        .toUpperCase() || "?"}
-                    </span>
+                    <div
+                      className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                      style={{
+                        backgroundColor: "hsl(" + Math.abs((editName || editEvent?.event_name || "Event").split("").reduce((a, b) => a + b.charCodeAt(0), 0) % 360) + ", 70%, 50%)",
+                      }}
+                    >
+                      {(editName || editEvent?.event_name || "Event").trim().charAt(0).toUpperCase() || "?"}
+                    </div>
                   )}
-                </button>
+                </div>
                 <div>
                   <SheetTitle className="text-zinc-100 mt-0">
-                    Edit{" "}
-                    {editName ? (
-                      <span className="text-red-500">{editName}</span>
-                    ) : (
-                      "Event"
-                    )}
+                    {editName || editEvent?.event_name || "Event"}
                   </SheetTitle>
-                  <SheetDescription className="text-zinc-400">
-                    {editEvent?.id}
+                  <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
+                    {editEvent?.id || "—"}
                   </SheetDescription>
                 </div>
                 <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
