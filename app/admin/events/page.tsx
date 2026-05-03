@@ -99,8 +99,8 @@ export default function AdminEventsPage() {
   const editLogoSectionId = "event-form-logo-section-edit";
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
-  const [addSheetOpen, setAddSheetOpen] = useState(false);
-  const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<"add" | "edit">("add");
   const [addLogoPreview, setAddLogoPreview] = useState<string | null>(null);
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
   const [addName, setAddName] = useState("");
@@ -270,7 +270,7 @@ export default function AdminEventsPage() {
       }
 
       await mutate();
-      setAddSheetOpen(false);
+      setSheetOpen(false);
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : "Unable to create event.");
     } finally {
@@ -293,7 +293,7 @@ export default function AdminEventsPage() {
       }
 
       await mutate();
-      setEditSheetOpen(false);
+      setSheetOpen(false);
       setEditEvent(null);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : "Unable to update event.");
@@ -303,11 +303,11 @@ export default function AdminEventsPage() {
   };
 
   useEffect(() => {
-    if (addSheetOpen) {
+    if (sheetOpen && sheetMode === "add") {
       setCreateError(null);
       setAddLogoPreview(null);
     }
-  }, [addSheetOpen]);
+  }, [sheetOpen, sheetMode]);
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
@@ -334,10 +334,23 @@ export default function AdminEventsPage() {
   }, [sortDropdownOpen]);
 
   const openEditSheet = (eventRow: EventRow) => {
+    setSheetMode("edit");
+    setSheetOpen(true);
     setEditEvent(eventRow);
-    setEditLogoPreview(eventRow.logo?.public_url || null);
-    setEditSheetOpen(true);
+    setActiveTab("details");
     setEditError(null);
+    setEditLogoPreview(eventRow.logo?.public_url || null);
+  };
+
+  const openAddSheet = () => {
+    setSheetMode("add");
+    setSheetOpen(true);
+    setCreateError(null);
+    setEditError(null);
+    setEditEvent(null);
+    setAddLogoPreview(null);
+    setAddName("");
+    setEditLogoPreview(null);
   };
 
   const scrollToLogoSection = (sectionId: string) => {
@@ -530,7 +543,7 @@ export default function AdminEventsPage() {
 
       <button
         type="button"
-        onClick={() => setAddSheetOpen(true)}
+        onClick={openAddSheet}
         className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
       >
         Add New Event
@@ -824,72 +837,17 @@ export default function AdminEventsPage() {
         }}
       />
 
-      <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
-        <SheetContent
-          side="right"
-          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
-        >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <button
-              type="button"
-              onClick={() => scrollToLogoSection(addLogoSectionId)}
-              className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${addLogoPreview
-                ? "border-0"
-                : "border border-dashed border-zinc-700 hover:border-zinc-500"
-                }`}
-              aria-label="Jump to logo section"
-              title="Jump to logo section"
-            >
-              {addLogoPreview ? (
-                <Image
-                  src={addLogoPreview}
-                  alt="Preview"
-                  fill
-                  unoptimized
-                  className="object-contain"
-                />
-              ) : (
-                <span className="text-zinc-500 text-xl">
-                  {(addName || "").trim().charAt(0).toUpperCase() || "?"}
-                </span>
-              )}
-            </button>
-            <div>
-              <SheetTitle className="text-zinc-100 mt-0">
-                Add{" "}
-                {addName ? (
-                  <span className="text-red-500">{addName}</span>
-                ) : (
-                  "New Event"
-                )}
-              </SheetTitle>
-              <SheetDescription className="text-zinc-400">
-                Create an event without leaving the roster table.
-              </SheetDescription>
-            </div>
-          </SheetHeader>
-          <div className="overflow-y-auto">
-            {createError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                {createError}
-              </p>
-            ) : null}
-            <EventForm
-              action={createEvent}
-              onLogoChange={setAddLogoPreview}
-              logoSectionId={addLogoSectionId}
-              onNameChange={setAddName}
-              onClose={() => setAddSheetOpen(false)}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
-
       <Sheet
-        open={editSheetOpen}
+        open={sheetOpen}
         onOpenChange={(open) => {
-          setEditSheetOpen(open);
+          setSheetOpen(open);
           if (!open) {
+            setSheetMode("add");
+            setActiveTab("details");
+            setEditEvent(null);
+            setCreateError(null);
+            setEditError(null);
+            setAddLogoPreview(null);
             setEditLogoPreview(null);
           }
         }}
@@ -898,167 +856,227 @@ export default function AdminEventsPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <button
-              type="button"
-              onClick={() => scrollToLogoSection(editLogoSectionId)}
-              className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${editLogoPreview
-                ? "border-0"
-                : "border border-dashed border-zinc-700 hover:border-zinc-500"
-                }`}
-              aria-label="Jump to logo section"
-              title="Jump to logo section"
-            >
-              {editLogoPreview ? (
-                <Image
-                  src={editLogoPreview}
-                  alt="Preview"
-                  fill
-                  unoptimized
-                  className="object-contain"
-                />
-              ) : (
-                <span className="text-zinc-500 text-xl">
-                  {(editName || editEvent?.event_name || "")
-                    .trim()
-                    .charAt(0)
-                    .toUpperCase() || "?"}
-                </span>
-              )}
-            </button>
-            <div>
-              <SheetTitle className="text-zinc-100 mt-0">
-                Edit{" "}
-                {editName ? (
-                  <span className="text-red-500">{editName}</span>
-                ) : (
-                  "Event"
-                )}
-              </SheetTitle>
-              <SheetDescription className="text-zinc-400">
-                {editEvent?.id}
-              </SheetDescription>
-            </div>
-            <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
-              <button
-                type="button"
-                onClick={() => setActiveTab("details")}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-              >
-                <FileText size={14} />
-                Details
-              </button>
-              <button
-                type="button"
-                onClick={() => setActiveTab("battles")}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "battles" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-              >
-                <Swords size={14} />
-                Battles
-              </button>
-            </div>
-          </SheetHeader>
-          <div className="overflow-y-auto">
-            {editError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                {editError}
-              </p>
-            ) : null}
-            {activeTab === "details" ? (
-              editEvent && (
-                <EventForm
-                  key={editEvent.id}
-                  action={updateEvent}
-                  mode="edit"
-                  onLogoChange={setEditLogoPreview}
-                  logoSectionId={editLogoSectionId}
-                  onNameChange={setEditName}
-                  onClose={() => setEditSheetOpen(false)}
-                  initialValues={{
-                    id: editEvent.id,
-                    event_name: editEvent.event_name || "",
-                    slug: editEvent.slug || "",
-                    organization_id: editEvent.organization_id || "",
-                    series_id: editEvent.series_id || "",
-                    venue_name: editEvent.venue_name || "",
-                    address: editEvent.address || "",
-                    google_maps_url: editEvent.google_maps_url || "",
-                    city: editEvent.city || "",
-                    country: editEvent.country || "Philippines",
-                    date: editEvent.date || "",
-                    edition_number: editEvent.edition_number || "",
-                    parent_event_id: editEvent.parent_event_id || "",
-                    status: editEvent.status,
-                    logo: editEvent.logo,
-                    poster: editEvent.poster,
-                  }}
-                />
-              )
-            ) : (
-              <div className="flex flex-col overflow-hidden">
-                <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
-                  <h3 className="text-lg font-semibold text-zinc-100">
-                    {eventBattles ? `${eventBattles.length} Battles` : "Battles"}
-                  </h3>
-                  {eventBattles && eventBattles.length > 0 && (
-                    <div className="flex flex-wrap items-center gap-1.5">
-                      {Object.entries(
-                        eventBattles.reduce((acc: any, b: any) => {
-                          const f = b.battle_format || "Unknown";
-                          acc[f] = (acc[f] || 0) + 1;
-                          return acc;
-                        }, {})
-                      ).map(([f, c]) => (
-                        <div key={f as string} className="flex items-center gap-1.5 rounded-sm border border-zinc-800 bg-zinc-900/80 px-1.5 py-[2px] shadow-sm">
-                          <span className="text-[10px] font-bold text-zinc-300">{c as number}</span>
-                          <span className="text-[9px] font-mono tracking-widest uppercase text-zinc-500">{f as string}</span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex-1 overflow-y-auto px-6 py-2 space-y-2">
-                  {loadingBattles ? (
-                    <div className="space-y-2">
-                      <Skeleton className="h-20 w-full bg-zinc-800/50" />
-                      <Skeleton className="h-20 w-full bg-zinc-800/50" />
-                      <Skeleton className="h-20 w-full bg-zinc-800/50" />
-                    </div>
-                  ) : eventBattles && eventBattles.length > 0 ? (
-                    eventBattles.map((battle: any) => (
-                      <div key={battle.id} className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors">
-                        {battle.youtube_id ? (
-                          <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
-                            <Image src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`} alt={battle.title} fill className="object-cover" />
-                          </div>
-                        ) : (
-                          <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
-                            <Swords size={20} className="text-zinc-600" />
-                          </div>
-                        )}
-                        <div className="flex-1 min-w-0 flex flex-col justify-center">
-                          <p className="text-sm font-semibold text-zinc-200 truncate">{battle.title}</p>
-                          <p className="text-[10px] text-zinc-500 mt-1 flex items-center gap-1.5">
-                            <span>{battle.battle_format}</span>
-                          </p>
-                        </div>
-                        <div className="flex flex-col items-end justify-between ml-2">
-                          <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-zinc-800 text-zinc-400"}`}>
-                            {battle.status}
-                          </span>
-                        </div>
-                      </div>
-                    ))
+          {sheetMode === "add" ? (
+            <>
+              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => scrollToLogoSection(addLogoSectionId)}
+                  className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${addLogoPreview
+                    ? "border-0"
+                    : "border border-dashed border-zinc-700 hover:border-zinc-500"
+                    }`}
+                  aria-label="Jump to logo section"
+                  title="Jump to logo section"
+                >
+                  {addLogoPreview ? (
+                    <Image
+                      src={addLogoPreview}
+                      alt="Preview"
+                      fill
+                      unoptimized
+                      className="object-contain"
+                    />
                   ) : (
-                    <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500 mt-4">
-                      No battles associated with this event yet.
-                    </div>
+                    <span className="text-zinc-500 text-xl">
+                      {(addName || "").trim().charAt(0).toUpperCase() || "?"}
+                    </span>
                   )}
+                </button>
+                <div>
+                  <SheetTitle className="text-zinc-100 mt-0">
+                    Add{" "}
+                    {addName ? (
+                      <span className="text-red-500">{addName}</span>
+                    ) : (
+                      "New Event"
+                    )}
+                  </SheetTitle>
+                  <SheetDescription className="text-zinc-400">
+                    Create an event without leaving the roster table.
+                  </SheetDescription>
                 </div>
+              </SheetHeader>
+              <div className="overflow-y-auto">
+                {createError ? (
+                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                    {createError}
+                  </p>
+                ) : null}
+                <EventForm
+                  action={createEvent}
+                  onLogoChange={setAddLogoPreview}
+                  logoSectionId={addLogoSectionId}
+                  onNameChange={setAddName}
+                  onClose={() => setSheetOpen(false)}
+                />
               </div>
-            )}
-          </div>
+            </>
+          ) : (
+            <>
+              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+                <button
+                  type="button"
+                  onClick={() => scrollToLogoSection(editLogoSectionId)}
+                  className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${editLogoPreview
+                    ? "border-0"
+                    : "border border-dashed border-zinc-700 hover:border-zinc-500"
+                    }`}
+                  aria-label="Jump to logo section"
+                  title="Jump to logo section"
+                >
+                  {editLogoPreview ? (
+                    <Image
+                      src={editLogoPreview}
+                      alt="Preview"
+                      fill
+                      unoptimized
+                      className="object-contain"
+                    />
+                  ) : (
+                    <span className="text-zinc-500 text-xl">
+                      {(editName || editEvent?.event_name || "")
+                        .trim()
+                        .charAt(0)
+                        .toUpperCase() || "?"}
+                    </span>
+                  )}
+                </button>
+                <div>
+                  <SheetTitle className="text-zinc-100 mt-0">
+                    Edit{" "}
+                    {editName ? (
+                      <span className="text-red-500">{editName}</span>
+                    ) : (
+                      "Event"
+                    )}
+                  </SheetTitle>
+                  <SheetDescription className="text-zinc-400">
+                    {editEvent?.id}
+                  </SheetDescription>
+                </div>
+                <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("details")}
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  >
+                    <FileText size={14} />
+                    Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("battles")}
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "battles" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  >
+                    <Swords size={14} />
+                    Battles
+                  </button>
+                </div>
+              </SheetHeader>
+              <div className="overflow-y-auto">
+                {editError ? (
+                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                    {editError}
+                  </p>
+                ) : null}
+                {activeTab === "details" ? (
+                  editEvent && (
+                    <EventForm
+                      key={editEvent.id}
+                      action={updateEvent}
+                      mode="edit"
+                      onLogoChange={setEditLogoPreview}
+                      logoSectionId={editLogoSectionId}
+                      onNameChange={setEditName}
+                      onClose={() => setSheetOpen(false)}
+                      initialValues={{
+                        id: editEvent.id,
+                        event_name: editEvent.event_name || "",
+                        slug: editEvent.slug || "",
+                        organization_id: editEvent.organization_id || "",
+                        series_id: editEvent.series_id || "",
+                        venue_name: editEvent.venue_name || "",
+                        address: editEvent.address || "",
+                        google_maps_url: editEvent.google_maps_url || "",
+                        city: editEvent.city || "",
+                        country: editEvent.country || "Philippines",
+                        date: editEvent.date || "",
+                        edition_number: editEvent.edition_number || "",
+                        parent_event_id: editEvent.parent_event_id || "",
+                        status: editEvent.status,
+                        logo: editEvent.logo,
+                        poster: editEvent.poster,
+                      }}
+                    />
+                  )
+                ) : (
+                  <div className="flex flex-col overflow-hidden">
+                    <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
+                      <h3 className="text-lg font-semibold text-zinc-100">
+                        {eventBattles ? `${eventBattles.length} Battles` : "Battles"}
+                      </h3>
+                      {eventBattles && eventBattles.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {Object.entries(
+                            eventBattles.reduce((acc: any, b: any) => {
+                              const f = b.battle_format || "Unknown";
+                              acc[f] = (acc[f] || 0) + 1;
+                              return acc;
+                            }, {})
+                          ).map(([f, c]) => (
+                            <div key={f as string} className="flex items-center gap-1.5 rounded-sm border border-zinc-800 bg-zinc-900/80 px-1.5 py-[2px] shadow-sm">
+                              <span className="text-[10px] font-bold text-zinc-300">{c as number}</span>
+                              <span className="text-[9px] font-mono tracking-widest uppercase text-zinc-500">{f as string}</span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="flex-1 overflow-y-auto px-6 py-2 space-y-2">
+                      {loadingBattles ? (
+                        <div className="space-y-2">
+                          <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                          <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                          <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                        </div>
+                      ) : eventBattles && eventBattles.length > 0 ? (
+                        eventBattles.map((battle: any) => (
+                          <div key={battle.id} className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors">
+                            {battle.youtube_id ? (
+                              <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
+                                <Image src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`} alt={battle.title} fill className="object-cover" />
+                              </div>
+                            ) : (
+                              <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
+                                <Swords size={20} className="text-zinc-600" />
+                              </div>
+                            )}
+                            <div className="flex-1 min-w-0 flex flex-col justify-center">
+                              <p className="text-sm font-semibold text-zinc-200 truncate">{battle.title}</p>
+                              <p className="text-[10px] text-zinc-500 mt-1 flex items-center gap-1.5">
+                                <span>{battle.battle_format}</span>
+                              </p>
+                            </div>
+                            <div className="flex flex-col items-end justify-between ml-2">
+                              <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-zinc-800 text-zinc-400"}`}>
+                                {battle.status}
+                              </span>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500 mt-4">
+                          No battles associated with this event yet.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                )}
+              </div>
+            </>
+          )}
         </SheetContent>
       </Sheet>
     </div>
