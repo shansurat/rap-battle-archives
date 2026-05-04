@@ -703,7 +703,7 @@ export default function AdminEventsPage() {
               ? Array.from({ length: 10 }).map((_, idx) => (
                   <tr
                     key={`skeleton-${idx}`}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10"
                   >
                     <td className="sticky left-0 z-30 min-w-[180px] w-[180px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
@@ -755,7 +755,7 @@ export default function AdminEventsPage() {
               : paginatedEvents.map((eventRow) => (
                   <tr
                     key={eventRow.id}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
                     <td className="sticky left-0 z-30 min-w-[180px] w-[180px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
