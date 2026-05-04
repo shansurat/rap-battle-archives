@@ -10,7 +10,7 @@ export function SiteFooter() {
             Rap Battle Archives
           </p>
           <p className="text-xs text-zinc-500">
-            &copy; {new Date().getFullYear()} All rights reserved. Built for the culture.
+            &copy; 2026 All rights reserved. Built for the culture.
           </p>
         </div>
         <div className="flex gap-4">
