@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
+import { format } from "date-fns";
 import {
   createEmceeAction,
   updateEmceeAction,
@@ -140,95 +141,76 @@ export default function EmceesManagementPage() {
       : null,
     async ([, id]) => {
       const supabase = createClient();
+      
       const { data, error } = await supabase
-        .from("battles")
-        .select(
-          `
-          id,
-          slug,
-          status,
-          battle_format,
-          battle_tags,
-          event:event_id(
-            date,
-            event_name,
-            tournament:tournament_id(tournament_name)
-          ),
-          battle_participants!inner(emcee_id),
-          all_participants:battle_participants(
-            billed_as,
-            team_side,
-            is_winner,
-            emcee_id
-          ),
-          battle_youtube_parts(
-            part_index,
-            timestamp_start,
-            timestamp_end,
-            part_label,
-            youtube_video:youtube_videos(id, youtube_id)
+        .from("battle_participants")
+        .select(`
+          battle:battles(
+            id,
+            slug,
+            status,
+            battle_format,
+            event:events(event_name, date),
+            tournament:tournaments(name),
+            battle_participants(
+              billed_as,
+              team_side,
+              is_winner,
+              emcee:emcees(stage_name, real_name)
+            ),
+            battle_tags(
+              tag:tags(name)
+            ),
+            battle_youtube_parts(
+              part_index,
+              youtube_video:youtube_videos(youtube_id)
+            )
           )
-        `,
-        )
-        .eq("battle_participants.emcee_id", id);
+        `)
+        .eq("emcee_id", id);
 
-      if (error) throw error;
+      if (error) {
+        console.error("Error fetching emcee battles:", error);
+        throw error;
+      }
 
-      return (data || [])
-        .map((battle: any) => {
-          const participants = Array.isArray(battle.all_participants)
-            ? battle.all_participants.filter((p: any) => p.billed_as) // Get all participants
-            : [];
-          const event = Array.isArray(battle.event)
-            ? battle.event[0]
-            : battle.event;
-          const tournament = event?.tournament
-            ? Array.isArray(event.tournament)
-              ? event.tournament[0]
-              : event.tournament
-            : null;
-          const videoParts = Array.isArray(battle.battle_youtube_parts)
-            ? [...battle.battle_youtube_parts].sort(
-                (a: any, b: any) => (a.part_index || 0) - (b.part_index || 0),
-              )
-            : [];
-          const primaryPart = videoParts[0] || null;
-          const primaryVideo = primaryPart?.youtube_video
-            ? Array.isArray(primaryPart.youtube_video)
-              ? primaryPart.youtube_video[0]
-              : primaryPart.youtube_video
-            : null;
+      if (!data) return [];
 
-          return {
-            id: battle.id,
-            title: battle.slug
-              ? battle.slug
-                  .split("-")
-                  .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
-                  .join(" ")
-              : "Untitled Battle",
-            status: battle.status,
-            event_date: event ? event.date : null,
-            event_name: event ? event.event_name : null,
-            tournament_name: tournament ? tournament.tournament_name : null,
-            youtube_id: primaryVideo?.youtube_id || null,
-            battle_format: battle.battle_format,
-            battle_tags: battle.battle_tags,
-            is_winner:
-              participants.find((p: any) => p.emcee_id === id)?.is_winner ||
-              false,
-            participants: participants.map((entry: any) => ({
-              billedAs: entry.billed_as || null,
-              teamSide: entry.team_side || null,
-              isWinner: !!entry.is_winner,
-            })),
-          };
-        })
-        .sort(
-          (a: any, b: any) =>
-            new Date(b.event_date || 0).getTime() -
-            new Date(a.event_date || 0).getTime(),
-        );
+      return data.map((participation: any) => {
+        const battle = participation.battle;
+        if (!battle) return null;
+
+        const videoParts = Array.isArray(battle.battle_youtube_parts)
+          ? [...battle.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
+          : [];
+        const primaryPart = videoParts[0] || null;
+        const primaryVideo = primaryPart?.youtube_video
+          ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video)
+          : null;
+
+        return {
+          id: battle.id,
+          title: battle.slug
+            ? battle.slug
+                .split("-")
+                .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(" ")
+            : "Untitled Battle",
+          status: battle.status,
+          event_date: battle.event?.date || null,
+          event_name: battle.event?.event_name || null,
+          tournament_name: battle.tournament?.name || null,
+          youtube_id: primaryVideo?.youtube_id || null,
+          battle_format: battle.battle_format,
+          battle_tags: (battle.battle_tags || []).map((bt: any) => bt.tag?.name).filter(Boolean),
+          is_winner: !!battle.battle_participants?.find((p: any) => p.is_winner),
+          participants: (battle.battle_participants || []).map((p: any) => ({
+            billedAs: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown",
+            teamSide: p.team_side || null,
+            isWinner: !!p.is_winner,
+          })),
+        };
+      }).filter(Boolean);
     },
   );
   const openEditSheet = (emcee: EmceeRow) => {
@@ -1587,27 +1569,42 @@ export default function EmceesManagementPage() {
                                   </span>
                                 )}
                               </div>
-                              <p className="text-[12px] text-zinc-600 flex gap-1.5 mt-1">
-                                <span className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
-                                  {battle.event_name || "Unknown Event"}
-                                </span>
-                                {battle.tournament_name && (
-                                  <span className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
-                                    {battle.tournament_name}
-                                  </span>
-                                )}
-                                •{" "}
-                                {battle.event_date && (
-                                  <span>
-                                    {new Date(
-                                      battle.event_date,
-                                    ).toLocaleDateString("en-US", {
-                                      year: "numeric",
-                                      month: "short",
-                                      day: "numeric",
-                                    })}
-                                  </span>
-                                )}
+                              <p className="text-[12px] text-zinc-600 flex items-center mt-1">
+                                {(() => {
+                                  const items = [];
+                                  
+                                  if (battle.event_name) {
+                                    items.push(
+                                      <span key="event" className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
+                                        {battle.event_name}
+                                      </span>
+                                    );
+                                  }
+
+                                  if (battle.tournament_name) {
+                                    items.push(
+                                      <span key="tournament" className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
+                                        {battle.tournament_name}
+                                      </span>
+                                    );
+                                  }
+
+                                  if (battle.event_date) {
+                                    items.push(
+                                      <span key="date">
+                                        {format(new Date(battle.event_date), "MMM d, yyyy")}
+                                      </span>
+                                    );
+                                  }
+
+                                  return items.reduce((acc: any[], item, index) => {
+                                    if (index > 0) {
+                                      acc.push(<span key={`sep-${index}`} className="mx-2 text-zinc-800 font-black text-[10px]">•</span>);
+                                    }
+                                    acc.push(item);
+                                    return acc;
+                                  }, []);
+                                })()}
                               </p>
                             </div>
                             <div className="flex flex-wrap gap-1.5 mt-2">
