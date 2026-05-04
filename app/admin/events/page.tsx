@@ -23,7 +23,6 @@ import {
   ArrowUpDown,
   ChevronDown,
   ExternalLink,
-  Pencil,
   FileText,
   Swords,
 } from "lucide-react";
@@ -132,6 +131,11 @@ export default function AdminEventsPage() {
           slug,
           status,
           battle_format,
+          battle_participants(
+            billed_as,
+            team_side,
+            is_winner
+          ),
           battle_youtube_parts(
             part_index,
             timestamp_start,
@@ -146,6 +150,9 @@ export default function AdminEventsPage() {
       if (error) throw error;
 
       return (data || []).map((battle: any) => {
+        const participants = Array.isArray(battle.battle_participants)
+          ? battle.battle_participants
+          : [];
         const videoParts = Array.isArray(battle.battle_youtube_parts)
           ? [...battle.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
           : [];
@@ -163,7 +170,12 @@ export default function AdminEventsPage() {
                 .join(" ")
             : "Untitled Battle",
           status: battle.status,
-            youtube_id: primaryVideo?.youtube_id || null,
+          participants: participants.map((participant: any) => ({
+            billedAs: participant.billed_as || null,
+            teamSide: participant.team_side || null,
+            isWinner: !!participant.is_winner,
+          })),
+          youtube_id: primaryVideo?.youtube_id || null,
           battle_format: battle.battle_format,
         };
       });
@@ -1121,11 +1133,48 @@ export default function AdminEventsPage() {
                               </div>
                             )}
                             <div className="flex-1 min-w-0 flex flex-col justify-center">
-                              <p className="text-sm font-semibold text-zinc-200 truncate">
-                                {battle.title}
-                              </p>
-                              <p className="text-[10px] text-zinc-500 mt-1 flex items-center gap-1.5">
-                                <span>{battle.battle_format}</span>
+                              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
+                                {battle.participants?.length > 0 ? (
+                                  (() => {
+                                    const teams = battle.participants.reduce((acc: any, p: any) => {
+                                      const side = p.teamSide || "unknown";
+                                      if (!acc[side]) acc[side] = [];
+                                      acc[side].push(p);
+                                      return acc;
+                                    }, {});
+                                    const teamArray = Object.entries(teams);
+                                    return (
+                                      <>
+                                        {teamArray.map(([_, players]: [string, any], teamIdx: number) => (
+                                          <span key={teamIdx} className="flex items-center gap-1.5">
+                                            {teamIdx > 0 && (
+                                              <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+                                                vs
+                                              </span>
+                                            )}
+                                            {(players as any[]).map((p: any, playerIdx: number) => (
+                                              <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
+                                                {playerIdx > 0 && (
+                                                  <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>
+                                                )}
+                                                <span className="text-sm font-semibold text-zinc-200 hover:text-red-500 hover:underline cursor-pointer transition-colors">
+                                                  {p.billedAs || "Unknown"}
+                                                </span>
+                                              </span>
+                                            ))}
+                                          </span>
+                                        ))}
+                                      </>
+                                    );
+                                  })()
+                                ) : (
+                                  <span className="text-sm font-semibold text-zinc-400">
+                                    No participant labels
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
+                                {battle.event_name || "Unknown Event"}
                               </p>
                             </div>
                             <div className="flex flex-col items-end justify-between ml-2">

@@ -146,16 +146,19 @@ export default function EmceesManagementPage() {
           status,
           battle_format,
           event:event_id(date, event_name),
+          battle_participants!inner(emcee_id),
+          all_participants:battle_participants(
+            billed_as,
+            team_side,
+            is_winner,
+            emcee_id
+          ),
           battle_youtube_parts(
             part_index,
             timestamp_start,
             timestamp_end,
             part_label,
             youtube_video:youtube_videos(id, youtube_id)
-          ),
-          battle_participants!inner (
-            is_winner,
-            emcee_id
           )
         `)
         .eq("battle_participants.emcee_id", id);
@@ -164,7 +167,9 @@ export default function EmceesManagementPage() {
 
       return (data || [])
         .map((battle: any) => {
-          const participant = battle.battle_participants[0];
+          const participants = Array.isArray(battle.all_participants)
+            ? battle.all_participants.filter((p: any) => p.billed_as) // Get all participants
+            : [];
           const event = Array.isArray(battle.event) ? battle.event[0] : battle.event;
           const videoParts = Array.isArray(battle.battle_youtube_parts)
             ? [...battle.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
@@ -182,7 +187,12 @@ export default function EmceesManagementPage() {
             event_name: event ? event.event_name : null,
             youtube_id: primaryVideo?.youtube_id || null,
             battle_format: battle.battle_format,
-            is_winner: participant ? participant.is_winner : false
+            is_winner: participants.find((p: any) => p.emcee_id === id)?.is_winner || false,
+            participants: participants.map((entry: any) => ({
+              billedAs: entry.billed_as || null,
+              teamSide: entry.team_side || null,
+              isWinner: !!entry.is_winner,
+            }))
           };
         })
         .sort((a: any, b: any) => new Date(b.event_date || 0).getTime() - new Date(a.event_date || 0).getTime());
@@ -1446,14 +1456,48 @@ export default function EmceesManagementPage() {
                             </div>
                           )}
                           <div className="flex-1 min-w-0 flex flex-col justify-center">
-                            <p className="text-sm font-semibold text-zinc-200 truncate">{battle.title}</p>
+                            <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
+                              {battle.participants?.length > 0 ? (
+                                (() => {
+                                  const teams = battle.participants.reduce((acc: any, p: any) => {
+                                    const side = p.teamSide || "unknown";
+                                    if (!acc[side]) acc[side] = [];
+                                    acc[side].push(p);
+                                    return acc;
+                                  }, {});
+                                  const teamArray = Object.entries(teams);
+                                  return (
+                                    <>
+                                      {teamArray.map(([_, players]: [string, any], teamIdx: number) => (
+                                        <span key={teamIdx} className="flex items-center gap-1.5">
+                                          {teamIdx > 0 && (
+                                            <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+                                              vs
+                                            </span>
+                                          )}
+                                          {(players as any[]).map((p: any, playerIdx: number) => (
+                                            <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
+                                              {playerIdx > 0 && (
+                                                <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>
+                                              )}
+                                              <span className="text-sm font-semibold text-zinc-200 hover:text-red-500 hover:underline cursor-pointer transition-colors">
+                                                {p.billedAs || "Unknown"}
+                                              </span>
+                                            </span>
+                                          ))}
+                                        </span>
+                                      ))}
+                                    </>
+                                  );
+                                })()
+                              ) : (
+                                <span className="text-sm font-semibold text-zinc-400">
+                                  No participant labels
+                                </span>
+                              )}
+                            </div>
                             <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
                               {battle.event_name || "Unknown Event"}
-                            </p>
-                            <p className="text-[10px] text-zinc-500 mt-1 flex items-center gap-1.5">
-                              <span>{battle.event_date ? new Date(battle.event_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : "No date"}</span>
-                              <span className="w-1 h-1 rounded-full bg-zinc-700"></span>
-                              <span>{battle.battle_format}</span>
                             </p>
                           </div>
                           <div className="flex flex-col items-end justify-between ml-2">
