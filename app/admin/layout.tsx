@@ -52,3 +52,8 @@ export default function AdminLayout({
     </Suspense>
   );
 }
+
+export const metadata = {
+  title: "Admin — Rap Battle Archives",
+  description: "Administration dashboard for Rap Battle Archives",
+};

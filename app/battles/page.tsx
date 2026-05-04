@@ -1,4 +1,10 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Battles | Rap Battle Archives",
+  description: "Explore the archive of battle rap matchups and recordings.",
+};
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";

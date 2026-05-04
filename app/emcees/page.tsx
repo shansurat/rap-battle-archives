@@ -1,4 +1,10 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "Roster | Rap Battle Archives",
+  description: "A comprehensive archive of battle rappers — the roster.",
+};
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import Link from "next/link";
