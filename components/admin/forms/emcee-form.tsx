@@ -471,7 +471,6 @@ export default function EmceeForm({
                     shouldValidate: true,
                   });
                 }}
-                placeholder="March 17, 2026"
                 ariaInvalid={!!errors.birthdate}
               />
               <p className="text-xs text-zinc-500">Date of birth (optional).</p>
@@ -488,7 +487,6 @@ export default function EmceeForm({
                     shouldValidate: true,
                   });
                 }}
-                placeholder="March 17, 2026"
                 ariaInvalid={!!errors.death_date}
               />
               <p className="text-xs text-zinc-500">

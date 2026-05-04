@@ -553,7 +553,6 @@ export default function EventForm({
                     shouldValidate: true,
                   });
                 }}
-                placeholder="Pick a date"
                 ariaInvalid={!!errors.date}
               />
               {errors.date && (
