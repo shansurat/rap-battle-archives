@@ -101,36 +101,53 @@ export default function DatepickerField({
         }}
       />
       <InputGroupAddon align="inline-end">
-        {localDate && (
-          <InputGroupButton
-            variant="ghost"
-            size="icon-xs"
-            aria-label="Clear date"
-            className="text-zinc-500 hover:text-zinc-300 mr-1"
-            onClick={() => {
-              setLocalDate(undefined);
-              setLocalMonth(undefined);
-              setInputValue("");
-              onChange("");
-            }}
-            title="Clear date"
-          >
-            <X className="h-4 w-4" />
-          </InputGroupButton>
-        )}
-        <Popover open={open} onOpenChange={setOpen}>
-          <PopoverTrigger asChild>
-            <InputGroupButton
-              id={id ? `${id}-picker` : undefined}
-              variant="ghost"
-              size="icon-xs"
-              aria-label="Select date"
-              className="text-zinc-300 hover:text-zinc-100"
+        <div className="flex items-center gap-1">
+          {localDate && (
+            <span
+              role="button"
+              tabIndex={0}
+              aria-label="Clear date"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
+              onClick={() => {
+                setLocalDate(undefined);
+                setLocalMonth(undefined);
+                setInputValue("");
+                onChange("");
+              }}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") {
+                  e.preventDefault();
+                  setLocalDate(undefined);
+                  setLocalMonth(undefined);
+                  setInputValue("");
+                  onChange("");
+                }
+              }}
+              title="Clear date"
             >
-              <CalendarIcon />
-              <span className="sr-only">Select date</span>
-            </InputGroupButton>
-          </PopoverTrigger>
+              <X className="h-4 w-4" />
+            </span>
+          )}
+          <Popover open={open} onOpenChange={setOpen}>
+            <PopoverTrigger asChild>
+              <span
+                id={id ? `${id}-picker` : undefined}
+                role="button"
+                tabIndex={0}
+                aria-label="Select date"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
+                onClick={() => setOpen(true)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    setOpen(true);
+                  }
+                }}
+              >
+                <CalendarIcon className="h-4 w-4" />
+                <span className="sr-only">Select date</span>
+              </span>
+            </PopoverTrigger>
           <PopoverContent
             className="z-[130] w-[var(--radix-popover-trigger-width)] min-w-[340px] overflow-hidden p-0"
             align="end"
@@ -152,6 +169,7 @@ export default function DatepickerField({
             />
           </PopoverContent>
         </Popover>
+        </div>
       </InputGroupAddon>
     </InputGroup>
   );
