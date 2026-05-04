@@ -88,13 +88,13 @@ function mapEmceeRow(row: any): EmceeRow {
     ...row,
     avatar: row.avatar_image
       ? {
-        id: row.avatar_image.id,
-        public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
-        alt_text: row.avatar_image.alt_text || undefined,
-        caption: row.avatar_image.caption || undefined,
-        credit: row.avatar_image.credit || undefined,
-        source_url: row.avatar_image.source_url || undefined,
-      }
+          id: row.avatar_image.id,
+          public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
+          alt_text: row.avatar_image.alt_text || undefined,
+          caption: row.avatar_image.caption || undefined,
+          credit: row.avatar_image.credit || undefined,
+          source_url: row.avatar_image.source_url || undefined,
+        }
       : null,
     aliases: Array.isArray(row.aliases)
       ? row.aliases.join(", ")
@@ -135,17 +135,25 @@ export default function EmceesManagementPage() {
   const [crewsError, setCrewsError] = useState<string | null>(null);
 
   const { data: emceeBattles, isLoading: loadingBattles } = useSWR(
-    editEmcee && activeTab === "battles" ? ["emcee_battles", editEmcee.id] : null,
+    editEmcee && activeTab === "battles"
+      ? ["emcee_battles", editEmcee.id]
+      : null,
     async ([, id]) => {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("battles")
-        .select(`
+        .select(
+          `
           id,
           slug,
           status,
           battle_format,
-          event:event_id(date, event_name),
+          battle_tags,
+          event:event_id(
+            date,
+            event_name,
+            tournament:tournament_id(tournament_name)
+          ),
           battle_participants!inner(emcee_id),
           all_participants:battle_participants(
             billed_as,
@@ -160,7 +168,8 @@ export default function EmceesManagementPage() {
             part_label,
             youtube_video:youtube_videos(id, youtube_id)
           )
-        `)
+        `,
+        )
         .eq("battle_participants.emcee_id", id);
 
       if (error) throw error;
@@ -170,33 +179,57 @@ export default function EmceesManagementPage() {
           const participants = Array.isArray(battle.all_participants)
             ? battle.all_participants.filter((p: any) => p.billed_as) // Get all participants
             : [];
-          const event = Array.isArray(battle.event) ? battle.event[0] : battle.event;
+          const event = Array.isArray(battle.event)
+            ? battle.event[0]
+            : battle.event;
+          const tournament = event?.tournament
+            ? Array.isArray(event.tournament)
+              ? event.tournament[0]
+              : event.tournament
+            : null;
           const videoParts = Array.isArray(battle.battle_youtube_parts)
-            ? [...battle.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
+            ? [...battle.battle_youtube_parts].sort(
+                (a: any, b: any) => (a.part_index || 0) - (b.part_index || 0),
+              )
             : [];
           const primaryPart = videoParts[0] || null;
           const primaryVideo = primaryPart?.youtube_video
-            ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video)
+            ? Array.isArray(primaryPart.youtube_video)
+              ? primaryPart.youtube_video[0]
+              : primaryPart.youtube_video
             : null;
 
           return {
             id: battle.id,
-            title: battle.slug ? battle.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ") : "Untitled Battle",
+            title: battle.slug
+              ? battle.slug
+                  .split("-")
+                  .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+                  .join(" ")
+              : "Untitled Battle",
             status: battle.status,
             event_date: event ? event.date : null,
             event_name: event ? event.event_name : null,
+            tournament_name: tournament ? tournament.tournament_name : null,
             youtube_id: primaryVideo?.youtube_id || null,
             battle_format: battle.battle_format,
-            is_winner: participants.find((p: any) => p.emcee_id === id)?.is_winner || false,
+            battle_tags: battle.battle_tags,
+            is_winner:
+              participants.find((p: any) => p.emcee_id === id)?.is_winner ||
+              false,
             participants: participants.map((entry: any) => ({
               billedAs: entry.billed_as || null,
               teamSide: entry.team_side || null,
               isWinner: !!entry.is_winner,
-            }))
+            })),
           };
         })
-        .sort((a: any, b: any) => new Date(b.event_date || 0).getTime() - new Date(a.event_date || 0).getTime());
-    }
+        .sort(
+          (a: any, b: any) =>
+            new Date(b.event_date || 0).getTime() -
+            new Date(a.event_date || 0).getTime(),
+        );
+    },
   );
   const openEditSheet = (emcee: EmceeRow) => {
     setSheetMode("edit");
@@ -440,8 +473,8 @@ export default function EmceesManagementPage() {
   };
 
   const renderColumnLabelColor = (column: keyof EmceeRow) => {
-    if (sortBy == column) return "text-red-400"
-  }
+    if (sortBy == column) return "text-red-400";
+  };
 
   const getStageNameInitial = (stageName: string | null) => {
     const trimmed = stageName?.trim();
@@ -495,16 +528,16 @@ export default function EmceesManagementPage() {
     filter.trim() === ""
       ? emcees
       : emcees.filter((emcee) => {
-        const q = filter.toLowerCase();
-        return (
-          (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
-          (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
-          (typeof emcee.aliases === "string" &&
-            emcee.aliases.toLowerCase().includes(q)) ||
-          (Array.isArray(emcee.aliases) &&
-            emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
-        );
-      });
+          const q = filter.toLowerCase();
+          return (
+            (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
+            (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
+            (typeof emcee.aliases === "string" &&
+              emcee.aliases.toLowerCase().includes(q)) ||
+            (Array.isArray(emcee.aliases) &&
+              emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
+          );
+        });
   filteredEmcees = [...filteredEmcees].sort((a, b) => {
     const aVal = a[sortBy] ?? "";
     const bVal = b[sortBy] ?? "";
@@ -762,7 +795,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Stage Name"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("stage_name")}>Stage Name</span>
+                      <span className={renderColumnLabelColor("stage_name")}>
+                        Stage Name
+                      </span>
                       {renderSortIndicator("stage_name")}
                     </div>
                   </th>
@@ -777,7 +812,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Slug"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("slug")}>Slug</span>
+                      <span className={renderColumnLabelColor("slug")}>
+                        Slug
+                      </span>
                       {renderSortIndicator("slug")}
                     </div>
                   </th>
@@ -792,7 +829,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Real Name"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("real_name")}>Real Name</span>
+                      <span className={renderColumnLabelColor("real_name")}>
+                        Real Name
+                      </span>
                       {renderSortIndicator("real_name")}
                     </div>
                   </th>
@@ -810,7 +849,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Has Avatar"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("has_avatar")}>Has Avatar</span>
+                      <span className={renderColumnLabelColor("has_avatar")}>
+                        Has Avatar
+                      </span>
                       {renderSortIndicator("has_avatar")}
                     </div>
                   </th>
@@ -838,7 +879,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Birthdate"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("birthdate")}>Birthdate</span>
+                      <span className={renderColumnLabelColor("birthdate")}>
+                        Birthdate
+                      </span>
                       {renderSortIndicator("birthdate")}
                     </div>
                   </th>
@@ -853,7 +896,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Death Date"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("death_date")}>Death Date</span>
+                      <span className={renderColumnLabelColor("death_date")}>
+                        Death Date
+                      </span>
                       {renderSortIndicator("death_date")}
                     </div>
                   </th>
@@ -868,7 +913,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Debut Year"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("debut_year")}>Debut Year</span>
+                      <span className={renderColumnLabelColor("debut_year")}>
+                        Debut Year
+                      </span>
                       {renderSortIndicator("debut_year")}
                     </div>
                   </th>
@@ -883,7 +930,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Hometown"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("hometown")}>Hometown</span>
+                      <span className={renderColumnLabelColor("hometown")}>
+                        Hometown
+                      </span>
                       {renderSortIndicator("hometown")}
                     </div>
                   </th>
@@ -898,7 +947,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Created At"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("created_at")}>Created At</span>
+                      <span className={renderColumnLabelColor("created_at")}>
+                        Created At
+                      </span>
                       {renderSortIndicator("created_at")}
                     </div>
                   </th>
@@ -913,7 +964,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Updated At"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("updated_at")}>Updated At</span>
+                      <span className={renderColumnLabelColor("updated_at")}>
+                        Updated At
+                      </span>
                       {renderSortIndicator("updated_at")}
                     </div>
                   </th>
@@ -928,7 +981,9 @@ export default function EmceesManagementPage() {
                     aria-label="Sort by Status"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("status")}>Status</span>
+                      <span className={renderColumnLabelColor("status")}>
+                        Status
+                      </span>
                       {renderSortIndicator("status")}
                     </div>
                   </th>
@@ -1021,7 +1076,7 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.sex
                           ? emcee.sex.charAt(0).toUpperCase() +
-                          emcee.sex.slice(1)
+                            emcee.sex.slice(1)
                           : "—"}
                       </div>
                     </td>
@@ -1029,13 +1084,13 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.birthdate
                           ? new Date(emcee.birthdate).toLocaleDateString(
-                            "en-US",
-                            {
-                              month: "long",
-                              day: "numeric",
-                              year: "numeric",
-                            },
-                          )
+                              "en-US",
+                              {
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            )
                           : "—"}
                       </div>
                     </td>
@@ -1043,13 +1098,13 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.death_date
                           ? new Date(emcee.death_date).toLocaleDateString(
-                            "en-US",
-                            {
-                              month: "long",
-                              day: "numeric",
-                              year: "numeric",
-                            },
-                          )
+                              "en-US",
+                              {
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            )
                           : "—"}
                       </div>
                     </td>
@@ -1068,13 +1123,13 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.created_at
                           ? new Date(emcee.created_at).toLocaleDateString(
-                            "en-US",
-                            {
-                              month: "long",
-                              day: "numeric",
-                              year: "numeric",
-                            },
-                          )
+                              "en-US",
+                              {
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            )
                           : "—"}
                       </div>
                     </td>
@@ -1082,25 +1137,26 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 ">
                         {emcee.updated_at
                           ? new Date(emcee.updated_at).toLocaleDateString(
-                            "en-US",
-                            {
-                              month: "long",
-                              day: "numeric",
-                              year: "numeric",
-                            },
-                          )
+                              "en-US",
+                              {
+                                month: "long",
+                                day: "numeric",
+                                year: "numeric",
+                              },
+                            )
                           : "—"}
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 p-0">
                       <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
                         <span
-                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${emcee.status === "published"
-                            ? "border border-green-500/30 bg-green-500/20 text-green-400"
-                            : emcee.status === "unlisted"
-                              ? "border border-yellow-500/30 bg-yellow-500/20 text-yellow-400"
-                              : "border border-zinc-600/30 bg-zinc-700/30 text-zinc-400"
-                            }`}
+                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                            emcee.status === "published"
+                              ? "border border-green-500/30 bg-green-500/20 text-green-400"
+                              : emcee.status === "unlisted"
+                                ? "border border-yellow-500/30 bg-yellow-500/20 text-yellow-400"
+                                : "border border-zinc-600/30 bg-zinc-700/30 text-zinc-400"
+                          }`}
                         >
                           {emcee.status}
                         </span>
@@ -1344,9 +1400,9 @@ export default function EmceesManagementPage() {
                                     (prev || []).map((entry, entryIndex) =>
                                       entryIndex === index
                                         ? {
-                                          ...entry,
-                                          crew_id: nextCrewId,
-                                        }
+                                            ...entry,
+                                            crew_id: nextCrewId,
+                                          }
                                         : entry,
                                     ),
                                   );
@@ -1368,10 +1424,10 @@ export default function EmceesManagementPage() {
                                       (prev || []).map((entry, entryIndex) =>
                                         entryIndex === index
                                           ? {
-                                            ...entry,
-                                            is_active_member:
-                                              event.target.checked,
-                                          }
+                                              ...entry,
+                                              is_active_member:
+                                                event.target.checked,
+                                            }
                                           : entry,
                                       ),
                                     );
@@ -1414,9 +1470,10 @@ export default function EmceesManagementPage() {
               ) : (
                 <div className="flex flex-col overflow-hidden">
                   <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
-
                     <h3 className="text-lg font-semibold text-zinc-100">
-                      {emceeBattles ? `${emceeBattles.length} Battles` : "Battles"}
+                      {emceeBattles
+                        ? `${emceeBattles.length} Battles`
+                        : "Battles"}
                     </h3>
                     {emceeBattles && emceeBattles.length > 0 && (
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -1425,11 +1482,18 @@ export default function EmceesManagementPage() {
                             const f = b.battle_format || "Unknown";
                             acc[f] = (acc[f] || 0) + 1;
                             return acc;
-                          }, {})
+                          }, {}),
                         ).map(([f, c]) => (
-                          <div key={f as string} className="flex items-center gap-1.5 rounded-sm border border-zinc-800 bg-zinc-900/80 px-1.5 py-[2px] shadow-sm">
-                            <span className="text-[10px] font-bold text-zinc-300">{c as number}</span>
-                            <span className="text-[9px] font-mono tracking-widest uppercase text-zinc-500">{f as string}</span>
+                          <div
+                            key={f as string}
+                            className="flex items-center gap-1.5 rounded-sm border border-zinc-800 bg-zinc-900/80 px-1.5 py-[2px] shadow-sm"
+                          >
+                            <span className="text-[10px] font-bold text-zinc-300">
+                              {c as number}
+                            </span>
+                            <span className="text-[9px] font-mono tracking-widest uppercase text-zinc-500">
+                              {f as string}
+                            </span>
                           </div>
                         ))}
                       </div>
@@ -1445,63 +1509,129 @@ export default function EmceesManagementPage() {
                       </div>
                     ) : emceeBattles && emceeBattles.length > 0 ? (
                       emceeBattles.map((battle: any) => (
-                        <div key={battle.id} className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors">
+                        <div
+                          key={battle.id}
+                          className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
+                        >
                           {battle.youtube_id ? (
                             <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
-                              <Image src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`} alt={battle.title} fill className="object-cover" />
+                              <Image
+                                src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
+                                alt={battle.title}
+                                fill
+                                className="object-cover"
+                              />
                             </div>
                           ) : (
                             <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
                               <Swords size={20} className="text-zinc-600" />
                             </div>
                           )}
-                          <div className="flex-1 min-w-0 flex flex-col justify-center">
-                            <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
-                              {battle.participants?.length > 0 ? (
-                                (() => {
-                                  const teams = battle.participants.reduce((acc: any, p: any) => {
-                                    const side = p.teamSide || "unknown";
-                                    if (!acc[side]) acc[side] = [];
-                                    acc[side].push(p);
-                                    return acc;
-                                  }, {});
-                                  const teamArray = Object.entries(teams);
-                                  return (
-                                    <>
-                                      {teamArray.map(([_, players]: [string, any], teamIdx: number) => (
-                                        <span key={teamIdx} className="flex items-center gap-1.5">
-                                          {teamIdx > 0 && (
-                                            <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
-                                              vs
-                                            </span>
-                                          )}
-                                          {(players as any[]).map((p: any, playerIdx: number) => (
-                                            <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
-                                              {playerIdx > 0 && (
-                                                <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>
+                          <div className="flex-1 min-w-0 flex flex-col justify-between">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
+                                {battle.participants?.length > 0 ? (
+                                  (() => {
+                                    const teams = battle.participants.reduce(
+                                      (acc: any, p: any) => {
+                                        const side = p.teamSide || "unknown";
+                                        if (!acc[side]) acc[side] = [];
+                                        acc[side].push(p);
+                                        return acc;
+                                      },
+                                      {},
+                                    );
+                                    const teamArray = Object.entries(teams);
+                                    return (
+                                      <>
+                                        {teamArray.map(
+                                          (
+                                            [_, players]: [string, any],
+                                            teamIdx: number,
+                                          ) => (
+                                            <span
+                                              key={teamIdx}
+                                              className="flex items-center gap-1.5"
+                                            >
+                                              {teamIdx > 0 && (
+                                                <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+                                                  vs
+                                                </span>
                                               )}
-                                              <span className="text-sm font-semibold text-zinc-200 hover:text-red-500 hover:underline cursor-pointer transition-colors">
-                                                {p.billedAs || "Unknown"}
-                                              </span>
+                                              {(players as any[]).map(
+                                                (p: any, playerIdx: number) => (
+                                                  <span
+                                                    key={`${teamIdx}-${playerIdx}`}
+                                                    className="flex items-center gap-1.5"
+                                                  >
+                                                    {playerIdx > 0 && (
+                                                      <span className="text-xs font-bold tracking-widest text-zinc-600">
+                                                        /
+                                                      </span>
+                                                    )}
+                                                    <span className="text-sm font-semibold text-zinc-200 hover:text-red-500 hover:underline cursor-pointer transition-colors">
+                                                      {p.billedAs || "Unknown"}
+                                                    </span>
+                                                  </span>
+                                                ),
+                                              )}
                                             </span>
-                                          ))}
-                                        </span>
-                                      ))}
-                                    </>
-                                  );
-                                })()
-                              ) : (
-                                <span className="text-sm font-semibold text-zinc-400">
-                                  No participant labels
+                                          ),
+                                        )}
+                                      </>
+                                    );
+                                  })()
+                                ) : (
+                                  <span className="text-sm font-semibold text-zinc-400">
+                                    No participant labels
+                                  </span>
+                                )}
+                              </div>
+                              <p className="text-[12px] text-zinc-600 flex gap-1.5 mt-1">
+                                <span className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
+                                  {battle.event_name || "Unknown Event"}
+                                </span>
+                                {battle.tournament_name && (
+                                  <span className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
+                                    {battle.tournament_name}
+                                  </span>
+                                )}
+                                •{" "}
+                                {battle.event_date && (
+                                  <span>
+                                    {new Date(
+                                      battle.event_date,
+                                    ).toLocaleDateString("en-US", {
+                                      year: "numeric",
+                                      month: "short",
+                                      day: "numeric",
+                                    })}
+                                  </span>
+                                )}
+                              </p>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 mt-2">
+                              {battle.battle_format && (
+                                <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-800/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">
+                                  {battle.battle_format}
                                 </span>
                               )}
+                              {battle.battle_tags &&
+                                Array.isArray(battle.battle_tags) &&
+                                battle.battle_tags.map((tag: string) => (
+                                  <span
+                                    key={tag}
+                                    className="inline-flex items-center rounded border border-zinc-700 bg-zinc-800/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
                             </div>
-                            <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
-                              {battle.event_name || "Unknown Event"}
-                            </p>
                           </div>
                           <div className="flex flex-col items-end justify-between ml-2">
-                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-zinc-800 text-zinc-400"}`}>
+                            <span
+                              className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-zinc-800 text-zinc-400"}`}
+                            >
                               {battle.status}
                             </span>
                             {battle.is_winner && (
