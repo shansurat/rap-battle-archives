@@ -146,7 +146,13 @@ export default function EmceesManagementPage() {
           status,
           battle_format,
           event:event_id(date, event_name),
-          youtube_videos(youtube_id),
+          battle_youtube_parts(
+            part_index,
+            timestamp_start,
+            timestamp_end,
+            part_label,
+            youtube_video:youtube_videos(id, youtube_id)
+          ),
           battle_participants!inner (
             is_winner,
             emcee_id
@@ -160,7 +166,13 @@ export default function EmceesManagementPage() {
         .map((battle: any) => {
           const participant = battle.battle_participants[0];
           const event = Array.isArray(battle.event) ? battle.event[0] : battle.event;
-          const videos = Array.isArray(battle.youtube_videos) ? battle.youtube_videos : (battle.youtube_videos ? [battle.youtube_videos] : []);
+          const videoParts = Array.isArray(battle.battle_youtube_parts)
+            ? [...battle.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
+            : [];
+          const primaryPart = videoParts[0] || null;
+          const primaryVideo = primaryPart?.youtube_video
+            ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video)
+            : null;
 
           return {
             id: battle.id,
@@ -168,7 +180,7 @@ export default function EmceesManagementPage() {
             status: battle.status,
             event_date: event ? event.date : null,
             event_name: event ? event.event_name : null,
-            youtube_id: videos.length > 0 ? videos[0].youtube_id : null,
+            youtube_id: primaryVideo?.youtube_id || null,
             battle_format: battle.battle_format,
             is_winner: participant ? participant.is_winner : false
           };

@@ -130,7 +130,13 @@ export default function AdminEventsPage() {
           slug,
           status,
           battle_format,
-          youtube_videos(youtube_id)
+          battle_youtube_parts(
+            part_index,
+            timestamp_start,
+            timestamp_end,
+            part_label,
+            youtube_video:youtube_videos(id, youtube_id)
+          )
         `,
         )
         .eq("event_id", id);
@@ -138,11 +144,13 @@ export default function AdminEventsPage() {
       if (error) throw error;
 
       return (data || []).map((battle: any) => {
-        const videos = Array.isArray(battle.youtube_videos)
-          ? battle.youtube_videos
-          : battle.youtube_videos
-            ? [battle.youtube_videos]
-            : [];
+        const videoParts = Array.isArray(battle.battle_youtube_parts)
+          ? [...battle.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
+          : [];
+        const primaryPart = videoParts[0] || null;
+        const primaryVideo = primaryPart?.youtube_video
+          ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video)
+          : null;
 
         return {
           id: battle.id,
@@ -153,7 +161,7 @@ export default function AdminEventsPage() {
                 .join(" ")
             : "Untitled Battle",
           status: battle.status,
-          youtube_id: videos.length > 0 ? videos[0].youtube_id : null,
+            youtube_id: primaryVideo?.youtube_id || null,
           battle_format: battle.battle_format,
         };
       });
