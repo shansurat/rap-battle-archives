@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
+import Link from "next/link";
 import EventForm from "@/components/admin/forms/event-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createEventAction, updateEventAction } from "./actions";
@@ -21,6 +22,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
+  ExternalLink,
   Pencil,
   FileText,
   Swords,
@@ -792,6 +794,24 @@ export default function AdminEventsPage() {
                             {eventRow.id}
                           </div>
                         </div>
+                        {eventRow.slug && eventRow.status !== "draft" ? (
+                          <Link
+                            href={`/events/${eventRow.slug}`}
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${eventRow.event_name || "event"}`}
+                            title="Open public event page in new tab"
+                            target="_blank"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
