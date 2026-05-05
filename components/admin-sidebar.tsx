@@ -36,12 +36,24 @@ const sidebarGroups = [
   {
     title: "EVENTS",
     links: [
-      { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
-      { href: "/admin/tournament-series", label: "Tournament Series", icon: Network },
-      { href: "/admin/event-series", label: "Event Series", icon: Layers },
       { href: "/admin/events", label: "Events", icon: Calendar },
-      { href: "/admin/battles", label: "Battles", icon: Swords },
+      { href: "/admin/event-series", label: "Event Series", icon: Layers },
     ],
+  },
+  {
+    title: "TOURNAMENTS",
+    links: [
+      { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
+      {
+        href: "/admin/tournament-series",
+        label: "Tournament Series",
+        icon: Network,
+      },
+    ],
+  },
+  {
+    title: "BATTLES",
+    links: [{ href: "/admin/battles", label: "Battles", icon: Swords }],
   },
   {
     title: "PEOPLE",
