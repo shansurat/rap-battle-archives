@@ -277,13 +277,16 @@ export default function AdminLeaguesPage() {
       const result = await createLeagueAction(formData);
       if (!result.ok) {
         setCreateError(result.error || "Unable to create organization.");
-        return;
+        return result;
       }
 
       await mutate();
       setSheetOpen(false);
+      return result;
     } catch (err) {
-      setCreateError(err instanceof Error ? err.message : "Unable to create organization.");
+      const errorMsg = err instanceof Error ? err.message : "Unable to create organization.";
+      setCreateError(errorMsg);
+      return { ok: false, error: errorMsg };
     } finally {
       setIsCreating(false);
     }
@@ -299,14 +302,22 @@ export default function AdminLeaguesPage() {
       const result = await updateLeagueAction(formData);
       if (!result.ok) {
         setEditError(result.error || "Unable to update organization.");
-        return;
+        return result;
       }
 
-      await mutate();
-      setSheetOpen(false);
-      setEditLeague(null);
+      const refreshed = await mutate();
+      const updated = refreshed?.find(o => o.id === organization_id);
+      if (updated) {
+        setEditLeague(updated);
+        setEditName(updated.name || "");
+        setEditLogoPreview(updated.logo?.public_url || null);
+      }
+      
+      return result;
     } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Unable to update organization.");
+      const errorMsg = err instanceof Error ? err.message : "Unable to update organization.";
+      setEditError(errorMsg);
+      return { ok: false, error: errorMsg };
     } finally {
       setIsEditing(false);
     }
@@ -959,7 +970,23 @@ export default function AdminLeaguesPage() {
         </div>
       )}
 
-      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
+      <Sheet
+        open={sheetOpen}
+        onOpenChange={(open) => {
+          setSheetOpen(open);
+          if (!open) {
+            setSheetMode("add");
+            setActiveTab("details");
+            setEditLeague(null);
+            setCreateError(null);
+            setEditError(null);
+            setAddName("");
+            setEditName("");
+            setAddLogoPreview(null);
+            setEditLogoPreview(null);
+          }
+        }}
+      >
         <SheetContent
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
@@ -1108,6 +1135,7 @@ export default function AdminLeaguesPage() {
                         operating_status: editLeague.operating_status || "unknown",
                         socials: editLeague.socials || [],
                         logo: editLeague.logo,
+                        updated_at: editLeague.updated_at,
                       }}
                       onLogoChange={setEditLogoPreview}
                       onNameChange={setEditName}

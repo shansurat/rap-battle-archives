@@ -1,5 +1,4 @@
-"use client";
-
+import { toast } from "@/components/ui/sonner";
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
@@ -31,6 +30,10 @@ import { Switch } from "@/components/ui/switch";
 
 export type LeagueFormMode = "add" | "edit";
 
+type LeagueActionResult =
+  | { ok: true; id?: string }
+  | { ok: false; error: string };
+
 export interface LeagueFormInitialValues {
   id?: string;
   name?: string;
@@ -52,10 +55,11 @@ export interface LeagueFormInitialValues {
     credit?: string;
     source_url?: string;
   } | null;
+  updated_at?: string;
 }
 
 interface LeagueFormProps {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => LeagueActionResult | Promise<LeagueActionResult>;
   mode?: LeagueFormMode;
   initialValues?: LeagueFormInitialValues;
   onLogoChange?: (url: string | null) => void;
@@ -158,10 +162,46 @@ export default function LeagueForm({
   const watchedSourceUrl = watch("logo.source_url");
   const logoMetadataComplete =
     !previewUrl ||
-    !!watchedAltText?.trim() &&
-    !!watchedCaption?.trim() &&
-    !!watchedCredit?.trim() &&
-    !!watchedSourceUrl?.trim();
+    (!!watchedAltText?.trim() &&
+      !!watchedCaption?.trim() &&
+      !!watchedCredit?.trim() &&
+      !!watchedSourceUrl?.trim());
+
+  const updatedAtLabel = initialValues.updated_at
+    ? new Date(initialValues.updated_at).toLocaleString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+    : null;
+
+  const canSubmit =
+    isValid &&
+    watchedName?.trim() &&
+    watchedSlug?.trim() &&
+    watchedStatus?.trim() &&
+    logoMetadataComplete &&
+    !(mode === "edit" && !isDirty && !logoChanged && !logoRemoved);
+
+  const isSubmitDisabled = !canSubmit || isSubmitting;
+
+  const handleResetForm = () => {
+    reset();
+
+    if (initialValues.logo?.public_url) {
+      setPreviewUrl(initialValues.logo.public_url);
+      hasLogoRef.current = true;
+    } else {
+      setPreviewUrl(null);
+      hasLogoRef.current = false;
+    }
+
+    setLogoChanged(false);
+    setLogoRemoved(false);
+  };
 
   useEffect(() => {
     if (onNameChange) {
@@ -266,7 +306,36 @@ export default function LeagueForm({
           formData.set("remove_logo", "true");
         }
 
-        await action(formData);
+        const result = await action(formData);
+
+        if (
+          result &&
+          typeof result === "object" &&
+          "ok" in result &&
+          result.ok
+        ) {
+          toast.success(
+            mode === "edit"
+              ? "Organization updated successfully."
+              : "Organization created successfully.",
+          );
+          reset(data);
+          setLogoChanged(false);
+          setLogoRemoved(false);
+          return;
+        }
+
+        const errorMessage =
+          result &&
+            typeof result === "object" &&
+            "error" in result &&
+            result.error
+            ? String(result.error)
+            : mode === "edit"
+              ? "Unable to update organization."
+              : "Unable to create organization.";
+
+        toast.error(errorMessage);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate
@@ -726,36 +795,44 @@ export default function LeagueForm({
         </section>
       </div>
 
-      <div className="flex-shrink-0 border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex justify-between">
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            reset();
-            if (onClose) onClose();
-          }}
-          className="mr-2 h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
-        >
-          Cancel
-        </Button>
+      <div
+        className={`flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${canSubmit
+          ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+          : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+          }`}
+        aria-hidden={!canSubmit}
+      >
+        <div className="flex items-center justify-between gap-4 text-xs">
+          <div className="min-w-0 text-zinc-500">
+            {mode === "edit" && updatedAtLabel ? (
+              <span>
+                Last updated at:{" "}
+                <span className="text-zinc-400">{updatedAtLabel}</span>
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleResetForm}
+              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            >
+              Reset
+            </Button>
 
-        <Button
-          type="submit"
-          className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
-          disabled={
-            !isValid ||
-            !watchedName?.trim() ||
-            !watchedSlug?.trim() ||
-            !watchedStatus?.trim() ||
-            !logoMetadataComplete ||
-            Object.keys(errors).length > 0 ||
-            (mode === "edit" && !isDirty && !logoChanged && !logoRemoved) ||
-            isSubmitting
-          }
-        >
-          {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-          {mode === "edit" ? "Update Organization" : "Create Organization"}
-        </Button>
+            <Button
+              type="submit"
+              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              disabled={isSubmitDisabled}
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {mode === "edit" ? "Update" : "Create"}
+            </Button>
+          </div>
+        </div>
       </div>
     </form>
   );
