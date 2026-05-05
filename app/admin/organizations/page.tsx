@@ -134,13 +134,13 @@ export default function AdminLeaguesPage() {
       })),
       logo: row.logo_image
         ? {
-            id: row.logo_image.id,
-            public_url: row.logo_image.public_url,
-            alt_text: row.logo_image.alt_text || undefined,
-            caption: row.logo_image.caption || undefined,
-            credit: row.logo_image.credit || undefined,
-            source_url: row.logo_image.source_url || undefined,
-          }
+          id: row.logo_image.id,
+          public_url: row.logo_image.public_url,
+          alt_text: row.logo_image.alt_text || undefined,
+          caption: row.logo_image.caption || undefined,
+          credit: row.logo_image.credit || undefined,
+          source_url: row.logo_image.source_url || undefined,
+        }
         : null,
     }));
   };
@@ -184,7 +184,7 @@ export default function AdminLeaguesPage() {
           .range(from, from + step - 1);
 
         if (error) throw error;
-        
+
         if (data && data.length > 0) {
           allEvents = [...allEvents, ...data];
           if (data.length < step) {
@@ -232,7 +232,7 @@ export default function AdminLeaguesPage() {
           .range(from, from + step - 1);
 
         if (error) throw error;
-        
+
         if (data && data.length > 0) {
           allTournaments = [...allTournaments, ...data];
           if (data.length < step) {
@@ -260,16 +260,16 @@ export default function AdminLeaguesPage() {
       : null,
     async ([, id]) => {
       const supabase = createClient();
-      
+
       // 1. Get all events for this organization first
       const { data: eventData, error: eventError } = await supabase
         .from("events")
         .select("id")
         .eq("organization_id", id);
-      
+
       if (eventError) throw eventError;
       const eventIds = eventData?.map(e => e.id) || [];
-      
+
       if (eventIds.length === 0) return [];
 
       let allBattles: any[] = [];
@@ -296,7 +296,7 @@ export default function AdminLeaguesPage() {
           .range(from, from + step - 1);
 
         if (error) throw error;
-        
+
         if (data && data.length > 0) {
           allBattles = [...allBattles, ...data];
           if (data.length < step) {
@@ -308,15 +308,15 @@ export default function AdminLeaguesPage() {
           hasMore = false;
         }
       }
-      
+
       const data = allBattles;
-      
+
       // Map to a simpler format for display
       return data.map((battle: any) => {
         const eventRow = Array.isArray(battle.event)
           ? battle.event[0]
           : battle.event;
-        
+
         // Extract YouTube ID from thumbnail_url if available
         let youtubeId = null;
         if (battle.thumbnail_url) {
@@ -328,9 +328,9 @@ export default function AdminLeaguesPage() {
           id: battle.id,
           title: battle.slug
             ? battle.slug
-                .split("-")
-                .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
-                .join(" ")
+              .split("-")
+              .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(" ")
             : "Untitled Battle",
           status: battle.status,
           event_date: eventRow?.date,
@@ -448,18 +448,18 @@ export default function AdminLeaguesPage() {
     filter.trim() === ""
       ? organizations
       : organizations.filter((organization) => {
-          const q = filter.toLowerCase();
-          return (
-            (organization.name && organization.name.toLowerCase().includes(q)) ||
-            (organization.id && organization.id.toLowerCase().includes(q)) ||
-            (organization.aliases && organization.aliases.toLowerCase().includes(q)) ||
-            (organization.slug && organization.slug.toLowerCase().includes(q)) ||
-            (organization.description && organization.description.toLowerCase().includes(q)) ||
-            (organization.status && organization.status.toLowerCase().includes(q)) ||
-            (organization.founder && organization.founder.toLowerCase().includes(q)) ||
-            (organization.country && organization.country.toLowerCase().includes(q))
-          );
-        });
+        const q = filter.toLowerCase();
+        return (
+          (organization.name && organization.name.toLowerCase().includes(q)) ||
+          (organization.id && organization.id.toLowerCase().includes(q)) ||
+          (organization.aliases && organization.aliases.toLowerCase().includes(q)) ||
+          (organization.slug && organization.slug.toLowerCase().includes(q)) ||
+          (organization.description && organization.description.toLowerCase().includes(q)) ||
+          (organization.status && organization.status.toLowerCase().includes(q)) ||
+          (organization.founder && organization.founder.toLowerCase().includes(q)) ||
+          (organization.country && organization.country.toLowerCase().includes(q))
+        );
+      });
 
   filteredLeagues = [...filteredLeagues].sort((a, b) => {
     const aVal = a[sortBy] ?? "";
@@ -501,11 +501,10 @@ export default function AdminLeaguesPage() {
           </span>
           <span className="ml-4 flex items-center gap-2">
             <span
-              className={`px-2 py-0.5 rounded text-xs border ${
-                sortAsc
+              className={`px-2 py-0.5 rounded text-xs border ${sortAsc
                   ? "bg-zinc-800 text-zinc-200 border-zinc-700"
                   : "bg-zinc-900 text-zinc-400 border-zinc-700"
-              }`}
+                }`}
             >
               {sortAsc ? "Asc" : "Desc"}
             </span>
@@ -517,11 +516,10 @@ export default function AdminLeaguesPage() {
             {sortColumns.map((opt) => (
               <button
                 key={opt.value}
-                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${
-                  sortBy === opt.value
+                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${sortBy === opt.value
                     ? "bg-zinc-800 text-red-500 font-semibold"
                     : "text-zinc-200"
-                }`}
+                  }`}
                 onClick={() => {
                   setSortBy(opt.value);
                   setSortDropdownOpen(false);
@@ -535,11 +533,10 @@ export default function AdminLeaguesPage() {
             <div className="border-t border-zinc-800 mt-1 flex items-center justify-between px-3 py-2">
               <span className="text-xs text-zinc-400">Sort direction</span>
               <button
-                className={`rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2 ${
-                  sortAsc
+                className={`rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2 ${sortAsc
                     ? "bg-zinc-800 text-zinc-200"
                     : "bg-zinc-900 text-zinc-400"
-                }`}
+                  }`}
                 onClick={() => {
                   setSortAsc((a) => !a);
                   setPage(1);
@@ -929,11 +926,10 @@ export default function AdminLeaguesPage() {
                     <td className="z-0 p-0 relative min-w-[90px] w-[90px]">
                       <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                            organization.is_active
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${organization.is_active
                               ? "bg-green-500/20 text-green-400 border border-green-500/30"
                               : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
-                          }`}
+                            }`}
                         >
                           {organization.is_active ? "Active" : "Inactive"}
                         </span>
@@ -943,13 +939,13 @@ export default function AdminLeaguesPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {organization.created_at
                           ? new Date(organization.created_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "-"}
                       </div>
                     </td>
@@ -957,26 +953,25 @@ export default function AdminLeaguesPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {organization.updated_at
                           ? new Date(organization.updated_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "-"}
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 p-0">
                       <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50 min-w-[120px]">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
-                            organization.status === "published"
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${organization.status === "published"
                               ? "bg-green-500/20 text-green-400 border border-green-500/30"
                               : organization.status === "unlisted"
                                 ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
                                 : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
-                          }`}
+                            }`}
                         >
                           {organization.status}
                         </span>
@@ -1193,23 +1188,22 @@ export default function AdminLeaguesPage() {
                                 <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
                                   {event.date
                                     ? new Date(event.date).toLocaleDateString(
-                                        undefined,
-                                        {
-                                          year: "numeric",
-                                          month: "short",
-                                          day: "numeric",
-                                        },
-                                      )
+                                      undefined,
+                                      {
+                                        year: "numeric",
+                                        month: "short",
+                                        day: "numeric",
+                                      },
+                                    )
                                     : "No Date"}
                                 </span>
                                 <span
-                                  className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${
-                                    event.status === "published"
+                                  className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${event.status === "published"
                                       ? "bg-green-950/30 text-green-500 border border-green-900/50"
                                       : event.status === "unlisted"
                                         ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
                                         : "bg-zinc-800 text-zinc-500 border border-zinc-700"
-                                  }`}
+                                    }`}
                                 >
                                   {event.status}
                                 </span>
@@ -1272,13 +1266,12 @@ export default function AdminLeaguesPage() {
                               </h4>
                               <div className="flex items-center gap-2 mt-0.5">
                                 <span
-                                  className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${
-                                    tournament.status === "published"
+                                  className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${tournament.status === "published"
                                       ? "bg-green-950/30 text-green-500 border border-green-900/50"
                                       : tournament.status === "unlisted"
                                         ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
                                         : "bg-zinc-800 text-zinc-500 border border-zinc-700"
-                                  }`}
+                                    }`}
                                 >
                                   {tournament.status}
                                 </span>
@@ -1378,13 +1371,13 @@ export default function AdminLeaguesPage() {
                                 <span className="text-[10px] text-zinc-500">
                                   {battle.event_date
                                     ? new Date(battle.event_date).toLocaleDateString(
-                                        undefined,
-                                        {
-                                          year: "numeric",
-                                          month: "short",
-                                          day: "numeric",
-                                        },
-                                      )
+                                      undefined,
+                                      {
+                                        year: "numeric",
+                                        month: "short",
+                                        day: "numeric",
+                                      },
+                                    )
                                     : ""}
                                 </span>
                                 {battle.battle_format && (
@@ -1393,11 +1386,10 @@ export default function AdminLeaguesPage() {
                                   </span>
                                 )}
                                 <span
-                                  className={`ml-auto text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${
-                                    battle.status === "published"
+                                  className={`ml-auto text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${battle.status === "published"
                                       ? "bg-green-950/30 text-green-500 border border-green-900/50"
                                       : "bg-zinc-800 text-zinc-500 border border-zinc-700"
-                                  }`}
+                                    }`}
                                 >
                                   {battle.status}
                                 </span>

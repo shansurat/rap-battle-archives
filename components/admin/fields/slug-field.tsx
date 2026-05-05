@@ -137,13 +137,13 @@ export function SlugField({
               className="pl-0 pr-10 text-white placeholder:text-zinc-500"
               {...(register
                 ? register(id, {
-                    required: required ? `${label} is required` : false,
-                    pattern: {
-                      value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-                      message:
-                        "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
-                    },
-                  })
+                  required: required ? `${label} is required` : false,
+                  pattern: {
+                    value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
+                    message:
+                      "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
+                  },
+                })
                 : {})}
             />
           </InputGroup>
