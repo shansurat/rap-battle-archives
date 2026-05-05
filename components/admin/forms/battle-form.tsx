@@ -223,8 +223,8 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label 
-                htmlFor="tournament_stage" 
+              <Label
+                htmlFor="tournament_stage"
                 className={cn(
                   "text-zinc-300 text-sm transition-opacity",
                   !watch("tournament_id") && "opacity-50"
@@ -340,74 +340,174 @@ export default function BattleForm({
 
         {showParticipantsSection && (
           <section id="battle-form-participants-section" className="space-y-6">
-            <div className="border-b border-zinc-800 pb-2">
-              <h2 className="text-base font-semibold text-zinc-100">Participants</h2>
+            <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
+              <div className="space-y-0.5">
+                <h2 className="text-base font-semibold text-zinc-100">Participants</h2>
+                <p className="text-[11px] text-zinc-500">Group emcees into sides to define the battle matchup.</p>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                  {participantFields.length} {participantFields.length === 1 ? 'Emcee' : 'Emcees'}
+                </span>
+              </div>
             </div>
 
-            <div className="space-y-3">
-              {participantFields.length === 0 ? (
-                <div className="p-4 border border-zinc-800 border-dashed rounded-md bg-zinc-900/50 text-center">
-                  <p className="text-sm text-zinc-400">No participants added yet.</p>
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  {participantFields.map((field, index) => (
-                    <div key={field.id} className="p-4 border border-zinc-800 rounded-md bg-zinc-900/50 flex flex-col md:flex-row gap-4 items-start md:items-end">
-                      <div className="flex-1 space-y-1.5 w-full">
-                        <Label className="text-zinc-300 text-sm">Emcee</Label>
-                        <EmceeDropdown
-                          value={watch(`participants.${index}.emcee_id`) || ""}
-                          onValueChange={(val) => {
-                            setValue(`participants.${index}.emcee_id`, val, { shouldDirty: true });
-                          }}
-                          placeholder="Select Emcee..."
-                        />
-                        <input type="hidden" {...register(`participants.${index}.emcee_id`, { required: true })} />
+            <div className="space-y-5">
+              {(() => {
+                const watchedParticipants = watch("participants") || [];
+                const currentSides = Array.from(new Set(watchedParticipants.map(p => p.team_side)));
+                const displaySides = Array.from(new Set([...currentSides, "A", "B"])).sort();
+
+                const getSideColor = (side: string) => {
+                  const colors: Record<string, { text: string; border: string; bg: string; dot: string }> = {
+                    A: { text: "text-blue-400", border: "border-blue-500/20", bg: "bg-blue-500/5", dot: "bg-blue-500" },
+                    B: { text: "text-red-400", border: "border-red-500/20", bg: "bg-red-500/5", dot: "bg-red-500" },
+                    C: { text: "text-emerald-400", border: "border-emerald-500/20", bg: "bg-emerald-500/5", dot: "bg-emerald-500" },
+                    D: { text: "text-amber-400", border: "border-amber-500/20", bg: "bg-amber-500/5", dot: "bg-amber-500" },
+                    E: { text: "text-purple-400", border: "border-purple-500/20", bg: "bg-purple-500/5", dot: "bg-purple-500" },
+                    F: { text: "text-cyan-400", border: "border-cyan-500/20", bg: "bg-cyan-500/5", dot: "bg-cyan-500" },
+                  };
+                  return colors[side] || { text: "text-zinc-500", border: "border-zinc-800", bg: "bg-zinc-900/30", dot: "bg-zinc-700" };
+                };
+
+                return displaySides.map((side) => {
+                  const sideParticipants = participantFields.map((f, i) => ({ field: f, index: i }))
+                    .filter(item => watch(`participants.${item.index}.team_side`) === side);
+                  const colors = getSideColor(side);
+                  
+                  const isSideWinner = sideParticipants.length > 0 && 
+                    sideParticipants.every(item => watch(`participants.${item.index}.is_winner`));
+
+                  const handleToggleSideWinner = (checked: boolean) => {
+                    sideParticipants.forEach(item => {
+                      setValue(`participants.${item.index}.is_winner`, checked, { shouldDirty: true });
+                    });
+                  };
+
+                  return (
+                    <div key={side} className="space-y-2">
+                      <div className="flex items-center gap-3">
+                        <div className="flex items-center gap-2 shrink-0">
+                          <div className={cn("h-1 w-1 rounded-full", colors.dot)} />
+                          <h3 className={cn("text-[9px] font-bold uppercase tracking-[0.15em]", colors.text)}>
+                            Side {side}
+                          </h3>
+                        </div>
+                        <div className={cn("h-px flex-1 opacity-20", colors.bg.replace('bg-', 'bg-'))} style={{ backgroundColor: 'currentColor' }} />
+                        
+                        <div className="flex items-center gap-2 shrink-0">
+                          {sideParticipants.length > 0 && (
+                            <span className="text-[9px] font-bold text-zinc-700 uppercase tracking-tighter mr-1">
+                              {sideParticipants.length} {sideParticipants.length === 1 ? 'Participant' : 'Participants'}
+                            </span>
+                          )}
+
+                          {/* Side Winner Toggle Chip */}
+                          <button
+                            type="button"
+                            onClick={() => handleToggleSideWinner(!isSideWinner)}
+                            className={cn(
+                              "flex items-center justify-center h-7 px-3 rounded-full border transition-all text-[9px] font-bold uppercase tracking-widest shrink-0",
+                              isSideWinner 
+                                ? "bg-green-500/10 border-green-500/40 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.05)]" 
+                                : "bg-zinc-900 border-zinc-800 text-zinc-600 hover:text-zinc-400 hover:border-zinc-700"
+                            )}
+                          >
+                            <div className="flex items-center gap-1.5">
+                              {isSideWinner && <div className="h-1 w-1 rounded-full bg-green-400 animate-pulse" />}
+                              Winner
+                            </div>
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => appendParticipant({ emcee_id: "", team_side: side, is_winner: false })}
+                            className={cn(
+                              "text-[9px] font-bold uppercase tracking-widest transition-all flex items-center gap-1 px-2 py-1 h-7 rounded bg-zinc-900 border border-zinc-800/50",
+                              colors.text,
+                              "hover:bg-zinc-800 hover:border-zinc-700"
+                            )}
+                          >
+                            <Plus className="h-2.5 w-2.5" />
+                            Add Emcee
+                          </button>
+                        </div>
                       </div>
 
-                      <div className="w-full md:w-32 space-y-1.5">
-                        <Label className="text-zinc-300 text-sm">Side</Label>
-                        <Input
-                          placeholder="e.g. A"
-                          {...register(`participants.${index}.team_side`, { required: true })}
-                          className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                        />
-                      </div>
+                      <div className="grid grid-cols-1 gap-1.5">
+                        {sideParticipants.length === 0 ? (
+                          <div className={cn("py-4 border border-dashed rounded-md flex flex-col items-center justify-center opacity-30", colors.border, colors.bg)}>
+                            <p className="text-[9px] font-medium text-zinc-700 uppercase tracking-widest italic">Empty Side {side}</p>
+                          </div>
+                        ) : (
+                          sideParticipants.map(({ field, index }) => (
+                            <div 
+                              key={field.id} 
+                              className={cn(
+                                "group relative p-2.5 border rounded-md transition-all duration-200",
+                                colors.border,
+                                colors.bg,
+                                "hover:bg-opacity-10"
+                              )}
+                            >
+                              <div className="flex flex-col md:flex-row gap-4 items-start">
+                                {/* Emcee Selection */}
+                                <div className="flex-1 space-y-1 w-full">
+                                  <EmceeDropdown
+                                    value={watch(`participants.${index}.emcee_id`) || ""}
+                                    onValueChange={(val) => {
+                                      setValue(`participants.${index}.emcee_id`, val, { shouldDirty: true });
+                                    }}
+                                    placeholder="Search emcee..."
+                                  />
+                                  <input type="hidden" {...register(`participants.${index}.emcee_id`, { required: true })} />
+                                </div>
 
-                      <div className="flex items-center gap-2 h-11 w-full md:w-auto">
-                        <Label className="flex items-center gap-2 cursor-pointer text-zinc-300 text-sm whitespace-nowrap">
-                          <input
-                            type="checkbox"
-                            className="rounded border-zinc-800 bg-zinc-900 text-red-600 focus:ring-red-600"
-                            {...register(`participants.${index}.is_winner`)}
-                          />
-                          Win?
-                        </Label>
-                        <Button
-                          type="button"
-                          variant="ghost"
-                          size="icon"
-                          className="ml-auto md:ml-2 text-zinc-500 hover:text-red-400"
-                          onClick={() => removeParticipant(index)}
-                        >
-                          <X className="h-4 w-4" />
-                        </Button>
+                                {/* Remove Participant */}
+                                <div className="flex items-center gap-2 w-full md:w-auto">
+                                   {!((side === 'A' || side === 'B') && sideParticipants.length <= 1) && (
+                                     <Button
+                                        type="button"
+                                        variant="ghost"
+                                        size="icon"
+                                        className="h-9 w-9 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-600 hover:text-red-400 hover:bg-red-500/5 transition-all"
+                                        onClick={() => removeParticipant(index)}
+                                      >
+                                        <X className="h-3.5 w-3.5" />
+                                      </Button>
+                                   )}
+                                </div>
+                              </div>
+                            </div>
+                          ))
+                        )}
                       </div>
                     </div>
-                  ))}
-                </div>
-              )}
+                  );
+                });
+              })()}
 
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                className="w-full border-zinc-800 bg-zinc-900 hover:bg-zinc-800"
-                onClick={() => appendParticipant({ emcee_id: "", team_side: "A", is_winner: false })}
-              >
-                <Plus className="h-4 w-4 mr-2" />
-                Add Participant
-              </Button>
+              {/* Add New Side */}
+              <div className="pt-1">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="group w-full h-10 border-2 border-dashed border-zinc-800 bg-zinc-900/5 hover:bg-zinc-900/10 hover:border-zinc-700 transition-all rounded-md"
+                  onClick={() => {
+                    const watchedParticipants = watch("participants") || [];
+                    const currentSides = Array.from(new Set(watchedParticipants.map(p => p.team_side)));
+                    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+                    const existingIndices = currentSides.map(s => alphabet.indexOf(s)).filter(i => i !== -1);
+                    const nextIndex = existingIndices.length > 0 ? Math.max(...existingIndices) + 1 : 2;
+                    const nextSide = alphabet[nextIndex] || "Z";
+                    
+                    appendParticipant({ emcee_id: "", team_side: nextSide, is_winner: false });
+                  }}
+                >
+                  <Plus className="h-3.5 w-3.5 mr-2 text-zinc-500 group-hover:text-red-500 transition-colors" />
+                  <span className="text-[11px] font-semibold text-zinc-500 group-hover:text-zinc-300 uppercase tracking-widest">Add New Side</span>
+                </Button>
+              </div>
             </div>
           </section>
         )}
