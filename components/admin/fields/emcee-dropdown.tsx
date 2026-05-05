@@ -20,7 +20,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-type EmceeOption = {
+export type EmceeOption = {
   id: string;
   stage_name: string | null;
   real_name: string | null;
@@ -40,6 +40,8 @@ type EmceeDropdownProps = {
   disabled?: boolean;
   triggerClassName?: string;
   onDisabledChange?: (disabled: boolean) => void;
+  options?: EmceeOption[];
+  loading?: boolean;
 };
 
 const formatCount = (count: number, singular: string, plural: string) => {
@@ -85,12 +87,17 @@ export default function EmceeDropdown({
   disabled = false,
   triggerClassName,
   onDisabledChange,
+  options,
+  loading: externalLoading,
 }: EmceeDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [emceeOptions, setEmceeOptions] = useState<EmceeOption[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [internalEmceeOptions, setInternalEmceeOptions] = useState<EmceeOption[]>([]);
+  const [internalLoading, setInternalLoading] = useState(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const emceeOptions = options || internalEmceeOptions;
+  const loading = externalLoading !== undefined ? externalLoading : internalLoading;
 
   const isDisabled = disabled || loading || emceeOptions.length === 0;
 
@@ -129,10 +136,12 @@ export default function EmceeDropdown({
   const selectedEmcee = emceeOptions.find((emcee) => emcee.id === value) || null;
 
   useEffect(() => {
+    if (options) return; // Don't fetch if options provided
+
     const supabase = createClient();
 
     const loadEmcees = async () => {
-      setLoading(true);
+      setInternalLoading(true);
       
       try {
         const [
@@ -160,7 +169,7 @@ export default function EmceeDropdown({
 
         if (emceesRes.error || !emceesRes.data) {
           console.error("Error loading emcees:", emceesRes.error);
-          setLoading(false);
+          setInternalLoading(false);
           return;
         }
 
@@ -229,7 +238,7 @@ export default function EmceeDropdown({
           }
         }
 
-        setEmceeOptions(
+        setInternalEmceeOptions(
           emceesRes.data.map((emcee: any) => ({
             id: emcee.id,
             stage_name: emcee.stage_name || null,
@@ -244,7 +253,7 @@ export default function EmceeDropdown({
       } catch (err) {
         console.error("Error in loadEmcees:", err);
       } finally {
-        setLoading(false);
+        setInternalLoading(false);
       }
     };
 

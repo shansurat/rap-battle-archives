@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { Check, X, Plus, Loader2 } from "lucide-react";
+import { X, Plus, Loader2 } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -26,7 +26,9 @@ import PublishedStatusDropdown from "@/components/admin/fields/published-status-
 import EventDropdown from "@/components/admin/fields/event-dropdown";
 import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
 import DivisionDropdown from "@/components/admin/fields/division-dropdown";
-import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
+import EmceeDropdown, { EmceeOption } from "@/components/admin/fields/emcee-dropdown";
+import EmceeMultiSelect from "@/components/admin/fields/emcee-multi-select";
+import { createClient } from "@/lib/supabase/client";
 
 export type BattleFormMode = "add" | "edit";
 
@@ -66,11 +68,6 @@ interface BattleFormProps {
   showParticipantsSection?: boolean;
 }
 
-const publishingStatusOptions = [
-  { value: "published", label: "Published" },
-  { value: "unlisted", label: "Unlisted" },
-  { value: "draft", label: "Draft" },
-];
 
 export default function BattleForm({
   action,
@@ -81,9 +78,97 @@ export default function BattleForm({
   showParticipantsSection = true,
 }: BattleFormProps) {
   const [mounted, setMounted] = useState(false);
+  const [emceeOptions, setEmceeOptions] = useState<EmceeOption[]>([]);
+  const [emceeLoading, setEmceeLoading] = useState(true);
+
+  const emceeLookup = useMemo(() => {
+    return emceeOptions.reduce((acc, e) => ({ ...acc, [e.id]: e }), {} as Record<string, EmceeOption>);
+  }, [emceeOptions]);
 
   useEffect(() => {
     setMounted(true);
+    const supabase = createClient();
+    
+    const fetchEmcees = async () => {
+      setEmceeLoading(true);
+      try {
+        const [
+          emceesRes,
+          emceeCrewsRes,
+          participantsRes,
+          tournamentsRes,
+          eventsRes,
+          divisionsRes,
+        ] = await Promise.all([
+          supabase
+            .from("emcees")
+            .select("id, stage_name, real_name, avatar:images!emcees_avatar_id_fkey(public_url, alt_text)")
+            .order("stage_name", { ascending: true })
+            .limit(1000),
+          supabase.from("emcee_crews").select("emcee_id").limit(10000),
+          supabase
+            .from("battle_participants")
+            .select("emcee_id, battles(event_id, tournament_id, division_id)")
+            .limit(10000),
+          supabase.from("tournaments").select("id, organization_id, champion_id, runner_up_id").limit(10000),
+          supabase.from("events").select("id, organization_id").limit(10000),
+          supabase.from("divisions").select("id, organization_id").limit(10000),
+        ]);
+
+        if (emceesRes.error || !emceesRes.data) return;
+
+        const crewCounts = new Map<string, number>();
+        const battleCounts = new Map<string, number>();
+        const organizationSets = new Map<string, Set<string>>();
+
+        if (emceeCrewsRes.data) {
+          for (const row of emceeCrewsRes.data) {
+            if (row.emcee_id) crewCounts.set(row.emcee_id, (crewCounts.get(row.emcee_id) || 0) + 1);
+          }
+        }
+
+        const eventOrgs = new Map(eventsRes.data?.map(e => [e.id, e.organization_id]) || []);
+        const tournamentOrgs = new Map(tournamentsRes.data?.map(t => [t.id, t.organization_id]) || []);
+        const divisionOrgs = new Map(divisionsRes.data?.map(d => [d.id, d.organization_id]) || []);
+
+        if (participantsRes.data) {
+          for (const part of participantsRes.data) {
+            const emceeId = part.emcee_id;
+            if (!emceeId) continue;
+            battleCounts.set(emceeId, (battleCounts.get(emceeId) || 0) + 1);
+            const battle = Array.isArray(part.battles) ? part.battles[0] : part.battles;
+            if (battle) {
+              const orgId = (battle as any).event_id ? eventOrgs.get((battle as any).event_id) : 
+                            (battle as any).tournament_id ? tournamentOrgs.get((battle as any).tournament_id) : 
+                            divisionOrgs.get((battle as any).division_id);
+              if (orgId) {
+                const currentSet = organizationSets.get(emceeId) || new Set<string>();
+                currentSet.add(orgId);
+                organizationSets.set(emceeId, currentSet);
+              }
+            }
+          }
+        }
+
+        setEmceeOptions(
+          emceesRes.data.map((emcee: any) => ({
+            id: emcee.id,
+            stage_name: emcee.stage_name || null,
+            real_name: emcee.real_name || null,
+            avatar_url: emcee.avatar?.public_url || null,
+            avatar_alt_text: emcee.avatar?.alt_text || null,
+            battle_count: battleCounts.get(emcee.id) || 0,
+            organization_count: organizationSets.get(emcee.id)?.size || 0,
+            crew_count: crewCounts.get(emcee.id) || 0,
+          })),
+        );
+      } catch (err) {
+        console.error("Error fetching centralized emcees:", err);
+      } finally {
+        setEmceeLoading(false);
+      }
+    };
+    fetchEmcees();
   }, []);
 
   const {
@@ -117,7 +202,6 @@ export default function BattleForm({
     fields: participantFields,
     append: appendParticipant,
     remove: removeParticipant,
-    update: updateParticipant,
   } = useFieldArray({
     control,
     name: "participants",
@@ -323,6 +407,8 @@ export default function BattleForm({
                 value={watch("host_id")}
                 onValueChange={(val) => setValue("host_id", val, { shouldDirty: true })}
                 placeholder="Select Host Emcee..."
+                options={emceeOptions}
+                loading={emceeLoading}
               />
               <input type="hidden" {...register("host_id")} />
             </div>
@@ -343,16 +429,16 @@ export default function BattleForm({
             <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
               <div className="space-y-0.5">
                 <h2 className="text-base font-semibold text-zinc-100">Participants</h2>
-                <p className="text-[11px] text-zinc-500">Group emcees into sides to define the battle matchup.</p>
+                <p className="text-[11px] text-zinc-500">Assign emcees to sides. Winning side will be marked across all its members.</p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
-                  {participantFields.length} {participantFields.length === 1 ? 'Emcee' : 'Emcees'}
+                 <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                  {participantFields.length} Total
                 </span>
               </div>
             </div>
 
-            <div className="space-y-5">
+            <div className="space-y-6">
               {(() => {
                 const watchedParticipants = watch("participants") || [];
                 const currentSides = Array.from(new Set(watchedParticipants.map(p => p.team_side)));
@@ -385,23 +471,17 @@ export default function BattleForm({
                   };
 
                   return (
-                    <div key={side} className="space-y-2">
+                    <div key={side} className="space-y-2.5">
                       <div className="flex items-center gap-3">
                         <div className="flex items-center gap-2 shrink-0">
                           <div className={cn("h-1 w-1 rounded-full", colors.dot)} />
-                          <h3 className={cn("text-[9px] font-bold uppercase tracking-[0.15em]", colors.text)}>
+                          <h3 className={cn("text-[10px] font-bold uppercase tracking-[0.15em]", colors.text)}>
                             Side {side}
                           </h3>
                         </div>
                         <div className={cn("h-px flex-1 opacity-20", colors.bg.replace('bg-', 'bg-'))} style={{ backgroundColor: 'currentColor' }} />
                         
                         <div className="flex items-center gap-2 shrink-0">
-                          {sideParticipants.length > 0 && (
-                            <span className="text-[9px] font-bold text-zinc-700 uppercase tracking-tighter mr-1">
-                              {sideParticipants.length} {sideParticipants.length === 1 ? 'Participant' : 'Participants'}
-                            </span>
-                          )}
-
                           {/* Side Winner Toggle Chip */}
                           <button
                             type="button"
@@ -418,81 +498,55 @@ export default function BattleForm({
                               Winner
                             </div>
                           </button>
-
-                          <button
-                            type="button"
-                            onClick={() => appendParticipant({ emcee_id: "", team_side: side, is_winner: false })}
-                            className={cn(
-                              "text-[9px] font-bold uppercase tracking-widest transition-all flex items-center gap-1 px-2 py-1 h-7 rounded bg-zinc-900 border border-zinc-800/50",
-                              colors.text,
-                              "hover:bg-zinc-800 hover:border-zinc-700"
-                            )}
-                          >
-                            <Plus className="h-2.5 w-2.5" />
-                            Add Emcee
-                          </button>
                         </div>
                       </div>
 
-                      <div className="grid grid-cols-1 gap-1.5">
-                        {sideParticipants.length === 0 ? (
-                          <div className={cn("py-4 border border-dashed rounded-md flex flex-col items-center justify-center opacity-30", colors.border, colors.bg)}>
-                            <p className="text-[9px] font-medium text-zinc-700 uppercase tracking-widest italic">Empty Side {side}</p>
-                          </div>
-                        ) : (
-                          sideParticipants.map(({ field, index }) => (
-                            <div 
-                              key={field.id} 
-                              className={cn(
-                                "group relative p-2.5 border rounded-md transition-all duration-200",
-                                colors.border,
-                                colors.bg,
-                                "hover:bg-opacity-10"
-                              )}
-                            >
-                              <div className="flex flex-col md:flex-row gap-4 items-start">
-                                {/* Emcee Selection */}
-                                <div className="flex-1 space-y-1 w-full">
-                                  <EmceeDropdown
-                                    value={watch(`participants.${index}.emcee_id`) || ""}
-                                    onValueChange={(val) => {
-                                      setValue(`participants.${index}.emcee_id`, val, { shouldDirty: true });
-                                    }}
-                                    placeholder="Search emcee..."
-                                  />
-                                  <input type="hidden" {...register(`participants.${index}.emcee_id`, { required: true })} />
-                                </div>
+                      <EmceeMultiSelect
+                        values={sideParticipants.map(sp => watch(`participants.${sp.index}.emcee_id`))}
+                        onValueChange={(newIds) => {
+                          const currentIds = sideParticipants.map(sp => watch(`participants.${sp.index}.emcee_id`));
+                          
+                          // Handle Added
+                          newIds.forEach(id => {
+                            if (!currentIds.includes(id)) {
+                              appendParticipant({ emcee_id: id, team_side: side, is_winner: isSideWinner });
+                            }
+                          });
 
-                                {/* Remove Participant */}
-                                <div className="flex items-center gap-2 w-full md:w-auto">
-                                   {!((side === 'A' || side === 'B') && sideParticipants.length <= 1) && (
-                                     <Button
-                                        type="button"
-                                        variant="ghost"
-                                        size="icon"
-                                        className="h-9 w-9 rounded-md bg-zinc-950 border border-zinc-800 text-zinc-600 hover:text-red-400 hover:bg-red-500/5 transition-all"
-                                        onClick={() => removeParticipant(index)}
-                                      >
-                                        <X className="h-3.5 w-3.5" />
-                                      </Button>
-                                   )}
-                                </div>
-                              </div>
-                            </div>
-                          ))
-                        )}
-                      </div>
+                          // Handle Removed
+                          currentIds.forEach(id => {
+                            if (!newIds.includes(id)) {
+                              // Find the specific field index for this emcee on this side
+                              const fieldIndex = participantFields.findIndex((f, i) => 
+                                watch(`participants.${i}.emcee_id`) === id && 
+                                watch(`participants.${i}.team_side`) === side
+                              );
+                              
+                              if (fieldIndex !== -1) {
+                                // Enforce minimum 1 for mandatory sides
+                                if (!((side === 'A' || side === 'B') && sideParticipants.length <= 1)) {
+                                  removeParticipant(fieldIndex);
+                                }
+                              }
+                            }
+                          });
+                        }}
+                        placeholder={`Assign emcees to Side ${side}...`}
+                        triggerClassName={cn(colors.border, "bg-zinc-950/40")}
+                        options={emceeOptions}
+                        loading={emceeLoading}
+                      />
                     </div>
                   );
                 });
               })()}
 
               {/* Add New Side */}
-              <div className="pt-1">
+              <div className="pt-2 flex justify-center">
                 <Button
                   type="button"
-                  variant="outline"
-                  className="group w-full h-10 border-2 border-dashed border-zinc-800 bg-zinc-900/5 hover:bg-zinc-900/10 hover:border-zinc-700 transition-all rounded-md"
+                  variant="ghost"
+                  className="h-8 px-4 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900 border border-transparent hover:border-zinc-800"
                   onClick={() => {
                     const watchedParticipants = watch("participants") || [];
                     const currentSides = Array.from(new Set(watchedParticipants.map(p => p.team_side)));
@@ -504,8 +558,8 @@ export default function BattleForm({
                     appendParticipant({ emcee_id: "", team_side: nextSide, is_winner: false });
                   }}
                 >
-                  <Plus className="h-3.5 w-3.5 mr-2 text-zinc-500 group-hover:text-red-500 transition-colors" />
-                  <span className="text-[11px] font-semibold text-zinc-500 group-hover:text-zinc-300 uppercase tracking-widest">Add New Side</span>
+                  <Plus className="h-3 w-3 mr-2" />
+                  Add New Side
                 </Button>
               </div>
             </div>
