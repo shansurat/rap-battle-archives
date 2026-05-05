@@ -32,6 +32,7 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
+  ExternalLink,
   Loader2,
   Pencil,
   Users,
@@ -39,6 +40,7 @@ import {
   FileText,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 type CrewRow = {
   id: string;
@@ -69,6 +71,22 @@ type CrewRow = {
   }[];
   created_at?: string;
   updated_at?: string;
+};
+
+const formatHumanReadableDate = (value: string | null | undefined) => {
+  if (!value) return "-";
+
+  const date = new Date(value);
+
+  if (Number.isNaN(date.getTime())) {
+    return "-";
+  }
+
+  return date.toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
 };
 
 export default function CrewsManagementPage() {
@@ -456,16 +474,13 @@ export default function CrewsManagementPage() {
             <table className="w-full min-w-[1800px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-600/50 text-xs">
-                    ID
-                  </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[110px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-600/50 text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[250px] w-[250px] border-r border-zinc-600/50 text-xs uppercase">
                     Name
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Slug
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[200px] w-[200px] border-r border-zinc-600/50">
                     Aliases
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
@@ -477,20 +492,17 @@ export default function CrewsManagementPage() {
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px] border-r border-zinc-600/50">
                     Founded
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[100px] w-[100px] border-r border-zinc-600/50">
                     Active
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50 text-center">
                     Created At
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] text-center">
                     Updated At
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-[77px] z-50 bg-zinc-800 min-w-[120px] w-[120px] border-l border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 border-l border-zinc-600/50 min-w-[140px] w-[140px]">
                     Status
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[70px] w-[70px]">
-                    Actions
                   </th>
                 </tr>
               </thead>
@@ -501,15 +513,13 @@ export default function CrewsManagementPage() {
                     className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10"
                     style={{ opacity: Math.max(0.35, 1 - index * 0.04) }}
                   >
-                    <td className="sticky left-0 z-30 min-w-[100px] w-[100px] p-0">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-20 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="sticky left-[110px] z-30 min-w-[200px] w-[200px] p-0">
+                    <td className="sticky left-0 z-30 min-w-[250px] w-[250px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
-                        <Skeleton className="h-4 w-32 bg-zinc-800" />
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800 shrink-0" />
+                        <div className="flex flex-col gap-1 flex-1 min-w-0">
+                          <Skeleton className="h-4 w-32 bg-zinc-800" />
+                          <Skeleton className="h-3 w-20 bg-zinc-800" />
+                        </div>
                       </div>
                     </td>
                     <td className="min-w-[150px] w-[150px] z-0 p-0 relative">
@@ -552,14 +562,9 @@ export default function CrewsManagementPage() {
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="sticky right-[77px] z-30 p-0">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
-                        <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[70px] p-0">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
-                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                    <td className="sticky right-0 z-30 min-w-[140px] w-[140px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
+                        <Skeleton className="h-5 w-24 rounded bg-zinc-800" />
                       </div>
                     </td>
                   </tr>
@@ -578,11 +583,8 @@ export default function CrewsManagementPage() {
             <table className="w-full min-w-[1800px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-600/50 text-xs">
-                    ID
-                  </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[110px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-600/50 text-xs cursor-pointer hover:text-white"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[250px] w-[250px] border-r border-zinc-600/50 text-xs cursor-pointer hover:text-white uppercase"
                     onClick={() => handleHeaderSort("name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "name")
@@ -596,10 +598,10 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("name")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Slug
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[200px] w-[200px] border-r border-zinc-600/50">
                     Aliases
                   </th>
                   <th
@@ -647,11 +649,11 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("founded_year")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[100px] w-[100px] border-r border-zinc-600/50">
                     Active
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px] border-r border-zinc-600/50"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50 text-center"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "created_at")
@@ -666,7 +668,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px]"
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] text-center"
                     onClick={() => handleHeaderSort("updated_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "updated_at")
@@ -681,7 +683,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 right-[77px] z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-600/50"
+                    className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[140px] w-[140px] border-l border-zinc-600/50"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -695,9 +697,6 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("status")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[70px] w-[70px]">
-                    Actions
-                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800">
@@ -706,12 +705,7 @@ export default function CrewsManagementPage() {
                     key={crew.id}
                     className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="sticky left-0 z-30 min-w-[100px] w-[100px] p-0">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs whitespace-nowrap text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.id}
-                      </div>
-                    </td>
-                    <td className="sticky left-[110px] z-30 min-w-[200px] w-[200px] p-0">
+                    <td className="sticky left-0 z-30 min-w-[250px] w-[250px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {crew.logo && crew.logo.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
@@ -724,39 +718,72 @@ export default function CrewsManagementPage() {
                           </div>
                         ) : (
                           <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <Users size={16} className="text-zinc-500" />
+                             <span className="text-[10px] font-semibold text-zinc-500 uppercase">
+                              {(crew.name || "C").charAt(0)}
+                            </span>
                           </div>
                         )}
-                        <span className="truncate">{crew.name}</span>
-                      </div>
-                    </td>
-                    <td className="min-w-[150px] w-[150px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-400 text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.slug || "—"}
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            onClick={() => openEditSheet(crew)}
+                            aria-label={`Edit ${crew.name || "crew"}`}
+                            title="Edit crew"
+                          >
+                            {crew.name || "—"}
+                          </button>
+                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                            {crew.id}
+                          </div>
+                        </div>
+                        {crew.slug && crew.status !== "draft" ? (
+                          <Link
+                            href={`/crews/${crew.slug}`}
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${crew.name || "crew"}`}
+                            title="Open public crew page in new tab"
+                            target="_blank"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="min-w-[180px] w-[180px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-400 font-mono font-light text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {crew.slug || "—"}
+                      </div>
+                    </td>
+                    <td className="min-w-[200px] w-[200px] z-0 p-0 relative">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {crew.aliases || "—"}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {crew.region || "—"}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {crew.country || "—"}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {crew.founded_year || "—"}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.is_active ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}
                         >
@@ -764,54 +791,23 @@ export default function CrewsManagementPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.created_at
-                          ? new Date(crew.created_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
-                          : ""}
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                      <div className="absolute inset-0 flex items-center justify-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {crew.created_at ? formatHumanReadableDate(crew.created_at) : "—"}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {crew.updated_at
-                          ? new Date(crew.updated_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
-                          : ""}
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                      <div className="absolute inset-0 flex items-center justify-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {crew.updated_at ? formatHumanReadableDate(crew.updated_at) : "—"}
                       </div>
                     </td>
-                    <td className="sticky right-[77px] z-30 p-0">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
+                    <td className="sticky right-0 z-30 min-w-[140px] w-[140px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" : crew.status === "unlisted" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}
                         >
                           {crew.status}
                         </span>
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[70px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-1.5 px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
-                        <button
-                          type="button"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
-                          aria-label={`Edit ${crew.name || "crew"}`}
-                          title="Edit"
-                          onClick={() => openEditSheet(crew)}
-                        >
-                          <Pencil size={14} />
-                        </button>
                       </div>
                     </td>
                   </tr>

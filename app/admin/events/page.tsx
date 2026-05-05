@@ -50,6 +50,7 @@ type EventRow = {
   organization?: {
     id: string;
     name: string | null;
+    slug: string | null;
     logo?: {
       id: string;
       public_url: string;
@@ -237,6 +238,7 @@ export default function AdminEventsPage() {
           organization:organizations!events_organization_id_fkey(
             id,
             name,
+            slug,
             logo_image:logo_id(id, public_url, alt_text, caption, credit, source_url)
           ),
           series:event_series!events_series_id_fkey(name),
@@ -261,6 +263,7 @@ export default function AdminEventsPage() {
         return {
           id: leagueRow.id,
           name: leagueRow.name,
+          slug: leagueRow.slug,
           logo: leagueRow.logo_image
             ? {
                 id: leagueRow.logo_image.id,
@@ -748,34 +751,33 @@ export default function AdminEventsPage() {
                         <Skeleton className="h-4 w-24 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-36 bg-zinc-800" />
+                    <td className="z-0 p-0 relative min-w-[200px] w-[200px]">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-8 w-8 shrink-0 rounded-full bg-zinc-800" />
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <Skeleton className="h-4 w-32 bg-zinc-800" />
+                          <Skeleton className="h-3 w-16 bg-zinc-800" />
+                        </div>
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[130px] w-[130px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-20 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-24 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 p-0">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
-                        <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
+                    <td className="sticky right-0 z-30 min-w-[120px] w-[120px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
+                        <Skeleton className="h-5 w-20 rounded bg-zinc-800" />
                       </div>
                     </td>
                   </tr>
@@ -841,7 +843,7 @@ export default function AdminEventsPage() {
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 font-semibold group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 font-mono font-light">
                         {eventRow.slug || "-"}
                       </div>
                     </td>
@@ -862,26 +864,41 @@ export default function AdminEventsPage() {
                           </div>
                         ) : (
                           <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <span className="text-[10px] font-semibold text-zinc-500">
-                              L
+                            <span className="text-[10px] font-semibold text-zinc-500 uppercase">
+                              {(eventRow.organization?.name || "L").charAt(0)}
                             </span>
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <button
-                            type="button"
+                          <Link
+                            href="/admin/organizations"
                             className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                             title={eventRow.organization?.name || "Organization"}
-                            aria-label={`View ${eventRow.organization?.name || "organization"}`}
                           >
                             {eventRow.organization?.name || "—"}
-                          </button>
+                          </Link>
                           <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
-                            {(eventRow.organization as EventRow["organization"] & {
-                              id?: string;
-                            })?.id || ""}
+                            {(eventRow.organization as any)?.id || ""}
                           </div>
                         </div>
+                        {eventRow.organization?.slug ? (
+                          <Link
+                            href={`/leagues/${eventRow.organization.slug}`}
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${eventRow.organization.name || "organization"}`}
+                            title="Open public organization page in new tab"
+                            target="_blank"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[180px] w-[180px]">

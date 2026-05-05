@@ -441,7 +441,7 @@ export default function AdminDivisionsPage() {
                 </div>
               </th>
               <th
-                className="sticky left-[120px] top-0 z-50 min-w-[250px] w-[250px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white"
+                className="sticky left-0 top-0 z-50 min-w-[250px] w-[250px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white"
                 onClick={() => handleHeaderSort("name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "name")}
                 role="button"
@@ -518,9 +518,6 @@ export default function AdminDivisionsPage() {
                   {renderSortIndicator("updated_at")}
                 </div>
               </th>
-              <th className="sticky right-0 top-0 z-50 min-w-[90px] w-[90px] whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 text-zinc-300">
-                Actions
-              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800">
@@ -528,21 +525,20 @@ export default function AdminDivisionsPage() {
               ? Array.from({ length: skeletonRowCount }).map((_, idx) => (
                   <tr
                     key={`skeleton-${idx}`}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10"
                   >
-                    <td className="sticky left-0 z-30 min-w-[120px] w-[120px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="sticky left-[120px] z-30 min-w-[250px] w-[250px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-40 bg-zinc-800" />
+                    <td className="sticky left-0 z-30 min-w-[250px] w-[250px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                        <div className="flex min-w-0 flex-1 flex-col gap-1">
+                          <Skeleton className="h-4 w-32 bg-zinc-800" />
+                          <Skeleton className="h-3 w-20 bg-zinc-800" />
+                        </div>
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-32 bg-zinc-800" />
+                        <Skeleton className="h-4 w-40 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
@@ -575,7 +571,7 @@ export default function AdminDivisionsPage() {
               : paginatedDivisions.map((division) => (
                   <tr
                     key={division.id}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
                     <td className="sticky left-0 z-30 min-w-[120px] w-[120px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
@@ -583,8 +579,33 @@ export default function AdminDivisionsPage() {
                       </div>
                     </td>
                     <td className="sticky left-[120px] z-30 min-w-[250px] w-[250px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <span className="truncate">{division.name || "-"}</span>
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
+                          <span className="text-[10px] font-semibold text-zinc-500">D</span>
+                        </div>
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            onClick={() => openEditSheet(division)}
+                            aria-label={`Edit ${division.name || "division"}`}
+                            title="Edit division"
+                          >
+                            {division.name || "-"}
+                          </button>
+                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                            {division.id}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 transition-all group-hover:opacity-100 hover:bg-zinc-700 hover:text-white"
+                          aria-label={`Edit ${division.name || "division"}`}
+                          title="Edit division"
+                          onClick={() => openEditSheet(division)}
+                        >
+                          <Pencil size={13} />
+                        </button>
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
@@ -640,19 +661,6 @@ export default function AdminDivisionsPage() {
                     <td className="relative z-0 min-w-[180px] w-[180px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {formatHumanReadableDate(division.updated_at)}
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[90px] w-[90px] p-0">
-                      <div className="absolute inset-0 flex items-center border-l border-zinc-600/50 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <button
-                          type="button"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
-                          aria-label={`Edit ${division.name || "division"}`}
-                          title="Edit"
-                          onClick={() => openEditSheet(division)}
-                        >
-                          <Pencil size={14} />
-                        </button>
                       </div>
                     </td>
                   </tr>

@@ -21,8 +21,10 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
+  ExternalLink,
   Pencil,
 } from "lucide-react";
+import Link from "next/link";
 
 type EventSeriesRow = {
   id: string;
@@ -36,10 +38,15 @@ type EventSeriesRow = {
   organization?: {
     id: string;
     name: string | null;
+    slug: string | null;
     logo?: {
       public_url: string;
       alt_text?: string;
     } | null;
+  } | null;
+  logo?: {
+    public_url: string;
+    alt_text?: string;
   } | null;
 };
 
@@ -111,6 +118,7 @@ export default function AdminEventSeriesPage() {
           organization:organizations!event_series_organization_id_fkey(
             id,
             name,
+            slug,
             logo_image:logo_id(public_url, alt_text)
           )
         `,
@@ -121,28 +129,31 @@ export default function AdminEventSeriesPage() {
       throw new Error(error.message || "Unable to fetch event series.");
     }
 
-    return (data || []).map((row: any) => ({
-      ...row,
-      organization: (() => {
-        const leagueRow = Array.isArray(row.organization)
-          ? row.organization[0]
-          : row.organization;
-        if (!leagueRow) {
-          return null;
-        }
+    return (data || []).map((row: any) => {
+      const leagueRow = Array.isArray(row.organization)
+        ? row.organization[0]
+        : row.organization;
 
-        return {
-          id: leagueRow.id,
-          name: leagueRow.name,
-          logo: leagueRow.logo_image
-            ? {
-                public_url: leagueRow.logo_image.public_url,
-                alt_text: leagueRow.logo_image.alt_text || undefined,
-              }
-            : null,
-        };
-      })(),
-    }));
+      const organization = leagueRow
+        ? {
+            id: leagueRow.id,
+            name: leagueRow.name,
+            slug: leagueRow.slug,
+            logo: leagueRow.logo_image
+              ? {
+                  public_url: leagueRow.logo_image.public_url,
+                  alt_text: leagueRow.logo_image.alt_text || undefined,
+                }
+              : null,
+          }
+        : null;
+
+      return {
+        ...row,
+        organization,
+        logo: organization?.logo || null,
+      };
+    });
   };
 
   const {
@@ -436,20 +447,7 @@ export default function AdminEventSeriesPage() {
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
               <th
-                className="sticky left-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white"
-                onClick={() => handleHeaderSort("id")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "id")}
-                role="button"
-                tabIndex={0}
-                aria-label="Sort by ID"
-              >
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>ID</span>
-                  {renderSortIndicator("id")}
-                </div>
-              </th>
-              <th
-                className="sticky left-[120px] top-0 z-50 min-w-[250px] w-[250px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white"
+                className="sticky left-0 top-0 z-50 min-w-[300px] w-[300px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white"
                 onClick={() => handleHeaderSort("name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "name")}
                 role="button"
@@ -520,7 +518,7 @@ export default function AdminEventSeriesPage() {
                 </div>
               </th>
               <th
-                className="sticky right-[90px] top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                className="sticky right-0 top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
                 onClick={() => handleHeaderSort("status")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "status")}
                 role="button"
@@ -532,9 +530,6 @@ export default function AdminEventSeriesPage() {
                   {renderSortIndicator("status")}
                 </div>
               </th>
-              <th className="sticky right-0 top-0 z-50 min-w-[90px] w-[90px] whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 text-zinc-300">
-                Actions
-              </th>
             </tr>
           </thead>
           <tbody className="divide-y divide-zinc-800">
@@ -542,16 +537,15 @@ export default function AdminEventSeriesPage() {
               ? Array.from({ length: skeletonRowCount }).map((_, idx) => (
                   <tr
                     key={`skeleton-${idx}`}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10"
                   >
-                    <td className="sticky left-0 z-30 min-w-[120px] w-[120px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="sticky left-[120px] z-30 min-w-[250px] w-[250px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-40 bg-zinc-800" />
+                    <td className="sticky left-0 z-30 min-w-[300px] w-[300px] p-0">
+                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 gap-2">
+                        <Skeleton className="h-8 w-8 shrink-0 rounded-full bg-zinc-800" />
+                        <div className="flex flex-col gap-1 flex-1 min-w-0">
+                          <Skeleton className="h-4 w-40 bg-zinc-800" />
+                          <Skeleton className="h-3 w-20 bg-zinc-800" />
+                        </div>
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
@@ -574,14 +568,9 @@ export default function AdminEventSeriesPage() {
                         <Skeleton className="h-4 w-24 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="sticky right-[90px] z-30 min-w-[140px] w-[140px] p-0">
+                    <td className="sticky right-0 z-30 min-w-[140px] w-[140px] p-0">
                       <div className="absolute inset-0 flex items-center border-l border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                         <Skeleton className="h-4 w-20 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[90px] w-[90px] p-0">
-                      <div className="absolute inset-0 flex items-center border-l border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
                       </div>
                     </td>
                   </tr>
@@ -589,27 +578,67 @@ export default function AdminEventSeriesPage() {
               : paginatedEventSeries.map((series) => (
                   <tr
                     key={series.id}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="sticky left-0 z-30 min-w-[120px] w-[120px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {series.id}
-                      </div>
-                    </td>
-                    <td className="sticky left-[120px] z-30 min-w-[250px] w-[250px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <span className="truncate">{series.name || "-"}</span>
+                    <td className="sticky left-0 z-30 min-w-[300px] w-[300px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        {series.logo?.public_url ? (
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                            <Image
+                              src={series.logo.public_url}
+                              alt={series.logo.alt_text || series.name || "Event series logo"}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        ) : (
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
+                            <span className="text-[10px] font-semibold text-zinc-500">S</span>
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            onClick={() => openEditSheet(series)}
+                            aria-label={`Edit ${series.name || "event series"}`}
+                            title="Edit event series"
+                          >
+                            {series.name || "-"}
+                          </button>
+                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                            {series.id}
+                          </div>
+                        </div>
+                        {series.slug && series.status !== "draft" ? (
+                          <Link
+                            href={`/events/${series.slug}`}
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${series.name || "event series"}`}
+                            title="Open public event series page in new tab"
+                            target="_blank"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 font-semibold text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 font-mono font-light text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {series.slug || "-"}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {series.organization?.logo?.public_url ? (
-                          <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
                               src={series.organization.logo.public_url}
                               alt={
@@ -622,15 +651,42 @@ export default function AdminEventSeriesPage() {
                             />
                           </div>
                         ) : (
-                          <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
                             <span className="text-[10px] font-semibold text-zinc-500">
                               L
                             </span>
                           </div>
                         )}
-                        <span className="truncate">
-                          {series.organization?.name || "Global"}
-                        </span>
+                        <div className="min-w-0 flex-1">
+                          <Link
+                            href="/admin/organizations"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            title={series.organization?.name || "Organization"}
+                          >
+                            {series.organization?.name || "Global"}
+                          </Link>
+                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                            {series.organization?.id || ""}
+                          </div>
+                        </div>
+                        {series.organization?.slug ? (
+                          <Link
+                            href={`/leagues/${series.organization.slug}`}
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${series.organization.name || "organization"}`}
+                            title="Open public organization page in new tab"
+                            target="_blank"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[180px] w-[180px] p-0">
@@ -643,7 +699,7 @@ export default function AdminEventSeriesPage() {
                         {formatHumanReadableDate(series.updated_at)}
                       </div>
                     </td>
-                    <td className="sticky right-[90px] z-30 min-w-[140px] w-[140px] p-0">
+                    <td className="sticky right-0 z-30 min-w-[140px] w-[140px] p-0">
                       <div className="absolute inset-0 flex items-center border-l border-zinc-600/50 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <span
                           className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
@@ -656,19 +712,6 @@ export default function AdminEventSeriesPage() {
                         >
                           {series.status}
                         </span>
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[90px] w-[90px] p-0">
-                      <div className="absolute inset-0 flex items-center border-l border-zinc-600/50 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <button
-                          type="button"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 transition-colors hover:bg-zinc-800 hover:text-white"
-                          aria-label={`Edit ${series.name || "event series"}`}
-                          title="Edit"
-                          onClick={() => openEditSheet(series)}
-                        >
-                          <Pencil size={14} />
-                        </button>
                       </div>
                     </td>
                   </tr>

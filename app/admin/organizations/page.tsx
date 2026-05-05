@@ -20,10 +20,12 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
+  ExternalLink,
   Pencil,
   User,
 } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 
 type LeagueRow = {
   id: string;
@@ -389,10 +391,7 @@ export default function AdminLeaguesPage() {
             <table className="w-full min-w-[2200px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-600/50 text-xs">
-                    ID
-                  </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-[109px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-600/50 text-xs">
+                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[300px] w-[300px] border-r border-zinc-600/50 text-xs">
                     Name
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
@@ -422,11 +421,8 @@ export default function AdminLeaguesPage() {
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px]">
                     Updated At
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-[77px] z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[120px] w-[120px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[120px] w-[120px]">
                     Status
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[70px] w-[70px]">
-                    Actions
                   </th>
                 </tr>
               </thead>
@@ -434,73 +430,66 @@ export default function AdminLeaguesPage() {
                 {Array.from({ length: skeletonRowCount }).map((_, index) => (
                   <tr
                     key={index}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10"
                     style={{ opacity: Math.max(0.35, 1 - index * 0.04) }}
                   >
-                    <td className="sticky left-0 z-30 min-w-[100px] w-[100px] p-0">
+                    <td className="sticky left-0 z-30 min-w-[300px] w-[300px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                        <div className="flex flex-col gap-1 min-w-0 flex-1">
+                          <Skeleton className="h-4 w-32 bg-zinc-800" />
+                          <Skeleton className="h-3 w-20 bg-zinc-800" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-24 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="sticky left-[109px] z-30 min-w-[200px] w-[200px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
-                        <Skeleton className="h-4 w-32 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
-                      </div>
-                    </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-40 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-48 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-24 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-16 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="sticky right-[77px] z-30 p-0">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
+                    <td className="sticky right-0 z-30 p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
                         <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[70px] p-0">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
-                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
                       </div>
                     </td>
                   </tr>
@@ -668,8 +657,8 @@ export default function AdminLeaguesPage() {
                             />
                           </div>
                         ) : (
-                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0">
-                            <User size={16} className="text-zinc-500" />
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-zinc-500">
+                            {(organization.name || "L").charAt(0)}
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
@@ -686,10 +675,28 @@ export default function AdminLeaguesPage() {
                             {organization.id}
                           </div>
                         </div>
+                        {organization.slug && organization.status !== "draft" ? (
+                          <Link
+                            href={`/leagues/${organization.slug}`}
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${organization.name || "organization"}`}
+                            title="Open public organization page in new tab"
+                            target="_blank"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
+                        )}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 font-mono font-light">
                         {organization.slug || "-"}
                       </div>
                     </td>
