@@ -89,13 +89,13 @@ function mapEmceeRow(row: any): EmceeRow {
     ...row,
     avatar: row.avatar_image
       ? {
-          id: row.avatar_image.id,
-          public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
-          alt_text: row.avatar_image.alt_text || undefined,
-          caption: row.avatar_image.caption || undefined,
-          credit: row.avatar_image.credit || undefined,
-          source_url: row.avatar_image.source_url || undefined,
-        }
+        id: row.avatar_image.id,
+        public_url: `${row.avatar_image.public_url}?t=${new Date(row.updated_at || Date.now()).getTime()}`,
+        alt_text: row.avatar_image.alt_text || undefined,
+        caption: row.avatar_image.caption || undefined,
+        credit: row.avatar_image.credit || undefined,
+        source_url: row.avatar_image.source_url || undefined,
+      }
       : null,
     aliases: Array.isArray(row.aliases)
       ? row.aliases.join(", ")
@@ -141,7 +141,7 @@ export default function EmceesManagementPage() {
       : null,
     async ([, id]) => {
       const supabase = createClient();
-      
+
       const { data, error } = await supabase
         .from("battle_participants")
         .select(`
@@ -199,9 +199,9 @@ export default function EmceesManagementPage() {
           id: battle.id,
           title: battle.slug
             ? battle.slug
-                .split("-")
-                .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
-                .join(" ")
+              .split("-")
+              .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+              .join(" ")
             : "Untitled Battle",
           status: battle.status,
           event_date: battle.event?.date || null,
@@ -518,16 +518,16 @@ export default function EmceesManagementPage() {
     filter.trim() === ""
       ? emcees
       : emcees.filter((emcee) => {
-          const q = filter.toLowerCase();
-          return (
-            (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
-            (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
-            (typeof emcee.aliases === "string" &&
-              emcee.aliases.toLowerCase().includes(q)) ||
-            (Array.isArray(emcee.aliases) &&
-              emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
-          );
-        });
+        const q = filter.toLowerCase();
+        return (
+          (emcee.stage_name && emcee.stage_name.toLowerCase().includes(q)) ||
+          (emcee.real_name && emcee.real_name.toLowerCase().includes(q)) ||
+          (typeof emcee.aliases === "string" &&
+            emcee.aliases.toLowerCase().includes(q)) ||
+          (Array.isArray(emcee.aliases) &&
+            emcee.aliases.some((alias) => alias.toLowerCase().includes(q)))
+        );
+      });
   filteredEmcees = [...filteredEmcees].sort((a, b) => {
     const aVal = a[sortBy] ?? "";
     const bVal = b[sortBy] ?? "";
@@ -1066,7 +1066,7 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.sex
                           ? emcee.sex.charAt(0).toUpperCase() +
-                            emcee.sex.slice(1)
+                          emcee.sex.slice(1)
                           : "—"}
                       </div>
                     </td>
@@ -1074,13 +1074,13 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.birthdate
                           ? new Date(emcee.birthdate).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "—"}
                       </div>
                     </td>
@@ -1088,13 +1088,13 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.death_date
                           ? new Date(emcee.death_date).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "—"}
                       </div>
                     </td>
@@ -1113,13 +1113,13 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.created_at
                           ? new Date(emcee.created_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "—"}
                       </div>
                     </td>
@@ -1127,26 +1127,25 @@ export default function EmceesManagementPage() {
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 ">
                         {emcee.updated_at
                           ? new Date(emcee.updated_at).toLocaleDateString(
-                              "en-US",
-                              {
-                                month: "long",
-                                day: "numeric",
-                                year: "numeric",
-                              },
-                            )
+                            "en-US",
+                            {
+                              month: "long",
+                              day: "numeric",
+                              year: "numeric",
+                            },
+                          )
                           : "—"}
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 p-0">
                       <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
                         <span
-                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
-                            emcee.status === "published"
-                              ? "border border-green-500/30 bg-green-500/20 text-green-400"
-                              : emcee.status === "unlisted"
-                                ? "border border-yellow-500/30 bg-yellow-500/20 text-yellow-400"
-                                : "border border-zinc-600/30 bg-zinc-700/30 text-zinc-400"
-                          }`}
+                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${emcee.status === "published"
+                            ? "border border-green-500/30 bg-green-500/20 text-green-400"
+                            : emcee.status === "unlisted"
+                              ? "border border-yellow-500/30 bg-yellow-500/20 text-yellow-400"
+                              : "border border-zinc-600/30 bg-zinc-700/30 text-zinc-400"
+                            }`}
                         >
                           {emcee.status}
                         </span>
@@ -1390,9 +1389,9 @@ export default function EmceesManagementPage() {
                                     (prev || []).map((entry, entryIndex) =>
                                       entryIndex === index
                                         ? {
-                                            ...entry,
-                                            crew_id: nextCrewId,
-                                          }
+                                          ...entry,
+                                          crew_id: nextCrewId,
+                                        }
                                         : entry,
                                     ),
                                   );
@@ -1414,10 +1413,10 @@ export default function EmceesManagementPage() {
                                       (prev || []).map((entry, entryIndex) =>
                                         entryIndex === index
                                           ? {
-                                              ...entry,
-                                              is_active_member:
-                                                event.target.checked,
-                                            }
+                                            ...entry,
+                                            is_active_member:
+                                              event.target.checked,
+                                          }
                                           : entry,
                                       ),
                                     );
@@ -1504,7 +1503,7 @@ export default function EmceesManagementPage() {
                           className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
                         >
                           {battle.youtube_id ? (
-                            <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
+                            <div className="h-100 w-32 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
                               <Image
                                 src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
                                 alt={battle.title}
@@ -1580,7 +1579,7 @@ export default function EmceesManagementPage() {
                               <p className="text-[12px] text-zinc-600 flex items-center mt-1">
                                 {(() => {
                                   const items = [];
-                                  
+
                                   if (battle.league_name) {
                                     items.push(
                                       <span key="league" className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
