@@ -246,8 +246,11 @@ export default function BattleForm({
                 <SelectContent className="z-[130]">
                   <SelectItem value="1v1">1v1</SelectItem>
                   <SelectItem value="2v2">2v2</SelectItem>
-                  <SelectItem value="Royal Rumble">Royal Rumble</SelectItem>
-                  <SelectItem value="Handicap">Handicap</SelectItem>
+                  <SelectItem value="3v3">3v3</SelectItem>
+                  <SelectItem value="5v5">5v5</SelectItem>
+                  <SelectItem value="3way">3-Way</SelectItem>
+                  <SelectItem value="royal_rumble">Royal Rumble</SelectItem>
+                  <SelectItem value="handicap">Handicap</SelectItem>
                 </SelectContent>
               </Select>
               <input type="hidden" {...register("battle_format")} />
