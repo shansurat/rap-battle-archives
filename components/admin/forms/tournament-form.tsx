@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
-import { Loader2 } from "lucide-react";
+import { Check, Loader2, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -13,6 +13,9 @@ import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
 import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 import TournamentSeriesDropdown from "@/components/admin/fields/tournament-series-dropdown";
+import { SlugField } from "@/components/admin/fields/slug-field";
+import { toast } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
 
 export type TournamentFormMode = "add" | "edit";
 
@@ -26,6 +29,7 @@ export interface TournamentFormInitialValues {
   champion_id?: string | null;
   runner_up_id?: string | null;
   status?: string;
+  updated_at?: string | null;
   logo?: {
     id: string;
     public_url?: string;
@@ -44,24 +48,24 @@ export interface TournamentFormInitialValues {
   } | null;
 }
 
+type TournamentActionResult =
+  | { ok: true; id?: string }
+  | { ok: false; error: string };
+
 interface TournamentFormProps {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => TournamentActionResult | Promise<TournamentActionResult>;
   mode?: TournamentFormMode;
   initialValues?: TournamentFormInitialValues;
+  onLogoChange?: (url: string | null) => void;
   onNameChange?: (name: string) => void;
   onClose?: () => void;
 }
-
-const publishingStatusOptions = [
-  { value: "published", label: "Published" },
-  { value: "unlisted", label: "Unlisted" },
-  { value: "draft", label: "Draft" },
-];
 
 export default function TournamentForm({
   action,
   mode = "add",
   initialValues = {},
+  onLogoChange,
   onNameChange,
   onClose,
 }: TournamentFormProps) {
@@ -73,6 +77,7 @@ export default function TournamentForm({
     setValue,
     setError,
     clearErrors,
+    reset,
   } = useForm<{
     name: string;
     slug: string;
@@ -120,53 +125,36 @@ export default function TournamentForm({
     },
   });
 
-  const [yearCheckLoading, setYearCheckLoading] = useState(false);
-  const [yearExists, setYearExists] = useState(false);
-  const [isSeriesDropdownDisabled, setIsSeriesDropdownDisabled] = useState(true);
-  const logoInputRef = useRef<HTMLInputElement | null>(null);
-  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(
-    initialValues.logo?.public_url || null,
-  );
-  const hasLogoRef = useRef(!!initialValues.logo?.public_url);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(initialValues.logo?.public_url || null);
+  const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(initialValues.poster?.public_url || null);
   const [logoRemoved, setLogoRemoved] = useState(false);
-  const [isLogoDragging, setIsLogoDragging] = useState(false);
-
-  const posterInputRef = useRef<HTMLInputElement | null>(null);
-  const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(
-    initialValues.poster?.public_url || null,
-  );
-  const hasPosterRef = useRef(!!initialValues.poster?.public_url);
   const [posterRemoved, setPosterRemoved] = useState(false);
+  const [logoChanged, setLogoChanged] = useState(false);
+  const [posterChanged, setPosterChanged] = useState(false);
+  const [isLogoDragging, setIsLogoDragging] = useState(false);
   const [isPosterDragging, setIsPosterDragging] = useState(false);
-  const yearCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const previousLeagueIdRef = useRef(initialValues.organization_id || "");
+
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const posterInputRef = useRef<HTMLInputElement | null>(null);
+  const hasLogoRef = useRef(!!initialValues.logo?.public_url);
+  const hasPosterRef = useRef(!!initialValues.poster?.public_url);
 
   const watchedName = watch("name");
+  const watchedSlug = watch("slug");
   const selectedLeagueId = watch("organization_id");
   const selectedSeriesId = watch("series_id");
-  const watchedYear = watch("year");
+  const watchedStatus = watch("status");
   const selectedChampionId = watch("champion_id");
   const selectedRunnerUpId = watch("runner_up_id");
-  const watchedLogoAltText = watch("logo.alt_text");
+
+  const watchedLogoAlt = watch("logo.alt_text");
   const watchedLogoCaption = watch("logo.caption");
   const watchedLogoCredit = watch("logo.credit");
-  const watchedLogoSourceUrl = watch("logo.source_url");
-  const watchedPosterAltText = watch("poster.alt_text");
+  const watchedLogoSource = watch("logo.source_url");
+  const watchedPosterAlt = watch("poster.alt_text");
   const watchedPosterCaption = watch("poster.caption");
   const watchedPosterCredit = watch("poster.credit");
-  const watchedPosterSourceUrl = watch("poster.source_url");
-  const logoMetadataComplete =
-    !logoPreviewUrl ||
-    (!!watchedLogoAltText?.trim() &&
-      !!watchedLogoCaption?.trim() &&
-      !!watchedLogoCredit?.trim() &&
-      !!watchedLogoSourceUrl?.trim());
-  const posterMetadataComplete =
-    !posterPreviewUrl ||
-    (!!watchedPosterAltText?.trim() &&
-      !!watchedPosterCaption?.trim() &&
-      !!watchedPosterCredit?.trim() &&
-      !!watchedPosterSourceUrl?.trim());
+  const watchedPosterSource = watch("poster.source_url");
 
   useEffect(() => {
     if (onNameChange) {
@@ -175,201 +163,108 @@ export default function TournamentForm({
   }, [watchedName, onNameChange]);
 
   useEffect(() => {
-    return () => {
-      if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(logoPreviewUrl);
-      }
+    if (onLogoChange) {
+      onLogoChange(logoPreviewUrl);
+    }
+  }, [logoPreviewUrl, onLogoChange]);
 
-      if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
-        URL.revokeObjectURL(posterPreviewUrl);
-      }
-    };
-  }, [logoPreviewUrl, posterPreviewUrl]);
+  const updatedAtLabel = initialValues.updated_at
+    ? new Date(initialValues.updated_at).toLocaleString("en-US", {
+        month: "long",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+      })
+    : null;
 
-  useEffect(() => {
-    if (previousLeagueIdRef.current === selectedLeagueId) {
-      return;
+  const logoMetadataComplete =
+    !logoPreviewUrl ||
+    (!!watchedLogoAlt?.trim() &&
+      !!watchedLogoCaption?.trim() &&
+      !!watchedLogoCredit?.trim() &&
+      !!watchedLogoSource?.trim());
+  const posterMetadataComplete =
+    !posterPreviewUrl ||
+    (!!watchedPosterAlt?.trim() &&
+      !!watchedPosterCaption?.trim() &&
+      !!watchedPosterCredit?.trim() &&
+      !!watchedPosterSource?.trim());
+
+  const finalCanSubmit =
+    isValid &&
+    watchedName?.trim() &&
+    watchedSlug?.trim() &&
+    watchedStatus?.trim() &&
+    logoMetadataComplete &&
+    posterMetadataComplete &&
+    !(
+      mode === "edit" &&
+      !isDirty &&
+      !logoChanged &&
+      !posterChanged &&
+      !logoRemoved &&
+      !posterRemoved
+    );
+
+  const isSubmitDisabled = !finalCanSubmit || isSubmitting;
+
+  const handleResetForm = () => {
+    reset();
+
+    if (initialValues.logo?.public_url) {
+      setLogoPreviewUrl(initialValues.logo.public_url);
+      hasLogoRef.current = true;
+    } else {
+      setLogoPreviewUrl(null);
+      hasLogoRef.current = false;
     }
 
-    previousLeagueIdRef.current = selectedLeagueId || "";
-
-    setValue("series_id", "", {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
-  }, [selectedLeagueId, setValue]);
-
-  useEffect(() => {
-    if (!selectedLeagueId && selectedSeriesId) {
-      setValue("series_id", "", {
-        shouldDirty: true,
-        shouldValidate: true,
-      });
-    }
-  }, [selectedLeagueId, selectedSeriesId, setValue]);
-
-  const checkTournamentExists = useCallback(
-    async (seriesId: string, yearValue: string) => {
-      const parsedYear = Number(yearValue);
-      if (!seriesId || !yearValue || !Number.isInteger(parsedYear) || parsedYear < 1) {
-        setYearExists(false);
-        setYearCheckLoading(false);
-        return;
-      }
-
-      setYearCheckLoading(true);
-
-      const supabase = createClient();
-      let query = supabase
-        .from("tournaments")
-        .select("id")
-        .eq("series_id", seriesId)
-        .eq("year", parsedYear)
-        .limit(1);
-
-      if (mode === "edit" && initialValues.id) {
-        query = query.neq("id", initialValues.id);
-      }
-
-      const { data, error } = await query;
-
-      setYearCheckLoading(false);
-
-      if (error) {
-        setYearExists(false);
-        return;
-      }
-
-      setYearExists((data?.length || 0) > 0);
-    },
-    [mode, initialValues.id],
-  );
-
-  useEffect(() => {
-    if (yearCheckTimeoutRef.current) {
-      clearTimeout(yearCheckTimeoutRef.current);
+    if (initialValues.poster?.public_url) {
+      setPosterPreviewUrl(initialValues.poster.public_url);
+      hasPosterRef.current = true;
+    } else {
+      setPosterPreviewUrl(null);
+      hasPosterRef.current = false;
     }
 
-    const trimmedYear = (watchedYear || "").trim();
-    if (!selectedSeriesId || !trimmedYear) {
-      setYearExists(false);
-      setYearCheckLoading(false);
-      clearErrors("year");
-      return;
-    }
-
-    yearCheckTimeoutRef.current = setTimeout(() => {
-      checkTournamentExists(selectedSeriesId, trimmedYear);
-    }, 400);
-
-    return () => {
-      if (yearCheckTimeoutRef.current) {
-        clearTimeout(yearCheckTimeoutRef.current);
-      }
-    };
-  }, [selectedSeriesId, watchedYear, checkTournamentExists, clearErrors]);
-
-  useEffect(() => {
-    if (yearExists) {
-      setError("year", {
-        type: "validate",
-        message: "This tournament series already has an entry for that year.",
-      });
-      return;
-    }
-
-    if (errors.year?.type === "validate") {
-      clearErrors("year");
-    }
-  }, [yearExists, setError, clearErrors, errors.year?.type]);
-
-  useEffect(() => {
-    if (
-      selectedChampionId &&
-      selectedRunnerUpId &&
-      selectedChampionId === selectedRunnerUpId
-    ) {
-      setError("runner_up_id", {
-        type: "validate",
-        message: "Champion and runner-up must be different emcees.",
-      });
-      return;
-    }
-
-    if (errors.runner_up_id?.type === "validate") {
-      clearErrors("runner_up_id");
-    }
-  }, [
-    selectedChampionId,
-    selectedRunnerUpId,
-    setError,
-    clearErrors,
-    errors.runner_up_id?.type,
-  ]);
+    setLogoChanged(false);
+    setPosterChanged(false);
+    setLogoRemoved(false);
+    setPosterRemoved(false);
+  };
 
   function removeLogo() {
-    if (logoPreviewUrl && !initialValues.logo?.public_url) {
-      URL.revokeObjectURL(logoPreviewUrl);
-    }
-
+    if (logoPreviewUrl && !initialValues.logo?.public_url) URL.revokeObjectURL(logoPreviewUrl);
     hasLogoRef.current = false;
     setLogoPreviewUrl(null);
-    if (initialValues.logo?.public_url) {
-      setLogoRemoved(true);
-    } else {
-      setLogoRemoved(false);
-    }
-
-    if (logoInputRef.current) {
-      logoInputRef.current.value = "";
-    }
-
+    setLogoRemoved(!!initialValues.logo?.public_url);
+    if (logoInputRef.current) logoInputRef.current.value = "";
     setValue("logo.alt_text", "");
     setValue("logo.caption", "");
     setValue("logo.credit", "");
     setValue("logo.source_url", "");
-    clearErrors([
-      "logo.alt_text",
-      "logo.caption",
-      "logo.credit",
-      "logo.source_url",
-    ]);
+    setLogoChanged(false);
+    clearErrors(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
   }
 
   function removePoster() {
-    if (posterPreviewUrl && !initialValues.poster?.public_url) {
-      URL.revokeObjectURL(posterPreviewUrl);
-    }
-
+    if (posterPreviewUrl && !initialValues.poster?.public_url) URL.revokeObjectURL(posterPreviewUrl);
     hasPosterRef.current = false;
     setPosterPreviewUrl(null);
-    if (initialValues.poster?.public_url) {
-      setPosterRemoved(true);
-    } else {
-      setPosterRemoved(false);
-    }
-
-    if (posterInputRef.current) {
-      posterInputRef.current.value = "";
-    }
-
+    setPosterRemoved(!!initialValues.poster?.public_url);
+    if (posterInputRef.current) posterInputRef.current.value = "";
     setValue("poster.alt_text", "");
     setValue("poster.caption", "");
     setValue("poster.credit", "");
     setValue("poster.source_url", "");
-    clearErrors([
-      "poster.alt_text",
-      "poster.caption",
-      "poster.credit",
-      "poster.source_url",
-    ]);
+    setPosterChanged(false);
+    clearErrors(["poster.alt_text", "poster.caption", "poster.credit", "poster.source_url"]);
   }
 
   function updateLogoPreview(file: File) {
-    if (!file.type.startsWith("image/")) {
-      return;
-    }
-
+    if (!file.type.startsWith("image/")) return;
     new Compressor(file, {
       quality: 0.8,
       width: 1440,
@@ -377,48 +272,25 @@ export default function TournamentForm({
       resize: "contain",
       mimeType: "image/webp",
       success(result) {
-        if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
-          URL.revokeObjectURL(logoPreviewUrl);
-        }
-
+        if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) URL.revokeObjectURL(logoPreviewUrl);
         const url = URL.createObjectURL(result);
         setLogoPreviewUrl(url);
         hasLogoRef.current = true;
         setLogoRemoved(false);
-
         const dataTransfer = new DataTransfer();
-        const compressedFile = new File(
-          [result],
-          file.name.replace(/\.[^/.]+$/, ".webp"),
-          {
-            type: "image/webp",
-            lastModified: Date.now(),
-          },
-        );
-
+        const compressedFile = new File([result], file.name.replace(/\.[^/.]+$/, ".webp"), { type: "image/webp", lastModified: Date.now() });
         dataTransfer.items.add(compressedFile);
-
         if (logoInputRef.current) {
           logoInputRef.current.files = dataTransfer.files;
-          clearErrors([
-            "logo.alt_text",
-            "logo.caption",
-            "logo.credit",
-            "logo.source_url",
-          ]);
+          setLogoChanged(true);
+          clearErrors(["logo.alt_text", "logo.caption", "logo.credit", "logo.source_url"]);
         }
-      },
-      error(err) {
-        console.error("Image compression error:", err.message);
       },
     });
   }
 
   function updatePosterPreview(file: File) {
-    if (!file.type.startsWith("image/")) {
-      return;
-    }
-
+    if (!file.type.startsWith("image/")) return;
     new Compressor(file, {
       quality: 0.84,
       width: 1800,
@@ -426,39 +298,19 @@ export default function TournamentForm({
       resize: "contain",
       mimeType: "image/webp",
       success(result) {
-        if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
-          URL.revokeObjectURL(posterPreviewUrl);
-        }
-
+        if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) URL.revokeObjectURL(posterPreviewUrl);
         const url = URL.createObjectURL(result);
         setPosterPreviewUrl(url);
         hasPosterRef.current = true;
         setPosterRemoved(false);
-
         const dataTransfer = new DataTransfer();
-        const compressedFile = new File(
-          [result],
-          file.name.replace(/\.[^/.]+$/, ".webp"),
-          {
-            type: "image/webp",
-            lastModified: Date.now(),
-          },
-        );
-
+        const compressedFile = new File([result], file.name.replace(/\.[^/.]+$/, ".webp"), { type: "image/webp", lastModified: Date.now() });
         dataTransfer.items.add(compressedFile);
-
         if (posterInputRef.current) {
           posterInputRef.current.files = dataTransfer.files;
-          clearErrors([
-            "poster.alt_text",
-            "poster.caption",
-            "poster.credit",
-            "poster.source_url",
-          ]);
+          setPosterChanged(true);
+          clearErrors(["poster.alt_text", "poster.caption", "poster.credit", "poster.source_url"]);
         }
-      },
-      error(err) {
-        console.error("Poster compression error:", err.message);
       },
     });
   }
@@ -468,14 +320,6 @@ export default function TournamentForm({
       onSubmit={handleSubmit(async (data, event) => {
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
-
-        formData.set("name", data.name || "");
-        formData.set("slug", data.slug || "");
-        formData.set("organization_id", data.organization_id || "");
-        formData.set("series_id", data.series_id || "");
-        formData.set("champion_id", data.champion_id || "");
-        formData.set("runner_up_id", data.runner_up_id || "");
-        formData.set("status", data.status || "published");
         formData.set("alt_text", data.logo?.alt_text || "");
         formData.set("caption", data.logo?.caption || "");
         formData.set("credit", data.logo?.credit || "");
@@ -486,142 +330,112 @@ export default function TournamentForm({
         formData.set("poster_source_url", data.poster?.source_url || "");
         formData.set("remove_logo", logoRemoved ? "true" : "false");
         formData.set("remove_poster", posterRemoved ? "true" : "false");
+        
+        const result = await action(formData);
 
-        await action(formData);
+        if (
+          result &&
+          typeof result === "object" &&
+          "ok" in result &&
+          result.ok
+        ) {
+          toast.success(
+            mode === "edit"
+              ? "Tournament updated successfully."
+              : "Tournament created successfully.",
+          );
+          reset(data);
+          setLogoChanged(false);
+          setPosterChanged(false);
+          setLogoRemoved(false);
+          setPosterRemoved(false);
+          return;
+        }
+
+        const errorMessage =
+          result &&
+          typeof result === "object" &&
+          "error" in result &&
+          result.error
+            ? String(result.error)
+            : mode === "edit"
+              ? "Unable to update tournament."
+              : "Unable to create tournament.";
+
+        toast.error(errorMessage);
       })}
       className="flex h-full w-full flex-col overflow-hidden"
       noValidate
     >
-      <div className="flex-1 space-y-10 overflow-y-auto px-6 py-5">
+      <div className="flex-1 space-y-10 overflow-y-auto px-6 py-8 pb-32">
+        {mode === "edit" && initialValues.id && (
+          <input type="hidden" name="tournament_id" value={initialValues.id} />
+        )}
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Tournament Details</h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name" className="text-zinc-300 text-sm">
+              <Label htmlFor="name" className="text-sm font-medium text-zinc-300">
                 Tournament Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
-                placeholder="e.g. Isabuhay Semifinals"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                aria-invalid={!!errors.name}
-                {...register("name", {
-                  required: "Tournament name is required",
-                })}
+                placeholder="Isabuhay 2025"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white focus:ring-red-500"
+                {...register("name", { required: "Name is required" })}
               />
               {errors.name && (
-                <p className="text-xs text-red-500">{errors.name.message as string}</p>
+                <p className="text-xs text-red-500">{errors.name.message}</p>
               )}
-              <p className="text-xs text-zinc-500">
-                Public-facing tournament title for this specific entry.
-              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="organization_id" className="text-zinc-300 text-sm">
+              <Label htmlFor="organization_id" className="text-sm font-medium text-zinc-300">
                 Organization <span className="text-red-500">*</span>
               </Label>
-              <input
-                type="hidden"
-                {...register("organization_id", { required: "Organization is required" })}
-              />
+              <input type="hidden" {...register("organization_id", { required: "Organization is required" })} />
               <LeagueDropdown
                 id="organization_id"
                 value={selectedLeagueId || ""}
-                ariaInvalid={!!errors.organization_id}
-                onValueChange={(leagueId) => {
-                  setValue("organization_id", leagueId, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                }}
+                onValueChange={(val) => setValue("organization_id", val, { shouldDirty: true, shouldValidate: true })}
               />
               {errors.organization_id && (
-                <p className="text-xs text-red-500">
-                  {errors.organization_id.message as string}
-                </p>
+                <p className="text-xs text-red-500">{errors.organization_id.message}</p>
               )}
-              <p className="text-xs text-zinc-500">
-                Select the organization this tournament belongs to.
-              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label
-                htmlFor="series_id"
-                className={`text-sm ${isSeriesDropdownDisabled ? "text-zinc-600" : "text-zinc-300"}`}
-              >
+              <Label htmlFor="series_id" className="text-sm font-medium text-zinc-300">
                 Tournament Series
               </Label>
-              <input
-                type="hidden"
-                {...register("series_id")}
-              />
+              <input type="hidden" {...register("series_id")} />
               <TournamentSeriesDropdown
                 id="series_id"
                 value={selectedSeriesId || ""}
                 leagueId={selectedLeagueId || ""}
-                disabled={!selectedLeagueId}
-                onDisabledStateChange={setIsSeriesDropdownDisabled}
-                ariaInvalid={!!errors.series_id}
-                onValueChange={(seriesId) => {
-                  setValue("series_id", seriesId, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                }}
+                onValueChange={(val) => setValue("series_id", val, { shouldDirty: true, shouldValidate: true })}
               />
               {errors.series_id && (
-                <p className="text-xs text-red-500">
-                  {errors.series_id.message as string}
-                </p>
+                <p className="text-xs text-red-500">{errors.series_id.message}</p>
               )}
-              <p className="text-xs text-zinc-500">
-                Optional. Select the tournament series this entry belongs to.
-              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="year" className="text-zinc-300 text-sm">
-                Year <span className="text-red-500">*</span>
+              <Label htmlFor="year" className="text-sm font-medium text-zinc-300">
+                Tournament Year <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="year"
                 type="number"
-                placeholder="e.g. 2025"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
-                aria-invalid={!!errors.year}
-                {...register("year", {
+                placeholder="2025"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white focus:ring-red-500"
+                {...register("year", { 
                   required: "Year is required",
-                  validate: (value) => {
-                    if (!value?.trim()) {
-                      return true;
-                    }
-
-                    const parsed = Number(value);
-                    if (!Number.isInteger(parsed)) {
-                      return "Year must be a whole number.";
-                    }
-
-                    if (parsed < 1) {
-                      return "Year must be a positive whole number.";
-                    }
-
-                    return true;
-                  },
+                  valueAsNumber: true,
+                  min: { value: 2000, message: "Year must be after 2000" }
                 })}
               />
-              {yearCheckLoading ? (
-                <p className="flex items-center gap-2 text-xs text-zinc-500">
-                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  Checking year availability...
-                </p>
-              ) : null}
               {errors.year && (
-                <p className="text-xs text-red-500">{errors.year.message as string}</p>
+                <p className="text-xs text-red-500">{errors.year.message}</p>
               )}
             </div>
           </div>
@@ -629,260 +443,126 @@ export default function TournamentForm({
 
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Placement</h2>
+            <h2 className="text-base font-semibold text-zinc-100">Tournament Results</h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="champion_id" className="text-zinc-300 text-sm">Champion</Label>
+              <Label htmlFor="champion_id" className="text-sm font-medium text-zinc-300">
+                Champion
+              </Label>
               <input type="hidden" {...register("champion_id")} />
               <EmceeDropdown
                 id="champion_id"
                 value={selectedChampionId || ""}
-                ariaInvalid={!!errors.champion_id}
-                placeholder="Select champion"
-                onValueChange={(emceeId) => {
-                  setValue("champion_id", emceeId, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                }}
+                placeholder="Select champion emcee"
+                onValueChange={(val) => setValue("champion_id", val, { shouldDirty: true, shouldValidate: true })}
               />
               {errors.champion_id && (
-                <p className="text-xs text-red-500">
-                  {errors.champion_id.message as string}
-                </p>
+                <p className="text-xs text-red-500">{errors.champion_id.message}</p>
               )}
-              <p className="text-xs text-zinc-500">
-                Optional. Leave empty if the tournament has no recorded champion.
-              </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="runner_up_id" className="text-zinc-300 text-sm">Runner-up</Label>
+              <Label htmlFor="runner_up_id" className="text-sm font-medium text-zinc-300">
+                Runner-up
+              </Label>
               <input type="hidden" {...register("runner_up_id")} />
               <EmceeDropdown
                 id="runner_up_id"
                 value={selectedRunnerUpId || ""}
-                ariaInvalid={!!errors.runner_up_id}
-                placeholder="Select runner-up"
-                onValueChange={(emceeId) => {
-                  setValue("runner_up_id", emceeId, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                }}
+                placeholder="Select runner-up emcee"
+                onValueChange={(val) => setValue("runner_up_id", val, { shouldDirty: true, shouldValidate: true })}
               />
               {errors.runner_up_id && (
-                <p className="text-xs text-red-500">
-                  {errors.runner_up_id.message as string}
-                </p>
+                <p className="text-xs text-red-500">{errors.runner_up_id.message}</p>
               )}
-              <p className="text-xs text-zinc-500">
-                Optional. Leave empty if the runner-up is not set.
-              </p>
             </div>
           </div>
         </section>
 
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+            <h2 className="text-base font-semibold text-zinc-100">Tournament Logo</h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="space-y-1.5">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="space-y-3">
               <div
                 onClick={() => logoInputRef.current?.click()}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setIsLogoDragging(true);
+                onDragOver={(e) => { e.preventDefault(); setIsLogoDragging(true); }}
+                onDragLeave={(e) => { e.preventDefault(); setIsLogoDragging(false); }}
+                onDrop={(e) => { 
+                  e.preventDefault(); 
+                  setIsLogoDragging(false); 
+                  const file = e.dataTransfer.files?.[0]; 
+                  if (file) updateLogoPreview(file); 
                 }}
-                onDragLeave={(event) => {
-                  event.preventDefault();
-                  setIsLogoDragging(false);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setIsLogoDragging(false);
-                  const file = event.dataTransfer.files?.[0];
-                  if (file) {
-                    updateLogoPreview(file);
-                  }
-                }}
-                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
-                  isLogoDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
-                }`}
+                className={cn(
+                  "relative aspect-square w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors",
+                  isLogoDragging ? "border-red-500 bg-zinc-800" : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                )}
               >
                 {logoPreviewUrl ? (
                   <>
-                    <Image
-                      src={logoPreviewUrl}
-                      alt="Tournament logo preview"
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/70 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center text-sm text-white">
+                    <Image src={logoPreviewUrl} alt="Logo preview" fill className="object-cover" unoptimized />
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-center text-sm text-white opacity-0 transition-opacity hover:opacity-100">
                       Drag and drop logo here, or click to browse.
                     </div>
                   </>
                 ) : (
-                  <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
-                    <p className="text-sm text-zinc-400">
-                      Drag and drop logo here, or click to browse.
-                    </p>
+                  <div className="flex h-full flex-col items-center justify-center p-4 text-center">
+                    <p className="text-sm text-zinc-400">Drag and drop logo here, or click to browse.</p>
                   </div>
                 )}
               </div>
               <p className="text-xs text-zinc-500">
                 Use a clean square logo for best table and sheet presentation.
               </p>
+              <input type="file" ref={logoInputRef} className="hidden" accept="image/*" name="image" onChange={(e) => { const file = e.target.files?.[0]; if (file) updateLogoPreview(file); }} />
+              <input type="hidden" name="remove_logo" value={logoRemoved ? "true" : "false"} />
 
-              <input
-                id="image"
-                name="image"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                ref={logoInputRef}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    updateLogoPreview(file);
-                  }
-                }}
-              />
-
-              {logoPreviewUrl ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={removeLogo}
-                  className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+              {logoPreviewUrl && (
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={removeLogo} 
+                  className="h-8 w-full border-red-500/30 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300"
                 >
                   Remove Logo
                 </Button>
-              ) : null}
+              )}
             </div>
 
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="alt_text"
-                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
-                >
+                <Label htmlFor="logo_alt_text" className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
                   Alt Text {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
-                <Input
-                  id="alt_text"
-                  placeholder="Description of the logo"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                  disabled={!logoPreviewUrl}
-                  aria-required={!!logoPreviewUrl}
-                  aria-invalid={!!errors.logo?.alt_text}
-                  {...register("logo.alt_text", {
-                    validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Alt text is required when logo is set";
-                      }
-                      return true;
-                    },
-                  })}
-                />
-                {errors.logo?.alt_text && (
-                  <p className="text-xs text-red-500">
-                    {errors.logo.alt_text.message}
-                  </p>
-                )}
+                <Input id="logo_alt_text" placeholder="Description of the logo" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!logoPreviewUrl} {...register("logo.alt_text", { required: logoPreviewUrl ? "Alt text is required" : false })} />
+                {errors.logo?.alt_text && <p className="text-xs text-red-500">{errors.logo.alt_text.message}</p>}
               </div>
-
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="caption"
-                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
-                >
+                <Label htmlFor="logo_caption" className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
                   Caption {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
-                <Input
-                  id="caption"
-                  placeholder="e.g. Tournament official logo"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                  disabled={!logoPreviewUrl}
-                  aria-required={!!logoPreviewUrl}
-                  aria-invalid={!!errors.logo?.caption}
-                  {...register("logo.caption", {
-                    validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) return "Caption is required when logo is set";
-                      return true;
-                    },
-                  })}
-                />
-                {errors.logo?.caption && (
-                  <p className="text-xs text-red-500">
-                    {errors.logo.caption.message}
-                  </p>
-                )}
+                <Input id="logo_caption" placeholder="e.g. Tournament official logo" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!logoPreviewUrl} {...register("logo.caption", { required: logoPreviewUrl ? "Caption is required" : false })} />
+                {errors.logo?.caption && <p className="text-xs text-red-500">{errors.logo.caption.message}</p>}
               </div>
-
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="credit"
-                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
-                >
+                <Label htmlFor="logo_credit" className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
                   Credit {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
-                <Input
-                  id="credit"
-                  placeholder="Designer or source credit"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                  disabled={!logoPreviewUrl}
-                  aria-required={!!logoPreviewUrl}
-                  aria-invalid={!!errors.logo?.credit}
-                  {...register("logo.credit", {
-                    validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) return "Credit is required when logo is set";
-                      return true;
-                    },
-                  })}
-                />
-                {errors.logo?.credit && (
-                  <p className="text-xs text-red-500">
-                    {errors.logo.credit.message}
-                  </p>
-                )}
+                <Input id="logo_credit" placeholder="Designer or source credit" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!logoPreviewUrl} {...register("logo.credit", { required: logoPreviewUrl ? "Credit is required" : false })} />
+                {errors.logo?.credit && <p className="text-xs text-red-500">{errors.logo.credit.message}</p>}
               </div>
-
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="source_url"
-                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
-                >
+                <Label htmlFor="logo_source_url" className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
                   Source URL {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
-                <Input
-                  id="source_url"
-                  type="url"
-                  placeholder="https://..."
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                  disabled={!logoPreviewUrl}
-                  aria-required={!!logoPreviewUrl}
-                  aria-invalid={!!errors.logo?.source_url}
-                  {...register("logo.source_url", {
-                    validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) return "Source URL is required when logo is set";
-                      return true;
-                    },
-                  })}
-                />
-                {errors.logo?.source_url && (
-                  <p className="text-xs text-red-500">
-                    {errors.logo.source_url.message}
-                  </p>
-                )}
+                <Input id="logo_source_url" type="url" placeholder="https://..." className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!logoPreviewUrl} {...register("logo.source_url", { required: logoPreviewUrl ? "Source URL is required" : false })} />
+                {errors.logo?.source_url && <p className="text-xs text-red-500">{errors.logo.source_url.message}</p>}
               </div>
             </div>
           </div>
@@ -890,200 +570,86 @@ export default function TournamentForm({
 
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Poster</h2>
+            <h2 className="text-base font-semibold text-zinc-100">Tournament Poster</h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="space-y-1.5">
+          <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
+            <div className="space-y-3">
               <div
                 onClick={() => posterInputRef.current?.click()}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setIsPosterDragging(true);
+                onDragOver={(e) => { e.preventDefault(); setIsPosterDragging(true); }}
+                onDragLeave={(e) => { e.preventDefault(); setIsPosterDragging(false); }}
+                onDrop={(e) => { 
+                  e.preventDefault(); 
+                  setIsPosterDragging(false); 
+                  const file = e.dataTransfer.files?.[0]; 
+                  if (file) updatePosterPreview(file); 
                 }}
-                onDragLeave={(event) => {
-                  event.preventDefault();
-                  setIsPosterDragging(false);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setIsPosterDragging(false);
-                  const file = event.dataTransfer.files?.[0];
-                  if (file) {
-                    updatePosterPreview(file);
-                  }
-                }}
-                className={`relative w-full aspect-[2/3] border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
-                  isPosterDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
-                }`}
+                className={cn(
+                  "relative aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors",
+                  isPosterDragging ? "border-red-500 bg-zinc-800" : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                )}
               >
                 {posterPreviewUrl ? (
                   <>
-                    <Image
-                      src={posterPreviewUrl}
-                      alt="Poster preview"
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/70 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center text-sm text-white">
+                    <Image src={posterPreviewUrl} alt="Poster preview" fill className="object-cover" unoptimized />
+                    <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-center text-sm text-white opacity-0 transition-opacity hover:opacity-100">
                       Drag and drop poster here, or click to browse.
                     </div>
                   </>
                 ) : (
-                  <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
-                    <p className="text-sm text-zinc-400">
-                      Drag and drop poster here, or click to browse.
-                    </p>
+                  <div className="flex h-full flex-col items-center justify-center p-4 text-center">
+                    <p className="text-sm text-zinc-400">Drag and drop poster here, or click to browse.</p>
                   </div>
                 )}
               </div>
               <p className="text-xs text-zinc-500">
                 Recommended ratio: 2:3 for poster and social previews.
               </p>
+              <input type="file" ref={posterInputRef} className="hidden" accept="image/*" name="poster_image" onChange={(e) => { const file = e.target.files?.[0]; if (file) updatePosterPreview(file); }} />
+              <input type="hidden" name="remove_poster" value={posterRemoved ? "true" : "false"} />
 
-              <input
-                id="poster_image"
-                name="poster_image"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                ref={posterInputRef}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    updatePosterPreview(file);
-                  }
-                }}
-              />
-
-              {posterPreviewUrl ? (
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={removePoster}
-                  className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+              {posterPreviewUrl && (
+                <Button 
+                  type="button" 
+                  variant="outline" 
+                  size="sm" 
+                  onClick={removePoster} 
+                  className="h-8 w-full border-red-500/30 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300"
                 >
                   Remove Poster
                 </Button>
-              ) : null}
+              )}
             </div>
 
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="poster_alt_text"
-                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
-                >
+                <Label htmlFor="poster_alt_text" className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
                   Alt Text {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
-                <Input
-                  id="poster_alt_text"
-                  placeholder="Description of the poster"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                  disabled={!posterPreviewUrl}
-                  aria-required={!!posterPreviewUrl}
-                  aria-invalid={!!errors.poster?.alt_text}
-                  {...register("poster.alt_text", {
-                    validate: (value) => {
-                      if (hasPosterRef.current && !value?.trim()) return "Alt text is required when poster is set";
-                      return true;
-                    },
-                  })}
-                />
-                {errors.poster?.alt_text && (
-                  <p className="text-xs text-red-500">
-                    {errors.poster.alt_text.message}
-                  </p>
-                )}
+                <Input id="poster_alt_text" placeholder="Description of the poster" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!posterPreviewUrl} {...register("poster.alt_text", { required: posterPreviewUrl ? "Alt text is required" : false })} />
+                {errors.poster?.alt_text && <p className="text-xs text-red-500">{errors.poster.alt_text.message}</p>}
               </div>
-
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="poster_caption"
-                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
-                >
+                <Label htmlFor="poster_caption" className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
                   Caption {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
-                <Input
-                  id="poster_caption"
-                  placeholder="e.g. Official tournament poster"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                  disabled={!posterPreviewUrl}
-                  aria-required={!!posterPreviewUrl}
-                  aria-invalid={!!errors.poster?.caption}
-                  {...register("poster.caption", {
-                    validate: (value) => {
-                      if (hasPosterRef.current && !value?.trim()) return "Caption is required when poster is set";
-                      return true;
-                    },
-                  })}
-                />
-                {errors.poster?.caption && (
-                  <p className="text-xs text-red-500">
-                    {errors.poster.caption.message}
-                  </p>
-                )}
+                <Input id="poster_caption" placeholder="e.g. Tournament official poster" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!posterPreviewUrl} {...register("poster.caption", { required: posterPreviewUrl ? "Caption is required" : false })} />
+                {errors.poster?.caption && <p className="text-xs text-red-500">{errors.poster.caption.message}</p>}
               </div>
-
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="poster_credit"
-                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
-                >
+                <Label htmlFor="poster_credit" className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
                   Credit {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
-                <Input
-                  id="poster_credit"
-                  placeholder="Designer or source credit"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                  disabled={!posterPreviewUrl}
-                  aria-required={!!posterPreviewUrl}
-                  aria-invalid={!!errors.poster?.credit}
-                  {...register("poster.credit", {
-                    validate: (value) => {
-                      if (hasPosterRef.current && !value?.trim()) return "Credit is required when poster is set";
-                      return true;
-                    },
-                  })}
-                />
-                {errors.poster?.credit && (
-                  <p className="text-xs text-red-500">
-                    {errors.poster.credit.message}
-                  </p>
-                )}
+                <Input id="poster_credit" placeholder="Designer or source credit" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!posterPreviewUrl} {...register("poster.credit", { required: posterPreviewUrl ? "Credit is required" : false })} />
+                {errors.poster?.credit && <p className="text-xs text-red-500">{errors.poster.credit.message}</p>}
               </div>
-
               <div className="space-y-1.5">
-                <Label
-                  htmlFor="poster_source_url"
-                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
-                >
+                <Label htmlFor="poster_source_url" className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
                   Source URL {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
-                <Input
-                  id="poster_source_url"
-                  type="url"
-                  placeholder="https://..."
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                  disabled={!posterPreviewUrl}
-                  aria-required={!!posterPreviewUrl}
-                  aria-invalid={!!errors.poster?.source_url}
-                  {...register("poster.source_url", {
-                    validate: (value) => {
-                      if (hasPosterRef.current && !value?.trim()) return "Source URL is required when poster is set";
-                      return true;
-                    },
-                  })}
-                />
-                {errors.poster?.source_url && (
-                  <p className="text-xs text-red-500">
-                    {errors.poster.source_url.message}
-                  </p>
-                )}
+                <Input id="poster_source_url" type="url" placeholder="https://..." className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!posterPreviewUrl} {...register("poster.source_url", { required: posterPreviewUrl ? "Source URL is required" : false })} />
+                {errors.poster?.source_url && <p className="text-xs text-red-500">{errors.poster.source_url.message}</p>}
               </div>
             </div>
           </div>
@@ -1091,89 +657,62 @@ export default function TournamentForm({
 
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
+            <h2 className="text-base font-semibold text-zinc-100">URL & Visibility</h2>
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
+            <SlugField id="slug" label="Slug" placeholder="isabuhay-2025" register={register} errors={errors.slug} watchValue={watchedSlug} table="tournaments" pathname="/tournaments" mode={mode} originalSlug={initialValues.slug || ""} description="Unique URL identifier for this tournament." />
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">
-                Published Status <span className="text-red-500">*</span>
+              <Label htmlFor="status" className="text-sm font-medium text-zinc-300">
+                Publishing Status <span className="text-red-500">*</span>
               </Label>
-              <input type="hidden" {...register("status", { required: true })} />
-              <PublishedStatusDropdown
-                id="status"
-                options={publishingStatusOptions}
-                value={watch("status") || "published"}
-                onValueChange={(value) =>
-                  setValue("status", value, {
-                    shouldValidate: true,
-                    shouldDirty: true,
-                  })
-                }
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="slug" className="text-zinc-300 text-sm">
-                Slug <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="slug"
-                placeholder="e.g. isabuhay-semifinals-2025"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                aria-invalid={!!errors.slug}
-                {...register("slug", {
-                  required: "Slug is required",
-                  pattern: {
-                    value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-                    message:
-                      "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
-                  },
-                })}
-              />
-              {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
-              )}
-              <p className="text-xs text-zinc-500">
-                Unique URL slug for this tournament.
-              </p>
+              <input type="hidden" {...register("status")} />
+              <PublishedStatusDropdown value={watchedStatus} onValueChange={(val) => setValue("status", val, { shouldDirty: true })} />
+              {errors.status && <p className="text-xs text-red-500">{errors.status.message}</p>}
             </div>
           </div>
         </section>
       </div>
 
-      <div className="sticky bottom-0 z-20 mt-auto border-t border-zinc-800 bg-zinc-950/95 px-6 py-4">
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={
-              isSubmitting ||
-              !isValid ||
-              !isDirty ||
-              yearExists ||
-              !!errors.runner_up_id ||
-              !logoMetadataComplete ||
-              !posterMetadataComplete
-            }
-            className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
-          >
-            {isSubmitting
-              ? mode === "edit"
-                ? "Saving..."
-                : "Creating..."
-              : mode === "edit"
-                ? "Save Changes"
-                : "Create Tournament"}
-          </Button>
+      <div
+        className={cn(
+          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          finalCanSubmit
+            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+        )}
+        aria-hidden={!finalCanSubmit}
+      >
+        <div className="flex items-center justify-between gap-4 text-xs">
+          <div className="min-w-0 text-zinc-500">
+            {mode === "edit" && updatedAtLabel ? (
+              <span>
+                Last updated at:{" "}
+                <span className="text-zinc-400">{updatedAtLabel}</span>
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleResetForm}
+              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            >
+              Reset
+            </Button>
+
+            <Button
+              type="submit"
+              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              disabled={isSubmitDisabled}
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {mode === "edit" ? "Update" : "Create"}
+            </Button>
+          </div>
         </div>
       </div>
     </form>

@@ -22,6 +22,7 @@ import {
   ArrowUpDown,
   ChevronDown,
   Pencil,
+  ExternalLink,
 } from "lucide-react";
 
 type DivisionRow = {

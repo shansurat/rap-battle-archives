@@ -24,6 +24,8 @@ import {
   ChevronDown,
   Pencil,
   ExternalLink,
+  FileText,
+  Swords,
 } from "lucide-react";
 
 type TournamentRow = {
@@ -180,6 +182,79 @@ export default function AdminTournamentsPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [filter, setFilter] = useState("");
+  const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
+  const [addLogoPreview, setAddLogoPreview] = useState<string | null>(null);
+  const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
+
+  const { data: tournamentBattles, isLoading: loadingBattles } = useSWR(
+    editTournament && activeTab === "battles"
+      ? ["tournament_battles", editTournament.id]
+      : null,
+    async ([, id]) => {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("battles")
+        .select(
+          `
+          id,
+          slug,
+          status,
+          battle_format,
+          battle_participants(
+            billed_as,
+            team_side,
+            is_winner,
+            emcee:emcees(stage_name, real_name)
+          ),
+          battle_tags(
+            tag:tags(name)
+          ),
+          battle_youtube_parts(
+            part_index,
+            youtube_video:youtube_videos(youtube_id)
+          )
+        `,
+        )
+        .eq("tournament_id", id);
+
+      if (error) throw error;
+
+      return (data || []).map((battle: any) => {
+        const videoParts = Array.isArray(battle.battle_youtube_parts)
+          ? [...battle.battle_youtube_parts].sort(
+              (a: any, b: any) => (a.part_index || 0) - (b.part_index || 0),
+            )
+          : [];
+        const primaryPart = videoParts[0] || null;
+        const primaryVideo = primaryPart?.youtube_video
+          ? Array.isArray(primaryPart.youtube_video)
+            ? primaryPart.youtube_video[0]
+            : primaryPart.youtube_video
+          : null;
+
+        return {
+          id: battle.id,
+          title: battle.slug
+            ? battle.slug
+                .split("-")
+                .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(" ")
+            : "Untitled Battle",
+          status: battle.status,
+          youtube_id: primaryVideo?.youtube_id || null,
+          battle_format: battle.battle_format,
+          battle_tags: (battle.battle_tags || [])
+            .map((t: any) => (Array.isArray(t.tag) ? t.tag[0]?.name : t.tag?.name))
+            .filter(Boolean),
+          participants: (battle.battle_participants || []).map((p: any) => ({
+            billedAs: p.billed_as,
+            teamSide: p.team_side,
+            isWinner: p.is_winner,
+          })),
+        };
+      });
+    },
+  );
 
   const sortColumns: Array<{ label: string; value: SortKey }> = [
     { label: "ID", value: "id" },
@@ -392,7 +467,13 @@ export default function AdminTournamentsPage() {
     keepPreviousData: true,
   });
 
-  const createTournament = async (formData: FormData) => {
+  type TournamentActionResult =
+    | { ok: true; id?: string }
+    | { ok: false; error: string };
+
+  const createTournament = async (
+    formData: FormData,
+  ): Promise<TournamentActionResult> => {
     setIsCreating(true);
     setCreateError(null);
 
@@ -400,21 +481,25 @@ export default function AdminTournamentsPage() {
       const result = await createTournamentAction(formData);
       if (!result.ok) {
         setCreateError(result.error || "Unable to create tournament.");
-        return;
+        return result;
       }
 
       await mutate();
       setAddSheetOpen(false);
+      return result;
     } catch (err) {
-      setCreateError(
-        err instanceof Error ? err.message : "Unable to create tournament.",
-      );
+      const error =
+        err instanceof Error ? err.message : "Unable to create tournament.";
+      setCreateError(error);
+      return { ok: false, error };
     } finally {
       setIsCreating(false);
     }
   };
 
-  const updateTournament = async (formData: FormData) => {
+  const updateTournament = async (
+    formData: FormData,
+  ): Promise<TournamentActionResult> => {
     setIsEditing(true);
     setEditError(null);
 
@@ -425,16 +510,18 @@ export default function AdminTournamentsPage() {
       const result = await updateTournamentAction(formData);
       if (!result.ok) {
         setEditError(result.error || "Unable to update tournament.");
-        return;
+        return result;
       }
 
       await mutate();
       setEditSheetOpen(false);
       setEditTournament(null);
+      return result;
     } catch (err) {
-      setEditError(
-        err instanceof Error ? err.message : "Unable to update tournament.",
-      );
+      const error =
+        err instanceof Error ? err.message : "Unable to update tournament.";
+      setEditError(error);
+      return { ok: false, error };
     } finally {
       setIsEditing(false);
     }
@@ -470,10 +557,20 @@ export default function AdminTournamentsPage() {
     };
   }, [sortDropdownOpen]);
 
+  const openAddSheet = () => {
+    setAddSheetOpen(true);
+    setCreateError(null);
+    setAddName("");
+    setAddLogoPreview(null);
+  };
+
   const openEditSheet = (tournament: TournamentRow) => {
     setEditTournament(tournament);
     setEditSheetOpen(true);
     setEditError(null);
+    setEditName(tournament.name || "");
+    setEditLogoPreview(tournament.logo?.public_url || null);
+    setActiveTab("details");
   };
 
   const renderSortIndicator = (column: SortKey) => {
@@ -675,7 +772,7 @@ export default function AdminTournamentsPage() {
 
       <button
         type="button"
-        onClick={() => setAddSheetOpen(true)}
+        onClick={openAddSheet}
         className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-red-500"
       >
         Add New Tournament
@@ -1184,7 +1281,7 @@ export default function AdminTournamentsPage() {
             className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4"
             right={
               editTournament?.slug ? (
-                <a
+                <Link
                   href={`/tournaments/${editTournament.slug}`}
                   target="_blank"
                   rel="noreferrer noopener"
@@ -1192,35 +1289,48 @@ export default function AdminTournamentsPage() {
                   title="Open public tournament page"
                 >
                   <ExternalLink size={16} />
-                </a>
+                </Link>
               ) : null
             }
           >
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-              <span className="text-xl text-zinc-500">T</span>
+            <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+              {addLogoPreview ? (
+                <Image
+                  src={addLogoPreview}
+                  alt="Preview"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              ) : (
+                <div
+                  className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                  style={{
+                    backgroundColor: `hsl(${Math.abs((addName || "Tournament").split("").reduce((a, b) => a + b.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
+                  }}
+                >
+                  {(addName || "Tournament").trim().charAt(0).toUpperCase() || "?"}
+                </div>
+              )}
             </div>
             <div>
-              <SheetTitle className="mt-0 text-zinc-100">
-                Add{" "}
-                {addName ? (
-                  <span className="text-red-500">{addName}</span>
-                ) : (
-                  "New Tournament"
-                )}
+              <SheetTitle className="text-zinc-100 mt-0">
+                {addName || "New Tournament"}
               </SheetTitle>
               <SheetDescription className="text-zinc-400">
                 Create a tournament without leaving the roster table.
               </SheetDescription>
             </div>
           </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 min-h-0 flex flex-col overflow-y-auto">
             {createError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300 mx-6 mt-4">
                 {createError}
               </p>
             ) : null}
             <TournamentForm
               action={createTournament}
+              onLogoChange={setAddLogoPreview}
               onNameChange={setAddName}
               onClose={() => setAddSheetOpen(false)}
             />
@@ -1233,69 +1343,282 @@ export default function AdminTournamentsPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
         >
-          <SheetHeader className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4">
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-              <span className="text-xl text-zinc-500">T</span>
+          <SheetHeader
+            className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4"
+            right={
+              editTournament?.slug ? (
+                <Link
+                  href={`/tournaments/${editTournament.slug}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                  title="Open public tournament page"
+                >
+                  <ExternalLink size={16} />
+                </Link>
+              ) : null
+            }
+          >
+            <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+              {editLogoPreview ? (
+                <Image
+                  src={editLogoPreview}
+                  alt="Preview"
+                  fill
+                  unoptimized
+                  className="object-cover"
+                />
+              ) : (
+                <div
+                  className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                  style={{
+                    backgroundColor: `hsl(${Math.abs((editName || editTournament?.name || "Tournament").split("").reduce((a, b) => a + b.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
+                  }}
+                >
+                  {(editName || editTournament?.name || "Tournament")
+                    .trim()
+                    .charAt(0)
+                    .toUpperCase() || "?"}
+                </div>
+              )}
             </div>
             <div>
-              <SheetTitle className="mt-0 text-zinc-100">
-                Edit{" "}
-                {editName ? (
-                  <span className="text-red-500">{editName}</span>
-                ) : (
-                  "Tournament"
-                )}
+              <SheetTitle className="text-zinc-100 mt-0">
+                {editName || editTournament?.name || "Tournament"}
               </SheetTitle>
-              <SheetDescription className="text-zinc-400">
-                {editTournament?.id}
+              <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
+                {editTournament?.id || "—"}
               </SheetDescription>
             </div>
+
+            <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+              <button
+                type="button"
+                onClick={() => setActiveTab("details")}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+              >
+                <FileText size={14} />
+                Details
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("battles")}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "battles" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+              >
+                <Swords size={14} />
+                Battles
+              </button>
+            </div>
           </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex-1 min-h-0 flex flex-col overflow-y-auto">
             {editError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300 mx-6 mt-4">
                 {editError}
               </p>
             ) : null}
             {editTournament && (
-              <TournamentForm
-                key={editTournament.id}
-                action={updateTournament}
-                mode="edit"
-                onNameChange={setEditName}
-                onClose={() => setEditSheetOpen(false)}
-                initialValues={{
-                  id: editTournament.id,
-                  name: editTournament.name || "",
-                  slug: editTournament.slug || "",
-                  organization_id: editTournament.organization_id || "",
-                  series_id: editTournament.series_id || "",
-                  year: editTournament.year,
-                  champion_id: editTournament.champion_id || "",
-                  runner_up_id: editTournament.runner_up_id || "",
-                  status: editTournament.status,
-                  logo: editTournament.logo
-                    ? {
-                        id: editTournament.logo.id,
-                        public_url: editTournament.logo.public_url,
-                        alt_text: editTournament.logo.alt_text || "",
-                        caption: editTournament.logo.caption || "",
-                        credit: editTournament.logo.credit || "",
-                        source_url: editTournament.logo.source_url || "",
-                      }
-                    : null,
-                  poster: editTournament.poster
-                    ? {
-                        id: editTournament.poster.id,
-                        public_url: editTournament.poster.public_url,
-                        alt_text: editTournament.poster.alt_text || "",
-                        caption: editTournament.poster.caption || "",
-                        credit: editTournament.poster.credit || "",
-                        source_url: editTournament.poster.source_url || "",
-                      }
-                    : null,
-                }}
-              />
+              activeTab === "details" ? (
+                <TournamentForm
+                  key={editTournament.id}
+                  action={updateTournament}
+                  mode="edit"
+                  onLogoChange={setEditLogoPreview}
+                  onNameChange={setEditName}
+                  onClose={() => setEditSheetOpen(false)}
+                  initialValues={{
+                    id: editTournament.id,
+                    name: editTournament.name || "",
+                    slug: editTournament.slug || "",
+                    organization_id: editTournament.organization_id || "",
+                    series_id: editTournament.series_id || "",
+                    year: editTournament.year,
+                    champion_id: editTournament.champion_id || "",
+                    runner_up_id: editTournament.runner_up_id || "",
+                    status: editTournament.status,
+                    logo: editTournament.logo
+                      ? {
+                          id: editTournament.logo.id,
+                          public_url: editTournament.logo.public_url,
+                          alt_text: editTournament.logo.alt_text || "",
+                          caption: editTournament.logo.caption || "",
+                          credit: editTournament.logo.credit || "",
+                          source_url: editTournament.logo.source_url || "",
+                        }
+                      : null,
+                    poster: editTournament.poster
+                      ? {
+                          id: editTournament.poster.id,
+                          public_url: editTournament.poster.public_url,
+                          alt_text: editTournament.poster.alt_text || "",
+                          caption: editTournament.poster.caption || "",
+                          credit: editTournament.poster.credit || "",
+                          source_url: editTournament.poster.source_url || "",
+                        }
+                      : null,
+                  }}
+                />
+              ) : (
+                <div className="flex flex-col overflow-hidden">
+                  <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
+                    <h3 className="text-lg font-semibold text-zinc-100">
+                      {tournamentBattles
+                        ? `${tournamentBattles.length} Battles`
+                        : "Battles"}
+                    </h3>
+                    {tournamentBattles && tournamentBattles.length > 0 && (
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {Object.entries(
+                          tournamentBattles.reduce((acc: any, b: any) => {
+                            const f = b.battle_format || "Unknown";
+                            acc[f] = (acc[f] || 0) + 1;
+                            return acc;
+                          }, {}),
+                        ).map(([f, c]) => (
+                          <div
+                            key={f as string}
+                            className="flex items-center gap-1.5 rounded-sm border border-zinc-800 bg-zinc-900/80 px-1.5 py-[2px] shadow-sm"
+                          >
+                            <span className="text-[10px] font-bold text-zinc-300">
+                              {c as number}
+                            </span>
+                            <span className="text-[9px] font-mono tracking-widest uppercase text-zinc-500">
+                              {f as string}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 overflow-y-auto px-6 py-4 space-y-2">
+                    {loadingBattles ? (
+                      <div className="space-y-2">
+                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                      </div>
+                    ) : tournamentBattles && tournamentBattles.length > 0 ? (
+                      tournamentBattles.map((battle: any) => (
+                        <div
+                          key={battle.id}
+                          className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
+                        >
+                          {battle.youtube_id ? (
+                            <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
+                              <Image
+                                src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
+                                alt={battle.title}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
+                              <Swords size={20} className="text-zinc-600" />
+                            </div>
+                          )}
+                          <div className="flex-1 min-w-0 flex flex-col justify-between">
+                            <div>
+                              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
+                                {battle.participants?.length > 0 ? (
+                                  (() => {
+                                    const teams = battle.participants.reduce(
+                                      (acc: any, p: any) => {
+                                        const side = p.teamSide || "unknown";
+                                        if (!acc[side]) acc[side] = [];
+                                        acc[side].push(p);
+                                        return acc;
+                                      },
+                                      {},
+                                    );
+                                    const teamArray = Object.entries(teams);
+                                    return (
+                                      <>
+                                        {teamArray.map(
+                                          (
+                                            [_, players]: [string, any],
+                                            teamIdx: number,
+                                          ) => (
+                                            <span
+                                              key={teamIdx}
+                                              className="flex items-center gap-1.5"
+                                            >
+                                              {teamIdx > 0 && (
+                                                <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+                                                  vs
+                                                </span>
+                                              )}
+                                              {(players as any[]).map(
+                                                (p: any, playerIdx: number) => (
+                                                  <span
+                                                    key={`${teamIdx}-${playerIdx}`}
+                                                    className="flex items-center gap-1.5"
+                                                  >
+                                                    {playerIdx > 0 && (
+                                                      <span className="text-xs font-bold tracking-widest text-zinc-600">
+                                                        /
+                                                      </span>
+                                                    )}
+                                                    <span className="text-sm font-semibold text-zinc-200 hover:text-red-500 hover:underline cursor-pointer transition-colors">
+                                                      {p.billedAs ||
+                                                        "Unknown"}
+                                                    </span>
+                                                  </span>
+                                                ),
+                                              )}
+                                            </span>
+                                          ),
+                                        )}
+                                      </>
+                                    );
+                                  })()
+                                ) : (
+                                  <span className="text-sm font-semibold text-zinc-400">
+                                    No participant labels
+                                  </span>
+                                )}
+                              </div>
+                            </div>
+                            <div className="flex flex-wrap gap-1.5 mt-2">
+                              {battle.battle_format && (
+                                <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-800/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">
+                                  {battle.battle_format}
+                                </span>
+                              )}
+                              {battle.battle_tags &&
+                                Array.isArray(battle.battle_tags) &&
+                                battle.battle_tags.map((tag: string) => (
+                                  <span
+                                    key={tag}
+                                    className="inline-flex items-center rounded border border-zinc-700 bg-zinc-800/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300"
+                                  >
+                                    {tag}
+                                  </span>
+                                ))}
+                            </div>
+                          </div>
+                          <div className="flex flex-col items-end justify-between ml-2">
+                            <span
+                              className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-zinc-800 text-zinc-400"}`}
+                            >
+                              {battle.status}
+                            </span>
+                            {battle.isWinner && (
+                              <span className="text-[9px] text-yellow-500 font-bold uppercase tracking-widest flex items-center gap-1 bg-yellow-500/10 px-1.5 py-0.5 rounded">
+                                <Swords size={10} /> Winner
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500 mt-4">
+                        No battles associated with this tournament yet.
+                      </div>
+                    )}
+                  </div>
+                </div>
+              )
             )}
           </div>
         </SheetContent>
