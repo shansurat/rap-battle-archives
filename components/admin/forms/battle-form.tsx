@@ -88,7 +88,7 @@ export default function BattleForm({
   useEffect(() => {
     setMounted(true);
     const supabase = createClient();
-    
+
     const fetchEmcees = async () => {
       setEmceeLoading(true);
       try {
@@ -138,9 +138,9 @@ export default function BattleForm({
             battleCounts.set(emceeId, (battleCounts.get(emceeId) || 0) + 1);
             const battle = Array.isArray(part.battles) ? part.battles[0] : part.battles;
             if (battle) {
-              const orgId = (battle as any).event_id ? eventOrgs.get((battle as any).event_id) : 
-                            (battle as any).tournament_id ? tournamentOrgs.get((battle as any).tournament_id) : 
-                            divisionOrgs.get((battle as any).division_id);
+              const orgId = (battle as any).event_id ? eventOrgs.get((battle as any).event_id) :
+                (battle as any).tournament_id ? tournamentOrgs.get((battle as any).tournament_id) :
+                  divisionOrgs.get((battle as any).division_id);
               if (orgId) {
                 const currentSet = organizationSets.get(emceeId) || new Set<string>();
                 currentSet.add(orgId);
@@ -432,7 +432,7 @@ export default function BattleForm({
                 <p className="text-[11px] text-zinc-500">Assign emcees to sides. Winning side will be marked across all its members.</p>
               </div>
               <div className="flex items-center gap-2">
-                 <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
                   {participantFields.length} Total
                 </span>
               </div>
@@ -460,8 +460,8 @@ export default function BattleForm({
                   const sideParticipants = participantFields.map((f, i) => ({ field: f, index: i }))
                     .filter(item => watch(`participants.${item.index}.team_side`) === side);
                   const colors = getSideColor(side);
-                  
-                  const isSideWinner = sideParticipants.length > 0 && 
+
+                  const isSideWinner = sideParticipants.length > 0 &&
                     sideParticipants.every(item => watch(`participants.${item.index}.is_winner`));
 
                   const handleToggleSideWinner = (checked: boolean) => {
@@ -480,7 +480,7 @@ export default function BattleForm({
                           </h3>
                         </div>
                         <div className={cn("h-px flex-1 opacity-20", colors.bg.replace('bg-', 'bg-'))} style={{ backgroundColor: 'currentColor' }} />
-                        
+
                         <div className="flex items-center gap-1 shrink-0">
                           {/* Remove Side Button (Only for C+) */}
                           {side !== 'A' && side !== 'B' && (
@@ -507,8 +507,8 @@ export default function BattleForm({
                             onClick={() => handleToggleSideWinner(!isSideWinner)}
                             className={cn(
                               "flex items-center justify-center h-7 px-3 rounded-full border transition-all text-[9px] font-bold uppercase tracking-widest shrink-0",
-                              isSideWinner 
-                                ? "bg-green-500/10 border-green-500/40 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.05)]" 
+                              isSideWinner
+                                ? "bg-green-500/10 border-green-500/40 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.05)]"
                                 : "bg-zinc-900 border-zinc-800 text-zinc-600 hover:text-zinc-400 hover:border-zinc-700"
                             )}
                           >
@@ -524,7 +524,7 @@ export default function BattleForm({
                         values={sideParticipants.map(sp => watch(`participants.${sp.index}.emcee_id`))}
                         onValueChange={(newIds) => {
                           const currentIds = sideParticipants.map(sp => watch(`participants.${sp.index}.emcee_id`));
-                          
+
                           // Handle Added
                           newIds.forEach(id => {
                             if (!currentIds.includes(id)) {
@@ -536,11 +536,11 @@ export default function BattleForm({
                           currentIds.forEach(id => {
                             if (!newIds.includes(id)) {
                               // Find the specific field index for this emcee on this side
-                              const fieldIndex = participantFields.findIndex((f, i) => 
-                                watch(`participants.${i}.emcee_id`) === id && 
+                              const fieldIndex = participantFields.findIndex((f, i) =>
+                                watch(`participants.${i}.emcee_id`) === id &&
                                 watch(`participants.${i}.team_side`) === side
                               );
-                              
+
                               if (fieldIndex !== -1) {
                                 // Enforce minimum 1 for mandatory sides
                                 if (!((side === 'A' || side === 'B') && sideParticipants.length <= 1)) {
@@ -574,7 +574,7 @@ export default function BattleForm({
                     const existingIndices = currentSides.map(s => alphabet.indexOf(s)).filter(i => i !== -1);
                     const nextIndex = existingIndices.length > 0 ? Math.max(...existingIndices) + 1 : 2;
                     const nextSide = alphabet[nextIndex] || "Z";
-                    
+
                     appendParticipant({ emcee_id: "", team_side: nextSide, is_winner: false });
                   }}
                 >
