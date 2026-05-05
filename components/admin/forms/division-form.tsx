@@ -30,6 +30,11 @@ interface DivisionFormProps {
   onClose?: () => void;
 }
 
+const divisionStatusOptions = [
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+];
+
 export default function DivisionForm({
   action,
   mode = "add",
@@ -269,6 +274,7 @@ export default function DivisionForm({
               <PublishedStatusDropdown
                 id="status"
                 value={watch("status") || "active"}
+                options={divisionStatusOptions}
                 onValueChange={(value) =>
                   setValue("status", value, {
                     shouldValidate: true,

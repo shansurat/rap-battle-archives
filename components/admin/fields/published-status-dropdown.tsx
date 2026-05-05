@@ -22,10 +22,10 @@ type PublishedStatusDropdownProps = {
   onValueChange: (value: string) => void;
 };
 
-const defaultDivisionStatusOptions: PublishedStatusOption[] = [
-  { value: "active", label: "Published" },
-  { value: "inactive", label: "Unlisted" },
-  { value: "archived", label: "Draft" },
+const standardStatusOptions: PublishedStatusOption[] = [
+  { value: "published", label: "Published" },
+  { value: "unlisted", label: "Unlisted" },
+  { value: "draft", label: "Draft" },
 ];
 
 export default function PublishedStatusDropdown({
@@ -33,7 +33,7 @@ export default function PublishedStatusDropdown({
   value,
   placeholder = "Select status",
   ariaInvalid,
-  options = defaultDivisionStatusOptions,
+  options = standardStatusOptions,
   onValueChange,
 }: PublishedStatusDropdownProps) {
   return (

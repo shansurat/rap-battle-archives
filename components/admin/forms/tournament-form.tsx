@@ -61,6 +61,12 @@ interface TournamentFormProps {
   onClose?: () => void;
 }
 
+const publishingStatusOptions = [
+  { value: "published", label: "Published" },
+  { value: "unlisted", label: "Unlisted" },
+  { value: "draft", label: "Draft" },
+];
+
 export default function TournamentForm({
   action,
   mode = "add",
@@ -320,14 +326,30 @@ export default function TournamentForm({
       onSubmit={handleSubmit(async (data, event) => {
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
+        
+        // Explicitly set all managed fields to ensure they are captured from RHF state
+        formData.set("name", data.name);
+        formData.set("slug", data.slug);
+        formData.set("organization_id", data.organization_id || "");
+        formData.set("series_id", data.series_id || "");
+        formData.set("year", data.year);
+        formData.set("champion_id", data.champion_id || "");
+        formData.set("runner_up_id", data.runner_up_id || "");
+        formData.set("status", data.status || "published");
+
+        // Logo metadata
         formData.set("alt_text", data.logo?.alt_text || "");
         formData.set("caption", data.logo?.caption || "");
         formData.set("credit", data.logo?.credit || "");
         formData.set("source_url", data.logo?.source_url || "");
+
+        // Poster metadata
         formData.set("poster_alt_text", data.poster?.alt_text || "");
         formData.set("poster_caption", data.poster?.caption || "");
         formData.set("poster_credit", data.poster?.credit || "");
         formData.set("poster_source_url", data.poster?.source_url || "");
+
+        // Removal flags
         formData.set("remove_logo", logoRemoved ? "true" : "false");
         formData.set("remove_poster", posterRemoved ? "true" : "false");
 
@@ -668,7 +690,11 @@ export default function TournamentForm({
                 Publishing Status <span className="text-red-500">*</span>
               </Label>
               <input type="hidden" {...register("status")} />
-              <PublishedStatusDropdown value={watchedStatus} onValueChange={(val) => setValue("status", val, { shouldDirty: true })} />
+              <PublishedStatusDropdown
+                value={watchedStatus}
+                options={publishingStatusOptions}
+                onValueChange={(val) => setValue("status", val, { shouldDirty: true })}
+              />
               {errors.status && <p className="text-xs text-red-500">{errors.status.message}</p>}
             </div>
           </div>
