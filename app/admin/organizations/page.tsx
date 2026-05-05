@@ -22,7 +22,10 @@ import {
   ChevronDown,
   ExternalLink,
   Pencil,
-  User,
+  FileText,
+  Calendar,
+  Trophy,
+  Swords,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -54,8 +57,9 @@ type LeagueRow = {
 export default function AdminLeaguesPage() {
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
-  const [addSheetOpen, setAddSheetOpen] = useState(false);
-  const [editSheetOpen, setEditSheetOpen] = useState(false);
+  const [sheetOpen, setSheetOpen] = useState(false);
+  const [sheetMode, setSheetMode] = useState<"add" | "edit">("add");
+  const [activeTab, setActiveTab] = useState<"details" | "events" | "tournaments" | "battles">("details");
   const [addLogoPreview, setAddLogoPreview] = useState<string | null>(null);
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
   const [addName, setAddName] = useState<string>("");
@@ -88,8 +92,20 @@ export default function AdminLeaguesPage() {
 
   const openEditSheet = (organization: LeagueRow) => {
     setEditLeague(organization);
-    setEditSheetOpen(true);
+    setSheetMode("edit");
+    setSheetOpen(true);
+    setActiveTab("details");
     setEditError(null);
+    setEditName(organization.name || "");
+    setEditLogoPreview(organization.logo?.public_url || null);
+  };
+
+  const openAddSheet = () => {
+    setSheetMode("add");
+    setSheetOpen(true);
+    setCreateError(null);
+    setAddName("");
+    setAddLogoPreview(null);
   };
 
   const fetchLeagues = async (): Promise<LeagueRow[]> => {
@@ -141,6 +157,181 @@ export default function AdminLeaguesPage() {
     keepPreviousData: true,
   });
 
+  const { data: orgEvents, isLoading: loadingEvents } = useSWR(
+    editLeague && activeTab === "events"
+      ? ["organization_events", editLeague.id]
+      : null,
+    async ([, id]) => {
+      const supabase = createClient();
+      let allEvents: any[] = [];
+      let from = 0;
+      const step = 1000;
+      let hasMore = true;
+
+      while (hasMore) {
+        const { data, error } = await supabase
+          .from("events")
+          .select(`
+            id,
+            event_name,
+            slug,
+            date,
+            status,
+            logo_image:images!events_logo_id_fkey(public_url)
+          `)
+          .eq("organization_id", id)
+          .order("date", { ascending: false })
+          .range(from, from + step - 1);
+
+        if (error) throw error;
+        
+        if (data && data.length > 0) {
+          allEvents = [...allEvents, ...data];
+          if (data.length < step) {
+            hasMore = false;
+          } else {
+            from += step;
+          }
+        } else {
+          hasMore = false;
+        }
+      }
+
+      return allEvents.map((event: any) => ({
+        ...event,
+        logo_image: Array.isArray(event.logo_image)
+          ? event.logo_image[0]
+          : event.logo_image,
+      }));
+    },
+  );
+
+  const { data: orgTournaments, isLoading: loadingTournaments } = useSWR(
+    editLeague && activeTab === "tournaments"
+      ? ["organization_tournaments", editLeague.id]
+      : null,
+    async ([, id]) => {
+      const supabase = createClient();
+      let allTournaments: any[] = [];
+      let from = 0;
+      const step = 1000;
+      let hasMore = true;
+
+      while (hasMore) {
+        const { data, error } = await supabase
+          .from("tournaments")
+          .select(`
+            id,
+            name,
+            slug,
+            status,
+            logo_image:images!tournaments_logo_id_fkey(public_url)
+          `)
+          .eq("organization_id", id)
+          .order("created_at", { ascending: false })
+          .range(from, from + step - 1);
+
+        if (error) throw error;
+        
+        if (data && data.length > 0) {
+          allTournaments = [...allTournaments, ...data];
+          if (data.length < step) {
+            hasMore = false;
+          } else {
+            from += step;
+          }
+        } else {
+          hasMore = false;
+        }
+      }
+
+      return allTournaments.map((tournament: any) => ({
+        ...tournament,
+        logo_image: Array.isArray(tournament.logo_image)
+          ? tournament.logo_image[0]
+          : tournament.logo_image,
+      }));
+    },
+  );
+
+  const { data: orgBattles, isLoading: loadingBattles } = useSWR(
+    editLeague && activeTab === "battles"
+      ? ["organization_battles", editLeague.id]
+      : null,
+    async ([, id]) => {
+      const supabase = createClient();
+      
+      // 1. Get all events for this organization first
+      const { data: eventData, error: eventError } = await supabase
+        .from("events")
+        .select("id")
+        .eq("organization_id", id);
+      
+      if (eventError) throw eventError;
+      const eventIds = eventData?.map(e => e.id) || [];
+      
+      if (eventIds.length === 0) return [];
+
+      let allBattles: any[] = [];
+      let from = 0;
+      const step = 1000;
+      let hasMore = true;
+
+      while (hasMore) {
+        const { data, error } = await supabase
+          .from("battles")
+          .select(`
+            id,
+            slug,
+            status,
+            battle_format,
+            event:events(
+              event_name,
+              date
+            )
+          `)
+          .in("event_id", eventIds)
+          .order("created_at", { ascending: false })
+          .range(from, from + step - 1);
+
+        if (error) throw error;
+        
+        if (data && data.length > 0) {
+          allBattles = [...allBattles, ...data];
+          if (data.length < step) {
+            hasMore = false;
+          } else {
+            from += step;
+          }
+        } else {
+          hasMore = false;
+        }
+      }
+      
+      const data = allBattles;
+      
+      // Map to a simpler format for display
+      return data.map((battle: any) => {
+        const eventRow = Array.isArray(battle.event)
+          ? battle.event[0]
+          : battle.event;
+        return {
+          id: battle.id,
+          title: battle.slug
+            ? battle.slug
+                .split("-")
+                .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
+                .join(" ")
+            : "Untitled Battle",
+          status: battle.status,
+          event_date: eventRow?.date,
+          event_name: eventRow?.event_name,
+          battle_format: battle.battle_format,
+        };
+      });
+    },
+  );
+
   const createLeague = async (formData: FormData) => {
     setIsCreating(true);
     setCreateError(null);
@@ -153,7 +344,7 @@ export default function AdminLeaguesPage() {
       }
 
       await mutate();
-      setAddSheetOpen(false);
+      setSheetOpen(false);
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : "Unable to create organization.");
     } finally {
@@ -175,7 +366,7 @@ export default function AdminLeaguesPage() {
       }
 
       await mutate();
-      setEditSheetOpen(false);
+      setSheetOpen(false);
       setEditLeague(null);
     } catch (err) {
       setEditError(err instanceof Error ? err.message : "Unable to update organization.");
@@ -217,11 +408,7 @@ export default function AdminLeaguesPage() {
     );
   };
 
-  useEffect(() => {
-    if (addSheetOpen) {
-      setCreateError(null);
-    }
-  }, [addSheetOpen]);
+
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
@@ -371,7 +558,7 @@ export default function AdminLeaguesPage() {
 
       <button
         type="button"
-        onClick={() => setAddSheetOpen(true)}
+        onClick={openAddSheet}
         className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
       >
         Add New Organization
@@ -806,122 +993,375 @@ export default function AdminLeaguesPage() {
         </div>
       )}
 
-      <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
+      <Sheet open={sheetOpen} onOpenChange={setSheetOpen}>
         <SheetContent
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
         >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-              {addLogoPreview ? (
-                <Image
-                  src={addLogoPreview}
-                  alt="Preview"
-                  fill
-                  unoptimized
-                  className="object-cover"
+          {sheetMode === "add" ? (
+            <>
+              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-500 uppercase font-bold">
+                  {addLogoPreview ? (
+                    <Image
+                      src={addLogoPreview}
+                      alt="Preview"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : (
+                    (addName || "L").charAt(0)
+                  )}
+                </div>
+                <div>
+                  <SheetTitle className="text-zinc-100 mt-0">
+                    Add{" "}
+                    {addName ? (
+                      <span className="text-red-500">{addName}</span>
+                    ) : (
+                      "New Organization"
+                    )}
+                  </SheetTitle>
+                  <SheetDescription className="text-zinc-400">
+                    Create a organization without leaving the roster table.
+                  </SheetDescription>
+                </div>
+              </SheetHeader>
+              <div className="overflow-y-auto">
+                {createError ? (
+                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                    {createError}
+                  </p>
+                ) : null}
+                {isCreating ? (
+                  <p className="mb-4 text-sm text-zinc-400">
+                    Creating organization...
+                  </p>
+                ) : null}
+                <LeagueForm
+                  action={createLeague}
+                  onLogoChange={setAddLogoPreview}
+                  onNameChange={setAddName}
+                  onClose={() => setSheetOpen(false)}
                 />
-              ) : (
-                <User size={24} className="text-zinc-500" />
-              )}
-            </div>
-            <div>
-              <SheetTitle className="text-zinc-100 mt-0">
-                Add{" "}
-                {addName ? (
-                  <span className="text-red-500">{addName}</span>
-                ) : (
-                  "New Organization"
-                )}
-              </SheetTitle>
-              <SheetDescription className="text-zinc-400">
-                Create a organization without leaving the roster table.
-              </SheetDescription>
-            </div>
-          </SheetHeader>
-          <div className="overflow-y-auto">
-            {createError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                {createError}
-              </p>
-            ) : null}
-            {isCreating ? (
-              <p className="mb-4 text-sm text-zinc-400">Creating organization...</p>
-            ) : null}
-            <LeagueForm
-              action={createLeague}
-              onLogoChange={setAddLogoPreview}
-              onNameChange={setAddName}
-              onClose={() => setAddSheetOpen(false)}
-            />
-          </div>
-        </SheetContent>
-      </Sheet>
+              </div>
+            </>
+          ) : (
+            <>
+              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2">
+                <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-500 uppercase font-bold">
+                  {editLogoPreview ? (
+                    <Image
+                      src={editLogoPreview}
+                      alt="Preview"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : (
+                    (editName || editLeague?.name || "L").charAt(0)
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <SheetTitle className="text-zinc-100 mt-0 truncate">
+                    {editName || editLeague?.name || "Organization"}
+                  </SheetTitle>
+                  <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 truncate">
+                    {editLeague?.id || "—"}
+                  </SheetDescription>
+                </div>
 
-      <Sheet open={editSheetOpen} onOpenChange={setEditSheetOpen}>
-        <SheetContent
-          side="right"
-          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
-        >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-              {editLogoPreview ? (
-                <Image
-                  src={editLogoPreview}
-                  alt="Preview"
-                  fill
-                  unoptimized
-                  className="object-cover"
-                />
-              ) : (
-                <User size={24} className="text-zinc-500" />
-              )}
-            </div>
-            <div>
-              <SheetTitle className="text-zinc-100 mt-0">
-                Edit{" "}
-                {editName ? (
-                  <span className="text-red-500">{editName}</span>
+                <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("details")}
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  >
+                    <FileText size={14} />
+                    Details
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("events")}
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "events" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  >
+                    <Calendar size={14} />
+                    Events
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("tournaments")}
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "tournaments" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  >
+                    <Trophy size={14} />
+                    Tournaments
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveTab("battles")}
+                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "battles" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  >
+                    <Swords size={14} />
+                    Battles
+                  </button>
+                </div>
+              </SheetHeader>
+
+              <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+                {activeTab === "details" ? (
+                  <div className="overflow-y-auto">
+                    {editError ? (
+                      <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                        {editError}
+                      </p>
+                    ) : null}
+                    {editLeague && (
+                      <LeagueForm
+                        key={editLeague.id}
+                        mode="edit"
+                        action={updateLeague}
+                        initialValues={{
+                          id: editLeague.id,
+                          name: editLeague.name || "",
+                          aliases: editLeague.aliases || "",
+                          slug: editLeague.slug || "",
+                          description: editLeague.description || "",
+                          status: editLeague.status || "published",
+                          founder: editLeague.founder || "",
+                          country: editLeague.country || "",
+                          year_established: editLeague.year_established || "",
+                          is_active: editLeague.is_active,
+                          socials: editLeague.socials || [],
+                          logo: editLeague.logo,
+                        }}
+                        onLogoChange={setEditLogoPreview}
+                        onNameChange={setEditName}
+                        onClose={() => setSheetOpen(false)}
+                      />
+                    )}
+                  </div>
+                ) : activeTab === "events" ? (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-2 shrink-0">
+                      <h3 className="text-lg font-semibold text-zinc-100">
+                        {orgEvents ? `${orgEvents.length} Events` : "Events"}
+                      </h3>
+                    </div>
+                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+                      {loadingEvents ? (
+                        <div className="space-y-3">
+                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                        </div>
+                      ) : orgEvents && orgEvents.length > 0 ? (
+                        orgEvents.map((event: any) => (
+                          <div
+                            key={event.id}
+                            className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
+                          >
+                            <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
+                              {event.logo_image?.public_url ? (
+                                <Image
+                                  src={event.logo_image.public_url}
+                                  alt={event.event_name}
+                                  fill
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
+                                  EV
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h4 className="text-sm font-semibold text-zinc-100 truncate">
+                                {event.event_name}
+                              </h4>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                                  {event.date
+                                    ? new Date(event.date).toLocaleDateString(
+                                        undefined,
+                                        {
+                                          year: "numeric",
+                                          month: "short",
+                                          day: "numeric",
+                                        },
+                                      )
+                                    : "No Date"}
+                                </span>
+                                <span
+                                  className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${
+                                    event.status === "published"
+                                      ? "bg-green-950/30 text-green-500 border border-green-900/50"
+                                      : event.status === "unlisted"
+                                        ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
+                                        : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                                  }`}
+                                >
+                                  {event.status}
+                                </span>
+                              </div>
+                            </div>
+                            <Link
+                              href={`/admin/events?id=${event.id}`}
+                              className="ml-3 p-2 text-zinc-500 hover:text-white transition-colors"
+                            >
+                              <ExternalLink size={14} />
+                            </Link>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="py-12 text-center text-zinc-500">
+                          No events found for this organization.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                ) : activeTab === "tournaments" ? (
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-2 shrink-0">
+                      <h3 className="text-lg font-semibold text-zinc-100">
+                        {orgTournaments
+                          ? `${orgTournaments.length} Tournaments`
+                          : "Tournaments"}
+                      </h3>
+                    </div>
+                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+                      {loadingTournaments ? (
+                        <div className="space-y-3">
+                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                        </div>
+                      ) : orgTournaments && orgTournaments.length > 0 ? (
+                        orgTournaments.map((tournament: any) => (
+                          <div
+                            key={tournament.id}
+                            className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
+                          >
+                            <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
+                              {tournament.logo_image?.public_url ? (
+                                <Image
+                                  src={tournament.logo_image.public_url}
+                                  alt={tournament.name}
+                                  fill
+                                  className="object-cover"
+                                />
+                              ) : (
+                                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
+                                  TR
+                                </div>
+                              )}
+                            </div>
+                            <div className="min-w-0 flex-1">
+                              <h4 className="text-sm font-semibold text-zinc-100 truncate">
+                                {tournament.name}
+                              </h4>
+                              <div className="flex items-center gap-2 mt-0.5">
+                                <span
+                                  className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${
+                                    tournament.status === "published"
+                                      ? "bg-green-950/30 text-green-500 border border-green-900/50"
+                                      : tournament.status === "unlisted"
+                                        ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
+                                        : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                                  }`}
+                                >
+                                  {tournament.status}
+                                </span>
+                              </div>
+                            </div>
+                            <Link
+                              href={`/admin/tournaments?id=${tournament.id}`}
+                              className="ml-3 p-2 text-zinc-500 hover:text-white transition-colors"
+                            >
+                              <ExternalLink size={14} />
+                            </Link>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="py-12 text-center text-zinc-500">
+                          No tournaments found for this organization.
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 ) : (
-                  "Organization"
+                  <div className="flex flex-col h-full overflow-hidden">
+                    <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-2 shrink-0">
+                      <h3 className="text-lg font-semibold text-zinc-100">
+                        {orgBattles ? `${orgBattles.length} Battles` : "Battles"}
+                      </h3>
+                    </div>
+                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+                      {loadingBattles ? (
+                        <div className="space-y-3">
+                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                        </div>
+                      ) : orgBattles && orgBattles.length > 0 ? (
+                        orgBattles.map((battle: any) => (
+                          <div
+                            key={battle.id}
+                            className="flex flex-col p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
+                          >
+                            <div className="flex items-center justify-between gap-3">
+                              <h4 className="text-sm font-semibold text-zinc-100 truncate">
+                                {battle.title}
+                              </h4>
+                              <Link
+                                href={`/admin/battles?id=${battle.id}`}
+                                className="p-1 text-zinc-500 hover:text-white transition-colors"
+                              >
+                                <ExternalLink size={14} />
+                              </Link>
+                            </div>
+                            <div className="flex flex-wrap items-center gap-2 mt-2">
+                              <span className="text-[10px] font-mono text-zinc-400">
+                                {battle.event_name}
+                              </span>
+                              <span className="text-zinc-700 text-[10px]">
+                                •
+                              </span>
+                              <span className="text-[10px] text-zinc-500">
+                                {battle.event_date
+                                  ? new Date(battle.event_date).toLocaleDateString(
+                                      undefined,
+                                      {
+                                        year: "numeric",
+                                        month: "short",
+                                        day: "numeric",
+                                      },
+                                    )
+                                  : ""}
+                              </span>
+                              <span
+                                className={`ml-auto text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${
+                                  battle.status === "published"
+                                    ? "bg-green-950/30 text-green-500 border border-green-900/50"
+                                    : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                                }`}
+                              >
+                                {battle.status}
+                              </span>
+                            </div>
+                          </div>
+                        ))
+                      ) : (
+                        <div className="py-12 text-center text-zinc-500">
+                          No battles found for this organization.
+                        </div>
+                      )}
+                    </div>
+                  </div>
                 )}
-              </SheetTitle>
-              <SheetDescription className="text-zinc-400">
-                Edit organization details without leaving the roster table.
-              </SheetDescription>
-            </div>
-          </SheetHeader>
-          <div className="overflow-y-auto">
-            {editError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                {editError}
-              </p>
-            ) : null}
-            {editLeague && (
-              <LeagueForm
-                key={editLeague.id}
-                mode="edit"
-                action={updateLeague}
-                initialValues={{
-                  id: editLeague.id,
-                  name: editLeague.name || "",
-                  aliases: editLeague.aliases || "",
-                  slug: editLeague.slug || "",
-                  description: editLeague.description || "",
-                  status: editLeague.status || "published",
-                  founder: editLeague.founder || "",
-                  country: editLeague.country || "",
-                  year_established: editLeague.year_established || "",
-                  is_active: editLeague.is_active,
-                  socials: editLeague.socials || [],
-                  logo: editLeague.logo,
-                }}
-                onLogoChange={setEditLogoPreview}
-                onNameChange={setEditName}
-                onClose={() => setEditSheetOpen(false)}
-              />
-            )}
-          </div>
+              </div>
+            </>
+          )}
         </SheetContent>
       </Sheet>
     </div>
