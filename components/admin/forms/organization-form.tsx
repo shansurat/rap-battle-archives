@@ -273,9 +273,6 @@ export default function LeagueForm({
     >
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         <section className="space-y-6">
-          {/* <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Organization Details</h2>
-          </div> */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <Label htmlFor="name" className="text-zinc-300 text-sm">

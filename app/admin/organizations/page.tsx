@@ -70,6 +70,9 @@ export default function AdminLeaguesPage() {
   const [editError, setEditError] = useState<string | null>(null);
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
+  const eventPageSizeOptions = [50, 100, 200];
+  const [eventPageSize, setEventPageSize] = useState(50);
+  const [eventPage, setEventPage] = useState(1);
 
   const sortColumns: Array<{ label: string; value: keyof LeagueRow }> = [
     { label: "Name", value: "name" },
@@ -206,6 +209,15 @@ export default function AdminLeaguesPage() {
           : event.logo_image,
       }));
     },
+  );
+
+  const totalEventPages = orgEvents?.length
+    ? Math.ceil(orgEvents.length / eventPageSize)
+    : 1;
+  const currentEventPage = Math.min(eventPage, totalEventPages);
+  const paginatedOrgEvents = (orgEvents || []).slice(
+    (currentEventPage - 1) * eventPageSize,
+    currentEventPage * eventPageSize,
   );
 
   const { data: orgTournaments, isLoading: loadingTournaments } = useSWR(
@@ -1190,75 +1202,92 @@ export default function AdminLeaguesPage() {
                         {orgEvents ? `${orgEvents.length} Events` : "Events"}
                       </h3>
                     </div>
-                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-                      {loadingEvents ? (
-                        <div className="space-y-3">
-                          <Skeleton className="h-16 w-full bg-zinc-900" />
-                          <Skeleton className="h-16 w-full bg-zinc-900" />
-                          <Skeleton className="h-16 w-full bg-zinc-900" />
-                        </div>
-                      ) : orgEvents && orgEvents.length > 0 ? (
-                        orgEvents.map((event: any) => (
-                          <div
-                            key={event.id}
-                            className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
-                          >
-                            <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
-                              {event.logo_image?.public_url ? (
-                                <Image
-                                  src={event.logo_image.public_url}
-                                  alt={event.event_name}
-                                  fill
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
-                                  EV
-                                </div>
-                              )}
-                            </div>
-                            <div className="min-w-0 flex-1">
-                              <h4 className="text-sm font-semibold text-zinc-100 truncate">
-                                {event.event_name}
-                              </h4>
-                              <div className="flex items-center gap-2 mt-0.5">
-                                <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
-                                  {event.date
-                                    ? new Date(event.date).toLocaleDateString(
-                                      undefined,
-                                      {
-                                        year: "numeric",
-                                        month: "short",
-                                        day: "numeric",
-                                      },
-                                    )
-                                    : "No Date"}
-                                </span>
-                                <span
-                                  className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${event.status === "published"
-                                      ? "bg-green-950/30 text-green-500 border border-green-900/50"
-                                      : event.status === "unlisted"
-                                        ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
-                                        : "bg-zinc-800 text-zinc-500 border border-zinc-700"
-                                    }`}
-                                >
-                                  {event.status}
-                                </span>
-                              </div>
-                            </div>
-                            <Link
-                              href={`/admin/events?id=${event.id}`}
-                              className="ml-3 p-2 text-zinc-500 hover:text-white transition-colors"
-                            >
-                              <ExternalLink size={14} />
-                            </Link>
+                    <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+                      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+                        {loadingEvents ? (
+                          <div className="space-y-3">
+                            <Skeleton className="h-16 w-full bg-zinc-900" />
+                            <Skeleton className="h-16 w-full bg-zinc-900" />
+                            <Skeleton className="h-16 w-full bg-zinc-900" />
                           </div>
-                        ))
-                      ) : (
-                        <div className="py-12 text-center text-zinc-500">
-                          No events found for this organization.
-                        </div>
-                      )}
+                        ) : orgEvents && orgEvents.length > 0 ? (
+                          paginatedOrgEvents.map((event: any) => (
+                            <div
+                              key={event.id}
+                              className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
+                            >
+                              <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
+                                {event.logo_image?.public_url ? (
+                                  <Image
+                                    src={event.logo_image.public_url}
+                                    alt={event.event_name}
+                                    fill
+                                    className="object-cover"
+                                  />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
+                                    EV
+                                  </div>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <h4 className="text-sm font-semibold text-zinc-100 truncate">
+                                  {event.event_name}
+                                </h4>
+                                <div className="flex items-center gap-2 mt-0.5">
+                                  <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                                    {event.date
+                                      ? new Date(event.date).toLocaleDateString(
+                                        undefined,
+                                        {
+                                          year: "numeric",
+                                          month: "short",
+                                          day: "numeric",
+                                        },
+                                      )
+                                      : "No Date"}
+                                  </span>
+                                  <span
+                                    className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${event.status === "published"
+                                        ? "bg-green-950/30 text-green-500 border border-green-900/50"
+                                        : event.status === "unlisted"
+                                          ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
+                                          : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                                      }`}
+                                  >
+                                    {event.status}
+                                  </span>
+                                </div>
+                              </div>
+                              <Link
+                                href={`/admin/events?id=${event.id}`}
+                                className="ml-3 p-2 text-zinc-500 hover:text-white transition-colors"
+                              >
+                                <ExternalLink size={14} />
+                              </Link>
+                            </div>
+                          ))
+                        ) : (
+                          <div className="py-12 text-center text-zinc-500">
+                            No events found for this organization.
+                          </div>
+                        )}
+                      </div>
+
+                      {orgEvents && orgEvents.length > 0 ? (
+                        <AdminTableFooter
+                          page={currentEventPage}
+                          totalPages={totalEventPages}
+                          pageSize={eventPageSize}
+                          pageSizeOptions={eventPageSizeOptions}
+                          totalItems={orgEvents.length}
+                          onPageChange={setEventPage}
+                          onPageSizeChange={(nextSize) => {
+                            setEventPageSize(nextSize);
+                            setEventPage(1);
+                          }}
+                        />
+                      ) : null}
                     </div>
                   </div>
                 ) : activeTab === "tournaments" ? (
