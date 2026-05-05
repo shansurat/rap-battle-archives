@@ -324,8 +324,19 @@ export default function BattlesManagementPage() {
         return result;
       }
 
-      await mutate();
-      setSheetOpen(false);
+      const updatedBattles = await mutate();
+      
+      // Find the newly created battle in the updated list
+      const newlyCreatedBattle = updatedBattles?.find(b => b.id === result.id);
+      
+      if (newlyCreatedBattle) {
+        setEditBattle(newlyCreatedBattle);
+        setSheetMode("edit");
+        setActiveTab("details");
+      } else {
+        setSheetOpen(false);
+      }
+      
       return result;
     } catch (err) {
       setCreateError(err instanceof Error ? err.message : "Unable to create battle.");
