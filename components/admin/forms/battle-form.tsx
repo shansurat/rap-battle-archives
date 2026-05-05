@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { Check, X, Plus, Loader2 } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -177,9 +178,10 @@ export default function BattleForm({
     >
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         <section id="battle-form-details-section" className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Event Details</h2>
+          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-
-
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Event</Label>
               <EventDropdown
@@ -191,16 +193,6 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Tournament</Label>
-              <TournamentDropdown
-                value={watch("tournament_id")}
-                onValueChange={(val) => setValue("tournament_id", val, { shouldDirty: true })}
-                placeholder="Select a Tournament..."
-              />
-              <input type="hidden" {...register("tournament_id")} />
-            </div>
-
-            <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Division</Label>
               <DivisionDropdown
                 value={watch("division_id")}
@@ -209,13 +201,42 @@ export default function BattleForm({
               />
               <input type="hidden" {...register("division_id")} />
             </div>
+          </div>
+        </section>
+
+        <section id="battle-form-tournament-section" className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Tournament Details</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Tournament</Label>
+              <TournamentDropdown
+                value={watch("tournament_id")}
+                onValueChange={(val) => {
+                  setValue("tournament_id", val, { shouldDirty: true });
+                  if (!val) setValue("tournament_stage", "");
+                }}
+                placeholder="Select a Tournament..."
+              />
+              <input type="hidden" {...register("tournament_id")} />
+            </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="tournament_stage" className="text-zinc-300 text-sm">Tournament Stage</Label>
+              <Label 
+                htmlFor="tournament_stage" 
+                className={cn(
+                  "text-zinc-300 text-sm transition-opacity",
+                  !watch("tournament_id") && "opacity-50"
+                )}
+              >
+                Tournament Stage
+              </Label>
               <Input
                 id="tournament_stage"
-                placeholder="e.g. Quarterfinals"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                placeholder={watch("tournament_id") ? "e.g. Quarterfinals" : "Select tournament first..."}
+                disabled={!watch("tournament_id")}
+                className="h-11 border-zinc-800 bg-zinc-900 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 {...register("tournament_stage")}
               />
             </div>
