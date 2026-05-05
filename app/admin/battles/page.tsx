@@ -700,44 +700,48 @@ export default function BattlesManagementPage() {
                       <div className="truncate font-mono font-light">{battle.slug || "—"}</div>
                     </td>
                     <td className="min-w-[280px] w-[280px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2">
-                        {battle.event?.organization?.logo?.public_url ? (
-                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
-                            <Image
-                              src={battle.event.organization.logo.public_url}
-                              alt={battle.event.organization.name || "Event logo"}
-                              fill
-                              className="object-cover"
-                            />
+                      {battle.event ? (
+                        <div className="flex items-center gap-2">
+                          {battle.event.organization?.logo?.public_url ? (
+                            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                              <Image
+                                src={battle.event.organization.logo.public_url}
+                                alt={battle.event.organization.name || "Event logo"}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[11px] font-semibold text-zinc-500 uppercase">
+                              {(battle.event.event_name || "").charAt(0) || "E"}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="truncate text-sm font-medium text-zinc-200 group-hover:underline underline-offset-2">
+                              {battle.event.event_name || "—"}
+                            </div>
+                            <div className="truncate text-[9px] font-mono text-zinc-500 opacity-70">
+                              {battle.event.id || "—"}
+                            </div>
                           </div>
-                        ) : (
-                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[11px] font-semibold text-zinc-500 uppercase">
-                            {(battle.event?.event_name || "").charAt(0) || "E"}
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="truncate text-sm font-medium text-zinc-200 group-hover:underline underline-offset-2">
-                            {battle.event?.event_name || "—"}
-                          </div>
-                          <div className="truncate text-[9px] font-mono text-zinc-500 opacity-70">
-                            {battle.event?.id || "—"}
-                          </div>
+                          {battle.event.slug ? (
+                            <Link
+                              href={`/events/${battle.event.slug}`}
+                              target="_blank"
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all"
+                              title="View event profile"
+                            >
+                              <ExternalLink size={13} />
+                            </Link>
+                          ) : (
+                            <div className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100">
+                              <ExternalLink size={13} />
+                            </div>
+                          )}
                         </div>
-                        {battle.event?.slug ? (
-                          <Link
-                            href={`/events/${battle.event.slug}`}
-                            target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all"
-                            title="View event profile"
-                          >
-                            <ExternalLink size={13} />
-                          </Link>
-                        ) : (
-                          <div className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100">
-                            <ExternalLink size={13} />
-                          </div>
-                        )}
-                      </div>
+                      ) : (
+                        <div className="text-zinc-500">—</div>
+                      )}
                     </td>
                     <td className="min-w-[300px] w-[300px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {battle.tournament ? (
