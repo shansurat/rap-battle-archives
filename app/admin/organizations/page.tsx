@@ -285,6 +285,7 @@ export default function AdminLeaguesPage() {
             slug,
             status,
             battle_format,
+            thumbnail_url,
             event:events(
               event_name,
               date
@@ -315,6 +316,14 @@ export default function AdminLeaguesPage() {
         const eventRow = Array.isArray(battle.event)
           ? battle.event[0]
           : battle.event;
+        
+        // Extract YouTube ID from thumbnail_url if available
+        let youtubeId = null;
+        if (battle.thumbnail_url) {
+          const match = battle.thumbnail_url.match(/(?:vi\/|v=|\/v\/|youtu\.be\/|\/embed\/)([^#&?]*).*/);
+          youtubeId = match ? match[1] : null;
+        }
+
         return {
           id: battle.id,
           title: battle.slug
@@ -327,6 +336,7 @@ export default function AdminLeaguesPage() {
           event_date: eventRow?.date,
           event_name: eventRow?.event_name,
           battle_format: battle.battle_format,
+          youtube_id: youtubeId,
         };
       });
     },
@@ -1291,63 +1301,107 @@ export default function AdminLeaguesPage() {
                   </div>
                 ) : (
                   <div className="flex flex-col h-full overflow-hidden">
-                    <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-2 shrink-0">
+                    <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
                       <h3 className="text-lg font-semibold text-zinc-100">
                         {orgBattles ? `${orgBattles.length} Battles` : "Battles"}
                       </h3>
+                      {orgBattles && orgBattles.length > 0 && (
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          {Object.entries(
+                            orgBattles.reduce((acc: any, b: any) => {
+                              const f = b.battle_format || "Unknown";
+                              acc[f] = (acc[f] || 0) + 1;
+                              return acc;
+                            }, {}),
+                          ).map(([f, c]) => (
+                            <div
+                              key={f as string}
+                              className="flex items-center gap-1.5 rounded-sm border border-zinc-800 bg-zinc-900/80 px-1.5 py-[2px] shadow-sm"
+                            >
+                              <span className="text-[10px] font-bold text-zinc-300">
+                                {c as number}
+                              </span>
+                              <span className="text-[9px] font-mono tracking-widest uppercase text-zinc-500">
+                                {f as string}
+                              </span>
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
                     <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
                       {loadingBattles ? (
                         <div className="space-y-3">
-                          <Skeleton className="h-16 w-full bg-zinc-900" />
-                          <Skeleton className="h-16 w-full bg-zinc-900" />
-                          <Skeleton className="h-16 w-full bg-zinc-900" />
+                          <Skeleton className="h-20 w-full bg-zinc-900" />
+                          <Skeleton className="h-20 w-full bg-zinc-900" />
+                          <Skeleton className="h-20 w-full bg-zinc-900" />
                         </div>
                       ) : orgBattles && orgBattles.length > 0 ? (
                         orgBattles.map((battle: any) => (
                           <div
                             key={battle.id}
-                            className="flex flex-col p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
+                            className="flex overflow-hidden p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
                           >
-                            <div className="flex items-center justify-between gap-3">
-                              <h4 className="text-sm font-semibold text-zinc-100 truncate">
-                                {battle.title}
-                              </h4>
-                              <Link
-                                href={`/admin/battles?id=${battle.id}`}
-                                className="p-1 text-zinc-500 hover:text-white transition-colors"
-                              >
-                                <ExternalLink size={14} />
-                              </Link>
-                            </div>
-                            <div className="flex flex-wrap items-center gap-2 mt-2">
-                              <span className="text-[10px] font-mono text-zinc-400">
-                                {battle.event_name}
-                              </span>
-                              <span className="text-zinc-700 text-[10px]">
-                                •
-                              </span>
-                              <span className="text-[10px] text-zinc-500">
-                                {battle.event_date
-                                  ? new Date(battle.event_date).toLocaleDateString(
-                                      undefined,
-                                      {
-                                        year: "numeric",
-                                        month: "short",
-                                        day: "numeric",
-                                      },
-                                    )
-                                  : ""}
-                              </span>
-                              <span
-                                className={`ml-auto text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${
-                                  battle.status === "published"
-                                    ? "bg-green-950/30 text-green-500 border border-green-900/50"
-                                    : "bg-zinc-800 text-zinc-500 border border-zinc-700"
-                                }`}
-                              >
-                                {battle.status}
-                              </span>
+                            {battle.youtube_id ? (
+                              <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
+                                <Image
+                                  src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
+                                  alt={battle.title}
+                                  fill
+                                  className="object-cover"
+                                />
+                              </div>
+                            ) : (
+                              <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
+                                <Swords size={20} className="text-zinc-600" />
+                              </div>
+                            )}
+                            <div className="flex-1 min-w-0 flex flex-col justify-between">
+                              <div className="flex items-center justify-between gap-3">
+                                <h4 className="text-sm font-semibold text-zinc-100 truncate">
+                                  {battle.title}
+                                </h4>
+                                <Link
+                                  href={`/admin/battles?id=${battle.id}`}
+                                  className="p-1 text-zinc-500 hover:text-white transition-colors"
+                                >
+                                  <ExternalLink size={14} />
+                                </Link>
+                              </div>
+                              <div className="flex flex-wrap items-center gap-2 mt-auto">
+                                <span className="text-[10px] font-mono text-zinc-400">
+                                  {battle.event_name}
+                                </span>
+                                <span className="text-zinc-700 text-[10px]">
+                                  •
+                                </span>
+                                <span className="text-[10px] text-zinc-500">
+                                  {battle.event_date
+                                    ? new Date(battle.event_date).toLocaleDateString(
+                                        undefined,
+                                        {
+                                          year: "numeric",
+                                          month: "short",
+                                          day: "numeric",
+                                        },
+                                      )
+                                    : ""}
+                                </span>
+                                {battle.battle_format && (
+                                  <span className="text-[9px] px-1.5 py-0.5 rounded-sm bg-zinc-800 text-zinc-400 border border-zinc-700 font-mono uppercase">
+                                    {battle.battle_format}
+                                  </span>
+                                )}
+                                <span
+                                  className={`ml-auto text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${
+                                    battle.status === "published"
+                                      ? "bg-green-950/30 text-green-500 border border-green-900/50"
+                                      : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                                  }`}
+                                >
+                                  {battle.status}
+                                </span>
+                              </div>
                             </div>
                           </div>
                         ))

@@ -16,6 +16,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Field,
+  FieldContent,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
+import { SlugField } from "@/components/admin/fields/slug-field";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
@@ -134,10 +141,7 @@ export default function LeagueForm({
   const [isDragging, setIsDragging] = useState(false);
   const [logoChanged, setLogoChanged] = useState(false);
   const [logoRemoved, setLogoRemoved] = useState(false);
-  const [slugCheckLoading, setSlugCheckLoading] = useState(false);
-  const [slugExists, setSlugExists] = useState(false);
-  const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const originalSlugRef = useRef(initialValues.slug || "");
+  const originalSlug = initialValues.slug || "";
 
   const watchedName = watch("name");
   const watchedSlug = watch("slug");
@@ -165,58 +169,6 @@ export default function LeagueForm({
       onLogoChange(previewUrl);
     }
   }, [previewUrl, onLogoChange]);
-
-  const checkSlugExists = useCallback(
-    async (slug: string) => {
-      if (!slug.trim()) {
-        setSlugExists(false);
-        return;
-      }
-
-      setSlugCheckLoading(true);
-
-      const supabase = createClient();
-      let query = supabase
-        .from("organizations")
-        .select("id")
-        .eq("slug", slug.toLowerCase());
-
-      if (mode === "edit" && initialValues.id) {
-        query = query.neq("id", initialValues.id);
-      }
-
-      const { data, error } = await query;
-
-      setSlugCheckLoading(false);
-
-      if (!error) {
-        setSlugExists((data && data.length > 0) ? true : false);
-      }
-    },
-    [mode, initialValues.id],
-  );
-
-  useEffect(() => {
-    if (slugCheckTimeoutRef.current) {
-      clearTimeout(slugCheckTimeoutRef.current);
-    }
-
-    const slugChanged = watchedSlug !== originalSlugRef.current;
-    if (!slugChanged && mode === "edit") {
-      setSlugExists(false);
-      return;
-    }
-
-    slugCheckTimeoutRef.current = setTimeout(() => {
-      checkSlugExists(watchedSlug);
-    }, 500);
-
-    return () => {
-      if (slugCheckTimeoutRef.current) {
-        clearTimeout(slugCheckTimeoutRef.current);
-      }
-    };
-  }, [watchedSlug, checkSlugExists, mode]);
 
   useEffect(() => {
     return () => {
@@ -668,71 +620,52 @@ export default function LeagueForm({
             <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <Label htmlFor="slug">
-                Slug <span className="text-red-500">*</span>
-              </Label>
-              <div className="relative">
-                <Input
-                  id="slug"
-                  placeholder="e.g. fliptop"
-                  className="pr-10"
-                  aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
-                  {...register("slug", {
-                    required: "Slug is required",
-                    pattern: {
-                      value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-                      message:
-                        "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
-                    },
-                  })}
-                />
-                {watchedSlug && (
-                  <div className="absolute right-3 top-1/2 -translate-y-1/2 flex items-center gap-1">
-                    {slugCheckLoading ? (
-                      <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />
-                    ) : slugExists ? (
-                      <X className="w-4 h-4 text-red-500" />
-                    ) : (
-                      <Check className="w-4 h-4 text-green-500" />
-                    )}
-                  </div>
-                )}
-              </div>
-              {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
-              )}
-              {watchedSlug && !errors.slug && slugExists && (
-                <p className="text-xs text-red-500">
-                  This slug already exists. Please choose a different one.
-                </p>
-              )}
-            </div>
+            <SlugField
+              id="slug"
+              label="Slug"
+              placeholder="fliptop"
+              register={register}
+              errors={errors.slug}
+              watchValue={watchedSlug}
+              table="organizations"
+              pathname="/leagues"
+              mode={mode}
+              originalSlug={originalSlug}
+              description="Unique URL slug for this organization."
+              required
+            />
 
-            <div className="space-y-1.5">
-              <Label>
+            <Field className="space-y-1.5 gap-0">
+              <FieldLabel>
                 Publishing Status <span className="text-red-500">*</span>
-              </Label>
-              <PublishedStatusDropdown
-                id="status"
-                value={watch("status")}
-                options={publishingStatusOptions}
-                ariaInvalid={!!errors.status}
-                onValueChange={(value) =>
-                  setValue("status", value, { shouldValidate: true, shouldDirty: true })
-                }
-              />
-              <input
-                type="hidden"
-                {...register("status", { required: "Status is required" })}
-              />
-              {errors.status && (
-                <p className="text-xs text-red-500">{errors.status.message as string}</p>
-              )}
-              <p className="text-xs text-zinc-500">
-                Controls content visibility: published, unlisted, or draft.
-              </p>
-            </div>
+              </FieldLabel>
+              <FieldContent className="gap-1.5">
+                <PublishedStatusDropdown
+                  id="status"
+                  value={watch("status")}
+                  options={publishingStatusOptions}
+                  ariaInvalid={!!errors.status}
+                  onValueChange={(value) =>
+                    setValue("status", value, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
+                />
+                <input
+                  type="hidden"
+                  {...register("status", { required: "Status is required" })}
+                />
+                {errors.status && (
+                  <p className="text-xs text-red-500">
+                    {errors.status.message as string}
+                  </p>
+                )}
+                <p className="text-xs text-zinc-500">
+                  Controls content visibility: published, unlisted, or draft.
+                </p>
+              </FieldContent>
+            </Field>
           </div>
         </section>
       </div>
@@ -761,9 +694,7 @@ export default function LeagueForm({
             !logoMetadataComplete ||
             Object.keys(errors).length > 0 ||
             (mode === "edit" && !isDirty && !logoChanged && !logoRemoved) ||
-            isSubmitting ||
-            slugCheckLoading ||
-            slugExists
+            isSubmitting
           }
         >
           {isSubmitting && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
