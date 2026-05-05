@@ -150,8 +150,15 @@ export default function EmceesManagementPage() {
             slug,
             status,
             battle_format,
-            event:events(event_name, date),
-            tournament:tournaments(name),
+            event:events(
+              event_name, 
+              date,
+              organization:organizations(name)
+            ),
+            tournament:tournaments(
+              name,
+              organization:organizations(name)
+            ),
             battle_participants(
               billed_as,
               team_side,
@@ -200,6 +207,7 @@ export default function EmceesManagementPage() {
           event_date: battle.event?.date || null,
           event_name: battle.event?.event_name || null,
           tournament_name: battle.tournament?.name || null,
+          league_name: battle.event?.organization?.name || battle.tournament?.organization?.name || null,
           youtube_id: primaryVideo?.youtube_id || null,
           battle_format: battle.battle_format,
           battle_tags: (battle.battle_tags || []).map((bt: any) => bt.tag?.name).filter(Boolean),
@@ -1573,6 +1581,14 @@ export default function EmceesManagementPage() {
                                 {(() => {
                                   const items = [];
                                   
+                                  if (battle.league_name) {
+                                    items.push(
+                                      <span key="league" className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
+                                        {battle.league_name}
+                                      </span>
+                                    );
+                                  }
+
                                   if (battle.event_name) {
                                     items.push(
                                       <span key="event" className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
