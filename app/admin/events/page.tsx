@@ -1083,7 +1083,7 @@ export default function AdminEventsPage() {
                     {editEvent?.id || "—"}
                   </SheetDescription>
                 </div>
-                <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+                <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
                   <button
                     type="button"
                     onClick={() => setActiveTab("details")}
