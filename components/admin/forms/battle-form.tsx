@@ -463,9 +463,9 @@ export default function BattleForm({
       </div>
 
       <div
-        className={`sticky bottom-0 z-50 border-t transition-all duration-300 ease-in-out bg-zinc-950 px-6 ${canSubmit
-            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
-            : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+        className={`flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${canSubmit
+          ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+          : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
           }`}
         aria-hidden={!canSubmit}
       >
@@ -483,20 +483,20 @@ export default function BattleForm({
               type="button"
               variant="outline"
               onClick={handleResetForm}
-              className="h-11 border-zinc-700 bg-zinc-800 px-6 text-sm text-zinc-300 hover:bg-zinc-700"
+              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
             >
               Reset
             </Button>
 
             <Button
               type="submit"
-              className="h-11 bg-red-600 px-8 text-sm font-bold text-white hover:bg-red-500 shadow-lg shadow-red-900/20"
+              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500 shadow-lg shadow-red-900/20"
               disabled={isSubmitDisabled}
             >
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              {mode === "edit" ? "Update Battle" : "Create Battle"}
+              {mode === "edit" ? "Update" : "Create"}
             </Button>
           </div>
         </div>
