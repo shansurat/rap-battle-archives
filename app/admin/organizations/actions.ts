@@ -51,6 +51,16 @@ function validateStatus(status: string) {
   return new Set(["published", "unlisted", "draft"]).has(status);
 }
 
+function validateType(type: string) {
+  return new Set([
+    "league",
+    "media_production",
+    "promoter",
+    "community",
+    "platform",
+  ]).has(type);
+}
+
 export async function createLeagueAction(formData: FormData): Promise<LeagueActionResult> {
   const supabase = await createClient();
 
@@ -63,6 +73,7 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
   const country = String(formData.get("country") || "").trim();
   const yearRaw = String(formData.get("year_established") || "").trim();
   const year_established = yearRaw ? Number(yearRaw) : null;
+  const organization_type = String(formData.get("organization_type") || "league").trim();
   const is_active = formData.get("is_active") === "true";
 
   if (!name || !slug) {
@@ -73,6 +84,13 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
     return {
       ok: false,
       error: "Publishing status must be one of: published, unlisted, or draft.",
+    };
+  }
+
+  if (!validateType(organization_type)) {
+    return {
+      ok: false,
+      error: "Invalid organization type.",
     };
   }
 
@@ -97,6 +115,7 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
         founder: founder || null,
         country: country || null,
         year_established,
+        organization_type,
         is_active,
       },
     ])
@@ -191,6 +210,7 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
   const country = String(formData.get("country") || "").trim();
   const yearRaw = String(formData.get("year_established") || "").trim();
   const year_established = yearRaw ? Number(yearRaw) : null;
+  const organization_type = String(formData.get("organization_type") || "league").trim();
   const is_active = formData.get("is_active") === "true";
 
   if (!name || !slug) {
@@ -201,6 +221,13 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
     return {
       ok: false,
       error: "Publishing status must be one of: published, unlisted, or draft.",
+    };
+  }
+
+  if (!validateType(organization_type)) {
+    return {
+      ok: false,
+      error: "Invalid organization type.",
     };
   }
 
@@ -353,6 +380,7 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
     founder: founder || null,
     country: country || null,
     year_established,
+    organization_type,
     is_active,
   };
 

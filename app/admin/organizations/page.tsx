@@ -40,6 +40,7 @@ type LeagueRow = {
   founder: string | null;
   country: string | null;
   year_established: number | null;
+  organization_type: string;
   is_active: boolean;
   socials?: { platform: string; url: string }[];
   logo: {
@@ -78,6 +79,7 @@ export default function AdminLeaguesPage() {
     { label: "Founder", value: "founder" },
     { label: "Country", value: "country" },
     { label: "Year Established", value: "year_established" },
+    { label: "Type", value: "organization_type" },
     { label: "Created At", value: "created_at" },
     { label: "Updated At", value: "updated_at" },
   ];
@@ -114,7 +116,7 @@ export default function AdminLeaguesPage() {
       .from("organizations")
       .select(
         `
-      id, name, aliases, slug, description, status, founder, country, year_established, is_active, logo_id, created_at, updated_at,
+      id, name, aliases, slug, description, status, founder, country, year_established, organization_type, is_active, logo_id, created_at, updated_at,
       organization_socials (platform_name, url),
       logo_image:logo_id (id, public_url, alt_text, caption, credit, source_url)
     `,
@@ -457,7 +459,8 @@ export default function AdminLeaguesPage() {
           (organization.description && organization.description.toLowerCase().includes(q)) ||
           (organization.status && organization.status.toLowerCase().includes(q)) ||
           (organization.founder && organization.founder.toLowerCase().includes(q)) ||
-          (organization.country && organization.country.toLowerCase().includes(q))
+          (organization.country && organization.country.toLowerCase().includes(q)) ||
+          (organization.organization_type && organization.organization_type.toLowerCase().includes(q))
         );
       });
 
@@ -582,7 +585,7 @@ export default function AdminLeaguesPage() {
       {isLoading ? (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2200px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[2340px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[300px] w-[300px] border-r border-zinc-600/50 text-xs">
@@ -605,6 +608,9 @@ export default function AdminLeaguesPage() {
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px] border-r border-zinc-600/50">
                     Year
+                  </th>
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-600/50">
+                    Type
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[90px] w-[90px] border-r border-zinc-600/50">
                     Active
@@ -666,7 +672,12 @@ export default function AdminLeaguesPage() {
                         <Skeleton className="h-4 w-16 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
+                    <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-4 w-20 bg-zinc-800" />
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[90px] w-[90px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
                       </div>
@@ -699,7 +710,7 @@ export default function AdminLeaguesPage() {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2200px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[2340px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
@@ -781,6 +792,21 @@ export default function AdminLeaguesPage() {
                     <div className="flex w-full items-center justify-between gap-2">
                       <span>Year</span>
                       {renderSortIndicator("year_established")}
+                    </div>
+                  </th>
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] cursor-pointer hover:text-white border-r border-zinc-600/50"
+                    onClick={() => handleHeaderSort("organization_type")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "organization_type")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Organization Type"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Type</span>
+                      {renderSortIndicator("organization_type")}
                     </div>
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[90px] w-[90px] border-r border-zinc-600/50">
@@ -921,6 +947,11 @@ export default function AdminLeaguesPage() {
                     <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {organization.year_established || "-"}
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[140px] w-[140px]">
+                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 capitalize">
+                        {organization.organization_type?.replace(/_/g, " ") || "League"}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[90px] w-[90px]">

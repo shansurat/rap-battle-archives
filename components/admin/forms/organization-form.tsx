@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/field";
 import { SlugField } from "@/components/admin/fields/slug-field";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
+import OrganizationTypeDropdown from "@/components/admin/fields/organization-type-dropdown";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
@@ -39,6 +40,7 @@ export interface LeagueFormInitialValues {
   founder?: string;
   country?: string;
   year_established?: number | string;
+  organization_type?: string;
   is_active?: boolean;
   socials?: { platform: string; url: string }[];
   logo?: {
@@ -92,6 +94,7 @@ export default function LeagueForm({
     founder: string;
     country: string;
     year_established: string;
+    organization_type: string;
     is_active: boolean;
     socials: { platform: string; url: string }[];
     logo: {
@@ -113,6 +116,7 @@ export default function LeagueForm({
       year_established: initialValues.year_established
         ? String(initialValues.year_established)
         : "",
+      organization_type: initialValues.organization_type || "league",
       is_active:
         initialValues.is_active !== undefined ? initialValues.is_active : true,
       socials: initialValues.socials || [],
@@ -146,6 +150,7 @@ export default function LeagueForm({
   const watchedName = watch("name");
   const watchedSlug = watch("slug");
   const watchedStatus = watch("status");
+  const watchedType = watch("organization_type");
   const watchedIsActive = watch("is_active");
   const watchedAltText = watch("logo.alt_text");
   const watchedCaption = watch("logo.caption");
@@ -254,6 +259,7 @@ export default function LeagueForm({
         formData.set("caption", data.logo?.caption || "");
         formData.set("credit", data.logo?.credit || "");
         formData.set("source_url", data.logo?.source_url || "");
+        formData.set("organization_type", data.organization_type || "league");
         formData.set("is_active", data.is_active ? "true" : "false");
         formData.set("socials_json", JSON.stringify(data.socials || []));
         if (logoRemoved) {
@@ -319,6 +325,27 @@ export default function LeagueForm({
                 placeholder="e.g. 2010"
                 {...register("year_established")}
               />
+            </div>
+            
+            <div className="space-y-1.5">
+              <Label htmlFor="organization_type">
+                Organization Type <span className="text-red-500">*</span>
+              </Label>
+              <OrganizationTypeDropdown
+                id="organization_type"
+                value={watchedType}
+                ariaInvalid={!!errors.organization_type}
+                onValueChange={(value) =>
+                  setValue("organization_type", value, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
+              />
+              <input type="hidden" {...register("organization_type", { required: "Organization type is required" })} />
+              {errors.organization_type && (
+                <p className="text-xs text-red-500">{errors.organization_type.message as string}</p>
+              )}
             </div>
 
             <div className="space-y-1.5 md:col-span-2">
