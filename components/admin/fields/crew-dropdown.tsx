@@ -167,7 +167,7 @@ export default function CrewDropdown({
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
-          className="h-9 w-full justify-between border-zinc-700 bg-zinc-800 text-white hover:bg-zinc-700 hover:text-white"
+          className="!h-11 min-h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white"
         >
           {selectedCrew ? (
             <span className="flex min-w-0 items-center gap-2 text-left">

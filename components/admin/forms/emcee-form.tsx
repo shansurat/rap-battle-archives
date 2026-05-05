@@ -29,6 +29,7 @@ import {
 } from "@/components/ui/select";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 import CrewDropdown from "@/components/admin/fields/crew-dropdown";
+import GenderIdentityDropdown from "@/components/admin/fields/gender-identity-dropdown";
 
 export type EmceeFormMode = "add" | "edit";
 
@@ -44,7 +45,7 @@ export interface EmceeFormInitialValues {
   hometown?: string;
   birthdate?: Date | string | null;
   death_date?: Date | string | null;
-  sex?: string;
+  gender_identity?: string;
   debut_year?: number | string;
   bio?: string;
   slug?: string;
@@ -106,7 +107,7 @@ export default function EmceeForm({
     hometown: string;
     birthdate: string;
     death_date: string;
-    sex: string;
+    gender_identity: string;
     debut_year: string;
     bio: string;
     slug: string;
@@ -141,7 +142,7 @@ export default function EmceeForm({
             ? new Date(initialValues.death_date).toISOString().slice(0, 10)
             : ""
         : "",
-      sex: initialValues.sex || "male",
+      gender_identity: initialValues.gender_identity || "male",
       debut_year: initialValues.debut_year
         ? String(initialValues.debut_year)
         : "",
@@ -495,37 +496,26 @@ export default function EmceeForm({
                 Date of death (if applicable).
               </p>
             </Field>
-            <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Sex</Label>
-              <Select
-                value={watch("sex")}
+             <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Gender Identity</Label>
+               <GenderIdentityDropdown
+                id="gender_identity"
+                value={watch("gender_identity")}
                 onValueChange={(value) =>
-                  setValue("sex", value, {
+                  setValue("gender_identity", value, {
                     shouldValidate: true,
                     shouldDirty: true,
                   })
                 }
-              >
-                <SelectTrigger className="h-11 w-full border-zinc-800 bg-zinc-900 text-white">
-                  <SelectValue placeholder="Select sex" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="male">Male</SelectItem>
-                  <SelectItem value="female">Female</SelectItem>
-                  <SelectItem value="non-binary">Non-binary</SelectItem>
-                  <SelectItem value="other">Other</SelectItem>
-                  <SelectItem value="prefer_not_to_say">
-                    Prefer not to say
-                  </SelectItem>
-                </SelectContent>
-              </Select>
+                ariaInvalid={!!errors.gender_identity}
+              />
               <input
                 type="hidden"
-                {...register("sex", { required: "Sex is required" })}
+                {...register("gender_identity", { required: "Gender identity is required" })}
               />
-              {errors.sex && (
+              {errors.gender_identity && (
                 <p className="text-xs text-red-500">
-                  {errors.sex.message as string}
+                  {errors.gender_identity.message as string}
                 </p>
               )}
               <p className="text-xs text-zinc-500">

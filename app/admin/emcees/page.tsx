@@ -49,7 +49,7 @@ type EmceeRow = {
   real_name: string | null;
   aliases: string | null;
   has_avatar: boolean;
-  sex: string | null;
+  gender_identity: string | null;
   birthdate: string | null;
   death_date: string | null;
   debut_year: number | null;
@@ -69,7 +69,7 @@ type EmceeRow = {
 };
 
 const emceeSelectQuery = `
-      id, slug, avatar_id, stage_name, real_name, aliases, sex, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
+      id, slug, avatar_id, stage_name, real_name, aliases, gender_identity, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
       avatar_image:avatar_id (id, public_url, alt_text, caption, credit, source_url),
       emcee_crews (
         crew_id,
@@ -332,7 +332,7 @@ export default function EmceesManagementPage() {
     { label: "Birthdate", value: "birthdate" },
     { label: "Death Date", value: "death_date" },
     { label: "Debut Year", value: "debut_year" },
-    { label: "Sex", value: "sex" },
+    { label: "Gender Identity", value: "gender_identity" },
     { label: "Hometown", value: "hometown" },
     { label: "Status", value: "status" },
     { label: "Created At", value: "created_at" },
@@ -677,8 +677,8 @@ export default function EmceesManagementPage() {
                   <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[110px] w-[110px] text-xs border-r border-zinc-600/50">
                     Has Avatar
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[80px] w-[80px] border-r border-zinc-600/50">
-                    Sex
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                    Gender Identity
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Birthdate
@@ -867,16 +867,16 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[80px] w-[80px] border-r border-zinc-600/50"
-                    onClick={() => handleHeaderSort("sex")}
-                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "sex")}
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px] border-r border-zinc-600/50"
+                    onClick={() => handleHeaderSort("gender_identity")}
+                    onKeyDown={(event) => handleHeaderSortKeyDown(event, "gender_identity")}
                     role="button"
                     tabIndex={0}
-                    aria-label="Sort by Sex"
+                    aria-label="Sort by Gender Identity"
                   >
                     <div className="flex w-full items-center justify-between gap-2">
-                      <span className={renderColumnLabelColor("sex")}>Sex</span>
-                      {renderSortIndicator("sex")}
+                      <span className={renderColumnLabelColor("gender_identity")}>Gender Identity</span>
+                      {renderSortIndicator("gender_identity")}
                     </div>
                   </th>
                   <th
@@ -1085,9 +1085,11 @@ export default function EmceesManagementPage() {
                     </td>
                     <td className="z-0 p-0 relative">
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {emcee.sex
-                          ? emcee.sex.charAt(0).toUpperCase() +
-                          emcee.sex.slice(1)
+                        {emcee.gender_identity
+                          ? emcee.gender_identity
+                            .split("_")
+                            .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+                            .join(" ")
                           : "—"}
                       </div>
                     </td>
@@ -1346,7 +1348,7 @@ export default function EmceesManagementPage() {
                         hometown: editEmcee.hometown || "",
                         birthdate: editEmcee.birthdate || "",
                         death_date: editEmcee.death_date || "",
-                        sex: editEmcee.sex || "",
+                        gender_identity: editEmcee.gender_identity || "",
                         debut_year: editEmcee.debut_year || "",
                         bio: editEmcee.bio_markdown || "",
                         slug: editEmcee.slug || "",

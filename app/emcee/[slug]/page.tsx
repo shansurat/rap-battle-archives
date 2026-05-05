@@ -28,7 +28,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
       hometown,
       birthdate,
       death_date,
-      sex,
+      gender_identity,
       debut_year,
       bio_markdown,
       status,
@@ -164,13 +164,16 @@ async function EmceeDetail({ slug }: { slug: string }) {
                   </div>
                 )}
 
-                {emcee.sex && (
+                {emcee.gender_identity && (
                   <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">
                       Gender
                     </p>
-                    <p className="text-sm md:text-base text-zinc-300 font-semibold capitalize">
-                      {emcee.sex}
+                    <p className="text-sm md:text-base text-zinc-300 font-semibold">
+                      {emcee.gender_identity
+                        .split("_")
+                        .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
+                        .join(" ")}
                     </p>
                   </div>
                 )}

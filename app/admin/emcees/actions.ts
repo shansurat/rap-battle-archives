@@ -85,7 +85,7 @@ export async function createEmceeAction(formData: FormData): Promise<EmceeAction
   const bio = String(formData.get("bio") || "").trim();
   const birthdate = String(formData.get("birthdate") || "").trim();
   const death_date = String(formData.get("death_date") || "").trim();
-  const sex = String(formData.get("sex") || "").trim() || "male";
+  const gender_identity = String(formData.get("gender_identity") || "").trim() || "male";
   const status = String(formData.get("status") || "").trim().toLowerCase();
   const debutYearRaw = String(formData.get("debut_year") || "").trim();
   const debut_year = debutYearRaw ? Number(debutYearRaw) : null;
@@ -110,7 +110,7 @@ export async function createEmceeAction(formData: FormData): Promise<EmceeAction
     bio_markdown: bio || null,
     birthdate: birthdate || null,
     death_date: death_date || null,
-    sex: sex || null,
+    gender_identity: gender_identity || null,
     status,
     debut_year,
   };
@@ -228,7 +228,7 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
   const bio = String(formData.get("bio") || "").trim();
   const birthdate = String(formData.get("birthdate") || "").trim();
   const death_date = String(formData.get("death_date") || "").trim();
-  const sex = String(formData.get("sex") || "").trim() || "male";
+  const gender_identity = String(formData.get("gender_identity") || "").trim() || "male";
   const status = String(formData.get("status") || "").trim().toLowerCase();
   const debutYearRaw = String(formData.get("debut_year") || "").trim();
   const debut_year = debutYearRaw ? Number(debutYearRaw) : null;
@@ -393,7 +393,7 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
     bio_markdown: bio || null,
     birthdate: birthdate || null,
     death_date: death_date || null,
-    sex: sex || null,
+    gender_identity: gender_identity || null,
     status,
     debut_year,
   };
