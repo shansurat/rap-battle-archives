@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -24,6 +25,11 @@ type EventOption = {
   event_name: string;
   date: string | null;
   venue_name: string | null;
+  logo_url?: string | null;
+  logo_alt_text?: string | null;
+  battle_count: number;
+  child_event_count: number;
+  parent_event_id: string | null;
 };
 
 type EventDropdownProps = {
@@ -35,6 +41,45 @@ type EventDropdownProps = {
   triggerClassName?: string;
   excludeEventId?: string;
   onDisabledChange?: (disabled: boolean) => void;
+};
+
+const formatCount = (count: number, singular: string, plural: string) => {
+  return `${count} ${count === 1 ? singular : plural}`;
+};
+
+const DateMeta = ({ date }: { date: string }) => {
+  return (
+    <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
+      {new Date(date).toLocaleDateString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+      })}
+    </span>
+  );
+};
+
+const avatarColors = [
+  "bg-red-600/25 text-red-100",
+  "bg-orange-600/25 text-orange-100",
+  "bg-amber-600/25 text-amber-100",
+  "bg-emerald-600/25 text-emerald-100",
+  "bg-cyan-600/25 text-cyan-100",
+  "bg-blue-600/25 text-blue-100",
+  "bg-violet-600/25 text-violet-100",
+  "bg-fuchsia-600/25 text-fuchsia-100",
+];
+
+const getFallbackClasses = (seed: string) => {
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+  return avatarColors[hash % avatarColors.length];
+};
+
+const getInitial = (name: string) => {
+  return name.trim().charAt(0).toUpperCase() || "E";
 };
 
 export default function EventDropdown({
@@ -51,6 +96,7 @@ export default function EventDropdown({
   const [search, setSearch] = useState("");
   const [eventOptions, setEventOptions] = useState<EventOption[]>([]);
   const [loading, setLoading] = useState(true);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const isDisabled = loading || eventOptions.length === 0;
 
@@ -60,19 +106,29 @@ export default function EventDropdown({
 
   const filteredEventOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
-    
-    if (!query) {
-      return eventOptions;
+
+    let filtered = eventOptions;
+    if (query) {
+      filtered = eventOptions.filter((event) =>
+        event.event_name.toLowerCase().includes(query) ||
+        (event.venue_name && event.venue_name.toLowerCase().includes(query))
+      );
     }
 
-    return eventOptions.filter((event) => 
-      event.event_name.toLowerCase().includes(query) || 
-      (event.venue_name && event.venue_name.toLowerCase().includes(query))
-    );
-  }, [eventOptions, search]);
+    // Sort to put selected event first
+    if (value) {
+      return [...filtered].sort((a, b) => {
+        if (a.id === value) return -1;
+        if (b.id === value) return 1;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [eventOptions, search, value]);
 
   const visibleEventOptions = useMemo(
-    () => filteredEventOptions.slice(0, 10),
+    () => filteredEventOptions.slice(0, 5),
     [filteredEventOptions],
   );
 
@@ -83,21 +139,72 @@ export default function EventDropdown({
 
     const loadEvents = async () => {
       setLoading(true);
-      let query = supabase
-        .from("events")
-        .select("id, event_name, date, venue_name")
-        .order("date", { ascending: false, nullsFirst: false })
-        .limit(1000);
+      const [eventsRes, battlesRes] = await Promise.all([
+        supabase
+          .from("events")
+          .select(
+            `
+            id, 
+            event_name, 
+            date, 
+            venue_name,
+            parent_event_id,
+            logo:images!events_logo_id_fkey(public_url, alt_text)
+            `,
+          )
+          .order("date", { ascending: false, nullsFirst: false }),
+        supabase.from("battles").select("id, event_id"),
+      ]);
 
+      if (eventsRes.error || !eventsRes.data) {
+        setLoading(false);
+        return;
+      }
+
+      const battleCounts = new Map<string, number>();
+      if (!battlesRes.error && battlesRes.data) {
+        for (const battle of battlesRes.data as Array<{ event_id?: string | null }>) {
+          if (battle.event_id) {
+            battleCounts.set(
+              battle.event_id,
+              (battleCounts.get(battle.event_id) || 0) + 1,
+            );
+          }
+        }
+      }
+
+      const childrenCounts = new Map<string, number>();
+      for (const event of eventsRes.data) {
+        if (event.parent_event_id) {
+          childrenCounts.set(
+            event.parent_event_id,
+            (childrenCounts.get(event.parent_event_id) || 0) + 1,
+          );
+        }
+      }
+
+      let data = eventsRes.data;
       if (excludeEventId) {
-        query = query.neq("id", excludeEventId);
+        data = data.filter((e) => e.id !== excludeEventId);
       }
 
-      const { data, error } = await query;
-
-      if (!error && data) {
-        setEventOptions(data);
-      }
+      setEventOptions(
+        data.map((event: any) => ({
+          id: event.id,
+          event_name: event.event_name,
+          date: event.date,
+          venue_name: event.venue_name,
+          parent_event_id: event.parent_event_id,
+          logo_url: Array.isArray(event.logo)
+            ? event.logo[0]?.public_url || null
+            : event.logo?.public_url || null,
+          logo_alt_text: Array.isArray(event.logo)
+            ? event.logo[0]?.alt_text || null
+            : event.logo?.alt_text || null,
+          battle_count: battleCounts.get(event.id) || 0,
+          child_event_count: childrenCounts.get(event.id) || 0,
+        }))
+      );
       setLoading(false);
     };
 
@@ -118,7 +225,6 @@ export default function EventDropdown({
         <Button
           id={id}
           type="button"
-          data-slot="input-group-control"
           variant="outline"
           role="combobox"
           aria-expanded={open}
@@ -130,7 +236,31 @@ export default function EventDropdown({
           )}
         >
           {selectedEvent ? (
-            <span className="truncate text-left">{selectedEvent.event_name}</span>
+            <span className="flex min-w-0 items-center gap-2 text-left">
+              {selectedEvent.logo_url ? (
+                <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-transparent">
+                  <Image
+                    src={selectedEvent.logo_url}
+                    alt={selectedEvent.logo_alt_text || selectedEvent.event_name || "Event logo"}
+                    fill
+                    className="object-contain"
+                  />
+                </span>
+              ) : (
+                <span className={cn(
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[8px] font-bold",
+                  getFallbackClasses(selectedEvent.event_name)
+                )}>
+                  {getInitial(selectedEvent.event_name)}
+                </span>
+              )}
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate">{selectedEvent.event_name}</span>
+                {selectedEvent.date ? (
+                  <DateMeta date={selectedEvent.date} />
+                ) : null}
+              </span>
+            </span>
           ) : (
             <span className="truncate text-zinc-400">
               {loading ? "Loading events..." : eventOptions.length === 0 ? "No available events" : placeholder}
@@ -166,38 +296,69 @@ export default function EventDropdown({
         align="start"
         className="z-[130] w-[var(--radix-popper-anchor-width)] min-w-[var(--radix-popper-anchor-width)] p-0"
       >
-        <Command shouldFilter={false}>
+        <Command
+          key={value || "none"}
+          defaultValue={selectedEvent?.event_name || ""}
+          shouldFilter={false}
+        >
           <CommandInput
             placeholder="Search event..."
             value={search}
             onValueChange={setSearch}
-            className="focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0"
+            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           />
-          <CommandList>
+          <CommandList onMouseLeave={() => setHoveredId(null)}>
             <CommandEmpty>No event found.</CommandEmpty>
-            <CommandGroup>
+            <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
               {visibleEventOptions.map((event) => (
                 <CommandItem
                   key={event.id}
-                  value={event.id}
-                  className={
-                    value === event.id
-                      ? "bg-zinc-800 text-white hover:bg-zinc-700 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-white"
-                      : "text-zinc-100 hover:bg-zinc-800/80 hover:text-white"
-                  }
+                  value={event.event_name}
+                  onMouseEnter={() => setHoveredId(event.id)}
+                  className={cn(
+                    "flex cursor-pointer transition-colors",
+                    "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
+                    value === event.id || hoveredId === event.id
+                      ? "!bg-zinc-800 !text-white"
+                      : "text-zinc-100 hover:text-white",
+                  )}
                   onSelect={() => {
                     onValueChange(event.id);
                     setOpen(false);
                   }}
                 >
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-medium text-zinc-100">
-                        {event.event_name}
-                      </span>
-                      <span className="truncate text-xs text-zinc-500">
-                        {event.date ? new Date(event.date).toLocaleDateString() : "Date TBD"}
-                        {event.venue_name ? ` • ${event.venue_name}` : ""}
+                    <span className="flex min-w-0 items-start gap-2">
+                      {event.logo_url ? (
+                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-full bg-transparent">
+                          <Image
+                            src={event.logo_url}
+                            alt={event.logo_alt_text || event.event_name || "Event logo"}
+                            fill
+                            className="object-contain"
+                          />
+                        </span>
+                      ) : (
+                        <span className={cn(
+                          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                          getFallbackClasses(event.event_name)
+                        )}>
+                          {getInitial(event.event_name)}
+                        </span>
+                      )}
+                      <span className="flex min-w-0 flex-col">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate">{event.event_name}</span>
+                          {event.date ? (
+                            <DateMeta date={event.date} />
+                          ) : null}
+                        </span>
+                        <span className="text-[11px] leading-4 text-zinc-400">
+                          {formatCount(event.battle_count, "battle", "battles")}
+                          {event.child_event_count > 0 && (
+                            <> · {formatCount(event.child_event_count, "sub-event", "sub-events")}</>
+                          )}
+                        </span>
                       </span>
                     </span>
                     {value === event.id && <Check className="mt-0.5 h-4 w-4 shrink-0" />}

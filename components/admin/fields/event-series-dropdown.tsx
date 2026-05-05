@@ -84,7 +84,7 @@ export default function EventSeriesDropdown({
           .limit(1000),
         supabase
           .from("events")
-          .select("series_id, start_date")
+          .select("series_id, date")
           .not("series_id", "is", null)
           .limit(5000),
       ]);
@@ -97,7 +97,7 @@ export default function EventSeriesDropdown({
       const editionsBySeries = new Map<string, { count: number; firstYear: number | null }>();
 
       if (!eventsRes.error && eventsRes.data) {
-        for (const row of eventsRes.data as Array<{ series_id?: string | null; start_date?: string | null }>) {
+        for (const row of eventsRes.data as Array<{ series_id?: string | null; date?: string | null }>) {
           const seriesId = row.series_id;
           if (!seriesId) {
             continue;
@@ -106,8 +106,8 @@ export default function EventSeriesDropdown({
           const current = editionsBySeries.get(seriesId) || { count: 0, firstYear: null };
           current.count += 1;
 
-          if (row.start_date) {
-            const date = new Date(row.start_date);
+          if (row.date) {
+            const date = new Date(row.date);
             if (!Number.isNaN(date.getTime())) {
               const year = date.getFullYear();
               if (!current.firstYear || year < current.firstYear) {
