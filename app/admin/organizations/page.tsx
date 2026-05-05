@@ -1082,49 +1082,48 @@ export default function AdminLeaguesPage() {
                 </div>
               </SheetHeader>
 
-              <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-                {activeTab === "details" ? (
-                  <div className="overflow-y-auto">
-                    {editError ? (
-                      <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
-                        {editError}
-                      </p>
-                    ) : null}
-                    {editLeague && (
-                      <LeagueForm
-                        key={editLeague.id}
-                        mode="edit"
-                        action={updateLeague}
-                        initialValues={{
-                          id: editLeague.id,
-                          name: editLeague.name || "",
-                          aliases: editLeague.aliases || "",
-                          slug: editLeague.slug || "",
-                          description: editLeague.description || "",
-                          status: editLeague.status || "published",
-                          founder: editLeague.founder || "",
-                          country: editLeague.country || "",
-                          year_established: editLeague.year_established || "",
-                          organization_type: editLeague.organization_type || "league",
-                          operating_status: editLeague.operating_status || "unknown",
-                          socials: editLeague.socials || [],
-                          logo: editLeague.logo,
-                        }}
-                        onLogoChange={setEditLogoPreview}
-                        onNameChange={setEditName}
-                        onClose={() => setSheetOpen(false)}
-                      />
-                    )}
+              {activeTab === "details" ? (
+                <div className="overflow-y-auto">
+                  {editError ? (
+                    <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                      {editError}
+                    </p>
+                  ) : null}
+                  {editLeague && (
+                    <LeagueForm
+                      key={editLeague.id}
+                      mode="edit"
+                      action={updateLeague}
+                      initialValues={{
+                        id: editLeague.id,
+                        name: editLeague.name || "",
+                        aliases: editLeague.aliases || "",
+                        slug: editLeague.slug || "",
+                        description: editLeague.description || "",
+                        status: editLeague.status || "published",
+                        founder: editLeague.founder || "",
+                        country: editLeague.country || "",
+                        year_established: editLeague.year_established || "",
+                        organization_type: editLeague.organization_type || "league",
+                        operating_status: editLeague.operating_status || "unknown",
+                        socials: editLeague.socials || [],
+                        logo: editLeague.logo,
+                      }}
+                      onLogoChange={setEditLogoPreview}
+                      onNameChange={setEditName}
+                      onClose={() => setSheetOpen(false)}
+                    />
+                  )}
+                </div>
+              ) : activeTab === "events" ? (
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-2 shrink-0">
+                    <h3 className="text-lg font-semibold text-zinc-100">
+                      {orgEvents ? `${orgEvents.length} Events` : "Events"}
+                    </h3>
                   </div>
-                ) : activeTab === "events" ? (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-2 shrink-0">
-                      <h3 className="text-lg font-semibold text-zinc-100">
-                        {orgEvents ? `${orgEvents.length} Events` : "Events"}
-                      </h3>
-                    </div>
-                    <div className="flex-1 overflow-hidden flex flex-col min-h-0">
-                      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+                  <div className="flex-1 overflow-hidden flex flex-col min-h-0">
+                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
                         {loadingEvents ? (
                           <div className="space-y-3">
                             <Skeleton className="h-16 w-full bg-zinc-900" />
@@ -1282,7 +1281,6 @@ export default function AdminLeaguesPage() {
                 ) : (
                   <div />
                 )}
-              </div>
             </>
           )}
         </SheetContent>
