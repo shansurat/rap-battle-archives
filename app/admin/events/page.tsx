@@ -9,6 +9,7 @@ import Link from "next/link";
 import EventForm from "@/components/admin/forms/event-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createEventAction, updateEventAction } from "./actions";
+import { format } from "date-fns";
 import {
   Sheet,
   SheetContent,
@@ -134,14 +135,15 @@ export default function AdminEventsPage() {
           battle_participants(
             billed_as,
             team_side,
-            is_winner
+            is_winner,
+            emcee:emcees(stage_name, real_name)
+          ),
+          battle_tags(
+            tag:tags(name)
           ),
           battle_youtube_parts(
             part_index,
-            timestamp_start,
-            timestamp_end,
-            part_label,
-            youtube_video:youtube_videos(id, youtube_id)
+            youtube_video:youtube_videos(youtube_id)
           )
         `,
         )
@@ -150,15 +152,16 @@ export default function AdminEventsPage() {
       if (error) throw error;
 
       return (data || []).map((battle: any) => {
-        const participants = Array.isArray(battle.battle_participants)
-          ? battle.battle_participants
-          : [];
         const videoParts = Array.isArray(battle.battle_youtube_parts)
-          ? [...battle.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
+          ? [...battle.battle_youtube_parts].sort(
+              (a: any, b: any) => (a.part_index || 0) - (b.part_index || 0),
+            )
           : [];
         const primaryPart = videoParts[0] || null;
         const primaryVideo = primaryPart?.youtube_video
-          ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video)
+          ? Array.isArray(primaryPart.youtube_video)
+            ? primaryPart.youtube_video[0]
+            : primaryPart.youtube_video
           : null;
 
         return {
@@ -170,13 +173,21 @@ export default function AdminEventsPage() {
                 .join(" ")
             : "Untitled Battle",
           status: battle.status,
-          participants: participants.map((participant: any) => ({
-            billedAs: participant.billed_as || null,
-            teamSide: participant.team_side || null,
-            isWinner: !!participant.is_winner,
-          })),
           youtube_id: primaryVideo?.youtube_id || null,
           battle_format: battle.battle_format,
+          battle_tags: (battle.battle_tags || [])
+            .map((bt: any) => bt.tag?.name)
+            .filter(Boolean),
+          is_winner: !!battle.battle_participants?.find((p: any) => p.is_winner),
+          participants: (battle.battle_participants || []).map((p: any) => ({
+            billedAs:
+              p.billed_as ||
+              p.emcee?.stage_name ||
+              p.emcee?.real_name ||
+              "Unknown",
+            teamSide: p.team_side || null,
+            isWinner: !!p.is_winner,
+          })),
         };
       });
     },
@@ -1132,50 +1143,85 @@ export default function AdminEventsPage() {
                                 <Swords size={20} className="text-zinc-600" />
                               </div>
                             )}
-                            <div className="flex-1 min-w-0 flex flex-col justify-center">
-                              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
-                                {battle.participants?.length > 0 ? (
-                                  (() => {
-                                    const teams = battle.participants.reduce((acc: any, p: any) => {
-                                      const side = p.teamSide || "unknown";
-                                      if (!acc[side]) acc[side] = [];
-                                      acc[side].push(p);
-                                      return acc;
-                                    }, {});
-                                    const teamArray = Object.entries(teams);
-                                    return (
-                                      <>
-                                        {teamArray.map(([_, players]: [string, any], teamIdx: number) => (
-                                          <span key={teamIdx} className="flex items-center gap-1.5">
-                                            {teamIdx > 0 && (
-                                              <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
-                                                vs
-                                              </span>
-                                            )}
-                                            {(players as any[]).map((p: any, playerIdx: number) => (
-                                              <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
-                                                {playerIdx > 0 && (
-                                                  <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>
+                            <div className="flex-1 min-w-0 flex flex-col justify-between">
+                              <div>
+                                <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
+                                  {battle.participants?.length > 0 ? (
+                                    (() => {
+                                      const teams = battle.participants.reduce(
+                                        (acc: any, p: any) => {
+                                          const side = p.teamSide || "unknown";
+                                          if (!acc[side]) acc[side] = [];
+                                          acc[side].push(p);
+                                          return acc;
+                                        },
+                                        {},
+                                      );
+                                      const teamArray = Object.entries(teams);
+                                      return (
+                                        <>
+                                          {teamArray.map(
+                                            (
+                                              [_, players]: [string, any],
+                                              teamIdx: number,
+                                            ) => (
+                                              <span
+                                                key={teamIdx}
+                                                className="flex items-center gap-1.5"
+                                              >
+                                                {teamIdx > 0 && (
+                                                  <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">
+                                                    vs
+                                                  </span>
                                                 )}
-                                                <span className="text-sm font-semibold text-zinc-200 hover:text-red-500 hover:underline cursor-pointer transition-colors">
-                                                  {p.billedAs || "Unknown"}
-                                                </span>
+                                                {(players as any[]).map(
+                                                  (p: any, playerIdx: number) => (
+                                                    <span
+                                                      key={`${teamIdx}-${playerIdx}`}
+                                                      className="flex items-center gap-1.5"
+                                                    >
+                                                      {playerIdx > 0 && (
+                                                        <span className="text-xs font-bold tracking-widest text-zinc-600">
+                                                          /
+                                                        </span>
+                                                      )}
+                                                      <span className="text-sm font-semibold text-zinc-200 hover:text-red-500 hover:underline cursor-pointer transition-colors">
+                                                        {p.billedAs ||
+                                                          "Unknown"}
+                                                      </span>
+                                                    </span>
+                                                  ),
+                                                )}
                                               </span>
-                                            ))}
-                                          </span>
-                                        ))}
-                                      </>
-                                    );
-                                  })()
-                                ) : (
-                                  <span className="text-sm font-semibold text-zinc-400">
-                                    No participant labels
+                                            ),
+                                          )}
+                                        </>
+                                      );
+                                    })()
+                                  ) : (
+                                    <span className="text-sm font-semibold text-zinc-400">
+                                      No participant labels
+                                    </span>
+                                  )}
+                                </div>
+                              </div>
+                              <div className="flex flex-wrap gap-1.5 mt-2">
+                                {battle.battle_format && (
+                                  <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-800/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">
+                                    {battle.battle_format}
                                   </span>
                                 )}
+                                {battle.battle_tags &&
+                                  Array.isArray(battle.battle_tags) &&
+                                  battle.battle_tags.map((tag: string) => (
+                                    <span
+                                      key={tag}
+                                      className="inline-flex items-center rounded border border-zinc-700 bg-zinc-800/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300"
+                                    >
+                                      {tag}
+                                    </span>
+                                  ))}
                               </div>
-                              <p className="text-[11px] text-zinc-400 mt-0.5 truncate">
-                                {battle.event_name || "Unknown Event"}
-                              </p>
                             </div>
                             <div className="flex flex-col items-end justify-between ml-2">
                               <span
@@ -1183,6 +1229,11 @@ export default function AdminEventsPage() {
                               >
                                 {battle.status}
                               </span>
+                              {battle.is_winner && (
+                                <span className="text-[9px] text-yellow-500 font-bold uppercase tracking-widest flex items-center gap-1 bg-yellow-500/10 px-1.5 py-0.5 rounded">
+                                  <Swords size={10} /> Winner
+                                </span>
+                              )}
                             </div>
                           </div>
                         ))
