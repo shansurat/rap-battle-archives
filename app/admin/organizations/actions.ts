@@ -61,6 +61,10 @@ function validateType(type: string) {
   ]).has(type);
 }
 
+function validateOperatingStatus(status: string) {
+  return new Set(["active", "hiatus", "defunct", "unknown"]).has(status);
+}
+
 export async function createLeagueAction(formData: FormData): Promise<LeagueActionResult> {
   const supabase = await createClient();
 
@@ -74,7 +78,7 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
   const yearRaw = String(formData.get("year_established") || "").trim();
   const year_established = yearRaw ? Number(yearRaw) : null;
   const organization_type = String(formData.get("organization_type") || "league").trim();
-  const is_active = formData.get("is_active") === "true";
+  const operating_status = String(formData.get("operating_status") || "unknown").trim();
 
   if (!name || !slug) {
     return { ok: false, error: "Organization name and slug are required." };
@@ -91,6 +95,13 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
     return {
       ok: false,
       error: "Invalid organization type.",
+    };
+  }
+
+  if (!validateOperatingStatus(operating_status)) {
+    return {
+      ok: false,
+      error: "Invalid operating status.",
     };
   }
 
@@ -116,7 +127,7 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
         country: country || null,
         year_established,
         organization_type,
-        is_active,
+        operating_status,
       },
     ])
     .select("id")
@@ -211,7 +222,7 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
   const yearRaw = String(formData.get("year_established") || "").trim();
   const year_established = yearRaw ? Number(yearRaw) : null;
   const organization_type = String(formData.get("organization_type") || "league").trim();
-  const is_active = formData.get("is_active") === "true";
+  const operating_status = String(formData.get("operating_status") || "unknown").trim();
 
   if (!name || !slug) {
     return { ok: false, error: "Organization name and slug are required." };
@@ -228,6 +239,13 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
     return {
       ok: false,
       error: "Invalid organization type.",
+    };
+  }
+
+  if (!validateOperatingStatus(operating_status)) {
+    return {
+      ok: false,
+      error: "Invalid operating status.",
     };
   }
 
@@ -381,7 +399,7 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
     country: country || null,
     year_established,
     organization_type,
-    is_active,
+    operating_status,
   };
 
   if (removeLogo && existingLeague.logo_id) {

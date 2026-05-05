@@ -41,7 +41,7 @@ type LeagueRow = {
   country: string | null;
   year_established: number | null;
   organization_type: string;
-  is_active: boolean;
+  operating_status: string;
   socials?: { platform: string; url: string }[];
   logo: {
     id: string;
@@ -116,7 +116,7 @@ export default function AdminLeaguesPage() {
       .from("organizations")
       .select(
         `
-      id, name, aliases, slug, description, status, founder, country, year_established, organization_type, is_active, logo_id, created_at, updated_at,
+      id, name, aliases, slug, description, status, founder, country, year_established, organization_type, operating_status, logo_id, created_at, updated_at,
       organization_socials (platform_name, url),
       logo_image:logo_id (id, public_url, alt_text, caption, credit, source_url)
     `,
@@ -460,7 +460,8 @@ export default function AdminLeaguesPage() {
           (organization.status && organization.status.toLowerCase().includes(q)) ||
           (organization.founder && organization.founder.toLowerCase().includes(q)) ||
           (organization.country && organization.country.toLowerCase().includes(q)) ||
-          (organization.organization_type && organization.organization_type.toLowerCase().includes(q))
+          (organization.organization_type && organization.organization_type.toLowerCase().includes(q)) ||
+          (organization.operating_status && organization.operating_status.toLowerCase().includes(q))
         );
       });
 
@@ -612,8 +613,8 @@ export default function AdminLeaguesPage() {
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[140px] w-[140px] border-r border-zinc-600/50">
                     Type
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[90px] w-[90px] border-r border-zinc-600/50">
-                    Active
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[110px] w-[110px] border-r border-zinc-600/50">
+                    Operating Status
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] border-r border-zinc-600/50">
                     Created At
@@ -677,12 +678,12 @@ export default function AdminLeaguesPage() {
                         <Skeleton className="h-4 w-20 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative min-w-[90px] w-[90px]">
+                    <td className="z-0 p-0 relative min-w-[110px] w-[110px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
+                    <td className="z-0 p-0 relative min-w-[160px] w-[160px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-4 w-28 bg-zinc-800" />
                       </div>
@@ -809,8 +810,8 @@ export default function AdminLeaguesPage() {
                       {renderSortIndicator("organization_type")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[90px] w-[90px] border-r border-zinc-600/50">
-                    Active
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[110px] w-[110px] border-r border-zinc-600/50">
+                    Operating Status
                   </th>
                   <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] cursor-pointer hover:text-white border-r border-zinc-600/50"
@@ -954,15 +955,19 @@ export default function AdminLeaguesPage() {
                         {organization.organization_type?.replace(/_/g, " ") || "League"}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative min-w-[90px] w-[90px]">
+                    <td className="z-0 p-0 relative min-w-[110px] w-[110px]">
                       <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${organization.is_active
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${organization.operating_status === "active"
                               ? "bg-green-500/20 text-green-400 border border-green-500/30"
-                              : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
+                              : organization.operating_status === "hiatus"
+                                ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30"
+                                : organization.operating_status === "defunct"
+                                  ? "bg-red-500/20 text-red-400 border border-red-500/30"
+                                  : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"
                             }`}
                         >
-                          {organization.is_active ? "Active" : "Inactive"}
+                          {organization.operating_status || "unknown"}
                         </span>
                       </div>
                     </td>
@@ -1167,7 +1172,8 @@ export default function AdminLeaguesPage() {
                           founder: editLeague.founder || "",
                           country: editLeague.country || "",
                           year_established: editLeague.year_established || "",
-                          is_active: editLeague.is_active,
+                          organization_type: editLeague.organization_type || "league",
+                          operating_status: editLeague.operating_status || "unknown",
                           socials: editLeague.socials || [],
                           logo: editLeague.logo,
                         }}

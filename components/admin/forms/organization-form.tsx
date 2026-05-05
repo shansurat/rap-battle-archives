@@ -25,6 +25,7 @@ import {
 import { SlugField } from "@/components/admin/fields/slug-field";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 import OrganizationTypeDropdown from "@/components/admin/fields/organization-type-dropdown";
+import OperatingStatusDropdown from "@/components/admin/fields/operating-status-dropdown";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 
@@ -41,7 +42,7 @@ export interface LeagueFormInitialValues {
   country?: string;
   year_established?: number | string;
   organization_type?: string;
-  is_active?: boolean;
+  operating_status?: string;
   socials?: { platform: string; url: string }[];
   logo?: {
     id: string;
@@ -95,7 +96,7 @@ export default function LeagueForm({
     country: string;
     year_established: string;
     organization_type: string;
-    is_active: boolean;
+    operating_status: string;
     socials: { platform: string; url: string }[];
     logo: {
       alt_text: string;
@@ -117,8 +118,7 @@ export default function LeagueForm({
         ? String(initialValues.year_established)
         : "",
       organization_type: initialValues.organization_type || "league",
-      is_active:
-        initialValues.is_active !== undefined ? initialValues.is_active : true,
+      operating_status: initialValues.operating_status || "unknown",
       socials: initialValues.socials || [],
       logo: {
         alt_text: initialValues.logo?.alt_text || "",
@@ -151,7 +151,7 @@ export default function LeagueForm({
   const watchedSlug = watch("slug");
   const watchedStatus = watch("status");
   const watchedType = watch("organization_type");
-  const watchedIsActive = watch("is_active");
+  const watchedOperatingStatus = watch("operating_status");
   const watchedAltText = watch("logo.alt_text");
   const watchedCaption = watch("logo.caption");
   const watchedCredit = watch("logo.credit");
@@ -260,7 +260,7 @@ export default function LeagueForm({
         formData.set("credit", data.logo?.credit || "");
         formData.set("source_url", data.logo?.source_url || "");
         formData.set("organization_type", data.organization_type || "league");
-        formData.set("is_active", data.is_active ? "true" : "false");
+        formData.set("operating_status", data.operating_status || "unknown");
         formData.set("socials_json", JSON.stringify(data.socials || []));
         if (logoRemoved) {
           formData.set("remove_logo", "true");
@@ -349,20 +349,26 @@ export default function LeagueForm({
             </div>
 
             <div className="space-y-1.5 md:col-span-2">
-              <Label className="flex items-center gap-2 text-sm text-zinc-300 select-none cursor-pointer w-fit">
-                <Switch
-                  checked={watchedIsActive}
-                  onCheckedChange={(checked) =>
-                    setValue("is_active", checked, {
-                      shouldValidate: true,
-                      shouldDirty: true,
-                    })
-                  }
-                />
-                Active Organization
+              <Label htmlFor="operating_status">
+                Operating Status <span className="text-red-500">*</span>
               </Label>
+              <OperatingStatusDropdown
+                id="operating_status"
+                value={watchedOperatingStatus}
+                ariaInvalid={!!errors.operating_status}
+                onValueChange={(value) =>
+                  setValue("operating_status", value, {
+                    shouldValidate: true,
+                    shouldDirty: true,
+                  })
+                }
+              />
+              <input type="hidden" {...register("operating_status", { required: "Operating status is required" })} />
+              {errors.operating_status && (
+                <p className="text-xs text-red-500">{errors.operating_status.message as string}</p>
+              )}
               <p className="text-xs text-zinc-500">
-                Inactive organizations remain in records but are flagged as inactive.
+                Operational status of the organization (Active, Hiatus, Defunct, or Unknown).
               </p>
             </div>
           </div>
