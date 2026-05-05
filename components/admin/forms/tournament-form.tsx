@@ -170,13 +170,13 @@ export default function TournamentForm({
 
   const updatedAtLabel = initialValues.updated_at
     ? new Date(initialValues.updated_at).toLocaleString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        second: "2-digit",
-      })
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+    })
     : null;
 
   const logoMetadataComplete =
@@ -330,7 +330,7 @@ export default function TournamentForm({
         formData.set("poster_source_url", data.poster?.source_url || "");
         formData.set("remove_logo", logoRemoved ? "true" : "false");
         formData.set("remove_poster", posterRemoved ? "true" : "false");
-        
+
         const result = await action(formData);
 
         if (
@@ -354,9 +354,9 @@ export default function TournamentForm({
 
         const errorMessage =
           result &&
-          typeof result === "object" &&
-          "error" in result &&
-          result.error
+            typeof result === "object" &&
+            "error" in result &&
+            result.error
             ? String(result.error)
             : mode === "edit"
               ? "Unable to update tournament."
@@ -367,11 +367,12 @@ export default function TournamentForm({
       className="flex h-full w-full flex-col overflow-hidden"
       noValidate
     >
-      <div className="flex-1 space-y-10 overflow-y-auto px-6 py-8 pb-32">
+      <div className="flex-1 overflow-y-auto px-6 py-6">
         {mode === "edit" && initialValues.id && (
           <input type="hidden" name="tournament_id" value={initialValues.id} />
         )}
-        <section className="space-y-6">
+        <div className="space-y-10">
+          <section className="space-y-6">
           <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="name" className="text-sm font-medium text-zinc-300">
@@ -428,7 +429,7 @@ export default function TournamentForm({
                 type="number"
                 placeholder="2025"
                 className="h-11 border-zinc-800 bg-zinc-900 text-white focus:ring-red-500"
-                {...register("year", { 
+                {...register("year", {
                   required: "Year is required",
                   valueAsNumber: true,
                   min: { value: 2000, message: "Year must be after 2000" }
@@ -492,11 +493,11 @@ export default function TournamentForm({
                 onClick={() => logoInputRef.current?.click()}
                 onDragOver={(e) => { e.preventDefault(); setIsLogoDragging(true); }}
                 onDragLeave={(e) => { e.preventDefault(); setIsLogoDragging(false); }}
-                onDrop={(e) => { 
-                  e.preventDefault(); 
-                  setIsLogoDragging(false); 
-                  const file = e.dataTransfer.files?.[0]; 
-                  if (file) updateLogoPreview(file); 
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsLogoDragging(false);
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) updateLogoPreview(file);
                 }}
                 className={cn(
                   "relative aspect-square w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors",
@@ -523,11 +524,11 @@ export default function TournamentForm({
               <input type="hidden" name="remove_logo" value={logoRemoved ? "true" : "false"} />
 
               {logoPreviewUrl && (
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={removeLogo} 
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={removeLogo}
                   className="h-8 w-full border-red-500/30 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300"
                 >
                   Remove Logo
@@ -579,11 +580,11 @@ export default function TournamentForm({
                 onClick={() => posterInputRef.current?.click()}
                 onDragOver={(e) => { e.preventDefault(); setIsPosterDragging(true); }}
                 onDragLeave={(e) => { e.preventDefault(); setIsPosterDragging(false); }}
-                onDrop={(e) => { 
-                  e.preventDefault(); 
-                  setIsPosterDragging(false); 
-                  const file = e.dataTransfer.files?.[0]; 
-                  if (file) updatePosterPreview(file); 
+                onDrop={(e) => {
+                  e.preventDefault();
+                  setIsPosterDragging(false);
+                  const file = e.dataTransfer.files?.[0];
+                  if (file) updatePosterPreview(file);
                 }}
                 className={cn(
                   "relative aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors",
@@ -610,11 +611,11 @@ export default function TournamentForm({
               <input type="hidden" name="remove_poster" value={posterRemoved ? "true" : "false"} />
 
               {posterPreviewUrl && (
-                <Button 
-                  type="button" 
-                  variant="outline" 
-                  size="sm" 
-                  onClick={removePoster} 
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={removePoster}
                   className="h-8 w-full border-red-500/30 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300"
                 >
                   Remove Poster
@@ -673,6 +674,7 @@ export default function TournamentForm({
           </div>
         </section>
       </div>
+    </div>
 
       <div
         className={cn(
