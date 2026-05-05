@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Image from "next/image";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import {
   Command,
   CommandEmpty,
@@ -44,10 +45,33 @@ const formatCount = (count: number, singular: string, plural: string) => {
 
 const YearMeta = ({ year }: { year: number }) => {
   return (
-    <span className="shrink-0 text-[10px] font-normal text-zinc-500">
-      since {year}
+    <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
+      Est. {year}
     </span>
   );
+};
+
+const avatarColors = [
+  "bg-red-600/25 text-red-100",
+  "bg-orange-600/25 text-orange-100",
+  "bg-amber-600/25 text-amber-100",
+  "bg-emerald-600/25 text-emerald-100",
+  "bg-cyan-600/25 text-cyan-100",
+  "bg-blue-600/25 text-blue-100",
+  "bg-violet-600/25 text-violet-100",
+  "bg-fuchsia-600/25 text-fuchsia-100",
+];
+
+const getFallbackClasses = (seed: string) => {
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+  return avatarColors[hash % avatarColors.length];
+};
+
+const getInitial = (name: string) => {
+  return name.trim().charAt(0).toUpperCase() || "L";
 };
 
 export default function LeagueDropdown({
@@ -60,19 +84,36 @@ export default function LeagueDropdown({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [leagueOptions, setLeagueOptions] = useState<LeagueOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const filteredLeagueOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    if (!query) {
-      return leagueOptions;
+    let filtered = leagueOptions;
+    if (query) {
+      filtered = leagueOptions.filter((organization) => {
+        const yearToken = organization.year_established ? String(organization.year_established) : "";
+        return `${organization.name} ${yearToken}`.toLowerCase().includes(query);
+      });
     }
 
-    return leagueOptions.filter((organization) => {
-      const yearToken = organization.year_established ? String(organization.year_established) : "";
-      return `${organization.name} ${yearToken}`.toLowerCase().includes(query);
-    });
-  }, [leagueOptions, search]);
+    // Sort to put selected league first
+    if (value) {
+      return [...filtered].sort((a, b) => {
+        if (a.id === value) return -1;
+        if (b.id === value) return 1;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [leagueOptions, search, value]);
+
+  const visibleLeagueOptions = useMemo(
+    () => filteredLeagueOptions.slice(0, 5),
+    [filteredLeagueOptions],
+  );
 
   const selectedLeague = leagueOptions.find((organization) => organization.id === value) || null;
 
@@ -80,6 +121,7 @@ export default function LeagueDropdown({
     const supabase = createClient();
 
     const loadLeagues = async () => {
+      setLoading(true);
       const [leaguesRes, divisionsRes, eventsRes] = await Promise.all([
         supabase
           .from("organizations")
@@ -90,6 +132,7 @@ export default function LeagueDropdown({
       ]);
 
       if (leaguesRes.error || !leaguesRes.data) {
+        setLoading(false);
         return;
       }
 
@@ -99,14 +142,12 @@ export default function LeagueDropdown({
 
       if (!divisionsRes.error && divisionsRes.data) {
         for (const division of divisionsRes.data as Array<{ organization_id?: string | null }>) {
-          if (!division.organization_id) {
-            continue;
+          if (division.organization_id) {
+            divisionCounts.set(
+              division.organization_id,
+              (divisionCounts.get(division.organization_id) || 0) + 1,
+            );
           }
-
-          divisionCounts.set(
-            division.organization_id,
-            (divisionCounts.get(division.organization_id) || 0) + 1,
-          );
         }
       }
 
@@ -123,34 +164,14 @@ export default function LeagueDropdown({
         }
       }
 
-      const battlesByLeagueRes = await supabase.from("battles").select("id, organization_id");
-
-      if (!battlesByLeagueRes.error && battlesByLeagueRes.data) {
-        for (const battle of battlesByLeagueRes.data as Array<{ organization_id?: string | null }>) {
-          if (!battle.organization_id) {
-            continue;
-          }
-
-          battleCounts.set(
-            battle.organization_id,
-            (battleCounts.get(battle.organization_id) || 0) + 1,
-          );
-        }
-      } else {
-        const battlesByEventRes = await supabase.from("battles").select("id, event_id");
-
-        if (!battlesByEventRes.error && battlesByEventRes.data) {
-          for (const battle of battlesByEventRes.data as Array<{ event_id?: string | null }>) {
-            if (!battle.event_id) {
-              continue;
-            }
-
+      const battlesByEventRes = await supabase.from("battles").select("id, event_id");
+      if (!battlesByEventRes.error && battlesByEventRes.data) {
+        for (const battle of battlesByEventRes.data as Array<{ event_id?: string | null }>) {
+          if (battle.event_id) {
             const leagueId = eventsById.get(battle.event_id);
-            if (!leagueId) {
-              continue;
+            if (leagueId) {
+              battleCounts.set(leagueId, (battleCounts.get(leagueId) || 0) + 1);
             }
-
-            battleCounts.set(leagueId, (battleCounts.get(leagueId) || 0) + 1);
           }
         }
       }
@@ -171,6 +192,7 @@ export default function LeagueDropdown({
           battle_count: battleCounts.get(organization.id) || 0,
         })),
       );
+      setLoading(false);
     };
 
     loadLeagues();
@@ -194,12 +216,15 @@ export default function LeagueDropdown({
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
-          className="h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white"
+          disabled={loading}
+          className={cn(
+            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed",
+          )}
         >
           {selectedLeague ? (
             <span className="flex min-w-0 items-center gap-2 text-left">
               {selectedLeague.logo_url ? (
-                <span className="relative h-6 w-6 shrink-0 overflow-hidden bg-transparent">
+                <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-transparent">
                   <Image
                     src={selectedLeague.logo_url}
                     alt={selectedLeague.logo_alt_text || selectedLeague.name || "Organization logo"}
@@ -208,8 +233,11 @@ export default function LeagueDropdown({
                   />
                 </span>
               ) : (
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500">
-                  L
+                <span className={cn(
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[8px] font-bold",
+                  getFallbackClasses(selectedLeague.name)
+                )}>
+                  {getInitial(selectedLeague.name)}
                 </span>
               )}
               <span className="flex min-w-0 items-center gap-2">
@@ -220,7 +248,9 @@ export default function LeagueDropdown({
               </span>
             </span>
           ) : (
-            <span className="truncate text-zinc-400">{placeholder}</span>
+            <span className="truncate text-zinc-400">
+              {loading ? "Loading organizations..." : placeholder}
+            </span>
           )}
           <span className="ml-2 flex items-center gap-1">
             {value && (
@@ -263,18 +293,21 @@ export default function LeagueDropdown({
             onValueChange={setSearch}
             className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           />
-          <CommandList>
+          <CommandList onMouseLeave={() => setHoveredId(null)}>
             <CommandEmpty>No organizations found.</CommandEmpty>
-            <CommandGroup>
-              {filteredLeagueOptions.map((organization) => (
+            <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
+              {visibleLeagueOptions.map((organization) => (
                 <CommandItem
                   key={organization.id}
                   value={organization.name}
-                  className={
-                    value === organization.id
-                      ? "bg-zinc-800 text-white hover:bg-zinc-700 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-white"
-                      : "text-zinc-100 hover:bg-zinc-800/80 hover:text-white data-[selected=true]:bg-zinc-800/80 data-[selected=true]:text-white"
-                  }
+                  onMouseEnter={() => setHoveredId(organization.id)}
+                  className={cn(
+                    "flex cursor-pointer transition-colors",
+                    "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
+                    value === organization.id || hoveredId === organization.id
+                      ? "!bg-zinc-800 !text-white"
+                      : "text-zinc-100 hover:text-white",
+                  )}
                   onSelect={() => {
                     onValueChange(organization.id);
                     setOpen(false);
@@ -283,7 +316,7 @@ export default function LeagueDropdown({
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <span className="flex min-w-0 items-start gap-2">
                       {organization.logo_url ? (
-                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden bg-transparent">
+                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-full bg-transparent">
                           <Image
                             src={organization.logo_url}
                             alt={organization.logo_alt_text || organization.name || "Organization logo"}
@@ -292,19 +325,28 @@ export default function LeagueDropdown({
                           />
                         </span>
                       ) : (
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500">
-                          L
+                        <span className={cn(
+                          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                          getFallbackClasses(organization.name)
+                        )}>
+                          {getInitial(organization.name)}
                         </span>
                       )}
                       <span className="flex min-w-0 flex-col">
                         <span className="flex min-w-0 items-center gap-2">
-                          <span className="truncate">{organization.name}</span>
+                          <span className="truncate text-sm font-medium">
+                            {organization.name}
+                          </span>
                           {organization.year_established ? (
                             <YearMeta year={organization.year_established} />
                           ) : null}
                         </span>
-                        <span className="text-[11px] leading-4 text-zinc-400">
-                          {formatCount(organization.division_count, "division", "divisions")} · {formatCount(organization.event_count, "event", "events")} · {formatCount(organization.battle_count, "battle", "battles")}
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-zinc-400">
+                          <span>{formatCount(organization.division_count, "division", "divisions")}</span>
+                          <span>·</span>
+                          <span>{formatCount(organization.event_count, "event", "events")}</span>
+                          <span>·</span>
+                          <span>{formatCount(organization.battle_count, "battle", "battles")}</span>
                         </span>
                       </span>
                     </span>
