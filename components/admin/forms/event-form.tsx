@@ -478,11 +478,6 @@ export default function EventForm({
     >
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
-              Event Details
-            </h2>
-          </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <Label htmlFor="event_name" className="text-zinc-300 text-sm">
@@ -769,8 +764,8 @@ export default function EventForm({
                   }
                 }}
                 className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isLogoDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                  ? "border-red-500 bg-zinc-800"
+                  : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
                   }`}
               >
                 {logoPreviewUrl ? (
@@ -985,8 +980,8 @@ export default function EventForm({
                   }
                 }}
                 className={`relative w-full aspect-[2/3] border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isPosterDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                  ? "border-red-500 bg-zinc-800"
+                  : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
                   }`}
               >
                 {posterPreviewUrl ? (
