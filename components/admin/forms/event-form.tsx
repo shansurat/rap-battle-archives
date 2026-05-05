@@ -16,9 +16,20 @@ import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
 import EventSeriesDropdown from "@/components/admin/fields/event-series-dropdown";
 import EventDropdown from "@/components/admin/fields/event-dropdown";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
+import { SlugField } from "@/components/admin/fields/slug-field";
+import {
+  Field,
+  FieldContent,
+  FieldLabel,
+} from "@/components/ui/field";
+import { toast } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 
 export type EventFormMode = "add" | "edit";
+
+type EventActionResult =
+  | { ok: true; id?: string }
+  | { ok: false; error: string };
 
 export interface EventFormInitialValues {
   id?: string;
@@ -52,6 +63,7 @@ export interface EventFormInitialValues {
     source_url?: string;
   } | null;
   parent_event_id?: string | null;
+  updated_at?: string;
 }
 
 const publishingStatusOptions = [
@@ -61,7 +73,7 @@ const publishingStatusOptions = [
 ];
 
 interface EventFormProps {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => EventActionResult | Promise<EventActionResult>;
   mode?: EventFormMode;
   initialValues?: EventFormInitialValues;
   onLogoChange?: (url: string | null) => void;
@@ -86,6 +98,7 @@ export default function EventForm({
     watch,
     setValue,
     clearErrors,
+    reset,
   } = useForm<{
     event_name: string;
     slug: string;
@@ -163,17 +176,96 @@ export default function EventForm({
   const [posterRemoved, setPosterRemoved] = useState(false);
   const [isPosterDragging, setIsPosterDragging] = useState(false);
 
+  const [logoChanged, setLogoChanged] = useState(false);
+  const [posterChanged, setPosterChanged] = useState(false);
 
   const [editionCheckLoading, setEditionCheckLoading] = useState(false);
   const [editionExists, setEditionExists] = useState(false);
-  const [isParentDropdownDisabled, setIsParentDropdownDisabled] = useState(false);
+  const [isParentDropdownDisabled, setIsParentDropdownDisabled] =
+    useState(false);
   const editionCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const editionCheckRequestIdRef = useRef(0);
+
+
+  const originalSlug = initialValues.slug || "";
+  const watchedSlug = watch("slug");
+  const watchedStatus = watch("status");
+  const watchedLogoAlt = watch("logo.alt_text");
+  const watchedLogoCaption = watch("logo.caption");
+  const watchedLogoCredit = watch("logo.credit");
+  const watchedLogoSource = watch("logo.source_url");
+  const watchedPosterAlt = watch("poster.alt_text");
+  const watchedPosterCaption = watch("poster.caption");
+  const watchedPosterCredit = watch("poster.credit");
+  const watchedPosterSource = watch("poster.source_url");
+  const watchedName = watch("event_name");
   const selectedSeriesId = watch("series_id");
   const selectedLeagueId = watch("organization_id");
   const watchedEditionNumber = watch("edition_number");
 
-  const watchedName = watch("event_name");
+  const logoMetadataComplete =
+    !logoPreviewUrl ||
+    (!!watchedLogoAlt?.trim() &&
+      !!watchedLogoCaption?.trim() &&
+      !!watchedLogoCredit?.trim() &&
+      !!watchedLogoSource?.trim());
+
+  const posterMetadataComplete =
+    !posterPreviewUrl ||
+    (!!watchedPosterAlt?.trim() &&
+      !!watchedPosterCaption?.trim() &&
+      !!watchedPosterCredit?.trim() &&
+      !!watchedPosterSource?.trim());
+
+  const updatedAtLabel = initialValues.updated_at
+    ? new Date(initialValues.updated_at).toLocaleString("en-US", {
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+    })
+    : null;
+
+  const finalCanSubmit =
+    isValid &&
+    watchedName?.trim() &&
+    watchedSlug?.trim() &&
+    watchedStatus?.trim() &&
+    logoMetadataComplete &&
+    posterMetadataComplete &&
+    !editionExists &&
+    !editionCheckLoading &&
+    !(mode === "edit" && !isDirty && !logoChanged && !posterChanged && !logoRemoved && !posterRemoved);
+
+  const isSubmitDisabled = !finalCanSubmit || isSubmitting;
+
+  const handleResetForm = () => {
+    reset();
+
+    if (initialValues.logo?.public_url) {
+      setLogoPreviewUrl(initialValues.logo.public_url);
+      hasLogoRef.current = true;
+    } else {
+      setLogoPreviewUrl(null);
+      hasLogoRef.current = false;
+    }
+
+    if (initialValues.poster?.public_url) {
+      setPosterPreviewUrl(initialValues.poster.public_url);
+      hasPosterRef.current = true;
+    } else {
+      setPosterPreviewUrl(null);
+      hasPosterRef.current = false;
+    }
+
+    setLogoChanged(false);
+    setPosterChanged(false);
+    setLogoRemoved(false);
+    setPosterRemoved(false);
+  };
+
 
   useEffect(() => {
     if (onNameChange) {
@@ -302,6 +394,7 @@ export default function EventForm({
     setValue("logo.caption", "");
     setValue("logo.credit", "");
     setValue("logo.source_url", "");
+    setLogoChanged(false);
     clearErrors([
       "logo.alt_text",
       "logo.caption",
@@ -331,6 +424,7 @@ export default function EventForm({
     setValue("poster.caption", "");
     setValue("poster.credit", "");
     setValue("poster.source_url", "");
+    setPosterChanged(false);
     clearErrors([
       "poster.alt_text",
       "poster.caption",
@@ -374,6 +468,7 @@ export default function EventForm({
 
         if (logoInputRef.current) {
           logoInputRef.current.files = dataTransfer.files;
+          setLogoChanged(true);
           clearErrors([
             "logo.alt_text",
             "logo.caption",
@@ -423,6 +518,7 @@ export default function EventForm({
 
         if (posterInputRef.current) {
           posterInputRef.current.files = dataTransfer.files;
+          setPosterChanged(true);
           clearErrors([
             "poster.alt_text",
             "poster.caption",
@@ -439,7 +535,7 @@ export default function EventForm({
 
   return (
     <form
-      onSubmit={handleSubmit(async (_data, event) => {
+      onSubmit={handleSubmit(async (data, event) => {
         if (editionCheckLoading || editionExists) {
           return;
         }
@@ -447,15 +543,15 @@ export default function EventForm({
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
 
-        formData.set("alt_text", watch("logo.alt_text") || "");
-        formData.set("caption", watch("logo.caption") || "");
-        formData.set("credit", watch("logo.credit") || "");
-        formData.set("source_url", watch("logo.source_url") || "");
+        formData.set("alt_text", data.logo?.alt_text || "");
+        formData.set("caption", data.logo?.caption || "");
+        formData.set("credit", data.logo?.credit || "");
+        formData.set("source_url", data.logo?.source_url || "");
 
-        formData.set("poster_alt_text", watch("poster.alt_text") || "");
-        formData.set("poster_caption", watch("poster.caption") || "");
-        formData.set("poster_credit", watch("poster.credit") || "");
-        formData.set("poster_source_url", watch("poster.source_url") || "");
+        formData.set("poster_alt_text", data.poster?.alt_text || "");
+        formData.set("poster_caption", data.poster?.caption || "");
+        formData.set("poster_credit", data.poster?.credit || "");
+        formData.set("poster_source_url", data.poster?.source_url || "");
 
         if (logoRemoved) {
           formData.set("remove_logo", "true");
@@ -465,13 +561,44 @@ export default function EventForm({
           formData.set("remove_poster", "true");
         }
 
-        if (!watch("series_id")) {
+        if (!data.series_id) {
           formData.set("edition_number", "");
         }
 
-        formData.set("parent_event_id", watch("parent_event_id") || "");
+        formData.set("parent_event_id", data.parent_event_id || "");
 
-        await action(formData);
+        const result = await action(formData);
+
+        if (
+          result &&
+          typeof result === "object" &&
+          "ok" in result &&
+          result.ok
+        ) {
+          toast.success(
+            mode === "edit"
+              ? "Event updated successfully."
+              : "Event created successfully.",
+          );
+          reset(data);
+          setLogoChanged(false);
+          setPosterChanged(false);
+          setLogoRemoved(false);
+          setPosterRemoved(false);
+          return;
+        }
+
+        const errorMessage =
+          result &&
+            typeof result === "object" &&
+            "error" in result &&
+            result.error
+            ? String(result.error)
+            : mode === "edit"
+              ? "Unable to update event."
+              : "Unable to create event.";
+
+        toast.error(errorMessage);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate
@@ -1178,80 +1305,92 @@ export default function EventForm({
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <Label htmlFor="slug" className="text-zinc-300 text-sm">
-                Slug <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="slug"
-                placeholder="isabuhay-2025-finals"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                aria-invalid={!!errors.slug}
-                {...register("slug", { required: "Slug is required" })}
-              />
-              {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message}</p>
-              )}
-            </div>
+            <SlugField
+              id="slug"
+              label="Slug"
+              placeholder="isabuhay-2025-finals"
+              register={register}
+              errors={errors.slug}
+              watchValue={watchedSlug}
+              table="events"
+              pathname="/events"
+              mode={mode}
+              originalSlug={originalSlug}
+              description="Unique URL slug for this event."
+              required
+              className="text-zinc-300 text-sm"
+            />
 
-            <div className="space-y-1.5">
-              <Label htmlFor="status" className="text-zinc-300 text-sm">
-                Status <span className="text-red-500">*</span>
-              </Label>
-              <input
-                type="hidden"
-                {...register("status", { required: "Status is required" })}
-              />
-              <PublishedStatusDropdown
-                id="status"
-                value={watch("status") || "published"}
-                ariaInvalid={!!errors.status}
-                options={publishingStatusOptions}
-                onValueChange={(value) => {
-                  setValue("status", value, {
-                    shouldDirty: true,
-                    shouldValidate: true,
-                  });
-                }}
-              />
-              {errors.status && (
-                <p className="text-xs text-red-500">{errors.status.message}</p>
-              )}
-            </div>
+            <Field className="space-y-1.5 gap-0">
+              <FieldLabel className="text-zinc-300 text-sm">
+                Publishing Status <span className="text-red-500">*</span>
+              </FieldLabel>
+              <FieldContent className="gap-1.5">
+                <PublishedStatusDropdown
+                  id="status"
+                  value={watchedStatus}
+                  options={publishingStatusOptions}
+                  ariaInvalid={!!errors.status}
+                  onValueChange={(value) =>
+                    setValue("status", value, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
+                />
+                <input
+                  type="hidden"
+                  {...register("status", { required: "Status is required" })}
+                />
+                {errors.status && (
+                  <p className="text-xs text-red-500">
+                    {errors.status.message as string}
+                  </p>
+                )}
+              </FieldContent>
+            </Field>
           </div>
         </section>
       </div>
 
-      <div className="border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex items-center justify-end gap-2">
-        {onClose && (
-          <Button
-            type="button"
-            variant="outline"
-            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
-            onClick={onClose}
-          >
-            Cancel
-          </Button>
-        )}
-        <Button
-          type="submit"
-          disabled={
-            isSubmitting ||
-            !isValid ||
-            (mode === "edit" && !isDirty) ||
-            editionCheckLoading ||
-            editionExists
-          }
-          className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
-        >
-          {isSubmitting
-            ? mode === "edit"
-              ? "Saving..."
-              : "Creating..."
-            : mode === "edit"
-              ? "Save Changes"
-              : "Create Event"}
-        </Button>
+      <div
+        className={`flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${finalCanSubmit
+          ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+          : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+          }`}
+        aria-hidden={!finalCanSubmit}
+      >
+        <div className="flex items-center justify-between gap-4 text-xs">
+          <div className="min-w-0 text-zinc-500">
+            {mode === "edit" && updatedAtLabel ? (
+              <span>
+                Last updated at:{" "}
+                <span className="text-zinc-400">{updatedAtLabel}</span>
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleResetForm}
+              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            >
+              Reset
+            </Button>
+
+            <Button
+              type="submit"
+              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              disabled={isSubmitDisabled}
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {mode === "edit" ? "Update" : "Create"}
+            </Button>
+          </div>
+        </div>
       </div>
     </form>
   );

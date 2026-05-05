@@ -343,15 +343,17 @@ export default function AdminEventsPage() {
       const result = await createEventAction(formData);
       if (!result.ok) {
         setCreateError(result.error || "Unable to create event.");
-        return;
+        return result;
       }
 
       await mutate();
       setSheetOpen(false);
+      return result;
     } catch (err) {
-      setCreateError(
-        err instanceof Error ? err.message : "Unable to create event.",
-      );
+      const error =
+        err instanceof Error ? err.message : "Unable to create event.";
+      setCreateError(error);
+      return { ok: false, error };
     } finally {
       setIsCreating(false);
     }
@@ -368,16 +370,18 @@ export default function AdminEventsPage() {
       const result = await updateEventAction(formData);
       if (!result.ok) {
         setEditError(result.error || "Unable to update event.");
-        return;
+        return result;
       }
 
       await mutate();
       setSheetOpen(false);
       setEditEvent(null);
+      return result;
     } catch (err) {
-      setEditError(
-        err instanceof Error ? err.message : "Unable to update event.",
-      );
+      const error =
+        err instanceof Error ? err.message : "Unable to update event.";
+      setEditError(error);
+      return { ok: false, error };
     } finally {
       setIsEditing(false);
     }
@@ -978,13 +982,17 @@ export default function AdminEventsPage() {
         onOpenChange={(open) => {
           setSheetOpen(open);
           if (!open) {
-            setSheetMode("add");
-            setActiveTab("details");
-            setEditEvent(null);
-            setCreateError(null);
-            setEditError(null);
-            setAddLogoPreview(null);
-            setEditLogoPreview(null);
+            setTimeout(() => {
+              setSheetMode("add");
+              setActiveTab("details");
+              setEditEvent(null);
+              setCreateError(null);
+              setEditError(null);
+              setAddLogoPreview(null);
+              setEditLogoPreview(null);
+              setAddName("");
+              setEditName("");
+            }, 300);
           }
         }}
       >
@@ -1150,6 +1158,7 @@ export default function AdminEventsPage() {
                         status: editEvent.status,
                         logo: editEvent.logo,
                         poster: editEvent.poster,
+                        updated_at: editEvent.updated_at,
                       }}
                     />
                   )
