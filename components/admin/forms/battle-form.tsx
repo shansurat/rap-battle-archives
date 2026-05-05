@@ -481,7 +481,26 @@ export default function BattleForm({
                         </div>
                         <div className={cn("h-px flex-1 opacity-20", colors.bg.replace('bg-', 'bg-'))} style={{ backgroundColor: 'currentColor' }} />
                         
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-1 shrink-0">
+                          {/* Remove Side Button (Only for C+) */}
+                          {side !== 'A' && side !== 'B' && (
+                            <Button
+                              type="button"
+                              variant="ghost"
+                              size="icon"
+                              className="h-7 w-7 text-zinc-600 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                              onClick={() => {
+                                // Remove all participants for this side
+                                // Sort indices in descending order to avoid shift issues
+                                const indices = sideParticipants.map(sp => sp.index).sort((a, b) => b - a);
+                                removeParticipant(indices);
+                              }}
+                              title={`Remove Side ${side}`}
+                            >
+                              <X className="h-3 w-3" />
+                            </Button>
+                          )}
+
                           {/* Side Winner Toggle Chip */}
                           <button
                             type="button"
@@ -535,6 +554,7 @@ export default function BattleForm({
                         triggerClassName={cn(colors.border, "bg-zinc-950/40")}
                         options={emceeOptions}
                         loading={emceeLoading}
+                        side={side}
                       />
                     </div>
                   );
