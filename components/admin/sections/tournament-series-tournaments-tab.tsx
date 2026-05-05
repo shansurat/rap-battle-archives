@@ -25,8 +25,8 @@ export default function TournamentSeriesTournamentsTab({
         year,
         status,
         logo:logo_id(public_url, alt_text),
-        champion:emcees!tournaments_champion_id_fkey(name),
-        runner_up:emcees!tournaments_runner_up_id_fkey(name),
+        champion:emcees!tournaments_champion_id_fkey(stage_name),
+        runner_up:emcees!tournaments_runner_up_id_fkey(stage_name),
         battles:battles(count)
       `)
       .eq("series_id", seriesId)
@@ -128,13 +128,13 @@ export default function TournamentSeriesTournamentsTab({
                     {tournament.champion && (
                       <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
                         <Trophy size={12} className="shrink-0 text-yellow-500" />
-                        <span className="font-semibold">{tournament.champion.name}</span>
+                        <span className="font-semibold">{tournament.champion.stage_name}</span>
                       </div>
                     )}
                     {tournament.runner_up && (
                       <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 font-medium">
                         <span className="text-zinc-600 italic">Runner up:</span>
-                        <span>{tournament.runner_up.name}</span>
+                        <span>{tournament.runner_up.stage_name}</span>
                       </div>
                     )}
                   </div>
