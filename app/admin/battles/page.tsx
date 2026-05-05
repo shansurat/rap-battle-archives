@@ -253,16 +253,37 @@ export default function BattlesManagementPage() {
 
   const fetchBattles = async (): Promise<BattleRow[]> => {
     const supabase = createClient();
-    const { data, error } = await supabase
-      .from("battles")
-      .select(battleSelectQuery)
-      .order("created_at", { ascending: false });
+    let allData: any[] = [];
+    const PAGE_SIZE = 1000;
+    let from = 0;
+    let to = PAGE_SIZE - 1;
+    let hasMore = true;
 
-    if (error) {
-      throw new Error(error.message || "Unable to fetch battles.");
+    while (hasMore) {
+      const { data, error } = await supabase
+        .from("battles")
+        .select(battleSelectQuery)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+
+      if (error) {
+        throw new Error(error.message || "Unable to fetch battles.");
+      }
+
+      if (data && data.length > 0) {
+        allData = [...allData, ...data];
+        if (data.length < PAGE_SIZE) {
+          hasMore = false;
+        } else {
+          from += PAGE_SIZE;
+          to += PAGE_SIZE;
+        }
+      } else {
+        hasMore = false;
+      }
     }
 
-    return (data as any[]).map(mapBattleRow);
+    return allData.map(mapBattleRow);
   };
 
   const {
@@ -698,7 +719,7 @@ export default function BattlesManagementPage() {
                           <div className="truncate text-sm font-medium text-zinc-200 group-hover:underline underline-offset-2">
                             {battle.event?.event_name || "—"}
                           </div>
-                          <div className="truncate text-[9px] font-mono text-zinc-500 mt-0.5 opacity-70">
+                          <div className="truncate text-[9px] font-mono text-zinc-500 opacity-70">
                             {battle.event?.id || "—"}
                           </div>
                         </div>
@@ -744,7 +765,7 @@ export default function BattlesManagementPage() {
                                 </span>
                               )}
                             </div>
-                            <div className="truncate text-[9px] font-mono text-zinc-500 mt-0.5 opacity-70">
+                            <div className="truncate text-[9px] font-mono text-zinc-500 opacity-70">
                               {battle.tournament.id}
                             </div>
                           </div>

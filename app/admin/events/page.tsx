@@ -213,10 +213,17 @@ export default function AdminEventsPage() {
 
   const fetchEvents = async (): Promise<EventRow[]> => {
     const supabase = createClient();
-    const { data, error } = await supabase
-      .from("events")
-      .select(
-        `
+    let allData: any[] = [];
+    const PAGE_SIZE = 1000;
+    let from = 0;
+    let to = PAGE_SIZE - 1;
+    let hasMore = true;
+
+    while (hasMore) {
+      const { data, error } = await supabase
+        .from("events")
+        .select(
+          `
           id,
           event_name,
           slug,
@@ -245,12 +252,28 @@ export default function AdminEventsPage() {
           logo_image:images!events_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
           poster_image:images!events_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
         `,
-      )
-      .order("created_at", { ascending: false });
+        )
+        .order("created_at", { ascending: false })
+        .range(from, to);
 
-    if (error) {
-      throw new Error(error.message || "Unable to fetch events.");
+      if (error) {
+        throw new Error(error.message || "Unable to fetch events.");
+      }
+
+      if (data && data.length > 0) {
+        allData = [...allData, ...data];
+        if (data.length < PAGE_SIZE) {
+          hasMore = false;
+        } else {
+          from += PAGE_SIZE;
+          to += PAGE_SIZE;
+        }
+      } else {
+        hasMore = false;
+      }
     }
+
+    const data = allData;
 
     return (data || []).map((row: any) => ({
       ...row,

@@ -349,16 +349,37 @@ export default function EmceesManagementPage() {
 
   const fetchEmcees = async (): Promise<EmceeRow[]> => {
     const supabase = createClient();
-    const { data, error } = await supabase
-      .from("emcees")
-      .select(emceeSelectQuery)
-      .order("created_at", { ascending: false });
+    let allData: any[] = [];
+    const PAGE_SIZE = 1000;
+    let from = 0;
+    let to = PAGE_SIZE - 1;
+    let hasMore = true;
 
-    if (error) {
-      throw new Error(error.message || "Unable to fetch emcees.");
+    while (hasMore) {
+      const { data, error } = await supabase
+        .from("emcees")
+        .select(emceeSelectQuery)
+        .order("created_at", { ascending: false })
+        .range(from, to);
+
+      if (error) {
+        throw new Error(error.message || "Unable to fetch emcees.");
+      }
+
+      if (data && data.length > 0) {
+        allData = [...allData, ...data];
+        if (data.length < PAGE_SIZE) {
+          hasMore = false;
+        } else {
+          from += PAGE_SIZE;
+          to += PAGE_SIZE;
+        }
+      } else {
+        hasMore = false;
+      }
     }
 
-    return (data as any[]).map(mapEmceeRow);
+    return allData.map(mapEmceeRow);
   };
 
   const fetchEmceeById = async (id: string): Promise<EmceeRow | null> => {
