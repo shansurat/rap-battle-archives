@@ -222,6 +222,7 @@ export default function EventDropdown({
         setOpen(nextOpen);
         if (nextOpen) {
           setSearch("");
+          setHoveredId(null);
         }
       }}
     >

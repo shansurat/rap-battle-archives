@@ -215,7 +215,10 @@ export default function TournamentSeriesDropdown({
       onOpenChange={(nextOpen) => {
         if (!leagueId && nextOpen) return;
         setOpen(nextOpen);
-        if (nextOpen) setSearch("");
+        if (nextOpen) {
+          setSearch("");
+          setHoveredId(null);
+        }
       }}
     >
       <PopoverTrigger asChild>

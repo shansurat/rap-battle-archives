@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, X } from "lucide-react";
+import { Check, ChevronDown, X, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -22,6 +22,8 @@ import {
 type DivisionOption = {
   id: string;
   name: string;
+  organization_name?: string | null;
+  battle_count: number;
 };
 
 type DivisionDropdownProps = {
@@ -31,6 +33,30 @@ type DivisionDropdownProps = {
   ariaInvalid?: boolean;
   placeholder?: string;
   triggerClassName?: string;
+  onDisabledChange?: (disabled: boolean) => void;
+};
+
+const avatarColors = [
+  "bg-red-600/25 text-red-100",
+  "bg-orange-600/25 text-orange-100",
+  "bg-amber-600/25 text-amber-100",
+  "bg-emerald-600/25 text-emerald-100",
+  "bg-cyan-600/25 text-cyan-100",
+  "bg-blue-600/25 text-blue-100",
+  "bg-violet-600/25 text-violet-100",
+  "bg-fuchsia-600/25 text-fuchsia-100",
+];
+
+const getFallbackClasses = (seed: string) => {
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+  return avatarColors[hash % avatarColors.length];
+};
+
+const getInitial = (name: string) => {
+  return name.trim().charAt(0).toUpperCase() || "D";
 };
 
 export default function DivisionDropdown({
@@ -40,25 +66,45 @@ export default function DivisionDropdown({
   ariaInvalid,
   placeholder = "Select division",
   triggerClassName,
+  onDisabledChange,
 }: DivisionDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [divisionOptions, setDivisionOptions] = useState<DivisionOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const isDisabled = loading || divisionOptions.length === 0;
+
+  useEffect(() => {
+    onDisabledChange?.(isDisabled);
+  }, [isDisabled, onDisabledChange]);
 
   const filteredDivisionOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
-    
-    if (!query) {
-      return divisionOptions;
+
+    let filtered = divisionOptions;
+    if (query) {
+      filtered = divisionOptions.filter((division) =>
+        division.name.toLowerCase().includes(query) ||
+        (division.organization_name && division.organization_name.toLowerCase().includes(query))
+      );
     }
 
-    return divisionOptions.filter((division) => 
-      division.name.toLowerCase().includes(query)
-    );
-  }, [divisionOptions, search]);
+    // Sort to put selected division first
+    if (value) {
+      return [...filtered].sort((a, b) => {
+        if (a.id === value) return -1;
+        if (b.id === value) return 1;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [divisionOptions, search, value]);
 
   const visibleDivisionOptions = useMemo(
-    () => filteredDivisionOptions.slice(0, 10),
+    () => filteredDivisionOptions.slice(0, 5),
     [filteredDivisionOptions],
   );
 
@@ -68,15 +114,45 @@ export default function DivisionDropdown({
     const supabase = createClient();
 
     const loadDivisions = async () => {
-      const { data, error } = await supabase
-        .from("divisions")
-        .select("id, name")
-        .order("name", { ascending: true })
-        .limit(500);
+      setLoading(true);
+      const [divisionsRes, battlesRes] = await Promise.all([
+        supabase
+          .from("divisions")
+          .select(`
+            id, 
+            name, 
+            organization:organizations!divisions_organization_id_fkey(name)
+          `)
+          .order("name", { ascending: true }),
+        supabase.from("battles").select("id, division_id"),
+      ]);
 
-      if (!error && data) {
-        setDivisionOptions(data);
+      if (divisionsRes.error || !divisionsRes.data) {
+        setLoading(false);
+        return;
       }
+
+      const battleCounts = new Map<string, number>();
+      if (!battlesRes.error && battlesRes.data) {
+        for (const battle of battlesRes.data as Array<{ division_id?: string | null }>) {
+          if (battle.division_id) {
+            battleCounts.set(
+              battle.division_id,
+              (battleCounts.get(battle.division_id) || 0) + 1,
+            );
+          }
+        }
+      }
+
+      setDivisionOptions(
+        divisionsRes.data.map((d: any) => ({
+          id: d.id,
+          name: d.name,
+          organization_name: d.organization?.name || null,
+          battle_count: battleCounts.get(d.id) || 0,
+        }))
+      );
+      setLoading(false);
     };
 
     loadDivisions();
@@ -89,6 +165,7 @@ export default function DivisionDropdown({
         setOpen(nextOpen);
         if (nextOpen) {
           setSearch("");
+          setHoveredId(null);
         }
       }}
     >
@@ -96,21 +173,29 @@ export default function DivisionDropdown({
         <Button
           id={id}
           type="button"
-          data-slot="input-group-control"
           variant="outline"
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
+          disabled={isDisabled}
           className={cn(
-            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white",
+            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed",
             triggerClassName,
           )}
         >
           {selectedDivision ? (
-            <span className="truncate text-left">{selectedDivision.name}</span>
+            <span className="flex min-w-0 items-center gap-2 text-left">
+              <span className={cn(
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[8px] font-bold",
+                getFallbackClasses(selectedDivision.name)
+              )}>
+                {getInitial(selectedDivision.name)}
+              </span>
+              <span className="truncate">{selectedDivision.name}</span>
+            </span>
           ) : (
             <span className="truncate text-zinc-400">
-              {placeholder}
+              {loading ? "Loading divisions..." : divisionOptions.length === 0 ? "No available divisions" : placeholder}
             </span>
           )}
           <span className="ml-2 flex items-center gap-1">
@@ -143,37 +228,59 @@ export default function DivisionDropdown({
         align="start"
         className="z-[130] w-[var(--radix-popper-anchor-width)] min-w-[var(--radix-popper-anchor-width)] p-0"
       >
-        <Command shouldFilter={false}>
+        <Command
+          key={value || "none"}
+          value={value}
+          shouldFilter={false}
+        >
           <CommandInput
             placeholder="Search division..."
             value={search}
             onValueChange={setSearch}
-            className="focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0"
+            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           />
-          <CommandList>
+          <CommandList onMouseLeave={() => setHoveredId(null)}>
             <CommandEmpty>No division found.</CommandEmpty>
-            <CommandGroup>
+            <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
               {visibleDivisionOptions.map((division) => (
                 <CommandItem
                   key={division.id}
                   value={division.id}
-                  className={
-                    value === division.id
-                      ? "bg-zinc-800 text-white hover:bg-zinc-700 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-white"
-                      : "text-zinc-100 hover:bg-zinc-800/80 hover:text-white"
-                  }
+                  onMouseEnter={() => setHoveredId(division.id)}
+                  className={cn(
+                    "flex cursor-pointer transition-colors",
+                    "data-[selected=true]:!bg-zinc-800 data-[selected=true]:!text-white",
+                    hoveredId === division.id && value !== division.id
+                      ? "!bg-zinc-800 !text-white"
+                      : "text-zinc-100 hover:text-white",
+                  )}
                   onSelect={() => {
                     onValueChange(division.id);
                     setOpen(false);
                   }}
                 >
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-medium text-zinc-100">
-                        {division.name}
+                    <span className="flex min-w-0 items-start gap-2">
+                      <span className={cn(
+                        "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                        getFallbackClasses(division.name)
+                      )}>
+                        {getInitial(division.name)}
+                      </span>
+                      <span className="flex min-w-0 flex-col">
+                        <span className="truncate font-medium">{division.name}</span>
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-zinc-400">
+                          {division.organization_name && (
+                            <span>{division.organization_name}</span>
+                          )}
+                          {division.organization_name && <span>·</span>}
+                          <span>
+                            {division.battle_count} {division.battle_count === 1 ? "battle" : "battles"}
+                          </span>
+                        </span>
                       </span>
                     </span>
-                    {value === division.id && <Check className="mt-0.5 h-4 w-4 shrink-0" />}
+                    {value === division.id && <Check className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />}
                   </span>
                 </CommandItem>
               ))}
