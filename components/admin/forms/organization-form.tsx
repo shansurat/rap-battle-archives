@@ -278,12 +278,13 @@ export default function LeagueForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label htmlFor="name">
+              <Label htmlFor="name" className="text-zinc-300 text-sm">
                 Organization Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. FlipTop"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", { required: "Organization name is required" })}
               />
@@ -293,15 +294,21 @@ export default function LeagueForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="founder">Founder</Label>
-              <Input id="founder" placeholder="Founder" {...register("founder")} />
+              <Label htmlFor="founder" className="text-zinc-300 text-sm">Founder</Label>
+              <Input
+                id="founder"
+                placeholder="Founder"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                {...register("founder")}
+              />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="aliases">Aliases</Label>
+              <Label htmlFor="aliases" className="text-zinc-300 text-sm">Aliases</Label>
               <Input
                 id="aliases"
                 placeholder="Comma-separated aliases"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.aliases}
                 {...register("aliases")}
               />
@@ -311,24 +318,30 @@ export default function LeagueForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="country">Country</Label>
-              <Input id="country" placeholder="e.g. Philippines" {...register("country")} />
+              <Label htmlFor="country" className="text-zinc-300 text-sm">Country</Label>
+              <Input
+                id="country"
+                placeholder="e.g. Philippines"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                {...register("country")}
+              />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="year_established">Year Established</Label>
+              <Label htmlFor="year_established" className="text-zinc-300 text-sm">Year Established</Label>
               <Input
                 id="year_established"
                 type="number"
                 min={1900}
                 max={2100}
                 placeholder="e.g. 2010"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("year_established")}
               />
             </div>
             
             <div className="space-y-1.5">
-              <Label htmlFor="organization_type">
+              <Label htmlFor="organization_type" className="text-zinc-300 text-sm">
                 Organization Type <span className="text-red-500">*</span>
               </Label>
               <OrganizationTypeDropdown
@@ -348,8 +361,8 @@ export default function LeagueForm({
               )}
             </div>
 
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="operating_status">
+            <div className="space-y-1.5">
+              <Label htmlFor="operating_status" className="text-zinc-300 text-sm">
                 Operating Status <span className="text-red-500">*</span>
               </Label>
               <OperatingStatusDropdown
@@ -390,7 +403,7 @@ export default function LeagueForm({
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <div
                 onClick={() => inputRef.current?.click()}
@@ -465,10 +478,13 @@ export default function LeagueForm({
 
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label htmlFor="alt_text" className={!previewUrl ? "text-zinc-600" : ""}>Alt Text {previewUrl && <span className="text-red-500">*</span>}</Label>
+                <Label htmlFor="alt_text" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
+                  Alt Text {previewUrl && <span className="text-red-500">*</span>}
+                </Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
@@ -490,10 +506,13 @@ export default function LeagueForm({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="caption" className={!previewUrl ? "text-zinc-600" : ""}>Caption {previewUrl && <span className="text-red-500">*</span>}</Label>
+                <Label htmlFor="caption" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
+                  Caption {previewUrl && <span className="text-red-500">*</span>}
+                </Label>
                 <Input
                   id="caption"
                   placeholder="e.g. FlipTop official logo"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.caption}
@@ -515,10 +534,13 @@ export default function LeagueForm({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="credit" className={!previewUrl ? "text-zinc-600" : ""}>Credit {previewUrl && <span className="text-red-500">*</span>}</Label>
+                <Label htmlFor="credit" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
+                  Credit {previewUrl && <span className="text-red-500">*</span>}
+                </Label>
                 <Input
                   id="credit"
                   placeholder="Designer or source credit"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.credit}
@@ -540,11 +562,14 @@ export default function LeagueForm({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="source_url" className={!previewUrl ? "text-zinc-600" : ""}>Source URL {previewUrl && <span className="text-red-500">*</span>}</Label>
+                <Label htmlFor="source_url" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
+                  Source URL {previewUrl && <span className="text-red-500">*</span>}
+                </Label>
                 <Input
                   id="source_url"
                   type="url"
                   placeholder="https://..."
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.source_url}
@@ -576,6 +601,7 @@ export default function LeagueForm({
             id="description"
             rows={6}
             placeholder="Write a brief overview of the organization"
+            className="border-zinc-800 bg-zinc-900 text-white min-h-[120px]"
             {...register("description")}
           />
         </section>
@@ -638,7 +664,7 @@ export default function LeagueForm({
                   variant="outline"
                   size="sm"
                   onClick={() => removeSocial(index)}
-                  className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                  className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                 >
                   Remove
                 </Button>
@@ -665,10 +691,11 @@ export default function LeagueForm({
               originalSlug={originalSlug}
               description="Unique URL slug for this organization."
               required
+              className="text-zinc-300 text-sm"
             />
 
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel>
+              <FieldLabel className="text-zinc-300 text-sm">
                 Publishing Status <span className="text-red-500">*</span>
               </FieldLabel>
               <FieldContent className="gap-1.5">
@@ -710,14 +737,14 @@ export default function LeagueForm({
             reset();
             if (onClose) onClose();
           }}
-          className="mr-2 h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+          className="mr-2 h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
         >
           Cancel
         </Button>
 
         <Button
           type="submit"
-          className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
+          className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
           disabled={
             !isValid ||
             !watchedName?.trim() ||

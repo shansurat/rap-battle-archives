@@ -385,12 +385,13 @@ export default function EmceeForm({
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Main identity fields */}
             <div className="space-y-1.5">
-              <Label htmlFor="stage_name">
+              <Label htmlFor="stage_name" className="text-zinc-300 text-sm">
                 Stage Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="stage_name"
                 placeholder="e.g. Loonie"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.stage_name}
                 {...register("stage_name", {
                   required: "Stage name is required",
@@ -406,10 +407,11 @@ export default function EmceeForm({
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="full_name">Full Name</Label>
+              <Label htmlFor="full_name" className="text-zinc-300 text-sm">Full Name</Label>
               <Input
                 id="full_name"
                 placeholder="Full Name"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.full_name}
                 {...register("full_name")}
               />
@@ -423,7 +425,7 @@ export default function EmceeForm({
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="aliases">Aliases</Label>
+              <Label htmlFor="aliases" className="text-zinc-300 text-sm">Aliases</Label>
               <Input
                 id="aliases"
                 placeholder="e.g. King Loon, L"
@@ -441,7 +443,7 @@ export default function EmceeForm({
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="hometown">Hometown</Label>
+              <Label htmlFor="hometown" className="text-zinc-300 text-sm">Hometown</Label>
               <Input
                 id="hometown"
                 placeholder="Hometown"
@@ -460,7 +462,7 @@ export default function EmceeForm({
             </div>
             {/* Demographic and status fields */}
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel htmlFor="birthdate">Birthdate</FieldLabel>
+              <FieldLabel htmlFor="birthdate" className="text-zinc-300 text-sm">Birthdate</FieldLabel>
               <input type="hidden" {...register("birthdate")} />
               <DatepickerField
                 id="birthdate"
@@ -476,7 +478,7 @@ export default function EmceeForm({
               <p className="text-xs text-zinc-500">Date of birth (optional).</p>
             </Field>
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel htmlFor="death_date">Death Date</FieldLabel>
+              <FieldLabel htmlFor="death_date" className="text-zinc-300 text-sm">Death Date</FieldLabel>
               <input type="hidden" {...register("death_date")} />
               <DatepickerField
                 id="death_date"
@@ -494,7 +496,7 @@ export default function EmceeForm({
               </p>
             </Field>
             <div className="space-y-1.5">
-              <Label>Sex</Label>
+              <Label className="text-zinc-300 text-sm">Sex</Label>
               <Select
                 value={watch("sex")}
                 onValueChange={(value) =>
@@ -531,7 +533,7 @@ export default function EmceeForm({
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="debut_year">Debut Year</Label>
+              <Label htmlFor="debut_year" className="text-zinc-300 text-sm">Debut Year</Label>
               <Input
                 id="debut_year"
                 type="number"
@@ -571,7 +573,7 @@ export default function EmceeForm({
               </Button>
             )}
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <div
                 onClick={() => inputRef.current?.click()}
@@ -648,7 +650,7 @@ export default function EmceeForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="alt_text"
-                  className={!previewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Alt Text{" "}
                   {previewUrl && <span className="text-red-500">*</span>}
@@ -679,7 +681,7 @@ export default function EmceeForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="caption"
-                  className={!previewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Caption{" "}
                   {previewUrl && <span className="text-red-500">*</span>}
@@ -710,7 +712,7 @@ export default function EmceeForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="credit"
-                  className={!previewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Credit {previewUrl && <span className="text-red-500">*</span>}
                 </Label>
@@ -740,7 +742,7 @@ export default function EmceeForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="source_url"
-                  className={!previewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Source URL{" "}
                   {previewUrl && <span className="text-red-500">*</span>}
@@ -948,7 +950,7 @@ export default function EmceeForm({
                   variant="outline"
                   size="sm"
                   onClick={() => removeSocial(index)}
-                  className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                  className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                 >
                   Remove
                 </Button>
@@ -977,9 +979,10 @@ export default function EmceeForm({
               originalSlug={initialValues.slug}
               description="Unique URL slug for this emcee."
               required
+              className="text-zinc-300 text-sm"
             />
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel>
+              <FieldLabel className="text-zinc-300 text-sm">
                 Publishing Status <span className="text-red-500">*</span>
               </FieldLabel>
               <FieldContent className="gap-1.5">

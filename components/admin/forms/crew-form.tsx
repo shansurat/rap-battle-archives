@@ -324,12 +324,13 @@ export default function CrewForm({
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="md:col-span-2 space-y-1.5">
-              <Label htmlFor="name">
+              <Label htmlFor="name" className="text-zinc-300 text-sm">
                 Crew Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. Uprising Fam"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", {
                   required: "Crew name is required",
@@ -348,10 +349,11 @@ export default function CrewForm({
 
 
             <div className="md:col-span-2 space-y-1.5">
-              <Label htmlFor="aliases">Aliases</Label>
+              <Label htmlFor="aliases" className="text-zinc-300 text-sm">Aliases</Label>
               <Input
                 id="aliases"
                 placeholder="e.g. Uprising, UPR"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.aliases}
                 {...register("aliases")}
               />
@@ -366,10 +368,11 @@ export default function CrewForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="region">Region</Label>
+              <Label htmlFor="region" className="text-zinc-300 text-sm">Region</Label>
               <Input
                 id="region"
                 placeholder="e.g. Metro Manila"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("region")}
               />
               <p className="text-xs text-zinc-500">
@@ -378,10 +381,11 @@ export default function CrewForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="country">Country</Label>
+              <Label htmlFor="country" className="text-zinc-300 text-sm">Country</Label>
               <Input
                 id="country"
                 placeholder="e.g. Philippines"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("country")}
               />
               <p className="text-xs text-zinc-500">
@@ -390,7 +394,7 @@ export default function CrewForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="founded_year">Founded Year</Label>
+              <Label htmlFor="founded_year" className="text-zinc-300 text-sm">Founded Year</Label>
               <Input
                 id="founded_year"
                 type="number"
@@ -398,6 +402,7 @@ export default function CrewForm({
                 min={1900}
                 max={2100}
                 placeholder="e.g. 2014"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("founded_year")}
               />
               <p className="text-xs text-zinc-500">
@@ -406,7 +411,7 @@ export default function CrewForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Status</Label>
+              <Label className="text-zinc-300 text-sm">Status</Label>
               <label className="flex items-center gap-3 text-sm text-zinc-300 select-none">
                 <span className="relative inline-flex items-center cursor-pointer">
                   <input
@@ -511,10 +516,13 @@ export default function CrewForm({
             </div>
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label htmlFor="alt_text" className={!previewUrl ? "text-zinc-600" : ""}>Alt Text {previewUrl && <span className="text-red-500">*</span>}</Label>
+                <Label htmlFor="alt_text" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
+                  Alt Text {previewUrl && <span className="text-red-500">*</span>}
+                </Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
@@ -533,10 +541,13 @@ export default function CrewForm({
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="caption" className={!previewUrl ? "text-zinc-600" : ""}>Caption {previewUrl && <span className="text-red-500">*</span>}</Label>
+                <Label htmlFor="caption" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
+                  Caption {previewUrl && <span className="text-red-500">*</span>}
+                </Label>
                 <Input
                   id="caption"
                   placeholder="e.g. Uprising Fam crew logo"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.caption}
@@ -555,10 +566,13 @@ export default function CrewForm({
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="credit" className={!previewUrl ? "text-zinc-600" : ""}>Credit {previewUrl && <span className="text-red-500">*</span>}</Label>
+                <Label htmlFor="credit" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
+                  Credit {previewUrl && <span className="text-red-500">*</span>}
+                </Label>
                 <Input
                   id="credit"
                   placeholder="Designer or source credit"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.credit}
@@ -577,11 +591,14 @@ export default function CrewForm({
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="source_url" className={!previewUrl ? "text-zinc-600" : ""}>Source URL {previewUrl && <span className="text-red-500">*</span>}</Label>
+                <Label htmlFor="source_url" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
+                  Source URL {previewUrl && <span className="text-red-500">*</span>}
+                </Label>
                 <Input
                   id="source_url"
                   type="url"
                   placeholder="https://..."
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.source_url}
@@ -686,7 +703,7 @@ export default function CrewForm({
                   variant="outline"
                   size="sm"
                   onClick={() => removeSocial(index)}
-                  className="h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                  className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
                 >
                   Remove
                 </Button>
@@ -703,7 +720,7 @@ export default function CrewForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label htmlFor="slug">
+              <Label htmlFor="slug" className="text-zinc-300 text-sm">
                 Slug <span className="text-red-500">*</span>
               </Label>
               <div className="relative">
@@ -748,7 +765,7 @@ export default function CrewForm({
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label>
+              <Label className="text-zinc-300 text-sm">
                 Publishing Status <span className="text-red-500">*</span>
               </Label>
               <PublishedStatusDropdown
@@ -785,14 +802,14 @@ export default function CrewForm({
             reset();
             if (onClose) onClose();
           }}
-          className="mr-2 h-10 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+          className="mr-2 h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
         >
           Cancel
         </Button>
 
         <Button
           type="submit"
-          className="bg-red-600 text-white font-bold px-5 py-2 hover:bg-red-500"
+          className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
           disabled={
             !isValid ||
             !logoMetadataComplete ||

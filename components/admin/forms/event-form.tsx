@@ -485,12 +485,13 @@ export default function EventForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label htmlFor="event_name">
+              <Label htmlFor="event_name" className="text-zinc-300 text-sm">
                 Event Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="event_name"
                 placeholder="e.g. Isabuhay 2025 Finals"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.event_name}
                 {...register("event_name", {
                   required: "Event name is required",
@@ -504,7 +505,7 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="organization_id">
+              <Label htmlFor="organization_id" className="text-zinc-300 text-sm">
                 Organization <span className="text-red-500">*</span>
               </Label>
               <input
@@ -530,7 +531,7 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="date">
+              <Label htmlFor="date" className="text-zinc-300 text-sm">
                 Date {watch("parent_event_id") && <span className="text-red-500">*</span>}
               </Label>
               <input
@@ -563,8 +564,8 @@ export default function EventForm({
             </div>
 
             <div className="relative space-y-1.5">
-              <Label htmlFor="series_id">
-                Series &amp; Edition
+              <Label htmlFor="series_id" className="text-zinc-300 text-sm">
+                Series & Edition
               </Label>
               <div className="space-y-1.5">
                 <input type="hidden" {...register("series_id")} />
@@ -647,7 +648,7 @@ export default function EventForm({
             <div className="space-y-1.5">
               <Label
                 htmlFor="parent_event_id"
-                className={cn(isParentDropdownDisabled && "opacity-50")}
+                className={cn("text-zinc-300 text-sm", isParentDropdownDisabled && "opacity-50")}
               >
                 Parent Event
               </Label>
@@ -674,47 +675,52 @@ export default function EventForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label htmlFor="venue_name">Venue Name</Label>
+              <Label htmlFor="venue_name" className="text-zinc-300 text-sm">Venue Name</Label>
               <Input
                 id="venue_name"
                 placeholder="e.g. B-Side"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("venue_name")}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="address">Address</Label>
+              <Label htmlFor="address" className="text-zinc-300 text-sm">Address</Label>
               <Input
                 id="address"
                 placeholder="e.g. 123 Tomas Morato Ave"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("address")}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="city">City</Label>
+              <Label htmlFor="city" className="text-zinc-300 text-sm">City</Label>
               <Input
                 id="city"
                 placeholder="e.g. Quezon City"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("city")}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="country">Country</Label>
+              <Label htmlFor="country" className="text-zinc-300 text-sm">Country</Label>
               <Input
                 id="country"
                 placeholder="e.g. Philippines"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("country")}
               />
             </div>
 
             <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="google_maps_url">Google Maps URL</Label>
+              <Label htmlFor="google_maps_url" className="text-zinc-300 text-sm">Google Maps URL</Label>
               <Input
                 id="google_maps_url"
                 type="url"
                 placeholder="https://maps.google.com/..."
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("google_maps_url")}
               />
             </div>
@@ -728,7 +734,7 @@ export default function EventForm({
             </h2>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="description">Event Description</Label>
+            <Label htmlFor="description" className="text-zinc-300 text-sm">Event Description</Label>
             <Textarea
               id="description"
               placeholder="Add event context, format, and notable details..."
@@ -742,7 +748,7 @@ export default function EventForm({
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <div
                 onClick={() => logoInputRef.current?.click()}
@@ -829,7 +835,7 @@ export default function EventForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="alt_text"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Alt Text{" "}
                   {logoPreviewUrl && <span className="text-red-500">*</span>}
@@ -837,6 +843,7 @@ export default function EventForm({
                 <Input
                   id="alt_text"
                   placeholder="Description of the logo"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
@@ -859,7 +866,7 @@ export default function EventForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="caption"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Caption{" "}
                   {logoPreviewUrl && <span className="text-red-500">*</span>}
@@ -867,6 +874,7 @@ export default function EventForm({
                 <Input
                   id="caption"
                   placeholder="e.g. Event official logo"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.caption}
@@ -889,7 +897,7 @@ export default function EventForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="credit"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Credit{" "}
                   {logoPreviewUrl && <span className="text-red-500">*</span>}
@@ -897,6 +905,7 @@ export default function EventForm({
                 <Input
                   id="credit"
                   placeholder="Designer or source credit"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.credit}
@@ -919,7 +928,7 @@ export default function EventForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="source_url"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Source URL{" "}
                   {logoPreviewUrl && <span className="text-red-500">*</span>}
@@ -928,6 +937,7 @@ export default function EventForm({
                   id="source_url"
                   type="url"
                   placeholder="https://..."
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.source_url}
@@ -954,7 +964,7 @@ export default function EventForm({
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Poster</h2>
           </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <div
                 onClick={() => posterInputRef.current?.click()}
@@ -1041,7 +1051,7 @@ export default function EventForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster_alt_text"
-                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Alt Text{" "}
                   {posterPreviewUrl && <span className="text-red-500">*</span>}
@@ -1049,6 +1059,7 @@ export default function EventForm({
                 <Input
                   id="poster_alt_text"
                   placeholder="Description of the poster"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   aria-invalid={!!errors.poster?.alt_text}
@@ -1071,7 +1082,7 @@ export default function EventForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster_caption"
-                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Caption{" "}
                   {posterPreviewUrl && <span className="text-red-500">*</span>}
@@ -1079,6 +1090,7 @@ export default function EventForm({
                 <Input
                   id="poster_caption"
                   placeholder="e.g. Official event poster"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   aria-invalid={!!errors.poster?.caption}
@@ -1101,7 +1113,7 @@ export default function EventForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster_credit"
-                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Credit{" "}
                   {posterPreviewUrl && <span className="text-red-500">*</span>}
@@ -1109,6 +1121,7 @@ export default function EventForm({
                 <Input
                   id="poster_credit"
                   placeholder="Designer or source credit"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   aria-invalid={!!errors.poster?.credit}
@@ -1131,7 +1144,7 @@ export default function EventForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster_source_url"
-                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Source URL{" "}
                   {posterPreviewUrl && <span className="text-red-500">*</span>}
@@ -1140,6 +1153,7 @@ export default function EventForm({
                   id="poster_source_url"
                   type="url"
                   placeholder="https://..."
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   aria-invalid={!!errors.poster?.source_url}
@@ -1170,12 +1184,13 @@ export default function EventForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label htmlFor="slug">
+              <Label htmlFor="slug" className="text-zinc-300 text-sm">
                 Slug <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="slug"
                 placeholder="isabuhay-2025-finals"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.slug}
                 {...register("slug", { required: "Slug is required" })}
               />
@@ -1185,7 +1200,7 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="status">
+              <Label htmlFor="status" className="text-zinc-300 text-sm">
                 Status <span className="text-red-500">*</span>
               </Label>
               <input
@@ -1217,7 +1232,7 @@ export default function EventForm({
           <Button
             type="button"
             variant="outline"
-            className="border-zinc-700 bg-zinc-900 text-zinc-100 hover:bg-zinc-800"
+            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
             onClick={onClose}
           >
             Cancel
@@ -1232,7 +1247,7 @@ export default function EventForm({
             editionCheckLoading ||
             editionExists
           }
-          className="bg-red-600 text-white hover:bg-red-500"
+          className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
         >
           {isSubmitting
             ? mode === "edit"

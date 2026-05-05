@@ -303,13 +303,13 @@ export default function TournamentSeriesForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name">
+              <Label htmlFor="name" className="text-zinc-300 text-sm">
                 Tournament Series Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. Isabuhay"
-                className="h-11"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", {
                   required: "Tournament series name is required",
@@ -326,7 +326,7 @@ export default function TournamentSeriesForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="organization_id">
+              <Label htmlFor="organization_id" className="text-zinc-300 text-sm">
                 Organization <span className="text-red-500">*</span>
               </Label>
               <input
@@ -469,7 +469,7 @@ export default function TournamentSeriesForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="alt_text"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Alt Text{" "}
                   {logoPreviewUrl && <span className="text-red-500">*</span>}
@@ -477,6 +477,7 @@ export default function TournamentSeriesForm({
                 <Input
                   id="alt_text"
                   placeholder="Description of the logo"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
@@ -499,7 +500,7 @@ export default function TournamentSeriesForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="caption"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Caption{" "}
                   {logoPreviewUrl && <span className="text-red-500">*</span>}
@@ -507,6 +508,7 @@ export default function TournamentSeriesForm({
                 <Input
                   id="caption"
                   placeholder="e.g. Tournament series logo"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.caption}
@@ -529,7 +531,7 @@ export default function TournamentSeriesForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="credit"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Credit{" "}
                   {logoPreviewUrl && <span className="text-red-500">*</span>}
@@ -537,6 +539,7 @@ export default function TournamentSeriesForm({
                 <Input
                   id="credit"
                   placeholder="Designer or source credit"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.credit}
@@ -559,7 +562,7 @@ export default function TournamentSeriesForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="source_url"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Source URL{" "}
                   {logoPreviewUrl && <span className="text-red-500">*</span>}
@@ -568,6 +571,7 @@ export default function TournamentSeriesForm({
                   id="source_url"
                   type="url"
                   placeholder="https://..."
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.source_url}
@@ -599,14 +603,14 @@ export default function TournamentSeriesForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="slug">
+              <Label htmlFor="slug" className="text-zinc-300 text-sm">
                 Slug <span className="text-red-500">*</span>
               </Label>
               <div className="relative">
                 <Input
                   id="slug"
                   placeholder="e.g. isabuhay"
-                  className="h-11 pr-10"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
                   aria-invalid={
                     errors.slug || (watchedSlug && slugExists)
                       ? true
@@ -649,7 +653,7 @@ export default function TournamentSeriesForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label>
+              <Label className="text-zinc-300 text-sm">
                 Published Status <span className="text-red-500">*</span>
               </Label>
               <input
@@ -682,7 +686,7 @@ export default function TournamentSeriesForm({
             type="button"
             variant="outline"
             onClick={onClose}
-            className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
             disabled={isSubmitting}
           >
             Cancel
@@ -696,7 +700,7 @@ export default function TournamentSeriesForm({
               !logoMetadataComplete ||
               (mode === "edit" && !isDirty && !logoChanged && !logoRemoved)
             }
-            className="bg-red-600 text-white hover:bg-red-500"
+            className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
           >
             {isSubmitting
               ? mode === "edit"

@@ -500,13 +500,13 @@ export default function TournamentForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name">
+              <Label htmlFor="name" className="text-zinc-300 text-sm">
                 Tournament Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. Isabuhay Semifinals"
-                className="h-11"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", {
                   required: "Tournament name is required",
@@ -521,7 +521,7 @@ export default function TournamentForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="organization_id">
+              <Label htmlFor="organization_id" className="text-zinc-300 text-sm">
                 Organization <span className="text-red-500">*</span>
               </Label>
               <input
@@ -552,7 +552,7 @@ export default function TournamentForm({
             <div className="space-y-1.5">
               <Label
                 htmlFor="series_id"
-                className={isSeriesDropdownDisabled ? "text-zinc-600" : ""}
+                className={`text-sm ${isSeriesDropdownDisabled ? "text-zinc-600" : "text-zinc-300"}`}
               >
                 Tournament Series
               </Label>
@@ -585,14 +585,14 @@ export default function TournamentForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="year">
+              <Label htmlFor="year" className="text-zinc-300 text-sm">
                 Year <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="year"
                 type="number"
                 placeholder="e.g. 2025"
-                className="h-11 pr-10"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
                 aria-invalid={!!errors.year}
                 {...register("year", {
                   required: "Year is required",
@@ -634,7 +634,7 @@ export default function TournamentForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="champion_id">Champion</Label>
+              <Label htmlFor="champion_id" className="text-zinc-300 text-sm">Champion</Label>
               <input type="hidden" {...register("champion_id")} />
               <EmceeDropdown
                 id="champion_id"
@@ -659,7 +659,7 @@ export default function TournamentForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="runner_up_id">Runner-up</Label>
+              <Label htmlFor="runner_up_id" className="text-zinc-300 text-sm">Runner-up</Label>
               <input type="hidden" {...register("runner_up_id")} />
               <EmceeDropdown
                 id="runner_up_id"
@@ -773,13 +773,14 @@ export default function TournamentForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="alt_text"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Alt Text {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the logo"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
@@ -802,21 +803,20 @@ export default function TournamentForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="caption"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Caption {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="caption"
                   placeholder="e.g. Tournament official logo"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.caption}
                   {...register("logo.caption", {
                     validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Caption is required when logo is set";
-                      }
+                      if (hasLogoRef.current && !value?.trim()) return "Caption is required when logo is set";
                       return true;
                     },
                   })}
@@ -831,21 +831,20 @@ export default function TournamentForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="credit"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Credit {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="credit"
                   placeholder="Designer or source credit"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.credit}
                   {...register("logo.credit", {
                     validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Credit is required when logo is set";
-                      }
+                      if (hasLogoRef.current && !value?.trim()) return "Credit is required when logo is set";
                       return true;
                     },
                   })}
@@ -860,7 +859,7 @@ export default function TournamentForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="source_url"
-                  className={!logoPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Source URL {logoPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
@@ -868,14 +867,13 @@ export default function TournamentForm({
                   id="source_url"
                   type="url"
                   placeholder="https://..."
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.source_url}
                   {...register("logo.source_url", {
                     validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Source URL is required when logo is set";
-                      }
+                      if (hasLogoRef.current && !value?.trim()) return "Source URL is required when logo is set";
                       return true;
                     },
                   })}
@@ -978,21 +976,20 @@ export default function TournamentForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster_alt_text"
-                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Alt Text {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="poster_alt_text"
                   placeholder="Description of the poster"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   aria-invalid={!!errors.poster?.alt_text}
                   {...register("poster.alt_text", {
                     validate: (value) => {
-                      if (hasPosterRef.current && !value?.trim()) {
-                        return "Alt text is required when poster is set";
-                      }
+                      if (hasPosterRef.current && !value?.trim()) return "Alt text is required when poster is set";
                       return true;
                     },
                   })}
@@ -1007,21 +1004,20 @@ export default function TournamentForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster_caption"
-                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Caption {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="poster_caption"
                   placeholder="e.g. Official tournament poster"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   aria-invalid={!!errors.poster?.caption}
                   {...register("poster.caption", {
                     validate: (value) => {
-                      if (hasPosterRef.current && !value?.trim()) {
-                        return "Caption is required when poster is set";
-                      }
+                      if (hasPosterRef.current && !value?.trim()) return "Caption is required when poster is set";
                       return true;
                     },
                   })}
@@ -1036,21 +1032,20 @@ export default function TournamentForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster_credit"
-                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Credit {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
                 <Input
                   id="poster_credit"
                   placeholder="Designer or source credit"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   aria-invalid={!!errors.poster?.credit}
                   {...register("poster.credit", {
                     validate: (value) => {
-                      if (hasPosterRef.current && !value?.trim()) {
-                        return "Credit is required when poster is set";
-                      }
+                      if (hasPosterRef.current && !value?.trim()) return "Credit is required when poster is set";
                       return true;
                     },
                   })}
@@ -1065,7 +1060,7 @@ export default function TournamentForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster_source_url"
-                  className={!posterPreviewUrl ? "text-zinc-600" : ""}
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
                 >
                   Source URL {posterPreviewUrl && <span className="text-red-500">*</span>}
                 </Label>
@@ -1073,14 +1068,13 @@ export default function TournamentForm({
                   id="poster_source_url"
                   type="url"
                   placeholder="https://..."
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   aria-invalid={!!errors.poster?.source_url}
                   {...register("poster.source_url", {
                     validate: (value) => {
-                      if (hasPosterRef.current && !value?.trim()) {
-                        return "Source URL is required when poster is set";
-                      }
+                      if (hasPosterRef.current && !value?.trim()) return "Source URL is required when poster is set";
                       return true;
                     },
                   })}
@@ -1102,7 +1096,7 @@ export default function TournamentForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label>
+              <Label className="text-zinc-300 text-sm">
                 Published Status <span className="text-red-500">*</span>
               </Label>
               <input type="hidden" {...register("status", { required: true })} />
@@ -1120,13 +1114,13 @@ export default function TournamentForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="slug">
+              <Label htmlFor="slug" className="text-zinc-300 text-sm">
                 Slug <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="slug"
                 placeholder="e.g. isabuhay-semifinals-2025"
-                className="h-11"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.slug}
                 {...register("slug", {
                   required: "Slug is required",
@@ -1154,7 +1148,7 @@ export default function TournamentForm({
             type="button"
             variant="outline"
             onClick={onClose}
-            className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
             disabled={isSubmitting}
           >
             Cancel
@@ -1170,7 +1164,7 @@ export default function TournamentForm({
               !logoMetadataComplete ||
               !posterMetadataComplete
             }
-            className="bg-red-600 text-white hover:bg-red-500"
+            className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
           >
             {isSubmitting
               ? mode === "edit"

@@ -28,6 +28,7 @@ interface SlugFieldProps {
   originalSlug?: string;
   description?: string;
   required?: boolean;
+  className?: string;
 }
 
 export function SlugField({
@@ -43,6 +44,7 @@ export function SlugField({
   originalSlug = "",
   description,
   required = true,
+  className,
 }: SlugFieldProps) {
   const [slugCheckLoading, setSlugCheckLoading] = useState(false);
   const [slugExists, setSlugExists] = useState(false);
@@ -116,7 +118,7 @@ export function SlugField({
 
   return (
     <Field className="space-y-1.5 gap-0">
-      <FieldLabel htmlFor={id}>
+      <FieldLabel htmlFor={id} className={className}>
         {label}
         {required && <span className="text-red-500">*</span>}
       </FieldLabel>

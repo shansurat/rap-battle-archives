@@ -173,6 +173,7 @@ export default function BattleForm({
             <div className="space-y-1.5 md:col-span-2">
               <SlugField
                 id="slug"
+                label="Slug"
                 register={register}
                 errors={errors.slug}
                 watchValue={watchedSlug}
@@ -180,6 +181,7 @@ export default function BattleForm({
                 pathname="/battle"
                 mode={mode}
                 originalSlug={initialValues.slug || ""}
+                className="text-zinc-300 text-sm"
               />
               {errors.slug && (
                 <p className="text-xs text-red-500">
@@ -189,7 +191,7 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Event</Label>
+              <Label className="text-zinc-300 text-sm">Event</Label>
               <EventDropdown
                 value={watch("event_id")}
                 onValueChange={(val) => setValue("event_id", val, { shouldDirty: true })}
@@ -199,7 +201,7 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Tournament</Label>
+              <Label className="text-zinc-300 text-sm">Tournament</Label>
               <TournamentDropdown
                 value={watch("tournament_id")}
                 onValueChange={(val) => setValue("tournament_id", val, { shouldDirty: true })}
@@ -209,7 +211,7 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Division</Label>
+              <Label className="text-zinc-300 text-sm">Division</Label>
               <DivisionDropdown
                 value={watch("division_id")}
                 onValueChange={(val) => setValue("division_id", val, { shouldDirty: true })}
@@ -219,10 +221,11 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="tournament_stage">Tournament Stage</Label>
+              <Label htmlFor="tournament_stage" className="text-zinc-300 text-sm">Tournament Stage</Label>
               <Input
                 id="tournament_stage"
                 placeholder="e.g. Quarterfinals"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("tournament_stage")}
               />
             </div>
@@ -235,7 +238,7 @@ export default function BattleForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label>Battle Format</Label>
+              <Label className="text-zinc-300 text-sm">Battle Format</Label>
               <Select
                 value={watch("battle_format")}
                 onValueChange={(value) => setValue("battle_format", value, { shouldValidate: true, shouldDirty: true })}
@@ -257,7 +260,7 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label>Vocal Format</Label>
+              <Label className="text-zinc-300 text-sm">Vocal Format</Label>
               <Select
                 value={watch("vocal_format")}
                 onValueChange={(value) => setValue("vocal_format", value, { shouldValidate: true, shouldDirty: true })}
@@ -276,16 +279,17 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="primary_language">Primary Language</Label>
+              <Label htmlFor="primary_language" className="text-zinc-300 text-sm">Primary Language</Label>
               <Input
                 id="primary_language"
                 placeholder="e.g. Tagalog"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("primary_language")}
               />
             </div>
 
             <div className="space-y-1.5 flex flex-col justify-center gap-1.5 pt-4">
-              <Label className="flex items-center gap-2 cursor-pointer">
+              <Label className="flex items-center gap-2 cursor-pointer text-zinc-300 text-sm">
                 <input
                   type="checkbox"
                   className="rounded border-zinc-800 bg-zinc-900 text-red-600 focus:ring-red-600"
@@ -303,7 +307,7 @@ export default function BattleForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label>Emcee Host</Label>
+              <Label className="text-zinc-300 text-sm">Emcee Host</Label>
               <EmceeDropdown
                 value={watch("host_id")}
                 onValueChange={(val) => setValue("host_id", val, { shouldDirty: true })}
@@ -312,10 +316,11 @@ export default function BattleForm({
               <input type="hidden" {...register("host_id")} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="guest_host_name">Guest Host Name</Label>
+              <Label htmlFor="guest_host_name" className="text-zinc-300 text-sm">Guest Host Name</Label>
               <Input
                 id="guest_host_name"
                 placeholder="Guest Host (if not emcee)"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("guest_host_name")}
               />
             </div>
@@ -338,7 +343,7 @@ export default function BattleForm({
                   {participantFields.map((field, index) => (
                     <div key={field.id} className="p-4 border border-zinc-800 rounded-md bg-zinc-900/50 flex flex-col md:flex-row gap-4 items-start md:items-end">
                       <div className="flex-1 space-y-1.5 w-full">
-                        <Label>Emcee</Label>
+                        <Label className="text-zinc-300 text-sm">Emcee</Label>
                         <EmceeDropdown
                           value={watch(`participants.${index}.emcee_id`) || ""}
                           onValueChange={(val) => {
@@ -350,16 +355,16 @@ export default function BattleForm({
                       </div>
                       
                       <div className="w-full md:w-32 space-y-1.5">
-                        <Label>Side</Label>
+                        <Label className="text-zinc-300 text-sm">Side</Label>
                         <Input
                           placeholder="e.g. A"
                           {...register(`participants.${index}.team_side`, { required: true })}
-                          className="h-11"
+                          className="h-11 border-zinc-800 bg-zinc-900 text-white"
                         />
                       </div>
 
                       <div className="flex items-center gap-2 h-11 w-full md:w-auto">
-                        <Label className="flex items-center gap-2 cursor-pointer text-sm whitespace-nowrap">
+                        <Label className="flex items-center gap-2 cursor-pointer text-zinc-300 text-sm whitespace-nowrap">
                           <input
                             type="checkbox"
                             className="rounded border-zinc-800 bg-zinc-900 text-red-600 focus:ring-red-600"
@@ -401,7 +406,7 @@ export default function BattleForm({
             <h2 className="text-base font-semibold text-zinc-100">Publishing</h2>
           </div>
           <div className="max-w-md space-y-1.5">
-            <Label>Visibility Status</Label>
+            <Label className="text-zinc-300 text-sm">Visibility Status</Label>
             <PublishedStatusDropdown
               value={watch("status")}
               onValueChange={(val) => {
@@ -435,20 +440,20 @@ export default function BattleForm({
               type="button"
               variant="outline"
               onClick={handleResetForm}
-              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              className="h-11 border-zinc-700 bg-zinc-800 px-6 text-sm text-zinc-300 hover:bg-zinc-700"
             >
               Reset
             </Button>
 
             <Button
               type="submit"
-              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              className="h-11 bg-red-600 px-8 text-sm font-bold text-white hover:bg-red-500 shadow-lg shadow-red-900/20"
               disabled={isSubmitDisabled}
             >
               {isSubmitting && (
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
               )}
-              {mode === "edit" ? "Update" : "Create"}
+              {mode === "edit" ? "Update Battle" : "Create Battle"}
             </Button>
           </div>
         </div>

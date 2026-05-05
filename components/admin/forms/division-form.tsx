@@ -147,13 +147,13 @@ export default function DivisionForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name">
+              <Label htmlFor="name" className="text-zinc-300 text-sm">
                 Division Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. Pro Division"
-                className="h-11"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", {
                   required: "Division name is required",
@@ -168,7 +168,7 @@ export default function DivisionForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="organization_id">
+              <Label htmlFor="organization_id" className="text-zinc-300 text-sm">
                 Organization <span className="text-red-500">*</span>
               </Label>
               <input
@@ -221,12 +221,12 @@ export default function DivisionForm({
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="slug">Slug</Label>
+              <Label htmlFor="slug" className="text-zinc-300 text-sm">Slug</Label>
               <div className="relative">
                 <Input
                   id="slug"
                   placeholder="e.g. pro-division"
-                  className="h-11 pr-10"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
                   aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
                   {...register("slug", {
                     pattern: {
@@ -262,7 +262,7 @@ export default function DivisionForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label>
+              <Label className="text-zinc-300 text-sm">
                 Published Status <span className="text-red-500">*</span>
               </Label>
               <input type="hidden" {...register("status", { required: true })} />
@@ -290,7 +290,7 @@ export default function DivisionForm({
             type="button"
             variant="outline"
             onClick={onClose}
-            className="border-zinc-700 text-zinc-300 hover:bg-zinc-800"
+            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
             disabled={isSubmitting}
           >
             Cancel
@@ -298,7 +298,7 @@ export default function DivisionForm({
           <Button
             type="submit"
             disabled={isSubmitting || !isValid || !isDirty || slugExists}
-            className="bg-red-600 text-white hover:bg-red-500"
+            className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
           >
             {isSubmitting
               ? mode === "edit"
