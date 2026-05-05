@@ -48,6 +48,7 @@ type EventRow = {
   created_at?: string;
   updated_at?: string;
   organization?: {
+    id: string;
     name: string | null;
     logo?: {
       id: string;
@@ -234,6 +235,7 @@ export default function AdminEventsPage() {
           created_at,
           updated_at,
           organization:organizations!events_organization_id_fkey(
+            id,
             name,
             logo_image:logo_id(id, public_url, alt_text, caption, credit, source_url)
           ),
@@ -257,6 +259,7 @@ export default function AdminEventsPage() {
         if (!leagueRow) return null;
 
         return {
+          id: leagueRow.id,
           name: leagueRow.name,
           logo: leagueRow.logo_image
             ? {
@@ -843,7 +846,7 @@ export default function AdminEventsPage() {
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[200px] w-[200px]">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {eventRow.organization?.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image
@@ -864,9 +867,21 @@ export default function AdminEventsPage() {
                             </span>
                           </div>
                         )}
-                        <span className="truncate">
-                          {eventRow.organization?.name || "-"}
-                        </span>
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            title={eventRow.organization?.name || "Organization"}
+                            aria-label={`View ${eventRow.organization?.name || "organization"}`}
+                          >
+                            {eventRow.organization?.name || "—"}
+                          </button>
+                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                            {(eventRow.organization as EventRow["organization"] & {
+                              id?: string;
+                            })?.id || ""}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[180px] w-[180px]">

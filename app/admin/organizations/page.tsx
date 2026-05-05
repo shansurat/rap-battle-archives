@@ -519,11 +519,8 @@ export default function AdminLeaguesPage() {
             <table className="w-full min-w-[2200px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[100px] w-[100px] border-r border-zinc-600/50 text-xs">
-                    ID
-                  </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-[109px] z-50 bg-zinc-800 text-zinc-200 min-w-[200px] w-[200px] border-r border-zinc-600/50 text-xs cursor-pointer hover:text-white"
+                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[300px] w-[300px] border-r border-zinc-600/50 text-xs cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "name")
@@ -637,7 +634,7 @@ export default function AdminLeaguesPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 right-[77px] z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[120px] w-[120px] cursor-pointer hover:text-white"
+                    className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[120px] w-[120px] cursor-pointer hover:text-white"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -651,23 +648,15 @@ export default function AdminLeaguesPage() {
                       {renderSortIndicator("status")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 text-zinc-300 border-l border-zinc-600/50 min-w-[70px] w-[70px]">
-                    Actions
-                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-800">
                 {paginatedLeagues.map((organization) => (
                   <tr
                     key={organization.id}
-                    className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="sticky left-0 z-30 min-w-[100px] w-[100px] p-0">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs whitespace-nowrap text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {organization.id}
-                      </div>
-                    </td>
-                    <td className="sticky left-[109px] z-30 min-w-[200px] w-[200px] p-0">
+                    <td className="sticky left-0 z-30 min-w-[300px] w-[300px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {organization.logo && organization.logo.public_url ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
@@ -683,7 +672,20 @@ export default function AdminLeaguesPage() {
                             <User size={16} className="text-zinc-500" />
                           </div>
                         )}
-                        <span className="truncate">{organization.name}</span>
+                        <div className="min-w-0 flex-1">
+                          <button
+                            type="button"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            onClick={() => openEditSheet(organization)}
+                            aria-label={`Edit ${organization.name || "organization"}`}
+                            title="Edit organization"
+                          >
+                            {organization.name || "—"}
+                          </button>
+                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                            {organization.id}
+                          </div>
+                        </div>
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
@@ -761,7 +763,7 @@ export default function AdminLeaguesPage() {
                           : "-"}
                       </div>
                     </td>
-                    <td className="sticky right-[77px] z-30 p-0">
+                    <td className="sticky right-0 z-30 p-0">
                       <div className="absolute inset-0 flex items-center px-2 py-1 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50 min-w-[120px]">
                         <span
                           className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${
@@ -774,19 +776,6 @@ export default function AdminLeaguesPage() {
                         >
                           {organization.status}
                         </span>
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[70px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-1.5 px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
-                        <button
-                          type="button"
-                          className="inline-flex h-8 w-8 items-center justify-center rounded-full text-zinc-300 hover:bg-zinc-800 hover:text-white transition-colors"
-                          aria-label={`Edit ${organization.name || "organization"}`}
-                          title="Edit"
-                          onClick={() => openEditSheet(organization)}
-                        >
-                          <Pencil size={14} />
-                        </button>
                       </div>
                     </td>
                   </tr>
