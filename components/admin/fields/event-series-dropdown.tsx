@@ -229,7 +229,14 @@ export default function EventSeriesDropdown({
               )}>
                 {getInitial(selectedSeries.name)}
               </span>
-              <span className="truncate">{selectedSeries.name}</span>
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate">{selectedSeries.name}</span>
+                {selectedSeries.first_edition_year && (
+                  <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
+                    Est. {selectedSeries.first_edition_year}
+                  </span>
+                )}
+              </span>
             </span>
           ) : (
             <span className="truncate text-zinc-400">
