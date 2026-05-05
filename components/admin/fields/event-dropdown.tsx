@@ -30,6 +30,7 @@ type EventOption = {
   battle_count: number;
   child_event_count: number;
   parent_event_id: string | null;
+  organization_name?: string | null;
 };
 
 type EventDropdownProps = {
@@ -111,7 +112,8 @@ export default function EventDropdown({
     if (query) {
       filtered = eventOptions.filter((event) =>
         event.event_name.toLowerCase().includes(query) ||
-        (event.venue_name && event.venue_name.toLowerCase().includes(query))
+        (event.venue_name && event.venue_name.toLowerCase().includes(query)) ||
+        (event.organization_name && event.organization_name.toLowerCase().includes(query))
       );
     }
 
@@ -149,7 +151,8 @@ export default function EventDropdown({
             date, 
             venue_name,
             parent_event_id,
-            logo:images!events_logo_id_fkey(public_url, alt_text)
+            logo:images!events_logo_id_fkey(public_url, alt_text),
+            organization:organizations!events_organization_id_fkey(name)
             `,
           )
           .order("date", { ascending: false, nullsFirst: false }),
@@ -195,6 +198,7 @@ export default function EventDropdown({
           date: event.date,
           venue_name: event.venue_name,
           parent_event_id: event.parent_event_id,
+          organization_name: event.organization?.name || null,
           logo_url: Array.isArray(event.logo)
             ? event.logo[0]?.public_url || null
             : event.logo?.public_url || null,
@@ -353,10 +357,19 @@ export default function EventDropdown({
                             <DateMeta date={event.date} />
                           ) : null}
                         </span>
-                        <span className="text-[11px] leading-4 text-zinc-400">
-                          {formatCount(event.battle_count, "battle", "battles")}
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-zinc-400">
+                          {event.organization_name && (
+                            <span>
+                              {event.organization_name}
+                            </span>
+                          )}
+                          {event.organization_name && <span>·</span>}
+                          <span>{formatCount(event.battle_count, "battle", "battles")}</span>
                           {event.child_event_count > 0 && (
-                            <> · {formatCount(event.child_event_count, "sub-event", "sub-events")}</>
+                            <>
+                              <span>·</span>
+                              <span>{formatCount(event.child_event_count, "sub-event", "sub-events")}</span>
+                            </>
                           )}
                         </span>
                       </span>
