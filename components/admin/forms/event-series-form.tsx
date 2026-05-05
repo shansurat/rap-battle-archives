@@ -1,15 +1,19 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, Loader2, RotateCcw, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
+import { SlugField } from "@/components/admin/fields/slug-field";
+import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
+import { toast } from "sonner";
+import { cn } from "@/lib/utils";
 
 export type EventSeriesFormMode = "add" | "edit";
 
@@ -20,10 +24,11 @@ export interface EventSeriesFormInitialValues {
   slug?: string | null;
   status?: string;
   description?: string | null;
+  updated_at?: string | null;
 }
 
 interface EventSeriesFormProps {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => any | Promise<any>;
   mode?: EventSeriesFormMode;
   initialValues?: EventSeriesFormInitialValues;
   onNameChange?: (name: string) => void;
@@ -49,6 +54,7 @@ export default function EventSeriesForm({
     formState: { errors, isValid, isDirty, isSubmitting },
     watch,
     setValue,
+    reset,
   } = useForm<{
     organization_id: string;
     name: string;
@@ -66,13 +72,9 @@ export default function EventSeriesForm({
     },
   });
 
-  const [slugCheckLoading, setSlugCheckLoading] = useState(false);
-  const [slugExists, setSlugExists] = useState(false);
-  const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const originalSlugRef = useRef(initialValues.slug || "");
-
   const watchedName = watch("name");
   const watchedSlug = watch("slug");
+  const watchedStatus = watch("status");
   const selectedLeagueId = watch("organization_id");
 
   useEffect(() => {
@@ -81,55 +83,33 @@ export default function EventSeriesForm({
     }
   }, [watchedName, onNameChange]);
 
-  const checkSlugExists = useCallback(
-    async (slug: string) => {
-      const normalized = slug.trim().toLowerCase();
-      if (!normalized) {
-        setSlugExists(false);
-        return;
-      }
+  const handleResetForm = useCallback(() => {
+    reset({
+      organization_id: initialValues.organization_id || "",
+      name: initialValues.name || "",
+      slug: initialValues.slug || "",
+      status: initialValues.status || "published",
+      description: initialValues.description || "",
+    });
+    toast.info("Form reset to original values");
+  }, [initialValues, reset]);
 
-      setSlugCheckLoading(true);
-
-      const supabase = createClient();
-      let query = supabase.from("event_series").select("id").eq("slug", normalized);
-
-      if (mode === "edit" && initialValues.id) {
-        query = query.neq("id", initialValues.id);
-      }
-
-      const { data, error } = await query;
-
-      setSlugCheckLoading(false);
-
-      if (!error) {
-        setSlugExists((data && data.length > 0) ? true : false);
-      }
-    },
-    [mode, initialValues.id],
-  );
-
-  useEffect(() => {
-    if (slugCheckTimeoutRef.current) {
-      clearTimeout(slugCheckTimeoutRef.current);
+  const canSubmit = isDirty && isValid;
+  const updatedAtLabel = useMemo(() => {
+    if (!initialValues.updated_at) return null;
+    try {
+      return new Date(initialValues.updated_at).toLocaleString("en-US", {
+        month: "short",
+        day: "numeric",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        hour12: true,
+      });
+    } catch (e) {
+      return null;
     }
-
-    const slugChanged = watchedSlug !== originalSlugRef.current;
-    if (!slugChanged && mode === "edit") {
-      setSlugExists(false);
-      return;
-    }
-
-    slugCheckTimeoutRef.current = setTimeout(() => {
-      checkSlugExists(watchedSlug || "");
-    }, 500);
-
-    return () => {
-      if (slugCheckTimeoutRef.current) {
-        clearTimeout(slugCheckTimeoutRef.current);
-      }
-    };
-  }, [watchedSlug, checkSlugExists, mode]);
+  }, [initialValues.updated_at]);
 
   return (
     <form
@@ -140,7 +120,26 @@ export default function EventSeriesForm({
         formData.set("organization_id", data.organization_id || "");
         formData.set("status", data.status || "published");
 
-        await action(formData);
+        const result = await action(formData);
+
+        if (result && typeof result === "object" && "ok" in result && result.ok) {
+          toast.success(
+            mode === "edit"
+              ? "Series updated successfully."
+              : "Series created successfully.",
+          );
+          reset(data);
+          return;
+        }
+
+        const errorMessage =
+          result && typeof result === "object" && "error" in result && result.error
+            ? String(result.error)
+            : mode === "edit"
+              ? "Unable to update series."
+              : "Unable to create series.";
+
+        toast.error(errorMessage);
       })}
       className="flex h-full w-full flex-col overflow-hidden"
       noValidate
@@ -148,13 +147,12 @@ export default function EventSeriesForm({
       <div className="flex-1 space-y-10 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Event Series Details</h2>
+            <h2 className="text-base font-semibold text-zinc-100">Series Details</h2>
           </div>
-
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="name" className="text-zinc-300 text-sm">
-                Event Series Name <span className="text-red-500">*</span>
+                Series Name <span className="text-red-500">*</span>
               </Label>
               <Input
                 id="name"
@@ -168,9 +166,6 @@ export default function EventSeriesForm({
               {errors.name && (
                 <p className="text-xs text-red-500">{errors.name.message as string}</p>
               )}
-              <p className="text-xs text-zinc-500">
-                The series label used across recurring events.
-              </p>
             </div>
 
             <div className="space-y-1.5">
@@ -197,9 +192,6 @@ export default function EventSeriesForm({
                   {errors.organization_id.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
-                Required. Choose which organization this event series belongs to.
-              </p>
             </div>
           </div>
         </section>
@@ -222,101 +214,99 @@ export default function EventSeriesForm({
           </div>
         </section>
 
-        <section className="space-y-6">
+        <section className="space-y-6 pb-10">
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="slug" className="text-zinc-300 text-sm">Slug</Label>
-              <div className="relative">
-                <Input
-                  id="slug"
-                  placeholder="e.g. isabuhay"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
-                  aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
-                  {...register("slug", {
-                    pattern: {
-                      value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-                      message:
-                        "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
-                    },
-                  })}
-                />
-                {watchedSlug && (
-                  <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1">
-                    {slugCheckLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-                    ) : slugExists ? (
-                      <X className="h-4 w-4 text-red-500" />
-                    ) : (
-                      <Check className="h-4 w-4 text-green-500" />
-                    )}
-                  </div>
-                )}
-              </div>
-              {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
-              )}
-              {watchedSlug && !errors.slug && slugExists && (
-                <p className="text-xs text-red-500">
-                  This slug already exists. Please choose a different one.
-                </p>
-              )}
-              <p className="text-xs text-zinc-500">
-                Optional unique URL slug for cleaner links.
-              </p>
-            </div>
+            <SlugField
+              id="slug"
+              label="Slug"
+              placeholder="isabuhay"
+              register={register}
+              errors={errors.slug}
+              watchValue={watchedSlug}
+              table="event_series"
+              pathname="/event-series"
+              mode={mode}
+              originalSlug={initialValues.slug || ""}
+              description="Unique URL identifier for this series."
+              required
+              className="text-zinc-300 text-sm"
+            />
 
-            <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">
+            <Field className="space-y-1.5 gap-0">
+              <FieldLabel className="text-zinc-300 text-sm">
                 Published Status <span className="text-red-500">*</span>
-              </Label>
-              <input type="hidden" {...register("status", { required: true })} />
-              <PublishedStatusDropdown
-                id="status"
-                options={publishingStatusOptions}
-                value={watch("status") || "published"}
-                onValueChange={(value) =>
-                  setValue("status", value, {
-                    shouldValidate: true,
-                    shouldDirty: true,
-                  })
-                }
-              />
-              <p className="text-xs text-zinc-500">
-                Controls whether this series is visible, hidden, or still in draft.
-              </p>
-            </div>
+              </FieldLabel>
+              <FieldContent className="gap-1.5">
+                <PublishedStatusDropdown
+                  id="status"
+                  value={watchedStatus}
+                  options={publishingStatusOptions}
+                  ariaInvalid={!!errors.status}
+                  onValueChange={(value) =>
+                    setValue("status", value, {
+                      shouldValidate: true,
+                      shouldDirty: true,
+                    })
+                  }
+                />
+                <input
+                  type="hidden"
+                  {...register("status", { required: "Status is required" })}
+                />
+                {errors.status && (
+                  <p className="text-xs text-red-500">
+                    {errors.status.message as string}
+                  </p>
+                )}
+              </FieldContent>
+            </Field>
           </div>
         </section>
       </div>
 
-      <div className="sticky bottom-0 z-20 mt-auto border-t border-zinc-800 bg-zinc-950/95 px-6 py-4">
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={isSubmitting || !isValid || !isDirty || slugExists}
-            className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
-          >
-            {isSubmitting
-              ? mode === "edit"
-                ? "Saving..."
-                : "Creating..."
-              : mode === "edit"
-                ? "Save Changes"
-                : "Create Event Series"}
-          </Button>
+      <div
+        className={cn(
+          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          canSubmit
+            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+        )}
+        aria-hidden={!canSubmit}
+      >
+        <div className="flex items-center justify-between gap-4 text-xs">
+          <div className="min-w-0 text-zinc-500">
+            {mode === "edit" && updatedAtLabel ? (
+              <span>
+                Last updated at:{" "}
+                <span className="text-zinc-400">{updatedAtLabel}</span>
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleResetForm}
+              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            >
+              Reset
+            </Button>
+
+            <Button
+              type="submit"
+              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              disabled={isSubmitting || !canSubmit}
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {mode === "edit" ? "Update" : "Create"}
+            </Button>
+          </div>
         </div>
       </div>
     </form>

@@ -1,13 +1,23 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useRef, useState } from "react";
-import { createPortal } from "react-dom";
-import useSWR from "swr";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import Link from "next/link";
 import Image from "next/image";
-import EventSeriesForm from "@/components/admin/forms/event-series-form";
-import AdminTableFooter from "@/components/admin/admin-table-footer";
-import { createEventSeriesAction, updateEventSeriesAction } from "./actions";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  ChevronDown,
+  ExternalLink,
+  Loader2,
+  MoreHorizontal,
+  Plus,
+  Search,
+  Settings2,
+  Trash2,
+  X,
+} from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -17,14 +27,13 @@ import {
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
-  ArrowDown,
-  ArrowUp,
-  ArrowUpDown,
-  ChevronDown,
-  ExternalLink,
-  Pencil,
-} from "lucide-react";
-import Link from "next/link";
+  createEventSeriesAction,
+  updateEventSeriesAction,
+} from "@/app/admin/event-series/actions";
+import EventSeriesForm from "@/components/admin/forms/event-series-form";
+import useSWR from "swr";
+import { createPortal } from "react-dom";
+import AdminTableFooter from "@/components/admin/admin-table-footer";
 
 type EventSeriesRow = {
   id: string;
@@ -35,10 +44,11 @@ type EventSeriesRow = {
   description: string | null;
   created_at: string;
   updated_at: string;
+  league_name?: string;
   organization?: {
     id: string;
-    name: string | null;
-    slug: string | null;
+    name: string;
+    slug: string;
     logo?: {
       public_url: string;
       alt_text?: string;
@@ -219,8 +229,16 @@ export default function AdminEventSeriesPage() {
   useEffect(() => {
     if (addSheetOpen) {
       setCreateError(null);
+      setAddName("");
     }
   }, [addSheetOpen]);
+
+  useEffect(() => {
+    if (editSheetOpen) {
+      setEditError(null);
+      setEditName(editEventSeries?.name || "");
+    }
+  }, [editSheetOpen, editEventSeries]);
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
@@ -612,7 +630,7 @@ export default function AdminEventSeriesPage() {
                         </div>
                         {series.slug && series.status !== "draft" ? (
                           <Link
-                            href={`/events/${series.slug}`}
+                            href={`/event-series/${series.slug}`}
                             className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
                             aria-label={`Open public page for ${series.name || "event series"}`}
                             title="Open public event series page in new tab"
@@ -738,33 +756,20 @@ export default function AdminEventSeriesPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
         >
-          <SheetHeader
-            className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4"
-            right={
-              editEventSeries?.slug ? (
-                <a
-                  href={`/events/${editEventSeries.slug}`}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-                  title="Open public event series page"
-                >
-                  <ExternalLink size={16} />
-                </a>
-              ) : null
-            }
-          >
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-              <span className="text-xl text-zinc-500">S</span>
+          <SheetHeader className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4">
+            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+              <div
+                className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                style={{
+                  backgroundColor: `hsl(${Math.abs((addName || "Series").split("").reduce((a, b) => a + b.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
+                }}
+              >
+                {(addName || "New Series").trim().charAt(0).toUpperCase() || "?"}
+              </div>
             </div>
             <div>
-              <SheetTitle className="mt-0 text-zinc-100">
-                Add{" "}
-                {addName ? (
-                  <span className="text-red-500">{addName}</span>
-                ) : (
-                  "New Event Series"
-                )}
+              <SheetTitle className="text-zinc-100 mt-0">
+                {addName || "New Event Series"}
               </SheetTitle>
               <SheetDescription className="text-zinc-400">
                 Create an event series without leaving the table.
@@ -791,21 +796,41 @@ export default function AdminEventSeriesPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
         >
-          <SheetHeader className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4">
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-              <span className="text-xl text-zinc-500">S</span>
+          <SheetHeader
+            className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4"
+            right={
+              editEventSeries?.slug ? (
+                <Link
+                  href={`/event-series/${editEventSeries.slug}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                  title="Open public event series page"
+                >
+                  <ExternalLink size={16} />
+                </Link>
+              ) : null
+            }
+          >
+            <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+              <div
+                className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                style={{
+                  backgroundColor: `hsl(${Math.abs((editName || editEventSeries?.name || "Series").split("").reduce((a, b) => a + b.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
+                }}
+              >
+                {(editName || editEventSeries?.name || "Series")
+                  .trim()
+                  .charAt(0)
+                  .toUpperCase() || "?"}
+              </div>
             </div>
             <div>
-              <SheetTitle className="mt-0 text-zinc-100">
-                Edit{" "}
-                {editName ? (
-                  <span className="text-red-500">{editName}</span>
-                ) : (
-                  "Event Series"
-                )}
+              <SheetTitle className="text-zinc-100 mt-0">
+                {editName || editEventSeries?.name || "Event Series"}
               </SheetTitle>
-              <SheetDescription className="text-zinc-400">
-                {editEventSeries?.id}
+              <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
+                {editEventSeries?.id || "—"}
               </SheetDescription>
             </div>
           </SheetHeader>
@@ -829,6 +854,7 @@ export default function AdminEventSeriesPage() {
                   slug: editEventSeries.slug || "",
                   status: editEventSeries.status,
                   description: editEventSeries.description || "",
+                  updated_at: editEventSeries.updated_at,
                 }}
               />
             )}
