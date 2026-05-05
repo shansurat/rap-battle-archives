@@ -698,7 +698,7 @@ export default function EventForm({
                       value={watch("series_id") || ""}
                       leagueId={selectedLeagueId || ""}
                       ariaInvalid={!!errors.series_id}
-                      triggerClassName="!w-auto flex-[1.4] min-w-0 rounded-none border-0 border-r border-zinc-800 bg-transparent hover:bg-zinc-800/70"
+                      triggerClassName="!w-auto flex-[2.2] min-w-0 rounded-none border-0 border-r border-zinc-800 bg-transparent hover:bg-zinc-800/70"
                       onValueChange={(seriesId) => {
                         setValue("series_id", seriesId, {
                           shouldDirty: true,
@@ -718,7 +718,7 @@ export default function EventForm({
                       disabled={!selectedSeriesId}
                       aria-invalid={editionExists ? true : undefined}
                       className={cn(
-                        "!flex-[0.9] !w-auto min-w-[140px] pr-10 text-base text-white placeholder:text-zinc-500",
+                        "!flex-[0.8] !w-auto min-w-[100px] pr-10 text-base text-white placeholder:text-zinc-500",
                         !selectedSeriesId ? "opacity-70" : "",
                       )}
                       {...register("edition_number", {

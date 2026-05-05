@@ -23,6 +23,7 @@ type EventSeriesOption = {
   id: string;
   name: string;
   organization_id: string | null;
+  organization_name?: string | null;
   edition_count: number;
   first_edition_year: number | null;
 };
@@ -37,6 +38,29 @@ type EventSeriesDropdownProps = {
   triggerClassName?: string;
 };
 
+const avatarColors = [
+  "bg-red-600/25 text-red-100",
+  "bg-orange-600/25 text-orange-100",
+  "bg-amber-600/25 text-amber-100",
+  "bg-emerald-600/25 text-emerald-100",
+  "bg-cyan-600/25 text-cyan-100",
+  "bg-blue-600/25 text-blue-100",
+  "bg-violet-600/25 text-violet-100",
+  "bg-fuchsia-600/25 text-fuchsia-100",
+];
+
+const getFallbackClasses = (seed: string) => {
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+  return avatarColors[hash % avatarColors.length];
+};
+
+const getInitial = (name: string) => {
+  return name.trim().charAt(0).toUpperCase() || "S";
+};
+
 export default function EventSeriesDropdown({
   id = "series_id",
   value,
@@ -49,6 +73,8 @@ export default function EventSeriesDropdown({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [seriesOptions, setSeriesOptions] = useState<EventSeriesOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const filteredSeriesOptions = useMemo(() => {
     if (!leagueId) {
@@ -58,12 +84,24 @@ export default function EventSeriesDropdown({
     const query = search.trim().toLowerCase();
     const inLeague = seriesOptions.filter((series) => series.organization_id === leagueId);
 
-    if (!query) {
-      return inLeague;
+    let filtered = inLeague;
+    if (query) {
+      filtered = inLeague.filter((series) =>
+        series.name.toLowerCase().includes(query)
+      );
     }
 
-    return inLeague.filter((series) => series.name.toLowerCase().includes(query));
-  }, [seriesOptions, leagueId, search]);
+    // Sort to put selected series first
+    if (value) {
+      return [...filtered].sort((a, b) => {
+        if (a.id === value) return -1;
+        if (b.id === value) return 1;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [seriesOptions, leagueId, search, value]);
 
   const visibleSeriesOptions = useMemo(
     () => filteredSeriesOptions.slice(0, 5),
@@ -76,10 +114,11 @@ export default function EventSeriesDropdown({
     const supabase = createClient();
 
     const loadSeries = async () => {
+      setLoading(true);
       const [seriesRes, eventsRes] = await Promise.all([
         supabase
           .from("event_series")
-          .select("id, name, organization_id")
+          .select("id, name, organization_id, organization:organizations(name)")
           .order("name", { ascending: true })
           .limit(1000),
         supabase
@@ -91,6 +130,7 @@ export default function EventSeriesDropdown({
 
       if (seriesRes.error || !seriesRes.data) {
         setSeriesOptions([]);
+        setLoading(false);
         return;
       }
 
@@ -125,10 +165,12 @@ export default function EventSeriesDropdown({
           id: row.id,
           name: row.name || row.id,
           organization_id: row.organization_id || null,
+          organization_name: row.organization?.name || null,
           edition_count: editionsBySeries.get(row.id)?.count || 0,
           first_edition_year: editionsBySeries.get(row.id)?.firstYear || null,
         })),
       );
+      setLoading(false);
     };
 
     loadSeries();
@@ -173,17 +215,25 @@ export default function EventSeriesDropdown({
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
-          disabled={!leagueId}
+          disabled={!leagueId || loading}
           className={cn(
             "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
             triggerClassName,
           )}
         >
           {selectedSeries ? (
-            <span className="truncate text-left">{selectedSeries.name}</span>
+            <span className="flex min-w-0 items-center gap-2 text-left">
+              <span className={cn(
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[8px] font-bold",
+                getFallbackClasses(selectedSeries.name)
+              )}>
+                {getInitial(selectedSeries.name)}
+              </span>
+              <span className="truncate">{selectedSeries.name}</span>
+            </span>
           ) : (
             <span className="truncate text-zinc-400">
-              {leagueId ? placeholder : "Select organization first"}
+              {loading ? "Loading series..." : leagueId ? placeholder : "Select organization first"}
             </span>
           )}
           <span className="ml-2 flex items-center gap-1">
@@ -216,42 +266,71 @@ export default function EventSeriesDropdown({
         align="start"
         className="z-[130] w-[var(--radix-popper-anchor-width)] min-w-[var(--radix-popper-anchor-width)] p-0"
       >
-        <Command shouldFilter={false}>
+        <Command
+          key={value || "none"}
+          defaultValue={selectedSeries?.name || ""}
+          shouldFilter={false}
+        >
           <CommandInput
             placeholder="Search series..."
             value={search}
             onValueChange={setSearch}
-            className="focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0"
+            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           />
-          <CommandList>
+          <CommandList onMouseLeave={() => setHoveredId(null)}>
             <CommandEmpty>
               {leagueId
-                ? "No event series found for this organization."
-                : "Select a organization first."}
+                ? "No event series found."
+                : "Select an organization first."}
             </CommandEmpty>
-            <CommandGroup>
+            <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
               {visibleSeriesOptions.map((series) => (
                 <CommandItem
                   key={series.id}
-                  value={`${series.name} ${series.id}`}
-                  className={
-                    value === series.id
-                      ? "bg-zinc-800 text-white hover:bg-zinc-700 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-white"
-                      : "text-zinc-100 hover:bg-zinc-800/80 hover:text-white"
-                  }
+                  value={series.name}
+                  onMouseEnter={() => setHoveredId(series.id)}
+                  className={cn(
+                    "flex cursor-pointer transition-colors",
+                    "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
+                    value === series.id || hoveredId === series.id
+                      ? "!bg-zinc-800 !text-white"
+                      : "text-zinc-100 hover:text-white",
+                  )}
                   onSelect={() => {
                     onValueChange(series.id);
                     setOpen(false);
                   }}
                 >
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-medium text-zinc-100">
-                        {series.name}
+                    <span className="flex min-w-0 items-start gap-2">
+                      <span className={cn(
+                        "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                        getFallbackClasses(series.name)
+                      )}>
+                        {getInitial(series.name)}
                       </span>
-                      <span className="truncate text-xs text-zinc-500">
-                        {Number(series.edition_count) || 0} {(Number(series.edition_count) || 0) === 1 ? "edition" : "editions"}
-                        {series.first_edition_year ? ` since ${series.first_edition_year}` : ""}
+                      <span className="flex min-w-0 flex-col">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-sm font-medium">
+                            {series.name}
+                          </span>
+                          {series.first_edition_year && (
+                            <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
+                              Est. {series.first_edition_year}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-zinc-400">
+                          {series.organization_name && (
+                            <span>
+                              {series.organization_name}
+                            </span>
+                          )}
+                          {series.organization_name && <span>·</span>}
+                          <span>
+                            {series.edition_count} {series.edition_count === 1 ? "edition" : "editions"}
+                          </span>
+                        </span>
                       </span>
                     </span>
                     {value === series.id && <Check className="mt-0.5 h-4 w-4 shrink-0" />}
