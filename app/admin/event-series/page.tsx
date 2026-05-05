@@ -17,6 +17,8 @@ import {
   Settings2,
   Trash2,
   X,
+  FileText,
+  Calendar as CalendarIcon,
 } from "lucide-react";
 import {
   Sheet,
@@ -34,6 +36,7 @@ import EventSeriesForm from "@/components/admin/forms/event-series-form";
 import useSWR from "swr";
 import { createPortal } from "react-dom";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
+import EventSeriesEventsTab from "@/components/admin/sections/event-series-events-tab";
 
 type EventSeriesRow = {
   id: string;
@@ -93,6 +96,7 @@ export default function AdminEventSeriesPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [filter, setFilter] = useState("");
+  const [activeTab, setActiveTab] = useState<"details" | "events">("details");
 
   const sortColumns: Array<{ label: string; value: SortKey }> = [
     { label: "ID", value: "id" },
@@ -230,6 +234,7 @@ export default function AdminEventSeriesPage() {
     if (addSheetOpen) {
       setCreateError(null);
       setAddName("");
+      setActiveTab("details");
     }
   }, [addSheetOpen]);
 
@@ -237,6 +242,7 @@ export default function AdminEventSeriesPage() {
     if (editSheetOpen) {
       setEditError(null);
       setEditName(editEventSeries?.name || "");
+      setActiveTab("details");
     }
   }, [editSheetOpen, editEventSeries]);
 
@@ -833,30 +839,53 @@ export default function AdminEventSeriesPage() {
                 {editEventSeries?.id || "—"}
               </SheetDescription>
             </div>
+
+            <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+              <button
+                type="button"
+                onClick={() => setActiveTab("details")}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+              >
+                <FileText size={14} />
+                Details
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("events")}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "events" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+              >
+                <CalendarIcon size={14} />
+                Events
+              </button>
+            </div>
           </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             {editError ? (
               <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
                 {editError}
               </p>
             ) : null}
             {editEventSeries && (
-              <EventSeriesForm
-                key={editEventSeries.id}
-                action={updateEventSeries}
-                mode="edit"
-                onNameChange={setEditName}
-                onClose={() => setEditSheetOpen(false)}
-                initialValues={{
-                  id: editEventSeries.id,
-                  organization_id: editEventSeries.organization_id || "",
-                  name: editEventSeries.name || "",
-                  slug: editEventSeries.slug || "",
-                  status: editEventSeries.status,
-                  description: editEventSeries.description || "",
-                  updated_at: editEventSeries.updated_at,
-                }}
-              />
+              activeTab === "details" ? (
+                <EventSeriesForm
+                  key={editEventSeries.id}
+                  action={updateEventSeries}
+                  mode="edit"
+                  onNameChange={setEditName}
+                  onClose={() => setEditSheetOpen(false)}
+                  initialValues={{
+                    id: editEventSeries.id,
+                    organization_id: editEventSeries.organization_id || "",
+                    name: editEventSeries.name || "",
+                    slug: editEventSeries.slug || "",
+                    status: editEventSeries.status,
+                    description: editEventSeries.description || "",
+                    updated_at: editEventSeries.updated_at,
+                  }}
+                />
+              ) : (
+                <EventSeriesEventsTab seriesId={editEventSeries.id} />
+              )
             )}
           </div>
         </SheetContent>
