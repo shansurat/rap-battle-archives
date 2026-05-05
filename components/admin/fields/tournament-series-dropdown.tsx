@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import Image from "next/image";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -22,7 +23,11 @@ import {
 type TournamentSeriesOption = {
   id: string;
   name: string;
-  league_name: string | null;
+  organization_id: string | null;
+  organization_name?: string | null;
+  logo_url?: string | null;
+  logo_alt_text?: string | null;
+  tournament_count: number;
   first_tournament_year: number | null;
 };
 
@@ -38,6 +43,29 @@ type TournamentSeriesDropdownProps = {
   triggerClassName?: string;
 };
 
+const avatarColors = [
+  "bg-red-600/25 text-red-100",
+  "bg-orange-600/25 text-orange-100",
+  "bg-amber-600/25 text-amber-100",
+  "bg-emerald-600/25 text-emerald-100",
+  "bg-cyan-600/25 text-cyan-100",
+  "bg-blue-600/25 text-blue-100",
+  "bg-violet-600/25 text-violet-100",
+  "bg-fuchsia-600/25 text-fuchsia-100",
+];
+
+const getFallbackClasses = (seed: string) => {
+  let hash = 0;
+  for (let index = 0; index < seed.length; index += 1) {
+    hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
+  }
+  return avatarColors[hash % avatarColors.length];
+};
+
+const getInitial = (name: string) => {
+  return name.trim().charAt(0).toUpperCase() || "T";
+};
+
 export default function TournamentSeriesDropdown({
   id = "series_id",
   value,
@@ -46,27 +74,49 @@ export default function TournamentSeriesDropdown({
   disabled,
   onDisabledStateChange,
   ariaInvalid,
-  placeholder = "Select tournament series",
+  placeholder = "Select series",
   triggerClassName,
 }: TournamentSeriesDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [seriesOptions, setSeriesOptions] = useState<TournamentSeriesOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const filteredSeriesOptions = useMemo(() => {
-    const query = search.trim().toLowerCase();
-
-    if (!query) {
-      return seriesOptions;
+    if (!leagueId) {
+      return [];
     }
 
-    return seriesOptions.filter((series) => {
-      return `${series.name} ${series.league_name || ""}`.toLowerCase().includes(query);
-    });
-  }, [seriesOptions, search]);
+    const query = search.trim().toLowerCase();
+    const inLeague = seriesOptions.filter((series) => series.organization_id === leagueId);
+
+    let filtered = inLeague;
+    if (query) {
+      filtered = inLeague.filter((series) =>
+        series.name.toLowerCase().includes(query)
+      );
+    }
+
+    // Sort to put selected series first
+    if (value) {
+      return [...filtered].sort((a, b) => {
+        if (a.id === value) return -1;
+        if (b.id === value) return 1;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [seriesOptions, leagueId, search, value]);
+
+  const visibleSeriesOptions = useMemo(
+    () => filteredSeriesOptions.slice(0, 5),
+    [filteredSeriesOptions],
+  );
 
   const selectedSeries = seriesOptions.find((series) => series.id === value) || null;
-  const isDisabled = !!disabled || seriesOptions.length === 0;
+  const isDisabled = !!disabled || loading || (leagueId ? seriesOptions.length === 0 : false);
 
   useEffect(() => {
     if (onDisabledStateChange) {
@@ -75,91 +125,97 @@ export default function TournamentSeriesDropdown({
   }, [isDisabled, onDisabledStateChange]);
 
   useEffect(() => {
-    if (!value) {
+    if (!leagueId && value) {
+      onValueChange("");
       return;
     }
 
-    const stillValid = seriesOptions.some((series) => series.id === value);
-    if (!stillValid) {
+    if (!leagueId || !value) {
+      return;
+    }
+
+    const selected = seriesOptions.find((series) => series.id === value);
+    if (selected && selected.organization_id !== leagueId) {
       onValueChange("");
     }
-  }, [value, seriesOptions, onValueChange]);
+  }, [leagueId, value, seriesOptions, onValueChange]);
 
   useEffect(() => {
     const supabase = createClient();
 
     const loadSeries = async () => {
-      if (!leagueId) {
-        setSeriesOptions([]);
-        return;
-      }
-
-      let query = supabase
-        .from("tournament_series")
-        .select(
-          `
+      setLoading(true);
+      
+      const [seriesRes, tournamentsRes] = await Promise.all([
+        supabase
+          .from("tournament_series")
+          .select(`
             id,
             organization_id,
             name,
-            organization:organizations!tournament_series_organization_id_fkey(name)
-          `,
-        );
+            organization:organizations!tournament_series_organization_id_fkey(name),
+            logo:images!tournament_series_logo_id_fkey(public_url, alt_text)
+          `)
+          .order("name", { ascending: true })
+          .limit(1000),
+        supabase
+          .from("tournaments")
+          .select("series_id, year")
+          .not("series_id", "is", null)
+          .limit(5000),
+      ]);
 
-      query = query.eq("organization_id", leagueId);
-
-      const { data, error } = await query.order("name", { ascending: true });
-
-      if (error || !data) {
+      if (seriesRes.error || !seriesRes.data) {
         setSeriesOptions([]);
+        setLoading(false);
         return;
       }
 
-      const seriesIds = (data || []).map((row: any) => row.id).filter(Boolean);
-      const firstTournamentYearBySeriesId = new Map<string, number>();
+      const statsBySeries = new Map<string, { count: number; firstYear: number | null }>();
 
-      if (seriesIds.length > 0) {
-        const { data: tournamentsData } = await supabase
-          .from("tournaments")
-          .select("series_id, year")
-          .in("series_id", seriesIds)
-          .not("year", "is", null);
+      if (!tournamentsRes.error && tournamentsRes.data) {
+        for (const row of tournamentsRes.data as Array<{ series_id?: string | null; year?: number | null }>) {
+          const seriesId = row.series_id;
+          if (!seriesId) continue;
 
-        for (const tournament of tournamentsData || []) {
-          const seriesId = (tournament as any).series_id as string | null;
-          const year = (tournament as any).year as number | null;
+          const current = statsBySeries.get(seriesId) || { count: 0, firstYear: null };
+          current.count += 1;
 
-          if (!seriesId || !year) {
-            continue;
+          if (row.year) {
+            if (!current.firstYear || row.year < current.firstYear) {
+              current.firstYear = row.year;
+            }
           }
 
-          const existingYear = firstTournamentYearBySeriesId.get(seriesId);
-          if (existingYear === undefined || year < existingYear) {
-            firstTournamentYearBySeriesId.set(seriesId, year);
-          }
+          statsBySeries.set(seriesId, current);
         }
       }
 
       setSeriesOptions(
-        data.map((row: any) => ({
+        seriesRes.data.map((row: any) => ({
           id: row.id,
           name: row.name || row.id,
-          league_name: Array.isArray(row.organization) ? row.organization[0]?.name || null : row.organization?.name || null,
-          first_tournament_year: firstTournamentYearBySeriesId.get(row.id) || null,
+          organization_id: row.organization_id || null,
+          organization_name: row.organization?.name || null,
+          logo_url: Array.isArray(row.logo) ? row.logo[0]?.public_url || null : row.logo?.public_url || null,
+          logo_alt_text: Array.isArray(row.logo) ? row.logo[0]?.alt_text || null : row.logo?.alt_text || null,
+          tournament_count: statsBySeries.get(row.id)?.count || 0,
+          first_tournament_year: statsBySeries.get(row.id)?.firstYear || null,
         })),
       );
+      setLoading(false);
     };
 
     loadSeries();
-  }, [leagueId]);
+  }, []);
 
   return (
     <Popover
       open={open}
       onOpenChange={(nextOpen) => {
+        if (!leagueId && nextOpen) return;
         setOpen(nextOpen);
-        if (nextOpen) {
-          setSearch("");
-        }
+        if (nextOpen) setSearch("");
       }}
     >
       <PopoverTrigger asChild>
@@ -167,26 +223,47 @@ export default function TournamentSeriesDropdown({
           id={id}
           type="button"
           variant="outline"
-          disabled={isDisabled}
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
+          disabled={isDisabled}
           className={cn(
             "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
             triggerClassName,
           )}
         >
           {selectedSeries ? (
-            <span className="flex min-w-0 gap-2 items-start text-left">
-              <span className="truncate">{selectedSeries.name}</span>
-              <span className="truncate text-[11px] font-normal text-zinc-500">
-                {selectedSeries.first_tournament_year
-                  ? `Since ${selectedSeries.first_tournament_year}`
-                  : "Since first tournament"}
+            <span className="flex min-w-0 items-center gap-2 text-left">
+              {selectedSeries.logo_url ? (
+                <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-transparent">
+                  <Image
+                    src={selectedSeries.logo_url}
+                    alt={selectedSeries.logo_alt_text || selectedSeries.name}
+                    fill
+                    className="object-contain"
+                  />
+                </span>
+              ) : (
+                <span className={cn(
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[8px] font-bold",
+                  getFallbackClasses(selectedSeries.name)
+                )}>
+                  {getInitial(selectedSeries.name)}
+                </span>
+              )}
+              <span className="flex min-w-0 items-center gap-2">
+                <span className="truncate">{selectedSeries.name}</span>
+                {selectedSeries.first_tournament_year && (
+                  <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
+                    Est. {selectedSeries.first_tournament_year}
+                  </span>
+                )}
               </span>
             </span>
           ) : (
-            <span className="truncate text-zinc-400">{placeholder}</span>
+            <span className="truncate text-zinc-400">
+              {loading ? "Loading series..." : leagueId ? placeholder : "Select organization first"}
+            </span>
           )}
           <span className="ml-2 flex items-center gap-1">
             {value && (
@@ -218,37 +295,82 @@ export default function TournamentSeriesDropdown({
         align="start"
         className="z-[130] w-[var(--radix-popper-anchor-width)] min-w-[var(--radix-popper-anchor-width)] p-0"
       >
-        <Command shouldFilter={false}>
+        <Command
+          key={value || "none"}
+          defaultValue={selectedSeries?.name || ""}
+          shouldFilter={false}
+        >
           <CommandInput
-            placeholder={leagueId ? "Search tournament series..." : "Select a organization first"}
+            placeholder="Search series..."
             value={search}
             onValueChange={setSearch}
-            className="focus:outline-none focus-visible:outline-none focus:ring-0 focus-visible:ring-0"
+            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           />
-          <CommandList>
-            <CommandEmpty>No tournament series found.</CommandEmpty>
-            <CommandGroup>
-              {filteredSeriesOptions.map((series) => (
+          <CommandList onMouseLeave={() => setHoveredId(null)}>
+            <CommandEmpty>
+              {leagueId
+                ? "No tournament series found."
+                : "Select an organization first."}
+            </CommandEmpty>
+            <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
+              {visibleSeriesOptions.map((series) => (
                 <CommandItem
                   key={series.id}
-                  value={`${series.name} ${series.league_name || ""}`}
-                  className={
-                    value === series.id
-                      ? "bg-zinc-800 text-white hover:bg-zinc-700 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-white"
-                      : "text-zinc-100 hover:bg-zinc-800/80 hover:text-white"
-                  }
+                  value={series.name}
+                  onMouseEnter={() => setHoveredId(series.id)}
+                  className={cn(
+                    "flex cursor-pointer transition-colors",
+                    "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
+                    value === series.id || hoveredId === series.id
+                      ? "!bg-zinc-800 !text-white"
+                      : "text-zinc-100 hover:text-white",
+                  )}
                   onSelect={() => {
                     onValueChange(series.id);
                     setOpen(false);
                   }}
                 >
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
-                    <span className="flex min-w-0 flex-col">
-                      <span className="truncate text-sm font-medium text-zinc-100">
-                        {series.name}
-                      </span>
-                      <span className="truncate text-xs text-zinc-500">
-                        {series.league_name || "No organization"}
+                    <span className="flex min-w-0 items-start gap-2">
+                      {series.logo_url ? (
+                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-full bg-transparent">
+                          <Image
+                            src={series.logo_url}
+                            alt={series.logo_alt_text || series.name}
+                            fill
+                            className="object-contain"
+                          />
+                        </span>
+                      ) : (
+                        <span className={cn(
+                          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                          getFallbackClasses(series.name)
+                        )}>
+                          {getInitial(series.name)}
+                        </span>
+                      )}
+                      <span className="flex min-w-0 flex-col">
+                        <span className="flex min-w-0 items-center gap-2">
+                          <span className="truncate text-sm font-medium text-zinc-100">
+                            {series.name}
+                          </span>
+                          {series.first_tournament_year && (
+                            <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
+                              Est. {series.first_tournament_year}
+                            </span>
+                          )}
+                        </span>
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-zinc-400">
+                          {series.organization_name && (
+                            <span>
+                              {series.organization_name}
+                            </span>
+                          )}
+                          {series.organization_name && <span>·</span>}
+                          <span>
+                            {series.tournament_count} {series.tournament_count === 1 ? "tournament" : "tournaments"}
+                          </span>
+                        </span>
                       </span>
                     </span>
                     {value === series.id && <Check className="mt-0.5 h-4 w-4 shrink-0" />}
