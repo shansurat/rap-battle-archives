@@ -687,7 +687,22 @@ export default function AdminDivisionsPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
         >
-          <SheetHeader className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4">
+          <SheetHeader
+            className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4"
+            right={
+              editDivision?.slug ? (
+                <a
+                  href={`/divisions/${editDivision.slug}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                  title="Open public division page"
+                >
+                  <ExternalLink size={16} />
+                </a>
+              ) : null
+            }
+          >
             <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
               <span className="text-xl text-zinc-500">D</span>
             </div>

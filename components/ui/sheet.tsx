@@ -88,8 +88,9 @@ function SheetContent({
 function SheetHeader({
   className,
   children,
+  right,
   ...props
-}: React.ComponentProps<"div">) {
+}: React.ComponentProps<"div"> & { right?: React.ReactNode }) {
   return (
     <div
       data-slot="sheet-header"
@@ -97,10 +98,13 @@ function SheetHeader({
       {...props}
     >
       <div className="flex gap-1.5 flex-1 min-w-0">{children}</div>
-      <SheetPrimitive.Close className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0 -mt-1 -mr-1">
-        <XIcon className="size-5" />
-        <span className="sr-only">Close</span>
-      </SheetPrimitive.Close>
+      <div className="flex items-center gap-2">
+        {right}
+        <SheetPrimitive.Close className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0">
+          <XIcon className="size-5" />
+          <span className="sr-only">Close</span>
+        </SheetPrimitive.Close>
+      </div>
     </div>
   )
 }

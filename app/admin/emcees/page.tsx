@@ -1264,7 +1264,22 @@ export default function EmceesManagementPage() {
             </>
           ) : (
             <>
-              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2">
+              <SheetHeader
+                className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2"
+                right={
+                  editEmcee?.slug ? (
+                    <a
+                      href={`/emcees/${editEmcee.slug}`}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                      title="Open public emcee page"
+                    >
+                      <ExternalLink size={16} />
+                    </a>
+                  ) : null
+                }
+              >
                 <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
                   {editAvatarPreview ? (
                     <Image

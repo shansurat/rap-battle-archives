@@ -763,7 +763,22 @@ export default function AdminTournamentSeriesPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
         >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+          <SheetHeader
+            className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4"
+            right={
+              editTournamentSeries?.slug ? (
+                <a
+                  href={`/tournaments/${editTournamentSeries.slug}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                  title="Open public tournament series page"
+                >
+                  <ExternalLink size={16} />
+                </a>
+              ) : null
+            }
+          >
             <button
               type="button"
               onClick={() => scrollToLogoSection(addLogoSectionId)}

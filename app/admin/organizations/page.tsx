@@ -25,7 +25,6 @@ import {
   FileText,
   Calendar,
   Trophy,
-  Swords,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -60,7 +59,7 @@ export default function AdminLeaguesPage() {
     useState<HTMLElement | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<"add" | "edit">("add");
-  const [activeTab, setActiveTab] = useState<"details" | "events" | "tournaments" | "battles">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "events" | "tournaments">("details");
   const [addLogoPreview, setAddLogoPreview] = useState<string | null>(null);
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
   const [addName, setAddName] = useState<string>("");
@@ -268,93 +267,7 @@ export default function AdminLeaguesPage() {
     },
   );
 
-  const { data: orgBattles, isLoading: loadingBattles } = useSWR(
-    editLeague && activeTab === "battles"
-      ? ["organization_battles", editLeague.id]
-      : null,
-    async ([, id]) => {
-      const supabase = createClient();
-
-      // 1. Get all events for this organization first
-      const { data: eventData, error: eventError } = await supabase
-        .from("events")
-        .select("id")
-        .eq("organization_id", id);
-
-      if (eventError) throw eventError;
-      const eventIds = eventData?.map(e => e.id) || [];
-
-      if (eventIds.length === 0) return [];
-
-      let allBattles: any[] = [];
-      let from = 0;
-      const step = 1000;
-      let hasMore = true;
-
-      while (hasMore) {
-        const { data, error } = await supabase
-          .from("battles")
-          .select(`
-            id,
-            slug,
-            status,
-            battle_format,
-            thumbnail_url,
-            event:events(
-              event_name,
-              date
-            )
-          `)
-          .in("event_id", eventIds)
-          .order("created_at", { ascending: false })
-          .range(from, from + step - 1);
-
-        if (error) throw error;
-
-        if (data && data.length > 0) {
-          allBattles = [...allBattles, ...data];
-          if (data.length < step) {
-            hasMore = false;
-          } else {
-            from += step;
-          }
-        } else {
-          hasMore = false;
-        }
-      }
-
-      const data = allBattles;
-
-      // Map to a simpler format for display
-      return data.map((battle: any) => {
-        const eventRow = Array.isArray(battle.event)
-          ? battle.event[0]
-          : battle.event;
-
-        // Extract YouTube ID from thumbnail_url if available
-        let youtubeId = null;
-        if (battle.thumbnail_url) {
-          const match = battle.thumbnail_url.match(/(?:vi\/|v=|\/v\/|youtu\.be\/|\/embed\/)([^#&?]*).*/);
-          youtubeId = match ? match[1] : null;
-        }
-
-        return {
-          id: battle.id,
-          title: battle.slug
-            ? battle.slug
-              .split("-")
-              .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
-              .join(" ")
-            : "Untitled Battle",
-          status: battle.status,
-          event_date: eventRow?.date,
-          event_name: eventRow?.event_name,
-          battle_format: battle.battle_format,
-          youtube_id: youtubeId,
-        };
-      });
-    },
-  );
+  
 
   const createLeague = async (formData: FormData) => {
     setIsCreating(true);
@@ -1102,7 +1015,22 @@ export default function AdminLeaguesPage() {
             </>
           ) : (
             <>
-              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2">
+              <SheetHeader
+                className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2"
+                right={
+                  editLeague?.slug ? (
+                    <a
+                      href={`/leagues/${editLeague.slug}`}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                      title="Open public organization page"
+                    >
+                      <ExternalLink size={16} />
+                    </a>
+                  ) : null
+                }
+              >
                 <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-500 uppercase font-bold">
                   {editLogoPreview ? (
                     <Image
@@ -1150,14 +1078,7 @@ export default function AdminLeaguesPage() {
                     <Trophy size={14} />
                     Tournaments
                   </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("battles")}
-                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "battles" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-                  >
-                    <Swords size={14} />
-                    Battles
-                  </button>
+                  
                 </div>
               </SheetHeader>
 
@@ -1359,117 +1280,7 @@ export default function AdminLeaguesPage() {
                     </div>
                   </div>
                 ) : (
-                  <div className="flex flex-col h-full overflow-hidden">
-                    <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
-                      <h3 className="text-lg font-semibold text-zinc-100">
-                        {orgBattles ? `${orgBattles.length} Battles` : "Battles"}
-                      </h3>
-                      {orgBattles && orgBattles.length > 0 && (
-                        <div className="flex flex-wrap items-center gap-1.5">
-                          {Object.entries(
-                            orgBattles.reduce((acc: any, b: any) => {
-                              const f = b.battle_format || "Unknown";
-                              acc[f] = (acc[f] || 0) + 1;
-                              return acc;
-                            }, {}),
-                          ).map(([f, c]) => (
-                            <div
-                              key={f as string}
-                              className="flex items-center gap-1.5 rounded-sm border border-zinc-800 bg-zinc-900/80 px-1.5 py-[2px] shadow-sm"
-                            >
-                              <span className="text-[10px] font-bold text-zinc-300">
-                                {c as number}
-                              </span>
-                              <span className="text-[9px] font-mono tracking-widest uppercase text-zinc-500">
-                                {f as string}
-                              </span>
-                            </div>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                    <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-                      {loadingBattles ? (
-                        <div className="space-y-3">
-                          <Skeleton className="h-20 w-full bg-zinc-900" />
-                          <Skeleton className="h-20 w-full bg-zinc-900" />
-                          <Skeleton className="h-20 w-full bg-zinc-900" />
-                        </div>
-                      ) : orgBattles && orgBattles.length > 0 ? (
-                        orgBattles.map((battle: any) => (
-                          <div
-                            key={battle.id}
-                            className="flex overflow-hidden p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
-                          >
-                            {battle.youtube_id ? (
-                              <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
-                                <Image
-                                  src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
-                                  alt={battle.title}
-                                  fill
-                                  className="object-cover"
-                                />
-                              </div>
-                            ) : (
-                              <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
-                                <Swords size={20} className="text-zinc-600" />
-                              </div>
-                            )}
-                            <div className="flex-1 min-w-0 flex flex-col justify-between">
-                              <div className="flex items-center justify-between gap-3">
-                                <h4 className="text-sm font-semibold text-zinc-100 truncate">
-                                  {battle.title}
-                                </h4>
-                                <Link
-                                  href={`/admin/battles?id=${battle.id}`}
-                                  className="p-1 text-zinc-500 hover:text-white transition-colors"
-                                >
-                                  <ExternalLink size={14} />
-                                </Link>
-                              </div>
-                              <div className="flex flex-wrap items-center gap-2 mt-auto">
-                                <span className="text-[10px] font-mono text-zinc-400">
-                                  {battle.event_name}
-                                </span>
-                                <span className="text-zinc-700 text-[10px]">
-                                  •
-                                </span>
-                                <span className="text-[10px] text-zinc-500">
-                                  {battle.event_date
-                                    ? new Date(battle.event_date).toLocaleDateString(
-                                      undefined,
-                                      {
-                                        year: "numeric",
-                                        month: "short",
-                                        day: "numeric",
-                                      },
-                                    )
-                                    : ""}
-                                </span>
-                                {battle.battle_format && (
-                                  <span className="text-[9px] px-1.5 py-0.5 rounded-sm bg-zinc-800 text-zinc-400 border border-zinc-700 font-mono uppercase">
-                                    {battle.battle_format}
-                                  </span>
-                                )}
-                                <span
-                                  className={`ml-auto text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${battle.status === "published"
-                                      ? "bg-green-950/30 text-green-500 border border-green-900/50"
-                                      : "bg-zinc-800 text-zinc-500 border border-zinc-700"
-                                    }`}
-                                >
-                                  {battle.status}
-                                </span>
-                              </div>
-                            </div>
-                          </div>
-                        ))
-                      ) : (
-                        <div className="py-12 text-center text-zinc-500">
-                          No battles found for this organization.
-                        </div>
-                      )}
-                    </div>
-                  </div>
+                  <div />
                 )}
               </div>
             </>
