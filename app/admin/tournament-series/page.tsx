@@ -8,6 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import TournamentSeriesForm from "@/components/admin/forms/tournament-series-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
+import TournamentSeriesTournamentsTab from "@/components/admin/sections/tournament-series-tournaments-tab";
 import {
   createTournamentSeriesAction,
   updateTournamentSeriesAction,
@@ -27,6 +28,8 @@ import {
   ChevronDown,
   ExternalLink,
   Pencil,
+  FileText,
+  Trophy,
 } from "lucide-react";
 
 type TournamentSeriesRow = {
@@ -94,6 +97,7 @@ export default function AdminTournamentSeriesPage() {
   const [isCreating, setIsCreating] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [filter, setFilter] = useState("");
+  const [activeTab, setActiveTab] = useState<"details" | "tournaments">("details");
 
   const sortColumns: Array<{ label: string; value: SortKey }> = [
     { label: "ID", value: "id" },
@@ -250,6 +254,7 @@ export default function AdminTournamentSeriesPage() {
   useEffect(() => {
     if (!editSheetOpen) {
       setEditLogoPreview(null);
+      setActiveTab("details");
     }
   }, [editSheetOpen]);
 
@@ -643,7 +648,7 @@ export default function AdminTournamentSeriesPage() {
                         </div>
                         {series.slug && series.status !== "draft" ? (
                           <Link
-                            href={`/series/${series.slug}`}
+                            href={`/tournament-series/${series.slug}`}
                             className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
                             aria-label={`Open public page for ${series.name || "tournament series"}`}
                             title="Open public tournament series page in new tab"
@@ -763,52 +768,35 @@ export default function AdminTournamentSeriesPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
         >
-          <SheetHeader
-            className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4"
-            right={
-              editTournamentSeries?.slug ? (
-                <a
-                  href={`/tournaments/${editTournamentSeries.slug}`}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                  className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-                  title="Open public tournament series page"
-                >
-                  <ExternalLink size={16} />
-                </a>
-              ) : null
-            }
-          >
-            <button
-              type="button"
-              onClick={() => scrollToLogoSection(addLogoSectionId)}
-              className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${
-                addLogoPreview
-                  ? "border-0"
-                  : "border border-dashed border-zinc-700 hover:border-zinc-500"
-              }`}
-              aria-label="Jump to logo section"
-              title="Jump to logo section"
-            >
+          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+            <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
               {addLogoPreview ? (
                 <Image
                   src={addLogoPreview}
                   alt="Preview"
                   fill
                   unoptimized
-                  className="object-contain"
+                  className="object-cover"
                 />
               ) : (
-                <span className="text-zinc-500 text-xl">
-                  {(addName || "").trim().charAt(0).toUpperCase() || "?"}
-                </span>
+                <div
+                  className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                  style={{
+                    backgroundColor: `hsl(${Math.abs((addName || "Series").split("").reduce((a, b) => a + b.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
+                  }}
+                >
+                  {(addName || "")
+                    .trim()
+                    .charAt(0)
+                    .toUpperCase() || "?"}
+                </div>
               )}
-            </button>
+            </div>
             <div>
-              <SheetTitle className="mt-0 text-zinc-100">
+              <SheetTitle className="text-zinc-100 mt-0">
                 Add {addName ? <span className="text-red-500">{addName}</span> : "New Tournament Series"}
               </SheetTitle>
-              <SheetDescription className="text-zinc-400">
+              <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
                 Create a tournament series without leaving the table.
               </SheetDescription>
             </div>
@@ -836,6 +824,7 @@ export default function AdminTournamentSeriesPage() {
           setEditSheetOpen(open);
           if (!open) {
             setEditLogoPreview(null);
+            setActiveTab("details");
           }
         }}
       >
@@ -843,78 +832,119 @@ export default function AdminTournamentSeriesPage() {
           side="right"
           className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
         >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <button
-              type="button"
-              onClick={() => scrollToLogoSection(editLogoSectionId)}
-              className={`relative h-12 w-12 shrink-0 rounded-md bg-transparent flex items-center justify-center ${
-                editLogoPreview
-                  ? "border-0"
-                  : "border border-dashed border-zinc-700 hover:border-zinc-500"
-              }`}
-              aria-label="Jump to logo section"
-              title="Jump to logo section"
-            >
+          <SheetHeader
+            className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4"
+            right={
+              editTournamentSeries?.slug ? (
+                <Link
+                  href={`/tournament-series/${editTournamentSeries.slug}`}
+                  target="_blank"
+                  rel="noreferrer noopener"
+                  className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                  title="Open public tournament series page"
+                >
+                  <ExternalLink size={16} />
+                </Link>
+              ) : null
+            }
+          >
+            <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
               {editLogoPreview ? (
                 <Image
                   src={editLogoPreview}
                   alt="Preview"
                   fill
                   unoptimized
-                  className="object-contain"
+                  className="object-cover"
                 />
               ) : (
-                <span className="text-zinc-500 text-xl">
+                <div
+                  className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                  style={{
+                    backgroundColor: `hsl(${Math.abs((editName || editTournamentSeries?.name || "Series").split("").reduce((a, b) => a + b.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
+                  }}
+                >
                   {(editName || editTournamentSeries?.name || "")
                     .trim()
                     .charAt(0)
                     .toUpperCase() || "?"}
-                </span>
+                </div>
               )}
-            </button>
-            <div>
-              <SheetTitle className="mt-0 text-zinc-100">
-                Edit {editName ? <span className="text-red-500">{editName}</span> : "Tournament Series"}
+            </div>
+            <div className="min-w-0 flex-1">
+              <SheetTitle className="text-zinc-100 mt-0">
+                {editName || editTournamentSeries?.name || "Tournament Series"}
               </SheetTitle>
-              <SheetDescription className="text-zinc-400">
-                {editTournamentSeries?.id}
+              <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
+                {editTournamentSeries?.id || "—"}
               </SheetDescription>
             </div>
+
+            <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+              <button
+                type="button"
+                onClick={() => setActiveTab("details")}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${
+                  activeTab === "details"
+                    ? "bg-zinc-800 text-red-500"
+                    : "text-zinc-400 hover:text-white hover:bg-zinc-800"
+                }`}
+              >
+                <FileText size={14} />
+                Details
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("tournaments")}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${
+                  activeTab === "tournaments"
+                    ? "bg-zinc-800 text-red-500"
+                    : "text-zinc-400 hover:text-white hover:bg-zinc-800"
+                }`}
+              >
+                <Trophy size={14} />
+                Tournaments
+              </button>
+            </div>
           </SheetHeader>
-          <div className="flex min-h-0 flex-1 flex-col">
+          <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
             {editError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300 mx-6 mt-4">
                 {editError}
               </p>
             ) : null}
             {editTournamentSeries && (
-              <TournamentSeriesForm
-                key={editTournamentSeries.id}
-                action={updateTournamentSeries}
-                mode="edit"
-                onLogoChange={setEditLogoPreview}
-                logoSectionId={editLogoSectionId}
-                onNameChange={setEditName}
-                onClose={() => setEditSheetOpen(false)}
-                initialValues={{
-                  id: editTournamentSeries.id,
-                  organization_id: editTournamentSeries.organization_id || "",
-                  name: editTournamentSeries.name || "",
-                  slug: editTournamentSeries.slug || "",
-                  status: editTournamentSeries.status,
-                  description: editTournamentSeries.description || "",
-                  logo: editTournamentSeries.logo
-                    ? {
-                        id: editTournamentSeries.logo.id,
-                        public_url: editTournamentSeries.logo.public_url,
-                        alt_text: editTournamentSeries.logo.alt_text,
-                        caption: editTournamentSeries.logo.caption,
-                        credit: editTournamentSeries.logo.credit,
-                        source_url: editTournamentSeries.logo.source_url,
-                      }
-                    : null,
-                }}
-              />
+              activeTab === "details" ? (
+                <TournamentSeriesForm
+                  key={editTournamentSeries.id}
+                  action={updateTournamentSeries}
+                  mode="edit"
+                  onLogoChange={setEditLogoPreview}
+                  logoSectionId={editLogoSectionId}
+                  onNameChange={setEditName}
+                  onClose={() => setEditSheetOpen(false)}
+                  initialValues={{
+                    id: editTournamentSeries.id,
+                    organization_id: editTournamentSeries.organization_id || "",
+                    name: editTournamentSeries.name || "",
+                    slug: editTournamentSeries.slug || "",
+                    status: editTournamentSeries.status,
+                    description: editTournamentSeries.description || "",
+                    logo: editTournamentSeries.logo
+                      ? {
+                          id: editTournamentSeries.logo.id,
+                          public_url: editTournamentSeries.logo.public_url,
+                          alt_text: editTournamentSeries.logo.alt_text,
+                          caption: editTournamentSeries.logo.caption,
+                          credit: editTournamentSeries.logo.credit,
+                          source_url: editTournamentSeries.logo.source_url,
+                        }
+                      : null,
+                  }}
+                />
+              ) : (
+                <TournamentSeriesTournamentsTab seriesId={editTournamentSeries.id} />
+              )
             )}
           </div>
         </SheetContent>

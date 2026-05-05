@@ -12,6 +12,17 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
+import { SlugField } from "@/components/admin/fields/slug-field";
+import {
+  FileText,
+  Globe,
+  Image as ImageIcon,
+  Info,
+  Link as LinkIcon,
+  Layout,
+  Tag,
+  Shield,
+} from "lucide-react";
 
 export type TournamentSeriesFormMode = "add" | "edit";
 
@@ -101,10 +112,6 @@ export default function TournamentSeriesForm({
   const [isLogoDragging, setIsLogoDragging] = useState(false);
   const [logoChanged, setLogoChanged] = useState(false);
   const [logoRemoved, setLogoRemoved] = useState(false);
-  const [slugCheckLoading, setSlugCheckLoading] = useState(false);
-  const [slugExists, setSlugExists] = useState(false);
-  const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const originalSlugRef = useRef(initialValues.slug || "");
 
   const watchedName = watch("name");
   const watchedSlug = watch("slug");
@@ -140,36 +147,6 @@ export default function TournamentSeriesForm({
     };
   }, [logoPreviewUrl]);
 
-  const checkSlugExists = useCallback(
-    async (slug: string) => {
-      const normalized = slug.trim().toLowerCase();
-      if (!normalized) {
-        setSlugExists(false);
-        return;
-      }
-
-      setSlugCheckLoading(true);
-
-      const supabase = createClient();
-      let query = supabase
-        .from("tournament_series")
-        .select("id")
-        .eq("slug", normalized);
-
-      if (mode === "edit" && initialValues.id) {
-        query = query.neq("id", initialValues.id);
-      }
-
-      const { data, error } = await query;
-
-      setSlugCheckLoading(false);
-
-      if (!error) {
-        setSlugExists(data && data.length > 0 ? true : false);
-      }
-    },
-    [mode, initialValues.id],
-  );
 
   function removeLogo() {
     if (logoPreviewUrl && !initialValues.logo?.public_url) {
@@ -252,27 +229,6 @@ export default function TournamentSeriesForm({
     });
   }
 
-  useEffect(() => {
-    if (slugCheckTimeoutRef.current) {
-      clearTimeout(slugCheckTimeoutRef.current);
-    }
-
-    const slugChanged = watchedSlug !== originalSlugRef.current;
-    if (!slugChanged && mode === "edit") {
-      setSlugExists(false);
-      return;
-    }
-
-    slugCheckTimeoutRef.current = setTimeout(() => {
-      checkSlugExists(watchedSlug || "");
-    }, 500);
-
-    return () => {
-      if (slugCheckTimeoutRef.current) {
-        clearTimeout(slugCheckTimeoutRef.current);
-      }
-    };
-  }, [watchedSlug, checkSlugExists, mode]);
 
   return (
     <form
@@ -295,12 +251,6 @@ export default function TournamentSeriesForm({
     >
       <div className="flex-1 space-y-10 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
-              Tournament Series Details
-            </h2>
-          </div>
-
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
               <Label htmlFor="name" className="text-zinc-300 text-sm">
@@ -357,7 +307,7 @@ export default function TournamentSeriesForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
+          <div className="border-b border-zinc-800 pb-2 flex items-center gap-2">
             <h2 className="text-base font-semibold text-zinc-100">
               Description
             </h2>
@@ -378,7 +328,9 @@ export default function TournamentSeriesForm({
 
         <section id={logoSectionId} className="space-y-6 scroll-mt-24">
           <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+            <div className="flex items-center gap-2">
+              <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+            </div>
             {logoPreviewUrl && (
               <Button
                 type="button"
@@ -412,11 +364,10 @@ export default function TournamentSeriesForm({
                     updateLogoPreview(file);
                   }
                 }}
-                className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors ${
-                  isLogoDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
-                }`}
+                className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors ${isLogoDragging
+                  ? "border-red-500 bg-zinc-800"
+                  : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                  }`}
               >
                 {logoPreviewUrl ? (
                   <>
@@ -595,62 +546,26 @@ export default function TournamentSeriesForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
+          <div className="border-b border-zinc-800 pb-2 flex items-center gap-2">
             <h2 className="text-base font-semibold text-zinc-100">
               Publishing Details
             </h2>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="slug" className="text-zinc-300 text-sm">
-                Slug <span className="text-red-500">*</span>
-              </Label>
-              <div className="relative">
-                <Input
-                  id="slug"
-                  placeholder="e.g. isabuhay"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
-                  aria-invalid={
-                    errors.slug || (watchedSlug && slugExists)
-                      ? true
-                      : undefined
-                  }
-                  {...register("slug", {
-                    required: "Slug is required",
-                    pattern: {
-                      value: /^[a-z0-9]+(?:-[a-z0-9]+)*$/,
-                      message:
-                        "Slug must contain only lowercase letters, numbers, and hyphens (no hyphens at start or end)",
-                    },
-                  })}
-                />
-                {watchedSlug && (
-                  <div className="absolute right-3 top-1/2 flex -translate-y-1/2 items-center gap-1">
-                    {slugCheckLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-                    ) : slugExists ? (
-                      <X className="h-4 w-4 text-red-500" />
-                    ) : (
-                      <Check className="h-4 w-4 text-green-500" />
-                    )}
-                  </div>
-                )}
-              </div>
-              {errors.slug && (
-                <p className="text-xs text-red-500">
-                  {errors.slug.message as string}
-                </p>
-              )}
-              {watchedSlug && !errors.slug && slugExists && (
-                <p className="text-xs text-red-500">
-                  This slug already exists. Please choose a different one.
-                </p>
-              )}
-              <p className="text-xs text-zinc-500">
-                Unique URL slug for cleaner links and routing.
-              </p>
-            </div>
+            <SlugField
+              id="slug"
+              label="Slug"
+              placeholder="isabuhay"
+              register={register}
+              errors={errors.slug}
+              watchValue={watchedSlug}
+              table="tournament_series"
+              pathname="/tournament-series"
+              mode={mode}
+              originalSlug={initialValues.slug || ""}
+              description="Unique URL identifier for this tournament series."
+            />
 
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">
@@ -696,7 +611,6 @@ export default function TournamentSeriesForm({
             disabled={
               isSubmitting ||
               !isValid ||
-              slugExists ||
               !logoMetadataComplete ||
               (mode === "edit" && !isDirty && !logoChanged && !logoRemoved)
             }
