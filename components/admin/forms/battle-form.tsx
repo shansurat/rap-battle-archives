@@ -14,6 +14,12 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Field,
+  FieldContent,
+  FieldError,
+  FieldLabel,
+} from "@/components/ui/field";
 import { SlugField } from "@/components/admin/fields/slug-field";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 import EventDropdown from "@/components/admin/fields/event-dropdown";
@@ -73,6 +79,12 @@ export default function BattleForm({
   onClose,
   showParticipantsSection = true,
 }: BattleFormProps) {
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
+
   const {
     register,
     handleSubmit,
@@ -111,7 +123,7 @@ export default function BattleForm({
   });
 
   const watchedSlug = watch("slug");
-  
+
   useEffect(() => {
     if (onSlugChange && watchedSlug) {
       onSlugChange(watchedSlug);
@@ -120,13 +132,13 @@ export default function BattleForm({
 
   const updatedAtLabel = initialValues.updated_at
     ? new Date(initialValues.updated_at).toLocaleString("en-US", {
-        month: "long",
-        day: "numeric",
-        year: "numeric",
-        hour: "numeric",
-        minute: "2-digit",
-        second: "2-digit",
-      })
+      month: "long",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      second: "2-digit",
+    })
     : null;
 
   const canSubmit = isValid && (mode === "add" || isDirty);
@@ -165,30 +177,8 @@ export default function BattleForm({
     >
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         <section id="battle-form-details-section" className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Metadata</h2>
-          </div>
-          
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5 md:col-span-2">
-              <SlugField
-                id="slug"
-                label="Slug"
-                register={register}
-                errors={errors.slug}
-                watchValue={watchedSlug}
-                table="battles"
-                pathname="/battle"
-                mode={mode}
-                originalSlug={initialValues.slug || ""}
-                className="text-zinc-300 text-sm"
-              />
-              {errors.slug && (
-                <p className="text-xs text-red-500">
-                  {errors.slug.message as string}
-                </p>
-              )}
-            </div>
+
 
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Event</Label>
@@ -332,7 +322,7 @@ export default function BattleForm({
             <div className="border-b border-zinc-800 pb-2">
               <h2 className="text-base font-semibold text-zinc-100">Participants</h2>
             </div>
-            
+
             <div className="space-y-3">
               {participantFields.length === 0 ? (
                 <div className="p-4 border border-zinc-800 border-dashed rounded-md bg-zinc-900/50 text-center">
@@ -353,7 +343,7 @@ export default function BattleForm({
                         />
                         <input type="hidden" {...register(`participants.${index}.emcee_id`, { required: true })} />
                       </div>
-                      
+
                       <div className="w-full md:w-32 space-y-1.5">
                         <Label className="text-zinc-300 text-sm">Side</Label>
                         <Input
@@ -401,34 +391,66 @@ export default function BattleForm({
           </section>
         )}
 
-        <section id="battle-form-status-section" className="space-y-6">
+        <section id="battle-form-status-section" className="space-y-4">
           <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Publishing</h2>
+            <h2 className="text-base font-semibold text-zinc-100">
+              Publishing Details
+            </h2>
           </div>
-          <div className="max-w-md space-y-1.5">
-            <Label className="text-zinc-300 text-sm">Visibility Status</Label>
-            <PublishedStatusDropdown
-              value={watch("status")}
-              onValueChange={(val) => {
-                setValue("status", val, { shouldDirty: true, shouldValidate: true });
-              }}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <SlugField
+              id="slug"
+              label="Slug"
+              register={register}
+              errors={errors.slug}
+              watchValue={watchedSlug}
+              table="battles"
+              pathname="/battles"
+              mode={mode}
+              originalSlug={initialValues.slug || ""}
+              description="Unique URL slug for this battle."
+              required
+              className="text-zinc-300 text-sm"
             />
-            <input type="hidden" {...register("status")} />
+            <Field className="space-y-1.5 gap-0">
+              <FieldLabel className="text-zinc-300 text-sm">
+                Publishing Status <span className="text-red-500">*</span>
+              </FieldLabel>
+              <FieldContent className="gap-1.5">
+                <PublishedStatusDropdown
+                  value={watch("status")}
+                  onValueChange={(val) => {
+                    setValue("status", val, { shouldDirty: true, shouldValidate: true });
+                  }}
+                />
+                <input
+                  type="hidden"
+                  {...register("status", { required: "Status is required" })}
+                />
+                {errors.status && (
+                  <p className="text-xs text-red-500">
+                    {errors.status.message as string}
+                  </p>
+                )}
+                <p className="text-xs text-zinc-500">
+                  Controls content visibility: published, unlisted, or draft.
+                </p>
+              </FieldContent>
+            </Field>
           </div>
         </section>
       </div>
 
       <div
-        className={`sticky bottom-0 z-50 border-t transition-all duration-300 ease-in-out bg-zinc-950 px-6 ${
-          canSubmit
+        className={`sticky bottom-0 z-50 border-t transition-all duration-300 ease-in-out bg-zinc-950 px-6 ${canSubmit
             ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
             : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
-        }`}
+          }`}
         aria-hidden={!canSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
           <div className="min-w-0 text-zinc-500">
-            {mode === "edit" && updatedAtLabel ? (
+            {mounted && mode === "edit" && updatedAtLabel ? (
               <span>
                 Last updated at:{" "}
                 <span className="text-zinc-400">{updatedAtLabel}</span>
