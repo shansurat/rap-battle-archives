@@ -44,6 +44,40 @@ function parseParticipants(
   }
 }
 
+function parseYoutubeParts(
+  value: FormDataEntryValue | null,
+): Array<{
+  id?: string;
+  youtube_video_id: string;
+  part_index: number;
+  part_label?: string | null;
+  timestamp_start?: string | null;
+  timestamp_end?: string | null;
+}> {
+  try {
+    const raw = JSON.parse(String(value || "[]"));
+    if (!Array.isArray(raw)) {
+      return [];
+    }
+
+    return raw
+      .map((p: unknown) => {
+        const part = (p || {}) as Record<string, unknown>;
+        return {
+          id: part.id ? String(part.id) : undefined,
+          youtube_video_id: String(part.youtube_video_id || "").trim(),
+          part_index: Number(part.part_index) || 0,
+          part_label: part.part_label ? String(part.part_label).trim() : null,
+          timestamp_start: part.timestamp_start ? String(part.timestamp_start).trim() : null,
+          timestamp_end: part.timestamp_end ? String(part.timestamp_end).trim() : null,
+        };
+      })
+      .filter((p) => p.youtube_video_id);
+  } catch {
+    return [];
+  }
+}
+
 export async function createBattleAction(formData: FormData): Promise<BattleActionResult> {
   const supabase = await createClient();
 
@@ -108,6 +142,23 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     
     if (pError) {
       return { ok: false, error: pError.message || "Unable to save participants." };
+    }
+  }
+
+  // Save YouTube Parts
+  const youtubeParts = parseYoutubeParts(formData.get("youtube_parts_json"));
+  if (youtubeParts.length > 0) {
+    const ypPayload = youtubeParts.map(p => ({
+      battle_id: createdBattle.id,
+      youtube_video_id: p.youtube_video_id,
+      part_index: p.part_index,
+      part_label: p.part_label,
+      timestamp_start: p.timestamp_start,
+      timestamp_end: p.timestamp_end,
+    }));
+    const { error: ypError } = await supabase.from("battle_youtube_parts").insert(ypPayload);
+    if (ypError) {
+      return { ok: false, error: ypError.message || "Unable to save video parts." };
     }
   }
 
@@ -199,6 +250,28 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
 
     if (pInsertError) {
       return { ok: false, error: pInsertError.message || "Unable to save participants." };
+    }
+  }
+
+  // Update YouTube Parts - delete and reinsert
+  const youtubeParts = parseYoutubeParts(formData.get("youtube_parts_json"));
+  const { error: ypDeleteError } = await supabase.from("battle_youtube_parts").delete().eq("battle_id", battle_id);
+  if (ypDeleteError) {
+    return { ok: false, error: ypDeleteError.message || "Unable to clear old video parts." };
+  }
+
+  if (youtubeParts.length > 0) {
+    const ypPayload = youtubeParts.map(p => ({
+      battle_id,
+      youtube_video_id: p.youtube_video_id,
+      part_index: p.part_index,
+      part_label: p.part_label,
+      timestamp_start: p.timestamp_start,
+      timestamp_end: p.timestamp_end,
+    }));
+    const { error: ypInsertError } = await supabase.from("battle_youtube_parts").insert(ypPayload);
+    if (ypInsertError) {
+      return { ok: false, error: ypInsertError.message || "Unable to save video parts." };
     }
   }
 

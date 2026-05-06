@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { X, Plus, Loader2 } from "lucide-react";
+import { X, Plus, Loader2, Youtube } from "lucide-react";
 import { toast } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -28,6 +28,7 @@ import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
 import DivisionDropdown from "@/components/admin/fields/division-dropdown";
 import EmceeDropdown, { EmceeOption } from "@/components/admin/fields/emcee-dropdown";
 import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
+import YoutubeVideoDropdown from "@/components/admin/fields/youtube-video-dropdown";
 import { createClient } from "@/lib/supabase/client";
 
 export type BattleFormMode = "add" | "edit";
@@ -57,6 +58,19 @@ export interface BattleFormInitialValues {
     is_winner: boolean;
     billed_as?: string | null;
     representing_organization_id?: string | null;
+  }[];
+  youtube_parts?: {
+    id?: string;
+    youtube_video_id: string;
+    part_index: number;
+    part_label?: string | null;
+    timestamp_start?: string | null;
+    timestamp_end?: string | null;
+    youtube_video?: {
+      id: string;
+      youtube_id: string;
+      youtube_title: string;
+    } | null;
   }[];
   updated_at?: string;
 }
@@ -183,7 +197,7 @@ export default function BattleForm({
     setValue,
     watch,
     reset,
-  } = useForm({
+  } = useForm<BattleFormInitialValues>({
     mode: "onChange",
     defaultValues: {
       slug: initialValues.slug || "",
@@ -199,6 +213,7 @@ export default function BattleForm({
       guest_host_name: initialValues.guest_host_name || "",
       status: initialValues.status || "draft",
       participants: initialValues.participants || [],
+      youtube_parts: initialValues.youtube_parts || [],
     },
   });
 
@@ -209,6 +224,15 @@ export default function BattleForm({
   } = useFieldArray({
     control,
     name: "participants",
+  });
+
+  const {
+    fields: videoFields,
+    append: appendVideo,
+    remove: removeVideo,
+  } = useFieldArray({
+    control,
+    name: "youtube_parts",
   });
 
   const watchedSlug = watch("slug");
@@ -245,6 +269,7 @@ export default function BattleForm({
         const formData = new FormData(formElement);
 
         formData.set("participants_json", JSON.stringify(data.participants || []));
+        formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
 
         const result = await action(formData) as BattleActionResult;
 
@@ -275,7 +300,7 @@ export default function BattleForm({
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Event</Label>
               <EventDropdown
-                value={watch("event_id")}
+                value={watch("event_id") || ""}
                 onValueChange={(val) => setValue("event_id", val, { shouldDirty: true })}
                 placeholder="Select an Event..."
               />
@@ -285,7 +310,7 @@ export default function BattleForm({
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Division</Label>
               <DivisionDropdown
-                value={watch("division_id")}
+                value={watch("division_id") || ""}
                 onValueChange={(val) => setValue("division_id", val, { shouldDirty: true })}
                 placeholder="Select a Division..."
               />
@@ -302,7 +327,7 @@ export default function BattleForm({
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Tournament</Label>
               <TournamentDropdown
-                value={watch("tournament_id")}
+                value={watch("tournament_id") || ""}
                 onValueChange={(val) => {
                   setValue("tournament_id", val, { shouldDirty: true });
                   if (!val) setValue("tournament_stage", "");
@@ -341,7 +366,7 @@ export default function BattleForm({
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Battle Format</Label>
               <Select
-                value={watch("battle_format")}
+                value={watch("battle_format") || "1v1"}
                 onValueChange={(value) => setValue("battle_format", value, { shouldValidate: true, shouldDirty: true })}
               >
                 <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
@@ -363,7 +388,7 @@ export default function BattleForm({
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Vocal Format</Label>
               <Select
-                value={watch("vocal_format")}
+                value={watch("vocal_format") || "a_cappella"}
                 onValueChange={(value) => setValue("vocal_format", value, { shouldValidate: true, shouldDirty: true })}
               >
                 <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
@@ -410,7 +435,7 @@ export default function BattleForm({
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Emcee Host</Label>
               <EmceeDropdown
-                value={watch("host_id")}
+                value={watch("host_id") || ""}
                 onValueChange={(val) => setValue("host_id", val, { shouldDirty: true })}
                 placeholder="Select Host Emcee..."
                 options={emceeOptions}
@@ -638,6 +663,115 @@ export default function BattleForm({
           </section>
         )}
 
+        {activeTab === "videos" && (
+          <section id="battle-form-videos-section" className="space-y-6">
+            <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-zinc-100 flex items-center gap-2">
+                <Youtube size={18} className="text-zinc-500" />
+                Battle Videos
+              </h2>
+            </div>
+
+            <div className="space-y-4">
+              {videoFields.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 px-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-900/10">
+                  <Youtube size={32} className="text-zinc-700 mb-3" />
+                  <p className="text-zinc-500 text-sm">No videos linked to this battle yet.</p>
+                  <p className="text-zinc-600 text-[10px] mt-1 uppercase tracking-widest">Add your first video part below</p>
+                </div>
+              )}
+              {videoFields.map((field, index) => (
+                <div 
+                  key={field.id}
+                  className="group relative flex flex-col gap-4 rounded-xl border border-zinc-800 bg-zinc-900/30 p-5 transition-all duration-300 hover:bg-zinc-800/40"
+                >
+                  <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+                    {/* YouTube Video Selection */}
+                    <div className="lg:col-span-5 space-y-1.5">
+                      <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">YouTube Video</Label>
+                      <YoutubeVideoDropdown 
+                        value={watch(`youtube_parts.${index}.youtube_video_id`) || ""}
+                        onValueChange={(val) => setValue(`youtube_parts.${index}.youtube_video_id`, val, { shouldDirty: true })}
+                        triggerClassName="h-10 bg-zinc-950 border-zinc-800"
+                      />
+                    </div>
+
+                    {/* Part Details */}
+                    <div className="lg:col-span-1 space-y-1.5">
+                      <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1 text-center block">Part</Label>
+                      <Input 
+                        type="number"
+                        className="h-10 text-center bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
+                        {...register(`youtube_parts.${index}.part_index`, { valueAsNumber: true })}
+                      />
+                    </div>
+
+                    <div className="lg:col-span-2 space-y-1.5">
+                      <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Label (Optional)</Label>
+                      <Input 
+                        placeholder="Segment name..."
+                        className="h-10 bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
+                        {...register(`youtube_parts.${index}.part_label`)}
+                      />
+                    </div>
+
+                    <div className="lg:col-span-2 space-y-1.5">
+                      <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Start (HH:MM:SS)</Label>
+                      <Input 
+                        placeholder="00:00:00"
+                        className="h-10 font-mono text-center bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
+                        {...register(`youtube_parts.${index}.timestamp_start`)}
+                      />
+                    </div>
+
+                    <div className="lg:col-span-2 space-y-1.5">
+                      <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">End (HH:MM:SS)</Label>
+                      <Input 
+                        placeholder="00:00:00"
+                        className="h-10 font-mono text-center bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
+                        {...register(`youtube_parts.${index}.timestamp_end`)}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Actions */}
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    className="absolute -top-2 -right-2 h-7 w-7 bg-zinc-950 border border-zinc-800 text-zinc-500 hover:text-red-400 hover:border-red-400/30 rounded-full shadow-xl opacity-0 group-hover:opacity-100 transition-all"
+                    onClick={() => removeVideo(index)}
+                  >
+                    <X size={14} />
+                  </Button>
+                </div>
+              ))}
+
+              {/* Add Video Part */}
+              <div className="pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-12 border-dashed border-zinc-800 bg-zinc-900/10 text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30 hover:border-zinc-700 transition-all group/add"
+                  onClick={() => {
+                    const nextIndex = videoFields.length + 1;
+                    appendVideo({
+                      youtube_video_id: "",
+                      part_index: nextIndex,
+                      part_label: "",
+                      timestamp_start: "00:00:00",
+                      timestamp_end: "00:00:00"
+                    });
+                  }}
+                >
+                  <Plus size={16} className="mr-2 text-zinc-600 group-hover/add:text-zinc-400" />
+                  Add Video Part
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
+
         {(!activeTab || activeTab === "details") && (
           <section id="battle-form-status-section" className="space-y-4">
           <div className="border-b border-zinc-800 pb-2">
@@ -651,7 +785,7 @@ export default function BattleForm({
               label="Slug"
               register={register}
               errors={errors.slug}
-              watchValue={watchedSlug}
+              watchValue={watchedSlug || undefined}
               table="battles"
               pathname="/battles"
               mode={mode}
@@ -666,7 +800,7 @@ export default function BattleForm({
               </FieldLabel>
               <FieldContent className="gap-1.5">
                 <PublishedStatusDropdown
-                  value={watch("status")}
+                  value={watch("status") || "draft"}
                   onValueChange={(val) => {
                     setValue("status", val, { shouldDirty: true, shouldValidate: true });
                   }}

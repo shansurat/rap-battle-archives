@@ -79,6 +79,19 @@ type BattleRow = {
     emcee_slug: string | null;
   }[];
   visual_title: string;
+  youtube_parts: {
+    id: string;
+    youtube_video_id: string;
+    part_index: number;
+    part_label: string | null;
+    timestamp_start: string | null;
+    timestamp_end: string | null;
+    youtube_video: {
+      id: string;
+      youtube_id: string;
+      youtube_title: string;
+    } | null;
+  }[];
 };
 
 const formatHumanReadableDate = (value: string | null | undefined) => {
@@ -113,7 +126,8 @@ const battleSelectQuery = `
   tournament:tournaments(id, name, slug, year),
   division:divisions(id, name),
   host:emcees(id, stage_name),
-  battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug))
+  battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
+  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title))
 `;
 
 function mapBattleRow(row: any): BattleRow {
@@ -132,6 +146,20 @@ function mapBattleRow(row: any): BattleRow {
     billed_as: p.billed_as,
     emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown Emcee",
     emcee_slug: p.emcee?.slug || null,
+  }));
+
+  const youtube_parts = (row.battle_youtube_parts || []).map((p: any) => ({
+    id: p.id,
+    youtube_video_id: p.youtube_video_id,
+    part_index: p.part_index,
+    part_label: p.part_label,
+    timestamp_start: p.timestamp_start,
+    timestamp_end: p.timestamp_end,
+    youtube_video: p.youtube_video ? {
+      id: p.youtube_video.id,
+      youtube_id: p.youtube_video.youtube_id,
+      youtube_title: p.youtube_video.youtube_title,
+    } : null,
   }));
 
   let visual_title = row.slug || "Unknown Battle";
@@ -184,6 +212,7 @@ function mapBattleRow(row: any): BattleRow {
     } : null,
     participants,
     visual_title,
+    youtube_parts,
   };
 }
 
@@ -307,7 +336,7 @@ export default function BattlesManagementPage() {
     error,
     isLoading,
     mutate,
-  } = useSWR<BattleRow[], Error>("admin-battles", fetchBattles, {
+  } = useSWR<BattleRow[], Error>("admin-battles-v3", fetchBattles, {
     dedupingInterval: 30_000,
     revalidateOnFocus: false,
     revalidateOnReconnect: true,
@@ -976,6 +1005,11 @@ export default function BattlesManagementPage() {
                   >
                     <Youtube size={14} />
                     Videos
+                    {(editBattle?.youtube_parts?.length ?? 0) > 0 && (
+                      <span className="ml-1 rounded-full bg-zinc-700 px-1.5 py-0.5 text-[8px] text-zinc-300">
+                        {editBattle?.youtube_parts?.length}
+                      </span>
+                    )}
                   </button>
                 </div>
               </SheetHeader>
@@ -988,21 +1022,14 @@ export default function BattlesManagementPage() {
                 ) : null}
                 
                 {editBattle && (
-                  activeTab === "videos" ? (
-                    <BattleVideosTab
-                      key={`videos-${editBattle.id}`}
-                      battleId={editBattle.id}
-                    />
-                  ) : (
-                    <BattleForm
-                      key={editBattle.id}
-                      mode="edit"
-                      initialValues={editBattle}
-                      action={updateBattle}
-                      onClose={() => setSheetOpen(false)}
-                      activeTab={activeTab as "details" | "participants"}
-                    />
-                  )
+                  <BattleForm
+                    key={editBattle.id}
+                    mode="edit"
+                    initialValues={editBattle}
+                    action={updateBattle}
+                    onClose={() => setSheetOpen(false)}
+                    activeTab={activeTab as "details" | "participants" | "videos"}
+                  />
                 )}
               </div>
             </div>

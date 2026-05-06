@@ -1,0 +1,257 @@
+"use client";
+
+import { createClient } from "@/lib/supabase/client";
+import { useEffect, useMemo, useState } from "react";
+import { Check, ChevronDown, Youtube, Eye, Calendar, Clock, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import Image from "next/image";
+
+type VideoOption = {
+  id: string;
+  youtube_id: string;
+  youtube_title: string;
+  view_count: number;
+  published_at: string | null;
+  duration_seconds: number | null;
+};
+
+type YoutubeVideoDropdownProps = {
+  id?: string;
+  value: string;
+  onValueChange: (videoId: string) => void;
+  ariaInvalid?: boolean;
+  placeholder?: string;
+  triggerClassName?: string;
+};
+
+export default function YoutubeVideoDropdown({
+  id = "youtube_video_id",
+  value,
+  onValueChange,
+  ariaInvalid,
+  placeholder = "Select YouTube video...",
+  triggerClassName,
+}: YoutubeVideoDropdownProps) {
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const [videoOptions, setVideoOptions] = useState<VideoOption[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const filteredVideoOptions = useMemo(() => {
+    const query = search.trim().toLowerCase();
+
+    let filtered = videoOptions;
+    if (query) {
+      filtered = videoOptions.filter((video) =>
+        video.youtube_title.toLowerCase().includes(query) ||
+        video.youtube_id.toLowerCase().includes(query)
+      );
+    }
+
+    if (value) {
+      return [...filtered].sort((a, b) => {
+        if (a.id === value) return -1;
+        if (b.id === value) return 1;
+        return 0;
+      });
+    }
+
+    return filtered;
+  }, [videoOptions, search, value]);
+
+  const visibleVideoOptions = useMemo(
+    () => filteredVideoOptions.slice(0, 5),
+    [filteredVideoOptions],
+  );
+
+  const selectedVideo = videoOptions.find((v) => v.id === value) || null;
+
+  useEffect(() => {
+    const supabase = createClient();
+
+    const loadVideos = async () => {
+      setLoading(true);
+      try {
+        // Fetch recent videos
+        const { data: recentVideos, error: recentError } = await supabase
+          .from("youtube_videos")
+          .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds")
+          .order("published_at", { ascending: false })
+          .limit(100);
+
+        if (recentError) throw recentError;
+
+        let finalOptions = recentVideos || [];
+
+        // If we have a value and it's not in the recent list, fetch it specifically
+        if (value && !finalOptions.some(v => v.id === value)) {
+          const { data: selectedVideo, error: selectedError } = await supabase
+            .from("youtube_videos")
+            .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds")
+            .eq("id", value)
+            .single();
+
+          if (!selectedError && selectedVideo) {
+            finalOptions = [selectedVideo, ...finalOptions];
+          }
+        }
+
+        setVideoOptions(finalOptions);
+      } catch (err) {
+        console.error("Error loading YouTube videos:", err);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    loadVideos();
+  }, [value]);
+
+  const formatViews = (views: number) => {
+    return new Intl.NumberFormat("en-US", { notation: "compact" }).format(views);
+  };
+
+  const formatDuration = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, "0")}`;
+  };
+
+  return (
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        if (nextOpen) setSearch("");
+      }}
+    >
+      <PopoverTrigger asChild>
+        <Button
+          id={id}
+          type="button"
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          aria-invalid={ariaInvalid}
+          disabled={loading}
+          className={cn(
+            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed",
+            triggerClassName
+          )}
+        >
+          {selectedVideo ? (
+            <span className="flex min-w-0 items-center gap-2 text-left">
+              <div className="relative h-6 w-10 shrink-0 overflow-hidden rounded bg-black">
+                 <Image 
+                    src={`https://img.youtube.com/vi/${selectedVideo.youtube_id}/mqdefault.jpg`}
+                    alt=""
+                    fill
+                    className="object-cover"
+                 />
+              </div>
+              <span className="truncate text-xs">{selectedVideo.youtube_title}</span>
+            </span>
+          ) : (
+            <span className="truncate text-zinc-400">
+              {loading ? "Loading videos..." : placeholder}
+            </span>
+          )}
+          <span className="ml-2 flex items-center gap-1">
+            {value && (
+              <span
+                role="button"
+                tabIndex={0}
+                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  onValueChange("");
+                }}
+              >
+                <X className="h-4 w-4" />
+              </span>
+            )}
+            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500 opacity-70" />
+          </span>
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        align="start"
+        className="z-[130] w-[var(--radix-popper-anchor-width)] min-w-[var(--radix-popper-anchor-width)] p-0"
+      >
+        <Command shouldFilter={false}>
+          <CommandInput
+            placeholder="Search YouTube videos..."
+            value={search}
+            onValueChange={setSearch}
+            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+          />
+          <CommandList onMouseLeave={() => setHoveredId(null)}>
+            <CommandEmpty>No videos found.</CommandEmpty>
+            <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
+              {visibleVideoOptions.map((video) => (
+                <CommandItem
+                  key={video.id}
+                  value={video.youtube_title}
+                  onMouseEnter={() => setHoveredId(video.id)}
+                  className={cn(
+                    "flex cursor-pointer transition-colors p-2",
+                    "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
+                    value === video.id || hoveredId === video.id
+                      ? "!bg-zinc-800 !text-white"
+                      : "text-zinc-100 hover:text-white",
+                  )}
+                  onSelect={() => {
+                    onValueChange(video.id);
+                    setOpen(false);
+                  }}
+                >
+                  <div className="flex w-full items-start gap-3">
+                    <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded border border-zinc-700 bg-black">
+                      <Image 
+                        src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
+                        alt=""
+                        fill
+                        className="object-cover"
+                      />
+                    </div>
+                    <div className="flex flex-1 flex-col justify-between min-w-0 h-full">
+                      <span className="truncate text-sm font-medium leading-tight">
+                        {video.youtube_title}
+                      </span>
+                      <div className="mt-1 flex items-center gap-x-2 text-[10px] text-zinc-500">
+                        <span className="flex items-center gap-1">
+                          <Eye size={10} /> {formatViews(video.view_count)}
+                        </span>
+                        {video.duration_seconds && (
+                          <span className="flex items-center gap-1">
+                            <Clock size={10} /> {formatDuration(video.duration_seconds)}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    {value === video.id && <Check className="h-4 w-4 shrink-0 text-red-500" />}
+                  </div>
+                </CommandItem>
+              ))}
+            </CommandGroup>
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
