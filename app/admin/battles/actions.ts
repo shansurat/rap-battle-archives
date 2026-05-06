@@ -17,6 +17,8 @@ function parseParticipants(
   emcee_id: string;
   team_side: string;
   is_winner: boolean;
+  billed_as?: string | null;
+  representing_organization_id?: string | null;
 }> {
   try {
     const raw = JSON.parse(String(value || "[]"));
@@ -32,6 +34,8 @@ function parseParticipants(
           emcee_id: String(participant.emcee_id || "").trim(),
           team_side: String(participant.team_side || "").trim(),
           is_winner: !!participant.is_winner,
+          billed_as: participant.billed_as ? String(participant.billed_as).trim() : null,
+          representing_organization_id: participant.representing_organization_id ? String(participant.representing_organization_id).trim() : null,
         };
       })
       .filter((p) => p.emcee_id && p.team_side);
@@ -96,6 +100,8 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
       emcee_id: p.emcee_id,
       team_side: p.team_side,
       is_winner: p.is_winner,
+      billed_as: p.billed_as,
+      representing_organization_id: p.representing_organization_id,
     }));
     
     const { error: pError } = await supabase.from("battle_participants").insert(pPayload);
@@ -180,6 +186,8 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
         emcee_id: p.emcee_id,
         team_side: p.team_side,
         is_winner: p.is_winner,
+        billed_as: p.billed_as,
+        representing_organization_id: p.representing_organization_id,
       };
       if (p.id && !p.id.startsWith("new_")) {
          rec.id = p.id;
@@ -223,6 +231,8 @@ export async function updateBattleParticipantsAction(formData: FormData): Promis
         emcee_id: p.emcee_id,
         team_side: p.team_side,
         is_winner: p.is_winner,
+        billed_as: p.billed_as,
+        representing_organization_id: p.representing_organization_id,
       };
       if (p.id && !p.id.startsWith("new_")) {
          rec.id = p.id;

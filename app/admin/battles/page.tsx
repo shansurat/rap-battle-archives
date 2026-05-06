@@ -11,7 +11,6 @@ import {
 } from "./actions";
 import BattleForm from "@/components/admin/forms/battle-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
-import BattleParticipantsTab from "@/components/admin/sections/battle-participants-tab";
 import BattleVideosTab from "@/components/admin/sections/battle-videos-tab";
 import {
   Sheet,
@@ -75,6 +74,7 @@ type BattleRow = {
     team_side: string;
     is_winner: boolean;
     billed_as: string | null;
+    representing_organization_id: string | null;
     emcee_name: string;
     emcee_slug: string | null;
   }[];
@@ -113,7 +113,7 @@ const battleSelectQuery = `
   tournament:tournaments(id, name, slug, year),
   division:divisions(id, name),
   host:emcees(id, stage_name),
-  battle_participants(id, emcee_id, team_side, is_winner, billed_as, emcee:emcees(id, stage_name, real_name, slug))
+  battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug))
 `;
 
 function mapBattleRow(row: any): BattleRow {
@@ -128,6 +128,7 @@ function mapBattleRow(row: any): BattleRow {
     emcee_id: p.emcee_id,
     team_side: p.team_side,
     is_winner: p.is_winner,
+    representing_organization_id: p.representing_organization_id,
     billed_as: p.billed_as,
     emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown Emcee",
     emcee_slug: p.emcee?.slug || null,
@@ -987,24 +988,19 @@ export default function BattlesManagementPage() {
                 ) : null}
                 
                 {editBattle && (
-                  activeTab === "details" ? (
+                  activeTab === "videos" ? (
+                    <BattleVideosTab
+                      key={`videos-${editBattle.id}`}
+                      battleId={editBattle.id}
+                    />
+                  ) : (
                     <BattleForm
                       key={editBattle.id}
                       mode="edit"
                       initialValues={editBattle}
                       action={updateBattle}
                       onClose={() => setSheetOpen(false)}
-                      showParticipantsSection={false}
-                    />
-                  ) : activeTab === "participants" ? (
-                    <BattleParticipantsTab
-                        key={`participants-${editBattle.id}`}
-                        battleId={editBattle.id}
-                    />
-                  ) : (
-                    <BattleVideosTab
-                        key={`videos-${editBattle.id}`}
-                        battleId={editBattle.id}
+                      activeTab={activeTab as "details" | "participants"}
                     />
                   )
                 )}

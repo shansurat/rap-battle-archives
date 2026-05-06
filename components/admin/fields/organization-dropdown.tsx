@@ -37,6 +37,7 @@ type LeagueDropdownProps = {
   onValueChange: (leagueId: string) => void;
   ariaInvalid?: boolean;
   placeholder?: string;
+  triggerClassName?: string;
 };
 
 const formatCount = (count: number, singular: string, plural: string) => {
@@ -80,6 +81,7 @@ export default function LeagueDropdown({
   onValueChange,
   ariaInvalid,
   placeholder = "Select organization",
+  triggerClassName,
 }: LeagueDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -219,6 +221,7 @@ export default function LeagueDropdown({
           disabled={loading}
           className={cn(
             "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed",
+            triggerClassName
           )}
         >
           {selectedLeague ? (

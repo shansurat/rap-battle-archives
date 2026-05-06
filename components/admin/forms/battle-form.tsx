@@ -27,7 +27,7 @@ import EventDropdown from "@/components/admin/fields/event-dropdown";
 import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
 import DivisionDropdown from "@/components/admin/fields/division-dropdown";
 import EmceeDropdown, { EmceeOption } from "@/components/admin/fields/emcee-dropdown";
-import EmceeMultiSelect from "@/components/admin/fields/emcee-multi-select";
+import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
 import { createClient } from "@/lib/supabase/client";
 
 export type BattleFormMode = "add" | "edit";
@@ -55,6 +55,8 @@ export interface BattleFormInitialValues {
     emcee_id: string;
     team_side: string;
     is_winner: boolean;
+    billed_as?: string | null;
+    representing_organization_id?: string | null;
   }[];
   updated_at?: string;
 }
@@ -66,6 +68,7 @@ interface BattleFormProps {
   onSlugChange?: (slug: string) => void;
   onClose?: () => void;
   showParticipantsSection?: boolean;
+  activeTab?: "details" | "participants" | "videos";
 }
 
 
@@ -76,6 +79,7 @@ export default function BattleForm({
   onSlugChange,
   onClose,
   showParticipantsSection = true,
+  activeTab,
 }: BattleFormProps) {
   const [mounted, setMounted] = useState(false);
   const [emceeOptions, setEmceeOptions] = useState<EmceeOption[]>([]);
@@ -261,7 +265,9 @@ export default function BattleForm({
       noValidate
     >
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
-        <section id="battle-form-details-section" className="space-y-6">
+        {(!activeTab || activeTab === "details") && (
+          <>
+            <section id="battle-form-details-section" className="space-y-6">
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">Event Details</h2>
           </div>
@@ -423,9 +429,11 @@ export default function BattleForm({
             </div>
           </div>
         </section>
+        </>
+      )}
 
-        {showParticipantsSection && (
-          <section id="battle-form-participants-section" className="space-y-6">
+      {(activeTab === "participants" || (!activeTab && showParticipantsSection)) && (
+        <section id="battle-form-participants-section" className="space-y-6">
             <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
               <div className="space-y-0.5">
                 <h2 className="text-base font-semibold text-zinc-100">Participants</h2>
@@ -442,16 +450,16 @@ export default function BattleForm({
               {(() => {
                 const watchedParticipants = watch("participants") || [];
                 const currentSides = Array.from(new Set(watchedParticipants.map(p => p.team_side)));
-                const displaySides = Array.from(new Set([...currentSides, "A", "B"])).sort();
+                const displaySides = Array.from(new Set([...currentSides, "a", "b"])).sort();
 
                 const getSideColor = (side: string) => {
                   const colors: Record<string, { text: string; border: string; bg: string; dot: string }> = {
-                    A: { text: "text-blue-400", border: "border-blue-500/20", bg: "bg-blue-500/5", dot: "bg-blue-500" },
-                    B: { text: "text-red-400", border: "border-red-500/20", bg: "bg-red-500/5", dot: "bg-red-500" },
-                    C: { text: "text-emerald-400", border: "border-emerald-500/20", bg: "bg-emerald-500/5", dot: "bg-emerald-500" },
-                    D: { text: "text-amber-400", border: "border-amber-500/20", bg: "bg-amber-500/5", dot: "bg-amber-500" },
-                    E: { text: "text-purple-400", border: "border-purple-500/20", bg: "bg-purple-500/5", dot: "bg-purple-500" },
-                    F: { text: "text-cyan-400", border: "border-cyan-500/20", bg: "bg-cyan-500/5", dot: "bg-cyan-500" },
+                    a: { text: "text-blue-400", border: "border-blue-500/20", bg: "bg-blue-500/5", dot: "bg-blue-500" },
+                    b: { text: "text-red-400", border: "border-red-500/20", bg: "bg-red-500/5", dot: "bg-red-500" },
+                    c: { text: "text-emerald-400", border: "border-emerald-500/20", bg: "bg-emerald-500/5", dot: "bg-emerald-500" },
+                    d: { text: "text-amber-400", border: "border-amber-500/20", bg: "bg-amber-500/5", dot: "bg-amber-500" },
+                    e: { text: "text-purple-400", border: "border-purple-500/20", bg: "bg-purple-500/5", dot: "bg-purple-500" },
+                    f: { text: "text-cyan-400", border: "border-cyan-500/20", bg: "bg-cyan-500/5", dot: "bg-cyan-500" },
                   };
                   return colors[side] || { text: "text-zinc-500", border: "border-zinc-800", bg: "bg-zinc-900/30", dot: "bg-zinc-700" };
                 };
@@ -476,14 +484,14 @@ export default function BattleForm({
                         <div className="flex items-center gap-2 shrink-0">
                           <div className={cn("h-1 w-1 rounded-full", colors.dot)} />
                           <h3 className={cn("text-[10px] font-bold uppercase tracking-[0.15em]", colors.text)}>
-                            Side {side}
+                            Side {side.toUpperCase()}
                           </h3>
                         </div>
                         <div className={cn("h-px flex-1 opacity-20", colors.bg.replace('bg-', 'bg-'))} style={{ backgroundColor: 'currentColor' }} />
 
                         <div className="flex items-center gap-1 shrink-0">
-                          {/* Remove Side Button (Only for C+) */}
-                          {side !== 'A' && side !== 'B' && (
+                          {/* Remove Side Button (Only for c+) */}
+                          {side !== 'a' && side !== 'b' && (
                             <Button
                               type="button"
                               variant="ghost"
@@ -495,7 +503,7 @@ export default function BattleForm({
                                 const indices = sideParticipants.map(sp => sp.index).sort((a, b) => b - a);
                                 removeParticipant(indices);
                               }}
-                              title={`Remove Side ${side}`}
+                              title={`Remove Side ${side.toUpperCase()}`}
                             >
                               <X className="h-3 w-3" />
                             </Button>
@@ -520,42 +528,80 @@ export default function BattleForm({
                         </div>
                       </div>
 
-                      <EmceeMultiSelect
-                        values={sideParticipants.map(sp => watch(`participants.${sp.index}.emcee_id`))}
-                        onValueChange={(newIds) => {
-                          const currentIds = sideParticipants.map(sp => watch(`participants.${sp.index}.emcee_id`));
+                      <div className="space-y-3">
+                        {sideParticipants.map((sp) => (
+                          <div key={sp.field.id} className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto] gap-3 items-end bg-zinc-900/40 p-3 rounded-xl border border-zinc-800/50 group/participant relative transition-all hover:bg-zinc-800/30">
+                            {/* Emcee Dropdown */}
+                            <div className="space-y-1.5">
+                              <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Emcee</Label>
+                              <EmceeDropdown
+                                value={watch(`participants.${sp.index}.emcee_id`) || ""}
+                                onValueChange={(val) => setValue(`participants.${sp.index}.emcee_id`, val, { shouldDirty: true })}
+                                options={emceeOptions}
+                                loading={emceeLoading}
+                                triggerClassName="h-9 bg-zinc-950 border-zinc-800"
+                              />
+                            </div>
+                            
+                            {/* Billed As */}
+                            <div className="space-y-1.5">
+                              <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Billed As</Label>
+                              <Input
+                                placeholder="Stage name..."
+                                className="h-9 text-xs bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
+                                {...register(`participants.${sp.index}.billed_as`)}
+                                value={watch(`participants.${sp.index}.billed_as`) || ""}
+                              />
+                            </div>
 
-                          // Handle Added
-                          newIds.forEach(id => {
-                            if (!currentIds.includes(id)) {
-                              appendParticipant({ emcee_id: id, team_side: side, is_winner: isSideWinner });
-                            }
-                          });
+                            {/* Organization */}
+                            <div className="space-y-1.5">
+                              <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Representing</Label>
+                              <OrganizationDropdown
+                                value={watch(`participants.${sp.index}.representing_organization_id`) || ""}
+                                onValueChange={(val) => setValue(`participants.${sp.index}.representing_organization_id`, val, { shouldDirty: true })}
+                                triggerClassName="h-9 bg-zinc-950 border-zinc-800"
+                              />
+                            </div>
 
-                          // Handle Removed
-                          currentIds.forEach(id => {
-                            if (!newIds.includes(id)) {
-                              // Find the specific field index for this emcee on this side
-                              const fieldIndex = participantFields.findIndex((f, i) =>
-                                watch(`participants.${i}.emcee_id`) === id &&
-                                watch(`participants.${i}.team_side`) === side
-                              );
+                            {/* Actions */}
+                            <div className="flex items-center justify-end pb-0.5">
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="icon"
+                                className="h-8 w-8 text-zinc-600 hover:text-red-400 hover:bg-red-400/10 rounded-full transition-all"
+                                onClick={() => {
+                                  // Minimum check for mandatory sides
+                                  if (!((side === 'a' || side === 'b') && sideParticipants.length <= 1)) {
+                                    removeParticipant(sp.index);
+                                  } else {
+                                    toast.error(`Side ${side.toUpperCase()} must have at least one participant.`);
+                                  }
+                                }}
+                              >
+                                <X size={14} />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
 
-                              if (fieldIndex !== -1) {
-                                // Enforce minimum 1 for mandatory sides
-                                if (!((side === 'A' || side === 'B') && sideParticipants.length <= 1)) {
-                                  removeParticipant(fieldIndex);
-                                }
-                              }
-                            }
-                          });
-                        }}
-                        placeholder={`Assign emcees to Side ${side}...`}
-                        triggerClassName={cn(colors.border, "bg-zinc-950/40")}
-                        options={emceeOptions}
-                        loading={emceeLoading}
-                        side={side}
-                      />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          className="w-full h-10 border-dashed border-zinc-800 bg-transparent text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/50 hover:border-zinc-700 transition-all group/add"
+                          onClick={() => appendParticipant({ 
+                            emcee_id: "", 
+                            team_side: side, 
+                            is_winner: isSideWinner,
+                            billed_as: "",
+                            representing_organization_id: null
+                          })}
+                        >
+                          <Plus size={14} className="mr-2 text-zinc-600 group-hover/add:text-zinc-400" />
+                          Add Participant to Side {side.toUpperCase()}
+                        </Button>
+                      </div>
                     </div>
                   );
                 });
@@ -570,12 +616,18 @@ export default function BattleForm({
                   onClick={() => {
                     const watchedParticipants = watch("participants") || [];
                     const currentSides = Array.from(new Set(watchedParticipants.map(p => p.team_side)));
-                    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+                    const alphabet = "abcdefghijklmnopqrstuvwxyz";
                     const existingIndices = currentSides.map(s => alphabet.indexOf(s)).filter(i => i !== -1);
                     const nextIndex = existingIndices.length > 0 ? Math.max(...existingIndices) + 1 : 2;
-                    const nextSide = alphabet[nextIndex] || "Z";
+                    const nextSide = alphabet[nextIndex] || "z";
 
-                    appendParticipant({ emcee_id: "", team_side: nextSide, is_winner: false });
+                    appendParticipant({ 
+                      emcee_id: "", 
+                      team_side: nextSide, 
+                      is_winner: false,
+                      billed_as: "",
+                      representing_organization_id: null
+                    });
                   }}
                 >
                   <Plus className="h-3 w-3 mr-2" />
@@ -586,7 +638,8 @@ export default function BattleForm({
           </section>
         )}
 
-        <section id="battle-form-status-section" className="space-y-4">
+        {(!activeTab || activeTab === "details") && (
+          <section id="battle-form-status-section" className="space-y-4">
           <div className="border-b border-zinc-800 pb-2">
             <h2 className="text-base font-semibold text-zinc-100">
               Publishing Details
@@ -634,6 +687,7 @@ export default function BattleForm({
             </Field>
           </div>
         </section>
+      )}
       </div>
 
       <div
