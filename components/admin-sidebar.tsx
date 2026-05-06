@@ -15,6 +15,7 @@ import {
   Swords,
   Trophy,
   Users,
+  Youtube,
   type LucideIcon,
 } from "lucide-react";
 
@@ -53,7 +54,10 @@ const sidebarGroups = [
   },
   {
     title: "BATTLES",
-    links: [{ href: "/admin/battles", label: "Battles", icon: Swords }],
+    links: [
+      { href: "/admin/battles", label: "Battles", icon: Swords },
+      { href: "/admin/youtube-videos", label: "Videos", icon: Youtube },
+    ],
   },
   {
     title: "PEOPLE",

@@ -137,6 +137,13 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       };
     }
 
+    if (path === "/admin/youtube-videos") {
+      return {
+        title: "YouTube Videos",
+        description: "Manage linked video metadata and statistics.",
+      };
+    }
+
     return {
       title: "Admin",
       description: "Manage archives and platform data.",

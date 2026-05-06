@@ -1,0 +1,494 @@
+"use client";
+
+import { createClient } from "@/lib/supabase/client";
+import { useState, useEffect, useRef } from "react";
+import { createPortal } from "react-dom";
+import useSWR from "swr";
+import {
+  createYoutubeVideoAction,
+  updateYoutubeVideoAction,
+  deleteYoutubeVideoAction,
+} from "./actions";
+import YoutubeVideoForm from "@/components/admin/forms/youtube-video-form";
+import AdminTableFooter from "@/components/admin/admin-table-footer";
+import {
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
+import { Skeleton } from "@/components/ui/skeleton";
+import {
+  ChevronDown,
+  ArrowUpDown,
+  ArrowUp,
+  ArrowDown,
+  ExternalLink,
+  Eye,
+  Plus,
+  Trash2,
+} from "lucide-react";
+import Image from "next/image";
+import { cn } from "@/lib/utils";
+
+type VideoRow = {
+  id: string;
+  youtube_id: string;
+  youtube_title: string;
+  duration_seconds: number | null;
+  view_count: number;
+  published_at: string | null;
+  created_at?: string;
+  updated_at?: string;
+};
+
+const formatViews = (views: number) => {
+  if (views >= 1000000) return (views / 1000000).toFixed(1) + "M";
+  if (views >= 1000) return (views / 1000).toFixed(1) + "K";
+  return views.toString();
+};
+
+const formatDuration = (seconds: number | null) => {
+  if (!seconds) return "0:00";
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  const s = seconds % 60;
+  if (h > 0) return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  return `${m}:${s.toString().padStart(2, "0")}`;
+};
+
+const formatHumanReadableDate = (dateString: string | null | undefined) => {
+  if (!dateString) return "—";
+  const date = new Date(dateString);
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+};
+
+export default function YoutubeVideosAdminPage() {
+  const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
+  const [isAddOpen, setIsAddOpen] = useState(false);
+  const [editingVideo, setEditingVideo] = useState<VideoRow | null>(null);
+  
+  const sortColumns: Array<{ label: string; value: keyof VideoRow }> = [
+    { label: "Title", value: "youtube_title" },
+    { label: "YouTube ID", value: "youtube_id" },
+    { label: "Views", value: "view_count" },
+    { label: "Duration", value: "duration_seconds" },
+    { label: "Published At", value: "published_at" },
+    { label: "Created At", value: "created_at" },
+    { label: "Updated At", value: "updated_at" },
+  ];
+
+  const [sortBy, setSortBy] = useState<keyof VideoRow>("published_at");
+  const [sortAsc, setSortAsc] = useState<boolean>(false);
+  const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const sortDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [filter, setFilter] = useState("");
+  const pageSizeOptions = [50, 100, 200];
+  const [pageSize, setPageSize] = useState(50);
+  const [page, setPage] = useState(1);
+
+  useEffect(() => {
+    setHeaderActionsRoot(document.getElementById("admin-header-actions"));
+  }, []);
+
+  const fetchVideos = async (): Promise<VideoRow[]> => {
+    const supabase = createClient();
+    let allData: any[] = [];
+    const FETCH_CHUNK_SIZE = 1000;
+    let from = 0;
+    let to = FETCH_CHUNK_SIZE - 1;
+    let hasMore = true;
+
+    while (hasMore) {
+      const { data, error } = await supabase
+        .from("youtube_videos")
+        .select("*")
+        .order("published_at", { ascending: false })
+        .range(from, to);
+
+      if (error) throw error;
+
+      if (data && data.length > 0) {
+        allData = [...allData, ...data];
+        if (data.length < FETCH_CHUNK_SIZE) {
+          hasMore = false;
+        } else {
+          from += FETCH_CHUNK_SIZE;
+          to += FETCH_CHUNK_SIZE;
+        }
+      } else {
+        hasMore = false;
+      }
+    }
+
+    return allData as VideoRow[];
+  };
+
+  const { data: videos = [], error, isLoading, mutate } = useSWR<VideoRow[]>("admin-youtube-videos", fetchVideos, {
+    dedupingInterval: 30_000,
+    revalidateOnFocus: false,
+    keepPreviousData: true,
+  });
+
+  const handleHeaderSort = (column: keyof VideoRow) => {
+    if (sortBy === column) {
+      setSortAsc((prev) => !prev);
+    } else {
+      setSortBy(column);
+      setSortAsc(true);
+    }
+    setPage(1);
+  };
+
+  const renderSortIndicator = (column: keyof VideoRow) => {
+    if (sortBy !== column) return <ArrowUpDown size={12} className="shrink-0 opacity-20" />;
+    return sortAsc ? <ArrowUp size={12} className="text-red-400 shrink-0" /> : <ArrowDown size={12} className="text-red-400 shrink-0" />;
+  };
+
+  const renderColumnLabelColor = (column: keyof VideoRow) => {
+    if (sortBy === column) return "text-red-400";
+    return "";
+  };
+
+  const handleDelete = async (id: string) => {
+    if (!confirm("Are you sure you want to delete this video?")) return;
+    const result = await deleteYoutubeVideoAction(id);
+    if (result.ok) {
+      mutate();
+    } else {
+      alert(result.error);
+    }
+  };
+
+  // Live filter and sort
+  let filteredVideos = filter.trim() === "" 
+    ? videos 
+    : videos.filter(v => 
+        (v.youtube_title && v.youtube_title.toLowerCase().includes(filter.toLowerCase())) ||
+        (v.youtube_id && v.youtube_id.toLowerCase().includes(filter.toLowerCase())) ||
+        (v.id && v.id.toLowerCase().includes(filter.toLowerCase()))
+      );
+
+  filteredVideos = [...filteredVideos].sort((a, b) => {
+    const aVal = a[sortBy] ?? "";
+    const bVal = b[sortBy] ?? "";
+    if (aVal < bVal) return sortAsc ? -1 : 1;
+    if (aVal > bVal) return sortAsc ? 1 : -1;
+    return 0;
+  });
+
+  const totalPages = Math.ceil(filteredVideos.length / pageSize) || 1;
+  const currentPage = Math.min(page, totalPages);
+  const paginatedVideos = filteredVideos.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const headerActions = (
+    <div className="flex items-center gap-2 flex-wrap justify-end">
+      <div className="relative" ref={sortDropdownRef}>
+        <button
+          type="button"
+          className="rounded border border-zinc-700 bg-zinc-900 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800 transition-colors"
+          onClick={() => setSortDropdownOpen(!sortDropdownOpen)}
+        >
+          <span className="truncate">{sortColumns.find(opt => opt.value === sortBy)?.label}</span>
+          <span className="ml-4 flex items-center gap-2">
+            <span className={cn(
+              "px-2 py-0.5 rounded text-xs border border-zinc-700",
+              sortAsc ? "bg-zinc-800 text-zinc-200" : "bg-zinc-900 text-zinc-400"
+            )}>
+              {sortAsc ? "Asc" : "Desc"}
+            </span>
+            <ChevronDown size={16} />
+          </span>
+        </button>
+        {sortDropdownOpen && (
+          <div className="absolute right-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50 overflow-hidden">
+            {sortColumns.map(opt => (
+              <button
+                key={opt.value}
+                className={cn(
+                  "w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 transition-colors",
+                  sortBy === opt.value ? "bg-zinc-800 text-red-500 font-semibold" : "text-zinc-200"
+                )}
+                onClick={() => {
+                  setSortBy(opt.value);
+                  setSortDropdownOpen(false);
+                  setPage(1);
+                }}
+              >
+                {opt.label}
+              </button>
+            ))}
+            <div className="border-t border-zinc-800 mt-1 flex items-center justify-between px-3 py-2">
+              <span className="text-xs text-zinc-400">Sort direction</span>
+              <button
+                className={cn(
+                  "rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2",
+                  sortAsc ? "bg-zinc-800 text-zinc-200" : "bg-zinc-900 text-zinc-400"
+                )}
+                onClick={() => {
+                  setSortAsc(!sortAsc);
+                  setPage(1);
+                }}
+              >
+                {sortAsc ? "Asc" : "Desc"}
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
+      <input
+        type="text"
+        value={filter}
+        onChange={(e) => {
+          setFilter(e.target.value);
+          setPage(1);
+        }}
+        placeholder="Filter videos..."
+        className="rounded border border-zinc-700 bg-zinc-900 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px] text-zinc-100"
+      />
+      <button
+        type="button"
+        onClick={() => setIsAddOpen(true)}
+        className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
+      >
+        Add New Video
+      </button>
+    </div>
+  );
+
+  return (
+    <div className="w-full flex h-full flex-col">
+      {headerActionsRoot && createPortal(headerActions, headerActionsRoot)}
+
+      <div className="flex flex-col flex-1 min-h-0">
+        <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
+          <table className="w-full min-w-[1400px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold sticky top-0 z-50 shadow-sm">
+              <tr>
+                <th 
+                  className={cn(
+                    "px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 min-w-[320px] w-[320px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
+                    renderColumnLabelColor("youtube_title")
+                  )}
+                  onClick={() => handleHeaderSort("youtube_title")}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    Video Title {renderSortIndicator("youtube_title")}
+                  </div>
+                </th>
+                <th 
+                  className={cn(
+                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
+                    renderColumnLabelColor("duration_seconds")
+                  )}
+                  onClick={() => handleHeaderSort("duration_seconds")}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    Duration {renderSortIndicator("duration_seconds")}
+                  </div>
+                </th>
+                <th 
+                  className={cn(
+                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
+                    renderColumnLabelColor("view_count")
+                  )}
+                  onClick={() => handleHeaderSort("view_count")}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    Views {renderSortIndicator("view_count")}
+                  </div>
+                </th>
+                <th 
+                  className={cn(
+                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
+                    renderColumnLabelColor("published_at")
+                  )}
+                  onClick={() => handleHeaderSort("published_at")}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    Published {renderSortIndicator("published_at")}
+                  </div>
+                </th>
+                <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] border-r border-zinc-600/50 uppercase">Created At</th>
+                <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] uppercase">Updated At</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-zinc-800">
+              {isLoading ? (
+                Array.from({ length: Math.max(pageSize, 16) }).map((_, i) => (
+                  <tr key={i} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10" style={{ opacity: Math.max(0.35, 1 - i * 0.08) }}>
+                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                        <Skeleton className="h-8 w-8 shrink-0 rounded bg-zinc-800" />
+                        <div className="flex min-w-0 flex-col gap-1">
+                          <Skeleton className="h-3 w-40 bg-zinc-800" />
+                          <Skeleton className="h-2 w-24 bg-zinc-800" />
+                        </div>
+                      </div>
+                    </td>
+                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
+                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
+                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
+                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
+                    <td className="p-0 relative"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
+                  </tr>
+                ))
+              ) : paginatedVideos.map((video) => (
+                <tr 
+                  key={video.id} 
+                  className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50 transition-colors"
+                >
+                  <td 
+                    className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0 cursor-pointer"
+                    onClick={() => setEditingVideo(video)}
+                  >
+                    <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
+                      <div className="relative h-8 w-8 shrink-0 rounded overflow-hidden bg-zinc-800 border border-zinc-700/50 flex items-center justify-center">
+                        <Image
+                          src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
+                          alt=""
+                          fill
+                          className="object-cover"
+                          unoptimized
+                        />
+                      </div>
+                      <div className="flex min-w-0 flex-col flex-1">
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate font-medium text-zinc-100 text-sm tracking-tight group-hover:text-red-400 group-hover:underline underline-offset-2 transition-all">
+                            {video.youtube_title || "—"}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <span className="truncate text-[9px] text-zinc-500 font-mono uppercase tracking-tighter" title={video.id}>
+                            {video.id}
+                          </span>
+                          <span className="text-[9px] text-zinc-700 font-mono">•</span>
+                          <span className="truncate text-[9px] text-zinc-500 font-mono uppercase tracking-tighter" title={video.youtube_id}>
+                            {video.youtube_id}
+                          </span>
+                        </div>
+                      </div>
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          window.open(`https://youtube.com/watch?v=${video.youtube_id}`, "_blank");
+                        }}
+                        className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                        title="Open in YouTube"
+                      >
+                        <ExternalLink size={13} />
+                      </button>
+                    </div>
+                  </td>
+                  <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium">
+                      {formatDuration(video.duration_seconds)}
+                    </div>
+                  </td>
+                  <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium">
+                      <div className="flex items-center gap-1">
+                        <Eye size={10} className="text-zinc-500" />
+                        {formatViews(video.view_count)}
+                      </div>
+                    </div>
+                  </td>
+                  <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
+                      {formatHumanReadableDate(video.published_at)}
+                    </div>
+                  </td>
+                  <td className="z-0 p-0 relative min-w-[160px] w-[160px]">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
+                      {formatHumanReadableDate(video.created_at)}
+                    </div>
+                  </td>
+                  <td className="z-0 p-0 relative min-w-[160px] w-[160px]">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                      {formatHumanReadableDate(video.updated_at)}
+                    </div>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        <AdminTableFooter 
+          page={currentPage}
+          totalPages={totalPages}
+          pageSize={pageSize}
+          pageSizeOptions={pageSizeOptions}
+          totalItems={filteredVideos.length}
+          onPageChange={setPage}
+          onPageSizeChange={(nextSize) => {
+            setPageSize(nextSize);
+            setPage(1);
+          }}
+        />
+      </div>
+
+      <Sheet open={isAddOpen} onOpenChange={setIsAddOpen}>
+        <SheetContent side="right" className="w-full sm:max-w-2xl bg-zinc-950 border-zinc-900 p-0 overflow-hidden flex flex-col">
+          <SheetHeader className="px-6 py-6 border-b border-zinc-900 shrink-0">
+            <SheetTitle className="text-2xl font-bold text-white tracking-tight">Add New Video</SheetTitle>
+            <SheetDescription className="text-zinc-500 text-sm font-medium">Link a new YouTube video to the archive</SheetDescription>
+          </SheetHeader>
+          <YoutubeVideoForm
+            mode="add"
+            action={async (fd) => {
+              const res = await createYoutubeVideoAction(fd);
+              if (res.ok) {
+                mutate();
+                setIsAddOpen(false);
+              } else {
+                alert(res.error);
+              }
+            }}
+            onClose={() => setIsAddOpen(false)}
+          />
+        </SheetContent>
+      </Sheet>
+
+      <Sheet open={!!editingVideo} onOpenChange={(open) => !open && setEditingVideo(null)}>
+        <SheetContent side="right" className="w-full sm:max-w-2xl bg-zinc-950 border-zinc-900 p-0 overflow-hidden flex flex-col">
+          <div className="px-6 py-6 border-b border-zinc-900 shrink-0 flex items-center justify-between">
+            <div>
+              <SheetTitle className="text-2xl font-bold text-white tracking-tight">Edit Video</SheetTitle>
+              <SheetDescription className="text-zinc-500 text-sm font-medium">Update video metadata and stats</SheetDescription>
+            </div>
+            {editingVideo && (
+              <button
+                onClick={() => handleDelete(editingVideo.id)}
+                className="p-2 text-zinc-500 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all flex items-center gap-2 text-xs font-bold uppercase tracking-wider"
+              >
+                <Trash2 size={16} /> Delete
+              </button>
+            )}
+          </div>
+          {editingVideo && (
+            <YoutubeVideoForm
+              mode="edit"
+              initialValues={editingVideo}
+              action={async (fd) => {
+                const res = await updateYoutubeVideoAction(fd);
+                if (res.ok) {
+                  mutate();
+                  setEditingVideo(null);
+                } else {
+                  alert(res.error);
+                }
+              }}
+              onClose={() => setEditingVideo(null)}
+            />
+          )}
+        </SheetContent>
+      </Sheet>
+    </div>
+  );
+}
