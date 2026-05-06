@@ -27,7 +27,7 @@ type VideoOption = {
   view_count: number;
   published_at: string | null;
   duration_seconds: number | null;
-  battle_youtube_parts?: { count: number }[];
+  battle_youtube_parts?: any[];
 };
 
 type YoutubeVideoDropdownProps = {
@@ -93,7 +93,7 @@ export default function YoutubeVideoDropdown({
         // Fetch recent videos
         const { data: recentVideos, error: recentError } = await supabase
           .from("youtube_videos")
-          .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts(count)")
+          .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts!youtube_video_id(id)")
           .order("published_at", { ascending: false })
           .limit(100);
 
@@ -105,7 +105,7 @@ export default function YoutubeVideoDropdown({
         if (value && !finalOptions.some(v => v.id === value)) {
           const { data: selectedVideo, error: selectedError } = await supabase
             .from("youtube_videos")
-            .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts(count)")
+            .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts!youtube_video_id(id)")
             .eq("id", value)
             .single();
 
@@ -140,7 +140,10 @@ export default function YoutubeVideoDropdown({
       open={open}
       onOpenChange={(nextOpen) => {
         setOpen(nextOpen);
-        if (nextOpen) setSearch("");
+        if (nextOpen) {
+          setSearch("");
+          setHoveredId(null);
+        }
       }}
     >
       <PopoverTrigger asChild>
@@ -196,7 +199,7 @@ export default function YoutubeVideoDropdown({
         align="start"
         className="z-[130] w-[var(--radix-popper-anchor-width)] min-w-[var(--radix-popper-anchor-width)] p-0"
       >
-        <Command shouldFilter={false}>
+        <Command key={open ? "open" : "closed"} shouldFilter={false}>
           <CommandInput
             placeholder="Search YouTube videos..."
             value={search}
@@ -249,8 +252,8 @@ export default function YoutubeVideoDropdown({
                             <Clock size={10} /> {formatDuration(video.duration_seconds)}
                           </span>
                         )}
-                        <span className="flex items-center gap-1 text-red-500/80 font-bold uppercase tracking-tighter">
-                          <Swords size={10} /> {video.battle_youtube_parts?.[0]?.count || 0} Battles
+                        <span className="flex items-center gap-1">
+                          <Swords size={10} /> {video.battle_youtube_parts?.length || 0}
                         </span>
                       </div>
                     </div>
