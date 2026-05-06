@@ -406,7 +406,7 @@ export default function YoutubeVideoTranscriptionTab({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto bg-zinc-950/50">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden bg-zinc-950/50">
         {!transcription ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-12">
             <div className="h-12 w-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-700 mb-4">

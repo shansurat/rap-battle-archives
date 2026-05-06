@@ -163,7 +163,10 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
         )}
       </SheetHeader>
 
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-zinc-950">
+      <div className={cn(
+        "flex min-h-0 flex-1 flex-col bg-zinc-950",
+        activeTab === "details" ? "overflow-y-auto" : "overflow-hidden"
+      )}>
         <div className="flex flex-col h-full">
           {/* Player Container */}
           <div className={cn(
@@ -284,7 +287,7 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
             </div>
           </div>
 
-          <div className="flex-1 overflow-y-auto">
+          <div className="flex-1 min-h-0">
             {activeTab === "details" ? (
               <div className="p-8 space-y-12">
                 <section className="space-y-6">
@@ -335,19 +338,17 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
                 </section>
               </div>
             ) : (
-              <div className="flex-1 h-[calc(100vh-280px)]">
-                <YoutubeVideoTranscriptionTab 
-                  videoId={video.id} 
-                  youtubeId={video.youtube_id} 
-                  hasAudio={!!video.audio_storage_path}
-                  currentTime={currentTime}
-                  onSeek={(time) => {
-                    if (playerRef.current) {
-                      playerRef.current.currentTime = time;
-                    }
-                  }}
-                />
-              </div>
+              <YoutubeVideoTranscriptionTab 
+                videoId={video.id} 
+                youtubeId={video.youtube_id} 
+                hasAudio={!!video.audio_storage_path}
+                currentTime={currentTime}
+                onSeek={(time) => {
+                  if (playerRef.current) {
+                    playerRef.current.currentTime = time;
+                  }
+                }}
+              />
             )}
           </div>
         </div>
