@@ -140,9 +140,18 @@ export async function checkTranscriptionStatusAction(assemblyId: string, recordI
         confidence: utt.confidence
       })) || [];
 
+      const words = transcript.words?.map(w => ({
+        text: w.text,
+        start: w.start,
+        end: w.end,
+        confidence: w.confidence,
+        speaker: w.speaker
+      })) || [];
+
       const payload = {
         full_text: transcript.text || "",
         utterances: utterances,
+        words: words,
         confidence: transcript.confidence || null,
         language_code: transcript.language_code || "tl",
       };

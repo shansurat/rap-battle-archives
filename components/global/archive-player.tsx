@@ -11,12 +11,14 @@ interface ArchivePlayerProps {
   youtubeId: string;
   title?: string;
   autoplay?: boolean;
+  onTimeUpdate?: (time: number) => void;
 }
 
 export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>(({
   youtubeId,
   title,
   autoplay = false,
+  onTimeUpdate,
 }, ref) => {
   if (!youtubeId) return null;
 
@@ -28,6 +30,7 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
         src={`youtube/${youtubeId}`}
         autoplay={autoplay}
         playsInline
+        onTimeUpdate={(detail) => onTimeUpdate?.(detail.currentTime)}
         className="w-full aspect-video bg-black rounded-xl overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5"
       >
         <MediaProvider>

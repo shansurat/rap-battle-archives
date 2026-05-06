@@ -94,9 +94,9 @@ export default function YoutubeVideosAdminPage() {
   const [editingVideo, setEditingVideo] = useState<VideoRow | null>(null);
   const [activeTab, setActiveTab] = useState<"details" | "transcription">("details");
   const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
   const playerRef = useRef<MediaPlayerInstance>(null);
   
-  const currentTime = useMediaState('currentTime', playerRef);
   const duration = useMediaState('duration', playerRef);
   const isPaused = useMediaState('paused', playerRef);
   const isMuted = useMediaState('muted', playerRef);
@@ -668,6 +668,7 @@ export default function YoutubeVideosAdminPage() {
                           youtubeId={editingVideo.youtube_id} 
                           title={editingVideo.youtube_title}
                           autoplay={false}
+                          onTimeUpdate={(t) => setCurrentTime(t)}
                         />
                       </div>
 
@@ -863,6 +864,7 @@ export default function YoutubeVideosAdminPage() {
                           videoId={editingVideo.id} 
                           youtubeId={editingVideo.youtube_id} 
                           hasAudio={!!editingVideo.audio_storage_path}
+                          currentTime={currentTime}
                         />
                       </div>
                     )}

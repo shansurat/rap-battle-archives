@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createClient } from "@/lib/supabase/client";
 import useSWR from "swr";
 import { 
@@ -33,12 +33,14 @@ interface TranscriptionTabProps {
   videoId: string;
   youtubeId: string;
   hasAudio?: boolean;
+  currentTime?: number;
 }
 
 export default function YoutubeVideoTranscriptionTab({
   videoId,
   youtubeId,
   hasAudio = false,
+  currentTime = 0,
 }: TranscriptionTabProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -46,6 +48,9 @@ export default function YoutubeVideoTranscriptionTab({
   const [editedUtterances, setEditedUtterances] = useState<any[]>([]);
   const [isSaving, setIsSaving] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const utteranceRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
 
   const fetchTranscription = async () => {
     const supabase = createClient();
@@ -96,6 +101,24 @@ export default function YoutubeVideoTranscriptionTab({
       return () => clearInterval(interval);
     }
   }, [transcription?.full_text, transcription?.assembly_id, videoId, mutate]);
+
+  // Handle Auto-scroll and Highlighting
+  useEffect(() => {
+    if (!isEditing && transcription?.utterances) {
+      const ms = currentTime * 1000;
+      const activeIdx = transcription.utterances.findIndex((utt: any) => ms >= utt.start && ms <= utt.end);
+      
+      if (activeIdx !== -1) {
+        const activeElement = utteranceRefs.current[activeIdx];
+        if (activeElement) {
+          activeElement.scrollIntoView({
+            behavior: "smooth",
+            block: "center",
+          });
+        }
+      }
+    }
+  }, [currentTime, transcription?.utterances, isEditing]);
 
   const handleCheckStatus = async () => {
     setIsChecking(true);
@@ -327,55 +350,122 @@ export default function YoutubeVideoTranscriptionTab({
             </button>
           </div>
         ) : (
-          <div className="max-w-4xl mx-auto p-8 pb-32">
+          <div className="max-w-5xl mx-auto px-8 py-6 pb-32">
             {!isEditing ? (
-              <div className="space-y-8">
+              <div className="divide-y divide-zinc-900/50">
                 {transcription.utterances ? (
-                  transcription.utterances.map((utt: any, idx: number) => (
-                    <div key={idx} className="group relative flex gap-6">
-                      <div className="flex flex-col items-center gap-2 pt-1">
-                        <div className={cn(
-                          "h-8 w-8 rounded-full flex items-center justify-center text-[10px] font-bold shadow-inner ring-1 ring-white/5",
-                          utt.speaker === 'A' ? "bg-red-500/10 text-red-500" : "bg-blue-500/10 text-blue-500"
-                        )}>
-                          {utt.speaker}
+                  transcription.utterances.map((utt: any, uIdx: number) => {
+                    const words = (transcription.words as any[])?.filter(w => w.start >= utt.start && w.end <= utt.end) || [];
+                    
+                    // Smart Grouping based on pauses and punctuation
+                    const lines = [];
+                    let currentLine: any[] = [];
+                    
+                    for (let i = 0; i < words.length; i++) {
+                      const word = words[i];
+                      const nextWord = words[i + 1];
+                      currentLine.push(word);
+                      
+                      const hasPunctuation = /[.!?]$/.test(word.text.trim());
+                      const isPause = nextWord && (nextWord.start - word.end > 400);
+                      const isTooLong = currentLine.length >= 12;
+
+                      if (hasPunctuation || isPause || isTooLong || i === words.length - 1) {
+                        lines.push([...currentLine]);
+                        currentLine = [];
+                      }
+                    }
+
+                    if (lines.length === 0) {
+                      return (
+                        <div key={uIdx} className="group flex items-start gap-6 py-2 hover:bg-zinc-900/30 transition-colors px-2 -mx-2 rounded-lg">
+                          <div className="w-14 shrink-0 pt-1">
+                            <span className="text-[10px] font-mono text-zinc-600 tabular-nums">
+                              {formatTranscriptionTime(utt.start)}
+                            </span>
+                          </div>
+                          <div className="flex-1 min-w-0 pt-0.5">
+                            <p className="text-sm text-zinc-400 leading-relaxed">{utt.text}</p>
+                          </div>
                         </div>
-                        <span className="text-[9px] font-mono text-zinc-600 tabular-nums">
-                          {formatTranscriptionTime(utt.start)}
-                        </span>
-                      </div>
-                      <div className="flex-1 space-y-1 py-1">
-                        <p className="text-sm text-zinc-300 leading-relaxed tracking-tight">
-                          {utt.text}
-                        </p>
-                      </div>
-                    </div>
-                  ))
+                      );
+                    }
+
+                    return lines.map((lineWords, lIdx) => {
+                      const lineStart = lineWords[0].start;
+                      const lineEnd = lineWords[lineWords.length - 1].end;
+                      const isActive = currentTime * 1000 >= lineStart && currentTime * 1000 <= lineEnd;
+                      
+                      return (
+                        <div 
+                          key={`${uIdx}-${lIdx}`} 
+                          ref={(el) => { if (isActive) utteranceRefs.current[uIdx] = el; }} // Still use uIdx for scroll focus
+                          className={cn(
+                            "group flex items-start gap-6 py-1.5 transition-all duration-300 px-4 -mx-4 rounded-xl",
+                            isActive 
+                              ? "bg-zinc-900/80 border-zinc-800 shadow-lg scale-[1.01] z-10" 
+                              : "hover:bg-zinc-900/20 opacity-50 hover:opacity-100"
+                          )}
+                        >
+                          <div className="w-14 shrink-0 pt-1">
+                            <span className={cn(
+                              "text-[10px] font-mono tabular-nums transition-colors",
+                              isActive ? "text-red-500 font-bold" : "text-zinc-600 group-hover:text-zinc-400"
+                            )}>
+                              {formatTranscriptionTime(lineStart)}
+                            </span>
+                          </div>
+                          <div className="flex-1 min-w-0 pt-0.5">
+                            <div className={cn(
+                              "text-sm leading-relaxed tracking-tight transition-all duration-300 flex flex-wrap gap-x-1.5 gap-y-1",
+                              isActive ? "text-white font-medium" : "text-zinc-400"
+                            )}>
+                              {lineWords.map((word, wIdx) => {
+                                const isWordActive = currentTime * 1000 >= word.start && currentTime * 1000 <= word.end;
+                                return (
+                                  <span 
+                                    key={wIdx}
+                                    className={cn(
+                                      "transition-colors duration-150 rounded px-1",
+                                      isWordActive ? "bg-white/20 text-white" : "text-inherit"
+                                    )}
+                                  >
+                                    {word.text}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                          <div className="w-20 shrink-0 flex justify-end pt-1">
+                            {lIdx === 0 && (
+                              <div className={cn(
+                                "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border shadow-sm transition-all",
+                                isActive
+                                  ? (utt.speaker === 'A' ? "bg-red-500 border-red-400 text-white" : "bg-blue-500 border-blue-400 text-white")
+                                  : (utt.speaker === 'A' ? "bg-red-500/5 border-red-500/20 text-red-500/40" : "bg-blue-500/5 border-blue-500/20 text-blue-500/40")
+                              )}>
+                                SPKR {utt.speaker}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    });
+                  })
                 ) : (
-                  <div className="prose prose-invert prose-sm max-w-none">
-                    <p className="whitespace-pre-wrap leading-relaxed text-zinc-300">
+                  <div className="prose prose-invert prose-sm max-w-none py-4">
+                    <p className="whitespace-pre-wrap leading-relaxed text-zinc-400 text-sm">
                       {transcription.full_text}
                     </p>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="space-y-12">
+              <div className="space-y-1 border-t border-zinc-900 pt-4">
                 {editedUtterances.map((utt: any, idx: number) => (
-                  <div key={idx} className="flex gap-6 items-start">
-                    <div className="flex flex-col items-center gap-3 pt-1">
-                      <button
-                        onClick={() => handleUtteranceChange(idx, 'speaker', utt.speaker === 'A' ? 'B' : 'A')}
-                        className={cn(
-                          "h-8 w-8 rounded-full flex items-center justify-center text-[10px] font-bold transition-all active:scale-90 ring-1 ring-white/5 shadow-lg",
-                          utt.speaker === 'A' 
-                            ? "bg-red-500 text-white" 
-                            : "bg-blue-500 text-white"
-                        )}
-                      >
-                        {utt.speaker}
-                      </button>
-                      <span className="text-[9px] font-mono text-zinc-500">
+                  <div key={idx} className="flex gap-4 items-start py-2 border-b border-zinc-900/30">
+                    <div className="w-14 shrink-0 pt-3">
+                      <span className="text-[10px] font-mono text-zinc-500 tabular-nums">
                         {formatTranscriptionTime(utt.start)}
                       </span>
                     </div>
@@ -383,9 +473,27 @@ export default function YoutubeVideoTranscriptionTab({
                       <textarea
                         value={utt.text}
                         onChange={(e) => handleUtteranceChange(idx, 'text', e.target.value)}
-                        className="w-full bg-zinc-900/50 border border-zinc-800 rounded-xl p-4 text-sm text-zinc-100 focus:outline-none focus:ring-2 focus:ring-red-500/20 focus:border-red-500/50 transition-all resize-none min-h-[80px]"
-                        rows={Math.ceil(utt.text.length / 80)}
+                        className="w-full bg-zinc-900/30 border border-transparent hover:border-zinc-800 focus:bg-zinc-900 focus:border-zinc-700 rounded-md p-2 text-sm text-zinc-200 focus:outline-none transition-all resize-none min-h-[40px] leading-relaxed"
+                        rows={1}
+                        onInput={(e) => {
+                          const target = e.target as HTMLTextAreaElement;
+                          target.style.height = 'auto';
+                          target.style.height = target.scrollHeight + 'px';
+                        }}
                       />
+                    </div>
+                    <div className="w-20 shrink-0 flex justify-end pt-2">
+                      <button
+                        onClick={() => handleUtteranceChange(idx, 'speaker', utt.speaker === 'A' ? 'B' : 'A')}
+                        className={cn(
+                          "px-2 py-1 rounded text-[9px] font-black uppercase tracking-widest border transition-all active:scale-90 shadow-sm",
+                          utt.speaker === 'A' 
+                            ? "bg-red-600 border-red-500 text-white shadow-red-500/10" 
+                            : "bg-blue-600 border-blue-500 text-white shadow-blue-500/10"
+                        )}
+                      >
+                        SPKR {utt.speaker}
+                      </button>
                     </div>
                   </div>
                 ))}
