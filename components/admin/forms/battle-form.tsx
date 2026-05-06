@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { X, Plus, Loader2, Youtube, GripVertical } from "lucide-react";
+import { X, Plus, Loader2, Youtube, GripVertical, Clock } from "lucide-react";
 import { 
   DndContext, 
   closestCenter, 
@@ -46,6 +46,7 @@ import DivisionDropdown from "@/components/admin/fields/division-dropdown";
 import EmceeDropdown, { EmceeOption } from "@/components/admin/fields/emcee-dropdown";
 import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
 import YoutubeVideoDropdown from "@/components/admin/fields/youtube-video-dropdown";
+import { TimestampField } from "@/components/admin/fields/timestamp-field";
 import { createClient } from "@/lib/supabase/client";
 
 export type BattleFormMode = "add" | "edit";
@@ -87,10 +88,34 @@ export interface BattleFormInitialValues {
       id: string;
       youtube_id: string;
       youtube_title: string;
+      duration_seconds?: number | null;
     } | null;
   }[];
   updated_at?: string;
 }
+
+const timeToSeconds = (time: string | null | undefined): number => {
+  if (!time) return 0;
+  const parts = time.split(':').map(Number);
+  if (parts.length === 3) {
+    return parts[0] * 3600 + parts[1] * 60 + parts[2];
+  }
+  if (parts.length === 2) {
+    return parts[0] * 60 + parts[1];
+  }
+  return parts[0] || 0;
+};
+
+const formatDuration = (seconds: number) => {
+  const hrs = Math.floor(seconds / 3600);
+  const mins = Math.floor((seconds % 3600) / 60);
+  const secs = seconds % 60;
+  
+  if (hrs > 0) {
+    return `${hrs}:${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  }
+  return `${mins}:${secs.toString().padStart(2, "0")}`;
+};
 
 interface BattleFormProps {
   action: (formData: FormData) => unknown | Promise<unknown>;
@@ -118,7 +143,7 @@ function SortableVideoItem({
   register, 
   watch, 
   setValue, 
-  removeVideo 
+  removeVideo,
 }: SortableVideoItemProps) {
   const {
     attributes,
@@ -140,63 +165,80 @@ function SortableVideoItem({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "group/video relative flex items-center gap-3 rounded-xl border border-zinc-800/50 bg-zinc-900/40 p-3 transition-all duration-300",
-        isDragging ? "opacity-50 scale-[1.01] border-red-500/50 bg-zinc-800/80 shadow-2xl z-50" : "hover:bg-zinc-800/30 hover:border-zinc-700/30"
+        "grid grid-cols-1 lg:grid-cols-[auto,5fr,3fr,2fr,2fr,auto] gap-3 items-end bg-zinc-900/40 p-3 rounded-xl border border-zinc-800/50 group/video relative transition-all duration-300 hover:bg-zinc-800/30",
+        isDragging ? "opacity-50 scale-[1.01] border-red-500/50 bg-zinc-800/80 shadow-2xl z-50" : "hover:border-zinc-700/30"
       )}
     >
       {/* Drag Handle */}
       <div 
         {...attributes} 
         {...listeners}
-        className="flex shrink-0 items-center justify-center w-8 h-10 cursor-grab active:cursor-grabbing text-zinc-700 hover:text-zinc-400 transition-colors"
+        className="flex shrink-0 items-center justify-center w-6 h-9 cursor-grab active:cursor-grabbing text-zinc-700 hover:text-zinc-400 transition-colors self-center"
       >
         <GripVertical size={18} />
       </div>
 
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-3 items-end pb-0.5">
-        {/* YouTube Video Selection */}
-        <div className="lg:col-span-5 space-y-1.5">
-          <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">YouTube Video</Label>
-          <YoutubeVideoDropdown 
-            value={watch(`youtube_parts.${index}.youtube_video_id`) || ""}
-            onValueChange={(val) => setValue(`youtube_parts.${index}.youtube_video_id`, val, { shouldDirty: true })}
-            triggerClassName="h-9 bg-zinc-950 border-zinc-800"
-          />
-          <input type="hidden" {...register(`youtube_parts.${index}.part_index`, { valueAsNumber: true })} />
-        </div>
-
-        {/* Label */}
-        <div className="lg:col-span-3 space-y-1.5">
-          <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Label (Optional)</Label>
-          <Input 
-            placeholder="Segment name..."
-            className="h-9 text-xs bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
-            {...register(`youtube_parts.${index}.part_label`)}
-          />
-        </div>
-
-        {/* Time Inputs */}
-        <div className="lg:col-span-2 space-y-1.5">
-          <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Start</Label>
-          <Input 
-            placeholder="00:00:00"
-            className="h-9 text-xs font-mono text-center bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
-            {...register(`youtube_parts.${index}.timestamp_start`)}
-          />
-        </div>
-
-        <div className="lg:col-span-2 space-y-1.5">
-          <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">End</Label>
-          <Input 
-            placeholder="00:00:00"
-            className="h-9 text-xs font-mono text-center bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
-            {...register(`youtube_parts.${index}.timestamp_end`)}
-          />
-        </div>
+      {/* YouTube Video Selection */}
+      <div className="space-y-1.5">
+        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">YouTube Video</Label>
+        <YoutubeVideoDropdown 
+          value={watch(`youtube_parts.${index}.youtube_video_id`) || ""}
+          onSelect={(video) => {
+            setValue(`youtube_parts.${index}.youtube_video_id`, video.id, { shouldDirty: true });
+            setValue(`youtube_parts.${index}.youtube_video`, {
+              id: video.id,
+              youtube_id: video.youtube_id,
+              youtube_title: video.youtube_title,
+              duration_seconds: video.duration_seconds
+            }, { shouldDirty: true });
+          }}
+          triggerClassName="h-9 bg-zinc-950 border-zinc-800"
+        />
+        <input type="hidden" {...register(`youtube_parts.${index}.part_index`, { valueAsNumber: true })} />
       </div>
 
+      {/* Label */}
+      <div className="space-y-1.5">
+        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Label (Optional)</Label>
+        <Input 
+          placeholder="Segment name..."
+          className="h-9 text-xs bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
+          {...register(`youtube_parts.${index}.part_label`)}
+        />
+      </div>
+
+      {/* Time Inputs */}
+      {(() => {
+        const startTime = watch(`youtube_parts.${index}.timestamp_start`);
+        const endTime = watch(`youtube_parts.${index}.timestamp_end`);
+        const duration = watch(`youtube_parts.${index}.youtube_video.duration_seconds`);
+        
+        const startSec = timeToSeconds(startTime);
+        const endSec = timeToSeconds(endTime);
+        
+        const isEndBeforeStart = endSec > 0 && startSec > 0 && endSec < startSec;
+        const exceedsDuration = duration && endSec > duration;
+        
+        return (
+          <>
+            <TimestampField 
+              label="Start"
+              value={startTime || ""}
+              onValueChange={(val) => setValue(`youtube_parts.${index}.timestamp_start`, val, { shouldDirty: true })}
+            />
+
+            <TimestampField 
+              label="End"
+              value={endTime || ""}
+              error={isEndBeforeStart ? "Cannot be before start" : exceedsDuration ? `Exceeds duration (${formatDuration(duration)})` : undefined}
+              onValueChange={(val) => setValue(`youtube_parts.${index}.timestamp_end`, val, { shouldDirty: true })}
+            />
+          </>
+        );
+      })()}
+
       {/* Remove Button */}
-      <div className="flex items-center justify-end pb-0.5">
+      <div className="flex items-center justify-end self-center">
         <Button
           type="button"
           variant="ghost"
@@ -387,6 +429,18 @@ export default function BattleForm({
     })
   );
 
+  const moveAndSync = (from: number, to: number) => {
+    if (to < 0 || to >= videoFields.length) return;
+    moveVideo(from, to);
+    // Sync indices
+    setTimeout(() => {
+      const parts = watch("youtube_parts");
+      parts?.forEach((_, idx) => {
+        setValue(`youtube_parts.${idx}.part_index`, idx + 1, { shouldDirty: true });
+      });
+    }, 0);
+  };
+
   const handleDragEnd = (event: DragEndEvent) => {
     const { active, over } = event;
 
@@ -394,15 +448,7 @@ export default function BattleForm({
       const oldIndex = videoFields.findIndex((f) => f.id === active.id);
       const newIndex = videoFields.findIndex((f) => f.id === over?.id);
       
-      moveVideo(oldIndex, newIndex);
-      
-      // Update part_index for all items based on their new positions
-      setTimeout(() => {
-        const parts = watch("youtube_parts");
-        parts?.forEach((_, idx) => {
-          setValue(`youtube_parts.${idx}.part_index`, idx + 1, { shouldDirty: true });
-        });
-      }, 0);
+      moveAndSync(oldIndex, newIndex);
     }
   };
 

@@ -127,7 +127,7 @@ const battleSelectQuery = `
   division:divisions(id, name),
   host:emcees(id, stage_name),
   battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
-  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title))
+  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds))
 `;
 
 function mapBattleRow(row: any): BattleRow {
@@ -159,6 +159,7 @@ function mapBattleRow(row: any): BattleRow {
       id: p.youtube_video.id,
       youtube_id: p.youtube_video.youtube_id,
       youtube_title: p.youtube_video.youtube_title,
+      duration_seconds: p.youtube_video.duration_seconds,
     } : null,
   }));
 

@@ -32,7 +32,8 @@ type VideoOption = {
 type YoutubeVideoDropdownProps = {
   id?: string;
   value: string;
-  onValueChange: (videoId: string) => void;
+  onValueChange?: (videoId: string) => void;
+  onSelect?: (video: VideoOption) => void;
   ariaInvalid?: boolean;
   placeholder?: string;
   triggerClassName?: string;
@@ -42,6 +43,7 @@ export default function YoutubeVideoDropdown({
   id = "youtube_video_id",
   value,
   onValueChange,
+  onSelect,
   ariaInvalid,
   placeholder = "Select YouTube video...",
   triggerClassName,
@@ -177,10 +179,10 @@ export default function YoutubeVideoDropdown({
                 role="button"
                 tabIndex={0}
                 className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onValueChange("");
-                }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onValueChange) onValueChange("");
+                  }}
               >
                 <X className="h-4 w-4" />
               </span>
@@ -216,7 +218,8 @@ export default function YoutubeVideoDropdown({
                       : "text-zinc-100 hover:text-white",
                   )}
                   onSelect={() => {
-                    onValueChange(video.id);
+                    if (onSelect) onSelect(video);
+                    if (onValueChange) onValueChange(video.id);
                     setOpen(false);
                   }}
                 >
