@@ -19,6 +19,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Label } from "@/components/ui/label";
 import {
   ChevronDown,
   ArrowUpDown,
@@ -28,9 +29,17 @@ import {
   Eye,
   Plus,
   Trash2,
+  Youtube,
+  FileText,
+  Play,
+  Clock,
+  Calendar,
+  Info,
 } from "lucide-react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
+import Link from "next/link";
+import { ArchivePlayer } from "@/components/global/archive-player";
 
 type VideoRow = {
   id: string;
@@ -62,7 +71,7 @@ const formatHumanReadableDate = (dateString: string | null | undefined) => {
   if (!dateString) return "—";
   const date = new Date(dateString);
   return date.toLocaleDateString("en-US", {
-    month: "short",
+    month: "long",
     day: "numeric",
     year: "numeric",
   });
@@ -434,59 +443,210 @@ export default function YoutubeVideosAdminPage() {
       </div>
 
       <Sheet open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <SheetContent side="right" className="w-full sm:max-w-2xl bg-zinc-950 border-zinc-900 p-0 overflow-hidden flex flex-col">
-          <SheetHeader className="px-6 py-6 border-b border-zinc-900 shrink-0">
-            <SheetTitle className="text-2xl font-bold text-white tracking-tight">Add New Video</SheetTitle>
-            <SheetDescription className="text-zinc-500 text-sm font-medium">Link a new YouTube video to the archive</SheetDescription>
-          </SheetHeader>
-          <YoutubeVideoForm
-            mode="add"
-            action={async (fd) => {
-              const res = await createYoutubeVideoAction(fd);
-              if (res.ok) {
-                mutate();
-                setIsAddOpen(false);
-              } else {
-                alert(res.error);
-              }
-            }}
-            onClose={() => setIsAddOpen(false)}
-          />
+        <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none">
+          <div className="flex h-full flex-col overflow-hidden">
+            <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
+              <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600">
+                <Youtube size={20} />
+              </div>
+              <div>
+                <SheetTitle className="text-zinc-100 mt-0">Add New Video</SheetTitle>
+                <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
+                  Link a new YouTube video to the archive
+                </SheetDescription>
+              </div>
+            </SheetHeader>
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
+              <YoutubeVideoForm
+                mode="add"
+                action={async (fd) => {
+                  const res = await createYoutubeVideoAction(fd);
+                  if (res.ok) {
+                    mutate();
+                    setIsAddOpen(false);
+                  } else {
+                    alert(res.error);
+                  }
+                }}
+                onClose={() => setIsAddOpen(false)}
+              />
+            </div>
+          </div>
         </SheetContent>
       </Sheet>
 
       <Sheet open={!!editingVideo} onOpenChange={(open) => !open && setEditingVideo(null)}>
-        <SheetContent side="right" className="w-full sm:max-w-2xl bg-zinc-950 border-zinc-900 p-0 overflow-hidden flex flex-col">
-          <div className="px-6 py-6 border-b border-zinc-900 shrink-0 flex items-center justify-between">
-            <div>
-              <SheetTitle className="text-2xl font-bold text-white tracking-tight">Edit Video</SheetTitle>
-              <SheetDescription className="text-zinc-500 text-sm font-medium">Update video metadata and stats</SheetDescription>
+        <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none">
+          <div className="flex h-full flex-col overflow-hidden">
+            <SheetHeader
+              className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4"
+              right={
+                editingVideo?.youtube_id ? (
+                  <Link
+                    href={`https://youtube.com/watch?v=${editingVideo.youtube_id}`}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                    title="Open in YouTube"
+                  >
+                    <ExternalLink size={16} />
+                  </Link>
+                ) : null
+              }
+            >
+              <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+                {editingVideo?.youtube_id ? (
+                  <Image
+                    src={`https://img.youtube.com/vi/${editingVideo.youtube_id}/mqdefault.jpg`}
+                    alt=""
+                    fill
+                    className="object-cover"
+                    unoptimized
+                  />
+                ) : (
+                  <div
+                    className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                    style={{
+                      backgroundColor: `hsl(${Math.abs((editingVideo?.youtube_title || "Video").split("").reduce((acc, char) => acc + char.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
+                    }}
+                  >
+                    {(editingVideo?.youtube_title || "V").charAt(0)}
+                  </div>
+                )}
+              </div>
+              <div className="min-w-0 flex-1">
+                <SheetTitle className="text-zinc-100 mt-0 truncate pr-4">
+                  {editingVideo?.youtube_title || "Edit Video"}
+                </SheetTitle>
+                <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
+                  {editingVideo?.id || "—"}
+                </SheetDescription>
+              </div>
+
+              <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+                <div className="flex items-center gap-1.5 px-3 py-1 text-xs font-semibold bg-zinc-800 text-red-500">
+                  <FileText size={14} />
+                  Details
+                </div>
+              </div>
+              
+              {editingVideo && (
+                <button
+                  onClick={() => handleDelete(editingVideo.id)}
+                  className="ml-2 p-2 text-zinc-500 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all flex items-center gap-2 text-xs font-bold uppercase tracking-wider"
+                >
+                  <Trash2 size={16} />
+                </button>
+              )}
+            </SheetHeader>
+
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto bg-zinc-950">
+              {editingVideo && (
+                <div className="flex flex-col h-full">
+                  {/* Player at the top */}
+                  <div className="w-full bg-black border-b border-zinc-900 p-6">
+                    <div className="max-w-4xl mx-auto aspect-video">
+                      <ArchivePlayer 
+                        youtubeId={editingVideo.youtube_id} 
+                        title={editingVideo.youtube_title}
+                        autoplay={false}
+                      />
+                    </div>
+                  </div>
+
+                  {/* Details Section */}
+                  <div className="flex-1 p-8 space-y-12">
+                    <section className="space-y-6">
+                      <div className="border-b border-zinc-800 pb-2">
+                        <h2 className="text-base font-semibold text-zinc-100">Video Metadata</h2>
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-8">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-semibold text-zinc-300">Video Title</Label>
+                            <p className="text-lg font-bold text-white leading-tight tracking-tight">
+                              {editingVideo.youtube_title || "—"}
+                            </p>
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-sm font-semibold text-zinc-300">YouTube Video ID</Label>
+                            <p className="font-mono text-sm text-zinc-400 bg-zinc-900/50 px-3 py-1.5 rounded-md w-fit border border-zinc-800/50">
+                              {editingVideo.youtube_id}
+                            </p>
+                          </div>
+                        </div>
+
+                        <div className="grid grid-cols-2 gap-x-6 gap-y-8">
+                          <div className="space-y-2">
+                            <Label className="text-sm font-semibold text-zinc-300">Duration</Label>
+                            <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold">
+                              <Clock size={16} className="text-zinc-500" />
+                              {formatDuration(editingVideo.duration_seconds)}
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-sm font-semibold text-zinc-300">Views</Label>
+                            <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold">
+                              <Eye size={16} className="text-zinc-500" />
+                              {formatViews(editingVideo.view_count)}
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-sm font-semibold text-zinc-300">Published</Label>
+                            <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold">
+                              <Calendar size={16} className="text-zinc-500" />
+                              {formatHumanReadableDate(editingVideo.published_at)}
+                            </div>
+                          </div>
+                          <div className="space-y-2">
+                            <Label className="text-sm font-semibold text-zinc-300">Last Sync</Label>
+                            <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold">
+                              <Clock size={16} className="text-zinc-500" />
+                              {editingVideo.updated_at ? new Date(editingVideo.updated_at).toLocaleDateString() : "—"}
+                            </div>
+                          </div>
+                        </div>
+                      </div>
+                    </section>
+
+                    <section className="space-y-6">
+                      <div className="border-b border-zinc-800 pb-2">
+                        <h2 className="text-base font-semibold text-zinc-100">System Information</h2>
+                      </div>
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div className="space-y-2">
+                          <Label className="text-sm font-semibold text-zinc-300">Internal Database ID</Label>
+                          <p className="font-mono text-xs text-zinc-500 break-all select-all hover:text-zinc-300 transition-colors">
+                            {editingVideo.id}
+                          </p>
+                        </div>
+                        <div className="space-y-2">
+                          <Label className="text-sm font-semibold text-zinc-300">Record Created</Label>
+                          <p className="text-sm font-medium text-zinc-400">
+                            {formatHumanReadableDate(editingVideo.created_at)}
+                          </p>
+                        </div>
+                      </div>
+                    </section>
+
+                    {/* Instruction Alert */}
+                    <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/40 p-5 flex items-start gap-4 backdrop-blur-sm shadow-inner">
+                      <div className="p-2 rounded-lg bg-zinc-800/80 text-zinc-400 mt-0.5 border border-zinc-700/50">
+                        <Info size={18} />
+                      </div>
+                      <div className="space-y-1.5">
+                        <h4 className="text-sm font-bold text-zinc-200 uppercase tracking-tight">API Managed Record</h4>
+                        <p className="text-sm text-zinc-500 leading-relaxed max-w-2xl">
+                          This video's metadata is synchronized directly with the YouTube API. To maintain data integrity, individual fields are read-only within this dashboard.
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
-            {editingVideo && (
-              <button
-                onClick={() => handleDelete(editingVideo.id)}
-                className="p-2 text-zinc-500 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all flex items-center gap-2 text-xs font-bold uppercase tracking-wider"
-              >
-                <Trash2 size={16} /> Delete
-              </button>
-            )}
           </div>
-          {editingVideo && (
-            <YoutubeVideoForm
-              mode="edit"
-              initialValues={editingVideo}
-              action={async (fd) => {
-                const res = await updateYoutubeVideoAction(fd);
-                if (res.ok) {
-                  mutate();
-                  setEditingVideo(null);
-                } else {
-                  alert(res.error);
-                }
-              }}
-              onClose={() => setEditingVideo(null)}
-            />
-          )}
         </SheetContent>
       </Sheet>
     </div>
