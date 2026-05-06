@@ -993,6 +993,11 @@ export default function BattlesManagementPage() {
                   >
                     <Users size={14} />
                     Participants
+                    {(editBattle?.participants?.length ?? 0) > 0 && (
+                      <span className="ml-1 rounded-full bg-zinc-700 px-1.5 py-0.5 text-[8px] text-zinc-300">
+                        {editBattle?.participants?.length}
+                      </span>
+                    )}
                   </button>
                   <button
                     type="button"
