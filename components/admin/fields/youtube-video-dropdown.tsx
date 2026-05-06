@@ -2,7 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
-import { Check, ChevronDown, Youtube, Eye, Calendar, Clock, X } from "lucide-react";
+import { Check, ChevronDown, Youtube, Eye, Calendar, Clock, X, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -27,6 +27,7 @@ type VideoOption = {
   view_count: number;
   published_at: string | null;
   duration_seconds: number | null;
+  battle_youtube_parts?: { count: number }[];
 };
 
 type YoutubeVideoDropdownProps = {
@@ -92,7 +93,7 @@ export default function YoutubeVideoDropdown({
         // Fetch recent videos
         const { data: recentVideos, error: recentError } = await supabase
           .from("youtube_videos")
-          .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds")
+          .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts(count)")
           .order("published_at", { ascending: false })
           .limit(100);
 
@@ -104,7 +105,7 @@ export default function YoutubeVideoDropdown({
         if (value && !finalOptions.some(v => v.id === value)) {
           const { data: selectedVideo, error: selectedError } = await supabase
             .from("youtube_videos")
-            .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds")
+            .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts(count)")
             .eq("id", value)
             .single();
 
@@ -202,7 +203,10 @@ export default function YoutubeVideoDropdown({
             onValueChange={setSearch}
             className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           />
-          <CommandList onMouseLeave={() => setHoveredId(null)}>
+          <CommandList 
+            onMouseLeave={() => setHoveredId(null)}
+            onWheel={(e) => e.stopPropagation()}
+          >
             <CommandEmpty>No videos found.</CommandEmpty>
             <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
               {visibleVideoOptions.map((video) => (
@@ -233,10 +237,10 @@ export default function YoutubeVideoDropdown({
                       />
                     </div>
                     <div className="flex flex-1 flex-col justify-between min-w-0 h-full">
-                      <span className="truncate text-sm font-medium leading-tight">
+                      <span className="text-sm font-medium leading-tight">
                         {video.youtube_title}
                       </span>
-                      <div className="mt-1 flex items-center gap-x-2 text-[10px] text-zinc-500">
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-zinc-500">
                         <span className="flex items-center gap-1">
                           <Eye size={10} /> {formatViews(video.view_count)}
                         </span>
@@ -245,6 +249,9 @@ export default function YoutubeVideoDropdown({
                             <Clock size={10} /> {formatDuration(video.duration_seconds)}
                           </span>
                         )}
+                        <span className="flex items-center gap-1 text-red-500/80 font-bold uppercase tracking-tighter">
+                          <Swords size={10} /> {video.battle_youtube_parts?.[0]?.count || 0} Battles
+                        </span>
                       </div>
                     </div>
                     {value === video.id && <Check className="h-4 w-4 shrink-0 text-red-500" />}
