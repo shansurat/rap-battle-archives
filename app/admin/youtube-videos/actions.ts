@@ -1,6 +1,26 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { AssemblyAI } from "assemblyai";
+
+const WORD_BOOST = [
+  "bars", "rebuttal", "scheme", "battle", "emcee", "rounds", "freestyle", 
+  "written", "acapella", "multis", "punchline", "wordplay", "delivery", 
+  "flow", "double time", "spit", "lyricism", "stanzas", "verses",
+  "FlipTop", "Sunugan", "Bahay Katay", "Motus", "G-Spot", "Ahon", 
+  "Isabuhay", "Bwelta Balentong", "Unibersikulo", "Pakusganay", "Anygma",
+  "lodi", "petmalu", "werpa", "resbak", "banat", "bara", "tugma", "lapat",
+  "paspasan", "hataw", "malupit", "astig", "pamatay", "bitaw",
+  "Loonie", "Abra", "Smugglaz", "Shehyee", "Tipsy D", "Sinio", "Batas", 
+  "M-Zhayt", "Sixth Threat", "Pistolero", "Luxuria", "Goriong Talas", 
+  "Invictus", "Lanzeta", "Zaito", "Bassilyo", "Crazy G", "Flict-G",
+  "Dello", "Target", "J-Skeet", "BLKD", "Shernan", "Hazky"
+];
+
+const aai = new AssemblyAI({
+  apiKey: process.env.ASSEMBLYAI_API_KEY || "",
+});
 
 type VideoActionResult =
   | { ok: true; id?: string }
@@ -77,4 +97,142 @@ export async function deleteYoutubeVideoAction(id: string): Promise<VideoActionR
 
   if (error) return { ok: false, error: error.message };
   return { ok: true };
+}
+
+export async function deleteTranscriptionAction(videoId: string): Promise<VideoActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("youtube_video_transcriptions")
+    .delete()
+    .eq("video_id", videoId);
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function updateTranscriptionAction(videoId: string, payload: { full_text: string, utterances?: any[] }): Promise<VideoActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("youtube_video_transcriptions")
+    .update(payload)
+    .eq("video_id", videoId);
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function checkTranscriptionStatusAction(assemblyId: string, recordId: string): Promise<VideoActionResult & { status?: string }> {
+  const supabase = createAdminClient();
+  
+  if (!process.env.ASSEMBLYAI_API_KEY) {
+    return { ok: false, error: "AssemblyAI API Key not configured." };
+  }
+
+  try {
+    const transcript = await aai.transcripts.get(assemblyId);
+
+    if (transcript.status === "completed") {
+      const utterances = transcript.utterances?.map(utt => ({
+        speaker: utt.speaker,
+        text: utt.text,
+        start: utt.start,
+        end: utt.end,
+        confidence: utt.confidence
+      })) || [];
+
+      const payload = {
+        full_text: transcript.text || "",
+        utterances: utterances,
+        confidence: transcript.confidence || null,
+        language_code: transcript.language_code || "tl",
+      };
+
+      const { error: dbError } = await supabase
+        .from("youtube_video_transcriptions")
+        .update(payload)
+        .eq("assembly_id", assemblyId);
+
+      if (dbError) return { ok: false, error: dbError.message };
+      return { ok: true, id: recordId, status: "completed" };
+    }
+
+    if (transcript.status === "error") {
+      return { ok: false, error: transcript.error || "AssemblyAI transcription failed.", status: "error" };
+    }
+
+    return { ok: true, id: recordId, status: transcript.status };
+  } catch (err: any) {
+    console.error("AssemblyAI Status Check Error:", err);
+    return { ok: false, error: err.message || "Failed to check AssemblyAI status." };
+  }
+}
+
+export async function startTranscriptionAction(videoId: string, youtubeId: string): Promise<VideoActionResult> {
+  const supabase = createAdminClient();
+
+  if (!process.env.ASSEMBLYAI_API_KEY) {
+    return { ok: false, error: "AssemblyAI API Key not configured." };
+  }
+
+  try {
+    // 1. Fetch video details to see if we have audio stored
+    const { data: video, error: vError } = await supabase
+      .from("youtube_videos")
+      .select("audio_storage_path, youtube_url")
+      .eq("id", videoId)
+      .single();
+
+    if (vError || !video) return { ok: false, error: "Video not found." };
+
+    let audioUrl = video.youtube_url;
+
+    // 2. If audio exists in storage, use a signed URL
+    if (video.audio_storage_path) {
+      const { data: signedData, error: sError } = await supabase
+        .storage
+        .from("audio")
+        .createSignedUrl(video.audio_storage_path, 3600);
+      
+      if (sError || !signedData?.signedUrl) {
+        return { ok: false, error: `Failed to generate signed URL for audio: ${sError?.message || "Unknown storage error"}` };
+      }
+      
+      audioUrl = signedData.signedUrl;
+    } else {
+      // Direct YouTube URLs often fail on AssemblyAI due to bot protection or HTML responses
+      return { ok: false, error: "Audio file must be extracted to Supabase Storage before starting AI transcription." };
+    }
+
+    // 3. Submit to AssemblyAI
+    const transcript = await aai.transcripts.submit({
+      audio: audioUrl,
+      speaker_labels: true,
+      language_code: "tl",
+      word_boost: WORD_BOOST,
+      boost_param: "high",
+      speech_models: ["universal-2"],
+      punctuate: true,
+      format_text: true,
+    });
+
+    if (!transcript.id) {
+      return { ok: false, error: "Failed to create AssemblyAI transcript job." };
+    }
+
+    // 4. Upsert transcription record
+    const { error: dbError } = await supabase
+      .from("youtube_video_transcriptions")
+      .upsert({
+        video_id: videoId,
+        assembly_id: transcript.id,
+        full_text: "",
+      }, { onConflict: "video_id" });
+
+    if (dbError) return { ok: false, error: dbError.message };
+
+    return { ok: true, id: transcript.id };
+  } catch (err: any) {
+    console.error("AssemblyAI Trigger Error:", err);
+    return { ok: false, error: err.message || "An unexpected error occurred." };
+  }
 }

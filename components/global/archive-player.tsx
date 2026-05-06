@@ -1,8 +1,7 @@
-"use client";
-
+import React, { forwardRef } from "react";
 import "@vidstack/react/player/styles/default/theme.css";
 import "@vidstack/react/player/styles/default/layouts/video.css";
-import { MediaPlayer, MediaProvider, Poster } from "@vidstack/react";
+import { MediaPlayer, MediaProvider, Poster, type MediaPlayerInstance } from "@vidstack/react";
 import {
   DefaultVideoLayout,
   defaultLayoutIcons,
@@ -14,16 +13,17 @@ interface ArchivePlayerProps {
   autoplay?: boolean;
 }
 
-export function ArchivePlayer({
+export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>(({
   youtubeId,
   title,
   autoplay = false,
-}: ArchivePlayerProps) {
+}, ref) => {
   if (!youtubeId) return null;
 
   return (
     <div className="group relative w-full h-full bg-black flex items-center justify-center">
       <MediaPlayer
+        ref={ref}
         title={title}
         src={`youtube/${youtubeId}`}
         autoplay={autoplay}
@@ -46,4 +46,6 @@ export function ArchivePlayer({
       <div className="absolute inset-0 pointer-events-none border border-white/5 rounded-xl" />
     </div>
   );
-}
+});
+
+ArchivePlayer.displayName = "ArchivePlayer";
