@@ -1,23 +1,19 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, memo, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import useSWR from "swr";
 import { 
   FileText, 
   RefreshCw, 
-  Play, 
-  CheckCircle2, 
   AlertCircle, 
   Loader2,
   BrainCircuit,
   Edit2,
   Save,
   X,
-  Copy,
   Trash2,
-  Music,
-  Mic2
+  Music
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { 
@@ -34,6 +30,7 @@ interface TranscriptionTabProps {
   youtubeId: string;
   hasAudio?: boolean;
   currentTime?: number;
+  onSeek?: (time: number) => void;
 }
 
 export default function YoutubeVideoTranscriptionTab({
@@ -41,6 +38,7 @@ export default function YoutubeVideoTranscriptionTab({
   youtubeId,
   hasAudio = false,
   currentTime = 0,
+  onSeek,
 }: TranscriptionTabProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
@@ -49,7 +47,6 @@ export default function YoutubeVideoTranscriptionTab({
   const [isSaving, setIsSaving] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
   const utteranceRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
 
   const fetchTranscription = async () => {
@@ -62,13 +59,6 @@ export default function YoutubeVideoTranscriptionTab({
 
     if (error) throw error;
     return data;
-  };
-
-  const formatTranscriptionTime = (ms: number) => {
-    const totalSeconds = Math.floor(ms / 1000);
-    const minutes = Math.floor(totalSeconds / 60);
-    const seconds = totalSeconds % 60;
-    return `${minutes}:${seconds.toString().padStart(2, "0")}`;
   };
 
   const {
@@ -84,6 +74,7 @@ export default function YoutubeVideoTranscriptionTab({
     }
   );
 
+  // Background polling for completion
   useEffect(() => {
     if (transcription && !transcription.full_text && transcription.assembly_id) {
       const checkStatus = async () => {
@@ -97,28 +88,129 @@ export default function YoutubeVideoTranscriptionTab({
         }
       };
       
-      const interval = setInterval(checkStatus, 15000); // Check every 15s
+      const interval = setInterval(checkStatus, 15000);
       return () => clearInterval(interval);
     }
   }, [transcription?.full_text, transcription?.assembly_id, videoId, mutate]);
 
-  // Handle Auto-scroll and Highlighting
-  useEffect(() => {
-    if (!isEditing && transcription?.utterances) {
-      const ms = currentTime * 1000;
-      const activeIdx = transcription.utterances.findIndex((utt: any) => ms >= utt.start && ms <= utt.end);
+  // Pre-process utterances into poetic, lyric-style lines
+  const processedLines = useMemo(() => {
+    if (!transcription?.utterances || !transcription?.words) return [];
+    
+    const allLines: any[] = [];
+    const words = transcription.words as any[];
+
+    // Pass 1: Initial poetic splitting based on rhythm and punctuation
+    transcription.utterances.forEach((utt: any, uIdx: number) => {
+      const uttWords = words.filter(w => w.start >= utt.start && w.end <= utt.end);
       
-      if (activeIdx !== -1) {
-        const activeElement = utteranceRefs.current[activeIdx];
-        if (activeElement) {
-          activeElement.scrollIntoView({
-            behavior: "smooth",
-            block: "center",
+      let currentLine: any[] = [];
+      for (let i = 0; i < uttWords.length; i++) {
+        const word = uttWords[i];
+        const nextWord = uttWords[i + 1];
+        currentLine.push(word);
+        
+        const linkers = [
+          'ng', 'sa', 'ang', 'mga', 'ay', 'at', 'ng', 'sa', 'ni', 'kay', 
+          'the', 'a', 'an', 'and', 'or', 'but', 'of', 'for', 'with', 'in', 'on', 'to'
+        ];
+        const wordText = word.text.trim().toLowerCase().replace(/[,.!?]$/, "");
+        const isLinker = linkers.includes(wordText);
+        
+        const gap = nextWord ? (nextWord.start - word.end) : 0;
+        const isTerminalPunctuation = /[.!?]$/.test(word.text.trim());
+        const isCommaPause = /[,]$/.test(word.text.trim()) && gap > 150;
+        const isBreathPause = gap > 350;
+        const isTooLong = currentLine.length >= 10;
+        const isWayTooLong = currentLine.length >= 14;
+        const isShortLine = currentLine.length < 3;
+        const isTinyGap = gap < 150;
+
+        // Look-ahead: If the next word has punctuation, try to include it in this line
+        const nextHasPunctuation = nextWord && /[.!?]$/.test(nextWord.text.trim());
+        const shouldIncludeNext = nextHasPunctuation && currentLine.length < 12;
+
+        let shouldSplit = 
+          (isTerminalPunctuation && !shouldIncludeNext) || 
+          isCommaPause || 
+          isBreathPause || 
+          (isTooLong && !isLinker) || 
+          isWayTooLong || 
+          i === uttWords.length - 1;
+
+        // Don't split short lines if the next word starts almost immediately
+        if (isShortLine && isTinyGap && !isBreathPause && i !== uttWords.length - 1) {
+          shouldSplit = false;
+        }
+
+        if (shouldSplit) {
+          // Capitalize first word of every poetic line
+          const formattedWords = currentLine.map((w, idx) => {
+            if (idx === 0) {
+              return { ...w, text: w.text.charAt(0).toUpperCase() + w.text.slice(1) };
+            }
+            return w;
           });
+
+          allLines.push({
+            id: `${uIdx}-${allLines.length}`,
+            start: formattedWords[0].start,
+            end: formattedWords[formattedWords.length - 1].end,
+            text: formattedWords.map(w => w.text).join(" "),
+            speaker: utt.speaker,
+            wordsCount: formattedWords.length,
+            isFirstInUtterance: formattedWords[0].start === uttWords[0]?.start
+          });
+          currentLine = [];
         }
       }
+    });
+
+    // Pass 2: Contextual merging of contiguous short lines with almost no timestamp gap
+    const mergedLines: any[] = [];
+    for (let i = 0; i < allLines.length; i++) {
+      const current = allLines[i];
+      const next = allLines[i + 1];
+
+      if (
+        next && 
+        current.speaker === next.speaker && 
+        (current.wordsCount + next.wordsCount) <= 10 && 
+        (next.start - current.end) < 250 // Merge if gap is almost non-existent
+      ) {
+        // Merge next into current and move to the next check
+        allLines[i + 1] = {
+          ...next,
+          start: current.start,
+          text: current.text + (/[.!?]$/.test(current.text) ? " " : ", ") + next.text.charAt(0).toLowerCase() + next.text.slice(1),
+          wordsCount: current.wordsCount + next.wordsCount,
+          isFirstInUtterance: current.isFirstInUtterance
+        };
+      } else {
+        mergedLines.push(current);
+      }
     }
-  }, [currentTime, transcription?.utterances, isEditing]);
+
+    return mergedLines;
+  }, [transcription]);
+
+  // Track active line index based on playback time
+  const activeLineIdx = useMemo(() => {
+    const ms = currentTime * 1000;
+    return processedLines.findIndex(line => ms >= line.start && ms <= line.end);
+  }, [currentTime, processedLines]);
+
+  // Auto-scroll logic (throttled by index change)
+  const prevActiveIdx = useRef(-1);
+  useEffect(() => {
+    if (activeLineIdx !== -1 && activeLineIdx !== prevActiveIdx.current && !isEditing) {
+      utteranceRefs.current[activeLineIdx]?.scrollIntoView({
+        behavior: "smooth",
+        block: "center",
+      });
+      prevActiveIdx.current = activeLineIdx;
+    }
+  }, [activeLineIdx, isEditing]);
 
   const handleCheckStatus = async () => {
     setIsChecking(true);
@@ -162,9 +254,8 @@ export default function YoutubeVideoTranscriptionTab({
   };
 
   const handleSave = async () => {
-    setIsSaving(false);
+    setIsSaving(true);
     try {
-      // Rebuild full_text from utterances
       const fullText = editedUtterances.map(u => u.text).join(" ");
       const result = await updateTranscriptionAction(videoId, { 
         full_text: fullText,
@@ -268,11 +359,7 @@ export default function YoutubeVideoTranscriptionTab({
                     disabled={isStarting}
                     className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-[10px] font-bold text-white transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
                   >
-                    {isStarting ? (
-                      <Loader2 size={14} className="animate-spin" />
-                    ) : (
-                      <BrainCircuit size={14} />
-                    )}
+                    {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
                     Start AI Transcription
                   </button>
                 )}
@@ -353,105 +440,16 @@ export default function YoutubeVideoTranscriptionTab({
           <div className="max-w-5xl mx-auto px-8 py-6 pb-32">
             {!isEditing ? (
               <div className="divide-y divide-zinc-900/50">
-                {transcription.utterances ? (
-                  transcription.utterances.map((utt: any, uIdx: number) => {
-                    const words = (transcription.words as any[])?.filter(w => w.start >= utt.start && w.end <= utt.end) || [];
-                    
-                    // Smart Grouping based on pauses and punctuation
-                    const lines = [];
-                    let currentLine: any[] = [];
-                    
-                    for (let i = 0; i < words.length; i++) {
-                      const word = words[i];
-                      const nextWord = words[i + 1];
-                      currentLine.push(word);
-                      
-                      const hasPunctuation = /[.!?]$/.test(word.text.trim());
-                      const isPause = nextWord && (nextWord.start - word.end > 400);
-                      const isTooLong = currentLine.length >= 12;
-
-                      if (hasPunctuation || isPause || isTooLong || i === words.length - 1) {
-                        lines.push([...currentLine]);
-                        currentLine = [];
-                      }
-                    }
-
-                    if (lines.length === 0) {
-                      return (
-                        <div key={uIdx} className="group flex items-start gap-6 py-2 hover:bg-zinc-900/30 transition-colors px-2 -mx-2 rounded-lg">
-                          <div className="w-14 shrink-0 pt-1">
-                            <span className="text-[10px] font-mono text-zinc-600 tabular-nums">
-                              {formatTranscriptionTime(utt.start)}
-                            </span>
-                          </div>
-                          <div className="flex-1 min-w-0 pt-0.5">
-                            <p className="text-sm text-zinc-400 leading-relaxed">{utt.text}</p>
-                          </div>
-                        </div>
-                      );
-                    }
-
-                    return lines.map((lineWords, lIdx) => {
-                      const lineStart = lineWords[0].start;
-                      const lineEnd = lineWords[lineWords.length - 1].end;
-                      const isActive = currentTime * 1000 >= lineStart && currentTime * 1000 <= lineEnd;
-                      
-                      return (
-                        <div 
-                          key={`${uIdx}-${lIdx}`} 
-                          ref={(el) => { if (isActive) utteranceRefs.current[uIdx] = el; }} // Still use uIdx for scroll focus
-                          className={cn(
-                            "group flex items-start gap-6 py-1.5 transition-all duration-300 px-4 -mx-4 rounded-xl",
-                            isActive 
-                              ? "bg-zinc-900/80 border-zinc-800 shadow-lg scale-[1.01] z-10" 
-                              : "hover:bg-zinc-900/20 opacity-50 hover:opacity-100"
-                          )}
-                        >
-                          <div className="w-14 shrink-0 pt-1">
-                            <span className={cn(
-                              "text-[10px] font-mono tabular-nums transition-colors",
-                              isActive ? "text-red-500 font-bold" : "text-zinc-600 group-hover:text-zinc-400"
-                            )}>
-                              {formatTranscriptionTime(lineStart)}
-                            </span>
-                          </div>
-                          <div className="flex-1 min-w-0 pt-0.5">
-                            <div className={cn(
-                              "text-sm leading-relaxed tracking-tight transition-all duration-300 flex flex-wrap gap-x-1.5 gap-y-1",
-                              isActive ? "text-white font-medium" : "text-zinc-400"
-                            )}>
-                              {lineWords.map((word, wIdx) => {
-                                const isWordActive = currentTime * 1000 >= word.start && currentTime * 1000 <= word.end;
-                                return (
-                                  <span 
-                                    key={wIdx}
-                                    className={cn(
-                                      "transition-colors duration-150 rounded px-1",
-                                      isWordActive ? "bg-white/20 text-white" : "text-inherit"
-                                    )}
-                                  >
-                                    {word.text}
-                                  </span>
-                                );
-                              })}
-                            </div>
-                          </div>
-                          <div className="w-20 shrink-0 flex justify-end pt-1">
-                            {lIdx === 0 && (
-                              <div className={cn(
-                                "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border shadow-sm transition-all",
-                                isActive
-                                  ? (utt.speaker === 'A' ? "bg-red-500 border-red-400 text-white" : "bg-blue-500 border-blue-400 text-white")
-                                  : (utt.speaker === 'A' ? "bg-red-500/5 border-red-500/20 text-red-500/40" : "bg-blue-500/5 border-blue-500/20 text-blue-500/40")
-                              )}>
-                                SPKR {utt.speaker}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-                      );
-                    });
-                  })
+                {processedLines.length > 0 ? (
+                  processedLines.map((line, idx) => (
+                    <TranscriptionLine 
+                      key={line.id}
+                      line={line}
+                      isActive={idx === activeLineIdx}
+                      onSeek={onSeek}
+                      innerRef={(el) => { utteranceRefs.current[idx] = el; }}
+                    />
+                  ))
                 ) : (
                   <div className="prose prose-invert prose-sm max-w-none py-4">
                     <p className="whitespace-pre-wrap leading-relaxed text-zinc-400 text-sm">
@@ -504,4 +502,65 @@ export default function YoutubeVideoTranscriptionTab({
       </div>
     </div>
   );
+}
+
+const TranscriptionLine = memo(({ 
+  line, 
+  isActive, 
+  onSeek,
+  innerRef 
+}: { 
+  line: any, 
+  isActive: boolean, 
+  onSeek?: (time: number) => void,
+  innerRef: (el: HTMLDivElement | null) => void
+}) => {
+  return (
+    <div 
+      ref={innerRef}
+      onClick={() => onSeek?.(line.start / 1000)}
+      className={cn(
+        "group flex items-start gap-6 py-1 transition-all duration-150 px-4 -mx-4 cursor-pointer rounded-lg",
+        isActive ? "opacity-100 bg-white/5" : "opacity-30 hover:opacity-100 hover:bg-white/[0.02]"
+      )}
+    >
+      <div className="w-14 shrink-0 pt-1">
+        <span className={cn(
+          "text-[10px] font-mono tabular-nums transition-colors",
+          isActive ? "text-red-500 font-bold" : "text-zinc-700"
+        )}>
+          {formatTranscriptionTime(line.start)}
+        </span>
+      </div>
+      <div className="flex-1 min-w-0 pt-0.5">
+        <p className={cn(
+          "text-sm leading-relaxed tracking-tight transition-colors duration-150",
+          isActive ? "text-white font-medium" : "text-zinc-500"
+        )}>
+          {line.text}
+        </p>
+      </div>
+      <div className="w-20 shrink-0 flex justify-end pt-1">
+        {line.isFirstInUtterance && (
+          <div className={cn(
+            "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border shadow-sm transition-all",
+            isActive
+              ? (line.speaker === 'A' ? "bg-red-500 border-red-400 text-white" : "bg-blue-500 border-blue-400 text-white")
+              : (line.speaker === 'A' ? "bg-red-500/5 border-red-500/20 text-red-500/40" : "bg-blue-500/5 border-blue-500/20 text-blue-500/40")
+          )}>
+            SPKR {line.speaker}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
+
+TranscriptionLine.displayName = "TranscriptionLine";
+
+function formatTranscriptionTime(ms: number) {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
 }
