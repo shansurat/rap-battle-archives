@@ -179,8 +179,8 @@ function SortableVideoItem({
       </div>
 
       {/* YouTube Video Selection */}
-      <div className="space-y-1.5">
-        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">YouTube Video</Label>
+      <div className="space-y-1.5 min-w-0 max-w-[320px]">
+        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1 text-nowrap">YouTube Video</Label>
         <YoutubeVideoDropdown 
           value={watch(`youtube_parts.${index}.youtube_video_id`) || ""}
           onSelect={(video) => {
@@ -223,12 +223,14 @@ function SortableVideoItem({
           <>
             <TimestampField 
               label="Start"
+              containerClassName="min-w-[100px]"
               value={startTime || ""}
               onValueChange={(val) => setValue(`youtube_parts.${index}.timestamp_start`, val, { shouldDirty: true })}
             />
 
             <TimestampField 
               label="End"
+              containerClassName="min-w-[100px]"
               value={endTime || ""}
               error={isEndBeforeStart ? "Cannot be before start" : exceedsDuration ? `Exceeds duration (${formatDuration(duration)})` : undefined}
               onValueChange={(val) => setValue(`youtube_parts.${index}.timestamp_end`, val, { shouldDirty: true })}
