@@ -110,7 +110,7 @@ export async function deleteTranscriptionAction(videoId: string): Promise<VideoA
   return { ok: true };
 }
 
-export async function updateTranscriptionAction(videoId: string, payload: { full_text: string, utterances?: any[] }): Promise<VideoActionResult> {
+export async function updateTranscriptionAction(videoId: string, payload: { full_text: string, utterances?: any[], words?: any[] }): Promise<VideoActionResult> {
   const supabase = await createClient();
   const { error } = await supabase
     .from("youtube_video_transcriptions")

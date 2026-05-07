@@ -42,8 +42,8 @@ export default function YoutubeVideoTranscriptionTab({
 }: TranscriptionTabProps) {
   const [isChecking, setIsChecking] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
-  const [editedText, setEditedText] = useState("");
-  const [editedUtterances, setEditedUtterances] = useState<any[]>([]);
+  const [editedLines, setEditedLines] = useState<any[]>([]);
+  const [expandedLines, setExpandedLines] = useState<Set<number>>(new Set());
   const [isSaving, setIsSaving] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
   
@@ -100,71 +100,69 @@ export default function YoutubeVideoTranscriptionTab({
     const allLines: any[] = [];
     const words = transcription.words as any[];
 
-    // Pass 1: Initial poetic splitting based on rhythm and punctuation
-    transcription.utterances.forEach((utt: any, uIdx: number) => {
-      const uttWords = words.filter(w => w.start >= utt.start && w.end <= utt.end);
+    let currentLine: any[] = [];
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      const nextWord = words[i + 1];
+      currentLine.push(word);
       
-      let currentLine: any[] = [];
-      for (let i = 0; i < uttWords.length; i++) {
-        const word = uttWords[i];
-        const nextWord = uttWords[i + 1];
-        currentLine.push(word);
-        
-        const linkers = [
-          'ng', 'sa', 'ang', 'mga', 'ay', 'at', 'ng', 'sa', 'ni', 'kay', 
-          'the', 'a', 'an', 'and', 'or', 'but', 'of', 'for', 'with', 'in', 'on', 'to'
-        ];
-        const wordText = word.text.trim().toLowerCase().replace(/[,.!?]$/, "");
-        const isLinker = linkers.includes(wordText);
-        
-        const gap = nextWord ? (nextWord.start - word.end) : 0;
-        const isTerminalPunctuation = /[.!?]$/.test(word.text.trim());
-        const isCommaPause = /[,]$/.test(word.text.trim()) && gap > 150;
-        const isBreathPause = gap > 350;
-        const isTooLong = currentLine.length >= 10;
-        const isWayTooLong = currentLine.length >= 14;
-        const isShortLine = currentLine.length < 3;
-        const isTinyGap = gap < 150;
+      const linkers = [
+        'ng', 'sa', 'ang', 'mga', 'ay', 'at', 'ng', 'sa', 'ni', 'kay', 
+        'the', 'a', 'an', 'and', 'or', 'but', 'of', 'for', 'with', 'in', 'on', 'to'
+      ];
+      const wordText = word.text.trim().toLowerCase().replace(/[,.!?]$/, "");
+      const isLinker = linkers.includes(wordText);
+      
+      const gap = nextWord ? (nextWord.start - word.end) : 0;
+      const isTerminalPunctuation = /[.!?]$/.test(word.text.trim());
+      const isCommaPause = /[,]$/.test(word.text.trim()) && gap > 150;
+      const isBreathPause = gap > 350;
+      const isTooLong = currentLine.length >= 10;
+      const isWayTooLong = currentLine.length >= 14;
+      const isShortLine = currentLine.length < 3;
+      const isTinyGap = gap < 150;
+      const isSpeakerChange = nextWord && nextWord.speaker !== word.speaker;
 
-        // Look-ahead: If the next word has punctuation, try to include it in this line
-        const nextHasPunctuation = nextWord && /[.!?]$/.test(nextWord.text.trim());
-        const shouldIncludeNext = nextHasPunctuation && currentLine.length < 12;
+      // Look-ahead: If the next word has punctuation, try to include it in this line
+      const nextHasPunctuation = nextWord && /[.!?]$/.test(nextWord.text.trim());
+      const shouldIncludeNext = nextHasPunctuation && currentLine.length < 12;
 
-        let shouldSplit = 
-          (isTerminalPunctuation && !shouldIncludeNext) || 
-          isCommaPause || 
-          isBreathPause || 
-          (isTooLong && !isLinker) || 
-          isWayTooLong || 
-          i === uttWords.length - 1;
+      let shouldSplit = 
+        isSpeakerChange ||
+        (isTerminalPunctuation && !shouldIncludeNext) || 
+        isCommaPause || 
+        isBreathPause || 
+        (isTooLong && !isLinker) || 
+        isWayTooLong || 
+        i === words.length - 1;
 
-        // Don't split short lines if the next word starts almost immediately
-        if (isShortLine && isTinyGap && !isBreathPause && i !== uttWords.length - 1) {
-          shouldSplit = false;
-        }
-
-        if (shouldSplit) {
-          // Capitalize first word of every poetic line
-          const formattedWords = currentLine.map((w, idx) => {
-            if (idx === 0) {
-              return { ...w, text: w.text.charAt(0).toUpperCase() + w.text.slice(1) };
-            }
-            return w;
-          });
-
-          allLines.push({
-            id: `${uIdx}-${allLines.length}`,
-            start: formattedWords[0].start,
-            end: formattedWords[formattedWords.length - 1].end,
-            text: formattedWords.map(w => w.text).join(" "),
-            speaker: utt.speaker,
-            wordsCount: formattedWords.length,
-            isFirstInUtterance: formattedWords[0].start === uttWords[0]?.start
-          });
-          currentLine = [];
-        }
+      // Don't split short lines if the next word starts almost immediately (unless speaker changes)
+      if (isShortLine && isTinyGap && !isBreathPause && !isSpeakerChange && i !== words.length - 1) {
+        shouldSplit = false;
       }
-    });
+
+      if (shouldSplit) {
+        // Capitalize first word of every poetic line
+        const formattedWords = currentLine.map((w, idx) => {
+          if (idx === 0) {
+            return { ...w, text: w.text.charAt(0).toUpperCase() + w.text.slice(1) };
+          }
+          return w;
+        });
+
+        allLines.push({
+          id: `line-${allLines.length}`,
+          start: formattedWords[0].start,
+          end: formattedWords[formattedWords.length - 1].end,
+          text: formattedWords.map(w => w.text).join(" "),
+          speaker: formattedWords[0].speaker,
+          words: formattedWords,
+          wordsCount: formattedWords.length,
+          isFirstInUtterance: i === words.length - 1 || (nextWord && nextWord.speaker !== word.speaker)
+        });
+        currentLine = [];
+      }
+    }
 
     // Pass 2: Contextual merging of contiguous short lines with almost no timestamp gap
     const mergedLines: any[] = [];
@@ -225,9 +223,37 @@ export default function YoutubeVideoTranscriptionTab({
   };
 
   const handleEdit = () => {
-    setEditedText(transcription?.full_text || "");
-    setEditedUtterances(transcription?.utterances || []);
+    setEditedLines([...processedLines]);
     setIsEditing(true);
+  };
+
+  const handleLineChange = (index: number, field: string, value: any) => {
+    const updated = [...editedLines];
+    updated[index] = { ...updated[index], [field]: value };
+    setEditedLines(updated);
+  };
+
+  const handleWordChange = (lineIdx: number, wordIdx: number, field: string, value: any) => {
+    const updatedLines = [...editedLines];
+    const line = { ...updatedLines[lineIdx] };
+    const words = [...line.words];
+    words[wordIdx] = { ...words[wordIdx], [field]: value };
+    
+    line.words = words;
+    // Update the line's overall start/end and full text if word changed
+    line.start = words[0].start;
+    line.end = words[words.length - 1].end;
+    line.text = words.map(w => w.text).join(" ");
+    
+    updatedLines[lineIdx] = line;
+    setEditedLines(updatedLines);
+  };
+
+  const toggleLineExpand = (idx: number) => {
+    const next = new Set(expandedLines);
+    if (next.has(idx)) next.delete(idx);
+    else next.add(idx);
+    setExpandedLines(next);
   };
 
   const handleStartTranscription = async () => {
@@ -247,19 +273,28 @@ export default function YoutubeVideoTranscriptionTab({
     }
   };
 
-  const handleUtteranceChange = (index: number, field: string, value: any) => {
-    const updated = [...editedUtterances];
-    updated[index] = { ...updated[index], [field]: value };
-    setEditedUtterances(updated);
-  };
-
   const handleSave = async () => {
     setIsSaving(true);
     try {
-      const fullText = editedUtterances.map(u => u.text).join(" ");
+      const allWords: any[] = [];
+      const utterances: any[] = [];
+
+      editedLines.forEach(line => {
+        // Flatten words
+        allWords.push(...line.words);
+        // Create matching utterance for each bar
+        utterances.push({
+          start: line.start,
+          end: line.end,
+          text: line.text,
+          speaker: line.speaker
+        });
+      });
+
       const result = await updateTranscriptionAction(videoId, { 
-        full_text: fullText,
-        utterances: editedUtterances 
+        full_text: editedLines.map(l => l.text).join(" "),
+        utterances,
+        words: allWords
       });
       
       if (result.ok) {
@@ -459,42 +494,133 @@ export default function YoutubeVideoTranscriptionTab({
                 )}
               </div>
             ) : (
-              <div className="space-y-1 border-t border-zinc-900 pt-4">
-                {editedUtterances.map((utt: any, idx: number) => (
-                  <div key={idx} className="flex gap-4 items-start py-2 border-b border-zinc-900/30">
-                    <div className="w-14 shrink-0 pt-3">
-                      <span className="text-[10px] font-mono text-zinc-500 tabular-nums">
-                        {formatTranscriptionTime(utt.start)}
-                      </span>
+              <div className="space-y-3 pt-4">
+                <div className="bg-zinc-900/50 rounded-lg p-4 mb-8 border border-zinc-800">
+                  <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-red-500 mb-2">Granular Bar Editor</h5>
+                  <p className="text-[10px] text-zinc-500 leading-relaxed">
+                    You are editing the transcription line-by-line. Each line represents a rhythmic bar or phrase. 
+                    Changes to text and timestamps will be saved as new utterance blocks.
+                  </p>
+                </div>
+                {editedLines.map((line: any, idx: number) => (
+                  <div key={idx} className="group flex flex-col gap-3 p-4 rounded-xl border border-zinc-900 bg-zinc-950 hover:border-zinc-700 transition-all">
+                    <div className="flex gap-4 items-center">
+                      <div className="flex flex-col gap-2 w-20 shrink-0">
+                         <div className="flex flex-col gap-1">
+                            <label className="text-[9px] font-black uppercase text-zinc-600 tracking-widest px-1">Bar Start</label>
+                            <input
+                              type="number"
+                              value={line.start}
+                              onChange={(e) => handleLineChange(idx, 'start', parseInt(e.target.value))}
+                              className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-1.5 text-[10px] font-mono text-red-500 focus:outline-none"
+                            />
+                         </div>
+                      </div>
+
+                      <div className="flex-1">
+                         <div className="flex flex-col gap-1">
+                            <label className="text-[9px] font-black uppercase text-zinc-600 tracking-widest px-1">Full Bar Content</label>
+                            <textarea
+                                value={line.text}
+                                onChange={(e) => handleLineChange(idx, 'text', e.target.value)}
+                                className="w-full bg-zinc-900 border border-zinc-800 focus:border-zinc-600 rounded-lg p-2.5 text-sm text-white focus:outline-none resize-none leading-relaxed h-[42px]"
+                              />
+                         </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-4">
+                        <button
+                           onClick={() => onSeek?.(line.start / 1000)}
+                           className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all shadow-sm"
+                           title="Play this bar"
+                         >
+                            <Music size={14} />
+                         </button>
+                        <button
+                          onClick={() => handleLineChange(idx, 'speaker', line.speaker === 'A' ? 'B' : 'A')}
+                          className={cn(
+                            "h-10 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95 shadow-lg",
+                            line.speaker === 'A' ? "bg-red-600 border-red-500 text-white" : "bg-blue-600 border-blue-500 text-white"
+                          )}
+                        >
+                          SPKR {line.speaker}
+                        </button>
+                        <button
+                          onClick={() => toggleLineExpand(idx)}
+                          className={cn(
+                            "flex items-center gap-2 h-10 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all shadow-lg",
+                            expandedLines.has(idx) ? "bg-white text-black border-white" : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white"
+                          )}
+                        >
+                          {expandedLines.has(idx) ? "Close Words" : "Word Details"}
+                        </button>
+                      </div>
                     </div>
-                    <div className="flex-1">
-                      <textarea
-                        value={utt.text}
-                        onChange={(e) => handleUtteranceChange(idx, 'text', e.target.value)}
-                        className="w-full bg-zinc-900/30 border border-transparent hover:border-zinc-800 focus:bg-zinc-900 focus:border-zinc-700 rounded-md p-2 text-sm text-zinc-200 focus:outline-none transition-all resize-none min-h-[40px] leading-relaxed"
-                        rows={1}
-                        onInput={(e) => {
-                          const target = e.target as HTMLTextAreaElement;
-                          target.style.height = 'auto';
-                          target.style.height = target.scrollHeight + 'px';
-                        }}
-                      />
-                    </div>
-                    <div className="w-20 shrink-0 flex justify-end pt-2">
-                      <button
-                        onClick={() => handleUtteranceChange(idx, 'speaker', utt.speaker === 'A' ? 'B' : 'A')}
-                        className={cn(
-                          "px-2 py-1 rounded text-[9px] font-black uppercase tracking-widest border transition-all active:scale-90 shadow-sm",
-                          utt.speaker === 'A' 
-                            ? "bg-red-600 border-red-500 text-white shadow-red-500/10" 
-                            : "bg-blue-600 border-blue-500 text-white shadow-blue-500/10"
-                        )}
-                      >
-                        SPKR {utt.speaker}
-                      </button>
-                    </div>
+
+                    {expandedLines.has(idx) && (
+                      <div className="mt-4 p-4 rounded-lg bg-zinc-900/50 border border-zinc-800/50 animate-in fade-in slide-in-from-top-2 duration-200">
+                        <h6 className="text-[9px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-4 border-b border-zinc-800 pb-2">Individual Word Data (AssemblyAI Granular)</h6>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
+                          {line.words.map((word: any, wIdx: number) => (
+                            <div key={wIdx} className="bg-zinc-900 border border-zinc-800 rounded-lg p-2 space-y-2 group/word hover:border-zinc-600 transition-colors">
+                              <input 
+                                value={word.text}
+                                onChange={(e) => handleWordChange(idx, wIdx, 'text', e.target.value)}
+                                className="w-full bg-black/40 border border-zinc-800 rounded px-2 py-1 text-xs font-bold text-white focus:outline-none focus:border-red-500 transition-colors"
+                              />
+                              <div className="grid grid-cols-2 gap-1.5">
+                                <div className="space-y-0.5">
+                                  <label className="text-[8px] font-black uppercase text-zinc-600">Start</label>
+                                  <input 
+                                    type="number"
+                                    value={word.start}
+                                    onChange={(e) => handleWordChange(idx, wIdx, 'start', parseInt(e.target.value))}
+                                    className="w-full bg-black/40 border border-zinc-800 rounded px-1.5 py-0.5 text-[9px] font-mono text-zinc-500 focus:outline-none"
+                                  />
+                                </div>
+                                <div className="space-y-0.5">
+                                  <label className="text-[8px] font-black uppercase text-zinc-600">End</label>
+                                  <input 
+                                    type="number"
+                                    value={word.end}
+                                    onChange={(e) => handleWordChange(idx, wIdx, 'end', parseInt(e.target.value))}
+                                    className="w-full bg-black/40 border border-zinc-800 rounded px-1.5 py-0.5 text-[9px] font-mono text-zinc-500 focus:outline-none"
+                                  />
+                                </div>
+                              </div>
+                              <div className="flex items-center justify-between pt-1 opacity-50">
+                                <span className="text-[8px] font-mono text-zinc-600">Conf: {(word.confidence * 100).toFixed(0)}%</span>
+                                <button 
+                                  onClick={() => onSeek?.(word.start / 1000)}
+                                  className="p-1 hover:text-white transition-colors"
+                                  title="Listen to word"
+                                >
+                                  <Music size={10} />
+                                </button>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 ))}
+                
+                <button
+                  onClick={() => {
+                    const lastLine = editedLines[editedLines.length - 1];
+                    setEditedLines([...editedLines, {
+                      start: lastLine ? lastLine.end + 100 : 0,
+                      end: lastLine ? lastLine.end + 1000 : 1000,
+                      text: "New Bar...",
+                      speaker: lastLine ? lastLine.speaker : "A",
+                      wordsCount: 2
+                    }]);
+                  }}
+                  className="w-full py-4 mt-8 rounded-xl border-2 border-dashed border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/30 text-zinc-600 hover:text-zinc-400 transition-all text-xs font-bold uppercase tracking-[0.2em]"
+                >
+                  + Add New Bar
+                </button>
               </div>
             )}
           </div>
