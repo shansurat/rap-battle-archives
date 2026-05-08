@@ -1,26 +1,22 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog";
-import { Progress } from "@/components/ui/progress";
-import { Button } from "@/components/ui/button";
-import { ScrollArea } from "@/components/ui/scroll-area";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { 
   Loader2, 
   CheckCircle2, 
   AlertCircle, 
-  Youtube, 
   Play,
-  Pause,
-  RotateCcw
+  Square,
+  RotateCcw,
+  Database,
+  Cloud,
+  X,
 } from "lucide-react";
-import { startTranscriptionAction, checkTranscriptionStatusAction } from "@/app/admin/youtube-videos/actions";
+import { 
+  startTranscriptionAction, 
+  checkTranscriptionStatusAction, 
+  getMissingTranscriptionsAction 
+} from "@/app/admin/youtube-videos/actions";
 import { cn } from "@/lib/utils";
 
 type TaskStatus = "pending" | "processing" | "transcribing" | "completed" | "error";
@@ -30,226 +26,303 @@ type TranscriptionTask = {
   youtube_id: string;
   title: string;
   status: TaskStatus;
+  subStatus?: string;
   error?: string;
   assemblyId?: string;
+  source?: "supabase" | "rapidapi";
 };
 
-type BatchTranscriptionModalProps = {
+type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  tasks: TranscriptionTask[];
   onComplete?: () => void;
 };
 
-export function BatchTranscriptionModal({
-  open,
-  onOpenChange,
-  tasks: initialTasks,
-  onComplete
-}: BatchTranscriptionModalProps) {
-  const [tasks, setTasks] = useState<TranscriptionTask[]>(initialTasks);
+export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Props) {
+  const [tasks, setTasks] = useState<TranscriptionTask[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
-  const [currentTaskIndex, setCurrentTaskIndex] = useState(-1);
+  const stopRef = useRef(false);
 
-  // Initialize tasks when modal opens
+  // Fetch missing transcriptions when modal opens
   useEffect(() => {
-    if (open && tasks.length === 0 && initialTasks.length > 0) {
-      setTasks(initialTasks);
+    if (!open) return;
+    setIsLoading(true);
+    getMissingTranscriptionsAction().then((res) => {
+      if (res.ok && res.data) {
+        setTasks(res.data.map((v: any) => ({
+          id: v.id,
+          youtube_id: v.youtube_id,
+          title: v.youtube_title || v.youtube_id,
+          status: "pending" as TaskStatus,
+        })));
+      }
+      setIsLoading(false);
+    });
+  }, [open]);
+
+  // Reset when closing (if not processing)
+  useEffect(() => {
+    if (!open && !isProcessing) {
+      setTasks([]);
     }
-  }, [open, initialTasks, tasks.length]);
+  }, [open, isProcessing]);
 
   const updateTask = useCallback((id: string, updates: Partial<TranscriptionTask>) => {
     setTasks(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
   }, []);
 
-  const processNextTask = useCallback(async () => {
-    const nextIndex = tasks.findIndex(t => t.status === "pending");
-    if (nextIndex === -1) {
-      setIsProcessing(false);
-      onComplete?.();
-      return;
+  const runBatch = useCallback(async () => {
+    stopRef.current = false;
+    setIsProcessing(true);
+
+    const snapshot = [...tasks];
+
+    for (let i = 0; i < snapshot.length; i++) {
+      if (stopRef.current) break;
+      const task = snapshot[i];
+      if (task.status !== "pending") continue;
+
+      try {
+        updateTask(task.id, { status: "processing", subStatus: "Checking Supabase for cached audio..." });
+
+        const startRes = (await startTranscriptionAction(task.id, task.youtube_id)) as any;
+        if (stopRef.current) { updateTask(task.id, { status: "pending", subStatus: "Stopped" }); break; }
+        if (!startRes.ok) throw new Error(startRes.error || "Failed to start");
+        if (!startRes.id) throw new Error("No assembly ID returned");
+
+        const src = startRes.source === "supabase" ? "supabase" : "rapidapi";
+        const srcLabel = src === "supabase" ? "Using cached audio" : "Downloaded via RapidAPI";
+
+        updateTask(task.id, {
+          status: "transcribing",
+          assemblyId: startRes.id,
+          source: src,
+          subStatus: `${srcLabel} → Transcribing...`,
+        });
+
+        let done = false;
+        while (!done) {
+          if (stopRef.current) { updateTask(task.id, { status: "pending", subStatus: "Stopped" }); break; }
+          await new Promise(r => setTimeout(r, 5000));
+          if (stopRef.current) { updateTask(task.id, { status: "pending", subStatus: "Stopped" }); break; }
+
+          const poll = await checkTranscriptionStatusAction(startRes.id, task.id);
+          if (!poll.ok) throw new Error(poll.error || "Poll failed");
+
+          updateTask(task.id, { subStatus: `${srcLabel} → AAI: ${poll.status}` });
+
+          if (poll.status === "completed") {
+            updateTask(task.id, { status: "completed", subStatus: "Done — audio cleaned up" });
+            done = true;
+          } else if (poll.status === "error") {
+            throw new Error("AssemblyAI error");
+          }
+        }
+        if (stopRef.current) break;
+      } catch (err: any) {
+        updateTask(task.id, { status: "error", error: err.message, subStatus: err.message });
+      }
     }
 
-    setCurrentTaskIndex(nextIndex);
-    const task = tasks[nextIndex];
-    updateTask(task.id, { status: "processing" });
-
-    try {
-      // 1. Start Transcription
-      const startRes = await startTranscriptionAction(task.id, task.youtube_id);
-      if (!startRes.ok) {
-        throw new Error(startRes.error || "Failed to start");
-      }
-      
-      const assemblyId = startRes.id;
-      if (!assemblyId) {
-        throw new Error("No assembly ID returned from transcription start");
-      }
-      updateTask(task.id, { status: "transcribing", assemblyId });
-
-      // 2. Poll Status
-      let isDone = false;
-      while (!isDone) {
-        await new Promise(r => setTimeout(r, 5000)); // Poll every 5s
-        const statusRes = await checkTranscriptionStatusAction(assemblyId, task.id);
-        
-        if (!statusRes.ok) {
-          throw new Error(statusRes.error || "Status check failed");
-        }
-
-        if (statusRes.status === "completed") {
-          updateTask(task.id, { status: "completed" });
-          isDone = true;
-        } else if (statusRes.status === "error") {
-          throw new Error("AssemblyAI reported an error");
-        }
-      }
-    } catch (err: any) {
-      updateTask(task.id, { status: "error", error: err.message });
-    }
-
-    // Continue to next
-    setCurrentTaskIndex(-1);
+    setIsProcessing(false);
+    if (!stopRef.current) onComplete?.();
   }, [tasks, updateTask, onComplete]);
 
-  useEffect(() => {
-    if (isProcessing && currentTaskIndex === -1) {
-      processNextTask();
-    }
-  }, [isProcessing, currentTaskIndex, processNextTask]);
+  const handleStop = () => { stopRef.current = true; setIsProcessing(false); };
 
-  const completedCount = tasks.filter(t => t.status === "completed").length;
-  const errorCount = tasks.filter(t => t.status === "error").length;
-  const progress = tasks.length > 0 ? ((completedCount + errorCount) / tasks.length) * 100 : 0;
+  const handleRetry = () => {
+    setTasks(prev => prev.map(t =>
+      t.status === "error" ? { ...t, status: "pending" as TaskStatus, error: undefined, subStatus: undefined } : t
+    ));
+  };
+
+  const completed = tasks.filter(t => t.status === "completed").length;
+  const failed = tasks.filter(t => t.status === "error").length;
+  const pending = tasks.filter(t => t.status === "pending").length;
+  const pct = tasks.length > 0 ? Math.round(((completed + failed) / tasks.length) * 100) : 0;
+
+  if (!open) return null;
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[600px] bg-zinc-950 border-zinc-800 text-white p-0 overflow-hidden">
-        <DialogHeader className="p-6 pb-2 border-b border-zinc-800">
-          <div className="flex items-center justify-between">
+    <div className="fixed inset-0 z-[100] flex items-center justify-center">
+      {/* Backdrop */}
+      <div
+        className="absolute inset-0 bg-black/70 backdrop-blur-sm"
+        onClick={() => { if (!isProcessing) onOpenChange(false); }}
+      />
+
+      {/* Modal */}
+      <div className="relative z-10 w-full max-w-[640px] mx-4 bg-zinc-950 border border-zinc-800 rounded-xl shadow-2xl flex flex-col max-h-[80vh]">
+        
+        {/* Header */}
+        <div className="p-5 border-b border-zinc-800 shrink-0">
+          <div className="flex items-start justify-between mb-4">
             <div>
-              <DialogTitle className="text-xl flex items-center gap-2">
+              <h2 className="text-lg font-bold text-white flex items-center gap-2">
                 Batch Transcription
                 {isProcessing && <Loader2 className="w-4 h-4 animate-spin text-red-500" />}
-              </DialogTitle>
-              <DialogDescription className="text-zinc-500 mt-1">
-                Processing {tasks.length} videos without transcripts
-              </DialogDescription>
+              </h2>
+              <p className="text-sm text-zinc-500 mt-0.5">
+                {isLoading
+                  ? "Scanning for missing transcriptions..."
+                  : `${tasks.length} video${tasks.length !== 1 ? "s" : ""} without transcriptions`}
+              </p>
             </div>
-            {!isProcessing && tasks.some(t => t.status === "pending") && (
-              <Button 
-                onClick={() => setIsProcessing(true)} 
-                className="bg-red-600 hover:bg-red-500"
-              >
-                <Play className="w-4 h-4 mr-2" />
-                Start Batch
-              </Button>
-            )}
-            {isProcessing && (
-              <Button 
-                variant="outline" 
-                onClick={() => setIsProcessing(false)}
-                className="border-zinc-800 hover:bg-zinc-900"
-              >
-                <Pause className="w-4 h-4 mr-2" />
-                Pause
-              </Button>
-            )}
+            <button
+              type="button"
+              onClick={() => { if (!isProcessing) onOpenChange(false); }}
+              disabled={isProcessing}
+              className="p-1.5 rounded-md text-zinc-500 hover:text-white hover:bg-zinc-800 transition-colors disabled:opacity-30"
+            >
+              <X className="w-4 h-4" />
+            </button>
           </div>
-          
-          <div className="mt-6 space-y-2">
-            <div className="flex justify-between text-xs font-mono text-zinc-500">
-              <span>PROGRESS</span>
-              <span>{Math.round(progress)}%</span>
-            </div>
-            <Progress value={progress} className="h-1.5 bg-zinc-900" />
-            <div className="flex gap-4 text-[10px] uppercase tracking-wider font-bold">
-              <span className="text-emerald-500">{completedCount} Completed</span>
-              <span className="text-red-500">{errorCount} Failed</span>
-              <span className="text-zinc-600">{tasks.length - completedCount - errorCount} Remaining</span>
-            </div>
-          </div>
-        </DialogHeader>
 
-        <ScrollArea className="h-[400px] p-6">
-          <div className="space-y-3">
-            {tasks.map((task, idx) => (
-              <div 
-                key={task.id}
-                className={cn(
-                  "flex items-center gap-4 p-3 rounded-lg border transition-all",
-                  task.status === "processing" || task.status === "transcribing" 
-                    ? "bg-red-500/5 border-red-500/20" 
-                    : "bg-zinc-900/50 border-zinc-800/50"
-                )}
-              >
-                <div className="relative w-12 aspect-video rounded bg-zinc-800 overflow-hidden shrink-0 border border-zinc-700/50">
-                  <img 
-                    src={`https://img.youtube.com/vi/${task.youtube_id}/default.jpg`} 
-                    alt="" 
-                    className="w-full h-full object-cover opacity-60"
-                  />
-                  {(task.status === "processing" || task.status === "transcribing") && (
-                    <div className="absolute inset-0 flex items-center justify-center bg-black/40">
-                      <Loader2 className="w-4 h-4 animate-spin text-white" />
-                    </div>
+          {/* Progress */}
+          {tasks.length > 0 && (
+            <div className="space-y-2">
+              <div className="flex items-center justify-between text-[10px] font-mono uppercase text-zinc-500">
+                <span>Progress</span>
+                <span>{pct}%</span>
+              </div>
+              <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden">
+                <div
+                  className="h-full bg-red-600 transition-all duration-500 rounded-full"
+                  style={{ width: `${pct}%` }}
+                />
+              </div>
+              <div className="flex items-center justify-between">
+                <div className="flex gap-3 text-[10px] uppercase tracking-wider font-bold">
+                  <span className="text-emerald-500">{completed} done</span>
+                  <span className="text-red-500">{failed} failed</span>
+                  <span className="text-zinc-600">{pending} pending</span>
+                </div>
+
+                {/* Action buttons */}
+                <div className="flex items-center gap-2">
+                  {failed > 0 && !isProcessing && (
+                    <button
+                      type="button"
+                      onClick={handleRetry}
+                      className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-md text-[11px] font-semibold text-zinc-300 bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 transition-colors"
+                    >
+                      <RotateCcw className="w-3 h-3" />
+                      Retry
+                    </button>
+                  )}
+                  {!isProcessing && !isLoading && pending > 0 && (
+                    <button
+                      type="button"
+                      onClick={runBatch}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-bold text-white bg-red-600 hover:bg-red-500 transition-colors"
+                    >
+                      <Play className="w-3 h-3" />
+                      {completed > 0 || failed > 0 ? "Resume" : "Start"}
+                    </button>
+                  )}
+                  {isProcessing && (
+                    <button
+                      type="button"
+                      onClick={handleStop}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-md text-[11px] font-bold text-red-400 bg-red-950/60 border border-red-900/40 hover:bg-red-900/50 transition-colors"
+                    >
+                      <Square className="w-3 h-3" />
+                      Stop
+                    </button>
                   )}
                 </div>
-
-                <div className="flex-grow min-w-0">
-                  <p className="text-sm font-medium truncate text-zinc-200">
-                    {task.title}
-                  </p>
-                  <div className="flex items-center gap-2 mt-1">
-                    <span className={cn(
-                      "text-[10px] uppercase font-bold tracking-tight",
-                      task.status === "pending" && "text-zinc-600",
-                      task.status === "processing" && "text-red-400",
-                      task.status === "transcribing" && "text-amber-400",
-                      task.status === "completed" && "text-emerald-500",
-                      task.status === "error" && "text-red-600"
-                    )}>
-                      {task.status}
-                    </span>
-                    {task.error && (
-                      <span className="text-[10px] text-red-500/60 truncate italic">
-                        — {task.error}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="shrink-0">
-                  {task.status === "completed" && <CheckCircle2 className="w-5 h-5 text-emerald-500" />}
-                  {task.status === "error" && <AlertCircle className="w-5 h-5 text-red-600" />}
-                </div>
               </div>
-            ))}
-          </div>
-        </ScrollArea>
-
-        <div className="p-4 border-t border-zinc-800 flex justify-end gap-3">
-          <Button 
-            variant="ghost" 
-            onClick={() => onOpenChange(false)}
-            className="text-zinc-400 hover:text-white"
-          >
-            Close
-          </Button>
-          {(completedCount > 0 || errorCount > 0) && !isProcessing && (
-            <Button 
-              variant="outline" 
-              onClick={() => {
-                setTasks(prev => prev.map(t => t.status === "error" ? { ...t, status: "pending", error: undefined } : t));
-              }}
-              className="border-zinc-800 hover:bg-zinc-900"
-            >
-              <RotateCcw className="w-4 h-4 mr-2" />
-              Retry Failed
-            </Button>
+            </div>
           )}
         </div>
-      </DialogContent>
-    </Dialog>
+
+        {/* Task List */}
+        <div className="flex-1 overflow-y-auto min-h-0">
+          <div className="p-4 space-y-1.5">
+            {isLoading ? (
+              <div className="flex flex-col items-center justify-center gap-3 py-20 text-zinc-500">
+                <Loader2 className="w-5 h-5 animate-spin" />
+                <p className="text-xs">Scanning...</p>
+              </div>
+            ) : tasks.length === 0 ? (
+              <div className="flex flex-col items-center justify-center gap-2 py-20">
+                <CheckCircle2 className="w-7 h-7 text-emerald-500" />
+                <p className="text-sm font-medium text-zinc-300">All videos are transcribed!</p>
+              </div>
+            ) : (
+              tasks.map((task) => (
+                <div
+                  key={task.id}
+                  className={cn(
+                    "flex items-center gap-3 px-3 py-2.5 rounded-lg border transition-all",
+                    task.status === "processing" || task.status === "transcribing"
+                      ? "bg-red-500/5 border-red-500/20"
+                      : task.status === "completed"
+                      ? "bg-emerald-500/5 border-emerald-900/20"
+                      : task.status === "error"
+                      ? "bg-red-950/20 border-red-900/30"
+                      : "bg-zinc-900/40 border-zinc-800/50"
+                  )}
+                >
+                  {/* Thumbnail */}
+                  <div className="relative w-10 aspect-video rounded overflow-hidden bg-zinc-800 shrink-0 border border-zinc-700/40">
+                    <img
+                      src={`https://img.youtube.com/vi/${task.youtube_id}/default.jpg`}
+                      alt=""
+                      className="w-full h-full object-cover"
+                    />
+                    {(task.status === "processing" || task.status === "transcribing") && (
+                      <div className="absolute inset-0 flex items-center justify-center bg-black/50">
+                        <Loader2 className="w-3 h-3 animate-spin text-white" />
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Info */}
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-medium truncate text-zinc-200">{task.title}</p>
+                    <div className="flex items-center gap-1.5 mt-0.5">
+                      <span className={cn(
+                        "text-[9px] uppercase font-black tracking-wide",
+                        task.status === "pending" && "text-zinc-600",
+                        task.status === "processing" && "text-red-400",
+                        task.status === "transcribing" && "text-amber-400",
+                        task.status === "completed" && "text-emerald-500",
+                        task.status === "error" && "text-red-500",
+                      )}>
+                        {task.status}
+                      </span>
+                      {task.source && (
+                        <span className="flex items-center gap-0.5 text-[9px] text-zinc-600">
+                          •
+                          {task.source === "supabase" ? (
+                            <><Database className="w-2.5 h-2.5" /> cached</>
+                          ) : (
+                            <><Cloud className="w-2.5 h-2.5" /> api</>
+                          )}
+                        </span>
+                      )}
+                    </div>
+                    {task.subStatus && (
+                      <p className="text-[9px] text-zinc-500 truncate mt-0.5 italic">{task.subStatus}</p>
+                    )}
+                    {task.error && (
+                      <p className="text-[9px] text-red-500/70 truncate mt-0.5">{task.error}</p>
+                    )}
+                  </div>
+
+                  {/* Icon */}
+                  <div className="shrink-0">
+                    {task.status === "completed" && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
+                    {task.status === "error" && <AlertCircle className="w-4 h-4 text-red-500" />}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

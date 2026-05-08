@@ -8,10 +8,8 @@ import useSWR from "swr";
 import {
   createYoutubeVideoAction,
   deleteYoutubeVideoAction,
-  getMissingTranscriptionsAction,
 } from "./actions";
 import { BatchTranscriptionModal } from "@/components/admin/modals/batch-transcription-modal";
-import { Loader2 } from "lucide-react";
 import YoutubeVideoForm from "@/components/admin/forms/youtube-video-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
@@ -88,27 +86,6 @@ export default function YoutubeVideosAdminPage() {
   
   // Batch Transcription State
   const [isBatchOpen, setIsBatchOpen] = useState(false);
-  const [batchTasks, setBatchTasks] = useState<any[]>([]);
-  const [isFindingMissing, setIsFindingMissing] = useState(false);
-
-  const startBatchCheck = async () => {
-    setIsFindingMissing(true);
-    const res = await getMissingTranscriptionsAction();
-    setIsFindingMissing(false);
-    
-    if (res.ok && res.data) {
-      const tasks = res.data.map((v: any) => ({
-        id: v.id,
-        youtube_id: v.youtube_id,
-        title: v.youtube_title,
-        status: "pending"
-      }));
-      setBatchTasks(tasks);
-      setIsBatchOpen(true);
-    } else {
-      alert(res.error || "Failed to find missing transcriptions");
-    }
-  };
   
   const sortColumns: Array<{ label: string; value: keyof VideoRow }> = [
     { label: "Title", value: "youtube_title" },
@@ -289,27 +266,11 @@ export default function YoutubeVideosAdminPage() {
       />
       <button
         type="button"
-        onClick={startBatchCheck}
-        disabled={isFindingMissing}
-        className="bg-zinc-800 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-zinc-700 transition-colors border border-zinc-700 flex items-center gap-2 disabled:opacity-50"
+        onClick={() => setIsBatchOpen(true)}
+        className="bg-zinc-800 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-zinc-700 transition-colors border border-zinc-700"
       >
-        {isFindingMissing ? (
-          <Loader2 className="w-4 h-4 animate-spin" />
-        ) : (
-          "Transcribe All Missing"
-        )}
+        Batch Transcription
       </button>
-
-      {batchTasks.length > 0 && (
-        <button
-          type="button"
-          onClick={() => setIsBatchOpen(true)}
-          className="bg-emerald-600/10 text-emerald-500 px-3 py-1.5 rounded-md text-sm font-bold hover:bg-emerald-600/20 transition-all border border-emerald-500/20 flex items-center gap-2 animate-pulse"
-        >
-          View Progress
-          <span className="flex h-2 w-2 rounded-full bg-emerald-500" />
-        </button>
-      )}
 
       <Link href="/admin/youtube-videos/transcriptions">
         <button
@@ -573,7 +534,6 @@ export default function YoutubeVideosAdminPage() {
       <BatchTranscriptionModal 
         open={isBatchOpen}
         onOpenChange={setIsBatchOpen}
-        tasks={batchTasks}
         onComplete={() => {
           mutate(); // Refresh the table
         }}

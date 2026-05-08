@@ -35,7 +35,7 @@ async function generateSignedUrl(supabase: any, path: string) {
 }
 
 type VideoActionResult =
-  | { ok: true; id?: string }
+  | { ok: true; id?: string; source?: string }
   | { ok: false; error: string };
 
 export async function createYoutubeVideoAction(formData: FormData): Promise<VideoActionResult> {
@@ -309,6 +309,7 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
     // 2. Handle audio logic: Check DB/Storage first, then RapidAPI
     const storagePath = video.audio_storage_path || `${targetYoutubeId}.mp3`;
     let stableAudioUrl: string;
+    let source = "supabase";
 
     try {
       let fileExists = false;
@@ -326,6 +327,7 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
       if (!fileExists) {
         console.log(`[Storage] Fetching fresh audio URL from RapidAPI...`);
         const rapidAudioUrl = await getYoutubeAudioUrl(targetYoutubeId);
+        source = "rapidapi";
         
         console.log(`[Storage] Downloading from RapidAPI...`);
         const audioResponse = await fetch(rapidAudioUrl);
@@ -391,14 +393,14 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
 
     if (dbError) return { ok: false, error: dbError.message };
 
-    return { ok: true, id: transcript.id };
+    return { ok: true, id: transcript.id, source };
   } catch (err: any) {
     console.error("AssemblyAI Trigger Error:", err);
     return { ok: false, error: err.message || "An unexpected error occurred." };
   }
 }
 
-export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, url: string } | { ok: false, error: string }> {
+export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, url: string, source: string } | { ok: false, error: string }> {
   const supabase = createAdminClient();
   try {
     const { data: video, error: vError } = await supabase
@@ -415,7 +417,7 @@ export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, ur
 
     // 1. Check if it's already a full URL in the DB
     if (video.audio_storage_path && video.audio_storage_path.startsWith('http')) {
-      return { ok: true, url: video.audio_storage_path };
+      return { ok: true, url: video.audio_storage_path, source: "database" };
     }
 
     // 2. Check if it exists in Supabase Storage (even if DB path is null)
@@ -425,12 +427,12 @@ export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, ur
 
     if (existingFile && existingFile.length > 0) {
       const url = await generateSignedUrl(supabase, storagePath);
-      return { ok: true, url };
+      return { ok: true, url, source: "supabase" };
     }
 
     // 3. Fallback to fresh RapidAPI
     const audioUrl = await getYoutubeAudioUrl(video.youtube_id);
-    return { ok: true, url: audioUrl };
+    return { ok: true, url: audioUrl, source: "rapidapi" };
   } catch (err: any) {
     return { ok: false, error: err.message || "Failed to fetch audio URL." };
   }
