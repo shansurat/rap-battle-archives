@@ -16,8 +16,10 @@ import {
   Trophy,
   Users,
   Youtube,
+  Circle,
   type LucideIcon,
 } from "lucide-react";
+import { cn } from "@/lib/utils";
 
 type AdminSidebarProps = {
   userEmail: string;
@@ -57,7 +59,7 @@ const sidebarGroups = [
     links: [
       { href: "/admin/battles", label: "Battles", icon: Swords },
       { href: "/admin/youtube-videos", label: "Videos", icon: Youtube },
-      { href: "/admin/youtube-videos/transcriptions", label: "Transcriptions", icon: Mic2 },
+      { href: "/admin/youtube-videos/transcriptions", label: "Transcriptions", icon: Mic2, isSub: true },
     ],
   },
   {
@@ -138,18 +140,36 @@ export function AdminSidebar({
               className="mt-2 flex flex-col gap-1.5"
               aria-label={group.title}
             >
-              {group.links.map((item) => {
+              {group.links.map((item: any) => {
                 const isActive = pathname === item.href;
                 const Icon = item.icon as LucideIcon;
+                const isSub = item.isSub;
 
                 return (
                   <Link
                     key={item.href}
                     href={item.href}
-                    className={getLinkClass(isActive, collapsed)}
+                    className={cn(
+                      getLinkClass(isActive, collapsed),
+                      !collapsed && isSub && "pl-9 text-zinc-400 hover:bg-zinc-900/50 border-transparent",
+                      !collapsed && isSub && isActive && "bg-red-950/30 text-red-400 border-red-900/50"
+                    )}
                     title={collapsed ? item.label : undefined}
                   >
-                    <Icon size={16} strokeWidth={2} className="shrink-0" />
+                    {!collapsed ? (
+                      isSub ? (
+                        <div className="flex h-4 w-4 items-center justify-center">
+                          <div className={cn(
+                            "h-1 w-1 rounded-full bg-zinc-700 transition-colors",
+                            isActive && "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]"
+                          )} />
+                        </div>
+                      ) : (
+                        <Icon size={16} strokeWidth={2} className="shrink-0" />
+                      )
+                    ) : (
+                      <Icon size={16} strokeWidth={2} className="shrink-0" />
+                    )}
                     {!collapsed && <span>{item.label}</span>}
                   </Link>
                 );
