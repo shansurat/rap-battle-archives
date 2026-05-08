@@ -245,3 +245,31 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
     return { ok: false, error: err.message || "An unexpected error occurred." };
   }
 }
+
+export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, url: string } | { ok: false, error: string }> {
+  const supabase = createAdminClient();
+  try {
+    const { data: video, error: vError } = await supabase
+      .from("youtube_videos")
+      .select("audio_storage_path")
+      .eq("id", videoId)
+      .single();
+
+    if (vError || !video?.audio_storage_path) {
+      return { ok: false, error: "Audio file not found in storage." };
+    }
+
+    const { data, error } = await supabase
+      .storage
+      .from("audio")
+      .createSignedUrl(video.audio_storage_path, 3600);
+
+    if (error || !data?.signedUrl) {
+      return { ok: false, error: "Failed to generate signed URL for audio." };
+    }
+
+    return { ok: true, url: data.signedUrl };
+  } catch (err: any) {
+    return { ok: false, error: err.message || "Failed to fetch audio URL." };
+  }
+}

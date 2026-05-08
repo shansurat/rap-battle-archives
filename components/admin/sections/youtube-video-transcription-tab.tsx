@@ -13,14 +13,18 @@ import {
   Save,
   X,
   Trash2,
-  Music
+  Music,
+  Copy,
+  Check,
+  Link as LinkIcon
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { 
   startTranscriptionAction, 
   checkTranscriptionStatusAction,
   deleteTranscriptionAction,
-  updateTranscriptionAction
+  updateTranscriptionAction,
+  getAudioUrlAction
 } from "@/app/admin/youtube-videos/actions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -46,6 +50,8 @@ export default function YoutubeVideoTranscriptionTab({
   const [expandedLines, setExpandedLines] = useState<Set<number>>(new Set());
   const [isSaving, setIsSaving] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [isCopying, setIsCopying] = useState(false);
+  const [hasCopied, setHasCopied] = useState(false);
   
   const utteranceRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
 
@@ -353,6 +359,26 @@ export default function YoutubeVideoTranscriptionTab({
     }
   };
 
+  const handleCopyAudioUrl = async () => {
+    if (!hasAudio) return;
+    setIsCopying(true);
+    try {
+      const result = await getAudioUrlAction(videoId);
+      if (result.ok) {
+        await navigator.clipboard.writeText(result.url);
+        setHasCopied(true);
+        toast.success("Audio URL copied to clipboard");
+        setTimeout(() => setHasCopied(false), 2000);
+      } else {
+        toast.error(result.error);
+      }
+    } catch (err) {
+      toast.error("Failed to copy audio URL");
+    } finally {
+      setIsCopying(false);
+    }
+  };
+
   const handleReset = async () => {
     if (!confirm("Are you sure you want to delete this transcription? This cannot be undone.")) return;
     try {
@@ -415,6 +441,16 @@ export default function YoutubeVideoTranscriptionTab({
               <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
                 {hasAudio ? "Audio File Found" : "Audio File Missing"}
               </span>
+              {hasAudio && (
+                <button
+                  onClick={handleCopyAudioUrl}
+                  disabled={isCopying}
+                  className="ml-2 pl-2 border-l border-zinc-800 text-zinc-500 hover:text-white transition-colors"
+                  title="Copy Signed Audio URL"
+                >
+                  {hasCopied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
+                </button>
+              )}
             </div>
           </div>
           
