@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AssemblyAI } from "assemblyai";
+import { redis, CACHE_KEYS } from "@/lib/redis";
 
 const WORD_BOOST = [
   "bars", "rebuttal", "scheme", "battle", "emcee", "rounds", "freestyle", 
@@ -107,7 +108,47 @@ export async function deleteTranscriptionAction(videoId: string): Promise<VideoA
     .eq("video_id", videoId);
 
   if (error) return { ok: false, error: error.message };
+  
+  // Invalidate cache
+  await redis.del(CACHE_KEYS.transcription(videoId));
+  
   return { ok: true };
+}
+
+export async function getTranscriptionAction(videoId: string) {
+  const cacheKey = CACHE_KEYS.transcription(videoId);
+  
+  try {
+    // 1. Try Redis first
+    const cached = await redis.get(cacheKey);
+    if (cached) {
+      console.log(`[Redis] Cache hit for ${videoId}`);
+      return { ok: true, data: cached };
+    }
+  } catch (err) {
+    console.warn("[Redis] Read error:", err);
+  }
+
+  // 2. Fallback to Supabase
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("youtube_video_transcriptions")
+    .select("*")
+    .eq("video_id", videoId)
+    .maybeSingle();
+
+  if (error) return { ok: false, error: error.message };
+  
+  if (data && data.full_text) {
+    try {
+      // 3. Populate Redis for next time
+      await redis.set(cacheKey, data, { ex: 3600 * 24 }); // Cache for 24 hours
+    } catch (err) {
+      console.warn("[Redis] Write error:", err);
+    }
+  }
+
+  return { ok: true, data };
 }
 
 export async function updateTranscriptionAction(videoId: string, payload: { full_text: string, utterances?: any[], words?: any[] }): Promise<VideoActionResult> {
@@ -118,6 +159,22 @@ export async function updateTranscriptionAction(videoId: string, payload: { full
     .eq("video_id", videoId);
 
   if (error) return { ok: false, error: error.message };
+
+  // Update Redis cache with the new data
+  try {
+    const { data: updated } = await supabase
+      .from("youtube_video_transcriptions")
+      .select("*")
+      .eq("video_id", videoId)
+      .single();
+    
+    if (updated) {
+      await redis.set(CACHE_KEYS.transcription(videoId), updated, { ex: 3600 * 24 });
+    }
+  } catch (err) {
+    await redis.del(CACHE_KEYS.transcription(videoId));
+  }
+
   return { ok: true };
 }
 
@@ -162,6 +219,22 @@ export async function checkTranscriptionStatusAction(assemblyId: string, recordI
         .eq("assembly_id", assemblyId);
 
       if (dbError) return { ok: false, error: dbError.message };
+      
+      // Cache the completed transcript
+      try {
+        const { data: fullRecord } = await supabase
+          .from("youtube_video_transcriptions")
+          .select("*")
+          .eq("assembly_id", assemblyId)
+          .single();
+        
+        if (fullRecord) {
+          await redis.set(CACHE_KEYS.transcription(recordId), fullRecord, { ex: 3600 * 24 });
+        }
+      } catch (err) {
+        console.warn("[Redis] Post-completion cache error:", err);
+      }
+
       return { ok: true, id: recordId, status: "completed" };
     }
 

@@ -24,7 +24,8 @@ import {
   checkTranscriptionStatusAction,
   deleteTranscriptionAction,
   updateTranscriptionAction,
-  getAudioUrlAction
+  getAudioUrlAction,
+  getTranscriptionAction
 } from "@/app/admin/youtube-videos/actions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -56,15 +57,9 @@ export default function YoutubeVideoTranscriptionTab({
   const utteranceRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
 
   const fetchTranscription = async () => {
-    const supabase = createClient();
-    const { data, error } = await supabase
-      .from("youtube_video_transcriptions")
-      .select("*")
-      .eq("video_id", videoId)
-      .maybeSingle();
-
-    if (error) throw error;
-    return data;
+    const result = await getTranscriptionAction(videoId);
+    if (!result.ok) throw new Error(result.error);
+    return result.data;
   };
 
   const {
