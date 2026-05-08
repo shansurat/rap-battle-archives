@@ -318,7 +318,7 @@ export default function YoutubeVideosAdminPage() {
                   onClick={() => handleHeaderSort("published_at")}
                 >
                   <div className="flex items-center justify-between gap-2">
-                    Published {renderSortIndicator("published_at")}
+                    Published At {renderSortIndicator("published_at")}
                   </div>
                 </th>
                 <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] border-r border-zinc-600/50 uppercase">Created At</th>
@@ -374,11 +374,11 @@ export default function YoutubeVideosAdminPage() {
                           </span>
                         </div>
                         <div className="flex items-center gap-1.5">
-                          <span className="truncate text-[9px] text-zinc-500 font-mono uppercase tracking-tighter" title={video.id}>
+                          <span className="truncate text-[9px] font-mono font-light normal-case text-zinc-500" title={video.id}>
                             {video.id}
                           </span>
                           <span className="text-[9px] text-zinc-700 font-mono">•</span>
-                          <span className="truncate text-[9px] text-zinc-500 font-mono uppercase tracking-tighter" title={video.youtube_id}>
+                          <span className="truncate text-[9px] font-mono font-light normal-case text-zinc-500" title={video.youtube_id}>
                             {video.youtube_id}
                           </span>
                         </div>
@@ -414,7 +414,7 @@ export default function YoutubeVideosAdminPage() {
                   </td>
                   <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
                     <div className="absolute inset-0 flex items-center px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
-                      {video.youtube_video_transcriptions && video.youtube_video_transcriptions.length > 0 ? (
+                      {video.youtube_video_transcriptions && (Array.isArray(video.youtube_video_transcriptions) ? video.youtube_video_transcriptions.length > 0 : true) ? (
                         <span className="inline-flex items-center gap-1 text-[10px] font-black text-green-500 uppercase tracking-widest">
                           <span className="h-1 w-1 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
                           Yes
@@ -425,11 +425,8 @@ export default function YoutubeVideosAdminPage() {
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium">
-                      <div className="flex items-center gap-1">
-                        <Eye size={10} className="text-zinc-500" />
-                        {formatViews(video.view_count)}
-                      </div>
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
+                      {formatViews(video.view_count)}
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
