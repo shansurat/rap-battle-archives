@@ -461,3 +461,16 @@ export async function getTranscriptionsAction() {
   if (error) return { ok: false, error: error.message };
   return { ok: true, data };
 }
+
+export async function getMissingTranscriptionsAction() {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("youtube_videos")
+    .select("id, youtube_id, youtube_title, youtube_video_transcriptions(id)");
+
+  if (error) return { ok: false, error: error.message };
+  
+  const missing = (data || []).filter(v => !v.youtube_video_transcriptions || v.youtube_video_transcriptions.length === 0);
+  
+  return { ok: true, data: missing };
+}
