@@ -108,6 +108,22 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
     }
   }, [updateTask]);
 
+  // AssemblyAI free tier: max 5 concurrent transcriptions
+  const MAX_CONCURRENT = 5;
+
+  const getActiveCount = async (): Promise<number> => {
+    const current = await new Promise<TranscriptionTask[]>(resolve => {
+      setTasks(prev => { resolve(prev); return prev; });
+    });
+    return current.filter(t => t.status === "transcribing").length;
+  };
+
+  const waitForSlot = async () => {
+    while ((await getActiveCount()) >= MAX_CONCURRENT) {
+      await new Promise(r => setTimeout(r, 2000));
+    }
+  };
+
   const runBatch = useCallback(async () => {
     stopRef.current = false;
     setIsProcessing(true);
@@ -122,12 +138,16 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
       setTasks(prev => { resolve(prev); return prev; });
     });
 
-    // Submit each transcription sequentially (audio download is IO-heavy)
+    // Submit transcriptions with concurrency limit
     for (let i = 0; i < snapshot.length; i++) {
       // Only check stop BEFORE starting a new video — never mid-process
       if (stopRef.current) break;
       const task = snapshot[i];
       if (task.status !== "pending") continue;
+
+      // Wait until we have a free slot (< 5 active transcriptions)
+      await waitForSlot();
+      if (stopRef.current) break;
 
       try {
         updateTask(task.id, { status: "processing", subStatus: "Checking for cached audio..." });
@@ -146,9 +166,6 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
           source: src,
           subStatus: `${srcLabel} → Sent to AssemblyAI`,
         });
-
-        // Don't wait for completion — move to next video immediately.
-        // The poller will handle status updates for all transcribing jobs.
 
       } catch (err: any) {
         updateTask(task.id, { status: "error", error: err.message, subStatus: err.message });
