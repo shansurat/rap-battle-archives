@@ -50,7 +50,6 @@ type VideoRow = {
   audio_storage_path: string | null;
   youtube_video_transcriptions?: Array<{ id: string }>;
   created_at?: string;
-  updated_at?: string;
 };
 
 const formatViews = (views: number) => {
@@ -89,8 +88,7 @@ export default function YoutubeVideosAdminPage() {
     { label: "Views", value: "view_count" },
     { label: "Duration", value: "duration_seconds" },
     { label: "Published At", value: "published_at" },
-    { label: "Created At", value: "created_at" },
-    { label: "Updated At", value: "updated_at" },
+    { label: "Added At", value: "created_at" },
   ];
 
   const [sortBy, setSortBy] = useState<keyof VideoRow>("published_at");
@@ -322,7 +320,7 @@ export default function YoutubeVideosAdminPage() {
                 </th>
                 <th 
                   className={cn(
-                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
+                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
                     renderColumnLabelColor("published_at")
                   )}
                   onClick={() => handleHeaderSort("published_at")}
@@ -331,8 +329,7 @@ export default function YoutubeVideosAdminPage() {
                     Published At {renderSortIndicator("published_at")}
                   </div>
                 </th>
-                <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] border-r border-zinc-600/50 uppercase">Created At</th>
-                <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[160px] w-[160px] uppercase">Updated At</th>
+                <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] uppercase">Added At</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800">
@@ -348,8 +345,6 @@ export default function YoutubeVideosAdminPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
-                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
@@ -435,38 +430,31 @@ export default function YoutubeVideosAdminPage() {
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
-                      <div className="flex items-center gap-2">
-                        {video.view_count_updated_at ? (
-                          <Tooltip>
-                            <TooltipTrigger asChild>
-                              <span className="cursor-help border-b border-dotted border-zinc-600/50 hover:text-white transition-colors">
-                                {formatViews(video.view_count)}
-                              </span>
-                            </TooltipTrigger>
-                            <TooltipContent className="bg-zinc-950 border border-zinc-800 text-zinc-400 text-[10px] py-1 px-2">
-                              {format(new Date(video.view_count_updated_at), "MMM d, yyyy h:mm a")}
-                            </TooltipContent>
-                          </Tooltip>
-                        ) : (
-                          formatViews(video.view_count)
-                        )}
+                    {video.view_count_updated_at ? (
+                      <Tooltip>
+                        <TooltipTrigger asChild>
+                          <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums cursor-default">
+                            {formatViews(video.view_count)}
+                          </div>
+                        </TooltipTrigger>
+                        <TooltipContent side="left" align="center" sideOffset={10} className="bg-zinc-950 border border-zinc-800 text-zinc-400 text-[10px] py-1 px-2">
+                          {format(new Date(video.view_count_updated_at), "MMM d, yyyy h:mm a")}
+                        </TooltipContent>
+                      </Tooltip>
+                    ) : (
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
+                        {formatViews(video.view_count)}
                       </div>
+                    )}
+                  </td>
+                  <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
+                      {video.published_at ? format(new Date(video.published_at), "MMM d, yyyy h:mm a") : "—"}
                     </div>
                   </td>
-                  <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
-                      {formatHumanReadableDate(video.published_at)}
-                    </div>
-                  </td>
-                  <td className="z-0 p-0 relative min-w-[160px] w-[160px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
-                      {formatHumanReadableDate(video.created_at)}
-                    </div>
-                  </td>
-                  <td className="z-0 p-0 relative min-w-[160px] w-[160px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
-                      {formatHumanReadableDate(video.updated_at)}
+                  <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
+                      {video.created_at ? format(new Date(video.created_at), "MMM d, yyyy h:mm a") : "—"}
                     </div>
                   </td>
                 </tr>
