@@ -24,6 +24,16 @@ const aai = new AssemblyAI({
   apiKey: process.env.ASSEMBLYAI_API_KEY || "",
 });
 
+async function generateSignedUrl(supabase: any, path: string) {
+  const { data, error } = await supabase.storage
+    .from('audio')
+    .createSignedUrl(path, 3600);
+  if (error || !data?.signedUrl) {
+    throw new Error(`Failed to generate signed URL: ${error?.message || "Unknown error"}`);
+  }
+  return data.signedUrl;
+}
+
 type VideoActionResult =
   | { ok: true; id?: string }
   | { ok: false; error: string };
@@ -289,25 +299,30 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
     // 1. Fetch video details
     const { data: video, error: vError } = await supabase
       .from("youtube_videos")
-      .select("youtube_id")
+      .select("youtube_id, audio_storage_path")
       .eq("id", videoId)
       .single();
 
     if (vError || !video) return { ok: false, error: "Video not found." };
     const targetYoutubeId = video.youtube_id || youtubeId;
 
-    // 2. Handle audio logic: Check Supabase first, then RapidAPI -> Upload
-    const storagePath = `${targetYoutubeId}.mp3`;
+    // 2. Handle audio logic: Check DB/Storage first, then RapidAPI
+    const storagePath = video.audio_storage_path || `${targetYoutubeId}.mp3`;
     let stableAudioUrl: string;
 
     try {
-      console.log(`[Storage] Checking if ${storagePath} exists...`);
-      const { data: existingFile } = await supabase.storage
+      let fileExists = false;
+
+      // Check if file exists in the audio bucket
+      const { data: existingFiles } = await supabase.storage
         .from('audio')
         .list('', { search: storagePath });
 
-      const fileExists = existingFile && existingFile.length > 0;
+      if (existingFiles && existingFiles.length > 0) {
+        fileExists = true;
+      }
 
+      // If no file exists, fetch from RapidAPI and upload
       if (!fileExists) {
         console.log(`[Storage] Fetching fresh audio URL from RapidAPI...`);
         const rapidAudioUrl = await getYoutubeAudioUrl(targetYoutubeId);
@@ -317,11 +332,12 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
         if (!audioResponse.ok) throw new Error(`Failed to download audio: ${audioResponse.statusText}`);
         
         const arrayBuffer = await audioResponse.arrayBuffer();
-        console.log(`[Storage] Uploading to Supabase: ${storagePath} (${arrayBuffer.byteLength} bytes)`);
+        const finalPath = `${targetYoutubeId}.mp3`;
         
+        console.log(`[Storage] Uploading to Supabase: ${finalPath}`);
         const { error: uploadError } = await supabase.storage
           .from('audio')
-          .upload(storagePath, arrayBuffer, { 
+          .upload(finalPath, arrayBuffer, { 
             contentType: 'audio/mpeg',
             upsert: true 
           });
@@ -331,29 +347,22 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
         // Update storage path in DB
         await supabase
           .from("youtube_videos")
-          .update({ audio_storage_path: storagePath })
+          .update({ audio_storage_path: finalPath })
           .eq("id", videoId);
+        
+        // Refresh storagePath for the signed URL
+        stableAudioUrl = await generateSignedUrl(supabase, finalPath);
       } else {
-        console.log(`[Storage] Audio already exists in Supabase. Using existing file.`);
+        console.log(`[Storage] Using existing audio file: ${storagePath}`);
+        stableAudioUrl = await generateSignedUrl(supabase, storagePath);
       }
-
-      // Generate a signed URL for AssemblyAI (valid for 1 hour)
-      const { data: signedData, error: signedError } = await supabase.storage
-        .from('audio')
-        .createSignedUrl(storagePath, 3600);
-
-      if (signedError || !signedData?.signedUrl) {
-        throw new Error(`Failed to generate signed URL: ${signedError?.message}`);
-      }
-
-      stableAudioUrl = signedData.signedUrl;
-      console.log(`[Storage] Signed URL generated for AssemblyAI`);
 
     } catch (err: any) {
       console.error("[Storage] Lifecycle Error:", err);
-      // If we can't get a stable URL, we can't reliably transcribe
       return { ok: false, error: `Audio processing failed: ${err.message}` };
     }
+
+
 
     // 4. Submit to AssemblyAI
     const transcript = await aai.transcripts.submit({
@@ -402,29 +411,30 @@ export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, ur
       return { ok: false, error: "Video not found." };
     }
 
-    // 1. Check audio_storage_path
-    if (video.audio_storage_path) {
-      // If it's already a full URL (RapidAPI), return it
-      if (video.audio_storage_path.startsWith('http')) {
-        return { ok: true, url: video.audio_storage_path };
-      }
+    const storagePath = `${video.youtube_id}.mp3`;
 
-      // Otherwise, assume it's a storage path and generate a signed URL
-      const { data: signedData } = await supabase.storage
-        .from('audio')
-        .createSignedUrl(video.audio_storage_path, 3600);
-      
-      if (signedData?.signedUrl) {
-        return { ok: true, url: signedData.signedUrl };
-      }
+    // 1. Check if it's already a full URL in the DB
+    if (video.audio_storage_path && video.audio_storage_path.startsWith('http')) {
+      return { ok: true, url: video.audio_storage_path };
     }
 
-    // 2. Fallback to fresh RapidAPI
+    // 2. Check if it exists in Supabase Storage (even if DB path is null)
+    const { data: existingFile } = await supabase.storage
+      .from('audio')
+      .list('', { search: storagePath });
+
+    if (existingFile && existingFile.length > 0) {
+      const url = await generateSignedUrl(supabase, storagePath);
+      return { ok: true, url };
+    }
+
+    // 3. Fallback to fresh RapidAPI
     const audioUrl = await getYoutubeAudioUrl(video.youtube_id);
     return { ok: true, url: audioUrl };
   } catch (err: any) {
     return { ok: false, error: err.message || "Failed to fetch audio URL." };
   }
 }
+
 
 
