@@ -144,6 +144,13 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       };
     }
 
+    if (path === "/admin/youtube-videos/transcriptions") {
+      return {
+        title: "Transcriptions",
+        description: "Monitor and review video transcription jobs and confidence scores.",
+      };
+    }
+
     return {
       title: "Admin",
       description: "Manage archives and platform data.",

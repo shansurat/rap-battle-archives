@@ -57,6 +57,7 @@ const sidebarGroups = [
     links: [
       { href: "/admin/battles", label: "Battles", icon: Swords },
       { href: "/admin/youtube-videos", label: "Videos", icon: Youtube },
+      { href: "/admin/youtube-videos/transcriptions", label: "Transcriptions", icon: Mic2 },
     ],
   },
   {
