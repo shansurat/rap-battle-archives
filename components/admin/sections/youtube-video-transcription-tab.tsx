@@ -229,7 +229,49 @@ export default function YoutubeVideoTranscriptionTab({
 
   const handleLineChange = (index: number, field: string, value: any) => {
     const updated = [...editedLines];
-    updated[index] = { ...updated[index], [field]: value };
+    const line = { ...updated[index] };
+    
+    // Update the field on the line
+    line[field] = value;
+
+    // Propagate changes to the words array for consistency
+    if (line.words) {
+      if (field === 'speaker') {
+        line.words = line.words.map((w: any) => ({ ...w, speaker: value }));
+      } else if (field === 'start') {
+        // If the whole bar moves, adjust the first word and interpolate? 
+        // For now, just ensure the first word matches the new bar start
+        const offset = value - line.words[0].start;
+        line.words = line.words.map((w: any) => ({ 
+          ...w, 
+          start: w.start + offset,
+          end: w.end + offset
+        }));
+      } else if (field === 'text') {
+        // Smart Sync: Re-tokenize the text into words while trying to keep timestamps
+        const newWordsTexts = value.trim().split(/\s+/);
+        const oldWords = [...line.words];
+        
+        line.words = newWordsTexts.map((text: string, i: number) => {
+          // If we have an existing word at this index, keep its timing
+          if (oldWords[i]) {
+            return { ...oldWords[i], text };
+          }
+          // Otherwise, interpolate timing based on the bar's duration
+          const duration = line.end - line.start;
+          const wordDuration = duration / newWordsTexts.length;
+          return {
+            text,
+            start: Math.floor(line.start + (i * wordDuration)),
+            end: Math.floor(line.start + ((i + 1) * wordDuration)),
+            speaker: line.speaker,
+            confidence: 1.0
+          };
+        });
+      }
+    }
+
+    updated[index] = line;
     setEditedLines(updated);
   };
 
@@ -610,12 +652,19 @@ export default function YoutubeVideoTranscriptionTab({
                 <button
                   onClick={() => {
                     const lastLine = editedLines[editedLines.length - 1];
+                    const start = lastLine ? lastLine.end + 100 : 0;
+                    const end = lastLine ? lastLine.end + 1000 : 1000;
                     setEditedLines([...editedLines, {
-                      start: lastLine ? lastLine.end + 100 : 0,
-                      end: lastLine ? lastLine.end + 1000 : 1000,
+                      id: `line-new-${Date.now()}`,
+                      start,
+                      end,
                       text: "New Bar...",
                       speaker: lastLine ? lastLine.speaker : "A",
-                      wordsCount: 2
+                      wordsCount: 2,
+                      words: [
+                        { text: "New", start, end: start + 400, speaker: lastLine ? lastLine.speaker : "A", confidence: 1.0 },
+                        { text: "Bar...", start: start + 500, end, speaker: lastLine ? lastLine.speaker : "A", confidence: 1.0 }
+                      ]
                     }]);
                   }}
                   className="w-full py-4 mt-8 rounded-xl border-2 border-dashed border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/30 text-zinc-600 hover:text-zinc-400 transition-all text-xs font-bold uppercase tracking-[0.2em]"
