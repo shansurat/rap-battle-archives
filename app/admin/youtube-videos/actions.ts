@@ -476,3 +476,82 @@ export async function getMissingTranscriptionsAction() {
   
   return { ok: true, data: missing };
 }
+
+// Batch check multiple transcription statuses in a single server call.
+// This avoids N separate round-trips for polling.
+export async function batchCheckStatusesAction(
+  items: { assemblyId: string; recordId: string }[]
+): Promise<{ ok: true; results: Record<string, { status: string; error?: string }> } | { ok: false; error: string }> {
+  if (!process.env.ASSEMBLYAI_API_KEY) {
+    return { ok: false, error: "AssemblyAI API Key not configured." };
+  }
+
+  const supabase = createAdminClient();
+  const results: Record<string, { status: string; error?: string }> = {};
+
+  // Process all checks in parallel
+  const checks = items.map(async ({ assemblyId, recordId }) => {
+    try {
+      const transcript = await aai.transcripts.get(assemblyId);
+
+      if (transcript.status === "completed" || transcript.status === "error") {
+        // Completed: save results + cleanup
+        if (transcript.status === "completed") {
+          const utterances = transcript.utterances?.map(utt => ({
+            speaker: utt.speaker, text: utt.text,
+            start: utt.start, end: utt.end, confidence: utt.confidence
+          })) || [];
+          const words = transcript.words?.map(w => ({
+            text: w.text, start: w.start, end: w.end,
+            confidence: w.confidence, speaker: w.speaker
+          })) || [];
+
+          await supabase
+            .from("youtube_video_transcriptions")
+            .update({
+              full_text: transcript.text || "",
+              utterances, words,
+              confidence: transcript.confidence || null,
+              language_code: transcript.language_code || "tl",
+            })
+            .eq("assembly_id", assemblyId);
+
+          // Cache
+          try {
+            const { data: fullRecord } = await supabase
+              .from("youtube_video_transcriptions")
+              .select("*").eq("assembly_id", assemblyId).single();
+            if (fullRecord) {
+              await redis.set(CACHE_KEYS.transcription(recordId), fullRecord, { ex: 3600 * 24 });
+            }
+          } catch {}
+        }
+
+        // Cleanup audio
+        try {
+          const { data: video } = await supabase
+            .from("youtube_videos")
+            .select("youtube_id, audio_storage_path")
+            .eq("id", recordId).single();
+          if (video) {
+            const storagePath = video.audio_storage_path || `${video.youtube_id}.mp3`;
+            await supabase.storage.from('audio').remove([storagePath]);
+            await supabase.from("youtube_videos").update({ audio_storage_path: null }).eq("id", recordId);
+          }
+        } catch {}
+
+        results[assemblyId] = {
+          status: transcript.status,
+          error: transcript.status === "error" ? (transcript.error || "AAI error") : undefined,
+        };
+      } else {
+        results[assemblyId] = { status: transcript.status || "processing" };
+      }
+    } catch (err: any) {
+      results[assemblyId] = { status: "error", error: err.message };
+    }
+  });
+
+  await Promise.allSettled(checks);
+  return { ok: true, results };
+}

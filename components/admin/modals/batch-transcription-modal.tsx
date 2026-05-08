@@ -14,7 +14,7 @@ import {
 } from "lucide-react";
 import { 
   startTranscriptionAction, 
-  checkTranscriptionStatusAction, 
+  batchCheckStatusesAction, 
   getMissingTranscriptionsAction 
 } from "@/app/admin/youtube-videos/actions";
 import { cn } from "@/lib/utils";
@@ -43,6 +43,7 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const stopRef = useRef(false);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Fetch missing transcriptions when modal opens
   useEffect(() => {
@@ -65,29 +66,74 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
   useEffect(() => {
     if (!open && !isProcessing) {
       setTasks([]);
+      if (pollRef.current) clearInterval(pollRef.current);
     }
   }, [open, isProcessing]);
+
+  // Cleanup interval on unmount
+  useEffect(() => {
+    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+  }, []);
 
   const updateTask = useCallback((id: string, updates: Partial<TranscriptionTask>) => {
     setTasks(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
   }, []);
 
+  // Batch poll: check ALL transcribing tasks in one server call
+  const pollActiveJobs = useCallback(async () => {
+    // Get current tasks snapshot
+    const currentTasks = await new Promise<TranscriptionTask[]>(resolve => {
+      setTasks(prev => { resolve(prev); return prev; });
+    });
+
+    const active = currentTasks.filter(t => t.status === "transcribing" && t.assemblyId);
+    if (active.length === 0) return;
+
+    const items = active.map(t => ({ assemblyId: t.assemblyId!, recordId: t.id }));
+    const res = await batchCheckStatusesAction(items);
+
+    if (!res.ok) return;
+
+    for (const task of active) {
+      const result = res.results[task.assemblyId!];
+      if (!result) continue;
+
+      if (result.status === "completed") {
+        updateTask(task.id, { status: "completed", subStatus: "Done — audio cleaned up" });
+      } else if (result.status === "error") {
+        updateTask(task.id, { status: "error", error: result.error || "AAI error", subStatus: "Failed" });
+      } else {
+        updateTask(task.id, { subStatus: `AssemblyAI: ${result.status}` });
+      }
+    }
+  }, [updateTask]);
+
   const runBatch = useCallback(async () => {
     stopRef.current = false;
     setIsProcessing(true);
 
-    const snapshot = [...tasks];
+    // Start the batch poller — checks ALL active transcriptions every 6s in a single call
+    pollRef.current = setInterval(() => {
+      pollActiveJobs();
+    }, 6000);
 
+    // Get current task list
+    const snapshot = await new Promise<TranscriptionTask[]>(resolve => {
+      setTasks(prev => { resolve(prev); return prev; });
+    });
+
+    // Submit each transcription sequentially (audio download is IO-heavy)
     for (let i = 0; i < snapshot.length; i++) {
+      // Only check stop BEFORE starting a new video — never mid-process
       if (stopRef.current) break;
       const task = snapshot[i];
       if (task.status !== "pending") continue;
 
       try {
-        updateTask(task.id, { status: "processing", subStatus: "Checking Supabase for cached audio..." });
+        updateTask(task.id, { status: "processing", subStatus: "Checking for cached audio..." });
 
+        // This call downloads audio + submits to AAI. Let it finish even if stop is requested.
         const startRes = (await startTranscriptionAction(task.id, task.youtube_id)) as any;
-        if (stopRef.current) { updateTask(task.id, { status: "pending", subStatus: "Stopped" }); break; }
         if (!startRes.ok) throw new Error(startRes.error || "Failed to start");
         if (!startRes.id) throw new Error("No assembly ID returned");
 
@@ -98,38 +144,46 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
           status: "transcribing",
           assemblyId: startRes.id,
           source: src,
-          subStatus: `${srcLabel} → Transcribing...`,
+          subStatus: `${srcLabel} → Sent to AssemblyAI`,
         });
 
-        let done = false;
-        while (!done) {
-          if (stopRef.current) { updateTask(task.id, { status: "pending", subStatus: "Stopped" }); break; }
-          await new Promise(r => setTimeout(r, 5000));
-          if (stopRef.current) { updateTask(task.id, { status: "pending", subStatus: "Stopped" }); break; }
+        // Don't wait for completion — move to next video immediately.
+        // The poller will handle status updates for all transcribing jobs.
 
-          const poll = await checkTranscriptionStatusAction(startRes.id, task.id);
-          if (!poll.ok) throw new Error(poll.error || "Poll failed");
-
-          updateTask(task.id, { subStatus: `${srcLabel} → AAI: ${poll.status}` });
-
-          if (poll.status === "completed") {
-            updateTask(task.id, { status: "completed", subStatus: "Done — audio cleaned up" });
-            done = true;
-          } else if (poll.status === "error") {
-            throw new Error("AssemblyAI error");
-          }
-        }
-        if (stopRef.current) break;
       } catch (err: any) {
         updateTask(task.id, { status: "error", error: err.message, subStatus: err.message });
       }
     }
 
+    // Wait for ALL already-submitted transcribing jobs to finish (even after stop).
+    // This ensures no orphaned jobs — everything submitted gets tracked to completion.
+    const waitForCompletion = async () => {
+      while (true) {
+        await new Promise(r => setTimeout(r, 3000));
+
+        const current = await new Promise<TranscriptionTask[]>(resolve => {
+          setTasks(prev => { resolve(prev); return prev; });
+        });
+
+        const stillActive = current.some(t => t.status === "transcribing" || t.status === "processing");
+        if (!stillActive) break;
+      }
+    };
+
+    await waitForCompletion();
+
+    // Cleanup
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
     setIsProcessing(false);
     if (!stopRef.current) onComplete?.();
-  }, [tasks, updateTask, onComplete]);
+  }, [updateTask, onComplete, pollActiveJobs]);
 
-  const handleStop = () => { stopRef.current = true; setIsProcessing(false); };
+  const handleStop = () => {
+    stopRef.current = true;
+    // Don't clear the poller or set isProcessing=false yet.
+    // The loop will finish the current video, then waitForCompletion
+    // will keep running until all submitted jobs are done.
+  };
 
   const handleRetry = () => {
     setTasks(prev => prev.map(t =>
@@ -140,6 +194,7 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
   const completed = tasks.filter(t => t.status === "completed").length;
   const failed = tasks.filter(t => t.status === "error").length;
   const pending = tasks.filter(t => t.status === "pending").length;
+  const active = tasks.filter(t => t.status === "transcribing" || t.status === "processing").length;
   const pct = tasks.length > 0 ? Math.round(((completed + failed) / tasks.length) * 100) : 0;
 
   if (!open) return null;
@@ -196,10 +251,9 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
                 <div className="flex gap-3 text-[10px] uppercase tracking-wider font-bold">
                   <span className="text-emerald-500">{completed} done</span>
                   <span className="text-red-500">{failed} failed</span>
+                  <span className="text-amber-400">{active} active</span>
                   <span className="text-zinc-600">{pending} pending</span>
                 </div>
-
-                {/* Action buttons */}
                 <div className="flex items-center gap-2">
                   {failed > 0 && !isProcessing && (
                     <button
@@ -265,7 +319,6 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
                       : "bg-zinc-900/40 border-zinc-800/50"
                   )}
                 >
-                  {/* Thumbnail */}
                   <div className="relative w-10 aspect-video rounded overflow-hidden bg-zinc-800 shrink-0 border border-zinc-700/40">
                     <img
                       src={`https://img.youtube.com/vi/${task.youtube_id}/default.jpg`}
@@ -279,7 +332,6 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
                     )}
                   </div>
 
-                  {/* Info */}
                   <div className="flex-1 min-w-0">
                     <p className="text-xs font-medium truncate text-zinc-200">{task.title}</p>
                     <div className="flex items-center gap-1.5 mt-0.5">
@@ -312,7 +364,6 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
                     )}
                   </div>
 
-                  {/* Icon */}
                   <div className="shrink-0">
                     {task.status === "completed" && <CheckCircle2 className="w-4 h-4 text-emerald-500" />}
                     {task.status === "error" && <AlertCircle className="w-4 h-4 text-red-500" />}
