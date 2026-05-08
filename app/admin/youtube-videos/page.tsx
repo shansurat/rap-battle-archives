@@ -26,7 +26,15 @@ import {
   ExternalLink,
   Eye,
   Youtube,
+  History,
 } from "lucide-react";
+import { format } from "date-fns";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { VideoManagementSheet } from "@/components/admin/sections/video-management-sheet";
@@ -37,6 +45,7 @@ type VideoRow = {
   youtube_title: string;
   duration_seconds: number | null;
   view_count: number;
+  view_count_updated_at: string | null;
   published_at: string | null;
   audio_storage_path: string | null;
   youtube_video_transcriptions?: Array<{ id: string }>;
@@ -263,7 +272,8 @@ export default function YoutubeVideosAdminPage() {
   );
 
   return (
-    <div className="w-full flex h-full flex-col">
+    <TooltipProvider delayDuration={0}>
+      <div className="w-full flex h-full flex-col">
       {headerActionsRoot && createPortal(headerActions, headerActionsRoot)}
 
       <div className="flex flex-col flex-1 min-h-0">
@@ -426,7 +436,22 @@ export default function YoutubeVideosAdminPage() {
                   </td>
                   <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
                     <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
-                      {formatViews(video.view_count)}
+                      <div className="flex items-center gap-2">
+                        {video.view_count_updated_at ? (
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <span className="cursor-help border-b border-dotted border-zinc-600/50 hover:text-white transition-colors">
+                                {formatViews(video.view_count)}
+                              </span>
+                            </TooltipTrigger>
+                            <TooltipContent className="bg-zinc-950 border border-zinc-800 text-zinc-400 text-[10px] py-1 px-2">
+                              {format(new Date(video.view_count_updated_at), "MMM d, yyyy h:mm a")}
+                            </TooltipContent>
+                          </Tooltip>
+                        ) : (
+                          formatViews(video.view_count)
+                        )}
+                      </div>
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
@@ -513,5 +538,6 @@ export default function YoutubeVideosAdminPage() {
         </SheetContent>
       </Sheet>
     </div>
+    </TooltipProvider>
   );
 }
