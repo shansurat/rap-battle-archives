@@ -13,7 +13,7 @@ import PublishedStatusDropdown from "@/components/admin/fields/published-status-
 import { SlugField } from "@/components/admin/fields/slug-field";
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, showErrorToast } from "@/lib/utils";
 
 export type EventSeriesFormMode = "add" | "edit";
 
@@ -139,7 +139,7 @@ export default function EventSeriesForm({
               ? "Unable to update series."
               : "Unable to create series.";
 
-        toast.error(errorMessage);
+        showErrorToast(errorMessage);
       })}
       className="flex h-full w-full flex-col overflow-hidden"
       noValidate

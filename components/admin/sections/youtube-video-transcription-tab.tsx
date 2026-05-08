@@ -28,7 +28,7 @@ import {
   getTranscriptionAction
 } from "@/app/admin/youtube-videos/actions";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, showErrorToast } from "@/lib/utils";
 
 interface TranscriptionTabProps {
   videoId: string;
@@ -217,7 +217,7 @@ export default function YoutubeVideoTranscriptionTab({
       await mutate();
       toast.success("State refreshed");
     } catch (err) {
-      toast.error("Failed to refresh state");
+      showErrorToast("Failed to refresh state");
     } finally {
       setIsChecking(false);
     }
@@ -307,10 +307,10 @@ export default function YoutubeVideoTranscriptionTab({
         toast.success("Transcription started successfully");
         mutate();
       } else {
-        toast.error(result.error);
+        showErrorToast(result.error);
       }
     } catch (err) {
-      toast.error("Failed to start transcription");
+      showErrorToast("Failed to start transcription");
     } finally {
       setIsStarting(false);
     }
@@ -345,10 +345,10 @@ export default function YoutubeVideoTranscriptionTab({
         mutate();
         setIsEditing(false);
       } else {
-        toast.error(result.error);
+        showErrorToast(result.error);
       }
     } catch (err) {
-      toast.error("Failed to update transcription");
+      showErrorToast("Failed to update transcription");
     } finally {
       setIsSaving(false);
     }
@@ -365,10 +365,10 @@ export default function YoutubeVideoTranscriptionTab({
         toast.success("Audio URL copied to clipboard");
         setTimeout(() => setHasCopied(false), 2000);
       } else {
-        toast.error(result.error);
+        showErrorToast(result.error);
       }
     } catch (err) {
-      toast.error("Failed to copy audio URL");
+      showErrorToast("Failed to copy audio URL");
     } finally {
       setIsCopying(false);
     }
@@ -382,10 +382,10 @@ export default function YoutubeVideoTranscriptionTab({
         mutate();
         toast.success("Job reset successful");
       } else {
-        toast.error(result.error);
+        showErrorToast(result.error);
       }
     } catch (err) {
-      toast.error("Failed to reset job");
+      showErrorToast("Failed to reset job");
     }
   };
 
@@ -432,20 +432,18 @@ export default function YoutubeVideoTranscriptionTab({
             )}
 
             <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 shadow-sm">
-              <Music size={12} className={hasAudio ? "text-green-500" : "text-zinc-700"} />
+              <Music size={12} className="text-green-500" />
               <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                {hasAudio ? "Audio File Found" : "Audio File Missing"}
+                RapidAPI Audio Ready
               </span>
-              {hasAudio && (
-                <button
-                  onClick={handleCopyAudioUrl}
-                  disabled={isCopying}
-                  className="ml-2 pl-2 border-l border-zinc-800 text-zinc-500 hover:text-white transition-colors"
-                  title="Copy Signed Audio URL"
-                >
-                  {hasCopied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
-                </button>
-              )}
+              <button
+                onClick={handleCopyAudioUrl}
+                disabled={isCopying}
+                className="ml-2 pl-2 border-l border-zinc-800 text-zinc-500 hover:text-white transition-colors"
+                title="Copy RapidAPI Audio URL"
+              >
+                {hasCopied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
+              </button>
             </div>
           </div>
           
@@ -461,7 +459,7 @@ export default function YoutubeVideoTranscriptionTab({
                   <RefreshCw size={14} className={cn(isChecking && "animate-spin")} />
                 </button>
                 
-                {!transcription && hasAudio && (
+                {!transcription && (
                   <button
                     onClick={handleStartTranscription}
                     disabled={isStarting}
@@ -522,9 +520,7 @@ export default function YoutubeVideoTranscriptionTab({
             </div>
             <h4 className="text-sm font-bold text-zinc-400 mb-1">No Transcription</h4>
             <p className="text-xs text-zinc-600 max-w-[240px]">
-              {hasAudio 
-                ? "Audio is ready. Click 'Start AI Transcription' to begin processing."
-                : "Awaiting audio extraction. Once the audio file is ready, you can start the transcription."}
+              Ready to process. Click 'Start AI Transcription' to begin transcription via AssemblyAI and RapidAPI.
             </p>
           </div>
         ) : !transcription.full_text ? (

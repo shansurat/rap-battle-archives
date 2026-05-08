@@ -23,7 +23,7 @@ import {
   FieldLabel,
 } from "@/components/ui/field";
 import { toast } from "@/components/ui/sonner";
-import { cn } from "@/lib/utils";
+import { cn, showErrorToast } from "@/lib/utils";
 
 export type EventFormMode = "add" | "edit";
 
@@ -598,7 +598,7 @@ export default function EventForm({
               ? "Unable to update event."
               : "Unable to create event.";
 
-        toast.error(errorMessage);
+        showErrorToast(errorMessage);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate

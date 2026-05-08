@@ -15,7 +15,7 @@ import PublishedStatusDropdown from "@/components/admin/fields/published-status-
 import TournamentSeriesDropdown from "@/components/admin/fields/tournament-series-dropdown";
 import { SlugField } from "@/components/admin/fields/slug-field";
 import { toast } from "@/components/ui/sonner";
-import { cn } from "@/lib/utils";
+import { cn, showErrorToast } from "@/lib/utils";
 
 export type TournamentFormMode = "add" | "edit";
 
@@ -384,7 +384,7 @@ export default function TournamentForm({
               ? "Unable to update tournament."
               : "Unable to create tournament.";
 
-        toast.error(errorMessage);
+        showErrorToast(errorMessage);
       })}
       className="flex h-full w-full flex-col overflow-hidden"
       noValidate

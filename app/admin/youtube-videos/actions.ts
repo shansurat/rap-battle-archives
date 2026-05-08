@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { AssemblyAI } from "assemblyai";
 import { redis, CACHE_KEYS } from "@/lib/redis";
+import { getYoutubeAudioUrl } from "@/lib/rapidapi";
 
 const WORD_BOOST = [
   "bars", "rebuttal", "scheme", "battle", "emcee", "rounds", "freestyle", 
@@ -257,32 +258,21 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
   }
 
   try {
-    // 1. Fetch video details to see if we have audio stored
+    // 1. Fetch video details
     const { data: video, error: vError } = await supabase
       .from("youtube_videos")
-      .select("audio_storage_path, youtube_url")
+      .select("youtube_id")
       .eq("id", videoId)
       .single();
 
     if (vError || !video) return { ok: false, error: "Video not found." };
 
-    let audioUrl = video.youtube_url;
-
-    // 2. If audio exists in storage, use a signed URL
-    if (video.audio_storage_path) {
-      const { data: signedData, error: sError } = await supabase
-        .storage
-        .from("audio")
-        .createSignedUrl(video.audio_storage_path, 3600);
-      
-      if (sError || !signedData?.signedUrl) {
-        return { ok: false, error: `Failed to generate signed URL for audio: ${sError?.message || "Unknown storage error"}` };
-      }
-      
-      audioUrl = signedData.signedUrl;
-    } else {
-      // Direct YouTube URLs often fail on AssemblyAI due to bot protection or HTML responses
-      return { ok: false, error: "Audio file must be extracted to Supabase Storage before starting AI transcription." };
+    // 2. Fetch fresh audio URL from RapidAPI
+    let audioUrl: string;
+    try {
+      audioUrl = await getYoutubeAudioUrl(video.youtube_id || youtubeId);
+    } catch (err: any) {
+      return { ok: false, error: `Failed to fetch audio from RapidAPI: ${err.message}` };
     }
 
     // 3. Submit to AssemblyAI
@@ -324,24 +314,17 @@ export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, ur
   try {
     const { data: video, error: vError } = await supabase
       .from("youtube_videos")
-      .select("audio_storage_path")
+      .select("youtube_id")
       .eq("id", videoId)
       .single();
 
-    if (vError || !video?.audio_storage_path) {
-      return { ok: false, error: "Audio file not found in storage." };
+    if (vError || !video?.youtube_id) {
+      return { ok: false, error: "Video not found." };
     }
 
-    const { data, error } = await supabase
-      .storage
-      .from("audio")
-      .createSignedUrl(video.audio_storage_path, 3600);
+    const audioUrl = await getYoutubeAudioUrl(video.youtube_id);
 
-    if (error || !data?.signedUrl) {
-      return { ok: false, error: "Failed to generate signed URL for audio." };
-    }
-
-    return { ok: true, url: data.signedUrl };
+    return { ok: true, url: audioUrl };
   } catch (err: any) {
     return { ok: false, error: err.message || "Failed to fetch audio URL." };
   }

@@ -21,7 +21,7 @@ import {
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
 import { toast } from "@/components/ui/sonner";
-import { cn } from "@/lib/utils";
+import { cn, showErrorToast } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -488,7 +488,7 @@ export default function BattleForm({
         }
 
         const errorMessage = result?.error || (mode === "edit" ? "Unable to update battle." : "Unable to create battle.");
-        toast.error(errorMessage);
+        showErrorToast(errorMessage);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate
@@ -805,7 +805,7 @@ export default function BattleForm({
                                   if (!((side === 'a' || side === 'b') && sideParticipants.length <= 1)) {
                                     removeParticipant(sp.index);
                                   } else {
-                                    toast.error(`Side ${side.toUpperCase()} must have at least one participant.`);
+                                    showErrorToast(`Side ${side.toUpperCase()} must have at least one participant.`);
                                   }
                                 }}
                               >

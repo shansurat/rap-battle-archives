@@ -341,7 +341,6 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
               <YoutubeVideoTranscriptionTab 
                 videoId={video.id} 
                 youtubeId={video.youtube_id} 
-                hasAudio={!!video.audio_storage_path}
                 currentTime={currentTime}
                 onSeek={(time) => {
                   if (playerRef.current) {

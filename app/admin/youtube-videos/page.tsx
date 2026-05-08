@@ -302,9 +302,6 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[100px] w-[100px] text-xs border-r border-zinc-600/50 uppercase">
-                  Audio
-                </th>
-                <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[100px] w-[100px] text-xs border-r border-zinc-600/50 uppercase">
                   Trans
                 </th>
                 <th 
@@ -345,7 +342,6 @@ export default function YoutubeVideosAdminPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
@@ -403,18 +399,6 @@ export default function YoutubeVideosAdminPage() {
                   <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
                     <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
                       {formatDuration(video.duration_seconds)}
-                    </div>
-                  </td>
-                  <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
-                      {video.audio_storage_path ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-black text-green-500 uppercase tracking-widest">
-                          <span className="h-1 w-1 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
-                          Yes
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-black text-zinc-700 uppercase tracking-widest">No</span>
-                      )}
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[100px] w-[100px]">

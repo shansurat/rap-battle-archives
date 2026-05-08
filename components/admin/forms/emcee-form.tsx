@@ -7,6 +7,7 @@ import { Loader2 } from "lucide-react";
 import Image from "next/image";
 import Compressor from "compressorjs";
 import { toast } from "@/components/ui/sonner";
+import { cn, showErrorToast } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -372,7 +373,7 @@ export default function EmceeForm({
               ? "Unable to update emcee."
               : "Unable to create emcee.";
 
-        toast.error(errorMessage);
+        showErrorToast(errorMessage);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate

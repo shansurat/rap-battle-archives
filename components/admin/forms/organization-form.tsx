@@ -1,4 +1,5 @@
 import { toast } from "@/components/ui/sonner";
+import { cn, showErrorToast } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
@@ -335,7 +336,7 @@ export default function LeagueForm({
               ? "Unable to update organization."
               : "Unable to create organization.";
 
-        toast.error(errorMessage);
+        showErrorToast(errorMessage);
       })}
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate
