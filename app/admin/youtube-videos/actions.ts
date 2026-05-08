@@ -189,58 +189,85 @@ export async function checkTranscriptionStatusAction(assemblyId: string, recordI
   try {
     const transcript = await aai.transcripts.get(assemblyId);
 
-    if (transcript.status === "completed") {
-      const utterances = transcript.utterances?.map(utt => ({
-        speaker: utt.speaker,
-        text: utt.text,
-        start: utt.start,
-        end: utt.end,
-        confidence: utt.confidence
-      })) || [];
+    if (transcript.status === "completed" || transcript.status === "error") {
+      // 1. If completed, save the results
+      if (transcript.status === "completed") {
+        const utterances = transcript.utterances?.map(utt => ({
+          speaker: utt.speaker,
+          text: utt.text,
+          start: utt.start,
+          end: utt.end,
+          confidence: utt.confidence
+        })) || [];
 
-      const words = transcript.words?.map(w => ({
-        text: w.text,
-        start: w.start,
-        end: w.end,
-        confidence: w.confidence,
-        speaker: w.speaker
-      })) || [];
+        const words = transcript.words?.map(w => ({
+          text: w.text,
+          start: w.start,
+          end: w.end,
+          confidence: w.confidence,
+          speaker: w.speaker
+        })) || [];
 
-      const payload = {
-        full_text: transcript.text || "",
-        utterances: utterances,
-        words: words,
-        confidence: transcript.confidence || null,
-        language_code: transcript.language_code || "tl",
-      };
+        const payload = {
+          full_text: transcript.text || "",
+          utterances: utterances,
+          words: words,
+          confidence: transcript.confidence || null,
+          language_code: transcript.language_code || "tl",
+        };
 
-      const { error: dbError } = await supabase
-        .from("youtube_video_transcriptions")
-        .update(payload)
-        .eq("assembly_id", assemblyId);
-
-      if (dbError) return { ok: false, error: dbError.message };
-      
-      // Cache the completed transcript
-      try {
-        const { data: fullRecord } = await supabase
+        const { error: dbError } = await supabase
           .from("youtube_video_transcriptions")
-          .select("*")
-          .eq("assembly_id", assemblyId)
-          .single();
+          .update(payload)
+          .eq("assembly_id", assemblyId);
+
+        if (dbError) return { ok: false, error: dbError.message };
         
-        if (fullRecord) {
-          await redis.set(CACHE_KEYS.transcription(recordId), fullRecord, { ex: 3600 * 24 });
+        // Cache the completed transcript
+        try {
+          const { data: fullRecord } = await supabase
+            .from("youtube_video_transcriptions")
+            .select("*")
+            .eq("assembly_id", assemblyId)
+            .single();
+          
+          if (fullRecord) {
+            await redis.set(CACHE_KEYS.transcription(recordId), fullRecord, { ex: 3600 * 24 });
+          }
+        } catch (err) {
+          console.warn("[Redis] Post-completion cache error:", err);
         }
-      } catch (err) {
-        console.warn("[Redis] Post-completion cache error:", err);
       }
 
-      return { ok: true, id: recordId, status: "completed" };
-    }
+      // 2. CLEANUP: Delete audio file and clear path as requested
+      try {
+        const { data: video } = await supabase
+          .from("youtube_videos")
+          .select("youtube_id, audio_storage_path")
+          .eq("id", recordId)
+          .single();
 
-    if (transcript.status === "error") {
-      return { ok: false, error: transcript.error || "AssemblyAI transcription failed.", status: "error" };
+        if (video) {
+          const storagePath = video.audio_storage_path || `${video.youtube_id}.mp3`;
+          
+          console.log(`[Cleanup] Deleting audio from storage: ${storagePath}`);
+          await supabase.storage.from('audio').remove([storagePath]);
+          
+          console.log(`[Cleanup] Clearing audio_storage_path in DB`);
+          await supabase
+            .from("youtube_videos")
+            .update({ audio_storage_path: null })
+            .eq("id", recordId);
+        }
+      } catch (cleanupErr) {
+        console.error("[Cleanup] Failed during completion:", cleanupErr);
+      }
+
+      if (transcript.status === "completed") {
+        return { ok: true, id: recordId, status: "completed" };
+      } else {
+        return { ok: false, error: transcript.error || "AssemblyAI transcription failed.", status: "error" };
+      }
     }
 
     return { ok: true, id: recordId, status: transcript.status };
@@ -249,6 +276,7 @@ export async function checkTranscriptionStatusAction(assemblyId: string, recordI
     return { ok: false, error: err.message || "Failed to check AssemblyAI status." };
   }
 }
+
 
 export async function startTranscriptionAction(videoId: string, youtubeId: string): Promise<VideoActionResult> {
   const supabase = createAdminClient();
@@ -266,18 +294,70 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
       .single();
 
     if (vError || !video) return { ok: false, error: "Video not found." };
+    const targetYoutubeId = video.youtube_id || youtubeId;
 
-    // 2. Fetch fresh audio URL from RapidAPI
-    let audioUrl: string;
+    // 2. Handle audio logic: Check Supabase first, then RapidAPI -> Upload
+    const storagePath = `${targetYoutubeId}.mp3`;
+    let stableAudioUrl: string;
+
     try {
-      audioUrl = await getYoutubeAudioUrl(video.youtube_id || youtubeId);
+      console.log(`[Storage] Checking if ${storagePath} exists...`);
+      const { data: existingFile } = await supabase.storage
+        .from('audio')
+        .list('', { search: storagePath });
+
+      const fileExists = existingFile && existingFile.length > 0;
+
+      if (!fileExists) {
+        console.log(`[Storage] Fetching fresh audio URL from RapidAPI...`);
+        const rapidAudioUrl = await getYoutubeAudioUrl(targetYoutubeId);
+        
+        console.log(`[Storage] Downloading from RapidAPI...`);
+        const audioResponse = await fetch(rapidAudioUrl);
+        if (!audioResponse.ok) throw new Error(`Failed to download audio: ${audioResponse.statusText}`);
+        
+        const arrayBuffer = await audioResponse.arrayBuffer();
+        console.log(`[Storage] Uploading to Supabase: ${storagePath} (${arrayBuffer.byteLength} bytes)`);
+        
+        const { error: uploadError } = await supabase.storage
+          .from('audio')
+          .upload(storagePath, arrayBuffer, { 
+            contentType: 'audio/mpeg',
+            upsert: true 
+          });
+
+        if (uploadError) throw uploadError;
+
+        // Update storage path in DB
+        await supabase
+          .from("youtube_videos")
+          .update({ audio_storage_path: storagePath })
+          .eq("id", videoId);
+      } else {
+        console.log(`[Storage] Audio already exists in Supabase. Using existing file.`);
+      }
+
+      // Generate a signed URL for AssemblyAI (valid for 1 hour)
+      const { data: signedData, error: signedError } = await supabase.storage
+        .from('audio')
+        .createSignedUrl(storagePath, 3600);
+
+      if (signedError || !signedData?.signedUrl) {
+        throw new Error(`Failed to generate signed URL: ${signedError?.message}`);
+      }
+
+      stableAudioUrl = signedData.signedUrl;
+      console.log(`[Storage] Signed URL generated for AssemblyAI`);
+
     } catch (err: any) {
-      return { ok: false, error: `Failed to fetch audio from RapidAPI: ${err.message}` };
+      console.error("[Storage] Lifecycle Error:", err);
+      // If we can't get a stable URL, we can't reliably transcribe
+      return { ok: false, error: `Audio processing failed: ${err.message}` };
     }
 
-    // 3. Submit to AssemblyAI
+    // 4. Submit to AssemblyAI
     const transcript = await aai.transcripts.submit({
-      audio: audioUrl,
+      audio: stableAudioUrl,
       speaker_labels: true,
       language_code: "tl",
       word_boost: WORD_BOOST,
@@ -291,7 +371,7 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
       return { ok: false, error: "Failed to create AssemblyAI transcript job." };
     }
 
-    // 4. Upsert transcription record
+    // 5. Upsert transcription record
     const { error: dbError } = await supabase
       .from("youtube_video_transcriptions")
       .upsert({
@@ -314,7 +394,7 @@ export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, ur
   try {
     const { data: video, error: vError } = await supabase
       .from("youtube_videos")
-      .select("youtube_id")
+      .select("youtube_id, audio_storage_path")
       .eq("id", videoId)
       .single();
 
@@ -322,10 +402,29 @@ export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, ur
       return { ok: false, error: "Video not found." };
     }
 
-    const audioUrl = await getYoutubeAudioUrl(video.youtube_id);
+    // 1. Check audio_storage_path
+    if (video.audio_storage_path) {
+      // If it's already a full URL (RapidAPI), return it
+      if (video.audio_storage_path.startsWith('http')) {
+        return { ok: true, url: video.audio_storage_path };
+      }
 
+      // Otherwise, assume it's a storage path and generate a signed URL
+      const { data: signedData } = await supabase.storage
+        .from('audio')
+        .createSignedUrl(video.audio_storage_path, 3600);
+      
+      if (signedData?.signedUrl) {
+        return { ok: true, url: signedData.signedUrl };
+      }
+    }
+
+    // 2. Fallback to fresh RapidAPI
+    const audioUrl = await getYoutubeAudioUrl(video.youtube_id);
     return { ok: true, url: audioUrl };
   } catch (err: any) {
     return { ok: false, error: err.message || "Failed to fetch audio URL." };
   }
 }
+
+
