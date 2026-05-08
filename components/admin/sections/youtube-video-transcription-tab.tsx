@@ -93,9 +93,9 @@ export default function YoutubeVideoTranscriptionTab({
     }
   }, [transcription?.full_text, transcription?.assembly_id, videoId, mutate]);
 
-  // Pre-process utterances into poetic, lyric-style lines
+  // Pre-process words into poetic, lyric-style lines (ignoring AI utterances)
   const processedLines = useMemo(() => {
-    if (!transcription?.utterances || !transcription?.words) return [];
+    if (!transcription?.words) return [];
     
     const allLines: any[] = [];
     const words = transcription.words as any[];
@@ -158,7 +158,7 @@ export default function YoutubeVideoTranscriptionTab({
           speaker: formattedWords[0].speaker,
           words: formattedWords,
           wordsCount: formattedWords.length,
-          isFirstInUtterance: i === words.length - 1 || (nextWord && nextWord.speaker !== word.speaker)
+          isFirstInUtterance: allLines.length === 0 || allLines[allLines.length - 1].speaker !== formattedWords[0].speaker
         });
         currentLine = [];
       }
@@ -176,11 +176,11 @@ export default function YoutubeVideoTranscriptionTab({
         (current.wordsCount + next.wordsCount) <= 10 && 
         (next.start - current.end) < 250 // Merge if gap is almost non-existent
       ) {
-        // Merge next into current and move to the next check
         allLines[i + 1] = {
           ...next,
           start: current.start,
           text: current.text + (/[.!?]$/.test(current.text) ? " " : ", ") + next.text.charAt(0).toLowerCase() + next.text.slice(1),
+          words: [...current.words, ...next.words],
           wordsCount: current.wordsCount + next.wordsCount,
           isFirstInUtterance: current.isFirstInUtterance
         };
@@ -481,6 +481,7 @@ export default function YoutubeVideoTranscriptionTab({
                       key={line.id}
                       line={line}
                       isActive={idx === activeLineIdx}
+                      currentTime={currentTime}
                       onSeek={onSeek}
                       innerRef={(el) => { utteranceRefs.current[idx] = el; }}
                     />
@@ -633,14 +634,18 @@ export default function YoutubeVideoTranscriptionTab({
 const TranscriptionLine = memo(({ 
   line, 
   isActive, 
+  currentTime,
   onSeek,
   innerRef 
 }: { 
   line: any, 
   isActive: boolean, 
+  currentTime: number,
   onSeek?: (time: number) => void,
   innerRef: (el: HTMLDivElement | null) => void
 }) => {
+  const ms = currentTime * 1000;
+
   return (
     <div 
       ref={innerRef}
@@ -659,12 +664,29 @@ const TranscriptionLine = memo(({
         </span>
       </div>
       <div className="flex-1 min-w-0 pt-0.5">
-        <p className={cn(
-          "text-sm leading-relaxed tracking-tight transition-colors duration-150",
-          isActive ? "text-white font-medium" : "text-zinc-500"
+        <div className={cn(
+          "text-sm leading-relaxed tracking-tight flex flex-wrap gap-x-[0.3em] transition-colors duration-150",
+          isActive ? "text-zinc-500" : "text-zinc-500"
         )}>
-          {line.text}
-        </p>
+          {line.words ? (
+            line.words.map((word: any, i: number) => {
+              const isWordActive = isActive && ms >= word.start;
+              return (
+                <span 
+                  key={i}
+                  className={cn(
+                    "transition-all duration-150",
+                    isWordActive ? "text-white font-medium scale-[1.02]" : ""
+                  )}
+                >
+                  {word.text}
+                </span>
+              );
+            })
+          ) : (
+            <span>{line.text}</span>
+          )}
+        </div>
       </div>
       <div className="w-20 shrink-0 flex justify-end pt-1">
         {line.isFirstInUtterance && (
