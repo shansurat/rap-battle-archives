@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
+import Link from "next/link";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import {
@@ -259,6 +260,14 @@ export default function YoutubeVideosAdminPage() {
         placeholder="Filter videos..."
         className="rounded border border-zinc-700 bg-zinc-900 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px] text-zinc-100"
       />
+      <Link href="/admin/youtube-videos/transcriptions">
+        <button
+          type="button"
+          className="bg-zinc-800 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-zinc-700 transition-colors border border-zinc-700"
+        >
+          Transcriptions
+        </button>
+      </Link>
       <button
         type="button"
         onClick={() => setIsAddOpen(true)}

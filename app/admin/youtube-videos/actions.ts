@@ -438,3 +438,26 @@ export async function getAudioUrlAction(videoId: string): Promise<{ ok: true, ur
 
 
 
+
+export async function getTranscriptionsAction() {
+  const supabase = createAdminClient();
+  const { data, error } = await supabase
+    .from("youtube_video_transcriptions")
+    .select(`
+      id,
+      video_id,
+      assembly_id,
+      confidence,
+      language_code,
+      created_at,
+      youtube_videos (
+        title,
+        youtube_id,
+        thumbnail_url
+      )
+    `)
+    .order("created_at", { ascending: false });
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, data };
+}
