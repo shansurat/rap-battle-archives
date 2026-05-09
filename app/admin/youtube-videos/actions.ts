@@ -466,15 +466,39 @@ export async function getTranscriptionsAction() {
 
 export async function getMissingTranscriptionsAction() {
   const supabase = createAdminClient();
-  const { data, error } = await supabase
+  
+  // Use a Left Join + Filter to find videos that have NO transcription record at all.
+  // This is highly efficient as the filtering happens on the database side.
+  const { data: noRecordData, error: noRecordError } = await supabase
     .from("youtube_videos")
-    .select("id, youtube_id, youtube_title, youtube_video_transcriptions(id)");
+    .select("id, youtube_id, youtube_title, created_at, youtube_video_transcriptions!left(id)")
+    .is("youtube_video_transcriptions", null)
+    .order("created_at", { ascending: false })
+    .limit(1000);
 
-  if (error) return { ok: false, error: error.message };
+  if (noRecordError) return { ok: false, error: noRecordError.message };
+
+  // Also find videos that have a record but no full_text (failed or pending)
+  const { data: emptyData, error: emptyError } = await supabase
+    .from("youtube_videos")
+    .select("id, youtube_id, youtube_title, created_at, youtube_video_transcriptions!inner(id, full_text)")
+    .is("youtube_video_transcriptions.full_text", null)
+    .order("created_at", { ascending: false })
+    .limit(1000);
+
+  if (emptyError && emptyError.code !== "PGRST116") { // Ignore if none found
+    console.warn("Error fetching empty transcriptions:", emptyError);
+  }
+
+  // Combine and de-duplicate results
+  const combined = [...(noRecordData || []), ...(emptyData || [])];
+  const uniqueMap = new Map();
+  combined.forEach(v => uniqueMap.set(v.id, v));
   
-  const missing = (data || []).filter(v => !v.youtube_video_transcriptions || v.youtube_video_transcriptions.length === 0);
+  const finalResults = Array.from(uniqueMap.values())
+    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
   
-  return { ok: true, data: missing };
+  return { ok: true, data: finalResults };
 }
 
 // Batch check multiple transcription statuses in a single server call.
