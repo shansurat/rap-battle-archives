@@ -562,8 +562,8 @@ export default function AdminDivisionsPage() {
                     <td className="min-w-[220px] w-[220px] px-3 border-r border-zinc-600/50 text-xs text-zinc-300 font-mono text-[10px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {division.slug || <span className="text-zinc-500 font-sans">—</span>}
                     </td>
-                    <td className="relative z-0 min-w-[280px] w-[280px] p-0 border-r border-zinc-600/50 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2 px-3 group/org">
+                    <td className="relative z-0 min-w-[280px] w-[280px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {division.organization?.logo?.public_url ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
                             <Image
@@ -581,9 +581,13 @@ export default function AdminDivisionsPage() {
                         <div className="min-w-0 flex-1">
                           {division.organization ? (
                             <>
-                              <div className="truncate text-sm font-medium">
+                              <Link 
+                                href={`?view=${division.organization.id}`}
+                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                                title={division.organization.name || "Organization"}
+                              >
                                 {division.organization.name}
-                              </div>
+                              </Link>
                               <div className="truncate text-[9px] font-mono font-light text-zinc-500">
                                 {division.organization.id}
                               </div>
@@ -592,20 +596,25 @@ export default function AdminDivisionsPage() {
                             <span className="text-zinc-500">—</span>
                           )}
                         </div>
-                        {division.organization?.slug ? (
-                          <Link
-                            href={`/leagues/${division.organization.slug}`}
-                            target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
-                            aria-label={`Open public page for ${division.organization.name || "organization"}`}
-                            title="Open public organization page in new tab"
-                          >
-                            <ExternalLink size={13} />
-                          </Link>
-                        ) : division.organization ? (
-                          <span className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100">
-                            <ExternalLink size={13} />
-                          </span>
+                        {division.organization ? (
+                          division.organization.slug ? (
+                            <Link
+                              href={`/leagues/${division.organization.slug}`}
+                              target="_blank"
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                              aria-label={`Open public page for ${division.organization.name || "organization"}`}
+                              title="Open public organization page in new tab"
+                            >
+                              <ExternalLink size={13} />
+                            </Link>
+                          ) : (
+                            <span
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                              aria-hidden="true"
+                            >
+                              <ExternalLink size={13} />
+                            </span>
+                          )
                         ) : null}
                       </div>
                     </td>

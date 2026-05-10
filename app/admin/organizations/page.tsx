@@ -482,7 +482,7 @@ export default function AdminLeaguesPage() {
                         {league.slug && league.status !== "draft" ? (
                           <Link
                             href={`/leagues/${league.slug}`}
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
                             aria-label={`Open public page for ${league.name || "organization"}`}
                             title="Open public organization page in new tab"
                             target="_blank"
@@ -491,7 +491,7 @@ export default function AdminLeaguesPage() {
                           </Link>
                         ) : (
                           <span
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100 transition-all"
                             aria-hidden="true"
                           >
                             <ExternalLink size={13} />

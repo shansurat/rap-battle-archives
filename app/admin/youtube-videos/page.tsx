@@ -399,7 +399,7 @@ export default function YoutubeVideosAdminPage() {
                   className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50 transition-colors"
                 >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="relative aspect-video h-8 shrink-0 rounded overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shadow-sm">
                         <Image
                           src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
@@ -433,7 +433,7 @@ export default function YoutubeVideosAdminPage() {
                           e.stopPropagation();
                           window.open(`https://youtube.com/watch?v=${video.youtube_id}`, "_blank");
                         }}
-                        className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white shadow-sm"
+                        className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
                         aria-label={`Open YouTube video ${video.youtube_id}`}
                         title="Open in YouTube"
                       >

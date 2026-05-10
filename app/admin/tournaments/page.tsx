@@ -575,7 +575,7 @@ export default function AdminTournamentsPage() {
                           <Link
                             href={`/tournaments/${t.slug}`}
                             target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
                             aria-label={`Open public page for ${t.name || "tournament"}`}
                             title="Open public tournament page in new tab"
                           >
@@ -592,8 +592,8 @@ export default function AdminTournamentsPage() {
                         <span className="text-zinc-500">—</span>
                       )}
                     </td>
-                    <td className="relative z-0 p-0 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2 px-3 group/org">
+                    <td className="relative z-0 min-w-[280px] w-[280px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {(t.organization?.logo?.public_url || t.series?.organization?.logo?.public_url) ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
                             <Image 
@@ -610,45 +610,50 @@ export default function AdminTournamentsPage() {
                         )}
                         <div className="min-w-0 flex-1">
                           {t.organization ? (
-                            <>
-                              <div className="truncate text-sm font-medium">
+                              <Link 
+                                href={`?view=${t.organization.id}`}
+                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                                title={t.organization.name || "Organization"}
+                              >
                                 {t.organization.name}
-                              </div>
-                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
-                                {t.organization.id}
-                              </div>
-                            </>
+                              </Link>
                           ) : t.series?.organization ? (
-                             <>
-                               <div className="truncate text-sm font-medium">
-                                 {t.series.organization.name}
-                               </div>
-                               <div className="truncate text-[9px] font-mono font-light text-zinc-500">
-                                 {t.series.organization.id}
-                               </div>
-                             </>
+                              <Link 
+                                href={`?view=${t.series.organization.id}`}
+                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                                title={t.series.organization.name || "Organization"}
+                              >
+                                {t.series.organization.name}
+                              </Link>
                           ) : (
                             <span className="text-zinc-500">—</span>
                           )}
+                          {(t.organization || t.series?.organization) && (
+                            <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                              {t.organization?.id || t.series?.organization?.id}
+                            </div>
+                          )}
                         </div>
-                        {(t.organization?.slug || t.series?.organization?.slug) ? (
-                          <Link
-                            href={`/leagues/${t.organization?.slug || t.series?.organization?.slug}`}
-                            target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
-                            aria-label={`Open public page for ${t.organization?.name || t.series?.organization?.name || "organization"}`}
-                            title="Open public organization page in new tab"
-                          >
-                            <ExternalLink size={13} />
-                          </Link>
-                        ) : (
-                          <span
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100"
-                            aria-hidden="true"
-                          >
-                            <ExternalLink size={13} />
-                          </span>
-                        )}
+                        {(t.organization || t.series?.organization) ? (
+                          (t.organization?.slug || t.series?.organization?.slug) ? (
+                            <Link
+                              href={`/leagues/${t.organization?.slug || t.series?.organization?.slug}`}
+                              target="_blank"
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                              aria-label={`Open public page for ${t.organization?.name || t.series?.organization?.name || "organization"}`}
+                              title="Open public organization page in new tab"
+                            >
+                              <ExternalLink size={13} />
+                            </Link>
+                          ) : (
+                            <span
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                              aria-hidden="true"
+                            >
+                              <ExternalLink size={13} />
+                            </span>
+                          )
+                        ) : null}
                       </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 font-semibold">{t.year || <span className="text-zinc-500 font-sans">—</span>}</td>

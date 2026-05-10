@@ -418,7 +418,7 @@ export default function AdminEventsPage() {
                           <Link
                             href={`/events/${e.slug}`}
                             target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
                             aria-label={`Open public page for ${e.event_name || "event"}`}
                             title="Open public event page in new tab"
                           >
@@ -428,8 +428,8 @@ export default function AdminEventsPage() {
                       </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
-                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2 group/org">
+                    <td className="relative z-0 p-0 min-w-[280px] w-[280px]">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {e.organization?.logo?.public_url ? (
                           <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
                             <Image src={e.organization.logo.public_url} alt="" fill className="object-cover" />
@@ -441,32 +441,41 @@ export default function AdminEventsPage() {
                         )}
                         <div className="min-w-0 flex-1">
                           {e.organization ? (
-                            <>
-                              <div className="truncate text-sm font-medium">
+                              <Link 
+                                href={`?view=${e.organization.id}`}
+                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                                title={e.organization.name || "Organization"}
+                              >
                                 {e.organization.name}
-                              </div>
-                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
-                                {e.organization.id}
-                              </div>
-                            </>
+                              </Link>
                           ) : (
                             <span className="text-zinc-500">—</span>
                           )}
+                          {e.organization && (
+                            <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                              {e.organization.id}
+                            </div>
+                          )}
                         </div>
-                        {e.organization?.slug ? (
-                          <Link
-                            href={`/leagues/${e.organization.slug}`}
-                            target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
-                            aria-label={`Open public page for ${e.organization.name || "organization"}`}
-                            title="Open public organization page in new tab"
-                          >
-                            <ExternalLink size={13} />
-                          </Link>
-                        ) : e.organization ? (
-                          <span className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100">
-                            <ExternalLink size={13} />
-                          </span>
+                        {e.organization ? (
+                          e.organization.slug ? (
+                            <Link
+                              href={`/leagues/${e.organization.slug}`}
+                              target="_blank"
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                              aria-label={`Open public page for ${e.organization.name || "organization"}`}
+                              title="Open public organization page in new tab"
+                            >
+                              <ExternalLink size={13} />
+                            </Link>
+                          ) : (
+                            <span
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                              aria-hidden="true"
+                            >
+                              <ExternalLink size={13} />
+                            </span>
+                          )
                         ) : null}
                       </div>
                     </td>
