@@ -665,8 +665,20 @@ export default function AdminLeaguesPage() {
                       {renderSortIndicator("name")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
-                    Slug
+                  <th
+                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] cursor-pointer hover:text-white border-r border-zinc-600/50"
+                    onClick={() => handleHeaderSort("slug")}
+                    onKeyDown={(event) =>
+                      handleHeaderSortKeyDown(event, "slug")
+                    }
+                    role="button"
+                    tabIndex={0}
+                    aria-label="Sort by Slug"
+                  >
+                    <div className="flex w-full items-center justify-between gap-2">
+                      <span>Slug</span>
+                      {renderSortIndicator("slug")}
+                    </div>
                   </th>
                   <th
                     className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] cursor-pointer hover:text-white border-r border-zinc-600/50"
