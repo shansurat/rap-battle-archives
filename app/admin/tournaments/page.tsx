@@ -41,6 +41,7 @@ type TournamentRow = {
     organization?: {
       id: string;
       name: string | null;
+      slug: string | null;
       logo?: {
         public_url: string;
         alt_text?: string;
@@ -50,6 +51,7 @@ type TournamentRow = {
   organization?: {
     id: string;
     name: string | null;
+    slug: string | null;
     logo?: {
       public_url: string;
       alt_text?: string;
@@ -184,12 +186,14 @@ export default function AdminTournamentsPage() {
             organization:organizations!tournament_series_organization_id_fkey(
               id,
               name,
+              slug,
               logo:images!leagues_logo_id_fkey(public_url, alt_text)
             )
           ),
           organization:organizations!tournaments_organization_id_fkey(
             id,
             name,
+            slug,
             logo:images!leagues_logo_id_fkey(public_url, alt_text)
           ),
           champion:emcees!tournaments_champion_id_fkey(
@@ -226,6 +230,7 @@ export default function AdminTournamentsPage() {
             return {
               id: leagueRow.id,
               name: leagueRow.name,
+              slug: leagueRow.slug,
               logo: leagueRow.logo ? { public_url: leagueRow.logo.public_url, alt_text: leagueRow.logo.alt_text || undefined } : null,
             };
           })(),
@@ -237,6 +242,7 @@ export default function AdminTournamentsPage() {
         return {
           id: leagueRow.id,
           name: leagueRow.name,
+          slug: leagueRow.slug,
           logo: leagueRow.logo ? { public_url: leagueRow.logo.public_url, alt_text: leagueRow.logo.alt_text || undefined } : null,
         };
       })(),
@@ -469,7 +475,7 @@ export default function AdminTournamentsPage() {
               <th className="sticky top-0 z-40 min-w-[200px] w-[200px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("series_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Series</span>{renderSortIndicator("series_name")}</div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("league_name")}>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("league_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Organization</span>{renderSortIndicator("league_name")}</div>
               </th>
               <th className="sticky top-0 z-40 min-w-[110px] w-[110px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("year")}>
@@ -525,12 +531,57 @@ export default function AdminTournamentsPage() {
                         <Link href={`?view=${t.series.id}`} className="hover:text-red-500 hover:underline">{t.series.name}</Link>
                       ) : "-"}
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">
-                      {t.organization ? (
-                        <Link href={`?view=${t.organization.id}`} className="hover:text-red-500 hover:underline">{t.organization.name}</Link>
-                      ) : t.series?.organization ? (
-                         <Link href={`?view=${t.series.organization.id}`} className="hover:text-red-500 hover:underline">{t.series.organization.name}</Link>
-                      ) : "-"}
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="flex items-center gap-2 group/org">
+                        {t.organization?.logo?.public_url ? (
+                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
+                            <Image src={t.organization.logo.public_url} alt="" fill className="object-cover" />
+                          </div>
+                        ) : (
+                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                            {(t.organization?.name || "O").charAt(0)}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          {t.organization ? (
+                            <>
+                              <Link 
+                                href={`?view=${t.organization.id}`} 
+                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
+                              >
+                                {t.organization.name}
+                              </Link>
+                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                                {t.organization.id}
+                              </div>
+                            </>
+                          ) : t.series?.organization ? (
+                             <>
+                               <Link 
+                                 href={`?view=${t.series.organization.id}`} 
+                                 className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
+                               >
+                                 {t.series.organization.name}
+                               </Link>
+                               <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                                 {t.series.organization.id}
+                               </div>
+                             </>
+                          ) : (
+                            <span className="text-zinc-500">—</span>
+                          )}
+                        </div>
+                        {t.organization?.slug && (
+                          <Link
+                            href={`/leagues/${t.organization.slug}`}
+                            target="_blank"
+                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover/org:opacity-100 hover:bg-zinc-800 hover:text-red-400 transition-all"
+                            title="Open public organization page"
+                          >
+                            <ExternalLink size={12} />
+                          </Link>
+                        )}
+                      </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 font-semibold">{t.year || "-"}</td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300">

@@ -299,7 +299,7 @@ export default function AdminTournamentSeriesPage() {
               <th className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("slug")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Slug</span>{renderSortIndicator("slug")}</div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("league_name")}>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("league_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Organization</span>{renderSortIndicator("league_name")}</div>
               </th>
               <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("created_at")}>
@@ -341,10 +341,45 @@ export default function AdminTournamentSeriesPage() {
                       </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px]">{s.slug || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">
-                      {s.organization ? (
-                        <Link href={`?view=${s.organization.id}`} className="hover:text-red-500 hover:underline">{s.organization.name}</Link>
-                      ) : "-"}
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="flex items-center gap-2 group/org">
+                        {s.organization?.logo?.public_url ? (
+                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
+                            <Image src={s.organization.logo.public_url} alt="" fill className="object-cover" />
+                          </div>
+                        ) : (
+                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                            {(s.organization?.name || "O").charAt(0)}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          {s.organization ? (
+                            <>
+                              <Link 
+                                href={`?view=${s.organization.id}`} 
+                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
+                              >
+                                {s.organization.name}
+                              </Link>
+                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                                {s.organization.id}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-zinc-500">—</span>
+                          )}
+                        </div>
+                        {s.organization?.slug && (
+                          <Link
+                            href={`/leagues/${s.organization.slug}`}
+                            target="_blank"
+                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover/org:opacity-100 hover:bg-zinc-800 hover:text-red-400 transition-all"
+                            title="Open public organization page"
+                          >
+                            <ExternalLink size={12} />
+                          </Link>
+                        )}
+                      </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300">{formatHumanReadableDate(s.created_at)}</td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300">{formatHumanReadableDate(s.updated_at)}</td>

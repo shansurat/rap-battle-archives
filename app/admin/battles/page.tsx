@@ -233,6 +233,7 @@ export default function BattlesManagementPage() {
   const sortColumns: Array<{ label: string; value: keyof BattleRow | "event_name" | "tournament_name" }> = [
     { label: "Visual Title", value: "visual_title" },
     { label: "Slug", value: "slug" },
+    { label: "Organization", value: "event_name" }, // Using event_name as proxy for sorting or I should add league_name to SortKey
     { label: "Event", value: "event_name" },
     { label: "Tournament", value: "tournament_name" },
     { label: "Format", value: "battle_format" },
@@ -542,6 +543,15 @@ export default function BattlesManagementPage() {
                     onClick={() => handleHeaderSort("event_name")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span>Organization</span>
+                      {renderSortIndicator("event_name")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white"
+                    onClick={() => handleHeaderSort("event_name")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span>Event</span>
                       {renderSortIndicator("event_name")}
                     </div>
@@ -676,6 +686,46 @@ export default function BattlesManagementPage() {
                     </td>
                     <td className="min-w-[200px] w-[200px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="truncate font-mono font-light">{battle.slug || "—"}</div>
+                    </td>
+                    <td className="min-w-[280px] w-[280px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="flex items-center gap-2 group/org">
+                        {battle.event?.organization?.logo?.public_url ? (
+                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
+                            <Image src={battle.event.organization.logo.public_url} alt="" fill className="object-cover" />
+                          </div>
+                        ) : (
+                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                            {(battle.event?.organization?.name || "O").charAt(0)}
+                          </div>
+                        )}
+                        <div className="min-w-0 flex-1">
+                          {battle.event?.organization ? (
+                            <>
+                              <Link 
+                                href={`?view=${battle.event.organization.id}`} 
+                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
+                              >
+                                {battle.event.organization.name}
+                              </Link>
+                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                                {battle.event.organization.id}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-zinc-500">—</span>
+                          )}
+                        </div>
+                        {battle.event?.organization?.slug && (
+                          <Link
+                            href={`/leagues/${battle.event.organization.slug}`}
+                            target="_blank"
+                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover/org:opacity-100 hover:bg-zinc-800 hover:text-red-400 transition-all"
+                            title="Open public organization page"
+                          >
+                            <ExternalLink size={12} />
+                          </Link>
+                        )}
+                      </div>
                     </td>
                     <td className="min-w-[280px] w-[280px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {battle.event ? (

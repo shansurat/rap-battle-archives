@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
+import Link from "next/link";
 import DivisionForm from "@/components/admin/forms/division-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createDivisionAction, updateDivisionAction } from "./actions";
@@ -37,6 +38,7 @@ type DivisionRow = {
   organization?: {
     id: string;
     name: string | null;
+    slug: string | null;
     logo?: {
       public_url: string;
       alt_text?: string;
@@ -110,6 +112,7 @@ export default function AdminDivisionsPage() {
           organization:organizations!divisions_organization_id_fkey(
             id,
             name,
+            slug,
             logo_image:logo_id(public_url, alt_text)
           )
         `,
@@ -131,6 +134,7 @@ export default function AdminDivisionsPage() {
         return {
           id: leagueRow.id,
           name: leagueRow.name,
+          slug: leagueRow.slug,
           logo: leagueRow.logo_image
             ? {
                 public_url: leagueRow.logo_image.public_url,
@@ -468,7 +472,7 @@ export default function AdminDivisionsPage() {
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
                 onClick={() => handleHeaderSort("league_name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "league_name")}
                 role="button"
@@ -614,23 +618,44 @@ export default function AdminDivisionsPage() {
                         {division.slug || "-"}
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[220px] w-[220px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 min-w-[280px] w-[280px] p-0 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="flex items-center gap-2 px-3 py-2 group/org">
                         {division.organization?.logo?.public_url ? (
-                          <div className="relative h-7 w-7 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
-                            <Image
-                              src={division.organization.logo.public_url}
-                              alt={division.organization.logo.alt_text || division.organization.name || "Organization logo"}
-                              fill
-                              className="object-cover"
-                            />
+                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
+                            <Image src={division.organization.logo.public_url} alt="" fill className="object-cover" />
                           </div>
                         ) : (
-                          <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <span className="text-[10px] font-semibold text-zinc-500">L</span>
+                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                            {(division.organization?.name || "O").charAt(0)}
                           </div>
                         )}
-                        <span className="truncate">{division.organization?.name || "Global"}</span>
+                        <div className="min-w-0 flex-1">
+                          {division.organization ? (
+                            <>
+                              <Link 
+                                href={`?view=${division.organization.id}`} 
+                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
+                              >
+                                {division.organization.name}
+                              </Link>
+                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                                {division.organization.id}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-zinc-500">Global</span>
+                          )}
+                        </div>
+                        {division.organization?.slug && (
+                          <Link
+                            href={`/leagues/${division.organization.slug}`}
+                            target="_blank"
+                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover/org:opacity-100 hover:bg-zinc-800 hover:text-red-400 transition-all"
+                            title="Open public organization page"
+                          >
+                            <ExternalLink size={12} />
+                          </Link>
+                        )}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[140px] w-[140px] p-0">
