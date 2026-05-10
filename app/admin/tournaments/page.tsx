@@ -548,7 +548,7 @@ export default function AdminTournamentsPage() {
               : paginatedTournaments.map((t) => (
                   <tr key={t.id} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {t.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image src={t.logo.public_url} alt="" fill className="object-cover" />
@@ -590,7 +590,7 @@ export default function AdminTournamentsPage() {
                         <Link href={`?view=${t.series.id}`} className="hover:text-red-500 hover:underline">{t.series.name}</Link>
                       ) : "-"}
                     </td>
-                    <td className="relative z-0 p-0 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                    <td className="relative z-0 p-0 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2 px-3 py-2 group/org">
                         {(t.organization?.logo?.public_url || t.series?.organization?.logo?.public_url) ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
