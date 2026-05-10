@@ -59,8 +59,8 @@ export default function AdminEventSeriesPage() {
 
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [filter, setFilter] = useState("");
-  const [sortBy, setSortBy] = useState<keyof EventSeriesRow | "organization_name">("created_at");
-  const [sortAsc, setSortAsc] = useState(false);
+  const [sortBy, setSortBy] = useState<keyof EventSeriesRow | "organization_name">("name");
+  const [sortAsc, setSortAsc] = useState(true);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [mounted, setMounted] = useState(false);
@@ -90,7 +90,7 @@ export default function AdminEventSeriesPage() {
             logo_image:logo_id(public_url, alt_text)
           )
         `)
-      .order("created_at", { ascending: false });
+      .order("name", { ascending: true });
 
     if (error) throw new Error(error.message || "Unable to fetch event series.");
 

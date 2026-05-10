@@ -154,7 +154,7 @@ export default function AdminTournamentsPage() {
   const [mounted, setMounted] = useState(false);
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [filter, setFilter] = useState("");
-  const [sortBy, setSortBy] = useState<SortKey>("created_at");
+  const [sortBy, setSortBy] = useState<SortKey>("year");
   const [sortAsc, setSortAsc] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -211,7 +211,7 @@ export default function AdminTournamentsPage() {
           logo:images!tournaments_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
           poster:images!tournaments_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
         `)
-      .order("created_at", { ascending: false });
+      .order("year", { ascending: false });
 
     if (error) throw new Error(error.message || "Unable to fetch tournaments.");
 
