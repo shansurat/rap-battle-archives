@@ -80,7 +80,7 @@ export default function AdminEventsPage() {
 
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [filter, setFilter] = useState("");
-  const [sortBy, setSortBy] = useState<SortKey>("created_at");
+  const [sortBy, setSortBy] = useState<SortKey>("date");
   const [sortAsc, setSortAsc] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
