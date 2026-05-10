@@ -442,7 +442,7 @@ export default function AdminEventsPage() {
                         <div className="min-w-0 flex-1">
                           {e.organization ? (
                               <Link 
-                                href={`?view=${e.organization.id}`}
+                                href={`?edit-organization=${e.organization.id}&name=${encodeURIComponent(e.organization.name || "")}`}
                                 className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                                 title={e.organization.name || "Organization"}
                               >
@@ -493,7 +493,7 @@ export default function AdminEventsPage() {
                            )}
                            <div className="min-w-0 flex-1">
                              <Link 
-                               href={`/admin/event-series?view=${e.series.id}`} 
+                               href={`?edit-series=${e.series.id}`} 
                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
                              >
                                {e.series.name}

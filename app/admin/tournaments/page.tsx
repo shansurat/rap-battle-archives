@@ -587,7 +587,7 @@ export default function AdminTournamentsPage() {
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{t.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {t.series ? (
-                        <Link href={`?view=${t.series.id}`} className="hover:text-red-500 hover:underline">{t.series.name}</Link>
+                        <Link href={`?edit-tournament-series=${t.series.id}`} className="hover:text-red-500 hover:underline">{t.series.name}</Link>
                       ) : (
                         <span className="text-zinc-500">—</span>
                       )}
@@ -611,7 +611,7 @@ export default function AdminTournamentsPage() {
                         <div className="min-w-0 flex-1">
                           {t.organization ? (
                               <Link 
-                                href={`?view=${t.organization.id}`}
+                                href={`?edit-organization=${t.organization.id}&name=${encodeURIComponent(t.organization.name || "")}`}
                                 className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                                 title={t.organization.name || "Organization"}
                               >
@@ -619,7 +619,7 @@ export default function AdminTournamentsPage() {
                               </Link>
                           ) : t.series?.organization ? (
                               <Link 
-                                href={`?view=${t.series.organization.id}`}
+                                href={`?edit-organization=${t.series.organization.id}&name=${encodeURIComponent(t.series.organization.name || "")}`}
                                 className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                                 title={t.series.organization.name || "Organization"}
                               >
@@ -663,7 +663,7 @@ export default function AdminTournamentsPage() {
                            {t.champion.avatar?.public_url && (
                              <div className="h-6 w-6 rounded-full overflow-hidden border border-zinc-700"><Image src={t.champion.avatar.public_url} alt="" width={24} height={24} className="object-cover" /></div>
                            )}
-                           <Link href={`?view=${t.champion.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(t.champion)}</Link>
+                           <Link href={`?edit-emcee=${t.champion.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(t.champion)}</Link>
                         </div>
                        ) : <span className="text-zinc-500">—</span>}
                     </td>
@@ -673,7 +673,7 @@ export default function AdminTournamentsPage() {
                            {t.runner_up.avatar?.public_url && (
                              <div className="h-6 w-6 rounded-full overflow-hidden border border-zinc-700"><Image src={t.runner_up.avatar.public_url} alt="" width={24} height={24} className="object-cover" /></div>
                            )}
-                           <Link href={`?view=${t.runner_up.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(t.runner_up)}</Link>
+                           <Link href={`?edit-emcee=${t.runner_up.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(t.runner_up)}</Link>
                         </div>
                        ) : <span className="text-zinc-500">—</span>}
                     </td>

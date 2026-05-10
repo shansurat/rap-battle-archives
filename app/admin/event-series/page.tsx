@@ -376,7 +376,7 @@ export default function AdminEventSeriesPage() {
                           {s.organization ? (
                             <>
                               <Link 
-                                href={`?view=${s.organization.id}`}
+                                href={`?edit-organization=${s.organization.id}&name=${encodeURIComponent(s.organization.name || "")}`}
                                 className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                                 title={s.organization.name || "Organization"}
                               >

@@ -582,7 +582,7 @@ export default function AdminDivisionsPage() {
                           {division.organization ? (
                             <>
                               <Link 
-                                href={`?view=${division.organization.id}`}
+                                href={`?edit-organization=${division.organization.id}&name=${encodeURIComponent(division.organization.name || "")}`}
                                 className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                                 title={division.organization.name || "Organization"}
                               >

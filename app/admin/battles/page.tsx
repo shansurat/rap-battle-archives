@@ -684,7 +684,7 @@ export default function BattlesManagementPage() {
                           {battle.event?.organization ? (
                             <>
                               <Link 
-                                href={`?view=${battle.event.organization.id}`}
+                                href={`?edit-organization=${battle.event.organization.id}&name=${encodeURIComponent(battle.event.organization.name || "")}`}
                                 className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                                 title={battle.event.organization.name || "Organization"}
                               >

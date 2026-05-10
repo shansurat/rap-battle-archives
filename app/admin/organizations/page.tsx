@@ -75,7 +75,9 @@ export default function AdminLeaguesPage() {
 
   const openEditSheet = (organization: LeagueRow) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("view", organization.id);
+    params.set("edit-organization", organization.id);
+    params.set("name", organization.name || "");
+    params.delete("view");
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 

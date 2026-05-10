@@ -151,7 +151,7 @@ export default function AdminTournamentSeriesPage() {
     const params = new URLSearchParams(searchParams.toString());
     params.set("add-series", "true");
     params.delete("view");
-    params.delete("edit-series");
+    params.delete("edit-tournament-series");
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
@@ -408,7 +408,7 @@ export default function AdminTournamentSeriesPage() {
                           {s.organization ? (
                             <>
                               <Link 
-                                href={`?view=${s.organization.id}`}
+                                href={`?edit-organization=${s.organization.id}&name=${encodeURIComponent(s.organization.name || "")}`}
                                 className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                                 title={s.organization.name || "Organization"}
                               >

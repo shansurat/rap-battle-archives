@@ -28,6 +28,7 @@ export function OrganizationSheetManager() {
   const viewId = searchParams.get("view");
   const editId = (viewId?.startsWith("org-") ? viewId : null) || searchParams.get("edit-organization");
   const isAdding = searchParams.get("add-organization") === "true";
+  const providedName = searchParams.get("name");
   const isOpen = !!editId || isAdding;
 
   const [activeTab, setActiveTab] = useState<"details" | "events" | "tournaments">("details");
@@ -43,6 +44,7 @@ export function OrganizationSheetManager() {
     params.delete("view");
     params.delete("edit-organization");
     params.delete("add-organization");
+    params.delete("name");
     const query = params.toString();
     router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
@@ -203,7 +205,7 @@ export function OrganizationSheetManager() {
                 {initialData?.logo?.public_url ? (
                   <Image 
                     src={initialData.logo.public_url} 
-                    alt={initialData.name || "Logo"} 
+                    alt={initialData.name || providedName || "Logo"} 
                     fill 
                     className="object-cover"
                   />
@@ -211,12 +213,12 @@ export function OrganizationSheetManager() {
                   <div
                     className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
                     style={{
-                      backgroundColor: initialData?.name 
-                        ? `hsl(${Math.abs(initialData.name.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
+                      backgroundColor: (initialData?.name || providedName)
+                        ? `hsl(${Math.abs((initialData?.name || providedName).split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
                         : "#27272a",
                     }}
                   >
-                    {(initialData?.name || "O").charAt(0)}
+                    {(initialData?.name || providedName || "O").charAt(0)}
                   </div>
                 )}
               </div>
@@ -224,7 +226,7 @@ export function OrganizationSheetManager() {
                 <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
                   {isAdding ? "New Organization" : (
                     <>
-                      {initialData?.name || "Edit Organization"}
+                      {initialData?.name || providedName || "Edit Organization"}
                       {initialData?.abbreviation && (
                         <span className="ml-2 text-zinc-500 font-mono text-xs font-normal uppercase tracking-widest opacity-70">
                           [{initialData.abbreviation}]

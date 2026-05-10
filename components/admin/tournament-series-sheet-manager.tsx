@@ -68,7 +68,7 @@ export function TournamentSeriesSheetManager() {
   const { mutate } = useSWRConfig();
 
   const viewId = searchParams.get("view");
-  const editId = (viewId?.startsWith("tns-") ? viewId : null) || searchParams.get("edit-series");
+  const editId = (viewId?.startsWith("tns-") ? viewId : null) || searchParams.get("edit-tournament-series");
   const isAdding = searchParams.get("add-series") === "true";
   const isOpen = !!editId || isAdding;
 
@@ -81,7 +81,7 @@ export function TournamentSeriesSheetManager() {
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
-    params.delete("edit-series");
+    params.delete("edit-tournament-series");
     params.delete("add-series");
     const query = params.toString();
     router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
