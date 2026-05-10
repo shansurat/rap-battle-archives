@@ -152,22 +152,24 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
         console.log(`[Batch] Worker ${workerId} picking up task: ${task.title}`);
 
         try {
-          updateTask(task.id, { status: "processing", subStatus: "Preparing audio..." });
+          updateTask(task.id, { status: "processing", subStatus: "Checking storage & preparing audio..." });
 
           // Start transcription (RapidAPI download + AAI submission)
+          // Note: This call is the "long" one because of the download/upload cycle.
           const startRes = (await startTranscriptionAction(task.id, task.youtube_id)) as any;
           
           if (!startRes.ok) throw new Error(startRes.error || "Failed to start");
           if (!startRes.id) throw new Error("No assembly ID returned");
 
           const src = startRes.source === "supabase" ? "supabase" : "rapidapi";
-          const srcLabel = src === "supabase" ? "Cached" : "RapidAPI";
+          const srcLabel = src === "supabase" ? "Cached Audio Found" : "Fresh Download via RapidAPI";
+          const waitHint = src === "rapidapi" ? " (this took ~45s)" : "";
 
           updateTask(task.id, {
             status: "transcribing",
             assemblyId: startRes.id,
             source: src,
-            subStatus: `${srcLabel} → Transcribing`,
+            subStatus: `${srcLabel}${waitHint} → Transcribing`,
           });
 
         } catch (err: any) {
