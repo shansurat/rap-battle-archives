@@ -442,12 +442,9 @@ export default function AdminEventsPage() {
                         <div className="min-w-0 flex-1">
                           {e.organization ? (
                             <>
-                              <Link 
-                                href={`?view=${e.organization.id}`} 
-                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
-                              >
+                              <div className="truncate text-sm font-medium">
                                 {e.organization.name}
-                              </Link>
+                              </div>
                               <div className="truncate text-[9px] font-mono font-light text-zinc-500">
                                 {e.organization.id}
                               </div>
@@ -460,13 +457,16 @@ export default function AdminEventsPage() {
                           <Link
                             href={`/leagues/${e.organization.slug}`}
                             target="_blank"
-                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover/org:opacity-100 hover:bg-zinc-800 hover:text-red-400 transition-all"
-                            title="Open public organization page"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${e.organization.name || "organization"}`}
+                            title="Open public organization page in new tab"
                           >
-                            <ExternalLink size={12} />
+                            <ExternalLink size={13} />
                           </Link>
                         ) : e.organization ? (
-                          <span className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center text-zinc-500">—</span>
+                          <span className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100">
+                            <ExternalLink size={13} />
+                          </span>
                         ) : null}
                       </div>
                     </td>

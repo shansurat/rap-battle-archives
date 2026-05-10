@@ -683,18 +683,15 @@ export default function BattlesManagementPage() {
                         <div className="min-w-0 flex-1">
                           {battle.event?.organization ? (
                             <>
-                              <Link 
-                                href={`?view=${battle.event.organization.id}`} 
-                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
-                              >
+                              <div className="truncate text-sm font-medium">
                                 {battle.event.organization.name}
-                              </Link>
+                              </div>
                               <div className="truncate text-[9px] font-mono font-light text-zinc-500">
                                 {battle.event.organization.id}
                               </div>
                             </>
                           ) : (
-                            <span className="text-zinc-500">Global</span>
+                            <span className="text-zinc-500">—</span>
                           )}
                         </div>
                         {battle.event?.organization?.slug ? (

@@ -581,32 +581,34 @@ export default function AdminDivisionsPage() {
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                        {division.organization ? (
-                          <>
-                            <Link
-                              href={`?view=${division.organization.id}`}
-                              className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
-                            >
-                              {division.organization.name}
-                            </Link>
-                            {division.organization.slug ? (
-                              <Link
-                                href={`/leagues/${division.organization.slug}`}
-                                target="_blank"
-                                className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
-                                aria-label={`Open public page for ${division.organization.name || "organization"}`}
-                                title="Open public organization page in new tab"
-                              >
-                                <ExternalLink size={13} />
-                              </Link>
-                            ) : (
-                              <span className="text-zinc-500 ml-auto inline-flex h-7 w-7 items-center justify-center">—</span>
-                            )}
-                          </>
-                        ) : (
-                          <span className="text-zinc-500">—</span>
-                        )}
+                          {division.organization ? (
+                            <>
+                              <div className="truncate text-sm font-medium">
+                                {division.organization.name}
+                              </div>
+                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                                {division.organization.id}
+                              </div>
+                            </>
+                          ) : (
+                            <span className="text-zinc-500">—</span>
+                          )}
                         </div>
+                        {division.organization?.slug ? (
+                          <Link
+                            href={`/leagues/${division.organization.slug}`}
+                            target="_blank"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${division.organization.name || "organization"}`}
+                            title="Open public organization page in new tab"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        ) : division.organization ? (
+                          <span className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100">
+                            <ExternalLink size={13} />
+                          </span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[140px] w-[140px] p-0">

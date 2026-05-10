@@ -407,30 +407,32 @@ export default function AdminTournamentSeriesPage() {
                         <div className="min-w-0 flex-1">
                           {s.organization ? (
                             <>
-                              <Link
-                                href={`?view=${s.organization.id}`}
-                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
-                              >
+                              <div className="truncate text-sm font-medium">
                                 {s.organization.name}
-                              </Link>
-                              {s.organization.slug ? (
-                                <Link
-                                  href={`/leagues/${s.organization.slug}`}
-                                  target="_blank"
-                                  className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
-                                  aria-label={`Open public page for ${s.organization.name || "organization"}`}
-                                  title="Open public organization page in new tab"
-                                >
-                                  <ExternalLink size={13} />
-                                </Link>
-                              ) : (
-                                <span className="text-zinc-500 ml-auto inline-flex h-7 w-7 items-center justify-center">—</span>
-                              )}
+                              </div>
+                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                                {s.organization.id}
+                              </div>
                             </>
                           ) : (
                             <span className="text-zinc-500">—</span>
                           )}
                         </div>
+                        {s.organization?.slug ? (
+                          <Link
+                            href={`/leagues/${s.organization.slug}`}
+                            target="_blank"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${s.organization.name || "organization"}`}
+                            title="Open public organization page in new tab"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        ) : s.organization ? (
+                          <span className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100">
+                            <ExternalLink size={13} />
+                          </span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.created_at)}</td>

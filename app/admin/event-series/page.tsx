@@ -375,12 +375,9 @@ export default function AdminEventSeriesPage() {
                         <div className="min-w-0 flex-1">
                           {s.organization ? (
                             <>
-                              <Link
-                                href={`?view=${s.organization.id}`}
-                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
-                              >
+                              <div className="truncate text-sm font-medium">
                                 {s.organization.name}
-                              </Link>
+                              </div>
                               <div className="truncate text-[9px] font-mono font-light text-zinc-500">
                                 {s.organization.id}
                               </div>
