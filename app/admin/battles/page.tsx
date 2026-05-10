@@ -83,7 +83,7 @@ type BattleRow = {
   }[];
 };
 
-type SortKey = keyof BattleRow | "event_name" | "tournament_name";
+type SortKey = keyof BattleRow | "event_name" | "tournament_name" | "league_name";
 
 const formatHumanReadableDate = (value: string | null | undefined) => {
   if (!value) return "-";
@@ -367,6 +367,9 @@ export default function BattlesManagementPage() {
     } else if (sortBy === "tournament_name") {
       aVal = a.tournament?.name || "";
       bVal = b.tournament?.name || "";
+    } else if (sortBy === "league_name") {
+      aVal = a.event?.organization?.name || "";
+      bVal = b.event?.organization?.name || "";
     } else {
       aVal = a[sortBy as keyof BattleRow] ?? "";
       bVal = b[sortBy as keyof BattleRow] ?? "";
@@ -541,12 +544,12 @@ export default function BattlesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
-                    onClick={() => handleHeaderSort("event_name")}
+                    className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 text-xs font-bold uppercase text-zinc-400 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("league_name")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span className={renderColumnLabelColor("event_name")}>Organization</span>
-                      {renderSortIndicator("event_name")}
+                      <span className={renderColumnLabelColor("league_name")}>Organization</span>
+                      {renderSortIndicator("league_name")}
                     </div>
                   </th>
                   <th
@@ -661,14 +664,19 @@ export default function BattlesManagementPage() {
                     <td className="min-w-[200px] w-[200px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="truncate font-mono font-light">{battle.slug || "—"}</div>
                     </td>
-                    <td className="min-w-[280px] w-[280px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2 group/org">
+                    <td className="min-w-[280px] w-[280px] p-0 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                      <div className="flex items-center gap-2 px-3 py-2 group/org">
                         {battle.event?.organization?.logo?.public_url ? (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
-                            <Image src={battle.event.organization.logo.public_url} alt="" fill className="object-cover" />
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
+                            <Image
+                              src={battle.event.organization.logo.public_url}
+                              alt={battle.event.organization.name || "Logo"}
+                              fill
+                              className="object-cover"
+                            />
                           </div>
                         ) : (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-zinc-500">
                             {(battle.event?.organization?.name || "O").charAt(0)}
                           </div>
                         )}
@@ -686,18 +694,26 @@ export default function BattlesManagementPage() {
                               </div>
                             </>
                           ) : (
-                            <span className="text-zinc-500">—</span>
+                            <span className="text-zinc-500">Global</span>
                           )}
                         </div>
-                        {battle.event?.organization?.slug && (
+                        {battle.event?.organization?.slug ? (
                           <Link
                             href={`/leagues/${battle.event.organization.slug}`}
                             target="_blank"
-                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover/org:opacity-100 hover:bg-zinc-800 hover:text-red-400 transition-all"
-                            title="Open public organization page"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${battle.event.organization.name || "organization"}`}
+                            title="Open public organization page in new tab"
                           >
-                            <ExternalLink size={12} />
+                            <ExternalLink size={13} />
                           </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
                         )}
                       </div>
                     </td>

@@ -59,7 +59,7 @@ export default function AdminEventSeriesPage() {
 
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [filter, setFilter] = useState("");
-  const [sortBy, setSortBy] = useState<keyof EventSeriesRow | "organization_name">("name");
+  const [sortBy, setSortBy] = useState<keyof EventSeriesRow | "league_name">("name");
   const [sortAsc, setSortAsc] = useState(true);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -148,16 +148,16 @@ export default function AdminEventSeriesPage() {
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const sortColumns: Array<{ label: string; value: keyof EventSeriesRow | "organization_name" }> = [
+  const sortColumns: Array<{ label: string; value: keyof EventSeriesRow | "league_name" }> = [
     { label: "Created At", value: "created_at" },
     { label: "Updated At", value: "updated_at" },
     { label: "Name", value: "name" },
-    { label: "Organization", value: "organization_name" },
+    { label: "Organization", value: "league_name" },
     { label: "Status", value: "status" },
     { label: "Slug", value: "slug" },
   ];
 
-  const handleHeaderSort = (column: keyof EventSeriesRow | "organization_name") => {
+  const handleHeaderSort = (column: keyof EventSeriesRow | "league_name") => {
     if (sortBy === column) {
       setSortAsc((prev) => !prev);
     } else {
@@ -166,8 +166,8 @@ export default function AdminEventSeriesPage() {
     }
   };
 
-  const getSortValue = (row: EventSeriesRow, key: keyof EventSeriesRow | "organization_name"): string | number => {
-    if (key === "organization_name") return row.organization?.name?.toLowerCase() || "";
+  const getSortValue = (row: EventSeriesRow, key: keyof EventSeriesRow | "league_name"): string | number => {
+    if (key === "league_name") return row.organization?.name?.toLowerCase() || "";
     const value = row[key as keyof EventSeriesRow];
     if (value === null || value === undefined) return "";
     if (typeof value === "string") return value.toLowerCase();
@@ -246,7 +246,7 @@ export default function AdminEventSeriesPage() {
     </div>
   );
 
-  const renderSortIndicator = (column: keyof EventSeriesRow | "organization_name") => {
+  const renderSortIndicator = (column: keyof EventSeriesRow | "league_name") => {
     if (sortBy !== column) return <ArrowUpDown size={14} />;
     return sortAsc ? (
       <ArrowUp size={14} className="text-red-500" />
@@ -255,7 +255,7 @@ export default function AdminEventSeriesPage() {
     );
   };
 
-  const renderColumnLabelColor = (column: keyof EventSeriesRow | "organization_name") => {
+  const renderColumnLabelColor = (column: keyof EventSeriesRow | "league_name") => {
     if (sortBy === column) return "text-red-400";
     return "";
   };
@@ -282,10 +282,10 @@ export default function AdminEventSeriesPage() {
                   {renderSortIndicator("slug")}
                 </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("organization_name")}>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs font-bold uppercase text-zinc-400 hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("organization_name")}>Organization</span>
-                  {renderSortIndicator("organization_name")}
+                  <span className={renderColumnLabelColor("league_name")}>Organization</span>
+                  {renderSortIndicator("league_name")}
                 </div>
               </th>
               <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("created_at")}>
@@ -356,14 +356,19 @@ export default function AdminEventSeriesPage() {
                       </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.slug || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2 group/org">
+                    <td className="relative z-0 p-0 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                      <div className="flex items-center gap-2 px-3 py-2 group/org">
                         {s.organization?.logo?.public_url ? (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
-                            <Image src={s.organization.logo.public_url} alt="" fill className="object-cover" />
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
+                            <Image
+                              src={s.organization.logo.public_url}
+                              alt={s.organization.name || "Logo"}
+                              fill
+                              className="object-cover"
+                            />
                           </div>
                         ) : (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-zinc-500">
                             {(s.organization?.name || "O").charAt(0)}
                           </div>
                         )}
@@ -381,18 +386,26 @@ export default function AdminEventSeriesPage() {
                               </div>
                             </>
                           ) : (
-                            <span className="text-zinc-500">—</span>
+                            <span className="text-zinc-500">Global</span>
                           )}
                         </div>
-                        {s.organization?.slug && (
+                        {s.organization?.slug ? (
                           <Link
                             href={`/leagues/${s.organization.slug}`}
                             target="_blank"
-                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover/org:opacity-100 hover:bg-zinc-800 hover:text-red-400 transition-all"
-                            title="Open public organization page"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${s.organization.name || "organization"}`}
+                            title="Open public organization page in new tab"
                           >
-                            <ExternalLink size={12} />
+                            <ExternalLink size={13} />
                           </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
                         )}
                       </div>
                     </td>

@@ -493,7 +493,7 @@ export default function AdminTournamentsPage() {
                   {renderSortIndicator("series_name")}
                 </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs font-bold uppercase text-zinc-400 hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("league_name")}>Organization</span>
                   {renderSortIndicator("league_name")}
@@ -590,15 +590,20 @@ export default function AdminTournamentsPage() {
                         <Link href={`?view=${t.series.id}`} className="hover:text-red-500 hover:underline">{t.series.name}</Link>
                       ) : "-"}
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2 group/org">
-                        {t.organization?.logo?.public_url ? (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
-                            <Image src={t.organization.logo.public_url} alt="" fill className="object-cover" />
+                    <td className="relative z-0 p-0 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                      <div className="flex items-center gap-2 px-3 py-2 group/org">
+                        {(t.organization?.logo?.public_url || t.series?.organization?.logo?.public_url) ? (
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
+                            <Image 
+                              src={t.organization?.logo?.public_url || t.series?.organization?.logo?.public_url || ""} 
+                              alt={(t.organization?.name || t.series?.organization?.name) || "Logo"} 
+                              fill 
+                              className="object-cover" 
+                            />
                           </div>
                         ) : (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
-                            {(t.organization?.name || "O").charAt(0)}
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-zinc-500">
+                            {(t.organization?.name || t.series?.organization?.name || "O").charAt(0)}
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
@@ -627,18 +632,26 @@ export default function AdminTournamentsPage() {
                                </div>
                              </>
                           ) : (
-                            <span className="text-zinc-500">—</span>
+                            <span className="text-zinc-500">Global</span>
                           )}
                         </div>
-                        {t.organization?.slug && (
+                        {(t.organization?.slug || t.series?.organization?.slug) ? (
                           <Link
-                            href={`/leagues/${t.organization.slug}`}
+                            href={`/leagues/${t.organization?.slug || t.series?.organization?.slug}`}
                             target="_blank"
-                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover/org:opacity-100 hover:bg-zinc-800 hover:text-red-400 transition-all"
-                            title="Open public organization page"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${t.organization?.name || t.series?.organization?.name || "organization"}`}
+                            title="Open public organization page in new tab"
                           >
-                            <ExternalLink size={12} />
+                            <ExternalLink size={13} />
                           </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
                         )}
                       </div>
                     </td>

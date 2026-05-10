@@ -464,7 +464,7 @@ export default function AdminDivisionsPage() {
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
+                className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs font-bold uppercase text-zinc-400 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("league_name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "league_name")}
                 role="button"
@@ -564,14 +564,19 @@ export default function AdminDivisionsPage() {
                         {division.slug || "-"}
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[280px] w-[280px] p-0 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 min-w-[280px] w-[280px] p-0 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
                       <div className="flex items-center gap-2 px-3 py-2 group/org">
                         {division.organization?.logo?.public_url ? (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
-                            <Image src={division.organization.logo.public_url} alt="" fill className="object-cover" />
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
+                            <Image
+                              src={division.organization.logo.public_url}
+                              alt={division.organization.name || "Logo"}
+                              fill
+                              className="object-cover"
+                            />
                           </div>
                         ) : (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-zinc-500">
                             {(division.organization?.name || "O").charAt(0)}
                           </div>
                         )}
@@ -592,15 +597,23 @@ export default function AdminDivisionsPage() {
                             <span className="text-zinc-500">Global</span>
                           )}
                         </div>
-                        {division.organization?.slug && (
+                        {division.organization?.slug ? (
                           <Link
                             href={`/leagues/${division.organization.slug}`}
                             target="_blank"
-                            className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-zinc-400 opacity-0 group-hover/org:opacity-100 hover:bg-zinc-800 hover:text-red-400 transition-all"
-                            title="Open public organization page"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${division.organization.name || "organization"}`}
+                            title="Open public organization page in new tab"
                           >
-                            <ExternalLink size={12} />
+                            <ExternalLink size={13} />
                           </Link>
+                        ) : (
+                          <span
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100"
+                            aria-hidden="true"
+                          >
+                            <ExternalLink size={13} />
+                          </span>
                         )}
                       </div>
                     </td>
