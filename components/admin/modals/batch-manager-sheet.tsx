@@ -1,0 +1,455 @@
+"use client";
+
+import { useState, useEffect, useCallback, useRef } from "react";
+import { 
+  Loader2, 
+  CheckCircle2, 
+  AlertCircle, 
+  Play,
+  Square,
+  RotateCcw,
+  Database,
+  Cloud,
+  Trash2,
+  FileText,
+  Activity,
+} from "lucide-react";
+import { 
+  startTranscriptionAction, 
+  batchCheckStatusesAction, 
+  getMissingTranscriptionsAction,
+  getOrphanedAudioAction,
+  cleanupOrphanedAudioAction
+} from "@/app/admin/youtube-videos/actions";
+import { cn } from "@/lib/utils";
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+  SheetDescription,
+} from "@/components/ui/sheet";
+
+type TaskStatus = "pending" | "processing" | "transcribing" | "completed" | "error";
+
+type TranscriptionTask = {
+  id: string;
+  youtube_id: string;
+  title: string;
+  status: TaskStatus;
+  subStatus?: string;
+  error?: string;
+  assemblyId?: string;
+  source?: "supabase" | "rapidapi";
+};
+
+type Props = {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onComplete?: () => void;
+};
+
+export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
+  const [mode, setMode] = useState<"transcribe" | "cleanup">("transcribe");
+  const [tasks, setTasks] = useState<TranscriptionTask[]>([]);
+  const [isLoading, setIsLoading] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
+  const stopRef = useRef(false);
+  const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const fetchData = useCallback(async () => {
+    setIsLoading(true);
+    setTasks([]);
+    try {
+      if (mode === "transcribe") {
+        const res = await getMissingTranscriptionsAction();
+        if (res.ok && res.data) {
+          setTasks(res.data.map((v: any) => ({
+            id: v.id,
+            youtube_id: v.youtube_id,
+            title: v.youtube_title || v.youtube_id,
+            status: "pending" as TaskStatus,
+          })));
+        }
+      } else {
+        const res = await getOrphanedAudioAction();
+        if (res.ok && res.data) {
+          setTasks(res.data.map((v: any) => ({
+            id: v.id,
+            youtube_id: v.youtube_id,
+            title: v.youtube_title || v.youtube_id,
+            status: "pending" as TaskStatus,
+          })));
+        }
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  }, [mode]);
+
+  useEffect(() => {
+    if (open) fetchData();
+  }, [open, fetchData]);
+
+  useEffect(() => {
+    if (!open && !isProcessing) {
+      setTasks([]);
+      if (pollRef.current) clearInterval(pollRef.current);
+    }
+  }, [open, isProcessing]);
+
+  useEffect(() => {
+    return () => { if (pollRef.current) clearInterval(pollRef.current); };
+  }, []);
+
+  const updateTask = useCallback((id: string, updates: Partial<TranscriptionTask>) => {
+    setTasks(prev => prev.map(t => t.id === id ? { ...t, ...updates } : t));
+  }, []);
+
+  const pollActiveJobs = useCallback(async () => {
+    const currentTasks = await new Promise<TranscriptionTask[]>(resolve => {
+      setTasks(prev => { resolve(prev); return prev; });
+    });
+
+    const active = currentTasks.filter(t => t.status === "transcribing" && t.assemblyId);
+    if (active.length === 0) return;
+
+    const items = active.map(t => ({ assemblyId: t.assemblyId!, recordId: t.id }));
+    const res = await batchCheckStatusesAction(items);
+
+    if (!res.ok) return;
+
+    for (const task of active) {
+      const result = res.results[task.assemblyId!];
+      if (!result) continue;
+
+      if (result.status === "completed") {
+        updateTask(task.id, { status: "completed", subStatus: "Done — audio cleaned up" });
+      } else if (result.status === "error") {
+        updateTask(task.id, { status: "error", error: result.error || "AAI error", subStatus: "Failed" });
+      } else {
+        updateTask(task.id, { subStatus: `AssemblyAI: ${result.status}` });
+      }
+    }
+  }, [updateTask]);
+
+  const MAX_CONCURRENT = 5;
+
+  const runCleanupMode = useCallback(async () => {
+    stopRef.current = false;
+    setIsProcessing(true);
+
+    const pendingTasks = tasks.filter(t => t.status === "pending");
+    
+    for (const task of pendingTasks) {
+      if (stopRef.current) break;
+      updateTask(task.id, { status: "processing", subStatus: "Deleting orphaned file..." });
+      
+      const res = await cleanupOrphanedAudioAction([task.id]);
+      if (res.ok && res.success > 0) {
+        updateTask(task.id, { status: "completed", subStatus: "Storage cleaned" });
+      } else {
+        updateTask(task.id, { status: "error", error: res.errors?.[0] || "Delete failed" });
+      }
+    }
+
+    setIsProcessing(false);
+    if (!stopRef.current) onComplete?.();
+  }, [tasks, updateTask, onComplete]);
+
+  const runBatch = useCallback(async () => {
+    if (mode === "cleanup") return runCleanupMode();
+
+    stopRef.current = false;
+    setIsProcessing(true);
+
+    pollRef.current = setInterval(() => {
+      pollActiveJobs();
+    }, 6000);
+
+    const snapshot = await new Promise<TranscriptionTask[]>(resolve => {
+      setTasks(prev => { resolve(prev); return prev; });
+    });
+
+    const taskQueue = [...snapshot].filter(t => t.status === "pending");
+    let queueIndex = 0;
+
+    const worker = async (workerId: number) => {
+      while (queueIndex < taskQueue.length && !stopRef.current) {
+        const task = taskQueue[queueIndex++];
+        if (!task) continue;
+
+        try {
+          updateTask(task.id, { status: "processing", subStatus: "Preparing audio..." });
+          const startRes = (await startTranscriptionAction(task.id, task.youtube_id)) as any;
+          
+          if (!startRes.ok) throw new Error(startRes.error || "Failed to start");
+          if (!startRes.id) throw new Error("No assembly ID returned");
+
+          const src = startRes.source === "supabase" ? "supabase" : "rapidapi";
+          const srcLabel = src === "supabase" ? "Cached Audio" : "Fresh Download";
+          
+          updateTask(task.id, {
+            status: "transcribing",
+            assemblyId: startRes.id,
+            source: src,
+            subStatus: `${srcLabel} → Transcribing`,
+          });
+        } catch (err: any) {
+          updateTask(task.id, { status: "error", error: err.message, subStatus: "Failed" });
+        }
+      }
+    };
+
+    const workers = Array.from({ length: Math.min(MAX_CONCURRENT, taskQueue.length) })
+      .map((_, i) => worker(i + 1));
+    
+    await Promise.all(workers);
+
+    const waitForCompletion = async () => {
+      while (true) {
+        await new Promise(r => setTimeout(r, 4000));
+        const current = await new Promise<TranscriptionTask[]>(resolve => {
+          setTasks(prev => { resolve(prev); return prev; });
+        });
+        const stillActive = current.some(t => t.status === "transcribing" || t.status === "processing");
+        if (!stillActive) break;
+      }
+    };
+
+    await waitForCompletion();
+
+    if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
+    setIsProcessing(false);
+    if (!stopRef.current) onComplete?.();
+  }, [mode, tasks, updateTask, onComplete, pollActiveJobs, runCleanupMode]);
+
+  const handleStop = () => { stopRef.current = true; };
+  const handleRetry = () => {
+    setTasks(prev => prev.map(t =>
+      t.status === "error" ? { ...t, status: "pending" as TaskStatus, error: undefined, subStatus: undefined } : t
+    ));
+  };
+
+  const completed = tasks.filter(t => t.status === "completed").length;
+  const failed = tasks.filter(t => t.status === "error").length;
+  const pending = tasks.filter(t => t.status === "pending").length;
+  const active = tasks.filter(t => t.status === "transcribing" || t.status === "processing").length;
+  const pct = tasks.length > 0 ? Math.round(((completed + failed) / tasks.length) * 100) : 0;
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none flex flex-col overflow-hidden">
+        
+        {/* Header - Matching Emcee Sheet Template */}
+        <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4 shrink-0">
+          <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600">
+            {isProcessing ? (
+              <Loader2 className="size-6 animate-spin text-red-500" />
+            ) : mode === "transcribe" ? (
+              <Activity className="size-6 text-zinc-400" />
+            ) : (
+              <Trash2 className="size-6 text-zinc-400" />
+            )}
+          </div>
+          <div className="flex-1 min-w-0">
+            <SheetTitle className="text-zinc-100 mt-0 text-xl font-bold">
+              Batch Manager
+            </SheetTitle>
+            <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
+              {mode === "transcribe" ? "Automated Pipeline" : "Storage Maintenance"}
+            </SheetDescription>
+          </div>
+        </SheetHeader>
+
+        {/* Mode Switcher - Professional UI */}
+        <div className="px-6 py-4 border-b border-zinc-900 bg-zinc-950/50 shrink-0">
+          <div className="flex items-center justify-between">
+            <div className="flex bg-zinc-900 p-1 rounded-lg border border-zinc-800 w-fit">
+              <button
+                onClick={() => !isProcessing && setMode("transcribe")}
+                disabled={isProcessing}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2 rounded-md text-xs font-black transition-all uppercase tracking-widest",
+                  mode === "transcribe" 
+                    ? "bg-zinc-800 text-white shadow-[0_2px_10px_rgba(0,0,0,0.5)]" 
+                    : "text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
+                )}
+              >
+                <FileText className="size-3.5" />
+                Transcribe
+              </button>
+              <button
+                onClick={() => !isProcessing && setMode("cleanup")}
+                disabled={isProcessing}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2 rounded-md text-xs font-black transition-all uppercase tracking-widest",
+                  mode === "cleanup" 
+                    ? "bg-zinc-800 text-white shadow-[0_2px_10px_rgba(0,0,0,0.5)]" 
+                    : "text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
+                )}
+              >
+                <Trash2 className="size-3.5" />
+                Cleaner
+              </button>
+            </div>
+
+            <div className="text-right">
+               <p className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest mb-1">Status</p>
+               <p className="text-sm font-black text-zinc-300 tabular-nums">
+                  {isLoading ? "SCANNIG..." : `${tasks.length} ITEMS`}
+               </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Task List */}
+        <div className="flex-1 overflow-y-auto min-h-0 bg-zinc-950">
+          <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-3">
+            {isLoading ? (
+              <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-zinc-500">
+                <Loader2 className="size-8 animate-spin text-zinc-700" />
+                <p className="text-xs uppercase tracking-[0.2em] font-black text-zinc-700">Syncing with Database</p>
+              </div>
+            ) : tasks.length === 0 ? (
+              <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-center">
+                <div className="size-16 rounded-full bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-center mb-2">
+                   <CheckCircle2 className="size-8 text-emerald-500/50" />
+                </div>
+                <div>
+                  <p className="text-lg font-black text-white uppercase tracking-tighter">Everything Optimized</p>
+                  <p className="text-sm text-zinc-500 mt-1 max-w-[280px] mx-auto">
+                    {mode === "transcribe" 
+                      ? "All videos in your archive have been successfully transcribed." 
+                      : "No orphaned audio files found. Storage is at 100% efficiency."}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              tasks.map((task) => (
+                <div
+                  key={task.id}
+                  className={cn(
+                    "flex items-center gap-4 px-4 py-4 rounded-xl border transition-all duration-300 group",
+                    task.status === "processing" || task.status === "transcribing"
+                      ? "bg-zinc-900 border-zinc-700 ring-1 ring-zinc-700/50"
+                      : task.status === "completed"
+                      ? "bg-emerald-500/5 border-emerald-900/20"
+                      : task.status === "error"
+                      ? "bg-red-950/10 border-red-900/30"
+                      : "bg-zinc-900/40 border-zinc-800/80 hover:border-zinc-700"
+                  )}
+                >
+                  <div className="relative size-12 rounded-lg overflow-hidden bg-zinc-950 shrink-0 border border-zinc-800 shadow-inner">
+                    <img
+                      src={`https://img.youtube.com/vi/${task.youtube_id}/default.jpg`}
+                      alt=""
+                      className="w-full h-full object-cover grayscale opacity-40 group-hover:opacity-60 transition-opacity"
+                    />
+                    {(task.status === "processing" || task.status === "transcribing") && (
+                      <div className="absolute inset-0 bg-black/60 flex items-center justify-center">
+                         <Loader2 className="size-4 animate-spin text-white" />
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-black truncate text-zinc-100 tracking-tight mb-1">{task.title}</p>
+                    <div className="flex items-center gap-2">
+                      <span className={cn(
+                        "text-[9px] uppercase font-black tracking-widest px-1.5 py-0.5 rounded",
+                        task.status === "pending" && "bg-zinc-800 text-zinc-500",
+                        task.status === "processing" && "bg-amber-500/10 text-amber-500",
+                        task.status === "transcribing" && "bg-amber-500/10 text-amber-400",
+                        task.status === "completed" && "bg-emerald-500/10 text-emerald-500",
+                        task.status === "error" && "bg-red-500/10 text-red-500",
+                      )}>
+                        {task.status === "processing" && mode === "cleanup" ? "deleting" : task.status}
+                      </span>
+                      {task.subStatus && (
+                        <span className="text-[9px] text-zinc-600 truncate font-mono">/ {task.subStatus}</span>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="shrink-0">
+                    {task.status === "completed" && <CheckCircle2 className="size-5 text-emerald-500" />}
+                    {task.status === "error" && <AlertCircle className="size-5 text-red-500" />}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        {/* Footer - Professional Action Bar */}
+        {tasks.length > 0 && (
+          <div className="p-8 border-t border-zinc-900 bg-zinc-950 shrink-0 flex flex-col md:flex-row items-center gap-8">
+             <div className="flex-1 w-full space-y-3">
+                <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-[0.2em] text-zinc-600">
+                  <span>Pipeline Progress</span>
+                  <span className="text-white tabular-nums">{pct}%</span>
+                </div>
+                <div className="w-full h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
+                  <div
+                    className={cn(
+                      "h-full transition-all duration-700 ease-out rounded-full shadow-[0_0_15px_rgba(0,0,0,0.5)]",
+                      mode === "cleanup" ? "bg-emerald-600" : "bg-red-600"
+                    )}
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                <div className="flex gap-4 text-[10px] font-bold uppercase tracking-wider">
+                  <span className="flex items-center gap-1.5 text-emerald-500">
+                    <div className="size-1.5 rounded-full bg-emerald-500" /> {completed} COMPLETED
+                  </span>
+                  <span className="flex items-center gap-1.5 text-red-500">
+                     <div className="size-1.5 rounded-full bg-red-500" /> {failed} FAILED
+                  </span>
+                  <span className="flex items-center gap-1.5 text-zinc-600">
+                     <div className="size-1.5 rounded-full bg-zinc-800" /> {pending} QUEUED
+                  </span>
+                </div>
+              </div>
+
+              <div className="flex items-center gap-3 shrink-0">
+                 {failed > 0 && !isProcessing && (
+                    <button
+                      onClick={handleRetry}
+                      className="flex items-center justify-center h-12 px-5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all active:scale-95"
+                      title="Retry Failed Tasks"
+                    >
+                      <RotateCcw className="size-5" />
+                    </button>
+                  )}
+
+                {!isProcessing && pending > 0 && (
+                  <button
+                    onClick={runBatch}
+                    className={cn(
+                      "flex items-center gap-3 h-12 px-8 rounded-xl text-xs font-black text-white transition-all shadow-xl active:scale-95 uppercase tracking-widest",
+                      mode === "cleanup" 
+                        ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/20" 
+                        : "bg-red-600 hover:bg-red-500 shadow-red-900/20"
+                    )}
+                  >
+                    <Play className="size-4 fill-current" />
+                    {completed > 0 || failed > 0 ? "Resume Pipeline" : mode === "cleanup" ? "Execute Purge" : "Start Pipeline"}
+                  </button>
+                )}
+                {isProcessing && (
+                  <button
+                    onClick={handleStop}
+                    className="flex items-center gap-3 h-12 px-8 rounded-xl text-xs font-black text-red-400 bg-red-950/30 border border-red-900/20 hover:bg-red-900/40 transition-all active:scale-95 uppercase tracking-widest"
+                  >
+                    <Square className="size-4 fill-current" />
+                    Halt Process
+                  </button>
+                )}
+              </div>
+          </div>
+        )}
+      </SheetContent>
+    </Sheet>
+  );
+}

@@ -9,7 +9,7 @@ import {
   createYoutubeVideoAction,
   deleteYoutubeVideoAction,
 } from "./actions";
-import { BatchTranscriptionModal } from "@/components/admin/modals/batch-transcription-modal";
+import { BatchManagerSheet } from "@/components/admin/modals/batch-manager-sheet";
 import YoutubeVideoForm from "@/components/admin/forms/youtube-video-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
@@ -531,7 +531,7 @@ export default function YoutubeVideosAdminPage() {
         </SheetContent>
       </Sheet>
 
-      <BatchTranscriptionModal 
+      <BatchManagerSheet 
         open={isBatchOpen}
         onOpenChange={setIsBatchOpen}
         onComplete={() => {

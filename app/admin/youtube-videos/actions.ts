@@ -525,40 +525,21 @@ export async function getTranscriptionsAction() {
 export async function getMissingTranscriptionsAction() {
   const supabase = createAdminClient();
   
-  // Use a Left Join + Filter to find videos that have NO transcription record at all.
-  // This is highly efficient as the filtering happens on the database side.
-  // Use a Left Join + Filter to find videos that have NO transcription record at all.
-  // This is highly efficient as the filtering happens on the database side.
-  const { data: noRecordData, error: noRecordError } = await supabase
+  // Use a LEFT JOIN with count: 'none' to efficiently find videos without transcriptions.
+  // This avoids the 1000-row limit of fetching IDs manually and bypasses slow count estimates.
+  const { data, error } = await supabase
     .from("youtube_videos")
-    .select("id, youtube_id, youtube_title, created_at, youtube_video_transcriptions!left(id)")
+    .select("id, youtube_id, youtube_title, created_at, youtube_video_transcriptions!left(id)", { count: 'none' })
     .is("youtube_video_transcriptions", null)
     .order("created_at", { ascending: false })
-    .limit(1000);
+    .limit(500);
 
-  if (noRecordError) return { ok: false, error: noRecordError.message };
-
-  // Also find videos that have a record but no full_text (failed or pending)
-  const { data: emptyData, error: emptyError } = await supabase
-    .from("youtube_videos")
-    .select("id, youtube_id, youtube_title, created_at, youtube_video_transcriptions!inner(id, full_text)")
-    .is("youtube_video_transcriptions.full_text", null)
-    .order("created_at", { ascending: false })
-    .limit(1000);
-
-  if (emptyError && emptyError.code !== "PGRST116") { // Ignore if none found
-    console.warn("Error fetching empty transcriptions:", emptyError);
+  if (error) {
+    console.error("[Database] Error fetching missing transcriptions:", error.message);
+    return { ok: false, error: error.message };
   }
 
-  // Combine and de-duplicate results
-  const combined = [...(noRecordData || []), ...(emptyData || [])];
-  const uniqueMap = new Map();
-  combined.forEach(v => uniqueMap.set(v.id, v));
-  
-  const finalResults = Array.from(uniqueMap.values())
-    .sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
-  
-  return { ok: true, data: finalResults };
+  return { ok: true, data: data || [] };
 }
 
 // Batch check multiple transcription statuses in a single server call.

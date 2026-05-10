@@ -25,7 +25,8 @@ const getCachedEmcees = unstable_cache(
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
     );
     const from = (page - 1) * PAGE_SIZE;
-    const to = from + PAGE_SIZE - 1;
+    // Fetch one extra to check if there's a next page without doing a slow count(*)
+    const to = from + PAGE_SIZE;
 
     return await supabase
       .from("emcees")
@@ -41,21 +42,20 @@ const getCachedEmcees = unstable_cache(
         ),
         emcee_crews ( crews ( name ) ),
         emcee_tags ( tags ( name ) )
-      `, { count: "exact" })
+      `)
       .eq("status", "published")
       .order("stage_name", { ascending: true })
       .range(from, to);
   },
-  ["emcees-roster"],
+  ["emcees-roster-v2"],
   { revalidate: 3600, tags: ["emcees"] }
 );
 
 const PAGE_SIZE = 24;
 
 async function EmceeGrid({ page }: { page: number }) {
-  // Optimized fetch: removed deep joins that cause slow counts on list pages
-  // Wrapped in unstable_cache to make page switching instant
-  const { data, error, count } = await getCachedEmcees(page);
+  // Optimized fetch: removed deep joins and ALL counts
+  const { data, error } = await getCachedEmcees(page);
 
   if (error) {
     return (
@@ -65,7 +65,9 @@ async function EmceeGrid({ page }: { page: number }) {
     );
   }
 
-  const emcees = (data || []).map((row: any) => {
+  const rawData = data || [];
+  const hasNextPage = rawData.length > PAGE_SIZE;
+  const emcees = rawData.slice(0, PAGE_SIZE).map((row: any) => {
     const crews = row.emcee_crews
       ? row.emcee_crews.map((c: any) => c.crews?.name).filter(Boolean)
       : [];
@@ -84,8 +86,6 @@ async function EmceeGrid({ page }: { page: number }) {
       }
     }
 
-    // Temporarily disabled deep joined counts for performance
-    // Recommendation: Use a cached stats table or denormalized columns for these
     return {
       id: row.id,
       slug: row.slug,
@@ -110,8 +110,6 @@ async function EmceeGrid({ page }: { page: number }) {
       </div>
     );
   }
-
-  const totalPages = Math.ceil((count || 0) / PAGE_SIZE);
 
   return (
     <div className="flex flex-col gap-12">
@@ -188,40 +186,36 @@ async function EmceeGrid({ page }: { page: number }) {
         ))}
       </div>
 
-      {/* Pagination Controls */}
-      {totalPages > 1 && (
-        <nav className="flex items-center justify-center gap-2 py-8 border-t border-zinc-900 mt-8">
-          <Link
-            href={`/emcees?page=${Math.max(1, page - 1)}`}
-            className={cn(
-              "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
-              page <= 1 && "pointer-events-none opacity-20"
-            )}
-          >
-            Prev
-          </Link>
-          
-          <div className="flex items-center gap-1 px-4">
-            <span className="text-sm font-black text-red-600 font-mono">{page}</span>
-            <span className="text-zinc-600 font-mono text-sm">/</span>
-            <span className="text-sm font-black text-zinc-400 font-mono">{totalPages}</span>
-          </div>
+      {/* Pagination Controls - Simplified to avoid COUNT(*) */}
+      <nav className="flex items-center justify-center gap-2 py-8 border-t border-zinc-900 mt-8">
+        <Link
+          href={`/emcees?page=${Math.max(1, page - 1)}`}
+          className={cn(
+            "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+            page <= 1 && "pointer-events-none opacity-20"
+          )}
+        >
+          Prev
+        </Link>
+        
+        <div className="flex items-center gap-1 px-4">
+          <span className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest mr-2">Page</span>
+          <span className="text-sm font-black text-red-600 font-mono">{page}</span>
+        </div>
 
-          <Link
-            href={`/emcees?page=${Math.min(totalPages, page + 1)}`}
-            className={cn(
-              "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
-              page >= totalPages && "pointer-events-none opacity-20"
-            )}
-          >
-            Next
-          </Link>
-        </nav>
-      )}
+        <Link
+          href={`/emcees?page=${page + 1}`}
+          className={cn(
+            "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+            !hasNextPage && "pointer-events-none opacity-20"
+          )}
+        >
+          Next
+        </Link>
+      </nav>
     </div>
   );
 }
-
 
 async function RosterSection({
   searchParams,
@@ -230,7 +224,7 @@ async function RosterSection({
 }) {
   const { page } = await searchParams;
   const currentPage = Number(page) || 1;
-  
+
   return <EmceeGrid page={currentPage} />;
 }
 
