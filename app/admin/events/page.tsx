@@ -15,6 +15,7 @@ import {
   ArrowUpDown,
   ChevronDown,
   ExternalLink,
+  Layers,
 } from "lucide-react";
 
 type EventRow = {
@@ -46,7 +47,7 @@ type EventRow = {
       alt_text?: string;
     } | null;
   } | null;
-  series?: { name: string | null } | null;
+  series?: { id: string; name: string | null; logo?: { public_url: string } | null } | null;
   logo?: {
     id: string;
     public_url: string;
@@ -59,7 +60,7 @@ type EventRow = {
   } | null;
 };
 
-type SortKey = keyof EventRow | "league_name";
+type SortKey = keyof EventRow | "league_name" | "series_name";
 
 const formatHumanReadableDate = (value: string | null | undefined) => {
   if (!value) return "-";
@@ -116,7 +117,13 @@ export default function AdminEventsPage() {
             slug,
             logo_image:logo_id(id, public_url, alt_text)
           ),
-          series:event_series!events_series_id_fkey(name),
+          series:event_series!events_series_id_fkey(
+            id, 
+            name,
+            organization:organizations!event_series_organization_id_fkey(
+              logo_image:logo_id(public_url)
+            )
+          ),
           logo_image:images!events_logo_id_fkey(id, public_url, alt_text),
           poster_image:images!events_poster_id_fkey(id, public_url, alt_text)
         `)
@@ -136,7 +143,17 @@ export default function AdminEventsPage() {
           logo: leagueRow.logo_image ? { id: leagueRow.logo_image.id, public_url: leagueRow.logo_image.public_url, alt_text: leagueRow.logo_image.alt_text || undefined } : null,
         };
       })(),
-      series: Array.isArray(row.series) ? row.series[0] : row.series,
+      series: (() => {
+        const seriesRow = Array.isArray(row.series) ? row.series[0] : row.series;
+        if (!seriesRow) return null;
+        const seriesOrg = Array.isArray(seriesRow.organization) ? seriesRow.organization[0] : seriesRow.organization;
+        const seriesLogo = seriesOrg?.logo_image ? (Array.isArray(seriesOrg.logo_image) ? seriesOrg.logo_image[0] : seriesOrg.logo_image) : null;
+        return {
+          id: seriesRow.id,
+          name: seriesRow.name,
+          logo: seriesLogo ? { public_url: seriesLogo.public_url } : null,
+        };
+      })(),
       logo: row.logo_image ? { id: row.logo_image.id, public_url: row.logo_image.public_url, alt_text: row.logo_image.alt_text || undefined } : null,
       poster: row.poster_image ? { id: row.poster_image.id, public_url: row.poster_image.public_url, alt_text: row.poster_image.alt_text || undefined } : null,
     }));
@@ -182,6 +199,7 @@ export default function AdminEventsPage() {
     { label: "Event Name", value: "event_name" },
     { label: "Slug", value: "slug" },
     { label: "Organization", value: "league_name" },
+    { label: "Event Series", value: "series_name" },
     { label: "Venue", value: "venue_name" },
     { label: "City", value: "city" },
     { label: "Date", value: "date" },
@@ -201,6 +219,7 @@ export default function AdminEventsPage() {
 
   const getSortValue = (row: EventRow, key: SortKey): string | number => {
     if (key === "league_name") return row.organization?.name?.toLowerCase() || "";
+    if (key === "series_name") return row.series?.name?.toLowerCase() || "";
     const value = row[key as keyof EventRow];
     if (value === null || value === undefined) return "";
     if (typeof value === "string") return value.toLowerCase();
@@ -216,6 +235,7 @@ export default function AdminEventsPage() {
       e.event_name?.toLowerCase().includes(q) ||
       e.slug?.toLowerCase().includes(q) ||
       e.organization?.name?.toLowerCase().includes(q) ||
+      e.series?.name?.toLowerCase().includes(q) ||
       e.city?.toLowerCase().includes(q)
     );
   });
@@ -298,7 +318,7 @@ export default function AdminEventsPage() {
       {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
 
       <div className="relative min-h-0 flex-1 overflow-auto border border-zinc-800 bg-zinc-900">
-        <table className="w-full min-w-[1360px] table-fixed border-separate border-spacing-0 text-left text-xs">
+        <table className="w-full min-w-[1600px] table-fixed border-separate border-spacing-0 text-left text-xs">
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
               <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("event_name")}>
@@ -309,6 +329,9 @@ export default function AdminEventsPage() {
               </th>
               <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("league_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Organization</span>{renderSortIndicator("league_name")}</div>
+              </th>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("series_name")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Event Series</span>{renderSortIndicator("series_name")}</div>
               </th>
               <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("venue_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Venue</span>{renderSortIndicator("venue_name")}</div>
@@ -329,7 +352,7 @@ export default function AdminEventsPage() {
               ? Array.from({ length: 20 }).map((_, idx) => (
                   <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
                     <td className="sticky left-0 z-30 p-0"><div className="absolute inset-0 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-40 bg-zinc-800" /></div></td>
-                    <td colSpan={6}><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
+                    <td colSpan={7}><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
                   </tr>
                 ))
               : paginatedEvents.map((e) => (
@@ -396,6 +419,32 @@ export default function AdminEventsPage() {
                           </Link>
                         )}
                       </div>
+                    </td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50">
+                      {e.series ? (
+                         <div className="flex items-center gap-2 group/series">
+                           {e.series.logo?.public_url ? (
+                             <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
+                               <Image src={e.series.logo.public_url} alt="" fill className="object-cover" />
+                             </div>
+                           ) : (
+                             <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                               {(e.series.name || "S").charAt(0)}
+                             </div>
+                           )}
+                           <div className="min-w-0 flex-1">
+                             <Link 
+                               href={`?view=${e.series.id}`} 
+                               className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
+                             >
+                               {e.series.name}
+                             </Link>
+                             <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                               {e.series.id}
+                             </div>
+                           </div>
+                         </div>
+                      ) : "-"}
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 truncate">{e.venue_name || "-"}</td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50">{e.city || "-"}</td>
