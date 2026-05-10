@@ -351,8 +351,8 @@ export default function AdminEventsPage() {
             {isLoading
               ? Array.from({ length: 20 }).map((_, idx) => (
                   <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
-                    <td className="sticky left-0 z-30 p-0"><div className="absolute inset-0 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-40 bg-zinc-800" /></div></td>
-                    <td colSpan={7}><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
+                    <td className="sticky left-0 z-30 p-0"><div className="absolute inset-0 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 flex items-center gap-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-40 bg-zinc-800" /></div></td>
+                    <td colSpan={7} className="group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800"><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
                   </tr>
                 ))
               : paginatedEvents.map((e) => (
@@ -373,14 +373,14 @@ export default function AdminEventsPage() {
                           <div className="truncate text-[9px] font-mono text-zinc-500">{e.id}</div>
                         </div>
                          {e.slug && (
-                          <Link href={`/events/${e.slug}`} target="_blank" className="ml-auto opacity-0 group-hover:opacity-100 p-1 hover:bg-zinc-700 rounded transition-all">
+                          <Link href={`/events/${e.slug}`} target="_blank" className="ml-auto opacity-0 group-hover:opacity-100 p-1 hover:bg-zinc-700 rounded transition-all text-zinc-400 hover:text-white">
                             <ExternalLink size={12} />
                           </Link>
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50">{e.slug || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50">
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.slug || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2 group/org">
                         {e.organization?.logo?.public_url ? (
                           <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
@@ -420,7 +420,7 @@ export default function AdminEventsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50">
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {e.series ? (
                          <div className="flex items-center gap-2 group/series">
                            {e.series.logo?.public_url ? (
@@ -446,10 +446,10 @@ export default function AdminEventsPage() {
                          </div>
                       ) : "-"}
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 truncate">{e.venue_name || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50">{e.city || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50">{formatHumanReadableDate(e.date)}</td>
-                    <td className="sticky right-0 z-30 p-0 px-3 border-l border-zinc-600/50 bg-zinc-950 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 truncate group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.venue_name || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.city || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(e.date)}</td>
+                    <td className="sticky right-0 z-30 p-0 px-3 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${e.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" : e.status === "unlisted" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}>
                           {e.status}
                         </span>
