@@ -270,9 +270,9 @@ export default function AdminEventSeriesPage() {
         <table className="w-full min-w-[1200px] table-fixed border-separate border-spacing-0 text-left text-xs">
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
-              <th className="sticky left-0 top-0 z-50 min-w-[300px] w-[300px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("name")}>
+              <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs hover:text-white transition-colors" onClick={() => handleHeaderSort("name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("name")}>Name</span>
+                  <span className={renderColumnLabelColor("name")}>Event Series</span>
                   {renderSortIndicator("name")}
                 </div>
               </th>
@@ -318,7 +318,7 @@ export default function AdminEventSeriesPage() {
                 ))
               : paginatedEventSeries.map((s) => (
                   <tr key={s.id} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
-                    <td className="sticky left-0 z-30 min-w-[300px] w-[300px] p-0">
+                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {s.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
@@ -342,6 +342,17 @@ export default function AdminEventSeriesPage() {
                             {s.id}
                           </div>
                         </div>
+                        {s.slug && (
+                          <Link
+                            href={`/events/series/${s.slug}`}
+                            target="_blank"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${s.name || "series"}`}
+                            title="Open public series page in new tab"
+                          >
+                            <ExternalLink size={13} />
+                          </Link>
+                        )}
                       </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.slug || "-"}</td>

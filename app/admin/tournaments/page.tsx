@@ -475,9 +475,9 @@ export default function AdminTournamentsPage() {
         <table className="w-full min-w-[1910px] table-fixed border-separate border-spacing-0 text-left text-xs">
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
-              <th className="sticky left-0 top-0 z-50 min-w-[220px] w-[220px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("name")}>
+              <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs hover:text-white transition-colors font-bold uppercase text-zinc-400" onClick={() => handleHeaderSort("name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("name")}>Name</span>
+                  <span className={renderColumnLabelColor("name")}>Tournament</span>
                   {renderSortIndicator("name")}
                 </div>
               </th>
@@ -541,14 +541,14 @@ export default function AdminTournamentsPage() {
             {isLoading
               ? Array.from({ length: skeletonRowCount }).map((_, idx) => (
                   <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
-                    <td className="sticky left-0 z-30 min-w-[220px] w-[220px] p-0"><div className="absolute inset-0 border-r border-zinc-600/50 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 px-3 py-2 flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><div className="flex-1"><Skeleton className="h-4 w-32 bg-zinc-800" /></div></div></td>
+                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0"><div className="absolute inset-0 border-r border-zinc-600/50 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 px-3 py-2 flex items-center gap-2 transition-colors"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><div className="flex-1"><Skeleton className="h-4 w-32 bg-zinc-800" /></div></div></td>
                     <td colSpan={9}><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
                   </tr>
                 ))
               : paginatedTournaments.map((t) => (
                   <tr key={t.id} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
-                    <td className="sticky left-0 z-30 min-w-[220px] w-[220px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
                         {t.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image src={t.logo.public_url} alt="" fill className="object-cover" />

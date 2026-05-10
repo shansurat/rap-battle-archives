@@ -479,8 +479,8 @@ export default function CrewsManagementPage() {
             <table className="w-full min-w-[1800px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[250px] w-[250px] border-r border-zinc-600/50 text-xs uppercase">
-                    Name
+                   <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-400 min-w-[320px] w-[320px] border-r border-zinc-600/50 text-xs uppercase font-bold">
+                    Crew
                   </th>
                   <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
                     Slug
@@ -518,7 +518,7 @@ export default function CrewsManagementPage() {
                     className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10"
                     style={{ opacity: Math.max(0.35, 1 - index * 0.04) }}
                   >
-                    <td className="sticky left-0 z-30 min-w-[250px] w-[250px] p-0">
+                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
                         <Skeleton className="h-8 w-8 rounded-full bg-zinc-800 shrink-0" />
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
@@ -589,7 +589,7 @@ export default function CrewsManagementPage() {
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
-                    className="sticky left-0 top-0 z-50 min-w-[300px] w-[300px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 text-xs hover:text-white transition-colors uppercase font-bold text-zinc-400"
                     onClick={() => handleHeaderSort("name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "name")
@@ -599,7 +599,7 @@ export default function CrewsManagementPage() {
                     aria-label="Sort by Name"
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span className={renderColumnLabelColor("name")}>Name</span>
+                      <span className={renderColumnLabelColor("name")}>Crew</span>
                       {renderSortIndicator("name")}
                     </div>
                   </th>
@@ -710,7 +710,7 @@ export default function CrewsManagementPage() {
                     key={crew.id}
                     className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="sticky left-0 z-30 min-w-[300px] w-[300px] p-0">
+                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
                         {crew.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800 shadow-sm">

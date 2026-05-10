@@ -318,11 +318,11 @@ export default function YoutubeVideosAdminPage() {
             <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold sticky top-0 z-50 shadow-sm">
               <tr>
                 <th 
-                  className="sticky left-0 top-0 z-50 min-w-[340px] w-[340px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                  className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors uppercase font-bold text-xs text-zinc-400"
                   onClick={() => handleHeaderSort("youtube_title")}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
-                    <span className={renderColumnLabelColor("youtube_title")}>Video Title</span>
+                    <span className={renderColumnLabelColor("youtube_title")}>Video</span>
                     {renderSortIndicator("youtube_title")}
                   </div>
                 </th>
@@ -378,7 +378,7 @@ export default function YoutubeVideosAdminPage() {
                 Array.from({ length: Math.max(pageSize, 16) }).map((_, i) => (
                   <tr key={i} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10" style={{ opacity: Math.max(0.35, 1 - i * 0.08) }}>
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 transition-colors">
                         <Skeleton className="h-8 aspect-video shrink-0 rounded bg-zinc-800" />
                         <div className="flex min-w-0 flex-col gap-1">
                           <Skeleton className="h-3 w-40 bg-zinc-800" />
@@ -399,7 +399,7 @@ export default function YoutubeVideosAdminPage() {
                   className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50 transition-colors"
                 >
                   <td 
-                    className="sticky left-0 z-30 min-w-[340px] w-[340px] p-0"
+                    className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0"
                   >
                     <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
                       <div className="relative aspect-video h-8 shrink-0 rounded overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shadow-sm">

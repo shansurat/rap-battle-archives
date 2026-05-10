@@ -438,7 +438,7 @@ export default function AdminDivisionsPage() {
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
               <th
-                className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
+                className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs font-bold uppercase text-zinc-400 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "name")}
                 role="button"

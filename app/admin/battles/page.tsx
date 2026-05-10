@@ -454,7 +454,7 @@ export default function BattlesManagementPage() {
             <table className="w-full min-w-[1680px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="sticky top-0 left-0 z-50 min-w-[340px] w-[340px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Battle</th>
+                  <th className="sticky top-0 left-0 z-50 min-w-[320px] w-[320px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase font-bold text-xs text-zinc-400">Battle</th>
                   <th className="sticky top-0 z-40 min-w-[200px] w-[200px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Slug</th>
                   <th className="sticky top-0 z-40 min-w-[280px] w-[280px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Event</th>
                   <th className="sticky top-0 z-40 min-w-[300px] w-[300px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Tournament (Stage)</th>
@@ -467,7 +467,7 @@ export default function BattlesManagementPage() {
               <tbody className="divide-y divide-zinc-800">
                 {Array.from({ length: skeletonRowCount }).map((_, idx) => (
                   <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
-                    <td className="sticky left-0 z-30 min-w-[340px] w-[340px] p-0">
+                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
                         <Skeleton className="h-4 w-40 bg-zinc-800" />
@@ -523,7 +523,7 @@ export default function BattlesManagementPage() {
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
-                    className="sticky left-0 top-0 z-50 min-w-[340px] w-[340px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 text-xs hover:text-white transition-colors uppercase font-bold text-zinc-400"
                     onClick={() => handleHeaderSort("visual_title")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -611,7 +611,7 @@ export default function BattlesManagementPage() {
                     key={battle.id}
                     className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="sticky left-0 z-30 min-w-[340px] w-[340px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
                       <div className="flex items-center gap-2">
                         {battle.event?.organization?.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
