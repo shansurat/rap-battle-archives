@@ -248,6 +248,7 @@ export default function BattlesManagementPage() {
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
+  const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);

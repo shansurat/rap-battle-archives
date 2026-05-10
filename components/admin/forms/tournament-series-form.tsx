@@ -44,7 +44,7 @@ export interface TournamentSeriesFormInitialValues {
 }
 
 interface TournamentSeriesFormProps {
-  action: (formData: FormData) => void | Promise<void>;
+  action: (formData: FormData) => void | Promise<void> | Promise<any>;
   mode?: TournamentSeriesFormMode;
   initialValues?: TournamentSeriesFormInitialValues;
   onLogoChange?: (url: string | null) => void;

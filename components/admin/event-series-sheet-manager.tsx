@@ -227,7 +227,7 @@ export function EventSeriesSheetManager() {
                 )
               ) : (
                 initialData && (
-                  <EventSeriesEventsTab eventSeriesId={initialData.id} />
+                  <EventSeriesEventsTab seriesId={initialData.id} />
                 )
               )}
             </div>
