@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useRef, memo } from "react";
-import { 
-  Youtube, 
-  FileText, 
-  Trash2, 
+import {
+  Youtube,
+  FileText,
+  Trash2,
   ExternalLink,
   ChevronDown,
   Play,
@@ -38,7 +38,7 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
   const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const playerRef = useRef<MediaPlayerInstance>(null);
-  
+
   const duration = useMediaState('duration', playerRef);
   const isPaused = useMediaState('paused', playerRef);
   const isMuted = useMediaState('muted', playerRef);
@@ -152,7 +152,7 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
             Transcription
           </button>
         </div>
-        
+
         {video && (
           <button
             onClick={() => onDelete(video.id)}
@@ -175,19 +175,19 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
           )}>
             <div className={cn(
               "transition-all duration-500 ease-in-out mx-auto relative",
-              isPlayerMinimized 
-                ? "w-full h-full flex items-center justify-between px-8" 
+              isPlayerMinimized
+                ? "w-full h-full flex items-center justify-between px-8"
                 : "max-w-4xl aspect-video"
             )}>
               <div className={cn(
                 "transition-all duration-500 ease-in-out",
-                isPlayerMinimized 
-                  ? "opacity-0 pointer-events-none absolute h-0 w-0" 
+                isPlayerMinimized
+                  ? "opacity-0 pointer-events-none absolute h-0 w-0"
                   : "w-full h-full opacity-100"
               )}>
-                <ArchivePlayer 
+                <ArchivePlayer
                   ref={playerRef}
-                  youtubeId={video.youtube_id} 
+                  youtubeId={video.youtube_id}
                   title={video.youtube_title}
                   autoplay={false}
                   onTimeUpdate={(t) => setCurrentTime(t)}
@@ -196,80 +196,80 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
 
               {isPlayerMinimized && (
                 <div className="flex-1 flex items-center justify-between">
-                   <div className="flex items-center gap-4 min-w-0 mr-8">
-                     <div className="h-8 w-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500 shrink-0">
-                       <Youtube size={16} />
-                     </div>
-                     <div className="flex flex-col min-w-0">
-                       <span className="text-[10px] font-black text-zinc-100 uppercase tracking-tight truncate max-w-[200px]">
-                         {video.youtube_title}
-                       </span>
-                       <div className="flex items-center gap-2">
-                         <span className="text-[9px] font-mono text-zinc-600 tabular-nums">
-                           {Math.floor(currentTime / 60)}:{(currentTime % 60).toFixed(0).padStart(2, '0')}
-                         </span>
-                         <span className="text-[9px] font-mono text-zinc-800">/</span>
-                         <span className="text-[9px] font-mono text-zinc-600 tabular-nums">
-                           {Math.floor(duration / 60)}:{(duration % 60).toFixed(0).padStart(2, '0')}
-                         </span>
-                       </div>
-                     </div>
-                   </div>
-
-                   <div className="flex-1 max-w-xl px-8">
-                     <Slider
-                       value={[currentTime]}
-                       max={duration || 100}
-                       step={0.1}
-                       onValueChange={(val) => {
-                         if (playerRef.current) {
-                           playerRef.current.currentTime = val[0];
-                         }
-                       }}
-                       className="py-4"
-                     />
-                   </div>
-
-                   <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1 mr-4 shadow-inner">
-                        <button
-                          onClick={handleTogglePlay}
-                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
-                          title={isPaused ? "Play" : "Pause"}
-                        >
-                          {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
-                        </button>
-                        <button
-                          onClick={() => handleSeek(-10)}
-                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
-                          title="Back 10s"
-                        >
-                          <SkipBack size={14} />
-                        </button>
-                        <button
-                          onClick={() => handleSeek(10)}
-                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
-                          title="Forward 10s"
-                        >
-                          <SkipForward size={14} />
-                        </button>
-                        <div className="w-[1px] h-4 bg-zinc-800 mx-0.5" />
-                        <button
-                          onClick={handleToggleMute}
-                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
-                          title={isMuted ? "Unmute" : "Mute"}
-                        >
-                          {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                        </button>
+                  <div className="flex items-center gap-4 min-w-0 mr-8">
+                    <div className="h-8 w-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500 shrink-0">
+                      <Youtube size={16} />
+                    </div>
+                    <div className="flex flex-col min-w-0">
+                      <span className="text-[10px] font-black text-zinc-100 uppercase tracking-tight truncate max-w-[200px]">
+                        {video.youtube_title}
+                      </span>
+                      <div className="flex items-center gap-2">
+                        <span className="text-[9px] font-mono text-zinc-600 tabular-nums">
+                          {Math.floor(currentTime / 60)}:{(currentTime % 60).toFixed(0).padStart(2, '0')}
+                        </span>
+                        <span className="text-[9px] font-mono text-zinc-800">/</span>
+                        <span className="text-[9px] font-mono text-zinc-600 tabular-nums">
+                          {Math.floor(duration / 60)}:{(duration % 60).toFixed(0).padStart(2, '0')}
+                        </span>
                       </div>
+                    </div>
+                  </div>
+
+                  <div className="flex-1 max-w-xl px-8">
+                    <Slider
+                      value={[currentTime]}
+                      max={duration || 100}
+                      step={0.1}
+                      onValueChange={(val) => {
+                        if (playerRef.current) {
+                          playerRef.current.currentTime = val[0];
+                        }
+                      }}
+                      className="py-4"
+                    />
+                  </div>
+
+                  <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1 mr-4 shadow-inner">
                       <button
-                        onClick={() => setIsPlayerMinimized(false)}
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-bold text-white transition-all shadow-lg active:scale-95"
+                        onClick={handleTogglePlay}
+                        className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                        title={isPaused ? "Play" : "Pause"}
                       >
-                        <ChevronDown size={14} className="rotate-180" />
-                        Restore View
+                        {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
                       </button>
-                   </div>
+                      <button
+                        onClick={() => handleSeek(-10)}
+                        className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                        title="Back 10s"
+                      >
+                        <SkipBack size={14} />
+                      </button>
+                      <button
+                        onClick={() => handleSeek(10)}
+                        className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                        title="Forward 10s"
+                      >
+                        <SkipForward size={14} />
+                      </button>
+                      <div className="w-[1px] h-4 bg-zinc-800 mx-0.5" />
+                      <button
+                        onClick={handleToggleMute}
+                        className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                        title={isMuted ? "Unmute" : "Mute"}
+                      >
+                        {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                      </button>
+                    </div>
+                    <button
+                      onClick={() => setIsPlayerMinimized(false)}
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-bold text-white transition-all shadow-lg active:scale-95"
+                    >
+                      <ChevronDown size={14} className="rotate-180" />
+                      Restore View
+                    </button>
+                  </div>
                 </div>
               )}
 
@@ -291,10 +291,6 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
             {activeTab === "details" ? (
               <div className="p-8 space-y-12">
                 <section className="space-y-6">
-                  <div className="border-b border-zinc-800 pb-2">
-                    <h2 className="text-base font-semibold text-zinc-100">Video Metadata</h2>
-                  </div>
-
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
                     <div className="space-y-8">
                       <div className="space-y-2">
@@ -338,9 +334,9 @@ export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSh
                 </section>
               </div>
             ) : (
-              <YoutubeVideoTranscriptionTab 
-                videoId={video.id} 
-                youtubeId={video.youtube_id} 
+              <YoutubeVideoTranscriptionTab
+                videoId={video.id}
+                youtubeId={video.youtube_id}
                 currentTime={currentTime}
                 onSeek={(time) => {
                   if (playerRef.current) {
