@@ -639,3 +639,57 @@ export async function batchCheckStatusesAction(
   await Promise.allSettled(checks);
   return { ok: true, results };
 }
+
+export async function getOrphanedAudioAction() {
+  const supabase = createAdminClient();
+  
+  // Find videos that have an audio_storage_path AND already have a transcription (full_text not null)
+  const { data, error } = await supabase
+    .from("youtube_videos")
+    .select(`
+      id, 
+      youtube_id, 
+      youtube_title, 
+      audio_storage_path, 
+      youtube_video_transcriptions!inner(id, full_text)
+    `)
+    .not("audio_storage_path", "is", null)
+    .not("youtube_video_transcriptions.full_text", "is", null)
+    .limit(500);
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, data };
+}
+
+export async function cleanupOrphanedAudioAction(videoIds: string[]) {
+  const supabase = createAdminClient();
+  const results = { success: 0, failed: 0, errors: [] as string[] };
+
+  for (const id of videoIds) {
+    try {
+      const { data: video } = await supabase
+        .from("youtube_videos")
+        .select("youtube_id, audio_storage_path")
+        .eq("id", id)
+        .single();
+
+      if (video && video.audio_storage_path) {
+        // Delete from storage
+        await supabase.storage.from('audio').remove([video.audio_storage_path]);
+        
+        // Clear DB path
+        await supabase
+          .from("youtube_videos")
+          .update({ audio_storage_path: null })
+          .eq("id", id);
+          
+        results.success++;
+      }
+    } catch (err: any) {
+      results.failed++;
+      results.errors.push(err.message);
+    }
+  }
+
+  return { ok: true, ...results };
+}
