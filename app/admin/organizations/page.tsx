@@ -75,15 +75,14 @@ export default function AdminLeaguesPage() {
 
   const openEditSheet = (organization: LeagueRow) => {
     const params = new URLSearchParams(searchParams.toString());
-    params.set("edit-organization", organization.id);
-    params.delete("add-organization");
+    params.set("view", organization.id);
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   const openAddSheet = () => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("add-organization", "true");
-    params.delete("edit-organization");
+    params.delete("view");
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 

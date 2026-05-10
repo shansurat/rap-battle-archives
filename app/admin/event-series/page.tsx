@@ -692,7 +692,7 @@ export default function AdminEventSeriesPage() {
                             onClick={() => {
                               if (series.organization?.id) {
                                 const params = new URLSearchParams(searchParams.toString());
-                                params.set("edit-organization", series.organization.id);
+                                params.set("view", series.organization.id);
                                 router.push(`${pathname}?${params.toString()}`, { scroll: false });
                               }
                             }}

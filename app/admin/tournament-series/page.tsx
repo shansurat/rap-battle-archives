@@ -699,8 +699,7 @@ export default function AdminTournamentSeriesPage() {
                               e.stopPropagation();
                               if (series.organization?.id) {
                                 const params = new URLSearchParams(searchParams.toString());
-                                params.set("edit-organization", series.organization.id);
-                                params.delete("add-organization");
+                                params.set("view", series.organization.id);
                                 router.push(`${pathname}?${params.toString()}`, { scroll: false });
                               }
                             }}

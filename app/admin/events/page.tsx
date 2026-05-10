@@ -908,8 +908,7 @@ export default function AdminEventsPage() {
                               e.stopPropagation();
                               if (eventRow.organization?.id) {
                                 const params = new URLSearchParams(searchParams.toString());
-                                params.set("edit-organization", eventRow.organization.id);
-                                params.delete("add-organization");
+                                params.set("view", eventRow.organization.id);
                                 router.push(`${pathname}?${params.toString()}`, { scroll: false });
                               }
                             }}

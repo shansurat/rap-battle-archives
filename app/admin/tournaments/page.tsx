@@ -1142,8 +1142,7 @@ export default function AdminTournamentsPage() {
                               const orgId = tournament.organization?.id || tournament.series?.organization?.id;
                               if (orgId) {
                                 const params = new URLSearchParams(searchParams.toString());
-                                params.set("edit-organization", orgId);
-                                params.delete("add-organization");
+                                params.set("view", orgId);
                                 router.push(`${pathname}?${params.toString()}`, { scroll: false });
                               }
                             }}

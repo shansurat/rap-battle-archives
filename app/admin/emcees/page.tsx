@@ -1630,12 +1630,11 @@ export default function EmceesManagementPage() {
                                         key="league" 
                                         className="hover:text-red-400 hover:underline cursor-pointer transition-colors font-semibold"
                                         onClick={() => {
-                                          if (battle.league_id) {
-                                            const params = new URLSearchParams(searchParams.toString());
-                                            params.set("edit-organization", battle.league_id);
-                                            params.delete("add-organization");
-                                            router.push(`${pathname}?${params.toString()}`, { scroll: false });
-                                          }
+                                            if (battle.league_id) {
+                                              const params = new URLSearchParams(searchParams.toString());
+                                              params.set("view", battle.league_id);
+                                              router.push(`${pathname}?${params.toString()}`, { scroll: false });
+                                            }
                                         }}
                                       >
                                         {battle.league_name}
