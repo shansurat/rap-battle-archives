@@ -290,14 +290,6 @@ export default function YoutubeVideosAdminPage() {
         Batch Transcription
       </button>
 
-      <Link href="/admin/youtube-videos/transcriptions">
-        <button
-          type="button"
-          className="bg-zinc-800 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-zinc-700 transition-colors border border-zinc-700"
-        >
-          Transcriptions
-        </button>
-      </Link>
       <button
         type="button"
         onClick={() => setIsAddOpen(true)}
