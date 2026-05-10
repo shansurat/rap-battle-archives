@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
 import {
   ArrowDown,
   ArrowUp,
@@ -82,6 +83,10 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
 };
 
 export default function AdminEventSeriesPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
@@ -682,13 +687,20 @@ export default function AdminEventSeriesPage() {
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <Link
-                            href="/admin/organizations"
+                          <button
+                            type="button"
+                            onClick={() => {
+                              if (series.organization?.id) {
+                                const params = new URLSearchParams(searchParams.toString());
+                                params.set("edit-organization", series.organization.id);
+                                router.push(`${pathname}?${params.toString()}`, { scroll: false });
+                              }
+                            }}
                             className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                             title={series.organization?.name || "Organization"}
                           >
                             {series.organization?.name || "Global"}
-                          </Link>
+                          </button>
                           <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
                             {series.organization?.id || ""}
                           </div>
