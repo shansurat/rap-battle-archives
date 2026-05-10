@@ -14,7 +14,7 @@ async function testJoin() {
   // Try to find videos without transcriptions using a join
   const { data, error, count } = await supabase
     .from('youtube_videos')
-    .select('id, youtube_id, youtube_video_transcriptions!left(id)', { count: 'none' })
+    .select('id, youtube_id, youtube_video_transcriptions!left(id)')
     .is('youtube_video_transcriptions', null)
     .limit(10);
   

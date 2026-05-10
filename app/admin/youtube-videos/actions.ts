@@ -529,7 +529,7 @@ export async function getMissingTranscriptionsAction() {
   // This avoids the 1000-row limit of fetching IDs manually and bypasses slow count estimates.
   const { data, error } = await supabase
     .from("youtube_videos")
-    .select("id, youtube_id, youtube_title, created_at, youtube_video_transcriptions!left(id)", { count: 'none' })
+    .select("id, youtube_id, youtube_title, created_at, youtube_video_transcriptions!left(id)")
     .is("youtube_video_transcriptions", null)
     .order("created_at", { ascending: false })
     .limit(500);
