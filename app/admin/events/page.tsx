@@ -391,7 +391,7 @@ export default function AdminEventsPage() {
               : paginatedEvents.map((e) => (
                   <tr key={e.id} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {e.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image src={e.logo.public_url} alt="" fill className="object-cover" />
@@ -427,8 +427,8 @@ export default function AdminEventsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2 group/org">
                         {e.organization?.logo?.public_url ? (
                           <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
@@ -470,7 +470,7 @@ export default function AdminEventsPage() {
                         ) : null}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {e.series ? (
                          <div className="flex items-center gap-2 group/series">
                            {e.series.logo?.public_url ? (
@@ -498,10 +498,10 @@ export default function AdminEventsPage() {
                         <span className="text-zinc-500">—</span>
                       )}
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 truncate group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.venue_name || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.city || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {e.date ? formatHumanReadableDate(e.date) : "-"}
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 truncate group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.venue_name || <span className="text-zinc-500">—</span>}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.city || <span className="text-zinc-500">—</span>}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {e.date ? formatHumanReadableDate(e.date) : <span className="text-zinc-500">—</span>}
                     </td>
                     <td className="sticky right-0 z-30 min-w-[120px] w-[120px] p-0">
                       <div className="absolute inset-0 flex items-center px-3 py-2 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">

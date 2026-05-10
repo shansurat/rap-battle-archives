@@ -538,7 +538,7 @@ export default function AdminDivisionsPage() {
                     className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
                           <span className="text-[10px] font-semibold text-zinc-500">D</span>
                         </div>
@@ -559,12 +559,10 @@ export default function AdminDivisionsPage() {
 
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[220px] w-[220px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 font-semibold text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {division.slug || <span className="text-zinc-500">—</span>}
-                      </div>
+                    <td className="min-w-[220px] w-[220px] px-3 border-r border-zinc-600/50 text-xs text-zinc-300 font-mono text-[10px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {division.slug || <span className="text-zinc-500 font-sans">—</span>}
                     </td>
-                    <td className="relative z-0 min-w-[280px] w-[280px] p-0 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 min-w-[280px] w-[280px] p-0 border-r border-zinc-600/50 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2 px-3 py-2 group/org">
                         {division.organization?.logo?.public_url ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
@@ -633,12 +631,12 @@ export default function AdminDivisionsPage() {
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {formatHumanReadableDate(division.created_at)}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {formatHumanReadableDate(division.updated_at)}
                       </div>
                     </td>

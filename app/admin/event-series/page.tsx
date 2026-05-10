@@ -319,7 +319,7 @@ export default function AdminEventSeriesPage() {
               : paginatedEventSeries.map((s) => (
                   <tr key={s.id} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {s.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
                             <Image src={s.logo.public_url} alt="" fill className="object-cover" />
@@ -355,8 +355,8 @@ export default function AdminEventSeriesPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
-                    <td className="relative z-0 p-0 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
+                    <td className="relative z-0 p-0 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2 px-3 py-2 group/org">
                         {s.organization?.logo?.public_url ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
@@ -405,8 +405,8 @@ export default function AdminEventSeriesPage() {
                         ) : null}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.created_at)}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.updated_at)}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.created_at)}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.updated_at)}</td>
                     <td className="sticky right-0 z-30 p-0 px-3 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${s.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" : s.status === "unlisted" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}>
                           {s.status}

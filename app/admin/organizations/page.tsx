@@ -499,19 +499,19 @@ export default function AdminLeaguesPage() {
                         )}
                       </div>
                     </td>
-                    <td className="min-w-[200px] w-[200px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="truncate font-mono font-light">{league.slug || <span className="text-zinc-500 font-sans">—</span>}</div>
+                    <td className="min-w-[200px] w-[200px] px-3 border-r border-zinc-600/50 text-xs text-zinc-300 font-mono text-[10px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {league.slug || <span className="text-zinc-500 font-sans">—</span>}
                     </td>
-                    <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="truncate">{league.founder || <span className="text-zinc-500">—</span>}</div>
                     </td>
-                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="truncate">{league.country || <span className="text-zinc-500">—</span>}</div>
                     </td>
-                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 text-left group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 text-left group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div>{league.year_established || <span className="text-zinc-500">—</span>}</div>
                     </td>
-                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 text-left group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 text-left group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="truncate uppercase text-[10px] font-bold tracking-wider text-zinc-400">
                         {league.organization_type.replace("_", " ")}
                       </div>

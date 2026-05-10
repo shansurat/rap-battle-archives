@@ -754,7 +754,7 @@ export default function EmceesManagementPage() {
                     className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
                         {emcee.avatar?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800 shadow-sm">
                             <Image
@@ -800,28 +800,26 @@ export default function EmceesManagementPage() {
                         )}
                       </div>
                     </td>
-                    <td className="min-w-[180px] w-[180px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 font-mono whitespace-nowrap font-light group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {emcee.slug}
-                      </div>
+                    <td className="min-w-[180px] w-[180px] px-3 border-r border-zinc-600/50 text-xs text-zinc-300 font-mono text-[10px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {emcee.slug || <span className="text-zinc-500 font-sans">—</span>}
                     </td>
                     <td className="min-w-[220px] w-[220px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.real_name || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[200px] w-[200px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.aliases || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="min-w-[110px] w-[110px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.has_avatar ? "Yes" : "No"}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.gender_identity
                           ? emcee.gender_identity
                             .split("_")
@@ -830,8 +828,8 @@ export default function EmceesManagementPage() {
                           : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.birthdate
                           ? new Date(emcee.birthdate).toLocaleDateString(
                             "en-US",
@@ -844,8 +842,8 @@ export default function EmceesManagementPage() {
                           : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.death_date
                           ? new Date(emcee.death_date).toLocaleDateString(
                             "en-US",
@@ -858,19 +856,19 @@ export default function EmceesManagementPage() {
                           : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {emcee.debut_year || "—"}
+                    <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {emcee.debut_year || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {emcee.hometown || "—"}
+                    <td className="z-0 p-0 relative min-w-[200px] w-[200px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                        {emcee.hometown || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
 
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         {emcee.created_at
                           ? new Date(emcee.created_at).toLocaleDateString(
                             "en-US",
@@ -880,11 +878,11 @@ export default function EmceesManagementPage() {
                               year: "numeric",
                             },
                           )
-                          : "—"}
+                          : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 ">
+                    <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 ">
                         {emcee.updated_at
                           ? new Date(emcee.updated_at).toLocaleDateString(
                             "en-US",
@@ -894,7 +892,7 @@ export default function EmceesManagementPage() {
                               year: "numeric",
                             },
                           )
-                          : "—"}
+                          : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 p-0">
