@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useCallback } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
@@ -14,7 +14,6 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
-  ExternalLink,
 } from "lucide-react";
 
 type EventSeriesRow = {
@@ -28,11 +27,11 @@ type EventSeriesRow = {
   updated_at: string;
   organization?: {
     id: string;
-    name: string;
-    slug: string;
+    name: string | null;
+    slug: string | null;
     logo?: {
-      public_url: string;
-      alt_text?: string;
+        public_url: string;
+        alt_text?: string;
     } | null;
   } | null;
   logo?: {
@@ -40,8 +39,6 @@ type EventSeriesRow = {
     alt_text?: string;
   } | null;
 };
-
-type SortKey = keyof EventSeriesRow | "league_name";
 
 const formatHumanReadableDate = (value: string | null | undefined) => {
   if (!value) return "-";
@@ -59,13 +56,15 @@ export default function AdminEventSeriesPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [mounted, setMounted] = useState(false);
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [filter, setFilter] = useState("");
-  const [sortBy, setSortBy] = useState<SortKey>("created_at");
+  const [sortBy, setSortBy] = useState<keyof EventSeriesRow | "organization_name">("created_at");
   const [sortAsc, setSortAsc] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [mounted, setMounted] = useState(false);
+  const skeletonRowCount = 20;
+
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
   const pageSizeOptions = [25, 50, 100, 200];
@@ -148,35 +147,26 @@ export default function AdminEventSeriesPage() {
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const sortColumns: Array<{ label: string; value: SortKey }> = [
-    { label: "ID", value: "id" },
-    { label: "Name", value: "name" },
-    { label: "Slug", value: "slug" },
-    { label: "Organization", value: "league_name" },
-    { label: "Published Status", value: "status" },
+  const sortColumns: Array<{ label: string; value: keyof EventSeriesRow | "organization_name" }> = [
     { label: "Created At", value: "created_at" },
     { label: "Updated At", value: "updated_at" },
+    { label: "Name", value: "name" },
+    { label: "Organization", value: "organization_name" },
+    { label: "Status", value: "status" },
+    { label: "Slug", value: "slug" },
   ];
 
-  const handleHeaderSort = (column: SortKey) => {
+  const handleHeaderSort = (column: keyof EventSeriesRow | "organization_name") => {
     if (sortBy === column) {
       setSortAsc((prev) => !prev);
     } else {
       setSortBy(column);
       setSortAsc(true);
     }
-    setSortDropdownOpen(false);
   };
 
-  const handleHeaderSortKeyDown = (event: React.KeyboardEvent<HTMLTableCellElement>, column: SortKey) => {
-    if (event.key === "Enter" || event.key === " ") {
-      event.preventDefault();
-      handleHeaderSort(column);
-    }
-  };
-
-  const getSortValue = (row: EventSeriesRow, key: SortKey): string | number => {
-    if (key === "league_name") return row.organization?.name?.toLowerCase() || "";
+  const getSortValue = (row: EventSeriesRow, key: keyof EventSeriesRow | "organization_name"): string | number => {
+    if (key === "organization_name") return row.organization?.name?.toLowerCase() || "";
     const value = row[key as keyof EventSeriesRow];
     if (value === null || value === undefined) return "";
     if (typeof value === "string") return value.toLowerCase();
@@ -188,11 +178,10 @@ export default function AdminEventSeriesPage() {
     if (!filter.trim()) return true;
     const q = filter.toLowerCase();
     return (
-      s.id.toLowerCase().includes(q) ||
-      s.name?.toLowerCase().includes(q) ||
+      s.name.toLowerCase().includes(q) ||
+      s.organization?.name?.toLowerCase().includes(q) ||
       s.slug?.toLowerCase().includes(q) ||
-      s.status?.toLowerCase().includes(q) ||
-      s.organization?.name?.toLowerCase().includes(q)
+      s.id.toLowerCase().includes(q)
     );
   });
 
@@ -207,15 +196,6 @@ export default function AdminEventSeriesPage() {
   const totalPages = sorted.length ? Math.ceil(sorted.length / pageSize) : 1;
   const currentPage = Math.min(page, totalPages);
   const paginatedEventSeries = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
-  const skeletonRowCount = Math.max(Math.min(pageSize, 20), 10);
-
-  if (error) {
-    return (
-      <div className="w-full p-4">
-        <p className="text-red-400">Error loading event series: {error.message}</p>
-      </div>
-    );
-  }
 
   const headerActions = (
     <div className="flex flex-wrap items-center justify-end gap-2">
@@ -227,7 +207,7 @@ export default function AdminEventSeriesPage() {
         >
           <span className="truncate">{sortColumns.find((opt) => opt.value === sortBy)?.label}</span>
           <span className="ml-4 flex items-center gap-2">
-            <span className={`rounded border px-2 py-0.5 text-xs ${sortAsc ? "border-zinc-700 bg-zinc-800 text-zinc-200" : "border-zinc-700 bg-zinc-900 text-zinc-400"}`}>
+             <span className={`rounded border px-2 py-0.5 text-xs ${sortAsc ? "border-zinc-700 bg-zinc-800 text-zinc-200" : "border-zinc-700 bg-zinc-900 text-zinc-400"}`}>
               {sortAsc ? "Asc" : "Desc"}
             </span>
             <ChevronDown size={16} />
@@ -260,12 +240,12 @@ export default function AdminEventSeriesPage() {
         onClick={openAddSheet}
         className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-500"
       >
-        Add New Series
+        Add Event Series
       </button>
     </div>
   );
 
-  const renderSortIndicator = (column: SortKey) => {
+  const renderSortIndicator = (column: keyof EventSeriesRow | "organization_name") => {
     if (sortBy !== column) return <ArrowUpDown size={12} className="shrink-0 text-zinc-500" />;
     return sortAsc ? <ArrowUp size={12} className="shrink-0 text-red-400" /> : <ArrowDown size={12} className="shrink-0 text-red-400" />;
   };
@@ -277,25 +257,25 @@ export default function AdminEventSeriesPage() {
       {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
 
       <div className="relative min-h-0 flex-1 overflow-auto border border-zinc-800 bg-zinc-900">
-        <table className="w-full min-w-[1360px] table-fixed border-separate border-spacing-0 text-left text-xs">
+        <table className="w-full min-w-[1200px] table-fixed border-separate border-spacing-0 text-left text-xs">
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
-              <th className="sticky left-0 top-0 z-50 min-w-[300px] w-[300px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Event Series</span>{renderSortIndicator("name")}</div>
+              <th className="sticky left-0 top-0 z-50 min-w-[300px] w-[300px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("name")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Name</span>{renderSortIndicator("name")}</div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("slug")}>
+              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("slug")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Slug</span>{renderSortIndicator("slug")}</div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("league_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Organization</span>{renderSortIndicator("league_name")}</div>
+              <th className="sticky top-0 z-40 min-w-[200px] w-[200px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("organization_name")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Organization</span>{renderSortIndicator("organization_name")}</div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("created_at")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Created At</span>{renderSortIndicator("created_at")}</div>
+              <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("created_at")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Created</span>{renderSortIndicator("created_at")}</div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("updated_at")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Updated At</span>{renderSortIndicator("updated_at")}</div>
+              <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("updated_at")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Updated</span>{renderSortIndicator("updated_at")}</div>
               </th>
-              <th className="sticky right-0 top-0 z-50 min-w-[140px] w-[140px] cursor-pointer border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("status")}>
+              <th className="sticky right-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("status")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Status</span>{renderSortIndicator("status")}</div>
               </th>
             </tr>
@@ -304,8 +284,8 @@ export default function AdminEventSeriesPage() {
             {isLoading
               ? Array.from({ length: skeletonRowCount }).map((_, idx) => (
                   <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
-                    <td className="sticky left-0 z-30 p-0"><div className="absolute inset-0 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 flex items-center gap-2"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-40 bg-zinc-800" /></div></td>
-                    <td colSpan={5}><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
+                    <td className="sticky left-0 z-30 p-0"><div className="absolute inset-0 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 flex items-center gap-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-40 bg-zinc-800" /></div></td>
+                    <td colSpan={5} className="group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800"><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
                   </tr>
                 ))
               : paginatedEventSeries.map((s) => (
@@ -327,15 +307,15 @@ export default function AdminEventSeriesPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px]">{s.slug || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.slug || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {s.organization ? (
                         <Link href={`?view=${s.organization.id}`} className="hover:text-red-500 hover:underline">{s.organization.name}</Link>
                       ) : "-"}
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">{formatHumanReadableDate(s.created_at)}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">{formatHumanReadableDate(s.updated_at)}</td>
-                    <td className="sticky right-0 z-30 p-0 px-3 bg-zinc-950 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.created_at)}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.updated_at)}</td>
+                    <td className="sticky right-0 z-30 p-0 px-3 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${s.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" : s.status === "unlisted" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}>
                           {s.status}
                         </span>
