@@ -469,6 +469,8 @@ export async function getMissingTranscriptionsAction() {
   
   // Use a Left Join + Filter to find videos that have NO transcription record at all.
   // This is highly efficient as the filtering happens on the database side.
+  // Use a Left Join + Filter to find videos that have NO transcription record at all.
+  // This is highly efficient as the filtering happens on the database side.
   const { data: noRecordData, error: noRecordError } = await supabase
     .from("youtube_videos")
     .select("id, youtube_id, youtube_title, created_at, youtube_video_transcriptions!left(id)")

@@ -139,19 +139,24 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
     });
 
     // Worker Pool Pattern for True Concurrency
-    let currentIndex = 0;
-    const processNext = async () => {
-      while (currentIndex < snapshot.length && !stopRef.current) {
-        const taskIndex = currentIndex++;
-        const task = snapshot[taskIndex];
-        
-        if (!task || task.status !== "pending") continue;
+    const taskQueue = [...snapshot].filter(t => t.status === "pending");
+    let queueIndex = 0;
+
+    const worker = async (workerId: number) => {
+      console.log(`[Batch] Worker ${workerId} started`);
+      
+      while (queueIndex < taskQueue.length && !stopRef.current) {
+        const task = taskQueue[queueIndex++];
+        if (!task) continue;
+
+        console.log(`[Batch] Worker ${workerId} picking up task: ${task.title}`);
 
         try {
           updateTask(task.id, { status: "processing", subStatus: "Preparing audio..." });
 
           // Start transcription (RapidAPI download + AAI submission)
           const startRes = (await startTranscriptionAction(task.id, task.youtube_id)) as any;
+          
           if (!startRes.ok) throw new Error(startRes.error || "Failed to start");
           if (!startRes.id) throw new Error("No assembly ID returned");
 
@@ -166,13 +171,16 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
           });
 
         } catch (err: any) {
+          console.error(`[Batch] Worker ${workerId} failed for ${task.id}:`, err);
           updateTask(task.id, { status: "error", error: err.message, subStatus: "Failed" });
         }
       }
+      console.log(`[Batch] Worker ${workerId} finished`);
     };
 
-    // Launch up to 5 workers in parallel
-    const workers = Array.from({ length: Math.min(MAX_CONCURRENT, snapshot.length) }).map(() => processNext());
+    // Launch exactly 5 workers in parallel
+    const workers = Array.from({ length: Math.min(MAX_CONCURRENT, taskQueue.length) })
+      .map((_, i) => worker(i + 1));
     
     // Wait for all submission workers to finish their loops
     await Promise.all(workers);
