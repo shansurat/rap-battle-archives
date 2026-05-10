@@ -30,6 +30,7 @@ import {
   Eye,
   Youtube,
   History,
+  FileText,
 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -95,6 +96,7 @@ export default function YoutubeVideosAdminPage() {
     { label: "Duration", value: "duration_seconds" },
     { label: "Published At", value: "published_at" },
     { label: "Added At", value: "created_at" },
+    { label: "Transcribed", value: "youtube_video_transcriptions" as any },
   ];
 
   const [sortBy, setSortBy] = useState<keyof VideoRow>("published_at");
@@ -107,6 +109,7 @@ export default function YoutubeVideosAdminPage() {
   const { data: estimateData } = useSWR("youtube-videos-count-estimate", getYoutubeVideosCountEstimateAction);
   const totalRecords = estimateData?.ok ? estimateData.count : 0;
   const [page, setPage] = useState(1);
+  const [initialTab, setInitialTab] = useState<"details" | "transcription">("details");
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
@@ -191,8 +194,20 @@ export default function YoutubeVideosAdminPage() {
       );
 
   filteredVideos = [...filteredVideos].sort((a, b) => {
-    const aVal = a[sortBy] ?? "";
-    const bVal = b[sortBy] ?? "";
+    let aVal: any = a[sortBy];
+    let bVal: any = b[sortBy];
+
+    // Special handling for transcription status sorting
+    if (sortBy === ("youtube_video_transcriptions" as any)) {
+      const aHas = a.youtube_video_transcriptions && (Array.isArray(a.youtube_video_transcriptions) ? a.youtube_video_transcriptions.length > 0 : true);
+      const bHas = b.youtube_video_transcriptions && (Array.isArray(b.youtube_video_transcriptions) ? b.youtube_video_transcriptions.length > 0 : true);
+      aVal = aHas ? 1 : 0;
+      bVal = bHas ? 1 : 0;
+    } else {
+      aVal = aVal ?? "";
+      bVal = bVal ?? "";
+    }
+
     if (aVal < bVal) return sortAsc ? -1 : 1;
     if (aVal > bVal) return sortAsc ? 1 : -1;
     return 0;
@@ -380,7 +395,10 @@ export default function YoutubeVideosAdminPage() {
                 >
                   <td 
                     className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0 cursor-pointer"
-                    onClick={() => setEditingVideo(video)}
+                    onClick={() => {
+                      setInitialTab("details");
+                      setEditingVideo(video);
+                    }}
                   >
                     <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
                       <div className="relative aspect-video h-8 shrink-0 rounded overflow-hidden bg-zinc-900 border border-zinc-700/50 flex items-center justify-center">
@@ -427,14 +445,28 @@ export default function YoutubeVideosAdminPage() {
                   </td>
                   <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
                     <div className="absolute inset-0 flex items-center px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
-                      {video.youtube_video_transcriptions && (Array.isArray(video.youtube_video_transcriptions) ? video.youtube_video_transcriptions.length > 0 : true) ? (
-                        <span className="inline-flex items-center gap-1 text-[10px] font-black text-green-500 uppercase tracking-widest">
-                          <span className="h-1 w-1 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
-                          Yes
-                        </span>
-                      ) : (
-                        <span className="text-[10px] font-black text-zinc-700 uppercase tracking-widest">No</span>
-                      )}
+                      <div className="flex-1 flex items-center gap-2">
+                        {video.youtube_video_transcriptions && (Array.isArray(video.youtube_video_transcriptions) ? video.youtube_video_transcriptions.length > 0 : true) ? (
+                          <span className="inline-flex items-center gap-1 text-[10px] font-black text-green-500 uppercase tracking-widest">
+                            <span className="h-1 w-1 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
+                            Yes
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-black text-zinc-700 uppercase tracking-widest">No</span>
+                        )}
+                      </div>
+                      
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setInitialTab("transcription");
+                          setEditingVideo(video);
+                        }}
+                        className="opacity-0 group-hover:opacity-100 transition-all p-1.5 hover:bg-zinc-700 rounded-md text-zinc-400 hover:text-white"
+                        title="Open Transcription"
+                      >
+                        <FileText size={14} />
+                      </button>
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
@@ -521,7 +553,10 @@ export default function YoutubeVideosAdminPage() {
       <Sheet 
         open={!!editingVideo} 
         onOpenChange={(open) => {
-          if (!open) setEditingVideo(null);
+          if (!open) {
+            setEditingVideo(null);
+            setInitialTab("details");
+          }
         }}
       >
         <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none">
@@ -529,6 +564,7 @@ export default function YoutubeVideosAdminPage() {
             <VideoManagementSheet 
               video={editingVideo} 
               onDelete={handleDelete}
+              initialTab={initialTab}
             />
           )}
         </SheetContent>

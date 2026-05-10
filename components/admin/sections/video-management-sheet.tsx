@@ -31,10 +31,11 @@ import { useMediaState } from "@vidstack/react";
 interface VideoManagementSheetProps {
   video: any;
   onDelete: (id: string) => void;
+  initialTab?: "details" | "transcription";
 }
 
-export const VideoManagementSheet = memo(({ video, onDelete }: VideoManagementSheetProps) => {
-  const [activeTab, setActiveTab] = useState<"details" | "transcription">("details");
+export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "details" }: VideoManagementSheetProps) => {
+  const [activeTab, setActiveTab] = useState<"details" | "transcription">(initialTab);
   const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const playerRef = useRef<MediaPlayerInstance>(null);
