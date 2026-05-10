@@ -138,50 +138,52 @@ export function BatchTranscriptionModal({ open, onOpenChange, onComplete }: Prop
       setTasks(prev => { resolve(prev); return prev; });
     });
 
-    // Submit transcriptions with concurrency limit
-    for (let i = 0; i < snapshot.length; i++) {
-      // Only check stop BEFORE starting a new video — never mid-process
-      if (stopRef.current) break;
-      const task = snapshot[i];
-      if (task.status !== "pending") continue;
+    // Worker Pool Pattern for True Concurrency
+    let currentIndex = 0;
+    const processNext = async () => {
+      while (currentIndex < snapshot.length && !stopRef.current) {
+        const taskIndex = currentIndex++;
+        const task = snapshot[taskIndex];
+        
+        if (!task || task.status !== "pending") continue;
 
-      // Wait until we have a free slot (< 5 active transcriptions)
-      await waitForSlot();
-      if (stopRef.current) break;
+        try {
+          updateTask(task.id, { status: "processing", subStatus: "Preparing audio..." });
 
-      try {
-        updateTask(task.id, { status: "processing", subStatus: "Checking for cached audio..." });
+          // Start transcription (RapidAPI download + AAI submission)
+          const startRes = (await startTranscriptionAction(task.id, task.youtube_id)) as any;
+          if (!startRes.ok) throw new Error(startRes.error || "Failed to start");
+          if (!startRes.id) throw new Error("No assembly ID returned");
 
-        // This call downloads audio + submits to AAI. Let it finish even if stop is requested.
-        const startRes = (await startTranscriptionAction(task.id, task.youtube_id)) as any;
-        if (!startRes.ok) throw new Error(startRes.error || "Failed to start");
-        if (!startRes.id) throw new Error("No assembly ID returned");
+          const src = startRes.source === "supabase" ? "supabase" : "rapidapi";
+          const srcLabel = src === "supabase" ? "Cached" : "RapidAPI";
 
-        const src = startRes.source === "supabase" ? "supabase" : "rapidapi";
-        const srcLabel = src === "supabase" ? "Using cached audio" : "Downloaded via RapidAPI";
+          updateTask(task.id, {
+            status: "transcribing",
+            assemblyId: startRes.id,
+            source: src,
+            subStatus: `${srcLabel} → Transcribing`,
+          });
 
-        updateTask(task.id, {
-          status: "transcribing",
-          assemblyId: startRes.id,
-          source: src,
-          subStatus: `${srcLabel} → Sent to AssemblyAI`,
-        });
-
-      } catch (err: any) {
-        updateTask(task.id, { status: "error", error: err.message, subStatus: err.message });
+        } catch (err: any) {
+          updateTask(task.id, { status: "error", error: err.message, subStatus: "Failed" });
+        }
       }
-    }
+    };
+
+    // Launch up to 5 workers in parallel
+    const workers = Array.from({ length: Math.min(MAX_CONCURRENT, snapshot.length) }).map(() => processNext());
+    
+    // Wait for all submission workers to finish their loops
+    await Promise.all(workers);
 
     // Wait for ALL already-submitted transcribing jobs to finish (even after stop).
-    // This ensures no orphaned jobs — everything submitted gets tracked to completion.
     const waitForCompletion = async () => {
       while (true) {
-        await new Promise(r => setTimeout(r, 3000));
-
+        await new Promise(r => setTimeout(r, 4000));
         const current = await new Promise<TranscriptionTask[]>(resolve => {
           setTasks(prev => { resolve(prev); return prev; });
         });
-
         const stillActive = current.some(t => t.status === "transcribing" || t.status === "processing");
         if (!stillActive) break;
       }
