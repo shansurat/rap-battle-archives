@@ -109,130 +109,144 @@ export function EventSeriesSheetManager() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
-        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none gap-0"
+        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 flex flex-col gap-0"
       >
-        {isAdding ? (
-          <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-              <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-                <Calendar className="h-6 w-6 text-zinc-600" />
-              </div>
-              <div>
-                <SheetTitle className="text-zinc-100 mt-0">New Event Series</SheetTitle>
-                <SheetDescription className="text-zinc-400">
-                  Create a series without leaving the list.
-                </SheetDescription>
-              </div>
-            </SheetHeader>
-            <div className="overflow-y-auto flex-1">
-              <EventSeriesForm
-                action={async (formData) => {
-                  const res = await createEventSeriesAction(formData);
-                  if (res.ok) {
-                    mutate("admin-event-series");
-                    closeSheet();
-                  }
-                  return res;
-                }}
-                onClose={closeSheet}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader
-              className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2"
-              right={
-                initialData?.slug ? (
-                  <Link
-                    href={`/event-series/${initialData.slug}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-                    title="Open public series page"
-                  >
-                    <ExternalLink size={16} />
-                  </Link>
-                ) : null
-              }
-            >
-              <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+        <div className="flex flex-col border-b border-zinc-800 shrink-0">
+          <SheetHeader 
+            className="px-6 py-4 border-none items-center"
+            right={
+              !isAdding && initialData?.slug && (
+                <Link
+                  href={`/event-series/${initialData.slug}`}
+                  target="_blank"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-400"
+                  title="View public series page"
+                >
+                  <ExternalLink size={18} />
+                </Link>
+              )
+            }
+          >
+            <div className="flex flex-row items-center gap-4">
+              <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
                 {isLoading ? (
                   <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
                 ) : initialData?.logo?.public_url ? (
                   <Image
                     src={initialData.logo.public_url}
-                    alt="Logo"
+                    alt={editName || "Event Series"}
                     fill
-                    unoptimized
                     className="object-cover"
                   />
                 ) : (
-                  <Calendar className="h-5 w-5 text-zinc-600" />
+                  <div
+                    className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
+                    style={{
+                      backgroundColor: editName 
+                        ? `hsl(${Math.abs(editName.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
+                        : "#27272a",
+                    }}
+                  >
+                    {(editName || "S").charAt(0)}
+                  </div>
                 )}
               </div>
-              <div>
-                <SheetTitle className="text-zinc-100 mt-0">
-                  {editName || initialData?.name || "Event Series"}
+              <div className="min-w-0 flex-1">
+                <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
+                  {isAdding ? "New Event Series" : (editName || "Edit Event Series")}
                 </SheetTitle>
-                <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
-                  {editId || "—"}
-                </SheetDescription>
-              </div>
-              <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("details")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-                >
-                  <FileText size={14} />
-                  Details
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("events")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "events" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-                >
-                  <Calendar size={14} />
-                  Events
-                </button>
-              </div>
-            </SheetHeader>
-            <div className="flex-1 overflow-y-auto">
-              {isLoading ? (
-                <div className="flex h-full items-center justify-center">
-                  <Loader2 className="h-8 w-8 animate-spin text-zinc-800" />
+                <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                  <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
+                    {isAdding ? "Create a new series record." : (
+                      <div className="flex items-center gap-2">
+                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span className="text-zinc-700 font-bold">•</span>
+                        <span>{editId}</span>
+                      </div>
+                    )}
+                  </SheetDescription>
                 </div>
-              ) : activeTab === "details" ? (
-                initialData && (
-                  <EventSeriesForm
-                    key={initialData.id}
-                    action={async (formData) => {
-                      const res = await updateEventSeriesAction(formData);
-                      if (res.ok) mutate("admin-event-series");
-                      return res;
-                    }}
-                    mode="edit"
-                    onNameChange={setEditName}
-                    onClose={closeSheet}
-                    initialValues={{
-                      id: initialData.id,
-                      organization_id: initialData.organization_id || "",
-                      name: initialData.name || "",
-                      slug: initialData.slug || "",
-                      status: initialData.status || "draft",
-                      description: initialData.description || "",
-                    }}
-                  />
-                )
-              ) : (
-                initialData && (
-                  <EventSeriesEventsTab seriesId={initialData.id} />
-                )
+              </div>
+            </div>
+          </SheetHeader>
+
+          {!isAdding && editId && (
+            <div className="flex border-t border-zinc-800 bg-zinc-950 overflow-hidden relative">
+              <button
+                type="button"
+                onClick={() => setActiveTab("details")}
+                onMouseDown={(e) => e.preventDefault()}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+                Details
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("events")}
+                onMouseDown={(e) => e.preventDefault()}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 transition-all ${activeTab === "events" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <Calendar size={14} className={activeTab === "events" ? "text-red-500" : "text-zinc-600"} />
+                Events
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-y-auto">
+          {isLoading ? (
+            <div className="flex h-full items-center justify-center">
+              <div className="flex flex-col items-center gap-3">
+                <Loader2 className="h-8 w-8 animate-spin text-red-500" />
+                <p className="text-sm text-zinc-500">Loading series details...</p>
+              </div>
+            </div>
+          ) : activeTab === "details" ? (
+            <div className="h-full">
+              {isAdding ? (
+                <EventSeriesForm
+                  action={async (formData) => {
+                    const res = await createEventSeriesAction(formData);
+                    if (res.ok) {
+                      mutate("admin-event-series");
+                      closeSheet();
+                    }
+                    return res;
+                  }}
+                  onClose={closeSheet}
+                  onNameChange={setEditName}
+                />
+              ) : initialData ? (
+                <EventSeriesForm
+                  key={initialData.id}
+                  action={async (formData) => {
+                    const res = await updateEventSeriesAction(formData);
+                    if (res.ok) mutate("admin-event-series");
+                    return res;
+                  }}
+                  mode="edit"
+                  onNameChange={setEditName}
+                  onClose={closeSheet}
+                  initialValues={{
+                    id: initialData.id,
+                    organization_id: initialData.organization_id || "",
+                    name: initialData.name || "",
+                    slug: initialData.slug || "",
+                    status: initialData.status || "draft",
+                    description: initialData.description || "",
+                  }}
+                />
+              ) : null}
+            </div>
+          ) : (
+            <div className="h-full">
+              {initialData && (
+                <EventSeriesEventsTab seriesId={initialData.id} />
               )}
             </div>
-          </div>
-        )}
+          )}
+        </div>
       </SheetContent>
     </Sheet>
   );
