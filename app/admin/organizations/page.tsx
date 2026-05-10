@@ -328,9 +328,6 @@ export default function AdminLeaguesPage() {
                     <td className="relative z-0 min-w-[200px] w-[200px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-4 w-32 bg-zinc-800" />
                     </td>
-                    <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                      <Skeleton className="h-5 w-20 rounded bg-zinc-800" />
-                    </td>
                     <td className="relative z-0 min-w-[180px] w-[180px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-4 w-24 bg-zinc-800" />
                     </td>
@@ -343,8 +340,11 @@ export default function AdminLeaguesPage() {
                     <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 text-left">
                       <Skeleton className="h-4 w-20 bg-zinc-800" />
                     </td>
-                    <td className="sticky right-0 z-30 min-w-[140px] w-[140px] px-3 py-2 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 text-left">
-                      <Skeleton className="h-5 w-20 rounded bg-zinc-800" />
+                    <td className="sticky right-0 z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 text-left">
+                      <div className="flex items-center gap-3">
+                        <Skeleton className="h-5 w-16 rounded bg-zinc-800" />
+                        <Skeleton className="h-5 w-20 rounded bg-zinc-800" />
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -378,15 +378,6 @@ export default function AdminLeaguesPage() {
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span>Slug</span>
                       {renderSortIndicator("slug")}
-                    </div>
-                  </th>
-                  <th
-                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
-                    onClick={() => handleHeaderSort("status")}
-                  >
-                    <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Status</span>
-                      {renderSortIndicator("status")}
                     </div>
                   </th>
                   <th
@@ -426,12 +417,24 @@ export default function AdminLeaguesPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky right-0 top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white text-left transition-colors"
-                    onClick={() => handleHeaderSort("operating_status")}
+                    className="sticky right-0 top-0 z-50 min-w-[220px] w-[220px] bg-zinc-800 p-2.5 border-l border-zinc-600/50 text-left"
                   >
-                    <div className="flex w-full items-center justify-between gap-2 uppercase text-left">
-                      <span>Operating</span>
-                      {renderSortIndicator("operating_status")}
+                    <div className="flex w-full items-center gap-3 uppercase text-left">
+                      <div 
+                        className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
+                        onClick={() => handleHeaderSort("operating_status")}
+                      >
+                        <span>Operating</span>
+                        {renderSortIndicator("operating_status")}
+                      </div>
+                      <div className="w-px h-3 bg-zinc-700" />
+                      <div 
+                        className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
+                        onClick={() => handleHeaderSort("status")}
+                      >
+                        <span>Status</span>
+                        {renderSortIndicator("status")}
+                      </div>
                     </div>
                   </th>
                 </tr>
@@ -494,18 +497,6 @@ export default function AdminLeaguesPage() {
                     <td className="min-w-[200px] w-[200px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="truncate font-mono font-light">{league.slug || "—"}</div>
                     </td>
-                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <span
-                        className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest ${league.status === "published"
-                          ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]"
-                          : league.status === "unlisted"
-                            ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
-                            : "bg-zinc-900 text-zinc-500 border border-zinc-800"
-                          }`}
-                      >
-                        {league.status}
-                      </span>
-                    </td>
                     <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="truncate">{league.founder || "—"}</div>
                     </td>
@@ -520,19 +511,31 @@ export default function AdminLeaguesPage() {
                         {league.organization_type.replace("_", " ")}
                       </div>
                     </td>
-                    <td className="sticky right-0 z-30 min-w-[140px] w-[140px] px-3 py-2 border-l border-zinc-600/50 text-left group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <span
-                        className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-widest border ${league.operating_status === "active"
-                          ? "bg-blue-950/20 text-blue-400 border-blue-900/50 shadow-[0_0_10px_rgba(59,130,246,0.1)]"
-                          : league.operating_status === "hiatus"
-                            ? "bg-amber-950/20 text-amber-400 border-amber-900/50"
-                            : league.operating_status === "defunct"
-                              ? "bg-red-950/20 text-red-400 border-red-900/50"
-                              : "bg-zinc-900 text-zinc-500 border-zinc-800"
-                          }`}
-                      >
-                        {league.operating_status}
-                      </span>
+                    <td className="sticky right-0 z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-zinc-600/50 text-left group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="flex items-center gap-2">
+                        <span
+                          className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-widest border ${league.operating_status === "active"
+                            ? "bg-blue-950/20 text-blue-400 border-blue-900/50 shadow-[0_0_10px_rgba(59,130,246,0.1)]"
+                            : league.operating_status === "hiatus"
+                              ? "bg-amber-950/20 text-amber-400 border-amber-900/50"
+                              : league.operating_status === "defunct"
+                                ? "bg-red-950/20 text-red-400 border-red-900/50"
+                                : "bg-zinc-900 text-zinc-500 border-zinc-800"
+                            }`}
+                        >
+                          {league.operating_status}
+                        </span>
+                        <span
+                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest ${league.status === "published"
+                            ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]"
+                            : league.status === "unlisted"
+                              ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
+                              : "bg-zinc-900 text-zinc-500 border border-zinc-800"
+                            }`}
+                        >
+                          {league.status}
+                        </span>
+                      </div>
                     </td>
                   </tr>
                 ))}
