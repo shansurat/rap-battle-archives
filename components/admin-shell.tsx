@@ -4,6 +4,12 @@ import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AdminSidebar } from "@/components/admin-sidebar";
 import { OrganizationSheetManager } from "@/components/admin/organization-sheet-manager";
+import { EventSheetManager } from "@/components/admin/event-sheet-manager";
+import { BattleSheetManager } from "@/components/admin/battle-sheet-manager";
+import { EmceeSheetManager } from "@/components/admin/emcee-sheet-manager";
+import { TournamentSheetManager } from "@/components/admin/tournament-sheet-manager";
+import { TournamentSeriesSheetManager } from "@/components/admin/tournament-series-sheet-manager";
+import { EventSeriesSheetManager } from "@/components/admin/event-series-sheet-manager";
 
 type AdminShellProps = {
   userEmail: string;
@@ -179,7 +185,12 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
         </section>
       </div>
       <OrganizationSheetManager />
+      <EventSheetManager />
+      <BattleSheetManager />
+      <EmceeSheetManager />
+      <TournamentSheetManager />
+      <TournamentSeriesSheetManager />
+      <EventSeriesSheetManager />
     </main>
   );
 }
-

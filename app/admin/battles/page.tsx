@@ -6,20 +6,8 @@ import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
-import {
-  createBattleAction,
-  updateBattleAction,
-} from "./actions";
 import BattleForm from "@/components/admin/forms/battle-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
-import BattleVideosTab from "@/components/admin/sections/battle-videos-tab";
-import {
-  Sheet,
-  SheetContent,
-  SheetDescription,
-  SheetHeader,
-  SheetTitle,
-} from "@/components/ui/sheet";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Pencil,
@@ -223,15 +211,6 @@ export default function BattlesManagementPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
-  const [sheetOpen, setSheetOpen] = useState(false);
-  const [sheetMode, setSheetMode] = useState<"add" | "edit">("add");
-  const [editBattle, setEditBattle] = useState<BattleRow | null>(null);
-  const [createError, setCreateError] = useState<string | null>(null);
-  const [editError, setEditError] = useState<string | null>(null);
-  const [isCreating, setIsCreating] = useState(false);
-  const [isEditing, setIsEditing] = useState(false);
-  const [activeTab, setActiveTab] = useState<"details" | "participants" | "videos">("details");
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -239,45 +218,16 @@ export default function BattlesManagementPage() {
   }, []);
 
   const openEditSheet = (battle: BattleRow) => {
-    setSheetMode("edit");
-    setSheetOpen(true);
-    setEditBattle(battle);
-    setActiveTab("details");
-    setEditError(null);
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("view", battle.id);
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   const openAddSheet = () => {
-    setSheetMode("add");
-    setSheetOpen(true);
-    setCreateError(null);
-    setEditError(null);
-    setEditBattle(null);
-  };
-
-  const updateBattle = async (formData: FormData) => {
-    setIsEditing(true);
-    setEditError(null);
-    try {
-      const battle_id = String(
-        formData.get("battle_id") || editBattle?.id || "",
-      ).trim();
-      formData.set("battle_id", battle_id);
-
-      const result = await updateBattleAction(formData);
-      if (!result.ok) {
-        setEditError(result.error || "Unable to update battle.");
-        return result;
-      }
-
-      await mutate();
-      setSheetOpen(false);
-      return result;
-    } catch (err) {
-      setEditError(err instanceof Error ? err.message : "Unable to update battle.");
-      return { ok: false, error: err instanceof Error ? err.message : "Unable to update battle." };
-    } finally {
-      setIsEditing(false);
-    }
+    const params = new URLSearchParams(searchParams.toString());
+    params.set("add-battle", "true");
+    params.delete("view");
+    router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
   const sortColumns: Array<{ label: string; value: keyof BattleRow | "event_name" | "tournament_name" }> = [
@@ -349,38 +299,9 @@ export default function BattlesManagementPage() {
     keepPreviousData: true,
   });
 
-  const createBattle = async (formData: FormData) => {
-    setIsCreating(true);
-    setCreateError(null);
-
-    try {
-      const result = await createBattleAction(formData);
-      if (!result.ok) {
-        setCreateError(result.error || "Unable to create battle.");
-        return result;
-      }
-
-      const updatedBattles = await mutate();
-      
-      // Find the newly created battle in the updated list
-      const newlyCreatedBattle = updatedBattles?.find(b => b.id === result.id);
-      
-      if (newlyCreatedBattle) {
-        setEditBattle(newlyCreatedBattle);
-        setSheetMode("edit");
-        setActiveTab("details");
-      } else {
-        setSheetOpen(false);
-      }
-      
-      return result;
-    } catch (err) {
-      setCreateError(err instanceof Error ? err.message : "Unable to create battle.");
-      return { ok: false, error: err instanceof Error ? err.message : "Unable to create battle." };
-    } finally {
-      setIsCreating(false);
-    }
-  };
+  useEffect(() => {
+    setHeaderActionsRoot(document.getElementById("admin-header-actions"));
+  }, []);
 
   const handleHeaderSort = (column: keyof BattleRow | "event_name" | "tournament_name") => {
     if (sortBy === column) {
@@ -403,12 +324,6 @@ export default function BattlesManagementPage() {
       <ArrowDown size={12} className="text-red-400 shrink-0" />
     );
   };
-
-  useEffect(() => {
-    if (sheetOpen && sheetMode === "add") {
-      setCreateError(null);
-    }
-  }, [sheetOpen, sheetMode]);
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
@@ -896,157 +811,6 @@ export default function BattlesManagementPage() {
           />
         </div>
       )}
-      <Sheet
-        open={sheetOpen}
-        onOpenChange={(open) => {
-          setSheetOpen(open);
-          if (!open) {
-            setActiveTab("details");
-          }
-        }}
-      >
-        <SheetContent
-          side="right"
-          className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
-        >
-          {sheetMode === "add" ? (
-            <div className="flex h-full flex-col overflow-hidden">
-              <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-                <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600">
-                  <Swords size={20} />
-                </div>
-                <div>
-                  <SheetTitle className="text-zinc-100 mt-0">Add New Battle</SheetTitle>
-                  <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
-                    Create a battle record without leaving the table.
-                  </SheetDescription>
-                </div>
-              </SheetHeader>
-              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                {createError ? (
-                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300 mx-6 mt-4">
-                    {createError}
-                  </p>
-                ) : null}
-                <BattleForm
-                  mode="add"
-                  action={createBattle}
-                  onClose={() => setSheetOpen(false)}
-                />
-              </div>
-            </div>
-          ) : (
-            <div className="flex h-full flex-col overflow-hidden">
-              <SheetHeader
-                className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4"
-                right={
-                  editBattle?.slug ? (
-                    <Link
-                      href={`/battles/${editBattle.slug}`}
-                      target="_blank"
-                      rel="noreferrer noopener"
-                      className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-                      title="Open public battle page"
-                    >
-                      <ExternalLink size={16} />
-                    </Link>
-                  ) : null
-                }
-              >
-                <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-                  <div
-                    className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
-                    style={{
-                      backgroundColor: `hsl(${Math.abs((editBattle?.visual_title || "Battle").split("").reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
-                    }}
-                  >
-                    {(editBattle?.visual_title || "")
-                      .trim()
-                      .charAt(0)
-                      .toUpperCase() || "?"}
-                  </div>
-                </div>
-                <div className="min-w-0 flex-1">
-                  <SheetTitle className="text-zinc-100 mt-0 truncate pr-4">
-                    {editBattle?.visual_title || "Battle"}
-                  </SheetTitle>
-                  <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
-                    {editBattle?.id || "—"}
-                  </SheetDescription>
-                </div>
-
-                <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("details")}
-                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${
-                      activeTab === "details"
-                        ? "bg-zinc-800 text-red-500"
-                        : "text-zinc-400 hover:text-white hover:bg-zinc-800"
-                    }`}
-                  >
-                    <FileText size={14} />
-                    Details
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("participants")}
-                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${
-                      activeTab === "participants"
-                        ? "bg-zinc-800 text-red-500"
-                        : "text-zinc-400 hover:text-white hover:bg-zinc-800"
-                    }`}
-                  >
-                    <Users size={14} />
-                    Participants
-                    {(editBattle?.participants?.length ?? 0) > 0 && (
-                      <span className="ml-1 rounded-full bg-zinc-700 px-1.5 py-0.5 text-[8px] text-zinc-300">
-                        {editBattle?.participants?.length}
-                      </span>
-                    )}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setActiveTab("videos")}
-                    className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${
-                      activeTab === "videos"
-                        ? "bg-zinc-800 text-red-500"
-                        : "text-zinc-400 hover:text-white hover:bg-zinc-800"
-                    }`}
-                  >
-                    <Youtube size={14} />
-                    Videos
-                    {(editBattle?.youtube_parts?.length ?? 0) > 0 && (
-                      <span className="ml-1 rounded-full bg-zinc-700 px-1.5 py-0.5 text-[8px] text-zinc-300">
-                        {editBattle?.youtube_parts?.length}
-                      </span>
-                    )}
-                  </button>
-                </div>
-              </SheetHeader>
-
-              <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-                {editError ? (
-                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300 mx-6 mt-4">
-                    {editError}
-                  </p>
-                ) : null}
-                
-                {editBattle && (
-                  <BattleForm
-                    key={editBattle.id}
-                    mode="edit"
-                    initialValues={editBattle}
-                    action={updateBattle}
-                    onClose={() => setSheetOpen(false)}
-                    activeTab={activeTab as "details" | "participants" | "videos"}
-                  />
-                )}
-              </div>
-            </div>
-          )}
-        </SheetContent>
-      </Sheet>
     </div>
   );
 }
