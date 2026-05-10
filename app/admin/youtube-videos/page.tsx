@@ -421,7 +421,7 @@ export default function YoutubeVideosAdminPage() {
                           }}
                           title={video.youtube_title || "Video"}
                         >
-                          {video.youtube_title || "—"}
+                          {video.youtube_title || <span className="text-zinc-500">—</span>}
                         </button>
                         <div className="flex items-center gap-1.5 truncate text-[9px] font-mono font-light text-zinc-500">
                           <span title={video.id}>{video.id}</span>

@@ -355,7 +355,7 @@ export default function AdminEventSeriesPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.slug || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
                     <td className="relative z-0 p-0 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2 px-3 py-2 group/org">
                         {s.organization?.logo?.public_url ? (
@@ -375,8 +375,8 @@ export default function AdminEventSeriesPage() {
                         <div className="min-w-0 flex-1">
                           {s.organization ? (
                             <>
-                              <Link 
-                                href={`?view=${s.organization.id}`} 
+                              <Link
+                                href={`?view=${s.organization.id}`}
                                 className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
                               >
                                 {s.organization.name}
@@ -386,27 +386,26 @@ export default function AdminEventSeriesPage() {
                               </div>
                             </>
                           ) : (
-                            <span className="text-zinc-500">Global</span>
+                            <span className="text-zinc-500">—</span>
                           )}
                         </div>
-                        {s.organization?.slug ? (
-                          <Link
-                            href={`/leagues/${s.organization.slug}`}
-                            target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
-                            aria-label={`Open public page for ${s.organization.name || "organization"}`}
-                            title="Open public organization page in new tab"
-                          >
-                            <ExternalLink size={13} />
-                          </Link>
-                        ) : (
-                          <span
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100"
-                            aria-hidden="true"
-                          >
-                            <ExternalLink size={13} />
-                          </span>
-                        )}
+                        {s.organization ? (
+                          s.organization.slug ? (
+                            <Link
+                              href={`/leagues/${s.organization.slug}`}
+                              target="_blank"
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                              aria-label={`Open public page for ${s.organization.name || "organization"}`}
+                              title="Open public organization page in new tab"
+                            >
+                              <ExternalLink size={13} />
+                            </Link>
+                          ) : (
+                            <span className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100">
+                              <ExternalLink size={13} />
+                            </span>
+                          )
+                        ) : null}
                       </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.created_at)}</td>

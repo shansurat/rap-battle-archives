@@ -759,22 +759,22 @@ export default function CrewsManagementPage() {
                     </td>
                     <td className="min-w-[200px] w-[200px] z-0 p-0 relative">
                       <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.aliases || "—"}
+                        {crew.aliases || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.region || "—"}
+                        {crew.region || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.country || "—"}
+                        {crew.country || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.founded_year || "—"}
+                        {crew.founded_year || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
@@ -788,12 +788,12 @@ export default function CrewsManagementPage() {
                     </td>
                     <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
                       <div className="absolute inset-0 flex items-center justify-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.created_at ? formatHumanReadableDate(crew.created_at) : "—"}
+                        {crew.created_at ? formatHumanReadableDate(crew.created_at) : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
                       <div className="absolute inset-0 flex items-center justify-center px-3 py-2 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {crew.updated_at ? formatHumanReadableDate(crew.updated_at) : "—"}
+                        {crew.updated_at ? formatHumanReadableDate(crew.updated_at) : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 min-w-[140px] w-[140px] p-0">

@@ -561,7 +561,7 @@ export default function AdminDivisionsPage() {
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 font-semibold text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {division.slug || "-"}
+                        {division.slug || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[280px] w-[280px] p-0 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
@@ -581,40 +581,32 @@ export default function AdminDivisionsPage() {
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          {division.organization ? (
-                            <>
-                              <Link 
-                                href={`?view=${division.organization.id}`} 
-                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
+                        {division.organization ? (
+                          <>
+                            <Link
+                              href={`?view=${division.organization.id}`}
+                              className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
+                            >
+                              {division.organization.name}
+                            </Link>
+                            {division.organization.slug ? (
+                              <Link
+                                href={`/leagues/${division.organization.slug}`}
+                                target="_blank"
+                                className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                                aria-label={`Open public page for ${division.organization.name || "organization"}`}
+                                title="Open public organization page in new tab"
                               >
-                                {division.organization.name}
+                                <ExternalLink size={13} />
                               </Link>
-                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
-                                {division.organization.id}
-                              </div>
-                            </>
-                          ) : (
-                            <span className="text-zinc-500">Global</span>
-                          )}
-                        </div>
-                        {division.organization?.slug ? (
-                          <Link
-                            href={`/leagues/${division.organization.slug}`}
-                            target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover/org:opacity-100 group-hover/org:pointer-events-auto hover:bg-zinc-700 hover:text-white"
-                            aria-label={`Open public page for ${division.organization.name || "organization"}`}
-                            title="Open public organization page in new tab"
-                          >
-                            <ExternalLink size={13} />
-                          </Link>
+                            ) : (
+                              <span className="text-zinc-500 ml-auto inline-flex h-7 w-7 items-center justify-center">—</span>
+                            )}
+                          </>
                         ) : (
-                          <span
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover/org:opacity-100"
-                            aria-hidden="true"
-                          >
-                            <ExternalLink size={13} />
-                          </span>
+                          <span className="text-zinc-500">—</span>
                         )}
+                        </div>
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[140px] w-[140px] p-0">

@@ -584,11 +584,13 @@ export default function AdminTournamentsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{t.slug || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{t.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {t.series ? (
                         <Link href={`?view=${t.series.id}`} className="hover:text-red-500 hover:underline">{t.series.name}</Link>
-                      ) : "-"}
+                      ) : (
+                        <span className="text-zinc-500">—</span>
+                      )}
                     </td>
                     <td className="relative z-0 p-0 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2 px-3 py-2 group/org">
@@ -655,7 +657,7 @@ export default function AdminTournamentsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 font-semibold">{t.year || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 font-semibold">{t.year || <span className="text-zinc-500 font-sans">—</span>}</td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                        {t.champion ? (
                         <div className="flex items-center gap-2">
@@ -664,7 +666,7 @@ export default function AdminTournamentsPage() {
                            )}
                            <Link href={`?view=${t.champion.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(t.champion)}</Link>
                         </div>
-                       ) : "-"}
+                       ) : <span className="text-zinc-500">—</span>}
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                        {t.runner_up ? (
@@ -674,7 +676,7 @@ export default function AdminTournamentsPage() {
                            )}
                            <Link href={`?view=${t.runner_up.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(t.runner_up)}</Link>
                         </div>
-                       ) : "-"}
+                       ) : <span className="text-zinc-500">—</span>}
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(t.created_at)}</td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(t.updated_at)}</td>

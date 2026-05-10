@@ -408,7 +408,7 @@ export default function AdminEventsPage() {
                             onClick={() => openEditSheet(e)}
                             title={e.event_name || "Event"}
                           >
-                            {e.event_name || "—"}
+                            {e.event_name || <span className="text-zinc-500">—</span>}
                           </button>
                           <div className="truncate text-[9px] font-mono font-light text-zinc-500">
                             {e.id}
@@ -427,7 +427,7 @@ export default function AdminEventsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.slug || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2 group/org">
                         {e.organization?.logo?.public_url ? (
@@ -456,7 +456,7 @@ export default function AdminEventsPage() {
                             <span className="text-zinc-500">—</span>
                           )}
                         </div>
-                        {e.organization?.slug && (
+                        {e.organization?.slug ? (
                           <Link
                             href={`/leagues/${e.organization.slug}`}
                             target="_blank"
@@ -465,7 +465,9 @@ export default function AdminEventsPage() {
                           >
                             <ExternalLink size={12} />
                           </Link>
-                        )}
+                        ) : e.organization ? (
+                          <span className="ml-auto inline-flex h-6 w-6 shrink-0 items-center justify-center text-zinc-500">—</span>
+                        ) : null}
                       </div>
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">

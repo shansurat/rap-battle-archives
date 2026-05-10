@@ -807,12 +807,12 @@ export default function EmceesManagementPage() {
                     </td>
                     <td className="min-w-[220px] w-[220px] z-0 p-0 relative">
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {emcee.real_name || "—"}
+                        {emcee.real_name || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
                       <div className="absolute inset-0 flex items-center px-2 py-1 text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {emcee.aliases || "—"}
+                        {emcee.aliases || <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="min-w-[110px] w-[110px] z-0 p-0 relative">
@@ -827,7 +827,7 @@ export default function EmceesManagementPage() {
                             .split("_")
                             .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
                             .join(" ")
-                          : "—"}
+                          : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
@@ -841,7 +841,7 @@ export default function EmceesManagementPage() {
                               year: "numeric",
                             },
                           )
-                          : "—"}
+                          : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
@@ -855,7 +855,7 @@ export default function EmceesManagementPage() {
                               year: "numeric",
                             },
                           )
-                          : "—"}
+                          : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
