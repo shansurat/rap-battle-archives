@@ -584,8 +584,8 @@ export default function AdminTournamentsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px]">{t.slug || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{t.slug || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {t.series ? (
                         <Link href={`?view=${t.series.id}`} className="hover:text-red-500 hover:underline">{t.series.name}</Link>
                       ) : "-"}
@@ -642,8 +642,8 @@ export default function AdminTournamentsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-semibold">{t.year || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 font-semibold">{t.year || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                        {t.champion ? (
                         <div className="flex items-center gap-2">
                            {t.champion.avatar?.public_url && (
@@ -653,7 +653,7 @@ export default function AdminTournamentsPage() {
                         </div>
                        ) : "-"}
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                        {t.runner_up ? (
                         <div className="flex items-center gap-2">
                            {t.runner_up.avatar?.public_url && (
@@ -663,8 +663,8 @@ export default function AdminTournamentsPage() {
                         </div>
                        ) : "-"}
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">{formatHumanReadableDate(t.created_at)}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">{formatHumanReadableDate(t.updated_at)}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(t.created_at)}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(t.updated_at)}</td>
                     <td className="sticky right-0 z-30 p-0 px-3 bg-zinc-950 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${t.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" : t.status === "unlisted" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}>
                           {t.status}

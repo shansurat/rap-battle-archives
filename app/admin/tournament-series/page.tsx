@@ -376,7 +376,7 @@ export default function AdminTournamentSeriesPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px]">{s.slug || "-"}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.slug || "-"}</td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2 group/org">
                         {s.organization?.logo?.public_url ? (
@@ -417,8 +417,8 @@ export default function AdminTournamentSeriesPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">{formatHumanReadableDate(s.created_at)}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300">{formatHumanReadableDate(s.updated_at)}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.created_at)}</td>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.updated_at)}</td>
                     <td className="sticky right-0 z-30 p-0 px-3 bg-zinc-950 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${s.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" : s.status === "unlisted" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}>
                           {s.status}
