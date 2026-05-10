@@ -542,6 +542,32 @@ export async function getMissingTranscriptionsAction() {
   return { ok: true, data: data || [] };
 }
 
+/**
+ * Gets an estimate of the total number of videos using pg_class.reltuples.
+ * This is extremely fast and avoids COUNT(*) timeouts on large tables.
+ */
+export async function getYoutubeVideosCountEstimateAction(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
+  const supabase = createAdminClient();
+  
+  const { data, error } = await supabase
+    .rpc('get_table_count_estimate', { table_name: 'youtube_videos' });
+
+  if (error) {
+    // Fallback if RPC doesn't exist: query pg_class directly via select if possible, 
+    // but better to just use a raw query if we have admin client.
+    const { data: pgData, error: pgError } = await supabase
+      .from('pg_class')
+      .select('reltuples')
+      .eq('relname', 'youtube_videos')
+      .single();
+      
+    if (pgError) return { ok: false, error: pgError.message };
+    return { ok: true, count: Math.max(0, Math.floor(Number((pgData as any).reltuples))) };
+  }
+
+  return { ok: true, count: data };
+}
+
 // Batch check multiple transcription statuses in a single server call.
 // This avoids N separate round-trips for polling.
 export async function batchCheckStatusesAction(
@@ -571,15 +597,28 @@ export async function batchCheckStatusesAction(
             confidence: w.confidence, speaker: w.speaker
           })) || [];
 
+          // 1. Save essential text first
           await supabase
             .from("youtube_video_transcriptions")
             .update({
               full_text: transcript.text || "",
-              utterances, words,
               confidence: transcript.confidence || null,
               language_code: transcript.language_code || "tl",
             })
             .eq("assembly_id", assemblyId);
+
+          // 2. Save heavy metadata separately
+          const { error: metaError } = await supabase
+            .from("youtube_video_transcriptions")
+            .update({
+              utterances,
+              words,
+            })
+            .eq("assembly_id", assemblyId);
+
+          if (metaError) {
+            console.warn(`[Batch] Metadata update failed for ${recordId}, but text was saved:`, metaError.message);
+          }
 
           // Cache
           try {

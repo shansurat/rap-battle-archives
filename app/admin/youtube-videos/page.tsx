@@ -8,6 +8,7 @@ import useSWR from "swr";
 import {
   createYoutubeVideoAction,
   deleteYoutubeVideoAction,
+  getYoutubeVideosCountEstimateAction,
 } from "./actions";
 import { BatchManagerSheet } from "@/components/admin/modals/batch-manager-sheet";
 import YoutubeVideoForm from "@/components/admin/forms/youtube-video-form";
@@ -103,6 +104,8 @@ export default function YoutubeVideosAdminPage() {
   const [filter, setFilter] = useState("");
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
+  const { data: estimateData } = useSWR("youtube-videos-count-estimate", getYoutubeVideosCountEstimateAction);
+  const totalRecords = estimateData?.ok ? estimateData.count : 0;
   const [page, setPage] = useState(1);
 
   useEffect(() => {
@@ -473,7 +476,7 @@ export default function YoutubeVideosAdminPage() {
           totalPages={totalPages}
           pageSize={pageSize}
           pageSizeOptions={pageSizeOptions}
-          totalItems={filteredVideos.length}
+          totalItems={totalRecords || filteredVideos.length}
           onPageChange={setPage}
           onPageSizeChange={(nextSize) => {
             setPageSize(nextSize);
