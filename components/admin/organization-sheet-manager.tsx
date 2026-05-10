@@ -234,13 +234,13 @@ export function OrganizationSheetManager() {
                   )}
                 </SheetTitle>
                 <div className="flex items-center gap-2 mt-0.5 min-w-0">
-                  <SheetDescription className="text-zinc-500 truncate text-[10px] font-mono tracking-widest opacity-60">
+                  <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new organization record." : (
-                      <>
-                        {initialData?.slug || "NO SLUG"} 
-                        <span className="mx-2 opacity-30 text-zinc-400">/</span>
-                        <span className="opacity-80">{editId}</span>
-                      </>
+                      <div className="flex items-center gap-2">
+                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span className="text-zinc-700 font-bold">•</span>
+                        <span>{editId}</span>
+                      </div>
                     )}
                   </SheetDescription>
                 </div>
