@@ -340,8 +340,16 @@ export default function YoutubeVideosAdminPage() {
                     Duration {renderSortIndicator("duration_seconds")}
                   </div>
                 </th>
-                <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[100px] w-[100px] text-xs border-r border-zinc-600/50 uppercase">
-                  Trans
+                <th 
+                  className={cn(
+                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[100px] w-[100px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
+                    renderColumnLabelColor("youtube_video_transcriptions" as any)
+                  )}
+                  onClick={() => handleHeaderSort("youtube_video_transcriptions" as any)}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    Trans {renderSortIndicator("youtube_video_transcriptions" as any)}
+                  </div>
                 </th>
                 <th 
                   className={cn(
@@ -365,7 +373,17 @@ export default function YoutubeVideosAdminPage() {
                     Published At {renderSortIndicator("published_at")}
                   </div>
                 </th>
-                <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] uppercase">Added At</th>
+                <th 
+                  className={cn(
+                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] text-xs cursor-pointer hover:text-white transition-colors uppercase",
+                    renderColumnLabelColor("created_at")
+                  )}
+                  onClick={() => handleHeaderSort("created_at")}
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    Added At {renderSortIndicator("created_at")}
+                  </div>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800">
