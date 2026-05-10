@@ -433,7 +433,7 @@ export default function AdminLeaguesPage() {
                         <span className={renderColumnLabelColor("operating_status")}>Operating</span>
                         {renderSortIndicator("operating_status")}
                       </div>
-                      <div className="w-px h-3 bg-zinc-700" />
+                      <div className="text-zinc-600">•</div>
                       <div
                         className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
                         onClick={() => handleHeaderSort("status")}
