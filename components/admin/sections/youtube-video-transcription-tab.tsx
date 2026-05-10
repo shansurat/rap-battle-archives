@@ -409,52 +409,39 @@ export default function YoutubeVideoTranscriptionTab({
 
   return (
     <div className="flex flex-col h-full bg-zinc-950">
-      <div className="flex shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-900/50 px-8 py-4">
+      <div className="flex shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-900/40 px-8 py-4 backdrop-blur-md sticky top-0 z-50">
         <div className="flex items-center gap-6">
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex items-center gap-2">
             {transcription ? (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 shadow-sm">
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900/50 border border-zinc-800 shadow-inner">
                 <div className={cn(
-                  "h-2 w-2 rounded-full",
-                  transcription.full_text ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" : "bg-yellow-500 animate-pulse"
+                  "h-1.5 w-1.5 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.5)]",
+                  transcription.full_text ? "bg-green-500" : "bg-yellow-500 animate-pulse"
                 )} />
                 <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
                   {transcription.full_text ? "Transcription Ready" : "Processing"}
                 </span>
               </div>
             ) : (
-              <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 shadow-sm">
-                <div className="h-2 w-2 rounded-full bg-zinc-700" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                  No Transcription
+              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900/50 border border-zinc-800">
+                <div className="h-1.5 w-1.5 rounded-full bg-zinc-700" />
+                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                  No Data
                 </span>
               </div>
             )}
-
-            <div className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-zinc-900 border border-zinc-800 shadow-sm">
-              <Music size={12} className="text-green-500" />
-              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                RapidAPI Audio Ready
-              </span>
-              <button
-                onClick={handleCopyAudioUrl}
-                disabled={isCopying}
-                className="ml-2 pl-2 border-l border-zinc-800 text-zinc-500 hover:text-white transition-colors"
-                title="Copy RapidAPI Audio URL"
-              >
-                {hasCopied ? <Check size={12} className="text-green-500" /> : <Copy size={12} />}
-              </button>
-            </div>
           </div>
           
-          <div className="flex items-center gap-2">
+          <div className="h-4 w-[1px] bg-zinc-800 mx-1" />
+
+          <div className="flex items-center gap-3">
             {!isEditing ? (
               <>
                 <button
                   onClick={handleCheckStatus}
                   disabled={isChecking}
-                  className="p-2 rounded-md hover:bg-zinc-900 text-zinc-500 hover:text-zinc-200 transition-colors"
-                  title="Refresh"
+                  className="p-2.5 rounded-full hover:bg-zinc-900 text-zinc-500 hover:text-zinc-200 transition-all active:scale-90 border border-transparent hover:border-zinc-800"
+                  title="Refresh Status"
                 >
                   <RefreshCw size={14} className={cn(isChecking && "animate-spin")} />
                 </button>
@@ -463,26 +450,26 @@ export default function YoutubeVideoTranscriptionTab({
                   <button
                     onClick={handleStartTranscription}
                     disabled={isStarting}
-                    className="flex items-center gap-2 px-4 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-[10px] font-bold text-white transition-all shadow-lg active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+                    className="flex items-center gap-2 px-6 py-2 rounded-full bg-red-600 hover:bg-red-500 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-[0_0_20px_rgba(220,38,38,0.2)] active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
                   >
                     {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
-                    Start AI Transcription
+                    Analyze Audio
                   </button>
                 )}
                 
                 {transcription && (
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-3">
                     <button
                       onClick={handleEdit}
-                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-bold text-white transition-all shadow-lg active:scale-95"
+                      className="flex items-center gap-2 px-5 py-2 rounded-full bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-sm active:scale-95 hover:border-zinc-700"
                     >
-                      <Edit2 size={14} />
-                      Edit Transcript
+                      <Edit2 size={14} className="text-zinc-400" />
+                      Edit
                     </button>
                     <button
                       onClick={handleReset}
-                      className="p-2 rounded-md hover:bg-zinc-900 text-zinc-600 hover:text-red-500 transition-colors"
-                      title="Reset / Delete Transcription"
+                      className="p-2.5 rounded-full hover:bg-red-950/30 text-zinc-600 hover:text-red-500 transition-all border border-transparent hover:border-red-900/30 active:scale-90"
+                      title="Reset Transcription"
                     >
                       <Trash2 size={14} />
                     </button>
@@ -493,7 +480,7 @@ export default function YoutubeVideoTranscriptionTab({
               <>
                 <button
                   onClick={() => setIsEditing(false)}
-                  className="flex items-center gap-2 px-3 py-1.5 rounded-md hover:bg-zinc-900 text-[11px] font-bold text-zinc-500 transition-colors"
+                  className="flex items-center gap-2 px-4 py-2 rounded-full hover:bg-zinc-900 text-[10px] font-black uppercase tracking-widest text-zinc-500 transition-all active:scale-95"
                 >
                   <X size={12} />
                   Cancel
@@ -501,9 +488,9 @@ export default function YoutubeVideoTranscriptionTab({
                 <button
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="flex items-center gap-2 px-4 py-1.5 rounded-md bg-white text-black hover:bg-zinc-200 text-[11px] font-bold transition-colors disabled:opacity-50"
+                  className="flex items-center gap-2 px-6 py-2 rounded-full bg-white text-black hover:bg-zinc-200 text-[10px] font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-50"
                 >
-                  {isSaving ? <Loader2 size={12} className="animate-spin" /> : <Save size={12} />}
+                  {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                   Save Changes
                 </button>
               </>
@@ -520,7 +507,7 @@ export default function YoutubeVideoTranscriptionTab({
             </div>
             <h4 className="text-sm font-bold text-zinc-400 mb-1">No Transcription</h4>
             <p className="text-xs text-zinc-600 max-w-[240px]">
-              Ready to process. Click 'Start AI Transcription' to begin transcription via AssemblyAI and RapidAPI.
+              Ready to process. Click 'Start AI Transcription' to begin analysis via AssemblyAI.
             </p>
           </div>
         ) : !transcription.full_text ? (
@@ -727,8 +714,8 @@ const TranscriptionLine = memo(({
       ref={innerRef}
       onClick={() => onSeek?.(line.start / 1000)}
       className={cn(
-        "group flex items-start gap-6 py-1 transition-all duration-150 px-4 -mx-4 cursor-pointer rounded-lg",
-        isActive ? "opacity-100 bg-white/5" : "opacity-30 hover:opacity-100 hover:bg-white/[0.02]"
+        "group flex items-start gap-6 py-2 transition-all duration-300 px-6 -mx-6 cursor-pointer rounded-xl",
+        isActive ? "opacity-100 bg-white/10 shadow-lg scale-[1.01] z-10" : "opacity-30 hover:opacity-100 hover:bg-white/[0.03]"
       )}
     >
       <div className="w-14 shrink-0 pt-1">
@@ -741,8 +728,8 @@ const TranscriptionLine = memo(({
       </div>
       <div className="flex-1 min-w-0 pt-0.5">
         <div className={cn(
-          "text-sm leading-relaxed tracking-tight flex flex-wrap gap-x-[0.3em] transition-colors duration-150",
-          isActive ? "text-zinc-500" : "text-zinc-500"
+          "text-base leading-relaxed tracking-tight flex flex-wrap gap-x-[0.3em] transition-colors duration-300",
+          isActive ? "text-white" : "text-zinc-500"
         )}>
           {line.words ? (
             line.words.map((word: any, i: number) => {
@@ -751,8 +738,8 @@ const TranscriptionLine = memo(({
                 <span 
                   key={i}
                   className={cn(
-                    "transition-all duration-150",
-                    isWordActive ? "text-white font-medium scale-[1.02]" : ""
+                    "transition-all duration-300",
+                    isWordActive ? "text-white font-bold scale-[1.05] drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]" : "text-inherit"
                   )}
                 >
                   {word.text}
