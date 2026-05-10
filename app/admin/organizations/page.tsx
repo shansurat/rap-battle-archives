@@ -149,13 +149,18 @@ export default function AdminLeaguesPage() {
 
   const renderSortIndicator = (column: keyof LeagueRow) => {
     if (sortBy !== column) {
-      return <ArrowUpDown size={14} className="text-zinc-500" />;
+      return <ArrowUpDown size={14} />;
     }
     return sortAsc ? (
       <ArrowUp size={14} className="text-red-500" />
     ) : (
       <ArrowDown size={14} className="text-red-500" />
     );
+  };
+
+  const renderColumnLabelColor = (column: keyof LeagueRow) => {
+    if (sortBy === column) return "text-red-400";
+    return "";
   };
 
   useEffect(() => {
@@ -368,7 +373,7 @@ export default function AdminLeaguesPage() {
                     onClick={() => handleHeaderSort("name")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Organization</span>
+                      <span className={renderColumnLabelColor("name")}>Organization</span>
                       {renderSortIndicator("name")}
                     </div>
                   </th>
@@ -377,7 +382,7 @@ export default function AdminLeaguesPage() {
                     onClick={() => handleHeaderSort("slug")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Slug</span>
+                      <span className={renderColumnLabelColor("slug")}>Slug</span>
                       {renderSortIndicator("slug")}
                     </div>
                   </th>
@@ -386,7 +391,7 @@ export default function AdminLeaguesPage() {
                     onClick={() => handleHeaderSort("founder")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Founder</span>
+                      <span className={renderColumnLabelColor("founder")}>Founder</span>
                       {renderSortIndicator("founder")}
                     </div>
                   </th>
@@ -395,7 +400,7 @@ export default function AdminLeaguesPage() {
                     onClick={() => handleHeaderSort("country")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Country</span>
+                      <span className={renderColumnLabelColor("country")}>Country</span>
                       {renderSortIndicator("country")}
                     </div>
                   </th>
@@ -404,7 +409,7 @@ export default function AdminLeaguesPage() {
                     onClick={() => handleHeaderSort("year_established")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase text-left">
-                      <span>Established</span>
+                      <span className={renderColumnLabelColor("year_established")}>Established</span>
                       {renderSortIndicator("year_established")}
                     </div>
                   </th>
@@ -413,7 +418,7 @@ export default function AdminLeaguesPage() {
                     onClick={() => handleHeaderSort("organization_type")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase text-left">
-                      <span>Type</span>
+                      <span className={renderColumnLabelColor("organization_type")}>Type</span>
                       {renderSortIndicator("organization_type")}
                     </div>
                   </th>
@@ -421,19 +426,19 @@ export default function AdminLeaguesPage() {
                     className="sticky right-0 top-0 z-50 min-w-[220px] w-[220px] bg-zinc-800 p-2.5 border-l border-zinc-600/50 text-left"
                   >
                     <div className="flex w-full items-center gap-3 uppercase text-left">
-                      <div 
+                      <div
                         className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
                         onClick={() => handleHeaderSort("operating_status")}
                       >
-                        <span>Operating</span>
+                        <span className={renderColumnLabelColor("operating_status")}>Operating</span>
                         {renderSortIndicator("operating_status")}
                       </div>
                       <div className="w-px h-3 bg-zinc-700" />
-                      <div 
+                      <div
                         className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
                         onClick={() => handleHeaderSort("status")}
                       >
-                        <span>Status</span>
+                        <span className={renderColumnLabelColor("status")}>Status</span>
                         {renderSortIndicator("status")}
                       </div>
                     </div>
