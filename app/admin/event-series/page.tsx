@@ -357,7 +357,7 @@ export default function AdminEventSeriesPage() {
                     </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
                     <td className="relative z-0 p-0 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="flex items-center gap-2 px-3 py-2 group/org">
+                      <div className="flex items-center gap-2 px-3 group/org">
                         {s.organization?.logo?.public_url ? (
                           <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
                             <Image
