@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import TournamentForm from "@/components/admin/forms/tournament-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createTournamentAction, updateTournamentAction } from "./actions";
@@ -168,6 +169,10 @@ const getAvatarInitial = (emcee: {
 };
 
 export default function AdminTournamentsPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
   const [addSheetOpen, setAddSheetOpen] = useState(false);
@@ -1130,13 +1135,23 @@ export default function AdminTournamentsPage() {
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <Link
-                            href="/admin/organizations"
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const orgId = tournament.organization?.id || tournament.series?.organization?.id;
+                              if (orgId) {
+                                const params = new URLSearchParams(searchParams.toString());
+                                params.set("edit-organization", orgId);
+                                params.delete("add-organization");
+                                router.push(`${pathname}?${params.toString()}`, { scroll: false });
+                              }
+                            }}
                             className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                             title={tournament.organization?.name || "Organization"}
                           >
                             {tournament.organization?.name || tournament.series?.organization?.name || "—"}
-                          </Link>
+                          </button>
                           <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
                             {tournament.organization?.id || tournament.series?.organization?.id || ""}
                           </div>

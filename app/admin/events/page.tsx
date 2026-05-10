@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import EventForm from "@/components/admin/forms/event-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { createEventAction, updateEventAction } from "./actions";
@@ -99,6 +100,10 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
 };
 
 export default function AdminEventsPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const addLogoSectionId = "event-form-logo-section-add";
   const editLogoSectionId = "event-form-logo-section-edit";
   const [headerActionsRoot, setHeaderActionsRoot] =
@@ -897,13 +902,22 @@ export default function AdminEventsPage() {
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <Link
-                            href="/admin/organizations"
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (eventRow.organization?.id) {
+                                const params = new URLSearchParams(searchParams.toString());
+                                params.set("edit-organization", eventRow.organization.id);
+                                params.delete("add-organization");
+                                router.push(`${pathname}?${params.toString()}`, { scroll: false });
+                              }
+                            }}
                             className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                             title={eventRow.organization?.name || "Organization"}
                           >
                             {eventRow.organization?.name || "—"}
-                          </Link>
+                          </button>
                           <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
                             {(eventRow.organization as any)?.id || ""}
                           </div>

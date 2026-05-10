@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import { format } from "date-fns";
 import {
   createEmceeAction,
@@ -113,6 +114,10 @@ function mapEmceeRow(row: any): EmceeRow {
 }
 
 export default function EmceesManagementPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -153,11 +158,11 @@ export default function EmceesManagementPage() {
             event:events(
               event_name, 
               date,
-              organization:organizations(name)
+              organization:organizations(id, name)
             ),
             tournament:tournaments(
               name,
-              organization:organizations(name)
+              organization:organizations(id, name)
             ),
             battle_participants(
               billed_as,
@@ -208,6 +213,7 @@ export default function EmceesManagementPage() {
           event_name: battle.event?.event_name || null,
           tournament_name: battle.tournament?.name || null,
           league_name: battle.event?.organization?.name || battle.tournament?.organization?.name || null,
+          league_id: battle.event?.organization?.id || battle.tournament?.organization?.id || null,
           youtube_id: primaryVideo?.youtube_id || null,
           battle_format: battle.battle_format,
           battle_tags: (battle.battle_tags || []).map((bt: any) => bt.tag?.name).filter(Boolean),
@@ -1620,7 +1626,18 @@ export default function EmceesManagementPage() {
 
                                   if (battle.league_name) {
                                     items.push(
-                                      <span key="league" className="hover:text-zinc-200 hover:underline cursor-pointer transition-colors">
+                                      <span 
+                                        key="league" 
+                                        className="hover:text-red-400 hover:underline cursor-pointer transition-colors font-semibold"
+                                        onClick={() => {
+                                          if (battle.league_id) {
+                                            const params = new URLSearchParams(searchParams.toString());
+                                            params.set("edit-organization", battle.league_id);
+                                            params.delete("add-organization");
+                                            router.push(`${pathname}?${params.toString()}`, { scroll: false });
+                                          }
+                                        }}
+                                      >
                                         {battle.league_name}
                                       </span>
                                     );

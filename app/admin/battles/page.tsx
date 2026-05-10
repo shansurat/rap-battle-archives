@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import {
   createBattleAction,
   updateBattleAction,
@@ -218,6 +219,10 @@ function mapBattleRow(row: any): BattleRow {
 }
 
 export default function BattlesManagementPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [sheetMode, setSheetMode] = useState<"add" | "edit">("add");

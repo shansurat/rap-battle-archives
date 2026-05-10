@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import TournamentSeriesForm from "@/components/admin/forms/tournament-series-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import TournamentSeriesTournamentsTab from "@/components/admin/sections/tournament-series-tournaments-tab";
@@ -80,6 +81,10 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
 };
 
 export default function AdminTournamentSeriesPage() {
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
   const addLogoSectionId = "tournament-series-form-logo-section-add";
   const editLogoSectionId = "tournament-series-form-logo-section-edit";
   const [headerActionsRoot, setHeaderActionsRoot] =
@@ -688,13 +693,22 @@ export default function AdminTournamentSeriesPage() {
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <Link
-                            href="/admin/organizations"
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              if (series.organization?.id) {
+                                const params = new URLSearchParams(searchParams.toString());
+                                params.set("edit-organization", series.organization.id);
+                                params.delete("add-organization");
+                                router.push(`${pathname}?${params.toString()}`, { scroll: false });
+                              }
+                            }}
                             className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                             title={series.organization?.name || "Organization"}
                           >
                             {series.organization?.name || "—"}
-                          </Link>
+                          </button>
                           <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
                             {series.organization?.id || ""}
                           </div>

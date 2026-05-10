@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
 import { AdminSidebar } from "@/components/admin-sidebar";
+import { OrganizationSheetManager } from "@/components/admin/organization-sheet-manager";
 
 type AdminShellProps = {
   userEmail: string;
@@ -177,6 +178,8 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
           </div>
         </section>
       </div>
+      <OrganizationSheetManager />
     </main>
   );
 }
+
