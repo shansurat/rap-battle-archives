@@ -222,18 +222,19 @@ export default function EmceesManagementPage() {
 
   const renderSortIndicator = (column: keyof EmceeRow) => {
     if (sortBy !== column) {
-      return <ArrowUpDown size={12} className="shrink-0" />;
+      return <ArrowUpDown size={14} />;
     }
 
     return sortAsc ? (
-      <ArrowUp size={12} className="text-red-400 shrink-0" />
+      <ArrowUp size={14} className="text-red-500" />
     ) : (
-      <ArrowDown size={12} className="text-red-400 shrink-0" />
+      <ArrowDown size={14} className="text-red-500" />
     );
   };
 
   const renderColumnLabelColor = (column: keyof EmceeRow) => {
-    if (sortBy == column) return "text-red-400";
+    if (sortBy === column) return "text-red-400";
+    return "";
   };
 
   const getStageNameInitial = (stageName: string | null) => {
@@ -542,7 +543,7 @@ export default function EmceesManagementPage() {
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 min-w-[180px] w-[180px] text-xs cursor-pointer hover:text-white border-r border-zinc-600/50"
+                    className="sticky left-0 top-0 z-50 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("stage_name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "stage_name")
@@ -551,7 +552,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Stage Name"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("stage_name")}>
                         Stage Name
                       </span>
@@ -559,7 +560,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("slug")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "slug")
@@ -568,7 +569,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Slug"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("slug")}>
                         Slug
                       </span>
@@ -576,7 +577,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[220px] w-[220px] cursor-pointer hover:text-white border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("real_name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "real_name")
@@ -585,18 +586,18 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Real Name"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("real_name")}>
                         Real Name
                       </span>
                       {renderSortIndicator("real_name")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
+                  <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">
                     Aliases
                   </th>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[110px] w-[110px] text-xs border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[110px] w-[110px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("has_avatar")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "has_avatar")
@@ -605,7 +606,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Has Avatar"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("has_avatar")}>
                         Has Avatar
                       </span>
@@ -613,20 +614,20 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("gender_identity")}
                     onKeyDown={(event) => handleHeaderSortKeyDown(event, "gender_identity")}
                     role="button"
                     tabIndex={0}
                     aria-label="Sort by Gender Identity"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("gender_identity")}>Gender Identity</span>
                       {renderSortIndicator("gender_identity")}
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("birthdate")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "birthdate")
@@ -635,7 +636,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Birthdate"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("birthdate")}>
                         Birthdate
                       </span>
@@ -643,7 +644,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("death_date")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "death_date")
@@ -652,7 +653,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Death Date"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("death_date")}>
                         Death Date
                       </span>
@@ -660,7 +661,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("debut_year")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "debut_year")
@@ -669,7 +670,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Debut Year"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("debut_year")}>
                         Debut Year
                       </span>
@@ -677,7 +678,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("hometown")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "hometown")
@@ -686,7 +687,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Hometown"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("hometown")}>
                         Hometown
                       </span>
@@ -694,7 +695,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[160px] w-[160px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "created_at")
@@ -703,7 +704,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Created At"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("created_at")}>
                         Created At
                       </span>
@@ -711,7 +712,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[160px] w-[160px] "
+                    className="sticky top-0 z-40 min-w-[160px] w-[160px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("updated_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "updated_at")
@@ -720,7 +721,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Updated At"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("updated_at")}>
                         Updated At
                       </span>
@@ -728,7 +729,7 @@ export default function EmceesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-l border-zinc-600/50"
+                    className="sticky right-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -737,7 +738,7 @@ export default function EmceesManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Status"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("status")}>
                         Status
                       </span>
@@ -752,27 +753,25 @@ export default function EmceesManagementPage() {
                     key={emcee.id}
                     className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="sticky left-0 z-30 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {emcee.avatar && emcee.avatar.public_url ? (
-                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                    <td className="sticky left-0 z-30 min-w-[220px] w-[220px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                        {emcee.avatar?.public_url ? (
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800 shadow-sm">
                             <Image
                               src={emcee.avatar.public_url}
-                              alt={emcee.stage_name || "Avatar"}
+                              alt=""
                               fill
                               className="object-cover"
                             />
                           </div>
                         ) : (
                           <div
-                            className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 text-[11px] font-semibold uppercase text-white"
-                            style={{
-                              backgroundColor: getFallbackAvatarColor(
-                                `${emcee.id}:${emcee.stage_name || "unknown"}`,
-                              ),
-                            }}
+                            className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500 uppercase shadow-sm"
+                            style={{ backgroundColor: getFallbackAvatarColor(emcee.stage_name || "") }}
                           >
-                            {getStageNameInitial(emcee.stage_name)}
+                            <span className="text-white drop-shadow-sm">
+                              {getStageNameInitial(emcee.stage_name)}
+                            </span>
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
@@ -780,32 +779,24 @@ export default function EmceesManagementPage() {
                             type="button"
                             className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                             onClick={() => openEditSheet(emcee)}
-                            aria-label={`Edit ${emcee.stage_name || "emcee"}`}
-                            title="Edit emcee"
+                            title={emcee.stage_name || "Emcee"}
                           >
                             {emcee.stage_name || "—"}
                           </button>
-                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                          <div className="truncate text-[9px] font-mono font-light text-zinc-500">
                             {emcee.id}
                           </div>
                         </div>
-                        {emcee.slug && emcee.status !== "draft" ? (
+                        {emcee.slug && (
                           <Link
-                            href={`/emcee/${emcee.slug}`}
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
-                            aria-label={`Open public page for ${emcee.stage_name || "emcee"}`}
-                            title="Open public emcee page in new tab"
+                            href={`/emcees/${emcee.slug}`}
                             target="_blank"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white shadow-sm"
+                            aria-label={`Open public profile for ${emcee.stage_name || "emcee"}`}
+                            title="Open public emcee profile"
                           >
                             <ExternalLink size={13} />
                           </Link>
-                        ) : (
-                          <span
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100"
-                            aria-hidden="true"
-                          >
-                            <ExternalLink size={13} />
-                          </span>
                         )}
                       </div>
                     </td>

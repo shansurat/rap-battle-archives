@@ -244,14 +244,19 @@ export default function AdminDivisionsPage() {
 
   const renderSortIndicator = (column: SortKey) => {
     if (sortBy !== column) {
-      return <ArrowUpDown size={12} className="shrink-0 text-zinc-500" />;
+      return <ArrowUpDown size={14} />;
     }
 
     return sortAsc ? (
-      <ArrowUp size={12} className="shrink-0 text-red-400" />
+      <ArrowUp size={14} className="text-red-500" />
     ) : (
-      <ArrowDown size={12} className="shrink-0 text-red-400" />
+      <ArrowDown size={14} className="text-red-500" />
     );
+  };
+
+  const renderColumnLabelColor = (column: SortKey) => {
+    if (sortBy === column) return "text-red-400";
+    return "";
   };
 
   const filtered = divisions.filter((division) => {
@@ -433,20 +438,7 @@ export default function AdminDivisionsPage() {
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
               <th
-                className="sticky left-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white"
-                onClick={() => handleHeaderSort("id")}
-                onKeyDown={(event) => handleHeaderSortKeyDown(event, "id")}
-                role="button"
-                tabIndex={0}
-                aria-label="Sort by ID"
-              >
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>ID</span>
-                  {renderSortIndicator("id")}
-                </div>
-              </th>
-              <th
-                className="sticky left-0 top-0 z-50 min-w-[250px] w-[250px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white"
+                className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "name")}
                 role="button"
@@ -454,12 +446,12 @@ export default function AdminDivisionsPage() {
                 aria-label="Sort by Division"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Division</span>
+                  <span className={renderColumnLabelColor("name")}>Division</span>
                   {renderSortIndicator("name")}
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("slug")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
                 role="button"
@@ -467,12 +459,12 @@ export default function AdminDivisionsPage() {
                 aria-label="Sort by Slug"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Slug</span>
+                  <span className={renderColumnLabelColor("slug")}>Slug</span>
                   {renderSortIndicator("slug")}
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("league_name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "league_name")}
                 role="button"
@@ -480,12 +472,12 @@ export default function AdminDivisionsPage() {
                 aria-label="Sort by Organization"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Organization</span>
+                  <span className={renderColumnLabelColor("league_name")}>Organization</span>
                   {renderSortIndicator("league_name")}
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("status")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "status")}
                 role="button"
@@ -493,33 +485,33 @@ export default function AdminDivisionsPage() {
                 aria-label="Sort by Published Status"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Published Status</span>
+                  <span className={renderColumnLabelColor("status")}>Status</span>
                   {renderSortIndicator("status")}
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("created_at")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "created_at")}
                 role="button"
                 tabIndex={0}
-                aria-label="Sort by Created At"
+                aria-label="Sort by Created Date"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Created At</span>
+                  <span className={renderColumnLabelColor("created_at")}>Created</span>
                   {renderSortIndicator("created_at")}
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white"
+                className="sticky right-0 top-0 z-50 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("updated_at")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "updated_at")}
                 role="button"
                 tabIndex={0}
-                aria-label="Sort by Updated At"
+                aria-label="Sort by Updated Date"
               >
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span>Updated At</span>
+                  <span className={renderColumnLabelColor("updated_at")}>Updated</span>
                   {renderSortIndicator("updated_at")}
                 </div>
               </th>
@@ -528,48 +520,15 @@ export default function AdminDivisionsPage() {
           <tbody className="divide-y divide-zinc-800">
             {isLoading
               ? Array.from({ length: skeletonRowCount }).map((_, idx) => (
-                  <tr
-                    key={`skeleton-${idx}`}
-                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10"
-                  >
-                    <td className="sticky left-0 z-30 min-w-[250px] w-[250px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                  <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
+                    <td className="sticky left-0 z-30 p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
-                        <div className="flex min-w-0 flex-1 flex-col gap-1">
-                          <Skeleton className="h-4 w-32 bg-zinc-800" />
-                          <Skeleton className="h-3 w-20 bg-zinc-800" />
-                        </div>
-                      </div>
-                    </td>
-                    <td className="relative z-0 min-w-[220px] w-[220px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                         <Skeleton className="h-4 w-40 bg-zinc-800" />
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[220px] w-[220px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-28 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="relative z-0 min-w-[140px] w-[140px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-20 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 min-w-[90px] w-[90px] p-0">
-                      <div className="absolute inset-0 flex items-center border-l border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
-                      </div>
+                    <td colSpan={5} className="group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <Skeleton className="h-4 w-full bg-zinc-800/30" />
                     </td>
                   </tr>
                 ))
@@ -578,12 +537,7 @@ export default function AdminDivisionsPage() {
                     key={division.id}
                     className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="sticky left-0 z-30 min-w-[120px] w-[120px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {division.id}
-                      </div>
-                    </td>
-                    <td className="sticky left-[120px] z-30 min-w-[250px] w-[250px] p-0">
+                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
                           <span className="text-[10px] font-semibold text-zinc-500">D</span>
@@ -602,15 +556,7 @@ export default function AdminDivisionsPage() {
                             {division.id}
                           </div>
                         </div>
-                        <button
-                          type="button"
-                          className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 transition-all group-hover:opacity-100 hover:bg-zinc-700 hover:text-white"
-                          aria-label={`Edit ${division.name || "division"}`}
-                          title="Edit division"
-                          onClick={() => openEditSheet(division)}
-                        >
-                          <Pencil size={13} />
-                        </button>
+
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] p-0">

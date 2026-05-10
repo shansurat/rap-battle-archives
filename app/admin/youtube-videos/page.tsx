@@ -165,8 +165,15 @@ export default function YoutubeVideosAdminPage() {
   };
 
   const renderSortIndicator = (column: keyof VideoRow) => {
-    if (sortBy !== column) return <ArrowUpDown size={12} className="shrink-0 opacity-20" />;
-    return sortAsc ? <ArrowUp size={12} className="text-red-400 shrink-0" /> : <ArrowDown size={12} className="text-red-400 shrink-0" />;
+    if (sortBy !== column) {
+      return <ArrowUpDown size={14} />;
+    }
+
+    return sortAsc ? (
+      <ArrowUp size={14} className="text-red-500" />
+    ) : (
+      <ArrowDown size={14} className="text-red-500" />
+    );
   };
 
   const renderColumnLabelColor = (column: keyof VideoRow) => {
@@ -311,69 +318,57 @@ export default function YoutubeVideosAdminPage() {
             <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold sticky top-0 z-50 shadow-sm">
               <tr>
                 <th 
-                  className={cn(
-                    "px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 min-w-[320px] w-[320px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
-                    renderColumnLabelColor("youtube_title")
-                  )}
+                  className="sticky left-0 top-0 z-50 min-w-[340px] w-[340px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("youtube_title")}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    Video Title {renderSortIndicator("youtube_title")}
+                  <div className="flex w-full items-center justify-between gap-2 uppercase">
+                    <span className={renderColumnLabelColor("youtube_title")}>Video Title</span>
+                    {renderSortIndicator("youtube_title")}
                   </div>
                 </th>
                 <th 
-                  className={cn(
-                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
-                    renderColumnLabelColor("duration_seconds")
-                  )}
+                  className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("duration_seconds")}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    Duration {renderSortIndicator("duration_seconds")}
+                  <div className="flex w-full items-center justify-between gap-2 uppercase">
+                    <span className={renderColumnLabelColor("duration_seconds")}>Duration</span>
+                    {renderSortIndicator("duration_seconds")}
                   </div>
                 </th>
                 <th 
-                  className={cn(
-                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[100px] w-[100px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
-                    renderColumnLabelColor("youtube_video_transcriptions" as any)
-                  )}
+                  className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("youtube_video_transcriptions" as any)}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    Trans {renderSortIndicator("youtube_video_transcriptions" as any)}
+                  <div className="flex w-full items-center justify-between gap-2 uppercase">
+                    <span className={renderColumnLabelColor("youtube_video_transcriptions" as any)}>Trans</span>
+                    {renderSortIndicator("youtube_video_transcriptions" as any)}
                   </div>
                 </th>
                 <th 
-                  className={cn(
-                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
-                    renderColumnLabelColor("view_count")
-                  )}
+                  className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("view_count")}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    Views {renderSortIndicator("view_count")}
+                  <div className="flex w-full items-center justify-between gap-2 uppercase">
+                    <span className={renderColumnLabelColor("view_count")}>Views</span>
+                    {renderSortIndicator("view_count")}
                   </div>
                 </th>
                 <th 
-                  className={cn(
-                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] text-xs border-r border-zinc-600/50 cursor-pointer hover:text-white transition-colors uppercase",
-                    renderColumnLabelColor("published_at")
-                  )}
+                  className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("published_at")}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    Published At {renderSortIndicator("published_at")}
+                  <div className="flex w-full items-center justify-between gap-2 uppercase">
+                    <span className={renderColumnLabelColor("published_at")}>Published At</span>
+                    {renderSortIndicator("published_at")}
                   </div>
                 </th>
                 <th 
-                  className={cn(
-                    "px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] text-xs cursor-pointer hover:text-white transition-colors uppercase",
-                    renderColumnLabelColor("created_at")
-                  )}
+                  className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("created_at")}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    Added At {renderSortIndicator("created_at")}
+                  <div className="flex w-full items-center justify-between gap-2 uppercase">
+                    <span className={renderColumnLabelColor("created_at")}>Added At</span>
+                    {renderSortIndicator("created_at")}
                   </div>
                 </th>
               </tr>
@@ -404,14 +399,10 @@ export default function YoutubeVideosAdminPage() {
                   className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50 transition-colors"
                 >
                   <td 
-                    className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0 cursor-pointer"
-                    onClick={() => {
-                      setInitialTab("details");
-                      setEditingVideo(video);
-                    }}
+                    className="sticky left-0 z-30 min-w-[340px] w-[340px] p-0"
                   >
-                    <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
-                      <div className="relative aspect-video h-8 shrink-0 rounded overflow-hidden bg-zinc-900 border border-zinc-700/50 flex items-center justify-center">
+                    <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                      <div className="relative aspect-video h-8 shrink-0 rounded overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shadow-sm">
                         <Image
                           src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
                           alt=""
@@ -420,28 +411,32 @@ export default function YoutubeVideosAdminPage() {
                           unoptimized
                         />
                       </div>
-                      <div className="flex min-w-0 flex-col flex-1">
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate font-medium text-zinc-100 text-sm tracking-tight group-hover:text-red-400 group-hover:underline underline-offset-2 transition-all">
-                            {video.youtube_title || "—"}
-                          </span>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <span className="truncate text-[9px] font-mono font-light normal-case text-zinc-500" title={video.id}>
-                            {video.id}
-                          </span>
-                          <span className="text-[9px] text-zinc-700 font-mono">•</span>
-                          <span className="truncate text-[9px] font-mono font-light normal-case text-zinc-500" title={video.youtube_id}>
-                            {video.youtube_id}
-                          </span>
+                      <div className="min-w-0 flex-1">
+                        <button
+                          type="button"
+                          className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                          onClick={() => {
+                            setInitialTab("details");
+                            setEditingVideo(video);
+                          }}
+                          title={video.youtube_title || "Video"}
+                        >
+                          {video.youtube_title || "—"}
+                        </button>
+                        <div className="flex items-center gap-1.5 truncate text-[9px] font-mono font-light text-zinc-500">
+                          <span title={video.id}>{video.id}</span>
+                          <span className="text-zinc-700">•</span>
+                          <span title={video.youtube_id}>{video.youtube_id}</span>
                         </div>
                       </div>
                       <button
+                        type="button"
                         onClick={(e) => {
                           e.stopPropagation();
                           window.open(`https://youtube.com/watch?v=${video.youtube_id}`, "_blank");
                         }}
-                        className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                        className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white shadow-sm"
+                        aria-label={`Open YouTube video ${video.youtube_id}`}
                         title="Open in YouTube"
                       >
                         <ExternalLink size={13} />

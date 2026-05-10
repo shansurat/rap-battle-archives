@@ -307,14 +307,19 @@ export default function CrewsManagementPage() {
 
   const renderSortIndicator = (column: keyof CrewRow) => {
     if (sortBy !== column) {
-      return <ArrowUpDown size={12} className="text-zinc-500 shrink-0" />;
+      return <ArrowUpDown size={14} />;
     }
 
     return sortAsc ? (
-      <ArrowUp size={12} className="text-red-400 shrink-0" />
+      <ArrowUp size={14} className="text-red-500" />
     ) : (
-      <ArrowDown size={12} className="text-red-400 shrink-0" />
+      <ArrowDown size={14} className="text-red-500" />
     );
+  };
+
+  const renderColumnLabelColor = (column: keyof CrewRow) => {
+    if (sortBy === column) return "text-red-400";
+    return "";
   };
 
   useEffect(() => {
@@ -584,7 +589,7 @@ export default function CrewsManagementPage() {
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
-                    className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-200 min-w-[250px] w-[250px] border-r border-zinc-600/50 text-xs cursor-pointer hover:text-white uppercase"
+                    className="sticky left-0 top-0 z-50 min-w-[300px] w-[300px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "name")
@@ -593,19 +598,19 @@ export default function CrewsManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Name"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Name</span>
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("name")}>Name</span>
                       {renderSortIndicator("name")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
+                  <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">
                     Slug
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[200px] w-[200px] border-r border-zinc-600/50">
+                  <th className="sticky top-0 z-40 min-w-[200px] w-[200px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">
                     Aliases
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("region")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "region")
@@ -614,13 +619,13 @@ export default function CrewsManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Region"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Region</span>
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("region")}>Region</span>
                       {renderSortIndicator("region")}
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[150px] w-[150px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("country")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "country")
@@ -629,13 +634,13 @@ export default function CrewsManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Country"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Country</span>
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("country")}>Country</span>
                       {renderSortIndicator("country")}
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[120px] w-[120px] border-r border-zinc-600/50"
+                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("founded_year")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "founded_year")
@@ -644,16 +649,16 @@ export default function CrewsManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Founded Year"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Founded</span>
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("founded_year")}>Founded</span>
                       {renderSortIndicator("founded_year")}
                     </div>
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[100px] w-[100px] border-r border-zinc-600/50">
+                  <th className="sticky top-0 z-40 min-w-[100px] w-[100px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">
                     Active
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] border-r border-zinc-600/50 text-center"
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "created_at")
@@ -662,13 +667,13 @@ export default function CrewsManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Created At"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Created At</span>
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("created_at")}>Created At</span>
                       {renderSortIndicator("created_at")}
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 cursor-pointer hover:text-white min-w-[180px] w-[180px] text-center"
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("updated_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "updated_at")
@@ -677,13 +682,13 @@ export default function CrewsManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Updated At"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Updated At</span>
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("updated_at")}>Updated At</span>
                       {renderSortIndicator("updated_at")}
                     </div>
                   </th>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 cursor-pointer hover:text-white min-w-[140px] w-[140px] border-l border-zinc-600/50"
+                    className="sticky right-0 top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -692,8 +697,8 @@ export default function CrewsManagementPage() {
                     tabIndex={0}
                     aria-label="Sort by Status"
                   >
-                    <div className="flex w-full items-center justify-between gap-2">
-                      <span>Status</span>
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("status")}>Status</span>
                       {renderSortIndicator("status")}
                     </div>
                   </th>
@@ -705,22 +710,20 @@ export default function CrewsManagementPage() {
                     key={crew.id}
                     className="group h-10 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="sticky left-0 z-30 min-w-[250px] w-[250px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.logo && crew.logo.public_url ? (
-                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                    <td className="sticky left-0 z-30 min-w-[300px] w-[300px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors">
+                        {crew.logo?.public_url ? (
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800 shadow-sm">
                             <Image
                               src={crew.logo.public_url}
-                              alt={crew.name || "Logo"}
+                              alt=""
                               fill
                               className="object-cover"
                             />
                           </div>
                         ) : (
-                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                             <span className="text-[10px] font-semibold text-zinc-500 uppercase">
-                              {(crew.name || "C").charAt(0)}
-                            </span>
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500 uppercase shadow-sm">
+                            {(crew.name || "C").charAt(0)}
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
@@ -728,32 +731,24 @@ export default function CrewsManagementPage() {
                             type="button"
                             className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                             onClick={() => openEditSheet(crew)}
-                            aria-label={`Edit ${crew.name || "crew"}`}
-                            title="Edit crew"
+                            title={crew.name || "Crew"}
                           >
                             {crew.name || "—"}
                           </button>
-                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                          <div className="truncate text-[9px] font-mono font-light text-zinc-500">
                             {crew.id}
                           </div>
                         </div>
-                        {crew.slug && crew.status !== "draft" ? (
+                        {crew.slug && (
                           <Link
                             href={`/crews/${crew.slug}`}
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
-                            aria-label={`Open public page for ${crew.name || "crew"}`}
-                            title="Open public crew page in new tab"
                             target="_blank"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white shadow-sm"
+                            aria-label={`Open public page for ${crew.name || "crew"}`}
+                            title="Open public crew page"
                           >
                             <ExternalLink size={13} />
                           </Link>
-                        ) : (
-                          <span
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-600 opacity-0 transition-opacity group-hover:opacity-100"
-                            aria-hidden="true"
-                          >
-                            <ExternalLink size={13} />
-                          </span>
                         )}
                       </div>
                     </td>

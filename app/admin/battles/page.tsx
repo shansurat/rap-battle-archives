@@ -83,6 +83,8 @@ type BattleRow = {
   }[];
 };
 
+type SortKey = keyof BattleRow | "event_name" | "tournament_name";
+
 const formatHumanReadableDate = (value: string | null | undefined) => {
   if (!value) return "-";
 
@@ -244,7 +246,7 @@ export default function BattlesManagementPage() {
     { label: "Updated At", value: "updated_at" },
   ];
 
-  const [sortBy, setSortBy] = useState<keyof BattleRow | "event_name" | "tournament_name">("created_at");
+  const [sortBy, setSortBy] = useState<SortKey>("created_at");
   const [sortAsc, setSortAsc] = useState<boolean>(false); // default to desc
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
@@ -305,7 +307,7 @@ export default function BattlesManagementPage() {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
   }, []);
 
-  const handleHeaderSort = (column: keyof BattleRow | "event_name" | "tournament_name") => {
+  const handleHeaderSort = (column: SortKey) => {
     if (sortBy === column) {
       setSortAsc((prev) => !prev);
     } else {
@@ -316,15 +318,18 @@ export default function BattlesManagementPage() {
     setPage(1);
   };
 
-  const renderSortIndicator = (column: keyof BattleRow | "event_name" | "tournament_name") => {
-    if (sortBy !== column) {
-      return <ArrowUpDown size={12} className="text-zinc-500 shrink-0" />;
-    }
+  const renderSortIndicator = (column: SortKey) => {
+    if (sortBy !== column) return <ArrowUpDown size={14} />;
     return sortAsc ? (
-      <ArrowUp size={12} className="text-red-400 shrink-0" />
+      <ArrowUp size={14} className="text-red-500" />
     ) : (
-      <ArrowDown size={12} className="text-red-400 shrink-0" />
+      <ArrowDown size={14} className="text-red-500" />
     );
+  };
+
+  const renderColumnLabelColor = (column: SortKey) => {
+    if (sortBy === column) return "text-red-400";
+    return "";
   };
 
   useEffect(() => {
@@ -449,7 +454,7 @@ export default function BattlesManagementPage() {
             <table className="w-full min-w-[1680px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="sticky top-0 left-0 z-50 min-w-[350px] w-[350px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Battle</th>
+                  <th className="sticky top-0 left-0 z-50 min-w-[340px] w-[340px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Battle</th>
                   <th className="sticky top-0 z-40 min-w-[200px] w-[200px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Slug</th>
                   <th className="sticky top-0 z-40 min-w-[280px] w-[280px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Event</th>
                   <th className="sticky top-0 z-40 min-w-[300px] w-[300px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Tournament (Stage)</th>
@@ -462,13 +467,10 @@ export default function BattlesManagementPage() {
               <tbody className="divide-y divide-zinc-800">
                 {Array.from({ length: skeletonRowCount }).map((_, idx) => (
                   <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
-                    <td className="sticky left-0 z-30 min-w-[350px] w-[350px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                      <div className="flex items-center gap-2">
-                        <Skeleton className="h-8 w-8 shrink-0 rounded-full bg-zinc-800" />
-                        <div className="flex flex-col gap-1 flex-1 min-w-0">
-                          <Skeleton className="h-4 w-40 bg-zinc-800" />
-                          <Skeleton className="h-3 w-20 bg-zinc-800" />
-                        </div>
+                    <td className="sticky left-0 z-30 min-w-[340px] w-[340px] p-0">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                        <Skeleton className="h-4 w-40 bg-zinc-800" />
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[200px] w-[200px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
@@ -521,83 +523,83 @@ export default function BattlesManagementPage() {
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
-                    className="sticky top-0 left-0 z-50 min-w-[350px] w-[350px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white"
+                    className="sticky left-0 top-0 z-50 min-w-[340px] w-[340px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("visual_title")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Battle</span>
+                      <span className={renderColumnLabelColor("visual_title")}>Battle</span>
                       {renderSortIndicator("visual_title")}
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[200px] w-[200px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white"
+                    className="sticky top-0 z-40 min-w-[200px] w-[200px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("slug")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Slug</span>
+                      <span className={renderColumnLabelColor("slug")}>Slug</span>
                       {renderSortIndicator("slug")}
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white"
+                    className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("event_name")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Organization</span>
+                      <span className={renderColumnLabelColor("event_name")}>Organization</span>
                       {renderSortIndicator("event_name")}
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white"
+                    className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("event_name")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Event</span>
+                      <span className={renderColumnLabelColor("event_name")}>Event</span>
                       {renderSortIndicator("event_name")}
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[300px] w-[300px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white"
+                    className="sticky top-0 z-40 min-w-[300px] w-[300px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("tournament_name")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Tournament (Stage)</span>
+                      <span className={renderColumnLabelColor("tournament_name")}>Tournament (Stage)</span>
                       {renderSortIndicator("tournament_name")}
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white"
+                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("battle_format")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Format</span>
+                      <span className={renderColumnLabelColor("battle_format")}>Format</span>
                       {renderSortIndicator("battle_format")}
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white text-left"
+                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white text-left transition-colors"
                     onClick={() => handleHeaderSort("primary_language")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span>Language</span>
+                      <span className={renderColumnLabelColor("primary_language")}>Language</span>
                       {renderSortIndicator("primary_language")}
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white text-left"
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white text-left transition-colors"
                     onClick={() => handleHeaderSort("created_at")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase text-left">
-                      <span>Created At</span>
+                      <span className={renderColumnLabelColor("created_at")}>Created At</span>
                       {renderSortIndicator("created_at")}
                     </div>
                   </th>
                   <th
-                    className="sticky right-0 top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white text-left"
+                    className="sticky right-0 top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white text-left transition-colors"
                     onClick={() => handleHeaderSort("status")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase text-left">
-                      <span>Status</span>
+                      <span className={renderColumnLabelColor("status")}>Status</span>
                       {renderSortIndicator("status")}
                     </div>
                   </th>
@@ -609,7 +611,7 @@ export default function BattlesManagementPage() {
                     key={battle.id}
                     className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
                   >
-                    <td className="sticky left-0 z-30 min-w-[350px] w-[350px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="sticky left-0 z-30 min-w-[340px] w-[340px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex items-center gap-2">
                         {battle.event?.organization?.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
@@ -626,45 +628,17 @@ export default function BattlesManagementPage() {
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-center justify-between gap-1.5 min-w-0">
-                            <div className="flex items-center gap-1 min-w-0 flex-wrap">
-                              {(() => {
-                                const sides = Array.from(new Set(battle.participants.map(p => p.team_side))).sort() as string[];
-                                return sides.map((side, sIdx) => (
-                                  <div key={`${battle.id}-side-${side}`} className="flex items-center gap-1">
-                                    {battle.participants
-                                      .filter(p => p.team_side === side)
-                                      .map((p, pIdx, arr) => (
-                                        <div key={p.id} className="flex items-center gap-1">
-                                          <Link
-                                            href={p.emcee_slug ? `/emcees/${p.emcee_slug}` : "#"}
-                                            target="_blank"
-                                            className="text-sm font-medium text-zinc-200 group-hover:underline underline-offset-2 hover:text-red-400 transition-colors"
-                                            title={`View ${p.emcee_name} profile`}
-                                          >
-                                            {p.emcee_name}
-                                          </Link>
-                                          {pIdx < arr.length - 1 && <span className="text-zinc-500">/</span>}
-                                        </div>
-                                      ))}
-                                    {sIdx < sides.length - 1 && (
-                                      <span className="mx-1 text-[10px] font-bold text-zinc-500 uppercase">vs</span>
-                                    )}
-                                  </div>
-                                ));
-                              })()}
-                            </div>
-
-                          </div>
-                          <div className="font-mono text-[9px] text-zinc-500 truncate uppercase tracking-tighter opacity-70 flex items-center gap-1">
+                          <div className="flex flex-col">
                             <button
                               type="button"
-                              className="group-hover:underline underline-offset-2 hover:text-zinc-300 transition-colors"
+                              className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                               onClick={() => openEditSheet(battle)}
-                              title="Edit battle details"
                             >
-                              {battle.id}
+                              {battle.visual_title || "—"}
                             </button>
+                            <div className="truncate text-[9px] font-mono font-light text-zinc-500 uppercase tracking-tighter">
+                              {battle.id}
+                            </div>
                           </div>
                         </div>
 

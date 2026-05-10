@@ -309,8 +309,17 @@ export default function AdminEventsPage() {
   );
 
   const renderSortIndicator = (column: SortKey) => {
-    if (sortBy !== column) return <ArrowUpDown size={12} className="shrink-0 text-zinc-500" />;
-    return sortAsc ? <ArrowUp size={12} className="shrink-0 text-red-400" /> : <ArrowDown size={12} className="shrink-0 text-red-400" />;
+    if (sortBy !== column) return <ArrowUpDown size={14} />;
+    return sortAsc ? (
+      <ArrowUp size={14} className="text-red-500" />
+    ) : (
+      <ArrowDown size={14} className="text-red-500" />
+    );
+  };
+
+  const renderColumnLabelColor = (column: SortKey) => {
+    if (sortBy === column) return "text-red-400";
+    return "";
   };
 
   return (
@@ -321,29 +330,53 @@ export default function AdminEventsPage() {
         <table className="w-full min-w-[1600px] table-fixed border-separate border-spacing-0 text-left text-xs">
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
-              <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("event_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Event</span>{renderSortIndicator("event_name")}</div>
+              <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs hover:text-white transition-colors" onClick={() => handleHeaderSort("event_name")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("event_name")}>Event</span>
+                  {renderSortIndicator("event_name")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("slug")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Slug</span>{renderSortIndicator("slug")}</div>
+              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs hover:text-white transition-colors" onClick={() => handleHeaderSort("slug")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("slug")}>Slug</span>
+                  {renderSortIndicator("slug")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("league_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Organization</span>{renderSortIndicator("league_name")}</div>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("league_name")}>Organization</span>
+                  {renderSortIndicator("league_name")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("series_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Event Series</span>{renderSortIndicator("series_name")}</div>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("series_name")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("series_name")}>Event Series</span>
+                  {renderSortIndicator("series_name")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("venue_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Venue</span>{renderSortIndicator("venue_name")}</div>
+              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("venue_name")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("venue_name")}>Venue</span>
+                  {renderSortIndicator("venue_name")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[130px] w-[130px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("city")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>City</span>{renderSortIndicator("city")}</div>
+              <th className="sticky top-0 z-40 min-w-[130px] w-[130px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("city")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("city")}>City</span>
+                  {renderSortIndicator("city")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("date")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Date</span>{renderSortIndicator("date")}</div>
+              <th className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("date")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("date")}>Date</span>
+                  {renderSortIndicator("date")}
+                </div>
               </th>
-              <th className="sticky right-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("status")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Status</span>{renderSortIndicator("status")}</div>
+              <th className="sticky right-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("status")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("status")}>Status</span>
+                  {renderSortIndicator("status")}
+                </div>
               </th>
             </tr>
           </thead>
@@ -361,20 +394,35 @@ export default function AdminEventsPage() {
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {e.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
-                            <Image src={e.logo.public_url} alt={e.event_name || ""} fill className="object-cover" />
+                            <Image src={e.logo.public_url} alt="" fill className="object-cover" />
                           </div>
                         ) : (
-                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500 uppercase">
-                            {(e.event_name || "").charAt(0)}
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
+                            <span className="text-[10px] font-semibold text-zinc-500 uppercase">{(e.event_name || "E").charAt(0)}</span>
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <button onClick={() => openEditSheet(e)} className="block max-w-full truncate text-left text-sm font-medium hover:text-red-500 hover:underline">{e.event_name || "—"}</button>
-                          <div className="truncate text-[9px] font-mono text-zinc-500">{e.id}</div>
+                          <button
+                            type="button"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            onClick={() => openEditSheet(e)}
+                            title={e.event_name || "Event"}
+                          >
+                            {e.event_name || "—"}
+                          </button>
+                          <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                            {e.id}
+                          </div>
                         </div>
-                         {e.slug && (
-                          <Link href={`/events/${e.slug}`} target="_blank" className="ml-auto opacity-0 group-hover:opacity-100 p-1 hover:bg-zinc-700 rounded transition-all text-zinc-400 hover:text-white">
-                            <ExternalLink size={12} />
+                        {e.slug && (
+                          <Link
+                            href={`/events/${e.slug}`}
+                            target="_blank"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-300 opacity-0 pointer-events-none transition-all group-hover:opacity-100 group-hover:pointer-events-auto hover:bg-zinc-700 hover:text-white"
+                            aria-label={`Open public page for ${e.event_name || "event"}`}
+                            title="Open public event page in new tab"
+                          >
+                            <ExternalLink size={13} />
                           </Link>
                         )}
                       </div>
@@ -434,7 +482,7 @@ export default function AdminEventsPage() {
                            )}
                            <div className="min-w-0 flex-1">
                              <Link 
-                               href={`?view=${e.series.id}`} 
+                               href={`/admin/event-series?view=${e.series.id}`} 
                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
                              >
                                {e.series.name}
@@ -444,15 +492,25 @@ export default function AdminEventsPage() {
                              </div>
                            </div>
                          </div>
-                      ) : "-"}
+                      ) : (
+                        <span className="text-zinc-500">—</span>
+                      )}
                     </td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 truncate group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.venue_name || "-"}</td>
                     <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.city || "-"}</td>
-                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(e.date)}</td>
-                    <td className="sticky right-0 z-30 p-0 px-3 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${e.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" : e.status === "unlisted" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}>
+                    <td className="relative z-0 p-0 px-3 text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      {e.date ? formatHumanReadableDate(e.date) : "-"}
+                    </td>
+                    <td className="sticky right-0 z-30 min-w-[120px] w-[120px] p-0">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                        <span className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                          e.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" :
+                          e.status === "draft" ? "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30" :
+                          "bg-amber-500/20 text-amber-400 border border-amber-500/30"
+                        }`}>
                           {e.status}
                         </span>
+                      </div>
                     </td>
                   </tr>
                 ))}

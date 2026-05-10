@@ -279,8 +279,17 @@ export default function AdminTournamentSeriesPage() {
   );
 
   const renderSortIndicator = (column: SortKey) => {
-    if (sortBy !== column) return <ArrowUpDown size={12} className="shrink-0 text-zinc-500" />;
-    return sortAsc ? <ArrowUp size={12} className="shrink-0 text-red-400" /> : <ArrowDown size={12} className="shrink-0 text-red-400" />;
+    if (sortBy !== column) return <ArrowUpDown size={14} />;
+    return sortAsc ? (
+      <ArrowUp size={14} className="text-red-500" />
+    ) : (
+      <ArrowDown size={14} className="text-red-500" />
+    );
+  };
+
+  const renderColumnLabelColor = (column: SortKey) => {
+    if (sortBy === column) return "text-red-400";
+    return "";
   };
 
   if (!mounted) return null;
@@ -293,23 +302,41 @@ export default function AdminTournamentSeriesPage() {
         <table className="w-full min-w-[1360px] table-fixed border-separate border-spacing-0 text-left text-xs">
           <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
             <tr>
-              <th className="sticky left-0 top-0 z-50 min-w-[250px] w-[250px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Name</span>{renderSortIndicator("name")}</div>
+              <th className="sticky left-0 top-0 z-50 min-w-[250px] w-[250px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("name")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("name")}>Name</span>
+                  {renderSortIndicator("name")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs text-zinc-200 hover:text-white" onClick={() => handleHeaderSort("slug")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Slug</span>{renderSortIndicator("slug")}</div>
+              <th className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("slug")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("slug")}>Slug</span>
+                  {renderSortIndicator("slug")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("league_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Organization</span>{renderSortIndicator("league_name")}</div>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("league_name")}>Organization</span>
+                  {renderSortIndicator("league_name")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("created_at")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Created At</span>{renderSortIndicator("created_at")}</div>
+              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("created_at")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("created_at")}>Created At</span>
+                  {renderSortIndicator("created_at")}
+                </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("updated_at")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Updated At</span>{renderSortIndicator("updated_at")}</div>
+              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("updated_at")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("updated_at")}>Updated At</span>
+                  {renderSortIndicator("updated_at")}
+                </div>
               </th>
-              <th className="sticky right-0 top-0 z-50 min-w-[160px] w-[160px] cursor-pointer border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white" onClick={() => handleHeaderSort("status")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase"><span>Status</span>{renderSortIndicator("status")}</div>
+              <th className="sticky right-0 top-0 z-50 min-w-[160px] w-[160px] cursor-pointer border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("status")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("status")}>Status</span>
+                  {renderSortIndicator("status")}
+                </div>
               </th>
             </tr>
           </thead>
@@ -327,16 +354,25 @@ export default function AdminTournamentSeriesPage() {
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         {s.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
-                            <Image src={s.logo.public_url} alt={s.name} fill className="object-cover" />
+                            <Image src={s.logo.public_url} alt="" fill className="object-cover" />
                           </div>
                         ) : (
-                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500">
-                            {(s.name || "").charAt(0).toUpperCase()}
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
+                            <span className="text-[10px] font-semibold text-zinc-500 uppercase">{(s.name || "S").charAt(0)}</span>
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
-                          <button onClick={() => openEditSheet(s)} className="block max-w-full truncate text-left text-sm font-medium hover:text-red-500 hover:underline">{s.name || "—"}</button>
-                          <div className="truncate text-[9px] font-mono text-zinc-500">{s.id}</div>
+                          <button
+                            type="button"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            onClick={() => openEditSheet(s)}
+                            title={s.name || "Tournament Series"}
+                          >
+                            {s.name || "—"}
+                          </button>
+                          <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                            {s.id}
+                          </div>
                         </div>
                       </div>
                     </td>
