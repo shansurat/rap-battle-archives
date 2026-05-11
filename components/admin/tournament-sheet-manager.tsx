@@ -151,7 +151,7 @@ export function TournamentSheetManager() {
 
   const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
   const [initialData, setInitialData] = useState<any>(null);
-  const [isTournamentLoading, setIsTournamentLoading] = useState(false);
+  const [isTournamentLoading, setIsTournamentLoading] = useState(!!editId);
   const [editName, setEditName] = useState("");
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
 

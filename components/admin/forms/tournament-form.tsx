@@ -89,7 +89,7 @@ export default function TournamentForm({
     slug: string;
     organization_id: string;
     series_id: string;
-    year: string;
+    year: number;
     champion_id: string;
     runner_up_id: string;
     status: string;
@@ -112,7 +112,7 @@ export default function TournamentForm({
       slug: initialValues.slug || "",
       organization_id: initialValues.organization_id || "",
       series_id: initialValues.series_id || "",
-      year: initialValues.year ? String(initialValues.year) : "",
+      year: initialValues.year ?? undefined,
       champion_id: initialValues.champion_id || "",
       runner_up_id: initialValues.runner_up_id || "",
       status: initialValues.status || "published",
@@ -332,7 +332,7 @@ export default function TournamentForm({
         formData.set("slug", data.slug);
         formData.set("organization_id", data.organization_id || "");
         formData.set("series_id", data.series_id || "");
-        formData.set("year", data.year);
+        formData.set("year", String(data.year || ""));
         formData.set("champion_id", data.champion_id || "");
         formData.set("runner_up_id", data.runner_up_id || "");
         formData.set("status", data.status || "published");
