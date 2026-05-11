@@ -378,6 +378,9 @@ export default function EmceeForm({
       className="flex flex-col h-full w-full overflow-hidden"
       noValidate
     >
+      {mode === "edit" && initialValues.id && (
+        <input type="hidden" name="emcee_id" value={initialValues.id} />
+      )}
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         {/* Profile Section */}
         <section id="emcee-form-details-section" className="space-y-6">
