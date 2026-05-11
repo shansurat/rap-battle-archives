@@ -68,21 +68,21 @@ const TranscriptionLine = memo(({
       ref={innerRef}
       onClick={() => onSeek?.(line.start / 1000)}
       className={cn(
-        "group flex items-start gap-6 py-2 transition-all duration-150 px-6 -mx-6 cursor-pointer rounded-xl",
-        isActive ? "opacity-100 bg-white/10 z-10" : "opacity-30 hover:opacity-100 hover:bg-white/[0.03]"
+        "group flex items-center gap-4 py-1.5 transition-all duration-150 px-6 cursor-pointer",
+        isActive
+          ? "opacity-100 bg-white/[0.06] border-l-2 border-l-red-500 pl-[22px]"
+          : "opacity-40 hover:opacity-100 hover:bg-white/[0.03] border-l-2 border-l-transparent"
       )}
     >
-      <div className="w-14 shrink-0 pt-1">
-        <span className={cn(
-          "text-[10px] font-mono tabular-nums transition-colors",
-          isActive ? "text-red-500 font-bold" : "text-zinc-700"
-        )}>
-          {formatTranscriptionTime(line.start)}
-        </span>
-      </div>
-      <div className="flex-1 min-w-0 pt-0.5">
+      <span className={cn(
+        "text-[10px] font-mono tabular-nums w-10 shrink-0 transition-colors",
+        isActive ? "text-red-500 font-bold" : "text-zinc-700"
+      )}>
+        {formatTranscriptionTime(line.start)}
+      </span>
+      <div className="flex-1 min-w-0">
         <div className={cn(
-          "text-base leading-relaxed tracking-tight flex flex-wrap gap-x-[0.3em] transition-colors duration-300",
+          "text-sm leading-relaxed tracking-tight flex flex-wrap gap-x-[0.3em] transition-colors duration-300",
           isActive ? "text-white" : "text-zinc-500"
         )}>
           {line.words && wordHighlighting ? (
@@ -93,7 +93,7 @@ const TranscriptionLine = memo(({
                   key={i}
                   className={cn(
                     "transition-colors duration-100",
-                    isWordActive ? "text-white font-bold" : "text-inherit"
+                    isWordActive ? "text-white font-semibold" : "text-inherit"
                   )}
                 >
                   {word.text}
@@ -105,18 +105,16 @@ const TranscriptionLine = memo(({
           )}
         </div>
       </div>
-      <div className="w-20 shrink-0 flex justify-end pt-1">
-        {line.isFirstInUtterance && (
-          <div className={cn(
-            "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border shadow-sm transition-all",
-            isActive
-              ? (line.speaker === 'A' ? "bg-red-500 border-red-400 text-white" : "bg-blue-500 border-blue-400 text-white")
-              : (line.speaker === 'A' ? "bg-red-500/5 border-red-500/20 text-red-500/40" : "bg-blue-500/5 border-blue-500/20 text-blue-500/40")
-          )}>
-            SPKR {line.speaker}
-          </div>
-        )}
-      </div>
+      {line.isFirstInUtterance && (
+        <span className={cn(
+          "text-[8px] font-black uppercase tracking-widest shrink-0 transition-colors",
+          isActive
+            ? (line.speaker === 'A' ? "text-red-400" : "text-blue-400")
+            : (line.speaker === 'A' ? "text-red-500/20" : "text-blue-500/20")
+        )}>
+          {line.speaker}
+        </span>
+      )}
     </div>
   );
 });
@@ -610,9 +608,9 @@ export default function YoutubeVideoTranscriptionTab({
             </button>
           </div>
         ) : (
-          <div className="max-w-5xl mx-auto px-8 py-6 pb-32">
+          <div className="max-w-none py-6 pb-32">
             {!isEditing ? (
-              <div className="divide-y divide-zinc-900/50">
+              <div>
                 {processedLines.length > 0 ? (
                   processedLines.map((line, idx) => (
                     <TranscriptionLine
