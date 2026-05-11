@@ -15,6 +15,7 @@ import BattleForm from "@/components/admin/forms/battle-form";
 import { createBattleAction, updateBattleAction } from "@/app/admin/battles/actions";
 import { Swords, Loader2, FileText, Users, Youtube, ExternalLink } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
 import { useEventOptions } from "@/components/admin/fields/event-dropdown";
 import { useTournamentOptions } from "@/components/admin/fields/tournament-dropdown";
@@ -66,6 +67,9 @@ export function BattleSheetManager() {
 
   const isLoading = isBattleLoading || isLoadingOrgs || isLoadingEvents || isLoadingTournaments || isLoadingDivisions || isLoadingEmcees || isLoadingVideos;
 
+  const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
+  const [editName, setEditName] = useState<string>("");
+
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
@@ -79,6 +83,8 @@ export function BattleSheetManager() {
     if (!isOpen) {
       setActiveTab("details");
       setInitialData(null);
+      setEditLogoPreview(null);
+      setEditName("");
     }
   }, [isOpen]);
 
@@ -178,6 +184,10 @@ export function BattleSheetManager() {
             visual_title,
             youtube_parts,
           });
+          setEditName(visual_title || "");
+          if (logoRow?.public_url) {
+            setEditLogoPreview(logoRow.public_url);
+          }
         }
         setIsBattleLoading(false);
       };
@@ -191,153 +201,130 @@ export function BattleSheetManager() {
         side="right"
         className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
       >
-        {isAdding ? (
-          <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-              <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600">
-                <Swords size={20} />
-              </div>
-              <div>
-                <SheetTitle className="text-zinc-100 mt-0">Add New Battle</SheetTitle>
-                <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
-                  Create a battle record without leaving the table.
-                </SheetDescription>
-              </div>
-            </SheetHeader>
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              <BattleForm
-                mode="add"
-                action={async (formData) => {
-                  const res = await createBattleAction(formData);
-                  if (res.ok) {
-                    mutate((key) => Array.isArray(key) && key[0] === "admin-battles-v3");
-                    // If created, we might want to switch to edit mode or just close
-                    closeSheet();
-                  }
-                  return res;
-                }}
-                onClose={closeSheet}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader
-              className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4"
-              right={
-                initialData?.slug ? (
-                  <Link
-                    href={`/battles/${initialData.slug}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-                    title="Open public battle page"
-                  >
-                    <ExternalLink size={16} />
-                  </Link>
-                ) : null
-              }
-            >
-              <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+        <div className="flex h-full flex-col overflow-hidden">
+          <SheetHeader
+            className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
+            right={!isAdding && initialData?.slug && (
+              <Link
+                href={`/battles/${initialData.slug}`}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                title="Open public battle page"
+              >
+                <ExternalLink size={16} />
+              </Link>
+            )}
+          >
+            <div className="flex flex-row items-center gap-4 text-left">
+              <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
                 {isLoading ? (
                   <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                ) : editLogoPreview ? (
+                  <Image
+                    src={editLogoPreview}
+                    alt={editName || "Battle"}
+                    fill
+                    className="object-cover"
+                  />
                 ) : (
                   <div
-                    className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
+                    className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
                     style={{
-                      backgroundColor: `hsl(${Math.abs((initialData?.visual_title || "Battle").split("").reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0)) % 360}, 70%, 50%)`,
+                      backgroundColor: editName
+                        ? `hsl(${Math.abs(editName.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
+                        : "#27272a",
                     }}
                   >
-                    {(initialData?.visual_title || "")
-                      .trim()
-                      .charAt(0)
-                      .toUpperCase() || "?"}
+                    {(editName || (isAdding ? "N" : "B")).charAt(0)}
                   </div>
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <SheetTitle className="text-zinc-100 mt-0 truncate pr-4">
-                  {initialData?.visual_title || "Battle"}
+                <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
+                  {isAdding ? "Add New Battle" : (editName || "Edit Battle")}
                 </SheetTitle>
-                <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
-                  {editId || "—"}
-                </SheetDescription>
-              </div>
-
-              <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("details")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${
-                    activeTab === "details"
-                      ? "bg-zinc-800 text-red-500"
-                      : "text-zinc-400 hover:text-white hover:bg-zinc-800"
-                  }`}
-                >
-                  <FileText size={14} />
-                  Details
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("participants")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${
-                    activeTab === "participants"
-                      ? "bg-zinc-800 text-red-500"
-                      : "text-zinc-400 hover:text-white hover:bg-zinc-800"
-                  }`}
-                >
-                  <Users size={14} />
-                  Participants
-                  {(initialData?.participants?.length ?? 0) > 0 && (
-                    <span className="ml-1 rounded-full bg-zinc-700 px-1.5 py-0.5 text-[8px] text-zinc-300">
-                      {initialData?.participants?.length}
-                    </span>
-                  )}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("videos")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${
-                    activeTab === "videos"
-                      ? "bg-zinc-800 text-red-500"
-                      : "text-zinc-400 hover:text-white hover:bg-zinc-800"
-                  }`}
-                >
-                  <Youtube size={14} />
-                  Videos
-                  {(initialData?.youtube_parts?.length ?? 0) > 0 && (
-                    <span className="ml-1 rounded-full bg-zinc-700 px-1.5 py-0.5 text-[8px] text-zinc-300">
-                      {initialData?.youtube_parts?.length}
-                    </span>
-                  )}
-                </button>
-              </div>
-            </SheetHeader>
-
-            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
-              {isLoading ? (
-                <div className="flex h-full items-center justify-center">
-                  <Loader2 className="h-8 w-8 animate-spin text-zinc-800" />
+                <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                  <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
+                    {isAdding ? "Create a new battle record." : (
+                      <div className="flex items-center gap-2">
+                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span className="text-zinc-700 font-bold">•</span>
+                        <span>{editId}</span>
+                      </div>
+                    )}
+                  </SheetDescription>
                 </div>
-              ) : initialData ? (
+              </div>
+            </div>
+          </SheetHeader>
+
+          {!isAdding && editId && (
+            <div className="flex border-b border-zinc-800 bg-zinc-950 overflow-hidden relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab("details")}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+                Details
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("participants")}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "participants" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <Users size={14} className={activeTab === "participants" ? "text-red-500" : "text-zinc-600"} />
+                Participants
+                {(initialData?.participants?.length ?? 0) > 0 && (
+                  <span className="ml-1 rounded-full bg-zinc-700/50 px-1.5 py-0.5 text-[8px] text-zinc-400">
+                    {initialData?.participants?.length}
+                  </span>
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("videos")}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "videos" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <Youtube size={14} className={activeTab === "videos" ? "text-red-500" : "text-zinc-600"} />
+                Videos
+                {(initialData?.youtube_parts?.length ?? 0) > 0 && (
+                  <span className="ml-1 rounded-full bg-zinc-700/50 px-1.5 py-0.5 text-[8px] text-zinc-400">
+                    {initialData?.youtube_parts?.length}
+                  </span>
+                )}
+              </button>
+            </div>
+          )}
+
+            <div className="flex-1 overflow-hidden">
+              {isLoading && !initialData && !isAdding ? (
+                <div className="p-8 flex items-center justify-center h-full">
+                  <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
+                    <p className="text-sm text-zinc-500">Loading battle...</p>
+                  </div>
+                </div>
+              ) : (
                 <BattleForm
-                  key={initialData.id}
-                  mode="edit"
-                  initialValues={initialData}
+                  key={initialData?.id || "add"}
+                  mode={isAdding ? "add" : "edit"}
+                  initialValues={initialData || {}}
                   action={async (formData) => {
-                    const res = await updateBattleAction(formData);
+                    const res = isAdding ? await createBattleAction(formData) : await updateBattleAction(formData);
                     if (res.ok) {
                       mutate((key) => Array.isArray(key) && key[0] === "admin-battles-v3");
+                      closeSheet();
                     }
                     return res;
                   }}
                   onClose={closeSheet}
                   activeTab={activeTab as "details" | "participants" | "videos"}
                 />
-              ) : null}
+              )}
             </div>
           </div>
-        )}
       </SheetContent>
     </Sheet>
   );

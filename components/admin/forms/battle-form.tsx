@@ -413,16 +413,17 @@ export default function BattleForm({
     }
   }, [watchedSlug, onSlugChange]);
 
-  const updatedAtLabel = initialValues.updated_at
-    ? new Date(initialValues.updated_at).toLocaleString("en-US", {
-      month: "long",
+  const updatedAtLabel = useMemo(() => {
+    if (!initialValues.updated_at) return null;
+    return new Date(initialValues.updated_at).toLocaleString("en-US", {
+      month: "short",
       day: "numeric",
       year: "numeric",
       hour: "numeric",
       minute: "2-digit",
-      second: "2-digit",
-    })
-    : null;
+      hour12: true,
+    });
+  }, [initialValues.updated_at]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -458,8 +459,8 @@ export default function BattleForm({
     }
   };
 
-  const canSubmit = isValid && (mode === "add" || isDirty);
-  const isSubmitDisabled = !canSubmit || isSubmitting;
+  const finalCanSubmit = isValid && (mode === "add" || isDirty);
+  const isSubmitDisabled = !finalCanSubmit || isSubmitting;
 
   const handleResetForm = () => {
     reset();
@@ -987,11 +988,13 @@ export default function BattleForm({
       </div>
 
       <div
-        className={`flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${canSubmit
-          ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
-          : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
-          }`}
-        aria-hidden={!canSubmit}
+        className={cn(
+          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          finalCanSubmit
+            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+        )}
+        aria-hidden={!finalCanSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
           <div className="min-w-0 text-zinc-500">
