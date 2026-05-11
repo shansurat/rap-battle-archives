@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { cn } from "@/lib/utils";
 import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 import { SlugField } from "@/components/admin/fields/slug-field";
@@ -41,6 +42,7 @@ export interface TournamentSeriesFormInitialValues {
     credit?: string;
     source_url?: string;
   } | null;
+  updated_at?: string | null;
 }
 
 interface TournamentSeriesFormProps {
@@ -75,6 +77,7 @@ export default function TournamentSeriesForm({
     watch,
     setValue,
     clearErrors,
+    reset,
   } = useForm<{
     organization_id: string;
     name: string;
@@ -120,12 +123,29 @@ export default function TournamentSeriesForm({
   const watchedCaption = watch("logo.caption");
   const watchedCredit = watch("logo.credit");
   const watchedSourceUrl = watch("logo.source_url");
+
   const logoMetadataComplete =
     !logoPreviewUrl ||
     (!!watchedAltText?.trim() &&
       !!watchedCaption?.trim() &&
       !!watchedCredit?.trim() &&
       !!watchedSourceUrl?.trim());
+
+  const isFormEffectivelyDirty = isDirty || logoChanged || logoRemoved;
+  const isSubmitDisabled = isSubmitting || !isValid || !logoMetadataComplete || (mode === "edit" && !isFormEffectivelyDirty);
+  const finalCanSubmit = isValid && isFormEffectivelyDirty && logoMetadataComplete;
+
+  const updatedAtLabel = useMemo(() => {
+    if (!initialValues.updated_at) return null;
+    return new Date(initialValues.updated_at).toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  }, [initialValues.updated_at]);
 
   useEffect(() => {
     if (onNameChange) {
@@ -147,7 +167,12 @@ export default function TournamentSeriesForm({
     };
   }, [logoPreviewUrl]);
 
-
+  const handleResetForm = () => {
+    reset();
+    setLogoPreviewUrl(initialValues.logo?.public_url || null);
+    setLogoChanged(false);
+    setLogoRemoved(false);
+  };
   function removeLogo() {
     if (logoPreviewUrl && !initialValues.logo?.public_url) {
       URL.revokeObjectURL(logoPreviewUrl);
@@ -249,6 +274,7 @@ export default function TournamentSeriesForm({
       className="flex h-full w-full flex-col overflow-hidden"
       noValidate
     >
+      <div className="flex flex-1 flex-col overflow-hidden">
       <div className="flex-1 space-y-10 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -594,36 +620,47 @@ export default function TournamentSeriesForm({
           </div>
         </section>
       </div>
+    </div>
 
-      <div className="sticky bottom-0 z-20 mt-auto border-t border-zinc-800 bg-zinc-950/95 px-6 py-4">
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={
-              isSubmitting ||
-              !isValid ||
-              !logoMetadataComplete ||
-              (mode === "edit" && !isDirty && !logoChanged && !logoRemoved)
-            }
-            className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
-          >
-            {isSubmitting
-              ? mode === "edit"
-                ? "Saving..."
-                : "Creating..."
-              : mode === "edit"
-                ? "Save Changes"
-                : "Create Tournament Series"}
-          </Button>
+      <div
+        className={cn(
+          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          finalCanSubmit
+            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+        )}
+        aria-hidden={!finalCanSubmit}
+      >
+        <div className="flex items-center justify-between gap-4 text-xs">
+          <div className="min-w-0 text-zinc-500">
+            {mode === "edit" && updatedAtLabel ? (
+              <span>
+                Last updated at:{" "}
+                <span className="text-zinc-400">{updatedAtLabel}</span>
+              </span>
+            ) : null}
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleResetForm}
+              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            >
+              Reset
+            </Button>
+
+            <Button
+              type="submit"
+              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              disabled={isSubmitDisabled}
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {mode === "edit" ? "Update" : "Create"}
+            </Button>
+          </div>
         </div>
       </div>
     </form>

@@ -75,7 +75,7 @@ export function TournamentSeriesSheetManager() {
 
   const [activeTab, setActiveTab] = useState<"details" | "tournaments">("details");
   const [initialData, setInitialData] = useState<any>(null);
-  const [isSeriesLoading, setIsSeriesLoading] = useState(false);
+  const [isSeriesLoading, setIsSeriesLoading] = useState(!!editId);
   const { isLoading: isLoadingOrgs } = useLeagueOptions();
   const isLoading = isSeriesLoading || isLoadingOrgs;
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
@@ -100,7 +100,7 @@ export function TournamentSeriesSheetManager() {
   }, [isOpen]);
 
   useEffect(() => {
-    if (editId) {
+    if (editId && isOpen) {
       const fetchSeries = async () => {
         setIsSeriesLoading(true);
         const supabase = createClient();
@@ -113,145 +113,140 @@ export function TournamentSeriesSheetManager() {
         if (data && !error) {
           const mapped = mapSeriesRow(data);
           setInitialData(mapped);
-          setEditLogoPreview(mapped.logo?.public_url || null);
           setEditName(mapped.name || "");
+          if (mapped.logo?.public_url) {
+            setEditLogoPreview(mapped.logo.public_url);
+          }
         }
         setIsSeriesLoading(false);
       };
       fetchSeries();
     }
-  }, [editId]);
+  }, [editId, isOpen]);
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
-        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none gap-0"
+        className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0 flex flex-col"
       >
-        {isAdding ? (
-          <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-              <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-                <Trophy className="h-6 w-6 text-zinc-600" />
-              </div>
-              <div>
-                <SheetTitle className="text-zinc-100 mt-0">New Tournament Series</SheetTitle>
-                <SheetDescription className="text-zinc-400">
-                  Create a series without leaving the list.
-                </SheetDescription>
-              </div>
-            </SheetHeader>
-            <div className="overflow-y-auto flex-1">
-              <TournamentSeriesForm
-                action={async (formData) => {
-                  const res = await createTournamentSeriesAction(formData);
-                  if (res.ok) {
-                    mutate("admin-tournament-series");
-                    closeSheet();
-                  }
-                  return res;
-                }}
-                onClose={closeSheet}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader
-              className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2"
-              right={
-                initialData?.slug ? (
-                  <Link
-                    href={`/tournament-series/${initialData.slug}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-                    title="Open public series page"
-                  >
-                    <ExternalLink size={16} />
-                  </Link>
-                ) : null
-              }
-            >
-              <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+        <div className="flex h-full flex-col overflow-hidden">
+          <SheetHeader
+            className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
+            right={!isAdding && initialData?.slug && (
+              <Link
+                href={`/tournament-series/${initialData.slug}`}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                title="Open public series page"
+              >
+                <ExternalLink size={16} />
+              </Link>
+            )}
+          >
+            <div className="flex flex-row items-center gap-4">
+              <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
                 {isLoading ? (
                   <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
                 ) : editLogoPreview ? (
                   <Image
                     src={editLogoPreview}
-                    alt="Preview"
+                    alt={editName || "Logo"}
                     fill
-                    unoptimized
                     className="object-cover"
                   />
                 ) : (
-                  <Trophy className="h-5 w-5 text-zinc-600" />
+                  <div
+                    className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
+                    style={{
+                      backgroundColor: editName
+                        ? `hsl(${Math.abs(editName.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
+                        : "#27272a",
+                    }}
+                  >
+                    {(editName || "S").charAt(0)}
+                  </div>
                 )}
               </div>
-              <div>
-                <SheetTitle className="text-zinc-100 mt-0">
-                  {editName || initialData?.name || "Tournament Series"}
+              <div className="min-w-0 flex-1 text-left">
+                <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
+                  {isAdding ? "New Tournament Series" : (editName || "Edit Tournament Series")}
                 </SheetTitle>
-                <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
-                  {editId || "—"}
-                </SheetDescription>
-              </div>
-              <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("details")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-                >
-                  <FileText size={14} />
-                  Details
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("tournaments")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "tournaments" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-                >
-                  <Trophy size={14} />
-                  Tournaments
-                </button>
-              </div>
-            </SheetHeader>
-            <div className="flex-1 overflow-y-auto">
-              {isLoading ? (
-                <div className="flex h-full items-center justify-center">
-                  <Loader2 className="h-8 w-8 animate-spin text-zinc-800" />
+                <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                  <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
+                    {isAdding ? "Create a new tournament series record." : (
+                      <div className="flex items-center gap-2">
+                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span className="text-zinc-700 font-bold">•</span>
+                        <span>{editId}</span>
+                      </div>
+                    )}
+                  </SheetDescription>
                 </div>
-              ) : activeTab === "details" ? (
-                initialData && (
+              </div>
+            </div>
+          </SheetHeader>
+
+          {!isAdding && editId && (
+            <div className="flex border-b border-zinc-800 bg-zinc-950 overflow-hidden relative shrink-0">
+              <button
+                type="button"
+                onClick={() => setActiveTab("details")}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+                Details
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("tournaments")}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "tournaments" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <Trophy size={14} className={activeTab === "tournaments" ? "text-red-500" : "text-zinc-600"} />
+                Tournaments
+              </button>
+            </div>
+          )}
+
+          <div className="flex-1 overflow-hidden">
+            {activeTab === "details" && (
+              <div className="h-full overflow-y-auto">
+                {isLoading ? (
+                  <div className="p-8 flex items-center justify-center h-full">
+                    <div className="flex flex-col items-center gap-3">
+                      <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
+                      <p className="text-sm text-zinc-500">Loading details...</p>
+                    </div>
+                  </div>
+                ) : (
                   <TournamentSeriesForm
-                    key={initialData.id}
+                    key={initialData?.id || editId || "add"}
                     action={async (formData) => {
-                      const res = await updateTournamentSeriesAction(formData);
-                      if (res.ok) mutate("admin-tournament-series");
+                      const res = isAdding ? await createTournamentSeriesAction(formData) : await updateTournamentSeriesAction(formData);
+                      if (res.ok) {
+                        mutate("admin-tournament-series");
+                        closeSheet();
+                      }
                       return res;
                     }}
-                    mode="edit"
+                    mode={isAdding ? "add" : "edit"}
                     onLogoChange={setEditLogoPreview}
                     onNameChange={setEditName}
                     onClose={closeSheet}
-                    initialValues={{
-                      id: initialData.id,
-                      organization_id: initialData.organization_id || "",
-                      name: initialData.name || "",
-                      slug: initialData.slug || "",
-                      status: initialData.status || "draft",
-                      description: initialData.description || "",
-                      logo: initialData.logo || null,
-                    }}
+                    initialValues={initialData || {}}
                   />
-                )
-              ) : (
-                initialData && (
-                  <TournamentSeriesTournamentsTab seriesId={initialData.id} />
-                )
-              )}
-            </div>
+                )}
+              </div>
+            )}
+
+            {activeTab === "tournaments" && !isAdding && initialData && (
+              <div className="flex flex-col h-full overflow-hidden">
+                <TournamentSeriesTournamentsTab seriesId={initialData.id} />
+              </div>
+            )}
           </div>
-        )}
+        </div>
       </SheetContent>
     </Sheet>
   );
