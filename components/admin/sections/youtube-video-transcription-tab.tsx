@@ -410,105 +410,105 @@ export default function YoutubeVideoTranscriptionTab({
 
   return (
     <div className="flex flex-col h-full bg-zinc-950">
-      <div className="flex shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-900/40 px-8 py-4 backdrop-blur-md sticky top-0 z-50">
-        <div className="flex items-center gap-6">
+      <div className="flex shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-950/80 px-6 py-2.5 backdrop-blur-md sticky top-0 z-50">
+        <div className="flex items-center gap-4">
           <div className="flex items-center gap-2">
             {transcription ? (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900/50 border border-zinc-800 shadow-inner">
+              <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-zinc-900/50 border border-zinc-800 shadow-inner">
                 <div className={cn(
-                  "h-1.5 w-1.5 rounded-full shadow-[0_0_8px_rgba(0,0,0,0.5)]",
-                  transcription.full_text ? "bg-green-500" : "bg-yellow-500 animate-pulse"
+                  "h-1.5 w-1.5 rounded-full",
+                  transcription.full_text ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" : "bg-yellow-500 animate-pulse shadow-[0_0_8px_rgba(234,179,8,0.4)]"
                 )} />
                 <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                  {transcription.full_text ? "Transcription Ready" : "Processing"}
+                  {transcription.full_text ? "Ready" : "Processing"}
                 </span>
               </div>
             ) : (
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full bg-zinc-900/50 border border-zinc-800">
+              <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-zinc-900/50 border border-zinc-800">
                 <div className="h-1.5 w-1.5 rounded-full bg-zinc-700" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
-                  No Data
+                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">
+                  No Archive
                 </span>
               </div>
             )}
           </div>
           
-          <div className="h-4 w-[1px] bg-zinc-800 mx-1" />
+          {transcription && transcription.full_text && !isEditing && (
+            <button
+              onClick={() => setWordHighlighting(!wordHighlighting)}
+              className={cn(
+                "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95",
+                wordHighlighting 
+                  ? "bg-red-500/10 text-red-500 border-red-500/20" 
+                  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-zinc-300"
+              )}
+            >
+              Sync: {wordHighlighting ? "On" : "Off"}
+            </button>
+          )}
+        </div>
 
-          <div className="flex items-center gap-3">
-            {!isEditing ? (
-              <>
-                {transcription && transcription.full_text && (
+        <div className="flex items-center gap-2">
+          {!isEditing ? (
+            <>
+              <button
+                onClick={handleCheckStatus}
+                disabled={isChecking}
+                className="p-2 rounded-lg hover:bg-zinc-900 text-zinc-500 hover:text-zinc-200 transition-all active:scale-90 border border-transparent hover:border-zinc-800"
+                title="Refresh Status"
+              >
+                <RefreshCw size={14} className={cn(isChecking && "animate-spin")} />
+              </button>
+              
+              {!transcription && (
+                <button
+                  onClick={handleStartTranscription}
+                  disabled={isStarting}
+                  className="flex items-center gap-2 px-5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-[0_0_20px_rgba(220,38,38,0.2)] active:scale-95 disabled:opacity-50"
+                >
+                  {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
+                  Analyze
+                </button>
+              )}
+              
+              {transcription && (
+                <div className="flex items-center gap-2">
                   <button
-                    onClick={() => setWordHighlighting(!wordHighlighting)}
-                    className={cn(
-                      "px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95",
-                      wordHighlighting ? "bg-white text-black border-white shadow-[0_0_10px_rgba(255,255,255,0.3)]" : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-zinc-300"
-                    )}
-                    title="Toggle Word-by-Word Highlighting"
+                    onClick={handleEdit}
+                    className="flex items-center gap-2 px-5 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-black uppercase tracking-widest text-white transition-all active:scale-95"
                   >
-                    Word Sync: {wordHighlighting ? "ON" : "OFF"}
+                    <Edit2 size={14} className="text-zinc-400" />
+                    Edit
                   </button>
-                )}
-                <button
-                  onClick={handleCheckStatus}
-                  disabled={isChecking}
-                  className="p-2.5 rounded-full hover:bg-zinc-900 text-zinc-500 hover:text-zinc-200 transition-all active:scale-90 border border-transparent hover:border-zinc-800"
-                  title="Refresh Status"
-                >
-                  <RefreshCw size={14} className={cn(isChecking && "animate-spin")} />
-                </button>
-                
-                {!transcription && (
                   <button
-                    onClick={handleStartTranscription}
-                    disabled={isStarting}
-                    className="flex items-center gap-2 px-6 py-2 rounded-full bg-red-600 hover:bg-red-500 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-[0_0_20px_rgba(220,38,38,0.2)] active:scale-95 disabled:opacity-50 disabled:pointer-events-none"
+                    onClick={handleReset}
+                    className="p-2 rounded-lg hover:bg-red-950/30 text-zinc-600 hover:text-red-500 transition-all border border-transparent hover:border-red-900/30 active:scale-90"
+                    title="Reset Transcription"
                   >
-                    {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
-                    Analyze Audio
+                    <Trash2 size={14} />
                   </button>
-                )}
-                
-                {transcription && (
-                  <div className="flex items-center gap-3">
-                    <button
-                      onClick={handleEdit}
-                      className="flex items-center gap-2 px-5 py-2 rounded-full bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-sm active:scale-95 hover:border-zinc-700"
-                    >
-                      <Edit2 size={14} className="text-zinc-400" />
-                      Edit
-                    </button>
-                    <button
-                      onClick={handleReset}
-                      className="p-2.5 rounded-full hover:bg-red-950/30 text-zinc-600 hover:text-red-500 transition-all border border-transparent hover:border-red-900/30 active:scale-90"
-                      title="Reset Transcription"
-                    >
-                      <Trash2 size={14} />
-                    </button>
-                  </div>
-                )}
-              </>
-            ) : (
-              <>
-                <button
-                  onClick={() => setIsEditing(false)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-full hover:bg-zinc-900 text-[10px] font-black uppercase tracking-widest text-zinc-500 transition-all active:scale-95"
-                >
-                  <X size={12} />
-                  Cancel
-                </button>
-                <button
-                  onClick={handleSave}
-                  disabled={isSaving}
-                  className="flex items-center gap-2 px-6 py-2 rounded-full bg-white text-black hover:bg-zinc-200 text-[10px] font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-50"
-                >
-                  {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                  Save Changes
-                </button>
-              </>
-            )}
-          </div>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setIsEditing(false)}
+                className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-zinc-900 text-[10px] font-black uppercase tracking-widest text-zinc-500 transition-all active:scale-95"
+              >
+                <X size={12} />
+                Cancel
+              </button>
+              <button
+                onClick={handleSave}
+                disabled={isSaving}
+                className="flex items-center gap-2 px-5 py-2 rounded-lg bg-white text-black hover:bg-zinc-200 text-[10px] font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-50"
+              >
+                {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                Save
+              </button>
+            </div>
+          )}
         </div>
       </div>
 
@@ -550,7 +550,7 @@ export default function YoutubeVideoTranscriptionTab({
                       key={line.id}
                       line={line}
                       isActive={idx === activeLineIdx}
-                      currentTime={currentTime}
+                      currentTime={idx === activeLineIdx ? currentTime : 0}
                       onSeek={onSeek}
                       innerRef={(el) => { utteranceRefs.current[idx] = el; }}
                       wordHighlighting={wordHighlighting}

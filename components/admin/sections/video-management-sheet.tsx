@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, memo } from "react";
+import { useState, useRef, useEffect, memo } from "react";
 import {
   Youtube,
   FileText,
@@ -39,7 +39,43 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
   const [activeTab, setActiveTab] = useState<"details" | "transcription">(initialTab);
   const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
+  const [playbackRate, setPlaybackRate] = useState(1);
   const playerRef = useRef<MediaPlayerInstance>(null);
+
+  // Keyboard Shortcuts
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      // Don't trigger if user is typing in an input/textarea
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) {
+        return;
+      }
+
+      if (!playerRef.current) return;
+
+      switch (e.code) {
+        case "Space":
+        case "KeyK":
+          e.preventDefault();
+          if (playerRef.current.paused) {
+            playerRef.current.play();
+          } else {
+            playerRef.current.pause();
+          }
+          break;
+        case "KeyL":
+          e.preventDefault();
+          playerRef.current.currentTime += 5;
+          break;
+        case "KeyJ":
+          e.preventDefault();
+          playerRef.current.currentTime -= 5;
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, []);
 
   const duration = useMediaState('duration', playerRef);
   const isPaused = useMediaState('paused', playerRef);
@@ -248,7 +284,27 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
                     />
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-4">
+                    <select
+                      value={playbackRate}
+                      onChange={(e) => {
+                        const val = parseFloat(e.target.value);
+                        setPlaybackRate(val);
+                        if (playerRef.current) {
+                          playerRef.current.playbackRate = val;
+                        }
+                      }}
+                      className="bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-[10px] font-bold text-zinc-400 focus:outline-none hover:text-white transition-colors cursor-pointer"
+                    >
+                      <option value="0.5">0.5x</option>
+                      <option value="0.75">0.75x</option>
+                      <option value="1">1.0x</option>
+                      <option value="1.25">1.25x</option>
+                      <option value="1.5">1.5x</option>
+                      <option value="2">2.0x</option>
+                    </select>
+
+                    <div className="flex items-center gap-2">
                     <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1 mr-4 shadow-inner">
                       <button
                         onClick={handleTogglePlay}
@@ -287,6 +343,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
                       <ChevronDown size={14} className="rotate-180" />
                       Restore View
                     </button>
+                    </div>
                   </div>
                 </div>
               )}
