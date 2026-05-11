@@ -38,6 +38,9 @@ export function OrganizationSheetManager() {
   // Pagination for events
   const [eventPage, setEventPage] = useState(1);
   const [eventPageSize, setEventPageSize] = useState(50);
+  const [editName, setEditName] = useState("");
+  const [editSlug, setEditSlug] = useState("");
+  const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -53,6 +56,9 @@ export function OrganizationSheetManager() {
     if (!isOpen) {
       setActiveTab("details");
       setInitialData(null);
+      setEditName("");
+      setEditSlug("");
+      setEditLogoPreview(null);
     }
   }, [isOpen]);
 
@@ -100,6 +106,9 @@ export function OrganizationSheetManager() {
               }
               : null,
           });
+          setEditName(data.name || "");
+          setEditSlug(data.slug || "");
+          setEditLogoPreview(data.logo_image?.public_url || null);
         }
         setIsLoading(false);
       };
@@ -202,31 +211,38 @@ export function OrganizationSheetManager() {
           >
             <div className="flex flex-row items-center gap-4">
               <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
-                {initialData?.logo?.public_url ? (
+                {isLoading ? (
+                  <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                ) : editLogoPreview ? (
                   <Image 
-                    src={initialData.logo.public_url} 
-                    alt={initialData.name || providedName || "Logo"} 
+                    src={editLogoPreview} 
+                    alt={editName || providedName || "Logo"} 
                     fill 
                     className="object-cover"
                   />
                 ) : (
-                  <div
-                    className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
-                    style={{
-                      backgroundColor: (initialData?.name || providedName)
-                        ? `hsl(${Math.abs((initialData?.name || providedName).split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
-                        : "#27272a",
-                    }}
-                  >
-                    {(initialData?.name || providedName || "O").charAt(0)}
-                  </div>
+                  (() => {
+                    const headerName = editName || providedName;
+                    return (
+                      <div
+                        className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
+                        style={{
+                          backgroundColor: headerName
+                            ? `hsl(${Math.abs(headerName.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
+                            : "#27272a",
+                        }}
+                      >
+                        {(headerName || "O").charAt(0)}
+                      </div>
+                    );
+                  })()
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
                   {isAdding ? "New Organization" : (
                     <>
-                      {initialData?.name || providedName || "Edit Organization"}
+                      {editName || providedName || "Edit Organization"}
                       {initialData?.abbreviation && (
                         <span className="ml-2 text-zinc-500 font-mono text-xs font-normal uppercase tracking-widest opacity-70">
                           [{initialData.abbreviation}]
@@ -239,7 +255,7 @@ export function OrganizationSheetManager() {
                   <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new organization record." : (
                       <div className="flex items-center gap-2">
-                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-zinc-700 font-bold">•</span>
                         <span>{editId}</span>
                       </div>
@@ -302,6 +318,9 @@ export function OrganizationSheetManager() {
                   mode={isAdding ? "add" : "edit"}
                   initialValues={initialData || {}}
                   action={handleAction}
+                  onNameChange={setEditName}
+                  onSlugChange={setEditSlug}
+                  onLogoChange={setEditLogoPreview}
                   onClose={closeSheet}
                 />
               )}

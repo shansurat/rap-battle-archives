@@ -32,6 +32,7 @@ interface EventSeriesFormProps {
   mode?: EventSeriesFormMode;
   initialValues?: EventSeriesFormInitialValues;
   onNameChange?: (name: string) => void;
+  onSlugChange?: (slug: string) => void;
   onClose?: () => void;
 }
 
@@ -46,6 +47,7 @@ export default function EventSeriesForm({
   mode = "add",
   initialValues = {},
   onNameChange,
+  onSlugChange,
   onClose,
 }: EventSeriesFormProps) {
   const {
@@ -82,6 +84,12 @@ export default function EventSeriesForm({
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    if (onSlugChange) {
+      onSlugChange(watchedSlug || "");
+    }
+  }, [watchedSlug, onSlugChange]);
 
   const handleResetForm = useCallback(() => {
     reset({

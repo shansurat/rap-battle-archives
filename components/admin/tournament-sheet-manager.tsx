@@ -153,6 +153,7 @@ export function TournamentSheetManager() {
   const [initialData, setInitialData] = useState<any>(null);
   const [isTournamentLoading, setIsTournamentLoading] = useState(!!editId);
   const [editName, setEditName] = useState("");
+  const [editSlug, setEditSlug] = useState("");
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
 
   const { isLoading: isLoadingOrgs } = useLeagueOptions();
@@ -177,6 +178,7 @@ export function TournamentSheetManager() {
       setActiveTab("details");
       setInitialData(null);
       setEditName("");
+      setEditSlug("");
       setEditLogoPreview(null);
     }
   }, [isOpen]);
@@ -196,6 +198,7 @@ export function TournamentSheetManager() {
           const mapped = mapTournamentRow(data);
           setInitialData(mapped);
           setEditName(mapped.name || "");
+          setEditSlug(mapped.slug || "");
           if (mapped.logo?.public_url) {
             setEditLogoPreview(mapped.logo.public_url);
           }
@@ -314,7 +317,7 @@ export function TournamentSheetManager() {
                   <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new tournament record." : (
                       <div className="flex items-center gap-2">
-                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-zinc-700 font-bold">•</span>
                         <span>{editId}</span>
                       </div>
@@ -376,6 +379,7 @@ export function TournamentSheetManager() {
                   onClose={closeSheet}
                   initialValues={initialData || {}}
                   onNameChange={setEditName}
+                  onSlugChange={setEditSlug}
                   onLogoChange={setEditLogoPreview}
                 />
               )}

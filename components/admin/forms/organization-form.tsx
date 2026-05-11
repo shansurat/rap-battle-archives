@@ -65,6 +65,7 @@ interface LeagueFormProps {
   initialValues?: LeagueFormInitialValues;
   onLogoChange?: (url: string | null) => void;
   onNameChange?: (name: string) => void;
+  onSlugChange?: (slug: string) => void;
   onClose?: () => void;
 }
 
@@ -80,6 +81,7 @@ export default function LeagueForm({
   initialValues = {},
   onLogoChange,
   onNameChange,
+  onSlugChange,
   onClose,
 }: LeagueFormProps) {
   const {
@@ -209,6 +211,12 @@ export default function LeagueForm({
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    if (onSlugChange) {
+      onSlugChange(watchedSlug || "");
+    }
+  }, [watchedSlug, onSlugChange]);
 
   useEffect(() => {
     if (onLogoChange) {

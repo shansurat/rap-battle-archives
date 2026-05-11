@@ -84,6 +84,7 @@ export function EventSheetManager() {
   const [isEventLoading, setIsEventLoading] = useState(false);
   const isLoading = isEventLoading || loadingLeagues || loadingSeries || loadingEvents;
   const [editName, setEditName] = useState("");
+  const [editSlug, setEditSlug] = useState("");
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
 
   // Pagination for battles
@@ -104,6 +105,7 @@ export function EventSheetManager() {
       setActiveTab("details");
       setInitialData(null);
       setEditName("");
+      setEditSlug("");
       setEditLogoPreview(null);
       setBattlePage(1);
     }
@@ -151,6 +153,7 @@ export function EventSheetManager() {
             organization: Array.isArray(data.organization) ? data.organization[0] : data.organization,
           });
           setEditName(data.event_name || "");
+          setEditSlug(data.slug || "");
           setEditLogoPreview(data.logo_image?.public_url || null);
         }
         setIsEventLoading(false);
@@ -302,7 +305,7 @@ export function EventSheetManager() {
                   <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new event record." : (
                       <div className="flex items-center gap-2">
-                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-zinc-700 font-bold">•</span>
                         <span>{editId}</span>
                       </div>
@@ -372,6 +375,7 @@ export function EventSheetManager() {
                   } : {}}
                   action={handleAction}
                   onNameChange={setEditName}
+                  onSlugChange={setEditSlug}
                   onLogoChange={setEditLogoPreview}
                   onClose={closeSheet}
                 />

@@ -79,6 +79,7 @@ interface EventFormProps {
   onLogoChange?: (url: string | null) => void;
   logoSectionId?: string;
   onNameChange?: (name: string) => void;
+  onSlugChange?: (slug: string) => void;
   onClose?: () => void;
 }
 
@@ -89,6 +90,7 @@ export default function EventForm({
   onLogoChange,
   logoSectionId,
   onNameChange,
+  onSlugChange,
   onClose,
 }: EventFormProps) {
   const {
@@ -272,6 +274,12 @@ export default function EventForm({
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    if (onSlugChange) {
+      onSlugChange(watchedSlug || "");
+    }
+  }, [watchedSlug, onSlugChange]);
 
   useEffect(() => {
     if (onLogoChange) {

@@ -52,6 +52,7 @@ interface TournamentSeriesFormProps {
   onLogoChange?: (url: string | null) => void;
   logoSectionId?: string;
   onNameChange?: (name: string) => void;
+  onSlugChange?: (slug: string) => void;
   onClose?: () => void;
 }
 
@@ -68,6 +69,7 @@ export default function TournamentSeriesForm({
   onLogoChange,
   logoSectionId,
   onNameChange,
+  onSlugChange,
   onClose,
 }: TournamentSeriesFormProps) {
   const {
@@ -152,6 +154,12 @@ export default function TournamentSeriesForm({
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    if (onSlugChange) {
+      onSlugChange(watchedSlug || "");
+    }
+  }, [watchedSlug, onSlugChange]);
 
   useEffect(() => {
     if (onLogoChange) {

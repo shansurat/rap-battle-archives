@@ -58,6 +58,7 @@ interface TournamentFormProps {
   initialValues?: TournamentFormInitialValues;
   onLogoChange?: (url: string | null) => void;
   onNameChange?: (name: string) => void;
+  onSlugChange?: (slug: string) => void;
   onClose?: () => void;
 }
 
@@ -73,6 +74,7 @@ export default function TournamentForm({
   initialValues = {},
   onLogoChange,
   onNameChange,
+  onSlugChange,
   onClose,
 }: TournamentFormProps) {
   const {
@@ -167,6 +169,12 @@ export default function TournamentForm({
       onNameChange(watchedName || "");
     }
   }, [watchedName, onNameChange]);
+
+  useEffect(() => {
+    if (onSlugChange) {
+      onSlugChange(watchedSlug || "");
+    }
+  }, [watchedSlug, onSlugChange]);
 
   useEffect(() => {
     if (onLogoChange) {

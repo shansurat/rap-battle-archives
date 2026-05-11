@@ -68,6 +68,7 @@ export function EventSeriesSheetManager() {
   const { isLoading: loadingLeagues } = useLeagueOptions();
   const isLoading = isSeriesLoading || loadingLeagues;
   const [editName, setEditName] = useState<string>("");
+  const [editSlug, setEditSlug] = useState<string>("");
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -83,6 +84,7 @@ export function EventSeriesSheetManager() {
       setActiveTab("details");
       setInitialData(null);
       setEditName("");
+      setEditSlug("");
     }
   }, [isOpen]);
 
@@ -101,6 +103,7 @@ export function EventSeriesSheetManager() {
           const mapped = mapSeriesRow(data);
           setInitialData(mapped);
           setEditName(mapped.name || "");
+          setEditSlug(mapped.slug || "");
         }
         setIsSeriesLoading(false);
       };
@@ -162,7 +165,7 @@ export function EventSeriesSheetManager() {
                   <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new series record." : (
                       <div className="flex items-center gap-2">
-                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-zinc-700 font-bold">•</span>
                         <span>{editId}</span>
                       </div>
@@ -219,6 +222,7 @@ export function EventSeriesSheetManager() {
                   }}
                   onClose={closeSheet}
                   onNameChange={setEditName}
+                  onSlugChange={setEditSlug}
                 />
               ) : initialData ? (
                 <EventSeriesForm
@@ -230,6 +234,7 @@ export function EventSeriesSheetManager() {
                   }}
                   mode="edit"
                   onNameChange={setEditName}
+                  onSlugChange={setEditSlug}
                   onClose={closeSheet}
                   initialValues={{
                     id: initialData.id,
