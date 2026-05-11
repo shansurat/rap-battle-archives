@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import Image from "next/image";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -95,9 +96,16 @@ export default function EventDropdown({
 }: EventDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [eventOptions, setEventOptions] = useState<EventOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const { data: allEventOptions = [], isLoading: loading } = useEventOptions();
+
+  const eventOptions = useMemo(() => {
+    if (excludeEventId) {
+      return allEventOptions.filter((e) => e.id !== excludeEventId);
+    }
+    return allEventOptions;
+  }, [allEventOptions, excludeEventId]);
 
   const isDisabled = loading || eventOptions.length === 0;
 
@@ -136,84 +144,7 @@ export default function EventDropdown({
 
   const selectedEvent = eventOptions.find((event) => event.id === value) || null;
 
-  useEffect(() => {
-    const supabase = createClient();
-
-    const loadEvents = async () => {
-      setLoading(true);
-      const [eventsRes, battlesRes] = await Promise.all([
-        supabase
-          .from("events")
-          .select(
-            `
-            id, 
-            event_name, 
-            date, 
-            venue_name,
-            parent_event_id,
-            logo:images!events_logo_id_fkey(public_url, alt_text),
-            organization:organizations!events_organization_id_fkey(name)
-            `,
-          )
-          .order("date", { ascending: false, nullsFirst: false }),
-        supabase.from("battles").select("id, event_id"),
-      ]);
-
-      if (eventsRes.error || !eventsRes.data) {
-        setLoading(false);
-        return;
-      }
-
-      const battleCounts = new Map<string, number>();
-      if (!battlesRes.error && battlesRes.data) {
-        for (const battle of battlesRes.data as Array<{ event_id?: string | null }>) {
-          if (battle.event_id) {
-            battleCounts.set(
-              battle.event_id,
-              (battleCounts.get(battle.event_id) || 0) + 1,
-            );
-          }
-        }
-      }
-
-      const childrenCounts = new Map<string, number>();
-      for (const event of eventsRes.data) {
-        if (event.parent_event_id) {
-          childrenCounts.set(
-            event.parent_event_id,
-            (childrenCounts.get(event.parent_event_id) || 0) + 1,
-          );
-        }
-      }
-
-      let data = eventsRes.data;
-      if (excludeEventId) {
-        data = data.filter((e) => e.id !== excludeEventId);
-      }
-
-      setEventOptions(
-        data.map((event: any) => ({
-          id: event.id,
-          event_name: event.event_name,
-          date: event.date,
-          venue_name: event.venue_name,
-          parent_event_id: event.parent_event_id,
-          organization_name: event.organization?.name || null,
-          logo_url: Array.isArray(event.logo)
-            ? event.logo[0]?.public_url || null
-            : event.logo?.public_url || null,
-          logo_alt_text: Array.isArray(event.logo)
-            ? event.logo[0]?.alt_text || null
-            : event.logo?.alt_text || null,
-          battle_count: battleCounts.get(event.id) || 0,
-          child_event_count: childrenCounts.get(event.id) || 0,
-        }))
-      );
-      setLoading(false);
-    };
-
-    loadEvents();
-  }, [excludeEventId]);
+  // Removed redundant fetch as we are using SWR hook now
 
   return (
     <Popover
@@ -384,5 +315,75 @@ export default function EventDropdown({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function useEventOptions() {
+  return useSWR(
+    "dropdown-event-options",
+    async () => {
+      const supabase = createClient();
+      const [eventsRes, battlesRes] = await Promise.all([
+        supabase
+          .from("events")
+          .select(
+            `
+            id, 
+            event_name, 
+            date, 
+            venue_name,
+            parent_event_id,
+            logo:images!events_logo_id_fkey(public_url, alt_text),
+            organization:organizations!events_organization_id_fkey(name)
+            `,
+          )
+          .order("date", { ascending: false, nullsFirst: false }),
+        supabase.from("battles").select("id, event_id"),
+      ]);
+
+      if (eventsRes.error || !eventsRes.data) {
+        return [];
+      }
+
+      const battleCounts = new Map<string, number>();
+      if (!battlesRes.error && battlesRes.data) {
+        for (const battle of battlesRes.data as Array<{ event_id?: string | null }>) {
+          if (battle.event_id) {
+            battleCounts.set(
+              battle.event_id,
+              (battleCounts.get(battle.event_id) || 0) + 1,
+            );
+          }
+        }
+      }
+
+      const childrenCounts = new Map<string, number>();
+      for (const event of eventsRes.data) {
+        if (event.parent_event_id) {
+          childrenCounts.set(
+            event.parent_event_id,
+            (childrenCounts.get(event.parent_event_id) || 0) + 1,
+          );
+        }
+      }
+
+      return eventsRes.data.map((event: any) => ({
+        id: event.id,
+        event_name: event.event_name,
+        date: event.date,
+        venue_name: event.venue_name,
+        parent_event_id: event.parent_event_id,
+        organization_name: event.organization?.name || null,
+        logo_url: Array.isArray(event.logo)
+          ? event.logo[0]?.public_url || null
+          : event.logo?.public_url || null,
+        logo_alt_text: Array.isArray(event.logo)
+          ? event.logo[0]?.alt_text || null
+          : event.logo?.alt_text || null,
+        battle_count: battleCounts.get(event.id) || 0,
+        child_event_count: childrenCounts.get(event.id) || 0,
+      })) as EventOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
 }

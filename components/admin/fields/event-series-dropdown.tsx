@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -72,9 +73,8 @@ export default function EventSeriesDropdown({
 }: EventSeriesDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [seriesOptions, setSeriesOptions] = useState<EventSeriesOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const { data: seriesOptions = [], isLoading: loading } = useSeriesOptions();
 
   const filteredSeriesOptions = useMemo(() => {
     if (!leagueId) {
@@ -109,72 +109,6 @@ export default function EventSeriesDropdown({
   );
 
   const selectedSeries = seriesOptions.find((series) => series.id === value) || null;
-
-  useEffect(() => {
-    const supabase = createClient();
-
-    const loadSeries = async () => {
-      setLoading(true);
-      const [seriesRes, eventsRes] = await Promise.all([
-        supabase
-          .from("event_series")
-          .select("id, name, organization_id, organization:organizations(name)")
-          .order("name", { ascending: true })
-          .limit(1000),
-        supabase
-          .from("events")
-          .select("series_id, date")
-          .not("series_id", "is", null)
-          .limit(5000),
-      ]);
-
-      if (seriesRes.error || !seriesRes.data) {
-        setSeriesOptions([]);
-        setLoading(false);
-        return;
-      }
-
-      const editionsBySeries = new Map<string, { count: number; firstYear: number | null }>();
-
-      if (!eventsRes.error && eventsRes.data) {
-        for (const row of eventsRes.data as Array<{ series_id?: string | null; date?: string | null }>) {
-          const seriesId = row.series_id;
-          if (!seriesId) {
-            continue;
-          }
-
-          const current = editionsBySeries.get(seriesId) || { count: 0, firstYear: null };
-          current.count += 1;
-
-          if (row.date) {
-            const date = new Date(row.date);
-            if (!Number.isNaN(date.getTime())) {
-              const year = date.getFullYear();
-              if (!current.firstYear || year < current.firstYear) {
-                current.firstYear = year;
-              }
-            }
-          }
-
-          editionsBySeries.set(seriesId, current);
-        }
-      }
-
-      setSeriesOptions(
-        seriesRes.data.map((row: any) => ({
-          id: row.id,
-          name: row.name || row.id,
-          organization_id: row.organization_id || null,
-          organization_name: row.organization?.name || null,
-          edition_count: editionsBySeries.get(row.id)?.count || 0,
-          first_edition_year: editionsBySeries.get(row.id)?.firstYear || null,
-        })),
-      );
-      setLoading(false);
-    };
-
-    loadSeries();
-  }, []);
 
   useEffect(() => {
     if (!leagueId && value) {
@@ -349,5 +283,66 @@ export default function EventSeriesDropdown({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function useSeriesOptions() {
+  return useSWR(
+    "dropdown-series-options",
+    async () => {
+      const supabase = createClient();
+      const [seriesRes, eventsRes] = await Promise.all([
+        supabase
+          .from("event_series")
+          .select("id, name, organization_id, organization:organizations(name)")
+          .order("name", { ascending: true })
+          .limit(1000),
+        supabase
+          .from("events")
+          .select("series_id, date")
+          .not("series_id", "is", null)
+          .limit(5000),
+      ]);
+
+      if (seriesRes.error || !seriesRes.data) {
+        return [];
+      }
+
+      const editionsBySeries = new Map<string, { count: number; firstYear: number | null }>();
+
+      if (!eventsRes.error && eventsRes.data) {
+        for (const row of eventsRes.data as Array<{ series_id?: string | null; date?: string | null }>) {
+          const seriesId = row.series_id;
+          if (!seriesId) {
+            continue;
+          }
+
+          const current = editionsBySeries.get(seriesId) || { count: 0, firstYear: null };
+          current.count += 1;
+
+          if (row.date) {
+            const date = new Date(row.date);
+            if (!Number.isNaN(date.getTime())) {
+              const year = date.getFullYear();
+              if (!current.firstYear || year < current.firstYear) {
+                current.firstYear = year;
+              }
+            }
+          }
+
+          editionsBySeries.set(seriesId, current);
+        }
+      }
+
+      return seriesRes.data.map((row: any) => ({
+        id: row.id,
+        name: row.name || row.id,
+        organization_id: row.organization_id || null,
+        organization_name: row.organization?.name || null,
+        edition_count: editionsBySeries.get(row.id)?.count || 0,
+        first_edition_year: editionsBySeries.get(row.id)?.firstYear || null,
+      })) as EventSeriesOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
 }

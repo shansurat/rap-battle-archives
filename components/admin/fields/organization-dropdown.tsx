@@ -1,7 +1,8 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import useSWR from "swr";
 import Image from "next/image";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -85,9 +86,8 @@ export default function LeagueDropdown({
 }: LeagueDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [leagueOptions, setLeagueOptions] = useState<LeagueOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const { data: leagueOptions = [], isLoading: loading } = useLeagueOptions();
 
   const filteredLeagueOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -118,87 +118,6 @@ export default function LeagueDropdown({
   );
 
   const selectedLeague = leagueOptions.find((organization) => organization.id === value) || null;
-
-  useEffect(() => {
-    const supabase = createClient();
-
-    const loadLeagues = async () => {
-      setLoading(true);
-      const [leaguesRes, divisionsRes, eventsRes] = await Promise.all([
-        supabase
-          .from("organizations")
-          .select("id, name, year_established, logo_image:logo_id(public_url, alt_text)")
-          .order("name", { ascending: true }),
-        supabase.from("divisions").select("id, organization_id"),
-        supabase.from("events").select("id, organization_id"),
-      ]);
-
-      if (leaguesRes.error || !leaguesRes.data) {
-        setLoading(false);
-        return;
-      }
-
-      const divisionCounts = new Map<string, number>();
-      const eventCounts = new Map<string, number>();
-      const battleCounts = new Map<string, number>();
-
-      if (!divisionsRes.error && divisionsRes.data) {
-        for (const division of divisionsRes.data as Array<{ organization_id?: string | null }>) {
-          if (division.organization_id) {
-            divisionCounts.set(
-              division.organization_id,
-              (divisionCounts.get(division.organization_id) || 0) + 1,
-            );
-          }
-        }
-      }
-
-      const eventsById = new Map<string, string>();
-      if (!eventsRes.error && eventsRes.data) {
-        for (const eventRow of eventsRes.data as Array<{ id: string; organization_id?: string | null }>) {
-          if (eventRow.organization_id) {
-            eventCounts.set(
-              eventRow.organization_id,
-              (eventCounts.get(eventRow.organization_id) || 0) + 1,
-            );
-            eventsById.set(eventRow.id, eventRow.organization_id);
-          }
-        }
-      }
-
-      const battlesByEventRes = await supabase.from("battles").select("id, event_id");
-      if (!battlesByEventRes.error && battlesByEventRes.data) {
-        for (const battle of battlesByEventRes.data as Array<{ event_id?: string | null }>) {
-          if (battle.event_id) {
-            const leagueId = eventsById.get(battle.event_id);
-            if (leagueId) {
-              battleCounts.set(leagueId, (battleCounts.get(leagueId) || 0) + 1);
-            }
-          }
-        }
-      }
-
-      setLeagueOptions(
-        leaguesRes.data.map((organization: any) => ({
-          id: organization.id,
-          name: organization.name || organization.id,
-          year_established: organization.year_established || null,
-          logo_url: Array.isArray(organization.logo_image)
-            ? organization.logo_image[0]?.public_url || null
-            : organization.logo_image?.public_url || null,
-          logo_alt_text: Array.isArray(organization.logo_image)
-            ? organization.logo_image[0]?.alt_text || null
-            : organization.logo_image?.alt_text || null,
-          division_count: divisionCounts.get(organization.id) || 0,
-          event_count: eventCounts.get(organization.id) || 0,
-          battle_count: battleCounts.get(organization.id) || 0,
-        })),
-      );
-      setLoading(false);
-    };
-
-    loadLeagues();
-  }, []);
 
   return (
     <Popover
@@ -362,5 +281,82 @@ export default function LeagueDropdown({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function useLeagueOptions() {
+  return useSWR(
+    "dropdown-league-options",
+    async () => {
+      const supabase = createClient();
+      const [leaguesRes, divisionsRes, eventsRes] = await Promise.all([
+        supabase
+          .from("organizations")
+          .select("id, name, year_established, logo_image:logo_id(public_url, alt_text)")
+          .order("name", { ascending: true }),
+        supabase.from("divisions").select("id, organization_id"),
+        supabase.from("events").select("id, organization_id"),
+      ]);
+
+      if (leaguesRes.error || !leaguesRes.data) {
+        return [];
+      }
+
+      const divisionCounts = new Map<string, number>();
+      const eventCounts = new Map<string, number>();
+      const battleCounts = new Map<string, number>();
+
+      if (!divisionsRes.error && divisionsRes.data) {
+        for (const division of divisionsRes.data as Array<{ organization_id?: string | null }>) {
+          if (division.organization_id) {
+            divisionCounts.set(
+              division.organization_id,
+              (divisionCounts.get(division.organization_id) || 0) + 1,
+            );
+          }
+        }
+      }
+
+      const eventsById = new Map<string, string>();
+      if (!eventsRes.error && eventsRes.data) {
+        for (const eventRow of eventsRes.data as Array<{ id: string; organization_id?: string | null }>) {
+          if (eventRow.organization_id) {
+            eventCounts.set(
+              eventRow.organization_id,
+              (eventCounts.get(eventRow.organization_id) || 0) + 1,
+            );
+            eventsById.set(eventRow.id, eventRow.organization_id);
+          }
+        }
+      }
+
+      const battlesByEventRes = await supabase.from("battles").select("id, event_id");
+      if (!battlesByEventRes.error && battlesByEventRes.data) {
+        for (const battle of battlesByEventRes.data as Array<{ event_id?: string | null }>) {
+          if (battle.event_id) {
+            const leagueId = eventsById.get(battle.event_id);
+            if (leagueId) {
+              battleCounts.set(leagueId, (battleCounts.get(leagueId) || 0) + 1);
+            }
+          }
+        }
+      }
+
+      return leaguesRes.data.map((organization: any) => ({
+        id: organization.id,
+        name: organization.name || organization.id,
+        year_established: organization.year_established || null,
+        logo_url: Array.isArray(organization.logo_image)
+          ? organization.logo_image[0]?.public_url || null
+          : organization.logo_image?.public_url || null,
+        logo_alt_text: Array.isArray(organization.logo_image)
+          ? organization.logo_image[0]?.alt_text || null
+          : organization.logo_image?.alt_text || null,
+        division_count: divisionCounts.get(organization.id) || 0,
+        event_count: eventCounts.get(organization.id) || 0,
+        battle_count: battleCounts.get(organization.id) || 0,
+      })) as LeagueOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
 }

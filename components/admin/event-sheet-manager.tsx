@@ -18,6 +18,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
+import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
+import { useSeriesOptions } from "@/components/admin/fields/event-series-dropdown";
+import { useEventOptions } from "@/components/admin/fields/event-dropdown";
 
 type EventRow = {
   id: string;
@@ -72,9 +75,14 @@ export function EventSheetManager() {
   const isAdding = searchParams.get("add-event") === "true";
   const isOpen = !!editId || isAdding;
 
+  const { isLoading: loadingLeagues } = useLeagueOptions();
+  const { isLoading: loadingSeries } = useSeriesOptions();
+  const { isLoading: loadingEvents } = useEventOptions();
+
   const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
   const [initialData, setInitialData] = useState<EventRow | null>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isEventLoading, setIsEventLoading] = useState(false);
+  const isLoading = isEventLoading || loadingLeagues || loadingSeries || loadingEvents;
   const [editName, setEditName] = useState("");
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
 
@@ -104,7 +112,7 @@ export function EventSheetManager() {
   useEffect(() => {
     if (editId) {
       const fetchEvent = async () => {
-        setIsLoading(true);
+        setIsEventLoading(true);
         const supabase = createClient();
         const { data, error } = await supabase
           .from("events")
@@ -145,7 +153,7 @@ export function EventSheetManager() {
           setEditName(data.event_name || "");
           setEditLogoPreview(data.logo_image?.public_url || null);
         }
-        setIsLoading(false);
+        setIsEventLoading(false);
       };
       fetchEvent();
     }

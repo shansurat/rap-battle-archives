@@ -355,6 +355,16 @@ export default function EventForm({
       return;
     }
 
+    if (
+      mode === "edit" &&
+      selectedSeriesId === initialValues.series_id &&
+      trimmedEdition === String(initialValues.edition_number || "")
+    ) {
+      setEditionExists(false);
+      setEditionCheckLoading(false);
+      return;
+    }
+
     editionCheckTimeoutRef.current = setTimeout(() => {
       checkEditionExists(selectedSeriesId, trimmedEdition);
     }, 400);
