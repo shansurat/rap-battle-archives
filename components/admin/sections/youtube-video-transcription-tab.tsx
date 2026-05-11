@@ -82,7 +82,7 @@ const TranscriptionLine = memo(({
       </span>
       <div className="flex-1 min-w-0">
         <div className={cn(
-          "text-sm leading-relaxed tracking-tight flex flex-wrap gap-x-[0.3em] transition-colors duration-300",
+          "text-sm leading-relaxed flex flex-wrap gap-x-[0.3em] transition-colors duration-300",
           isActive ? "text-white" : "text-zinc-500"
         )}>
           {line.words && wordHighlighting ? (
@@ -92,8 +92,7 @@ const TranscriptionLine = memo(({
                 <span
                   key={i}
                   className={cn(
-                    "transition-colors duration-100",
-                    isWordActive ? "text-white font-semibold" : "text-inherit"
+                    isWordActive ? "text-red-500" : "text-inherit"
                   )}
                 >
                   {word.text}
