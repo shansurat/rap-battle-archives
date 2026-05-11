@@ -10,6 +10,8 @@ import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
+import { Search, X } from "lucide-react";
+import { BattleSearch } from "./battle-search";
 
 // Assign participant letters: a, b, c, ...
 function getParticipantLetter(idx: number) {
@@ -58,17 +60,19 @@ function groupParticipantsByTeam(participants: any[]) {
   return teamMap;
 }
 
-async function BattlesGrid({ page = 1 }: { page?: number }) {
+async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, searchQuery?: string }) {
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
   const supabase = await createClient();
-  const { data, count, error } = await supabase
+  
+  let queryBuilder = supabase
     .from("battles_pagination_view")
     .select(`
       id,
       slug,
+      name,
       battle_format,
       vocal_format,
       primary_language,
@@ -97,9 +101,37 @@ async function BattlesGrid({ page = 1 }: { page?: number }) {
       tournament:tournament_id(id, name, slug, year),
       division:division_id(id, name, slug)
     `, { count: "exact" })
-    .eq("status", "published")
+    .eq("status", "published");
+
+  if (searchQuery) {
+    queryBuilder = queryBuilder.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
+  }
+
+  const { data, count, error } = await queryBuilder
     .order("effective_date", { ascending: false })
     .range(from, to);
+
+  // Fetch breakdown stats for the current search using separate queries to avoid filter pollution
+  const [tournamentStats, promoStats] = await Promise.all([
+    (() => {
+      let q = supabase
+        .from("battles_pagination_view")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published")
+        .not("tournament_id", "is", null);
+      if (searchQuery) q = q.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
+      return q;
+    })(),
+    (() => {
+      let q = supabase
+        .from("battles_pagination_view")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published")
+        .eq("is_promo", true);
+      if (searchQuery) q = q.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
+      return q;
+    })()
+  ]);
 
   if (error) {
     return (
@@ -115,7 +147,7 @@ async function BattlesGrid({ page = 1 }: { page?: number }) {
     const tournament = row.tournament && Array.isArray(row.tournament) ? row.tournament[0] : row.tournament;
     const division = row.division && Array.isArray(row.division) ? row.division[0] : row.division;
     const participants = row.battle_participants && Array.isArray(row.battle_participants) ? row.battle_participants : [];
-    const battleTitle = row.slug ? formatBattleTitle(row.slug) : "Untitled Battle";
+    const battleTitle = row.name || (row.slug ? formatBattleTitle(row.slug) : "Untitled Battle");
     const videoParts = Array.isArray(row.battle_youtube_parts)
       ? [...row.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
       : [];
@@ -175,9 +207,30 @@ async function BattlesGrid({ page = 1 }: { page?: number }) {
     }
 
     const totalPages = count ? Math.ceil(count / PAGE_SIZE) : 0;
+    const tournamentCount = tournamentStats.count || 0;
+    const promoCount = promoStats.count || 0;
 
     return (
-      <div className="flex flex-col gap-12">
+      <div className="flex flex-col gap-8">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-2 py-4 border-b border-zinc-900/50">
+          <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.2em]">
+            <span className="text-zinc-500">Search Results</span>
+            <div className="h-1 w-1 rounded-full bg-zinc-800" />
+            <span className="text-zinc-100">{count?.toLocaleString()} Battles</span>
+          </div>
+          
+          <div className="flex items-center gap-6">
+            <div className="flex items-center gap-2">
+              <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Tournament</span>
+              <span className="text-xs font-black text-red-500 font-mono bg-red-500/10 px-2 py-0.5 rounded-md border border-red-500/20">{tournamentCount.toLocaleString()}</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Promo</span>
+              <span className="text-xs font-black text-zinc-400 font-mono bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-700">{promoCount.toLocaleString()}</span>
+            </div>
+          </div>
+        </div>
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         {battles.map((battle) => {
           // Assign participant labels: a, b, c, ...
@@ -280,7 +333,7 @@ async function BattlesGrid({ page = 1 }: { page?: number }) {
         {totalPages > 1 && (
           <nav className="flex items-center justify-center gap-2 py-8 border-t border-zinc-900 mt-8">
             <Link
-              href={`/battles?page=${Math.max(1, page - 1)}`}
+              href={`/battles?page=${Math.max(1, page - 1)}${searchQuery ? `&q=${searchQuery}` : ""}`}
               className={cn(
                 "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
                 page <= 1 && "pointer-events-none opacity-20"
@@ -297,7 +350,7 @@ async function BattlesGrid({ page = 1 }: { page?: number }) {
             </div>
 
             <Link
-              href={`/battles?page=${page + 1}`}
+              href={`/battles?page=${page + 1}${searchQuery ? `&q=${searchQuery}` : ""}`}
               className={cn(
                 "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
                 page >= totalPages && "pointer-events-none opacity-20"
@@ -314,18 +367,24 @@ async function BattlesGrid({ page = 1 }: { page?: number }) {
 async function BattlesSection({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
-  const { page } = await searchParams;
+  const { page, q } = await searchParams;
   const currentPage = Number(page) || 1;
+  const searchQuery = q || "";
 
-  return <BattlesGrid page={currentPage} />;
+  return (
+    <div className="flex flex-col gap-12">
+      <BattleSearch defaultValue={searchQuery} />
+      <BattlesGrid page={currentPage} searchQuery={searchQuery} />
+    </div>
+  );
 }
 
 export default function BattlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string }>;
+  searchParams: Promise<{ page?: string; q?: string }>;
 }) {
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
