@@ -152,6 +152,8 @@ export function TournamentSheetManager() {
   const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
   const [initialData, setInitialData] = useState<any>(null);
   const [isTournamentLoading, setIsTournamentLoading] = useState(false);
+  const [editName, setEditName] = useState("");
+  const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
 
   const { isLoading: isLoadingOrgs } = useLeagueOptions();
   const { isLoading: isLoadingSeries } = useTournamentSeriesOptions();
@@ -174,6 +176,8 @@ export function TournamentSheetManager() {
     if (!isOpen) {
       setActiveTab("details");
       setInitialData(null);
+      setEditName("");
+      setEditLogoPreview(null);
     }
   }, [isOpen]);
 
@@ -191,6 +195,10 @@ export function TournamentSheetManager() {
         if (data && !error) {
           const mapped = mapTournamentRow(data);
           setInitialData(mapped);
+          setEditName(mapped.name || "");
+          if (mapped.logo?.public_url) {
+            setEditLogoPreview(mapped.logo.public_url);
+          }
         }
         setIsTournamentLoading(false);
       };
@@ -280,25 +288,27 @@ export function TournamentSheetManager() {
             }
           >
             <div className="flex flex-row items-center gap-4">
-              <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
-                {initialData?.logo?.public_url ? (
-                  <Image 
-                    src={initialData.logo.public_url} 
-                    alt={initialData.name || providedName || "Logo"} 
-                    fill 
-                    className="object-cover"
-                  />
+              <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+                {isLoading ? (
+                   <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                ) : editLogoPreview ? (
+                  <Image src={editLogoPreview} alt={editName || "Tournament"} fill className="object-cover" />
                 ) : (
-                  <Swords className="h-6 w-6 text-zinc-600" />
+                  <div
+                    className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
+                    style={{
+                      backgroundColor: editName 
+                        ? `hsl(${Math.abs(editName.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
+                        : "#27272a",
+                    }}
+                  >
+                    {(editName || "T").charAt(0)}
+                  </div>
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
-                  {isAdding ? "New Tournament" : (
-                    <>
-                      {initialData?.name || providedName || "Edit Tournament"}
-                    </>
-                  )}
+                  {isAdding ? "New Tournament" : (editName || "Edit Tournament")}
                 </SheetTitle>
                 <div className="flex items-center gap-2 mt-0.5 min-w-0">
                   <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
@@ -365,6 +375,8 @@ export function TournamentSheetManager() {
                   mode={isAdding ? "add" : "edit"}
                   onClose={closeSheet}
                   initialValues={initialData || {}}
+                  onNameChange={setEditName}
+                  onLogoChange={setEditLogoPreview}
                 />
               )}
             </div>
