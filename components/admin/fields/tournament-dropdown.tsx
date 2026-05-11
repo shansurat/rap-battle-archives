@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import Image from "next/image";
 import { Check, ChevronDown, X, Trophy } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -79,9 +80,9 @@ export default function TournamentDropdown({
 }: TournamentDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [tournamentOptions, setTournamentOptions] = useState<TournamentOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const { data: tournamentOptions = [], isLoading: loading } = useTournamentOptions();
 
   const isDisabled = loading || tournamentOptions.length === 0;
 
@@ -121,60 +122,7 @@ export default function TournamentDropdown({
 
   const selectedTournament = tournamentOptions.find((t) => t.id === value) || null;
 
-  useEffect(() => {
-    const supabase = createClient();
-
-    const loadTournaments = async () => {
-      setLoading(true);
-      const [tournamentsRes, battlesRes] = await Promise.all([
-        supabase
-          .from("tournaments")
-          .select(`
-            id, 
-            name, 
-            year,
-            organization:organizations!tournaments_organization_id_fkey(name),
-            series:tournament_series!tournaments_series_id_fkey(name),
-            logo:images!tournaments_logo_id_fkey(public_url, alt_text)
-          `)
-          .order("year", { ascending: false, nullsFirst: false }),
-        supabase.from("battles").select("id, tournament_id"),
-      ]);
-
-      if (tournamentsRes.error || !tournamentsRes.data) {
-        setLoading(false);
-        return;
-      }
-
-      const battleCounts = new Map<string, number>();
-      if (!battlesRes.error && battlesRes.data) {
-        for (const battle of battlesRes.data as Array<{ tournament_id?: string | null }>) {
-          if (battle.tournament_id) {
-            battleCounts.set(
-              battle.tournament_id,
-              (battleCounts.get(battle.tournament_id) || 0) + 1,
-            );
-          }
-        }
-      }
-
-      setTournamentOptions(
-        tournamentsRes.data.map((t: any) => ({
-          id: t.id,
-          name: t.name,
-          year: t.year,
-          organization_name: t.organization?.name || null,
-          series_name: t.series?.name || null,
-          logo_url: t.logo?.public_url || null,
-          logo_alt_text: t.logo?.alt_text || null,
-          battle_count: battleCounts.get(t.id) || 0,
-        }))
-      );
-      setLoading(false);
-    };
-
-    loadTournaments();
-  }, []);
+  // Removed redundant fetch as we are using SWR hook now
 
   return (
     <Popover
@@ -341,5 +289,56 @@ export default function TournamentDropdown({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function useTournamentOptions() {
+  return useSWR(
+    "dropdown-tournament-options",
+    async () => {
+      const supabase = createClient();
+      const [tournamentsRes, battlesRes] = await Promise.all([
+        supabase
+          .from("tournaments")
+          .select(`
+            id, 
+            name, 
+            year,
+            organization:organizations!tournaments_organization_id_fkey(name),
+            series:tournament_series!tournaments_series_id_fkey(name),
+            logo:images!tournaments_logo_id_fkey(public_url, alt_text)
+          `)
+          .order("year", { ascending: false, nullsFirst: false }),
+        supabase.from("battles").select("id, tournament_id"),
+      ]);
+
+      if (tournamentsRes.error || !tournamentsRes.data) {
+        return [];
+      }
+
+      const battleCounts = new Map<string, number>();
+      if (!battlesRes.error && battlesRes.data) {
+        for (const battle of battlesRes.data as Array<{ tournament_id?: string | null }>) {
+          if (battle.tournament_id) {
+            battleCounts.set(
+              battle.tournament_id,
+              (battleCounts.get(battle.tournament_id) || 0) + 1,
+            );
+          }
+        }
+      }
+
+      return tournamentsRes.data.map((t: any) => ({
+        id: t.id,
+        name: t.name,
+        year: t.year,
+        organization_name: t.organization?.name || null,
+        series_name: t.series?.name || null,
+        logo_url: t.logo?.public_url || null,
+        logo_alt_text: t.logo?.alt_text || null,
+        battle_count: battleCounts.get(t.id) || 0,
+      })) as TournamentOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
 }

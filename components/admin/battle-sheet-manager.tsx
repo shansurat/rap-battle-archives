@@ -15,6 +15,12 @@ import BattleForm from "@/components/admin/forms/battle-form";
 import { createBattleAction, updateBattleAction } from "@/app/admin/battles/actions";
 import { Swords, Loader2, FileText, Users, Youtube, ExternalLink } from "lucide-react";
 import Link from "next/link";
+import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
+import { useEventOptions } from "@/components/admin/fields/event-dropdown";
+import { useTournamentOptions } from "@/components/admin/fields/tournament-dropdown";
+import { useDivisionOptions } from "@/components/admin/fields/division-dropdown";
+import { useEmceeOptions } from "@/components/admin/fields/emcee-dropdown";
+import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 
 const battleSelectQuery = `
   id, slug, event_id, tournament_id, division_id, tournament_stage, battle_format, vocal_format, primary_language, is_promo, host_id, guest_host_name, status, created_at, updated_at,
@@ -49,7 +55,16 @@ export function BattleSheetManager() {
 
   const [activeTab, setActiveTab] = useState<"details" | "participants" | "videos">("details");
   const [initialData, setInitialData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isBattleLoading, setIsBattleLoading] = useState(false);
+
+  const { isLoading: isLoadingOrgs } = useLeagueOptions();
+  const { isLoading: isLoadingEvents } = useEventOptions();
+  const { isLoading: isLoadingTournaments } = useTournamentOptions();
+  const { isLoading: isLoadingDivisions } = useDivisionOptions();
+  const { isLoading: isLoadingEmcees } = useEmceeOptions();
+  const { isLoading: isLoadingVideos } = useYoutubeVideoOptions();
+
+  const isLoading = isBattleLoading || isLoadingOrgs || isLoadingEvents || isLoadingTournaments || isLoadingDivisions || isLoadingEmcees || isLoadingVideos;
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -70,7 +85,7 @@ export function BattleSheetManager() {
   useEffect(() => {
     if (editId) {
       const fetchBattle = async () => {
-        setIsLoading(true);
+        setIsBattleLoading(true);
         const supabase = createClient();
         const { data, error } = await supabase
           .from("battles")
@@ -164,7 +179,7 @@ export function BattleSheetManager() {
             youtube_parts,
           });
         }
-        setIsLoading(false);
+        setIsBattleLoading(false);
       };
       fetchBattle();
     }

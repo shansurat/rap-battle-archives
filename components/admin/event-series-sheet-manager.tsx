@@ -17,6 +17,7 @@ import { Loader2, FileText, Calendar, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import EventSeriesEventsTab from "@/components/admin/sections/event-series-events-tab";
+import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
 
 const seriesSelectQuery = `
       id,
@@ -63,7 +64,9 @@ export function EventSeriesSheetManager() {
 
   const [activeTab, setActiveTab] = useState<"details" | "events">("details");
   const [initialData, setInitialData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSeriesLoading, setIsSeriesLoading] = useState(false);
+  const { isLoading: loadingLeagues } = useLeagueOptions();
+  const isLoading = isSeriesLoading || loadingLeagues;
   const [editName, setEditName] = useState<string>("");
 
   const closeSheet = useCallback(() => {
@@ -86,7 +89,7 @@ export function EventSeriesSheetManager() {
   useEffect(() => {
     if (editId) {
       const fetchSeries = async () => {
-        setIsLoading(true);
+        setIsSeriesLoading(true);
         const supabase = createClient();
         const { data, error } = await supabase
           .from("event_series")
@@ -99,7 +102,7 @@ export function EventSeriesSheetManager() {
           setInitialData(mapped);
           setEditName(mapped.name || "");
         }
-        setIsLoading(false);
+        setIsSeriesLoading(false);
       };
       fetchSeries();
     }

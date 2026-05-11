@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import Image from "next/image";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -79,8 +80,7 @@ export default function TournamentSeriesDropdown({
 }: TournamentSeriesDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [seriesOptions, setSeriesOptions] = useState<TournamentSeriesOption[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { data: seriesOptions = [], isLoading: loading } = useTournamentSeriesOptions();
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const filteredSeriesOptions = useMemo(() => {
@@ -140,74 +140,7 @@ export default function TournamentSeriesDropdown({
     }
   }, [leagueId, value, seriesOptions, onValueChange]);
 
-  useEffect(() => {
-    const supabase = createClient();
-
-    const loadSeries = async () => {
-      setLoading(true);
-      
-      const [seriesRes, tournamentsRes] = await Promise.all([
-        supabase
-          .from("tournament_series")
-          .select(`
-            id,
-            organization_id,
-            name,
-            organization:organizations!tournament_series_organization_id_fkey(name),
-            logo:images!tournament_series_logo_id_fkey(public_url, alt_text)
-          `)
-          .order("name", { ascending: true })
-          .limit(1000),
-        supabase
-          .from("tournaments")
-          .select("series_id, year")
-          .not("series_id", "is", null)
-          .limit(5000),
-      ]);
-
-      if (seriesRes.error || !seriesRes.data) {
-        setSeriesOptions([]);
-        setLoading(false);
-        return;
-      }
-
-      const statsBySeries = new Map<string, { count: number; firstYear: number | null }>();
-
-      if (!tournamentsRes.error && tournamentsRes.data) {
-        for (const row of tournamentsRes.data as Array<{ series_id?: string | null; year?: number | null }>) {
-          const seriesId = row.series_id;
-          if (!seriesId) continue;
-
-          const current = statsBySeries.get(seriesId) || { count: 0, firstYear: null };
-          current.count += 1;
-
-          if (row.year) {
-            if (!current.firstYear || row.year < current.firstYear) {
-              current.firstYear = row.year;
-            }
-          }
-
-          statsBySeries.set(seriesId, current);
-        }
-      }
-
-      setSeriesOptions(
-        seriesRes.data.map((row: any) => ({
-          id: row.id,
-          name: row.name || row.id,
-          organization_id: row.organization_id || null,
-          organization_name: row.organization?.name || null,
-          logo_url: Array.isArray(row.logo) ? row.logo[0]?.public_url || null : row.logo?.public_url || null,
-          logo_alt_text: Array.isArray(row.logo) ? row.logo[0]?.alt_text || null : row.logo?.alt_text || null,
-          tournament_count: statsBySeries.get(row.id)?.count || 0,
-          first_tournament_year: statsBySeries.get(row.id)?.firstYear || null,
-        })),
-      );
-      setLoading(false);
-    };
-
-    loadSeries();
-  }, []);
+  // Removed redundant fetch as we are using SWR hook now
 
   return (
     <Popover
@@ -385,5 +318,68 @@ export default function TournamentSeriesDropdown({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function useTournamentSeriesOptions() {
+  return useSWR(
+    "dropdown-tournament-series-options",
+    async () => {
+      const supabase = createClient();
+      const [seriesRes, tournamentsRes] = await Promise.all([
+        supabase
+          .from("tournament_series")
+          .select(`
+            id,
+            organization_id,
+            name,
+            organization:organizations!tournament_series_organization_id_fkey(name),
+            logo:images!tournament_series_logo_id_fkey(public_url, alt_text)
+          `)
+          .order("name", { ascending: true })
+          .limit(1000),
+        supabase
+          .from("tournaments")
+          .select("series_id, year")
+          .not("series_id", "is", null)
+          .limit(5000),
+      ]);
+
+      if (seriesRes.error || !seriesRes.data) {
+        return [];
+      }
+
+      const statsBySeries = new Map<string, { count: number; firstYear: number | null }>();
+
+      if (!tournamentsRes.error && tournamentsRes.data) {
+        for (const row of tournamentsRes.data as Array<{ series_id?: string | null; year?: number | null }>) {
+          const seriesId = row.series_id;
+          if (!seriesId) continue;
+
+          const current = statsBySeries.get(seriesId) || { count: 0, firstYear: null };
+          current.count += 1;
+
+          if (row.year) {
+            if (!current.firstYear || row.year < current.firstYear) {
+              current.firstYear = row.year;
+            }
+          }
+
+          statsBySeries.set(seriesId, current);
+        }
+      }
+
+      return seriesRes.data.map((row: any) => ({
+        id: row.id,
+        name: row.name || row.id,
+        organization_id: row.organization_id || null,
+        organization_name: row.organization?.name || null,
+        logo_url: Array.isArray(row.logo) ? row.logo[0]?.public_url || null : row.logo?.public_url || null,
+        logo_alt_text: Array.isArray(row.logo) ? row.logo[0]?.alt_text || null : row.logo?.alt_text || null,
+        tournament_count: statsBySeries.get(row.id)?.count || 0,
+        first_tournament_year: statsBySeries.get(row.id)?.firstYear || null,
+      })) as TournamentSeriesOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
 }

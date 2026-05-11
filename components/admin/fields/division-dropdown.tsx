@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import { Check, ChevronDown, X, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -70,9 +71,9 @@ export default function DivisionDropdown({
 }: DivisionDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [divisionOptions, setDivisionOptions] = useState<DivisionOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const { data: divisionOptions = [], isLoading: loading } = useDivisionOptions();
 
   const isDisabled = loading || divisionOptions.length === 0;
 
@@ -110,53 +111,7 @@ export default function DivisionDropdown({
 
   const selectedDivision = divisionOptions.find((d) => d.id === value) || null;
 
-  useEffect(() => {
-    const supabase = createClient();
-
-    const loadDivisions = async () => {
-      setLoading(true);
-      const [divisionsRes, battlesRes] = await Promise.all([
-        supabase
-          .from("divisions")
-          .select(`
-            id, 
-            name, 
-            organization:organizations!divisions_organization_id_fkey(name)
-          `)
-          .order("name", { ascending: true }),
-        supabase.from("battles").select("id, division_id"),
-      ]);
-
-      if (divisionsRes.error || !divisionsRes.data) {
-        setLoading(false);
-        return;
-      }
-
-      const battleCounts = new Map<string, number>();
-      if (!battlesRes.error && battlesRes.data) {
-        for (const battle of battlesRes.data as Array<{ division_id?: string | null }>) {
-          if (battle.division_id) {
-            battleCounts.set(
-              battle.division_id,
-              (battleCounts.get(battle.division_id) || 0) + 1,
-            );
-          }
-        }
-      }
-
-      setDivisionOptions(
-        divisionsRes.data.map((d: any) => ({
-          id: d.id,
-          name: d.name,
-          organization_name: d.organization?.name || null,
-          battle_count: battleCounts.get(d.id) || 0,
-        }))
-      );
-      setLoading(false);
-    };
-
-    loadDivisions();
-  }, []);
+  // Removed redundant fetch as we are using SWR hook now
 
   return (
     <Popover
@@ -289,5 +244,49 @@ export default function DivisionDropdown({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function useDivisionOptions() {
+  return useSWR(
+    "dropdown-division-options",
+    async () => {
+      const supabase = createClient();
+      const [divisionsRes, battlesRes] = await Promise.all([
+        supabase
+          .from("divisions")
+          .select(`
+            id, 
+            name, 
+            organization:organizations!divisions_organization_id_fkey(name)
+          `)
+          .order("name", { ascending: true }),
+        supabase.from("battles").select("id, division_id"),
+      ]);
+
+      if (divisionsRes.error || !divisionsRes.data) {
+        return [];
+      }
+
+      const battleCounts = new Map<string, number>();
+      if (!battlesRes.error && battlesRes.data) {
+        for (const battle of battlesRes.data as Array<{ division_id?: string | null }>) {
+          if (battle.division_id) {
+            battleCounts.set(
+              battle.division_id,
+              (battleCounts.get(battle.division_id) || 0) + 1,
+            );
+          }
+        }
+      }
+
+      return divisionsRes.data.map((d: any) => ({
+        id: d.id,
+        name: d.name,
+        organization_name: d.organization?.name || null,
+        battle_count: battleCounts.get(d.id) || 0,
+      })) as DivisionOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
 }

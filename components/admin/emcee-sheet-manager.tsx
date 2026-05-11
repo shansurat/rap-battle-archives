@@ -18,7 +18,7 @@ import { User, Loader2, FileText, Users, Swords, ExternalLink } from "lucide-rea
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
-import CrewDropdown from "@/components/admin/fields/crew-dropdown";
+import CrewDropdown, { useCrewOptions } from "@/components/admin/fields/crew-dropdown";
 import { Skeleton } from "@/components/ui/skeleton";
 
 const emceeSelectQuery = `
@@ -78,7 +78,9 @@ export function EmceeSheetManager() {
 
   const [activeTab, setActiveTab] = useState<"details" | "crews" | "battles">("details");
   const [initialData, setInitialData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isEmceeLoading, setIsEmceeLoading] = useState(false);
+  const { isLoading: loadingCrews } = useCrewOptions();
+  const isLoading = isEmceeLoading || loadingCrews;
   const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null);
   const [editStageName, setEditStageName] = useState<string>("");
   const [editCrewLinks, setEditCrewLinks] = useState<any[]>([]);
@@ -108,7 +110,7 @@ export function EmceeSheetManager() {
   useEffect(() => {
     if (editId) {
       const fetchEmcee = async () => {
-        setIsLoading(true);
+        setIsEmceeLoading(true);
         const supabase = createClient();
         const { data, error } = await supabase
           .from("emcees")
@@ -123,7 +125,7 @@ export function EmceeSheetManager() {
           setEditStageName(mapped.stage_name || "");
           setEditCrewLinks(mapped.crews || []);
         }
-        setIsLoading(false);
+        setIsEmceeLoading(false);
       };
       fetchEmcee();
     }

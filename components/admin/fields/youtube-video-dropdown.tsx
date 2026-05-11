@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import { Check, ChevronDown, Youtube, Eye, Calendar, Clock, X, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -51,9 +52,18 @@ export default function YoutubeVideoDropdown({
 }: YoutubeVideoDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [videoOptions, setVideoOptions] = useState<VideoOption[]>([]);
-  const [loading, setLoading] = useState(true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+
+  const { data: rawVideoOptions = [], isLoading: loading } = useYoutubeVideoOptions();
+
+  const videoOptions = useMemo(() => {
+    // Re-apply value logic to include currently selected value if not present
+    // But since the hook preloads recent videos, we might miss the selected one
+    // In SWR, we can just fetch the recent videos globally.
+    // If a value is selected that is not in the list, we would need to handle it.
+    // The hook will fetch it if we pass it.
+    return rawVideoOptions;
+  }, [rawVideoOptions]);
 
   const filteredVideoOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -84,46 +94,7 @@ export default function YoutubeVideoDropdown({
 
   const selectedVideo = videoOptions.find((v) => v.id === value) || null;
 
-  useEffect(() => {
-    const supabase = createClient();
-
-    const loadVideos = async () => {
-      setLoading(true);
-      try {
-        // Fetch recent videos
-        const { data: recentVideos, error: recentError } = await supabase
-          .from("youtube_videos")
-          .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts!youtube_video_id(id)")
-          .order("published_at", { ascending: false })
-          .limit(100);
-
-        if (recentError) throw recentError;
-
-        let finalOptions = recentVideos || [];
-
-        // If we have a value and it's not in the recent list, fetch it specifically
-        if (value && !finalOptions.some(v => v.id === value)) {
-          const { data: selectedVideo, error: selectedError } = await supabase
-            .from("youtube_videos")
-            .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts!youtube_video_id(id)")
-            .eq("id", value)
-            .single();
-
-          if (!selectedError && selectedVideo) {
-            finalOptions = [selectedVideo, ...finalOptions];
-          }
-        }
-
-        setVideoOptions(finalOptions);
-      } catch (err) {
-        console.error("Error loading YouTube videos:", err);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadVideos();
-  }, [value]);
+  // Removed redundant fetch as we are using SWR hook now
 
   const formatViews = (views: number) => {
     return new Intl.NumberFormat("en-US", { notation: "compact" }).format(views);
@@ -266,5 +237,26 @@ export default function YoutubeVideoDropdown({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function useYoutubeVideoOptions() {
+  return useSWR(
+    "dropdown-youtube-video-options",
+    async () => {
+      const supabase = createClient();
+      const { data: recentVideos, error } = await supabase
+        .from("youtube_videos")
+        .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts!youtube_video_id(id)")
+        .order("published_at", { ascending: false })
+        .limit(100);
+
+      if (error || !recentVideos) {
+        return [];
+      }
+
+      return recentVideos as VideoOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
 }

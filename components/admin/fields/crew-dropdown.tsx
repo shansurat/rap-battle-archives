@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import Image from "next/image";
 import { Check, ChevronDown, Users, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -38,65 +39,51 @@ type CrewDropdownProps = {
   excludeIds?: string[];
 };
 
-let crewOptionsCache: CrewOption[] | null = null;
-let crewOptionsPromise: Promise<CrewOption[]> | null = null;
+export function useCrewOptions() {
+  return useSWR(
+    "dropdown-crew-options",
+    async () => {
+      const supabase = createClient();
 
-async function loadCrewOptions(): Promise<CrewOption[]> {
-  if (crewOptionsCache) {
-    return crewOptionsCache;
-  }
+      const [crewsRes, membersRes] = await Promise.all([
+        supabase
+          .from("crews")
+          .select("id, name, slug, founded_year, logo_image:logo_id(public_url, alt_text)")
+          .order("name", { ascending: true }),
+        supabase.from("emcee_crews").select("crew_id"),
+      ]);
 
-  if (crewOptionsPromise) {
-    return crewOptionsPromise;
-  }
-
-  crewOptionsPromise = (async () => {
-    const supabase = createClient();
-
-    const [crewsRes, membersRes] = await Promise.all([
-      supabase
-        .from("crews")
-        .select("id, name, slug, founded_year, logo_image:logo_id(public_url, alt_text)")
-        .order("name", { ascending: true }),
-      supabase.from("emcee_crews").select("crew_id"),
-    ]);
-
-    if (crewsRes.error || !crewsRes.data) {
-      crewOptionsPromise = null;
-      return [];
-    }
-
-    const memberCounts = new Map<string, number>();
-    if (!membersRes.error && membersRes.data) {
-      for (const member of membersRes.data as Array<{ crew_id?: string | null }>) {
-        if (!member.crew_id) {
-          continue;
-        }
-
-        memberCounts.set(member.crew_id, (memberCounts.get(member.crew_id) || 0) + 1);
+      if (crewsRes.error || !crewsRes.data) {
+        return [];
       }
-    }
 
-    const nextOptions: CrewOption[] = crewsRes.data.map((crew: any) => ({
-      id: crew.id,
-      name: crew.name || crew.id,
-      slug: crew.slug || null,
-      founded_year: crew.founded_year || null,
-      logo_url: Array.isArray(crew.logo_image)
-        ? crew.logo_image[0]?.public_url || null
-        : crew.logo_image?.public_url || null,
-      logo_alt_text: Array.isArray(crew.logo_image)
-        ? crew.logo_image[0]?.alt_text || null
-        : crew.logo_image?.alt_text || null,
-      member_count: memberCounts.get(crew.id) || 0,
-    }));
+      const memberCounts = new Map<string, number>();
+      if (!membersRes.error && membersRes.data) {
+        for (const member of membersRes.data as Array<{ crew_id?: string | null }>) {
+          if (!member.crew_id) {
+            continue;
+          }
 
-    crewOptionsCache = nextOptions;
-    crewOptionsPromise = null;
-    return nextOptions;
-  })();
+          memberCounts.set(member.crew_id, (memberCounts.get(member.crew_id) || 0) + 1);
+        }
+      }
 
-  return crewOptionsPromise;
+      return crewsRes.data.map((crew: any) => ({
+        id: crew.id,
+        name: crew.name || crew.id,
+        slug: crew.slug || null,
+        founded_year: crew.founded_year || null,
+        logo_url: Array.isArray(crew.logo_image)
+          ? crew.logo_image[0]?.public_url || null
+          : crew.logo_image?.public_url || null,
+        logo_alt_text: Array.isArray(crew.logo_image)
+          ? crew.logo_image[0]?.alt_text || null
+          : crew.logo_image?.alt_text || null,
+        member_count: memberCounts.get(crew.id) || 0,
+      })) as CrewOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
+  );
 }
 
 const formatCount = (count: number, singular: string, plural: string) => {
@@ -113,22 +100,7 @@ export default function CrewDropdown({
 }: CrewDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [crewOptions, setCrewOptions] = useState<CrewOption[]>([]);
-
-  useEffect(() => {
-    let mounted = true;
-
-    loadCrewOptions().then((options) => {
-      if (!mounted) {
-        return;
-      }
-      setCrewOptions(options);
-    });
-
-    return () => {
-      mounted = false;
-    };
-  }, []);
+  const { data: crewOptions = [], isLoading } = useCrewOptions();
 
   const visibleCrewOptions = useMemo(() => {
     const disallowed = new Set(excludeIds.filter((crewId) => crewId !== value));
@@ -195,7 +167,9 @@ export default function CrewDropdown({
               </span>
             </span>
           ) : (
-            <span className="truncate text-zinc-400">{placeholder}</span>
+            <span className="truncate text-zinc-400">
+              {isLoading ? "Loading crews..." : placeholder}
+            </span>
           )}
           <span className="ml-2 flex items-center gap-1">
             {value && (

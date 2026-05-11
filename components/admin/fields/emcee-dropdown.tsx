@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
+import useSWR from "swr";
 import Image from "next/image";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -92,8 +93,7 @@ export default function EmceeDropdown({
 }: EmceeDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const [internalEmceeOptions, setInternalEmceeOptions] = useState<EmceeOption[]>([]);
-  const [internalLoading, setInternalLoading] = useState(true);
+  const { data: internalEmceeOptions = [], isLoading: internalLoading } = useEmceeOptions(options ? false : true);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const emceeOptions = options || internalEmceeOptions;
@@ -135,130 +135,7 @@ export default function EmceeDropdown({
 
   const selectedEmcee = emceeOptions.find((emcee) => emcee.id === value) || null;
 
-  useEffect(() => {
-    if (options) return; // Don't fetch if options provided
-
-    const supabase = createClient();
-
-    const loadEmcees = async () => {
-      setInternalLoading(true);
-      
-      try {
-        const [
-          emceesRes,
-          emceeCrewsRes,
-          participantsRes,
-          tournamentsRes,
-          eventsRes,
-          divisionsRes,
-        ] = await Promise.all([
-          supabase
-            .from("emcees")
-            .select("id, stage_name, real_name, avatar:images!emcees_avatar_id_fkey(public_url, alt_text)")
-            .order("stage_name", { ascending: true })
-            .limit(1000),
-          supabase.from("emcee_crews").select("emcee_id").limit(10000),
-          supabase
-            .from("battle_participants")
-            .select("emcee_id, battles(event_id, tournament_id, division_id)")
-            .limit(10000),
-          supabase.from("tournaments").select("id, organization_id, champion_id, runner_up_id").limit(10000),
-          supabase.from("events").select("id, organization_id").limit(10000),
-          supabase.from("divisions").select("id, organization_id").limit(10000),
-        ]);
-
-        if (emceesRes.error || !emceesRes.data) {
-          console.error("Error loading emcees:", emceesRes.error);
-          setInternalLoading(false);
-          return;
-        }
-
-        const crewCounts = new Map<string, number>();
-        const battleCounts = new Map<string, number>();
-        const organizationSets = new Map<string, Set<string>>();
-
-        // 1. Crew Counts
-        if (emceeCrewsRes.data) {
-          for (const row of emceeCrewsRes.data) {
-            if (row.emcee_id) {
-              crewCounts.set(row.emcee_id, (crewCounts.get(row.emcee_id) || 0) + 1);
-            }
-          }
-        }
-
-        // 2. Map IDs to Organizations
-        const eventOrgs = new Map(eventsRes.data?.map(e => [e.id, e.organization_id]) || []);
-        const tournamentOrgs = new Map(tournamentsRes.data?.map(t => [t.id, t.organization_id]) || []);
-        const divisionOrgs = new Map(divisionsRes.data?.map(d => [d.id, d.organization_id]) || []);
-
-        // 3. Battle Participants -> Battles -> Orgs
-        if (participantsRes.data) {
-          for (const part of participantsRes.data) {
-            const emceeId = part.emcee_id;
-            if (!emceeId) continue;
-            
-            battleCounts.set(emceeId, (battleCounts.get(emceeId) || 0) + 1);
-
-            const battleData: any = part.battles;
-            // Handle both object and array response formats
-            const battle = Array.isArray(battleData) ? battleData[0] : battleData;
-            
-            if (battle) {
-              const orgId = 
-                (battle.event_id && eventOrgs.get(battle.event_id)) ||
-                (battle.tournament_id && tournamentOrgs.get(battle.tournament_id)) ||
-                (battle.division_id && divisionOrgs.get(battle.division_id));
-              
-              if (orgId) {
-                const currentSet = organizationSets.get(emceeId) || new Set<string>();
-                currentSet.add(orgId);
-                organizationSets.set(emceeId, currentSet);
-              }
-            }
-          }
-        }
-
-        // 4. Tournaments (Champion/Runner-up) -> Orgs
-        if (tournamentsRes.data) {
-          for (const row of tournamentsRes.data) {
-            const orgId = row.organization_id;
-            if (!orgId) continue;
-
-            if (row.champion_id) {
-              const championSet = organizationSets.get(row.champion_id) || new Set<string>();
-              championSet.add(orgId);
-              organizationSets.set(row.champion_id, championSet);
-            }
-
-            if (row.runner_up_id) {
-              const runnerUpSet = organizationSets.get(row.runner_up_id) || new Set<string>();
-              runnerUpSet.add(orgId);
-              organizationSets.set(row.runner_up_id, runnerUpSet);
-            }
-          }
-        }
-
-        setInternalEmceeOptions(
-          emceesRes.data.map((emcee: any) => ({
-            id: emcee.id,
-            stage_name: emcee.stage_name || null,
-            real_name: emcee.real_name || null,
-            avatar_url: emcee.avatar?.public_url || null,
-            avatar_alt_text: emcee.avatar?.alt_text || null,
-            battle_count: battleCounts.get(emcee.id) || 0,
-            organization_count: organizationSets.get(emcee.id)?.size || 0,
-            crew_count: crewCounts.get(emcee.id) || 0,
-          })),
-        );
-      } catch (err) {
-        console.error("Error in loadEmcees:", err);
-      } finally {
-        setInternalLoading(false);
-      }
-    };
-
-    loadEmcees();
-  }, []);
+  // Removed redundant fetch as we are using SWR hook now
 
   return (
     <Popover
@@ -419,5 +296,117 @@ export default function EmceeDropdown({
         </Command>
       </PopoverContent>
     </Popover>
+  );
+}
+
+export function useEmceeOptions(shouldFetch: boolean = true) {
+  return useSWR(
+    shouldFetch ? "dropdown-emcee-options" : null,
+    async () => {
+      const supabase = createClient();
+      const [
+        emceesRes,
+        emceeCrewsRes,
+        participantsRes,
+        tournamentsRes,
+        eventsRes,
+        divisionsRes,
+      ] = await Promise.all([
+        supabase
+          .from("emcees")
+          .select("id, stage_name, real_name, avatar:images!emcees_avatar_id_fkey(public_url, alt_text)")
+          .order("stage_name", { ascending: true })
+          .limit(1000),
+        supabase.from("emcee_crews").select("emcee_id").limit(10000),
+        supabase
+          .from("battle_participants")
+          .select("emcee_id, battles(event_id, tournament_id, division_id)")
+          .limit(10000),
+        supabase.from("tournaments").select("id, organization_id, champion_id, runner_up_id").limit(10000),
+        supabase.from("events").select("id, organization_id").limit(10000),
+        supabase.from("divisions").select("id, organization_id").limit(10000),
+      ]);
+
+      if (emceesRes.error || !emceesRes.data) {
+        console.error("Error loading emcees:", emceesRes.error);
+        return [];
+      }
+
+      const crewCounts = new Map<string, number>();
+      const battleCounts = new Map<string, number>();
+      const organizationSets = new Map<string, Set<string>>();
+
+      // 1. Crew Counts
+      if (emceeCrewsRes.data) {
+        for (const row of emceeCrewsRes.data) {
+          if (row.emcee_id) {
+            crewCounts.set(row.emcee_id, (crewCounts.get(row.emcee_id) || 0) + 1);
+          }
+        }
+      }
+
+      // 2. Map IDs to Organizations
+      const eventOrgs = new Map(eventsRes.data?.map(e => [e.id, e.organization_id]) || []);
+      const tournamentOrgs = new Map(tournamentsRes.data?.map(t => [t.id, t.organization_id]) || []);
+      const divisionOrgs = new Map(divisionsRes.data?.map(d => [d.id, d.organization_id]) || []);
+
+      // 3. Battle Participants -> Battles -> Orgs
+      if (participantsRes.data) {
+        for (const part of participantsRes.data) {
+          const emceeId = part.emcee_id;
+          if (!emceeId) continue;
+          
+          battleCounts.set(emceeId, (battleCounts.get(emceeId) || 0) + 1);
+
+          const battleData: any = part.battles;
+          const battle = Array.isArray(battleData) ? battleData[0] : battleData;
+          
+          if (battle) {
+            const orgId = 
+              (battle.event_id && eventOrgs.get(battle.event_id)) ||
+              (battle.tournament_id && tournamentOrgs.get(battle.tournament_id)) ||
+              (battle.division_id && divisionOrgs.get(battle.division_id));
+            
+            if (orgId) {
+              const currentSet = organizationSets.get(emceeId) || new Set<string>();
+              currentSet.add(orgId);
+              organizationSets.set(emceeId, currentSet);
+            }
+          }
+        }
+      }
+
+      // 4. Tournaments (Champion/Runner-up) -> Orgs
+      if (tournamentsRes.data) {
+        for (const row of tournamentsRes.data) {
+          const orgId = row.organization_id;
+          if (!orgId) continue;
+
+          if (row.champion_id) {
+            const championSet = organizationSets.get(row.champion_id) || new Set<string>();
+            championSet.add(orgId);
+            organizationSets.set(row.champion_id, championSet);
+          }
+
+          if (row.runner_up_id) {
+            const runnerUpSet = organizationSets.get(row.runner_up_id) || new Set<string>();
+            runnerUpSet.add(orgId);
+            organizationSets.set(row.runner_up_id, runnerUpSet);
+          }
+        }
+      }
+
+      return emceesRes.data.map((emcee: any) => ({
+        id: emcee.id,
+        stage_name: emcee.stage_name || null,
+        real_name: emcee.real_name || null,
+        avatar_url: emcee.avatar?.public_url || null,
+        avatar_alt_text: emcee.avatar?.alt_text || null,
+        battle_count: battleCounts.get(emcee.id) || 0,
+        organization_count: organizationSets.get(emcee.id)?.size || 0,
+        crew_count: crewCounts.get(emcee.id) || 0,
+      })) as EmceeOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
 }

@@ -19,6 +19,10 @@ import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
+import { useTournamentSeriesOptions } from "@/components/admin/fields/tournament-series-dropdown";
+import { useEventOptions } from "@/components/admin/fields/event-dropdown";
+import { useEmceeOptions } from "@/components/admin/fields/emcee-dropdown";
 
 const tournamentSelectQuery = `
       id,
@@ -147,7 +151,14 @@ export function TournamentSheetManager() {
 
   const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
   const [initialData, setInitialData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isTournamentLoading, setIsTournamentLoading] = useState(false);
+
+  const { isLoading: isLoadingOrgs } = useLeagueOptions();
+  const { isLoading: isLoadingSeries } = useTournamentSeriesOptions();
+  const { isLoading: isLoadingEvents } = useEventOptions();
+  const { isLoading: isLoadingEmcees } = useEmceeOptions();
+
+  const isLoading = isTournamentLoading || isLoadingOrgs || isLoadingSeries || isLoadingEvents || isLoadingEmcees;
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -169,7 +180,7 @@ export function TournamentSheetManager() {
   useEffect(() => {
     if (editId) {
       const fetchTournament = async () => {
-        setIsLoading(true);
+        setIsTournamentLoading(true);
         const supabase = createClient();
         const { data, error } = await supabase
           .from("tournaments")
@@ -181,7 +192,7 @@ export function TournamentSheetManager() {
           const mapped = mapTournamentRow(data);
           setInitialData(mapped);
         }
-        setIsLoading(false);
+        setIsTournamentLoading(false);
       };
       fetchTournament();
     }

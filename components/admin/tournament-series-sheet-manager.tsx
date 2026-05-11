@@ -17,6 +17,7 @@ import { Loader2, FileText, Trophy, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import TournamentSeriesTournamentsTab from "@/components/admin/sections/tournament-series-tournaments-tab";
+import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
 
 const seriesSelectQuery = `
       id,
@@ -74,7 +75,9 @@ export function TournamentSeriesSheetManager() {
 
   const [activeTab, setActiveTab] = useState<"details" | "tournaments">("details");
   const [initialData, setInitialData] = useState<any>(null);
-  const [isLoading, setIsLoading] = useState(false);
+  const [isSeriesLoading, setIsSeriesLoading] = useState(false);
+  const { isLoading: isLoadingOrgs } = useLeagueOptions();
+  const isLoading = isSeriesLoading || isLoadingOrgs;
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
   const [editName, setEditName] = useState<string>("");
 
@@ -99,7 +102,7 @@ export function TournamentSeriesSheetManager() {
   useEffect(() => {
     if (editId) {
       const fetchSeries = async () => {
-        setIsLoading(true);
+        setIsSeriesLoading(true);
         const supabase = createClient();
         const { data, error } = await supabase
           .from("tournament_series")
@@ -113,7 +116,7 @@ export function TournamentSeriesSheetManager() {
           setEditLogoPreview(mapped.logo?.public_url || null);
           setEditName(mapped.name || "");
         }
-        setIsLoading(false);
+        setIsSeriesLoading(false);
       };
       fetchSeries();
     }

@@ -97,6 +97,12 @@ export function SlugField({
       return;
     }
 
+    if (mode === "edit" && watchValue === originalSlug) {
+      setSlugExists(false);
+      setSlugCheckLoading(false);
+      return;
+    }
+
     // Only check if the slug is valid format
     const isValidFormat = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(watchValue);
     if (!isValidFormat) {
