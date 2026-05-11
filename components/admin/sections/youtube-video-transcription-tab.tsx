@@ -53,6 +53,7 @@ export default function YoutubeVideoTranscriptionTab({
   const [isStarting, setIsStarting] = useState(false);
   const [isCopying, setIsCopying] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
+  const [wordHighlighting, setWordHighlighting] = useState(true);
   
   const utteranceRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
 
@@ -437,6 +438,18 @@ export default function YoutubeVideoTranscriptionTab({
           <div className="flex items-center gap-3">
             {!isEditing ? (
               <>
+                {transcription && transcription.full_text && (
+                  <button
+                    onClick={() => setWordHighlighting(!wordHighlighting)}
+                    className={cn(
+                      "px-3 py-1.5 rounded-full text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95",
+                      wordHighlighting ? "bg-white text-black border-white shadow-[0_0_10px_rgba(255,255,255,0.3)]" : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-zinc-300"
+                    )}
+                    title="Toggle Word-by-Word Highlighting"
+                  >
+                    Word Sync: {wordHighlighting ? "ON" : "OFF"}
+                  </button>
+                )}
                 <button
                   onClick={handleCheckStatus}
                   disabled={isChecking}
@@ -540,6 +553,7 @@ export default function YoutubeVideoTranscriptionTab({
                       currentTime={currentTime}
                       onSeek={onSeek}
                       innerRef={(el) => { utteranceRefs.current[idx] = el; }}
+                      wordHighlighting={wordHighlighting}
                     />
                   ))
                 ) : (
@@ -699,13 +713,15 @@ const TranscriptionLine = memo(({
   isActive, 
   currentTime,
   onSeek,
-  innerRef 
+  innerRef,
+  wordHighlighting
 }: { 
   line: any, 
   isActive: boolean, 
   currentTime: number,
   onSeek?: (time: number) => void,
-  innerRef: (el: HTMLDivElement | null) => void
+  innerRef: (el: HTMLDivElement | null) => void,
+  wordHighlighting: boolean
 }) => {
   const ms = currentTime * 1000;
 
@@ -731,7 +747,7 @@ const TranscriptionLine = memo(({
           "text-base leading-relaxed tracking-tight flex flex-wrap gap-x-[0.3em] transition-colors duration-300",
           isActive ? "text-white" : "text-zinc-500"
         )}>
-          {line.words ? (
+          {line.words && wordHighlighting ? (
             line.words.map((word: any, i: number) => {
               const isWordActive = isActive && ms >= word.start;
               return (
