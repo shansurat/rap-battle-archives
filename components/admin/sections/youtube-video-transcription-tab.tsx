@@ -3,10 +3,10 @@
 import { useState, useEffect, useRef, memo, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import useSWR from "swr";
-import { 
-  FileText, 
-  RefreshCw, 
-  AlertCircle, 
+import {
+  FileText,
+  RefreshCw,
+  AlertCircle,
   Loader2,
   BrainCircuit,
   Edit2,
@@ -16,11 +16,12 @@ import {
   Music,
   Copy,
   Check,
-  Link as LinkIcon
+  Link as LinkIcon,
+  AudioLines
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
-import { 
-  startTranscriptionAction, 
+import {
+  startTranscriptionAction,
   checkTranscriptionStatusAction,
   deleteTranscriptionAction,
   updateTranscriptionAction,
@@ -38,6 +39,90 @@ interface TranscriptionTabProps {
   onSeek?: (time: number) => void;
 }
 
+const formatTranscriptionTime = (ms: number) => {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+};
+
+const TranscriptionLine = memo(({
+  line,
+  isActive,
+  currentTime,
+  onSeek,
+  innerRef,
+  wordHighlighting
+}: {
+  line: any,
+  isActive: boolean,
+  currentTime: number,
+  onSeek?: (time: number) => void,
+  innerRef: (el: HTMLDivElement | null) => void,
+  wordHighlighting: boolean
+}) => {
+  const ms = currentTime * 1000;
+
+  return (
+    <div
+      ref={innerRef}
+      onClick={() => onSeek?.(line.start / 1000)}
+      className={cn(
+        "group flex items-start gap-6 py-2 transition-all duration-150 px-6 -mx-6 cursor-pointer rounded-xl",
+        isActive ? "opacity-100 bg-white/10 z-10" : "opacity-30 hover:opacity-100 hover:bg-white/[0.03]"
+      )}
+    >
+      <div className="w-14 shrink-0 pt-1">
+        <span className={cn(
+          "text-[10px] font-mono tabular-nums transition-colors",
+          isActive ? "text-red-500 font-bold" : "text-zinc-700"
+        )}>
+          {formatTranscriptionTime(line.start)}
+        </span>
+      </div>
+      <div className="flex-1 min-w-0 pt-0.5">
+        <div className={cn(
+          "text-base leading-relaxed tracking-tight flex flex-wrap gap-x-[0.3em] transition-colors duration-300",
+          isActive ? "text-white" : "text-zinc-500"
+        )}>
+          {line.words && wordHighlighting ? (
+            line.words.map((word: any, i: number) => {
+              const isWordActive = isActive && ms >= word.start;
+              return (
+                <span
+                  key={i}
+                  className={cn(
+                    "transition-colors duration-100",
+                    isWordActive ? "text-white font-bold" : "text-inherit"
+                  )}
+                >
+                  {word.text}
+                </span>
+              );
+            })
+          ) : (
+            <span>{line.text}</span>
+          )}
+        </div>
+      </div>
+      <div className="w-20 shrink-0 flex justify-end pt-1">
+        {line.isFirstInUtterance && (
+          <div className={cn(
+            "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border shadow-sm transition-all",
+            isActive
+              ? (line.speaker === 'A' ? "bg-red-500 border-red-400 text-white" : "bg-blue-500 border-blue-400 text-white")
+              : (line.speaker === 'A' ? "bg-red-500/5 border-red-500/20 text-red-500/40" : "bg-blue-500/5 border-blue-500/20 text-blue-500/40")
+          )}>
+            SPKR {line.speaker}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+});
+
+TranscriptionLine.displayName = "TranscriptionLine";
+
 export default function YoutubeVideoTranscriptionTab({
   videoId,
   youtubeId,
@@ -53,8 +138,8 @@ export default function YoutubeVideoTranscriptionTab({
   const [isStarting, setIsStarting] = useState(false);
   const [isCopying, setIsCopying] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
-  const [wordHighlighting, setWordHighlighting] = useState(true);
-  
+  const [wordHighlighting, setWordHighlighting] = useState(false);
+
   const utteranceRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
 
   const fetchTranscription = async () => {
@@ -69,7 +154,7 @@ export default function YoutubeVideoTranscriptionTab({
     isLoading,
     mutate,
   } = useSWR(
-    videoId ? `transcription-${videoId}` : null, 
+    videoId ? `transcription-${videoId}` : null,
     fetchTranscription,
     {
       refreshInterval: (data) => (data && !data.full_text ? 10000 : 0),
@@ -89,7 +174,7 @@ export default function YoutubeVideoTranscriptionTab({
           console.error("Auto status check failed:", err);
         }
       };
-      
+
       const interval = setInterval(checkStatus, 15000);
       return () => clearInterval(interval);
     }
@@ -98,7 +183,7 @@ export default function YoutubeVideoTranscriptionTab({
   // Pre-process words into poetic, lyric-style lines (ignoring AI utterances)
   const processedLines = useMemo(() => {
     if (!transcription?.words) return [];
-    
+
     const allLines: any[] = [];
     const words = transcription.words as any[];
 
@@ -107,14 +192,14 @@ export default function YoutubeVideoTranscriptionTab({
       const word = words[i];
       const nextWord = words[i + 1];
       currentLine.push(word);
-      
+
       const linkers = [
-        'ng', 'sa', 'ang', 'mga', 'ay', 'at', 'ng', 'sa', 'ni', 'kay', 
+        'ng', 'sa', 'ang', 'mga', 'ay', 'at', 'ng', 'sa', 'ni', 'kay',
         'the', 'a', 'an', 'and', 'or', 'but', 'of', 'for', 'with', 'in', 'on', 'to'
       ];
       const wordText = word.text.trim().toLowerCase().replace(/[,.!?]$/, "");
       const isLinker = linkers.includes(wordText);
-      
+
       const gap = nextWord ? (nextWord.start - word.end) : 0;
       const isTerminalPunctuation = /[.!?]$/.test(word.text.trim());
       const isCommaPause = /[,]$/.test(word.text.trim()) && gap > 150;
@@ -129,13 +214,13 @@ export default function YoutubeVideoTranscriptionTab({
       const nextHasPunctuation = nextWord && /[.!?]$/.test(nextWord.text.trim());
       const shouldIncludeNext = nextHasPunctuation && currentLine.length < 12;
 
-      let shouldSplit = 
+      let shouldSplit =
         isSpeakerChange ||
-        (isTerminalPunctuation && !shouldIncludeNext) || 
-        isCommaPause || 
-        isBreathPause || 
-        (isTooLong && !isLinker) || 
-        isWayTooLong || 
+        (isTerminalPunctuation && !shouldIncludeNext) ||
+        isCommaPause ||
+        isBreathPause ||
+        (isTooLong && !isLinker) ||
+        isWayTooLong ||
         i === words.length - 1;
 
       // Don't split short lines if the next word starts almost immediately (unless speaker changes)
@@ -173,9 +258,9 @@ export default function YoutubeVideoTranscriptionTab({
       const next = allLines[i + 1];
 
       if (
-        next && 
-        current.speaker === next.speaker && 
-        (current.wordsCount + next.wordsCount) <= 10 && 
+        next &&
+        current.speaker === next.speaker &&
+        (current.wordsCount + next.wordsCount) <= 10 &&
         (next.start - current.end) < 250 // Merge if gap is almost non-existent
       ) {
         allLines[i + 1] = {
@@ -232,7 +317,7 @@ export default function YoutubeVideoTranscriptionTab({
   const handleLineChange = (index: number, field: string, value: any) => {
     const updated = [...editedLines];
     const line = { ...updated[index] };
-    
+
     // Update the field on the line
     line[field] = value;
 
@@ -244,8 +329,8 @@ export default function YoutubeVideoTranscriptionTab({
         // If the whole bar moves, adjust the first word and interpolate? 
         // For now, just ensure the first word matches the new bar start
         const offset = value - line.words[0].start;
-        line.words = line.words.map((w: any) => ({ 
-          ...w, 
+        line.words = line.words.map((w: any) => ({
+          ...w,
           start: w.start + offset,
           end: w.end + offset
         }));
@@ -253,7 +338,7 @@ export default function YoutubeVideoTranscriptionTab({
         // Smart Sync: Re-tokenize the text into words while trying to keep timestamps
         const newWordsTexts = value.trim().split(/\s+/);
         const oldWords = [...line.words];
-        
+
         line.words = newWordsTexts.map((text: string, i: number) => {
           // If we have an existing word at this index, keep its timing
           if (oldWords[i]) {
@@ -282,13 +367,13 @@ export default function YoutubeVideoTranscriptionTab({
     const line = { ...updatedLines[lineIdx] };
     const words = [...line.words];
     words[wordIdx] = { ...words[wordIdx], [field]: value };
-    
+
     line.words = words;
     // Update the line's overall start/end and full text if word changed
     line.start = words[0].start;
     line.end = words[words.length - 1].end;
     line.text = words.map(w => w.text).join(" ");
-    
+
     updatedLines[lineIdx] = line;
     setEditedLines(updatedLines);
   };
@@ -335,12 +420,12 @@ export default function YoutubeVideoTranscriptionTab({
         });
       });
 
-      const result = await updateTranscriptionAction(videoId, { 
+      const result = await updateTranscriptionAction(videoId, {
         full_text: editedLines.map(l => l.text).join(" "),
         utterances,
         words: allWords
       });
-      
+
       if (result.ok) {
         toast.success("Transcription updated successfully");
         mutate();
@@ -410,105 +495,89 @@ export default function YoutubeVideoTranscriptionTab({
 
   return (
     <div className="flex flex-col h-full bg-zinc-950">
-      <div className="flex shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-950/80 px-6 py-2.5 backdrop-blur-md sticky top-0 z-50">
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            {transcription ? (
-              <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-zinc-900/50 border border-zinc-800 shadow-inner">
-                <div className={cn(
-                  "h-1.5 w-1.5 rounded-full",
-                  transcription.full_text ? "bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" : "bg-yellow-500 animate-pulse shadow-[0_0_8px_rgba(234,179,8,0.4)]"
-                )} />
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400">
-                  {transcription.full_text ? "Ready" : "Processing"}
-                </span>
-              </div>
-            ) : (
-              <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-zinc-900/50 border border-zinc-800">
-                <div className="h-1.5 w-1.5 rounded-full bg-zinc-700" />
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">
-                  No Archive
-                </span>
-              </div>
-            )}
-          </div>
-          
+      <div className="flex shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-950/90 px-6 py-3 backdrop-blur-md sticky top-0 z-50">
+        <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-100">Transcription</h3>
+
+        <div className="flex items-center gap-3">
           {transcription && transcription.full_text && !isEditing && (
             <button
               onClick={() => setWordHighlighting(!wordHighlighting)}
               className={cn(
-                "px-3 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95",
-                wordHighlighting 
-                  ? "bg-red-500/10 text-red-500 border-red-500/20" 
-                  : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-zinc-300"
+                "rounded-full h-8 w-8 flex items-center justify-center transition-all shrink-0",
+                wordHighlighting
+                  ? "opacity-100 bg-red-500/15 text-red-500"
+                  : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
               )}
+              title={wordHighlighting ? "Word Sync: On" : "Word Sync: Off"}
             >
-              Sync: {wordHighlighting ? "On" : "Off"}
+              <AudioLines size={14} />
             </button>
           )}
-        </div>
 
-        <div className="flex items-center gap-2">
-          {!isEditing ? (
-            <>
-              <button
-                onClick={handleCheckStatus}
-                disabled={isChecking}
-                className="p-2 rounded-lg hover:bg-zinc-900 text-zinc-500 hover:text-zinc-200 transition-all active:scale-90 border border-transparent hover:border-zinc-800"
-                title="Refresh Status"
-              >
-                <RefreshCw size={14} className={cn(isChecking && "animate-spin")} />
-              </button>
-              
-              {!transcription && (
+          <div className="h-4 w-[1px] bg-zinc-800/50 mx-1" />
+
+          <div className="flex items-center gap-2">
+            {!isEditing ? (
+              <>
                 <button
-                  onClick={handleStartTranscription}
-                  disabled={isStarting}
-                  className="flex items-center gap-2 px-5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-[0_0_20px_rgba(220,38,38,0.2)] active:scale-95 disabled:opacity-50"
+                  onClick={handleCheckStatus}
+                  disabled={isChecking}
+                  className="rounded-full h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0 disabled:opacity-20"
+                  title="Refresh Status"
                 >
-                  {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
-                  Analyze
+                  <RefreshCw size={14} className={cn(isChecking && "animate-spin")} />
                 </button>
-              )}
-              
-              {transcription && (
-                <div className="flex items-center gap-2">
+
+                {!transcription && (
                   <button
-                    onClick={handleEdit}
-                    className="flex items-center gap-2 px-5 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-black uppercase tracking-widest text-white transition-all active:scale-95"
+                    onClick={handleStartTranscription}
+                    disabled={isStarting}
+                    className="flex items-center gap-2 px-5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-[0_0_20px_rgba(220,38,38,0.2)] active:scale-95 disabled:opacity-50"
                   >
-                    <Edit2 size={14} className="text-zinc-400" />
-                    Edit
+                    {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
+                    Analyze
                   </button>
-                  <button
-                    onClick={handleReset}
-                    className="p-2 rounded-lg hover:bg-red-950/30 text-zinc-600 hover:text-red-500 transition-all border border-transparent hover:border-red-900/30 active:scale-90"
-                    title="Reset Transcription"
-                  >
-                    <Trash2 size={14} />
-                  </button>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setIsEditing(false)}
-                className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-zinc-900 text-[10px] font-black uppercase tracking-widest text-zinc-500 transition-all active:scale-95"
-              >
-                <X size={12} />
-                Cancel
-              </button>
-              <button
-                onClick={handleSave}
-                disabled={isSaving}
-                className="flex items-center gap-2 px-5 py-2 rounded-lg bg-white text-black hover:bg-zinc-200 text-[10px] font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-50"
-              >
-                {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
-                Save
-              </button>
-            </div>
-          )}
+                )}
+
+                {transcription && (
+                  <div className="flex items-center gap-1">
+                    <button
+                      onClick={handleEdit}
+                      className="rounded-full h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                      title="Edit Transcription"
+                    >
+                      <Edit2 size={14} />
+                    </button>
+                    <button
+                      onClick={handleReset}
+                      className="rounded-full h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-red-950/50 text-zinc-400 hover:text-red-500 shrink-0"
+                      title="Reset Transcription"
+                    >
+                      <Trash2 size={14} />
+                    </button>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={() => setIsEditing(false)}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-zinc-900 text-[10px] font-black uppercase tracking-widest text-zinc-500 transition-all active:scale-95"
+                >
+                  <X size={12} />
+                  Cancel
+                </button>
+                <button
+                  onClick={handleSave}
+                  disabled={isSaving}
+                  className="flex items-center gap-2 px-5 py-2 rounded-lg bg-white text-black hover:bg-zinc-200 text-[10px] font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-50"
+                >
+                  {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
+                  Save
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
@@ -546,13 +615,13 @@ export default function YoutubeVideoTranscriptionTab({
               <div className="divide-y divide-zinc-900/50">
                 {processedLines.length > 0 ? (
                   processedLines.map((line, idx) => (
-                    <TranscriptionLine 
+                    <TranscriptionLine
                       key={line.id}
                       line={line}
                       isActive={idx === activeLineIdx}
                       currentTime={idx === activeLineIdx ? currentTime : 0}
                       onSeek={onSeek}
-                      innerRef={(el) => { utteranceRefs.current[idx] = el; }}
+                      innerRef={(el: HTMLDivElement | null) => { utteranceRefs.current[idx] = el; }}
                       wordHighlighting={wordHighlighting}
                     />
                   ))
@@ -569,7 +638,7 @@ export default function YoutubeVideoTranscriptionTab({
                 <div className="bg-zinc-900/50 rounded-lg p-4 mb-8 border border-zinc-800">
                   <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-red-500 mb-2">Granular Bar Editor</h5>
                   <p className="text-[10px] text-zinc-500 leading-relaxed">
-                    You are editing the transcription line-by-line. Each line represents a rhythmic bar or phrase. 
+                    You are editing the transcription line-by-line. Each line represents a rhythmic bar or phrase.
                     Changes to text and timestamps will be saved as new utterance blocks.
                   </p>
                 </div>
@@ -577,36 +646,36 @@ export default function YoutubeVideoTranscriptionTab({
                   <div key={idx} className="group flex flex-col gap-3 p-4 rounded-xl border border-zinc-900 bg-zinc-950 hover:border-zinc-700 transition-all">
                     <div className="flex gap-4 items-center">
                       <div className="flex flex-col gap-2 w-20 shrink-0">
-                         <div className="flex flex-col gap-1">
-                            <label className="text-[9px] font-black uppercase text-zinc-600 tracking-widest px-1">Bar Start</label>
-                            <input
-                              type="number"
-                              value={line.start}
-                              onChange={(e) => handleLineChange(idx, 'start', parseInt(e.target.value))}
-                              className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-1.5 text-[10px] font-mono text-red-500 focus:outline-none"
-                            />
-                         </div>
+                        <div className="flex flex-col gap-1">
+                          <label className="text-[9px] font-black uppercase text-zinc-600 tracking-widest px-1">Bar Start</label>
+                          <input
+                            type="number"
+                            value={line.start}
+                            onChange={(e) => handleLineChange(idx, 'start', parseInt(e.target.value))}
+                            className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-1.5 text-[10px] font-mono text-red-500 focus:outline-none"
+                          />
+                        </div>
                       </div>
 
                       <div className="flex-1">
-                         <div className="flex flex-col gap-1">
-                            <label className="text-[9px] font-black uppercase text-zinc-600 tracking-widest px-1">Full Bar Content</label>
-                            <textarea
-                                value={line.text}
-                                onChange={(e) => handleLineChange(idx, 'text', e.target.value)}
-                                className="w-full bg-zinc-900 border border-zinc-800 focus:border-zinc-600 rounded-lg p-2.5 text-sm text-white focus:outline-none resize-none leading-relaxed h-[42px]"
-                              />
-                         </div>
+                        <div className="flex flex-col gap-1">
+                          <label className="text-[9px] font-black uppercase text-zinc-600 tracking-widest px-1">Full Bar Content</label>
+                          <textarea
+                            value={line.text}
+                            onChange={(e) => handleLineChange(idx, 'text', e.target.value)}
+                            className="w-full bg-zinc-900 border border-zinc-800 focus:border-zinc-600 rounded-lg p-2.5 text-sm text-white focus:outline-none resize-none leading-relaxed h-[42px]"
+                          />
+                        </div>
                       </div>
 
                       <div className="flex items-center gap-2 pt-4">
                         <button
-                           onClick={() => onSeek?.(line.start / 1000)}
-                           className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all shadow-sm"
-                           title="Play this bar"
-                         >
-                            <Music size={14} />
-                         </button>
+                          onClick={() => onSeek?.(line.start / 1000)}
+                          className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all shadow-sm"
+                          title="Play this bar"
+                        >
+                          <Music size={14} />
+                        </button>
                         <button
                           onClick={() => handleLineChange(idx, 'speaker', line.speaker === 'A' ? 'B' : 'A')}
                           className={cn(
@@ -634,7 +703,7 @@ export default function YoutubeVideoTranscriptionTab({
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                           {line.words.map((word: any, wIdx: number) => (
                             <div key={wIdx} className="bg-zinc-900 border border-zinc-800 rounded-lg p-2 space-y-2 group/word hover:border-zinc-600 transition-colors">
-                              <input 
+                              <input
                                 value={word.text}
                                 onChange={(e) => handleWordChange(idx, wIdx, 'text', e.target.value)}
                                 className="w-full bg-black/40 border border-zinc-800 rounded px-2 py-1 text-xs font-bold text-white focus:outline-none focus:border-red-500 transition-colors"
@@ -642,7 +711,7 @@ export default function YoutubeVideoTranscriptionTab({
                               <div className="grid grid-cols-2 gap-1.5">
                                 <div className="space-y-0.5">
                                   <label className="text-[8px] font-black uppercase text-zinc-600">Start</label>
-                                  <input 
+                                  <input
                                     type="number"
                                     value={word.start}
                                     onChange={(e) => handleWordChange(idx, wIdx, 'start', parseInt(e.target.value))}
@@ -651,7 +720,7 @@ export default function YoutubeVideoTranscriptionTab({
                                 </div>
                                 <div className="space-y-0.5">
                                   <label className="text-[8px] font-black uppercase text-zinc-600">End</label>
-                                  <input 
+                                  <input
                                     type="number"
                                     value={word.end}
                                     onChange={(e) => handleWordChange(idx, wIdx, 'end', parseInt(e.target.value))}
@@ -661,7 +730,7 @@ export default function YoutubeVideoTranscriptionTab({
                               </div>
                               <div className="flex items-center justify-between pt-1 opacity-50">
                                 <span className="text-[8px] font-mono text-zinc-600">Conf: {(word.confidence * 100).toFixed(0)}%</span>
-                                <button 
+                                <button
                                   onClick={() => onSeek?.(word.start / 1000)}
                                   className="p-1 hover:text-white transition-colors"
                                   title="Listen to word"
@@ -676,7 +745,7 @@ export default function YoutubeVideoTranscriptionTab({
                     )}
                   </div>
                 ))}
-                
+
                 <button
                   onClick={() => {
                     const lastLine = editedLines[editedLines.length - 1];
@@ -708,86 +777,3 @@ export default function YoutubeVideoTranscriptionTab({
   );
 }
 
-const TranscriptionLine = memo(({ 
-  line, 
-  isActive, 
-  currentTime,
-  onSeek,
-  innerRef,
-  wordHighlighting
-}: { 
-  line: any, 
-  isActive: boolean, 
-  currentTime: number,
-  onSeek?: (time: number) => void,
-  innerRef: (el: HTMLDivElement | null) => void,
-  wordHighlighting: boolean
-}) => {
-  const ms = currentTime * 1000;
-
-  return (
-    <div 
-      ref={innerRef}
-      onClick={() => onSeek?.(line.start / 1000)}
-      className={cn(
-        "group flex items-start gap-6 py-2 transition-all duration-300 px-6 -mx-6 cursor-pointer rounded-xl",
-        isActive ? "opacity-100 bg-white/10 shadow-lg scale-[1.01] z-10" : "opacity-30 hover:opacity-100 hover:bg-white/[0.03]"
-      )}
-    >
-      <div className="w-14 shrink-0 pt-1">
-        <span className={cn(
-          "text-[10px] font-mono tabular-nums transition-colors",
-          isActive ? "text-red-500 font-bold" : "text-zinc-700"
-        )}>
-          {formatTranscriptionTime(line.start)}
-        </span>
-      </div>
-      <div className="flex-1 min-w-0 pt-0.5">
-        <div className={cn(
-          "text-base leading-relaxed tracking-tight flex flex-wrap gap-x-[0.3em] transition-colors duration-300",
-          isActive ? "text-white" : "text-zinc-500"
-        )}>
-          {line.words && wordHighlighting ? (
-            line.words.map((word: any, i: number) => {
-              const isWordActive = isActive && ms >= word.start;
-              return (
-                <span 
-                  key={i}
-                  className={cn(
-                    "transition-all duration-300",
-                    isWordActive ? "text-white font-bold scale-[1.05] drop-shadow-[0_0_8px_rgba(255,255,255,0.3)]" : "text-inherit"
-                  )}
-                >
-                  {word.text}
-                </span>
-              );
-            })
-          ) : (
-            <span>{line.text}</span>
-          )}
-        </div>
-      </div>
-      <div className="w-20 shrink-0 flex justify-end pt-1">
-        {line.isFirstInUtterance && (
-          <div className={cn(
-            "px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-widest border shadow-sm transition-all",
-            isActive
-              ? (line.speaker === 'A' ? "bg-red-500 border-red-400 text-white" : "bg-blue-500 border-blue-400 text-white")
-              : (line.speaker === 'A' ? "bg-red-500/5 border-red-500/20 text-red-500/40" : "bg-blue-500/5 border-blue-500/20 text-blue-500/40")
-          )}>
-            SPKR {line.speaker}
-          </div>
-        )}
-      </div>
-    </div>
-  );
-});
-
-TranscriptionLine.displayName = "TranscriptionLine";
-
-function formatTranscriptionTime(ms: number) {
-  const totalSeconds = Math.floor(ms / 1000);
-  const minutes = Math.floor(totalSeconds / 60);
-  const seconds = totalSeconds % 60;
-  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
-}
