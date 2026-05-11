@@ -193,7 +193,7 @@ export function TournamentSeriesSheetManager() {
               <button
                 type="button"
                 onClick={() => setActiveTab("details")}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
               >
                 <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
                 Details
@@ -201,7 +201,7 @@ export function TournamentSeriesSheetManager() {
               <button
                 type="button"
                 onClick={() => setActiveTab("tournaments")}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "tournaments" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "tournaments" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
               >
                 <Trophy size={14} className={activeTab === "tournaments" ? "text-red-500" : "text-zinc-600"} />
                 Tournaments

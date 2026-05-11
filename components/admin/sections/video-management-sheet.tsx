@@ -15,7 +15,8 @@ import {
   VolumeX,
   Clock,
   Calendar,
-  Info
+  Info,
+  BrainCircuit
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -86,83 +87,98 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <SheetHeader
-        className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4"
+        className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
         right={
-          video?.youtube_id ? (
-            <Link
-              href={`https://youtube.com/watch?v=${video.youtube_id}`}
-              target="_blank"
-              rel="noreferrer noopener"
-              className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-              title="Open in YouTube"
-            >
-              <ExternalLink size={16} />
-            </Link>
-          ) : null
+          <div className="flex items-center gap-2">
+            {video?.youtube_id && (
+              <Link
+                href={`https://youtube.com/watch?v=${video.youtube_id}`}
+                target="_blank"
+                rel="noreferrer noopener"
+                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                title="Open in YouTube"
+              >
+                <ExternalLink size={16} />
+              </Link>
+            )}
+            {video && (
+              <button
+                onClick={() => onDelete(video.id)}
+                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-500 shrink-0"
+                title="Delete Video"
+              >
+                <Trash2 size={16} />
+              </button>
+            )}
+          </div>
         }
       >
-        <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-          {video?.youtube_id ? (
-            <Image
-              src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
-              alt=""
-              fill
-              className="object-cover"
-              unoptimized
-            />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white bg-zinc-800">
-              V
+        <div className="flex flex-row items-center gap-4 text-left">
+          <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+            {video?.youtube_id ? (
+              <Image
+                src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
+                alt=""
+                fill
+                className="object-cover"
+                unoptimized
+              />
+            ) : (
+              <div
+                className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
+                style={{
+                  backgroundColor: video?.youtube_title
+                    ? `hsl(${Math.abs(video.youtube_title.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
+                    : "#27272a",
+                }}
+              >
+                {(video?.youtube_title || "V").charAt(0)}
+              </div>
+            )}
+          </div>
+          <div className="min-w-0 flex-1">
+            <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight pr-4">
+              {video?.youtube_title || "Edit Video"}
+            </SheetTitle>
+            <div className="flex items-center gap-2 mt-0.5 min-w-0">
+              <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest flex items-center gap-2">
+                <span>{video?.youtube_id || "NO YOUTUBE ID"}</span>
+                <span className="text-zinc-700 font-bold">•</span>
+                <span className="truncate">{video?.id}</span>
+              </SheetDescription>
             </div>
-          )}
+          </div>
         </div>
-        <div className="min-w-0 flex-1">
-          <SheetTitle className="text-zinc-100 mt-0 truncate pr-4 text-base">
-            {video?.youtube_title || "Edit Video"}
-          </SheetTitle>
-          <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
-            {video?.id || "—"}
-          </SheetDescription>
-        </div>
-
-        <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
-          <button
-            type="button"
-            onClick={() => setActiveTab("details")}
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors",
-              activeTab === "details"
-                ? "bg-zinc-800 text-red-500"
-                : "text-zinc-400 hover:text-white hover:bg-zinc-800"
-            )}
-          >
-            <FileText size={14} />
-            Details
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab("transcription")}
-            className={cn(
-              "flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors",
-              activeTab === "transcription"
-                ? "bg-zinc-800 text-red-500"
-                : "text-zinc-400 hover:text-white hover:bg-zinc-800"
-            )}
-          >
-            <Youtube size={14} />
-            Transcription
-          </button>
-        </div>
-
-        {video && (
-          <button
-            onClick={() => onDelete(video.id)}
-            className="ml-2 p-2 text-zinc-500 hover:text-red-500 hover:bg-red-500/10 rounded-lg transition-all flex items-center gap-2 text-xs font-bold uppercase tracking-wider"
-          >
-            <Trash2 size={16} />
-          </button>
-        )}
       </SheetHeader>
+
+      <div className="flex border-b border-zinc-800 bg-zinc-950 overflow-hidden relative shrink-0">
+        <button
+          type="button"
+          onClick={() => setActiveTab("details")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all",
+            activeTab === "details"
+              ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500"
+              : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"
+          )}
+        >
+          <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+          Details
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("transcription")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all",
+            activeTab === "transcription"
+              ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500"
+              : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"
+          )}
+        >
+          <BrainCircuit size={14} className={activeTab === "transcription" ? "text-red-500" : "text-zinc-600"} />
+          Transcription
+        </button>
+      </div>
 
       <div className={cn(
         "flex min-h-0 flex-1 flex-col bg-zinc-950",

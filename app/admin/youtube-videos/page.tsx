@@ -523,15 +523,22 @@ export default function YoutubeVideosAdminPage() {
       <Sheet open={isAddOpen} onOpenChange={setIsAddOpen}>
         <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none">
           <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-              <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600">
-                <Youtube size={20} />
-              </div>
-              <div>
-                <SheetTitle className="text-zinc-100 mt-0">Add New Video</SheetTitle>
-                <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
-                  Link a new YouTube video to the archive
-                </SheetDescription>
+            <SheetHeader className="px-6 py-4 border-b border-zinc-800 items-center shrink-0">
+              <div className="flex flex-row items-center gap-4 text-left w-full">
+                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+                  <div
+                    className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
+                    style={{ backgroundColor: "hsl(0, 65%, 45%)" }}
+                  >
+                    +
+                  </div>
+                </div>
+                <div>
+                  <SheetTitle className="text-zinc-100 mt-0 text-xl font-bold tracking-tight">Add New Video</SheetTitle>
+                  <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
+                    Link a new YouTube video to the archive
+                  </SheetDescription>
+                </div>
               </div>
             </SheetHeader>
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">

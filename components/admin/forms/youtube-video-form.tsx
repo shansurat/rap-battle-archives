@@ -4,6 +4,8 @@ import { useForm } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
+import { Loader2 } from "lucide-react";
 
 export type YoutubeVideoFormMode = "add" | "edit";
 
@@ -32,6 +34,7 @@ export default function YoutubeVideoForm({
   const {
     register,
     handleSubmit,
+    reset,
     formState: { errors, isValid, isDirty, isSubmitting },
   } = useForm<{
     youtube_id: string;
@@ -49,6 +52,13 @@ export default function YoutubeVideoForm({
       published_at: initialValues.published_at ? initialValues.published_at.split('T')[0] : "",
     },
   });
+
+  const finalCanSubmit = isValid && (mode === "add" || isDirty);
+  const isSubmitDisabled = !finalCanSubmit || isSubmitting;
+
+  const handleResetForm = () => {
+    reset();
+  };
 
   return (
     <form
@@ -146,30 +156,39 @@ export default function YoutubeVideoForm({
         </section>
       </div>
 
-      <div className="sticky bottom-0 z-20 mt-auto border-t border-zinc-800 bg-zinc-950/95 px-6 py-4">
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={onClose}
-            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
-            disabled={isSubmitting}
-          >
-            Cancel
-          </Button>
-          <Button
-            type="submit"
-            disabled={isSubmitting || !isValid || !isDirty}
-            className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
-          >
-            {isSubmitting
-              ? mode === "edit"
-                ? "Saving..."
-                : "Creating..."
-              : mode === "edit"
-                ? "Save Changes"
-                : "Add Video"}
-          </Button>
+
+      <div
+        className={cn(
+          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          finalCanSubmit
+            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
+        )}
+        aria-hidden={!finalCanSubmit}
+      >
+        <div className="flex items-center justify-between gap-4 text-xs">
+          <div className="min-w-0 text-zinc-500" />
+          <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleResetForm}
+              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+            >
+              Reset
+            </Button>
+
+            <Button
+              type="submit"
+              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              disabled={isSubmitDisabled}
+            >
+              {isSubmitting && (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              )}
+              {mode === "edit" ? "Update" : "Add Video"}
+            </Button>
+          </div>
         </div>
       </div>
     </form>
