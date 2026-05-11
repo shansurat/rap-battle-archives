@@ -8,6 +8,8 @@ export const metadata: Metadata = {
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 // Assign participant letters: a, b, c, ...
 function getParticipantLetter(idx: number) {
@@ -56,10 +58,14 @@ function groupParticipantsByTeam(participants: any[]) {
   return teamMap;
 }
 
-async function BattlesGrid() {
+async function BattlesGrid({ page = 1 }: { page?: number }) {
+  const PAGE_SIZE = 12;
+  const from = (page - 1) * PAGE_SIZE;
+  const to = from + PAGE_SIZE - 1;
+
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("battles")
+  const { data, count, error } = await supabase
+    .from("battles_pagination_view")
     .select(`
       id,
       slug,
@@ -71,6 +77,7 @@ async function BattlesGrid() {
       guest_host_name,
       created_at,
       updated_at,
+      effective_date,
       battle_youtube_parts(
         part_index,
         timestamp_start,
@@ -89,9 +96,10 @@ async function BattlesGrid() {
       event:event_id(id, event_name, slug, city, country, date),
       tournament:tournament_id(id, name, slug, year),
       division:division_id(id, name, slug)
-    `)
+    `, { count: "exact" })
     .eq("status", "published")
-    .order("created_at", { ascending: false });
+    .order("effective_date", { ascending: false })
+    .range(from, to);
 
   if (error) {
     return (
@@ -129,7 +137,7 @@ async function BattlesGrid() {
       eventName: event?.event_name || null,
       eventCity: event?.city || null,
       eventCountry: event?.country || null,
-      eventDate: event?.date || youtubePublishedAt || null,
+      eventDate: row.effective_date || event?.date || youtubePublishedAt || null,
       tournamentName: tournament?.name || null,
       tournamentYear: tournament?.year || null,
       divisionName: division?.name || null,
@@ -156,13 +164,7 @@ async function BattlesGrid() {
     };
   });
 
-  battles.sort((a, b) => {
-    const timeA = new Date(a.eventDate || a.createdAt).getTime();
-    const timeB = new Date(b.eventDate || b.createdAt).getTime();
-    const validTimeA = isNaN(timeA) ? 0 : timeA;
-    const validTimeB = isNaN(timeB) ? 0 : timeB;
-    return validTimeB - validTimeA;
-  });
+  // Removed in-memory sort logic as it is now handled by the database view
 // ...existing code...
     if (!battles.length) {
       return (
@@ -172,8 +174,11 @@ async function BattlesGrid() {
       );
     }
 
+    const totalPages = count ? Math.ceil(count / PAGE_SIZE) : 0;
+
     return (
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="flex flex-col gap-12">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         {battles.map((battle) => {
           // Assign participant labels: a, b, c, ...
           const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
@@ -269,11 +274,59 @@ async function BattlesGrid() {
             </article>
           );
         })}
+        </div>
+
+        {/* Pagination Controls */}
+        {totalPages > 1 && (
+          <nav className="flex items-center justify-center gap-2 py-8 border-t border-zinc-900 mt-8">
+            <Link
+              href={`/battles?page=${Math.max(1, page - 1)}`}
+              className={cn(
+                "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+                page <= 1 && "pointer-events-none opacity-20"
+              )}
+            >
+              Prev
+            </Link>
+            
+            <div className="flex items-center gap-1 px-4">
+              <span className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest mr-2">Page</span>
+              <span className="text-sm font-black text-red-600 font-mono">{page}</span>
+              <span className="text-zinc-600 text-sm font-mono mx-1">/</span>
+              <span className="text-sm font-bold text-zinc-500 font-mono">{totalPages}</span>
+            </div>
+
+            <Link
+              href={`/battles?page=${page + 1}`}
+              className={cn(
+                "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+                page >= totalPages && "pointer-events-none opacity-20"
+              )}
+            >
+              Next
+            </Link>
+          </nav>
+        )}
       </div>
     );
 }
 
-export default function BattlesPage() {
+async function BattlesSection({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
+  const { page } = await searchParams;
+  const currentPage = Number(page) || 1;
+
+  return <BattlesGrid page={currentPage} />;
+}
+
+export default function BattlesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ page?: string }>;
+}) {
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
@@ -304,7 +357,7 @@ export default function BattlesPage() {
             </div>
           }
         >
-          <BattlesGrid />
+          <BattlesSection searchParams={searchParams} />
         </Suspense>
       </main>
 
