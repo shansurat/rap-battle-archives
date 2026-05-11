@@ -70,13 +70,13 @@ const TranscriptionLine = memo(({
       className={cn(
         "group flex items-center gap-4 py-1.5 transition-all duration-150 px-6 cursor-pointer",
         isActive
-          ? "opacity-100 bg-white/[0.06] border-l-2 border-l-red-500 pl-[22px]"
-          : "opacity-40 hover:opacity-100 hover:bg-white/[0.03] border-l-2 border-l-transparent"
+          ? "opacity-100 bg-white/[0.06] border-l-2 border-l-red-500"
+          : "opacity-60 hover:opacity-100 hover:bg-white/[0.03] border-l-2 border-l-transparent"
       )}
     >
       <span className={cn(
         "text-[10px] font-mono tabular-nums w-10 shrink-0 transition-colors",
-        isActive ? "text-red-500 font-bold" : "text-zinc-700"
+        isActive ? "text-red-500 font-bold" : "text-zinc-500"
       )}>
         {formatTranscriptionTime(line.start)}
       </span>
@@ -107,10 +107,10 @@ const TranscriptionLine = memo(({
       </div>
       {line.isFirstInUtterance && (
         <span className={cn(
-          "text-[8px] font-black uppercase tracking-widest shrink-0 transition-colors",
+          "text-[10px] font-black uppercase tracking-widest shrink-0 transition-colors",
           isActive
             ? (line.speaker === 'A' ? "text-red-400" : "text-blue-400")
-            : (line.speaker === 'A' ? "text-red-500/20" : "text-blue-500/20")
+            : (line.speaker === 'A' ? "text-red-500/40" : "text-blue-500/40")
         )}>
           {line.speaker}
         </span>
