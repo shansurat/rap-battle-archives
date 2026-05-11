@@ -142,19 +142,19 @@ export function TournamentSheetManager() {
   const viewId = searchParams.get("view");
   const editId = (viewId?.startsWith("trn-") ? viewId : null) || searchParams.get("edit-tournament");
   const isAdding = searchParams.get("add-tournament") === "true";
+  const providedName = searchParams.get("name");
   const isOpen = !!editId || isAdding;
 
   const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
   const [initialData, setInitialData] = useState<any>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
-  const [editName, setEditName] = useState<string>("");
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
     params.delete("edit-tournament");
     params.delete("add-tournament");
+    params.delete("name");
     const query = params.toString();
     router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
@@ -163,8 +163,6 @@ export function TournamentSheetManager() {
     if (!isOpen) {
       setActiveTab("details");
       setInitialData(null);
-      setEditLogoPreview(null);
-      setEditName("");
     }
   }, [isOpen]);
 
@@ -182,8 +180,6 @@ export function TournamentSheetManager() {
         if (data && !error) {
           const mapped = mapTournamentRow(data);
           setInitialData(mapped);
-          setEditLogoPreview(mapped.logo?.public_url || null);
-          setEditName(mapped.name || "");
         }
         setIsLoading(false);
       };
@@ -254,198 +250,195 @@ export function TournamentSheetManager() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
-        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none gap-0"
+        className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0 flex flex-col"
       >
-        {isAdding ? (
-          <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-              <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-                <Swords className="h-6 w-6 text-zinc-600" />
-              </div>
-              <div>
-                <SheetTitle className="text-zinc-100 mt-0">New Tournament</SheetTitle>
-                <SheetDescription className="text-zinc-400">
-                  Create a tournament without leaving the list.
-                </SheetDescription>
-              </div>
-            </SheetHeader>
-            <div className="overflow-y-auto flex-1">
-              <TournamentForm
-                action={async (formData) => {
-                  const res = await createTournamentAction(formData);
-                  if (res.ok) {
-                    mutate("admin-tournaments");
-                    closeSheet();
-                  }
-                  return res;
-                }}
-                onClose={closeSheet}
-              />
-            </div>
-          </div>
-        ) : (
-          <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader
-              className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2"
-              right={
-                initialData?.slug ? (
-                  <Link
-                    href={`/tournaments/${initialData.slug}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-                    title="Open public tournament page"
-                  >
-                    <ExternalLink size={16} />
-                  </Link>
-                ) : null
-              }
-            >
-              <div className="relative w-10 h-10 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-                {isLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
-                ) : editLogoPreview ? (
-                  <Image
-                    src={editLogoPreview}
-                    alt="Preview"
-                    fill
-                    unoptimized
+        <div className="flex flex-col border-b border-zinc-800 shrink-0">
+          <SheetHeader 
+            className="px-6 py-4 border-none items-center"
+            right={
+              !isAdding && initialData?.slug && (
+                <Link
+                  href={`/tournaments/${initialData.slug}`}
+                  target="_blank"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-400"
+                  title="View public profile"
+                >
+                  <ExternalLink size={18} />
+                </Link>
+              )
+            }
+          >
+            <div className="flex flex-row items-center gap-4">
+              <div className="relative w-12 h-12 rounded-lg overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+                {initialData?.logo?.public_url ? (
+                  <Image 
+                    src={initialData.logo.public_url} 
+                    alt={initialData.name || providedName || "Logo"} 
+                    fill 
                     className="object-cover"
                   />
                 ) : (
-                  <Swords className="h-5 w-5 text-zinc-600" />
+                  <Swords className="h-6 w-6 text-zinc-600" />
                 )}
               </div>
-              <div>
-                <SheetTitle className="text-zinc-100 mt-0">
-                  {editName || initialData?.name || "Tournament"}
+              <div className="min-w-0 flex-1">
+                <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
+                  {isAdding ? "New Tournament" : (
+                    <>
+                      {initialData?.name || providedName || "Edit Tournament"}
+                    </>
+                  )}
                 </SheetTitle>
-                <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
-                  {editId || "—"}
-                </SheetDescription>
-              </div>
-              <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("details")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-                >
-                  <FileText size={14} />
-                  Details
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setActiveTab("battles")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "battles" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
-                >
-                  <Swords size={14} />
-                  Battles
-                </button>
-              </div>
-            </SheetHeader>
-            <div className="flex-1 overflow-y-auto">
-              {isLoading ? (
-                <div className="flex h-full items-center justify-center">
-                  <Loader2 className="h-8 w-8 animate-spin text-zinc-800" />
-                </div>
-              ) : activeTab === "details" ? (
-                initialData && (
-                  <TournamentForm
-                    key={initialData.id}
-                    action={async (formData) => {
-                      const res = await updateTournamentAction(formData);
-                      if (res.ok) mutate("admin-tournaments");
-                      return res;
-                    }}
-                    mode="edit"
-                    onLogoChange={setEditLogoPreview}
-                    onNameChange={setEditName}
-                    onClose={closeSheet}
-                    initialValues={initialData}
-                  />
-                )
-              ) : (
-                <div className="flex flex-col overflow-hidden">
-                   <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
-                    <h3 className="text-lg font-semibold text-zinc-100">
-                      {tournamentBattles ? `${tournamentBattles.length} Battles` : "Battles"}
-                    </h3>
-                  </div>
-                  <div className="flex-1 overflow-y-auto px-6 py-2 space-y-2">
-                    {loadingBattles ? (
-                      <div className="space-y-2">
-                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
-                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                  <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
+                    {isAdding ? "Create a new tournament record." : (
+                      <div className="flex items-center gap-2">
+                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span className="text-zinc-700 font-bold">•</span>
+                        <span>{editId}</span>
                       </div>
-                    ) : tournamentBattles && tournamentBattles.length > 0 ? (
-                      tournamentBattles.map((battle: any) => (
-                        <div
-                          key={battle.id}
-                          className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
-                        >
-                          {battle.youtube_id ? (
-                            <div className="h-20 w-32 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
-                              <Image
-                                src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
-                                alt={battle.title}
-                                fill
-                                className="object-cover"
-                              />
-                            </div>
-                          ) : (
-                            <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
-                              <Swords size={20} className="text-zinc-600" />
-                            </div>
-                          )}
-                          <div className="flex-1 min-w-0 flex flex-col justify-between">
-                            <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
-                                {battle.participants?.length > 0 ? (
-                                  (() => {
-                                    const teams = battle.participants.reduce((acc: any, p: any) => {
-                                      const side = p.teamSide || "unknown";
-                                      if (!acc[side]) acc[side] = [];
-                                      acc[side].push(p);
-                                      return acc;
-                                    }, {});
-                                    const teamArray = Object.entries(teams);
-                                    return teamArray.map(([_, players]: [string, any], teamIdx: number) => (
-                                      <span key={teamIdx} className="flex items-center gap-1.5">
-                                        {teamIdx > 0 && <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">vs</span>}
-                                        {(players as any[]).map((p: any, playerIdx: number) => (
-                                          <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
-                                            {playerIdx > 0 && <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>}
-                                            <span className="text-sm font-semibold text-zinc-200">
-                                              {p.billedAs || "Unknown"}
-                                            </span>
-                                          </span>
-                                        ))}
-                                      </span>
-                                    ));
-                                  })()
-                                ) : (
-                                  <span className="text-sm font-semibold text-zinc-400">No participants</span>
-                                )}
-                            </div>
-                            <div className="flex flex-wrap gap-1.5 mt-2">
-                              {battle.battle_format && (
-                                <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{battle.battle_format}</span>
-                              )}
-                              {battle.battle_tags?.map((tag: string) => (
-                                <span key={tag} className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{tag}</span>
-                              ))}
-                            </div>
-                          </div>
-                        </div>
-                      ))
-                    ) : (
-                      <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500 mt-4">No battles in this tournament yet.</div>
                     )}
+                  </SheetDescription>
+                </div>
+              </div>
+            </div>
+          </SheetHeader>
+
+          {!isAdding && editId && (
+            <div className="flex border-t border-zinc-800 bg-zinc-950 overflow-hidden relative">
+              <button
+                type="button"
+                onClick={() => setActiveTab("details")}
+                onMouseDown={(e) => e.preventDefault()}
+                style={{ outline: 'none', boxShadow: 'none' }}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+                Details
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("battles")}
+                onMouseDown={(e) => e.preventDefault()}
+                style={{ outline: 'none', boxShadow: 'none' }}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 border-l border-zinc-800 transition-all ${activeTab === "battles" ? "bg-zinc-900/50 text-red-500 border-b-2 border-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <Swords size={14} className={activeTab === "battles" ? "text-red-500" : "text-zinc-600"} />
+                Battles
+              </button>
+            </div>
+          )}
+        </div>
+
+        <div className="flex-1 overflow-hidden">
+          {activeTab === "details" && (
+            <div className="h-full overflow-y-auto">
+              {isLoading ? (
+                <div className="p-8 flex items-center justify-center h-full">
+                  <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
+                    <p className="text-sm text-zinc-500">Loading details...</p>
                   </div>
                 </div>
+              ) : (
+                <TournamentForm
+                  key={initialData?.id || editId || "add"}
+                  action={async (formData) => {
+                    const res = isAdding ? await createTournamentAction(formData) : await updateTournamentAction(formData);
+                    if (res.ok) {
+                      mutate("admin-tournaments");
+                      if (isAdding) closeSheet();
+                    }
+                    return res;
+                  }}
+                  mode={isAdding ? "add" : "edit"}
+                  onClose={closeSheet}
+                  initialValues={initialData || {}}
+                />
               )}
             </div>
-          </div>
-        )}
+          )}
+
+          {activeTab === "battles" && !isAdding && (
+            <div className="flex flex-col h-full overflow-hidden">
+               <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
+                <h3 className="text-lg font-semibold text-zinc-100">
+                  {tournamentBattles ? `${tournamentBattles.length} Battles` : "Battles"}
+                </h3>
+              </div>
+              <div className="flex-1 overflow-y-auto px-6 py-2 space-y-2">
+                {loadingBattles ? (
+                  <div className="space-y-2">
+                    <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                    <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                  </div>
+                ) : tournamentBattles && tournamentBattles.length > 0 ? (
+                  tournamentBattles.map((battle: any) => (
+                    <div
+                      key={battle.id}
+                      className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
+                    >
+                      {battle.youtube_id ? (
+                        <div className="h-20 w-32 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
+                          <Image
+                            src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
+                            alt={battle.title}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
+                          <Swords size={20} className="text-zinc-600" />
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0 flex flex-col justify-between">
+                        <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
+                            {battle.participants?.length > 0 ? (
+                              (() => {
+                                const teams = battle.participants.reduce((acc: any, p: any) => {
+                                  const side = p.teamSide || "unknown";
+                                  if (!acc[side]) acc[side] = [];
+                                  acc[side].push(p);
+                                  return acc;
+                                }, {});
+                                const teamArray = Object.entries(teams);
+                                return teamArray.map(([_, players]: [string, any], teamIdx: number) => (
+                                  <span key={teamIdx} className="flex items-center gap-1.5">
+                                    {teamIdx > 0 && <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">vs</span>}
+                                    {(players as any[]).map((p: any, playerIdx: number) => (
+                                      <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
+                                        {playerIdx > 0 && <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>}
+                                        <span className="text-sm font-semibold text-zinc-200">
+                                          {p.billedAs || "Unknown"}
+                                        </span>
+                                      </span>
+                                    ))}
+                                  </span>
+                                ));
+                              })()
+                            ) : (
+                              <span className="text-sm font-semibold text-zinc-400">No participants</span>
+                            )}
+                        </div>
+                        <div className="flex flex-wrap gap-1.5 mt-2">
+                          {battle.battle_format && (
+                            <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{battle.battle_format}</span>
+                          )}
+                          {battle.battle_tags?.map((tag: string) => (
+                            <span key={tag} className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{tag}</span>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                ) : (
+                  <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500 mt-4">No battles in this tournament yet.</div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
       </SheetContent>
     </Sheet>
   );

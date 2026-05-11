@@ -319,6 +319,9 @@ export default function AdminTournamentsPage() {
   const openEditSheet = (tournament: TournamentRow) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("view", tournament.id);
+    if (tournament.name) {
+      params.set("name", tournament.name);
+    }
     router.push(`${pathname}?${params.toString()}`, { scroll: false });
   };
 
