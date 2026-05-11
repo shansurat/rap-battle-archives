@@ -83,6 +83,7 @@ export function EmceeSheetManager() {
   const isLoading = isEmceeLoading || loadingCrews;
   const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null);
   const [editStageName, setEditStageName] = useState<string>("");
+  const [editSlug, setEditSlug] = useState<string>("");
   const [editCrewLinks, setEditCrewLinks] = useState<any[]>([]);
   const [isSavingCrews, setIsSavingCrews] = useState(false);
   const [crewsError, setCrewsError] = useState<string | null>(null);
@@ -102,6 +103,7 @@ export function EmceeSheetManager() {
       setInitialData(null);
       setEditAvatarPreview(null);
       setEditStageName("");
+      setEditSlug("");
       setEditCrewLinks([]);
       setCrewsError(null);
     }
@@ -123,6 +125,7 @@ export function EmceeSheetManager() {
           setInitialData(mapped);
           setEditAvatarPreview(mapped.avatar?.public_url || null);
           setEditStageName(mapped.stage_name || "");
+          setEditSlug(mapped.slug || "");
           setEditCrewLinks(mapped.crews || []);
         }
         setIsEmceeLoading(false);
@@ -343,7 +346,7 @@ export function EmceeSheetManager() {
                   <div className="flex items-center gap-2 mt-0.5 min-w-0">
                     <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
                       <div className="flex items-center gap-2">
-                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-zinc-700 font-bold">•</span>
                         <span>{editId}</span>
                       </div>
@@ -401,6 +404,7 @@ export function EmceeSheetManager() {
                     mode="edit"
                     onAvatarChange={setEditAvatarPreview}
                     onStageNameChange={setEditStageName}
+                    onSlugChange={setEditSlug}
                     onClose={closeSheet}
                     showCrewsSection={false}
                     initialValues={{

@@ -70,6 +70,7 @@ interface EmceeFormProps {
   initialValues?: EmceeFormInitialValues;
   onAvatarChange?: (url: string | null) => void;
   onStageNameChange?: (name: string) => void;
+  onSlugChange?: (slug: string) => void;
   onClose?: () => void;
   showCrewsSection?: boolean;
 }
@@ -88,6 +89,7 @@ export default function EmceeForm({
   initialValues = {},
   onAvatarChange,
   onStageNameChange,
+  onSlugChange,
   onClose,
   showCrewsSection = true,
 }: EmceeFormProps) {
@@ -195,6 +197,12 @@ export default function EmceeForm({
       onStageNameChange(watchedStageName || "");
     }
   }, [watchedStageName, onStageNameChange]);
+
+  useEffect(() => {
+    if (onSlugChange) {
+      onSlugChange(watchedSlug || "");
+    }
+  }, [watchedSlug, onSlugChange]);
 
   useEffect(() => {
     if (onAvatarChange) {
