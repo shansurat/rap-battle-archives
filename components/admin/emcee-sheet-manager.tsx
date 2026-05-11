@@ -296,7 +296,7 @@ export function EmceeSheetManager() {
         ) : (
           <div className="flex h-full flex-col overflow-hidden">
             <SheetHeader
-              className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-2"
+              className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
               right={
                 initialData?.slug ? (
                   <Link
@@ -311,69 +311,83 @@ export function EmceeSheetManager() {
                 ) : null
               }
             >
-              <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
-                {isLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
-                ) : editAvatarPreview ? (
-                  <Image
-                    src={editAvatarPreview}
-                    alt="Preview"
-                    fill
-                    unoptimized
-                    className="object-cover"
-                  />
-                ) : (
-                  <div
-                    className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
-                    style={{
-                      backgroundColor: getFallbackAvatarColor(
-                        `edit:${editId}:${editStageName || initialData?.stage_name || "Emcee"}`,
-                      ),
-                    }}
-                  >
-                    {(editStageName || initialData?.stage_name || "E").charAt(0).toUpperCase()}
+              <div className="flex flex-row items-center gap-4 text-left">
+                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+                  {isLoading ? (
+                    <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                  ) : editAvatarPreview ? (
+                    <Image
+                      src={editAvatarPreview}
+                      alt="Preview"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                  ) : (
+                    <div
+                      className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
+                      style={{
+                        backgroundColor: getFallbackAvatarColor(
+                          `edit:${editId}:${editStageName || initialData?.stage_name || "Emcee"}`,
+                        ),
+                      }}
+                    >
+                      {(editStageName || initialData?.stage_name || "E").charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div className="min-w-0 flex-1">
+                  <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
+                    {editStageName || initialData?.stage_name || "Emcee"}
+                  </SheetTitle>
+                  <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                    <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
+                      <div className="flex items-center gap-2">
+                        <span>{initialData?.slug || "NO SLUG"}</span>
+                        <span className="text-zinc-700 font-bold">•</span>
+                        <span>{editId}</span>
+                      </div>
+                    </SheetDescription>
                   </div>
-                )}
+                </div>
               </div>
-              <div>
-                <SheetTitle className="text-zinc-100 mt-0">
-                  {editStageName || initialData?.stage_name || "Emcee"}
-                </SheetTitle>
-                <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600">
-                  {editId || "—"}
-                </SheetDescription>
-              </div>
-              <div className="ml-auto z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+            </SheetHeader>
+
+            {editId && (
+              <div className="flex border-b border-zinc-800 bg-zinc-950 overflow-hidden relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setActiveTab("details")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
                 >
-                  <FileText size={14} />
+                  <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
                   Details
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("crews")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "crews" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "crews" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
                 >
-                  <Users size={14} />
+                  <Users size={14} className={activeTab === "crews" ? "text-red-500" : "text-zinc-600"} />
                   Crews
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("battles")}
-                  className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "battles" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                  className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "battles" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
                 >
-                  <Swords size={14} />
+                  <Swords size={14} className={activeTab === "battles" ? "text-red-500" : "text-zinc-600"} />
                   Battles
                 </button>
               </div>
-            </SheetHeader>
+            )}
             <div className="flex-1 overflow-y-auto">
               {isLoading ? (
-                <div className="flex h-full items-center justify-center">
-                  <Loader2 className="h-8 w-8 animate-spin text-zinc-800" />
+                <div className="p-8 flex items-center justify-center h-full">
+                  <div className="flex flex-col items-center gap-3">
+                    <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
+                    <p className="text-sm text-zinc-500">Loading emcee...</p>
+                  </div>
                 </div>
               ) : activeTab === "details" ? (
                 initialData && (
