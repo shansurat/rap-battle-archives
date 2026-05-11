@@ -187,14 +187,14 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
         <div className="flex flex-col h-full">
           {/* Player Container */}
           <div className={cn(
-            "w-full bg-black border-b border-zinc-900 transition-all duration-500 ease-in-out relative z-40 shadow-2xl",
-            isPlayerMinimized ? "h-16" : "p-6"
+            "w-full bg-black border-b border-zinc-900 transition-all duration-500 ease-in-out relative z-40 shadow-2xl overflow-hidden",
+            isPlayerMinimized ? "h-16" : "h-auto"
           )}>
             <div className={cn(
-              "transition-all duration-500 ease-in-out mx-auto relative",
+              "transition-all duration-500 ease-in-out relative",
               isPlayerMinimized
                 ? "w-full h-full flex items-center justify-between px-8"
-                : "max-w-4xl aspect-video"
+                : "w-full aspect-video"
             )}>
               <div className={cn(
                 "transition-all duration-500 ease-in-out",
@@ -208,6 +208,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
                   title={video.youtube_title}
                   autoplay={false}
                   onTimeUpdate={(t) => setCurrentTime(t)}
+                  className="w-full aspect-video bg-black rounded-none border-none shadow-none ring-0"
                 />
               </div>
 

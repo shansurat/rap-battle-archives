@@ -12,6 +12,7 @@ interface ArchivePlayerProps {
   title?: string;
   autoplay?: boolean;
   onTimeUpdate?: (time: number) => void;
+  className?: string;
 }
 
 export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>(({
@@ -19,6 +20,7 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
   title,
   autoplay = false,
   onTimeUpdate,
+  className,
 }, ref) => {
   if (!youtubeId) return null;
 
@@ -31,7 +33,7 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
         autoplay={autoplay}
         playsInline
         onTimeUpdate={(detail) => onTimeUpdate?.(detail.currentTime)}
-        className="w-full aspect-video bg-black rounded-xl overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5"
+        className={className || "w-full aspect-video bg-black rounded-xl overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5"}
       >
         <MediaProvider>
           <Poster
@@ -46,7 +48,9 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
       </MediaPlayer>
       
       {/* Aesthetic Overlays */}
-      <div className="absolute inset-0 pointer-events-none border border-white/5 rounded-xl" />
+      {!className?.includes('rounded-none') && (
+        <div className="absolute inset-0 pointer-events-none border border-white/5 rounded-xl" />
+      )}
     </div>
   );
 });
