@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   Calendar, Trophy, Eye, Shield, User, MapPin,
-  Languages, Share2, Youtube, Info, ListChecks
+  Languages, Share2, Youtube, Info, ListChecks, ArrowRight
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -423,46 +423,55 @@ export function BattleContent({
                 {/* Main Content Sections */}
                 <div className="lg:col-span-9 space-y-32">
                   {/* Organization Section */}
-                  <section id="league" className="space-y-10">
+                  <section id="league" className="space-y-10 group/league">
                     <div className="flex items-center gap-4">
                       <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-zinc-800">League</h4>
                       <div className="h-px flex-1 bg-zinc-900/50" />
                     </div>
-                    <div className="relative flex items-center gap-12">
-                      <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0 relative">
-                        {battle.event?.organization?.logo?.storage_path ? (
-                          <img 
-                            src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}&w=200&h=200&fit=contain`}
-                            alt={battle.event.organization.name}
-                            className="w-full h-full object-cover opacity-100"
-                          />
-                        ) : (
-                          <Shield className="w-10 h-10 text-zinc-800" />
-                        )}
-                      </div>
-                      <div className="space-y-6 flex-1">
-                        <div>
-                          <Link href={`/leagues/${battle.event?.organization?.slug}`}>
-                            <h3 className="text-4xl font-black tracking-tight text-white leading-none">
-                              {battle.event?.organization?.name}
-                            </h3>
-                          </Link>
-                          <div className="flex items-center gap-6 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
-                            <span className="flex items-center gap-2">
-                              <Shield className="w-3.5 h-3.5 text-zinc-400" />
-                              {orgStats.battles} Battles
-                            </span>
-                            <span className="flex items-center gap-2">
-                              <Calendar className="w-3.5 h-3.5 text-zinc-400" />
-                              {orgStats.events} Events
-                            </span>
-                            <span className="flex items-center gap-2">
-                              <Trophy className="w-3.5 h-3.5 text-zinc-400" />
-                              {orgStats.tournaments} Tournaments
-                            </span>
+                    <div className="relative flex items-center justify-between gap-8">
+                      <div className="flex items-center gap-8">
+                        <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0 relative">
+                          {battle.event?.organization?.logo?.storage_path ? (
+                            <img 
+                              src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}&w=200&h=200&fit=contain`}
+                              alt={battle.event.organization.name}
+                              className="w-full h-full object-cover opacity-100"
+                            />
+                          ) : (
+                            <Shield className="w-10 h-10 text-zinc-800" />
+                          )}
+                        </div>
+                        <div className="space-y-6 flex-1">
+                          <div>
+                            <Link href={`/leagues/${battle.event?.organization?.slug}`}>
+                              <h3 className="text-4xl font-black tracking-tight text-white leading-none">
+                                {battle.event?.organization?.name}
+                              </h3>
+                            </Link>
+                            <div className="flex items-center gap-6 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                              <span className="flex items-center gap-2">
+                                <Shield className="w-3.5 h-3.5 text-zinc-400" />
+                                {orgStats.battles} Battles
+                              </span>
+                              <span className="flex items-center gap-2">
+                                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+                                {orgStats.events} Events
+                              </span>
+                              <span className="flex items-center gap-2">
+                                <Trophy className="w-3.5 h-3.5 text-zinc-400" />
+                                {orgStats.tournaments} Tournaments
+                              </span>
+                            </div>
                           </div>
                         </div>
                       </div>
+
+                      <Link 
+                        href={`/leagues/${battle.event?.organization?.slug}`}
+                        className="opacity-0 group-hover/league:opacity-100 transition-all duration-500 p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
+                      >
+                        <ArrowRight className="w-6 h-6" />
+                      </Link>
                     </div>
                   </section>
 
