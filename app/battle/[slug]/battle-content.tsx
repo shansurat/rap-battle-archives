@@ -190,7 +190,7 @@ export function BattleContent({
 
   useEffect(() => {
     if (activeTab === "watch" && playerRef.current) {
-      playerRef.current.play().catch(() => {});
+      playerRef.current.play().catch(() => { });
     }
   }, [activeTab, activeVideoIndex]);
 
@@ -396,24 +396,27 @@ export function BattleContent({
           </div>
         </div>
       </div>
-      <main className="container mx-auto max-w-7xl px-6 sm:px-8 py-12 flex-1">
+      <main className={cn(
+        "container mx-auto max-w-7xl px-6 sm:px-8 flex-1 transition-all duration-500",
+        isImmersionMode ? "py-6" : "py-12"
+      )}>
         {/* Tab Content */}
         <div className="transition-all duration-500 ease-in-out">
 
           {activeTab === "watch" && (
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-                
+
                 {/* 1. Media Column (Video + Controls + Immersion Transcription) */}
                 <div className={cn(
                   "flex flex-col gap-6 transition-all duration-700 ease-in-out",
                   !isImmersionMode ? "lg:col-span-8" : "lg:col-span-12"
                 )}>
-                  
+
                   {/* Container: Video Panel */}
                   <div className={cn(
-                    "relative bg-black rounded-xl overflow-hidden border border-zinc-900 shadow-2xl transition-all duration-700 ease-in-out",
-                    !isImmersionMode ? "aspect-video" : "aspect-[21/10] max-h-[60vh]"
+                    "relative bg-black rounded-xl overflow-hidden border border-zinc-900 shadow-2xl transition-all duration-700 ease-in-out aspect-video",
+                    !isImmersionMode ? "w-full" : "lg:max-h-[calc(100vh-580px)] lg:min-h-[400px] lg:w-auto lg:mx-auto"
                   )}>
                     <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10"></div>
                     <div className="relative w-full h-full cursor-pointer" onClick={() => {
