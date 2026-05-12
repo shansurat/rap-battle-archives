@@ -56,6 +56,7 @@ export function BattleContent({
     volume: 1
   });
   const [showFeedback, setShowFeedback] = useState<'play' | 'pause' | null>(null);
+  const [isImmersionMode, setIsImmersionMode] = useState(false);
 
   const handleTimeUpdate = (time: number) => {
     if (!playerRef.current) return;
@@ -463,18 +464,26 @@ export function BattleContent({
         {/* Tab Content */}
         <div className="transition-all duration-500 ease-in-out">
 
-          {/* WATCH TAB */}
           {activeTab === "watch" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 animate-in fade-in slide-in-from-bottom-4 duration-500">
               {/* Left Column: Video Entry */}
-              <div className="lg:col-span-8 space-y-16">
+              <div className={cn(
+                "space-y-16 transition-all duration-700 ease-in-out",
+                !isImmersionMode ? "lg:col-span-8" : "lg:col-span-12"
+              )}>
                 <section className="space-y-8">
                   {primaryVideo ? (
-                    <div className="space-y-6">
+                    <div className={cn(
+                      "transition-all duration-700 ease-in-out",
+                      !isImmersionMode ? "space-y-6" : "space-y-4"
+                    )}>
                       <div className="relative group">
                         <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
                         <div
-                          className="relative aspect-video w-full bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl shadow-red-900/5 cursor-pointer"
+                          className={cn(
+                            "relative w-full bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl shadow-red-900/5 cursor-pointer transition-all duration-700 ease-in-out",
+                            !isImmersionMode ? "aspect-video" : "aspect-[21/10] max-h-[50vh]"
+                          )}
                           onClick={() => {
                             if (!playerRef.current) return;
                             if (playerRef.current.paused) {
@@ -491,7 +500,7 @@ export function BattleContent({
                             ref={playerRef}
                             youtubeId={primaryVideo.youtube_id}
                             title={battle.name}
-                            className="w-full aspect-video"
+                            className="w-full h-full"
                             showDefaultLayout={false}
                             onTimeUpdate={handleTimeUpdate}
                           />
@@ -510,6 +519,39 @@ export function BattleContent({
                           )}
                         </div>
                       </div>
+
+                      {/* Floating Transcription Line (Immersion Mode) */}
+                      {isImmersionMode && (
+                        <div className="flex flex-col items-center justify-center py-8 min-h-[120px] transition-all duration-500">
+                          {activeLineIndex !== -1 ? (
+                            <div className="text-xl font-mono font-bold tracking-tight text-center flex flex-wrap justify-center gap-x-[0.3em] animate-in fade-in slide-in-from-bottom-2 duration-300">
+                              {processedLines[activeLineIndex].words.map((word: any, i: number) => {
+                                const ms = playerState.currentTime * 1000;
+                                const isWordActive = ms >= word.start;
+                                return (
+                                  <span
+                                    key={i}
+                                    className={cn(
+                                      "transition-all duration-200",
+                                      isWordActive ? "text-white scale-105" : "text-zinc-600"
+                                    )}
+                                  >
+                                    {word.text}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          ) : (
+                            <div className="flex flex-col items-center gap-4 opacity-20">
+                              <div className="flex gap-1">
+                                <div className="w-1 h-1 rounded-full bg-zinc-500 animate-pulse" />
+                                <div className="w-1 h-1 rounded-full bg-zinc-500 animate-pulse [animation-delay:0.2s]" />
+                                <div className="w-1 h-1 rounded-full bg-zinc-500 animate-pulse [animation-delay:0.4s]" />
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      )}
 
                       {/* Custom Console Deck */}
                       <div className="bg-zinc-950 border border-zinc-900 rounded-xl p-6 shadow-2xl space-y-6">
@@ -568,39 +610,56 @@ export function BattleContent({
                           </div>
 
                           <div className="flex items-center gap-6">
-                            <div className="flex items-center gap-4">
-                              <div className="flex items-center gap-2">
-                                <button
-                                  onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
-                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
-                                >
-                                  {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                                </button>
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={() => setIsImmersionMode(!isImmersionMode)}
+                                className={cn(
+                                  "w-10 h-10 rounded-full flex items-center justify-center transition-all border",
+                                  isImmersionMode
+                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]"
+                                    : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-white"
+                                )}
+                                title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
+                              >
+                                <Languages className="w-4 h-4" />
+                              </button>
 
-                                {/* Volume Slider */}
-                                <div
-                                  ref={volumeSliderCallback}
-                                  className="w-24 hidden sm:flex group/volume items-center py-4 -my-4 cursor-pointer"
-                                  onMouseDown={(e) => {
-                                    setIsDraggingVolume(true);
-                                    handleVolumeChange(e);
-                                  }}
-                                >
-                                  <div className="relative h-1 w-full bg-zinc-900 rounded-full overflow-hidden">
-                                    <div
-                                      className="absolute h-full bg-zinc-600 transition-all duration-150 group-hover/volume:bg-white"
-                                      style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }}
-                                    />
+                              <div className="w-px h-4 bg-zinc-900 mx-2" />
+
+                              <div className="flex items-center gap-4">
+                                <div className="flex items-center gap-2">
+                                  <button
+                                    onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
+                                    className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                  >
+                                    {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                                  </button>
+
+                                  {/* Volume Slider */}
+                                  <div
+                                    ref={volumeSliderCallback}
+                                    className="w-24 hidden sm:flex group/volume items-center py-4 -my-4 cursor-pointer"
+                                    onMouseDown={(e) => {
+                                      setIsDraggingVolume(true);
+                                      handleVolumeChange(e);
+                                    }}
+                                  >
+                                    <div className="relative h-1 w-full bg-zinc-900 rounded-full overflow-hidden">
+                                      <div
+                                        className="absolute h-full bg-zinc-600 transition-all duration-150 group-hover/volume:bg-white"
+                                        style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }}
+                                      />
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
 
-                              <button
-                                onClick={() => playerRef.current?.enterFullscreen()}
-                                className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
-                              >
-                                <Maximize className="w-4 h-4" />
-                              </button>
+                                <button
+                                  onClick={() => playerRef.current?.enterFullscreen()}
+                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                >
+                                  <Maximize className="w-4 h-4" />
+                                </button>
+                              </div>
                             </div>
                           </div>
                         </div>
@@ -632,89 +691,91 @@ export function BattleContent({
               </div>
 
               {/* Right Column: Transcription Feed */}
-              <div className="lg:col-span-4">
-                <div className="h-[600px] bg-zinc-950 rounded-xl border border-zinc-900 overflow-hidden flex flex-col sticky top-32 shadow-2xl">
+              {!isImmersionMode && (
+                <div className="lg:col-span-4 animate-in fade-in slide-in-from-right-8 duration-500">
+                  <div className="h-[600px] bg-zinc-950 rounded-xl border border-zinc-900 overflow-hidden flex flex-col sticky top-32 shadow-2xl">
 
-                  {/* Scrollable Content */}
-                  <div
-                    ref={feedRef}
-                    className="flex-1 overflow-y-auto p-0 scrollbar-hide mask-fade-edges"
-                  >
-                    {processedLines.length > 0 ? (
-                      processedLines.map((line: any, idx: number) => {
-                        const isActive = activeLineIndex === idx;
-                        const ms = playerState.currentTime * 1000;
+                    {/* Scrollable Content */}
+                    <div
+                      ref={feedRef}
+                      className="flex-1 overflow-y-auto p-0 scrollbar-hide mask-fade-edges"
+                    >
+                      {processedLines.length > 0 ? (
+                        processedLines.map((line: any, idx: number) => {
+                          const isActive = activeLineIndex === idx;
+                          const ms = playerState.currentTime * 1000;
 
-                        return (
-                          <div
-                            key={idx}
-                            onClick={() => {
-                              if (playerRef.current) {
-                                playerRef.current.currentTime = line.start / 1000;
-                                playerRef.current.play();
-                              }
-                            }}
-                            className={cn(
-                              "group cursor-pointer transition-all duration-300 py-4 px-8 border-l-2",
-                              isActive
-                                ? "bg-zinc-900/50 border-l-red-600 opacity-100"
-                                : "bg-transparent border-l-transparent opacity-30 hover:opacity-100 hover:bg-zinc-900/20"
-                            )}
-                          >
-                            <div className="flex items-center justify-between gap-4 mb-2">
-                              <span className={cn(
-                                "text-[9px] font-mono font-black tracking-widest transition-colors",
-                                isActive ? "text-red-600" : "text-zinc-700"
-                              )}>
-                                {formatTime(line.start / 1000)}
-                              </span>
-                              {line.isFirstInUtterance && (
-                                <span className={cn(
-                                  "text-[9px] font-black uppercase tracking-[0.2em]",
-                                  isActive
-                                    ? (line.speaker === 'A' ? "text-red-400" : "text-blue-400")
-                                    : "text-zinc-800"
-                                )}>
-                                  Speaker {line.speaker}
-                                </span>
+                          return (
+                            <div
+                              key={idx}
+                              onClick={() => {
+                                if (playerRef.current) {
+                                  playerRef.current.currentTime = line.start / 1000;
+                                  playerRef.current.play();
+                                }
+                              }}
+                              className={cn(
+                                "group cursor-pointer transition-all duration-300 py-4 px-8 border-l-2",
+                                isActive
+                                  ? "bg-zinc-900/50 border-l-red-600 opacity-100"
+                                  : "bg-transparent border-l-transparent opacity-30 hover:opacity-100 hover:bg-zinc-900/20"
                               )}
-                            </div>
-                            <div className={cn(
-                              "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
-                              isActive ? "text-zinc-100" : "text-zinc-500"
-                            )}>
-                              {line.words.map((word: any, i: number) => {
-                                const isWordActive = isActive && ms >= word.start;
-                                return (
-                                  <span
-                                    key={i}
-                                    className={cn(
-                                      "transition-colors duration-200",
-                                      isWordActive ? "text-red-500 font-bold" : "text-inherit"
-                                    )}
-                                  >
-                                    {word.text}
+                            >
+                              <div className="flex items-center justify-between gap-4 mb-2">
+                                <span className={cn(
+                                  "text-[9px] font-mono font-black tracking-widest transition-colors",
+                                  isActive ? "text-red-600" : "text-zinc-700"
+                                )}>
+                                  {formatTime(line.start / 1000)}
+                                </span>
+                                {line.isFirstInUtterance && (
+                                  <span className={cn(
+                                    "text-[9px] font-black uppercase tracking-[0.2em]",
+                                    isActive
+                                      ? (line.speaker === 'A' ? "text-red-400" : "text-blue-400")
+                                      : "text-zinc-800"
+                                  )}>
+                                    Speaker {line.speaker}
                                   </span>
-                                );
-                              })}
+                                )}
+                              </div>
+                              <div className={cn(
+                                "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
+                                isActive ? "text-zinc-100" : "text-zinc-500"
+                              )}>
+                                {line.words.map((word: any, i: number) => {
+                                  const isWordActive = isActive && ms >= word.start;
+                                  return (
+                                    <span
+                                      key={i}
+                                      className={cn(
+                                        "transition-colors duration-200",
+                                        isWordActive ? "text-red-500 font-bold" : "text-inherit"
+                                      )}
+                                    >
+                                      {word.text}
+                                    </span>
+                                  );
+                                })}
+                              </div>
                             </div>
+                          );
+                        })
+                      ) : (
+                        <div className="h-full flex flex-col items-center justify-center text-center">
+                          <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center mb-6 border border-zinc-800">
+                            <Languages className="w-6 h-6 text-zinc-700" />
                           </div>
-                        );
-                      })
-                    ) : (
-                      <div className="h-full flex flex-col items-center justify-center text-center">
-                        <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center mb-6 border border-zinc-800">
-                          <Languages className="w-6 h-6 text-zinc-700" />
+                          <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-500 mb-2">Lyric Processing</h4>
+                          <p className="text-[10px] text-zinc-700 leading-relaxed max-w-[200px] uppercase font-black tracking-tighter">
+                            Synchronized bar detection is active. Awaiting playback trigger to initialize feed.
+                          </p>
                         </div>
-                        <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-500 mb-2">Lyric Processing</h4>
-                        <p className="text-[10px] text-zinc-700 leading-relaxed max-w-[200px] uppercase font-black tracking-tighter">
-                          Synchronized bar detection is active. Awaiting playback trigger to initialize feed.
-                        </p>
-                      </div>
-                    )}
+                      )}
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
             </div>
           )}
 
