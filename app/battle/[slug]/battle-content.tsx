@@ -48,9 +48,9 @@ export function BattleContent({
   orgStats = { battles: 0, events: 0, tournaments: 0 }
 }: any) {
   const playerRef = useRef<MediaPlayerInstance>(null);
-  const [playerState, setPlayerState] = useState({ 
-    paused: true, 
-    currentTime: 0, 
+  const [playerState, setPlayerState] = useState({
+    paused: true,
+    currentTime: 0,
     duration: 0,
     muted: false,
     volume: 1
@@ -352,204 +352,202 @@ export function BattleContent({
 
           {/* WATCH TAB */}
           {activeTab === "watch" && (
-            <div className="mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
-                {/* Left Column: Video Entry */}
-                <div className="lg:col-span-8 space-y-8">
-                  <section className="space-y-6">
-                    {primaryVideo ? (
-                      <div className="space-y-4">
-                        <div className="relative group">
-                          <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
-                          <div 
-                            className="relative aspect-video w-full bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl shadow-red-900/5 cursor-pointer"
-                            onClick={() => {
-                              if (!playerRef.current) return;
-                              if (playerRef.current.paused) {
-                                playerRef.current.play();
-                                setShowFeedback('play');
-                              } else {
-                                playerRef.current.pause();
-                                setShowFeedback('pause');
-                              }
-                              setTimeout(() => setShowFeedback(null), 250);
-                            }}
-                          >
-                            <ArchivePlayer 
-                              ref={playerRef}
-                              youtubeId={primaryVideo.youtube_id} 
-                              title={battle.name}
-                              className="w-full aspect-video"
-                              showDefaultLayout={false}
-                              onTimeUpdate={handleTimeUpdate}
-                            />
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
+              {/* Left Column: Video Entry */}
+              <div className="lg:col-span-8 space-y-16">
+                <section className="space-y-8">
+                  {primaryVideo ? (
+                    <div className="space-y-6">
+                      <div className="relative group">
+                        <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
+                        <div
+                          className="relative aspect-video w-full bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl shadow-red-900/5 cursor-pointer"
+                          onClick={() => {
+                            if (!playerRef.current) return;
+                            if (playerRef.current.paused) {
+                              playerRef.current.play();
+                              setShowFeedback('play');
+                            } else {
+                              playerRef.current.pause();
+                              setShowFeedback('pause');
+                            }
+                            setTimeout(() => setShowFeedback(null), 250);
+                          }}
+                        >
+                          <ArchivePlayer
+                            ref={playerRef}
+                            youtubeId={primaryVideo.youtube_id}
+                            title={battle.name}
+                            className="w-full aspect-video"
+                            showDefaultLayout={false}
+                            onTimeUpdate={handleTimeUpdate}
+                          />
 
-                            {/* Rapid Feedback Overlay */}
-                            {showFeedback && (
-                              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 animate-in fade-in zoom-in animate-out fade-out zoom-out fill-mode-forwards duration-200">
-                                <div className="w-20 h-20 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 flex items-center justify-center">
-                                  {showFeedback === 'play' ? (
-                                    <Play className="w-8 h-8 text-white fill-current translate-x-1" />
-                                  ) : (
-                                    <Pause className="w-8 h-8 text-white fill-current" />
-                                  )}
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Custom Console Deck */}
-                        <div className="bg-zinc-950 border border-zinc-900 rounded-xl p-6 shadow-2xl space-y-6">
-                          {/* Progress Bar */}
-                          <div 
-                            ref={progressSliderRef}
-                            className="group/progress relative h-1.5 w-full bg-zinc-900 rounded-full cursor-pointer overflow-hidden"
-                            onMouseDown={(e) => {
-                              setIsDraggingProgress(true);
-                              handleProgressChange(e);
-                            }}
-                          >
-                            <div 
-                              className="absolute h-full bg-red-600 transition-all duration-150"
-                              style={{ width: `${(playerState.currentTime / (playerState.duration || 1)) * 100}%` }}
-                            />
-                          </div>
-
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-5">
-                              <div className="flex items-center gap-3">
-                                <button 
-                                  onClick={() => playerRef.current ? playerRef.current.currentTime -= 5 : null}
-                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
-                                  title="Rewind 5s"
-                                >
-                                  <RotateCcw className="w-4 h-4" />
-                                </button>
-
-                                <button 
-                                  onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
-                                  className="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform active:scale-95 shadow-xl shadow-white/5"
-                                >
-                                  {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
-                                </button>
-
-                                <button 
-                                  onClick={() => playerRef.current ? playerRef.current.currentTime += 5 : null}
-                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
-                                  title="Forward 5s"
-                                >
-                                  <RotateCw className="w-4 h-4" />
-                                </button>
-                              </div>
-                              
-                              <div className="flex flex-col gap-1">
-                                <div className="flex items-center gap-4 text-[12px] font-mono font-black tracking-widest text-zinc-500">
-                                  <span className="text-white">{formatTime(playerState.currentTime)}</span>
-                                  <span className="text-zinc-800">/</span>
-                                  <span>{formatTime(playerState.duration)}</span>
-                                </div>
-                                <span className="text-[11px] font-medium tracking-tight text-zinc-400 truncate max-w-[300px]">
-                                  {battle.name}
-                                </span>
+                          {/* Rapid Feedback Overlay */}
+                          {showFeedback && (
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 animate-in fade-in zoom-in animate-out fade-out zoom-out fill-mode-forwards duration-200">
+                              <div className="w-20 h-20 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 flex items-center justify-center">
+                                {showFeedback === 'play' ? (
+                                  <Play className="w-8 h-8 text-white fill-current translate-x-1" />
+                                ) : (
+                                  <Pause className="w-8 h-8 text-white fill-current" />
+                                )}
                               </div>
                             </div>
+                          )}
+                        </div>
+                      </div>
 
-                            <div className="flex items-center gap-6">
-                              <div className="flex items-center gap-4">
-                                <div className="flex items-center gap-2">
-                                  <button 
-                                    onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
-                                    className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
-                                  >
-                                    {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                                  </button>
-                                  
-                                  {/* Volume Slider */}
-                                  <div 
-                                    ref={volumeSliderCallback}
-                                    className="w-24 hidden sm:flex group/volume items-center py-4 -my-4 cursor-pointer"
-                                    onMouseDown={(e) => {
-                                      setIsDraggingVolume(true);
-                                      handleVolumeChange(e);
-                                    }}
-                                  >
-                                    <div className="relative h-1 w-full bg-zinc-900 rounded-full overflow-hidden">
-                                      <div 
-                                        className="absolute h-full bg-zinc-600 transition-all duration-150 group-hover/volume:bg-white"
-                                        style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }}
-                                      />
-                                    </div>
+                      {/* Custom Console Deck */}
+                      <div className="bg-zinc-950 border border-zinc-900 rounded-xl p-6 shadow-2xl space-y-6">
+                        {/* Progress Bar */}
+                        <div
+                          ref={progressSliderRef}
+                          className="group/progress relative h-1.5 w-full bg-zinc-900 rounded-full cursor-pointer overflow-hidden"
+                          onMouseDown={(e) => {
+                            setIsDraggingProgress(true);
+                            handleProgressChange(e);
+                          }}
+                        >
+                          <div
+                            className="absolute h-full bg-red-600 transition-all duration-150"
+                            style={{ width: `${(playerState.currentTime / (playerState.duration || 1)) * 100}%` }}
+                          />
+                        </div>
+
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-5">
+                            <div className="flex items-center gap-3">
+                              <button
+                                onClick={() => playerRef.current ? playerRef.current.currentTime -= 5 : null}
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                title="Rewind 5s"
+                              >
+                                <RotateCcw className="w-4 h-4" />
+                              </button>
+
+                              <button
+                                onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
+                                className="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform active:scale-95 shadow-xl shadow-white/5"
+                              >
+                                {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
+                              </button>
+
+                              <button
+                                onClick={() => playerRef.current ? playerRef.current.currentTime += 5 : null}
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                title="Forward 5s"
+                              >
+                                <RotateCw className="w-4 h-4" />
+                              </button>
+                            </div>
+
+                            <div className="flex flex-col gap-1">
+                              <div className="flex items-center gap-4 text-[12px] font-mono font-black tracking-widest text-zinc-500">
+                                <span className="text-white">{formatTime(playerState.currentTime)}</span>
+                                <span className="text-zinc-800">/</span>
+                                <span>{formatTime(playerState.duration)}</span>
+                              </div>
+                              <span className="text-[11px] font-medium tracking-tight text-zinc-400 truncate max-w-[300px]">
+                                {battle.name}
+                              </span>
+                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-6">
+                            <div className="flex items-center gap-4">
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
+                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                >
+                                  {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                                </button>
+
+                                {/* Volume Slider */}
+                                <div
+                                  ref={volumeSliderCallback}
+                                  className="w-24 hidden sm:flex group/volume items-center py-4 -my-4 cursor-pointer"
+                                  onMouseDown={(e) => {
+                                    setIsDraggingVolume(true);
+                                    handleVolumeChange(e);
+                                  }}
+                                >
+                                  <div className="relative h-1 w-full bg-zinc-900 rounded-full overflow-hidden">
+                                    <div
+                                      className="absolute h-full bg-zinc-600 transition-all duration-150 group-hover/volume:bg-white"
+                                      style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }}
+                                    />
                                   </div>
                                 </div>
-
-                                <button 
-                                  onClick={() => playerRef.current?.enterFullscreen()}
-                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
-                                >
-                                  <Maximize className="w-4 h-4" />
-                                </button>
                               </div>
+
+                              <button
+                                onClick={() => playerRef.current?.enterFullscreen()}
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                              >
+                                <Maximize className="w-4 h-4" />
+                              </button>
                             </div>
                           </div>
                         </div>
                       </div>
-                    ) : (
-                      <div className="aspect-video w-full bg-zinc-900 rounded-lg flex flex-col items-center justify-center border border-dashed border-zinc-800">
-                        <Youtube className="w-16 h-16 text-zinc-800 mb-6" />
-                        <p className="text-zinc-600 font-black uppercase tracking-widest text-xs">Footage Pending</p>
-                      </div>
-                    )}
-
-                    {videoParts.length > 1 && (
-                      <div className="flex flex-wrap justify-center gap-3 pt-8">
-                        {videoParts.map((part: any, idx: number) => (
-                          <button
-                            key={idx}
-                            className={cn(
-                              "px-6 py-3 rounded-md border text-[10px] font-black uppercase tracking-widest transition-all",
-                              idx === 0 ? "bg-red-600 text-white border-red-500 shadow-lg shadow-red-900/20" : "bg-zinc-900/50 border-zinc-800 text-zinc-500 hover:text-white"
-                            )}
-                          >
-                            Part {part.part_index || idx + 1}: {part.part_label || "Watch"}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </section>
-                </div>
-
-                {/* Right Column: Transcription Feed */}
-                <div className="lg:col-span-4">
-                  <div className="h-[600px] bg-zinc-950 rounded-xl border border-zinc-900 overflow-hidden flex flex-col sticky top-40 shadow-2xl">
-                    {/* Transcription Header */}
-                    <div className="px-6 h-14 border-b border-zinc-900 flex items-center justify-between bg-zinc-900/10">
-                      <div className="flex items-center gap-3">
-                        <div className="w-2 h-2 rounded-full bg-red-600 shadow-[0_0_8px_rgba(220,38,38,0.5)]" />
-                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-100">Live Transcription</h3>
-                      </div>
-                      <div className="flex items-center gap-4">
-                        <div className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Auto-Sync</div>
-                      </div>
                     </div>
-
-                    {/* Placeholder Content */}
-                    <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-                      <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center mb-6 border border-zinc-800">
-                        <Languages className="w-6 h-6 text-zinc-700" />
-                      </div>
-                      <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-500 mb-2">Lyric Processing</h4>
-                      <p className="text-[10px] text-zinc-700 leading-relaxed max-w-[200px] uppercase font-black tracking-tighter">
-                        Synchronized bar detection is active. Awaiting playback trigger to initialize feed.
-                      </p>
+                  ) : (
+                    <div className="aspect-video w-full bg-zinc-900 rounded-lg flex flex-col items-center justify-center border border-dashed border-zinc-800">
+                      <Youtube className="w-16 h-16 text-zinc-800 mb-6" />
+                      <p className="text-zinc-600 font-black uppercase tracking-widest text-xs">Footage Pending</p>
                     </div>
+                  )}
 
-                    {/* Footer Metrics */}
-                    <div className="px-6 py-4 border-t border-zinc-900 bg-zinc-900/5 mt-auto">
-                      <div className="flex items-center justify-between">
-                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Confidence Score</span>
-                        <span className="text-[10px] font-mono text-zinc-600">98.4%</span>
-                      </div>
+                  {videoParts.length > 1 && (
+                    <div className="flex flex-wrap justify-center gap-3 pt-12">
+                      {videoParts.map((part: any, idx: number) => (
+                        <button
+                          key={idx}
+                          className={cn(
+                            "px-6 py-3 rounded-md border text-[10px] font-black uppercase tracking-widest transition-all",
+                            idx === 0 ? "bg-red-600 text-white border-red-500 shadow-lg shadow-red-900/20" : "bg-zinc-900/50 border-zinc-800 text-zinc-500 hover:text-white"
+                          )}
+                        >
+                          Part {part.part_index || idx + 1}: {part.part_label || "Watch"}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </section>
+              </div>
+
+              {/* Right Column: Transcription Feed */}
+              <div className="lg:col-span-4">
+                <div className="h-[600px] bg-zinc-950 rounded-xl border border-zinc-900 overflow-hidden flex flex-col sticky top-32 shadow-2xl">
+                  {/* Transcription Header */}
+                  <div className="px-6 h-14 border-b border-zinc-900 flex items-center justify-between bg-zinc-900/10">
+                    <div className="flex items-center gap-3">
+                      <div className="w-2 h-2 rounded-full bg-red-600 shadow-[0_0_8px_rgba(220,38,38,0.5)]" />
+                      <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-100">Live Transcription</h3>
+                    </div>
+                    <div className="flex items-center gap-4">
+                      <div className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Auto-Sync</div>
+                    </div>
+                  </div>
+
+                  {/* Placeholder Content */}
+                  <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
+                    <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center mb-6 border border-zinc-800">
+                      <Languages className="w-6 h-6 text-zinc-700" />
+                    </div>
+                    <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-500 mb-2">Lyric Processing</h4>
+                    <p className="text-[10px] text-zinc-700 leading-relaxed max-w-[200px] uppercase font-black tracking-tighter">
+                      Synchronized bar detection is active. Awaiting playback trigger to initialize feed.
+                    </p>
+                  </div>
+
+                  {/* Footer Metrics */}
+                  <div className="px-6 py-4 border-t border-zinc-900 bg-zinc-900/5 mt-auto">
+                    <div className="flex items-center justify-between">
+                      <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Confidence Score</span>
+                      <span className="text-[10px] font-mono text-zinc-600">98.4%</span>
                     </div>
                   </div>
                 </div>
