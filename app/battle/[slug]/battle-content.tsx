@@ -444,7 +444,7 @@ export function BattleContent({
                         <div className="space-y-6 flex-1">
                           <div>
                             <Link href={`/leagues/${battle.event?.organization?.slug}`}>
-                              <h3 className="text-4xl font-black tracking-tight text-white leading-none">
+                              <h3 className="text-4xl font-black tracking-tight text-white leading-none hover:text-red-500 transition-colors">
                                 {battle.event?.organization?.name}
                               </h3>
                             </Link>
