@@ -58,8 +58,9 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
     const isFastFlow = wps > 4.5;
 
     const gap = nextWord ? (nextWord.start - word.end) : 0;
+    const isLongLine = currentLine.length >= 6;
     const isTerminalPunctuation = /[.!?]$/.test(word.text.trim());
-    const isCommaPause = /[,]$/.test(word.text.trim()) && gap > 150;
+    const isCommaPause = /[,]$/.test(word.text.trim()) && (gap > 150 || (isLongLine && gap > 50));
 
     // Bar-Scheme Awareness
     const history = speakerHistory[word.speaker] || [];
@@ -77,15 +78,19 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
     const breathThreshold = isFastFlow ? 180 : 350;
     const isBreathPause = gap > breathThreshold;
 
-    const isTooLong = currentLine.length >= 10;
-    const isWayTooLong = currentLine.length >= 14;
-    const isEagerSplit = currentLine.length >= 8 && gap > 150 && !isLinker;
+    const isTooLong = currentLine.length >= 12;
+    const isWayTooLong = currentLine.length >= 16;
+    const isEagerSplit = currentLine.length >= 10 && gap > 150 && !isLinker;
 
     const isSpeakerChange = nextWord && nextWord.speaker !== word.speaker;
-    const nextHasPunctuation = nextWord && /[.!?]$/.test(nextWord.text.trim());
-    const shouldIncludeNext = nextHasPunctuation && currentLine.length < 12;
+    const isLastWordForSpeaker = nextWord && (!words[i+2] || words[i+2].speaker !== nextWord.speaker);
+    const isLastWordEntirely = i === words.length - 2;
+    const isOrphanImpending = (isLastWordForSpeaker || isLastWordEntirely) && currentLine.length < 10;
 
-    const shouldSplit =
+    const nextHasPunctuation = nextWord && /[.!?]$/.test(nextWord.text.trim());
+    const shouldIncludeNext = (nextHasPunctuation || isOrphanImpending) && currentLine.length < 14 && !isTooLong;
+
+    let shouldSplit =
       isSpeakerChange ||
       (isTerminalPunctuation && !shouldIncludeNext) ||
       isCommaPause ||
@@ -93,9 +98,14 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
       isSymmetrySplit ||
       isRhymeSplit ||
       isEagerSplit ||
-      (isTooLong && !isLinker) ||
+      (isTooLong && !isLinker && !isOrphanImpending) ||
       isWayTooLong ||
       i === words.length - 1;
+
+    // Prevent creating tiny lines (under 3 words) if the gap is small and no speaker change
+    if (currentLine.length < 3 && !isSpeakerChange && !isBreathPause && i !== words.length - 1) {
+      shouldSplit = false;
+    }
 
     if (shouldSplit) {
       const formattedWords = currentLine.map((w, idx) => {
@@ -141,7 +151,7 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
     if (
       next &&
       current.speaker === next.speaker &&
-      (current.wordsCount + next.wordsCount) <= 10 &&
+      (current.wordsCount + next.wordsCount) <= 12 &&
       (next.start - current.end) < 250
     ) {
       allLines[i + 1] = {
