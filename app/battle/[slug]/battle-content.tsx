@@ -509,7 +509,7 @@ export function BattleContent({
                             <div className="flex items-center gap-3">
                               <button
                                 onClick={() => playerRef.current ? playerRef.current.currentTime -= 5 : null}
-                                className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
                                 title="Rewind 5s"
                               >
                                 <RotateCcw className="w-4 h-4" />
@@ -517,14 +517,14 @@ export function BattleContent({
 
                               <button
                                 onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
-                                className="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform active:scale-95 shadow-xl shadow-white/5"
+                                className="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all active:scale-95 shadow-lg shadow-red-900/20"
                               >
                                 {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
                               </button>
 
                               <button
                                 onClick={() => playerRef.current ? playerRef.current.currentTime += 5 : null}
-                                className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
                                 title="Forward 5s"
                               >
                                 <RotateCw className="w-4 h-4" />
@@ -545,10 +545,10 @@ export function BattleContent({
                               <button
                                 onClick={() => setIsImmersionMode(!isImmersionMode)}
                                 className={cn(
-                                  "w-10 h-10 rounded-full flex items-center justify-center transition-all border",
+                                  "w-8 h-8 rounded-full flex items-center justify-center transition-all",
                                   isImmersionMode
-                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]"
-                                    : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-white"
+                                    ? "bg-red-500/15 text-red-500"
+                                    : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
                                 )}
                                 title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
                               >
@@ -558,23 +558,21 @@ export function BattleContent({
                               <button
                                 onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
                                 className={cn(
-                                  "w-10 h-10 rounded-full flex items-center justify-center transition-all border",
+                                  "w-8 h-8 rounded-full flex items-center justify-center transition-all",
                                   isWordSyncEnabled
-                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]"
-                                    : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-white"
+                                    ? "bg-red-500/15 text-red-500"
+                                    : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
                                 )}
                                 title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
                               >
                                 <AudioLines className="w-4 h-4" />
                               </button>
 
-                              <div className="w-px h-4 bg-zinc-900 mx-2" />
-
                               <div className="flex items-center gap-4">
                                 <div className="flex items-center gap-2">
                                   <button
                                     onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
-                                    className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                    className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
                                   >
                                     {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                                   </button>
@@ -599,7 +597,7 @@ export function BattleContent({
 
                                 <button
                                   onClick={() => playerRef.current?.enterFullscreen()}
-                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                  className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
                                 >
                                   <Maximize className="w-4 h-4" />
                                 </button>
@@ -643,13 +641,13 @@ export function BattleContent({
                             )}
                           </div>
 
-                          <Link
+                          <Link 
                             href={`https://youtube.com/watch?v=${activeVideo?.youtube_id}`}
                             target="_blank"
-                            className="flex items-center gap-2 px-3 py-2 rounded-full bg-zinc-900 border border-zinc-800 text-[9px] font-black uppercase tracking-widest text-zinc-600 hover:text-white hover:border-zinc-700 transition-all shrink-0"
+                            className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-zinc-900/50 border border-zinc-800/50 text-[10px] font-black uppercase tracking-[0.15em] text-zinc-500 hover:text-white hover:bg-zinc-800 hover:border-zinc-700 transition-all shrink-0 group"
                           >
-                            YT Original
-                            <ExternalLink className="w-3 h-3" />
+                            <Youtube className="w-3.5 h-3.5 text-zinc-600 group-hover:text-red-600 transition-colors" />
+                            Original
                           </Link>
                         </div>
                       </div>
