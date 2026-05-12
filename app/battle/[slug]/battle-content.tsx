@@ -493,24 +493,19 @@ export function BattleContent({
                                 {battle.event?.event_name || "Official Event"}
                               </h3>
                             </Link>
-                            <div className="flex items-center gap-2 mt-4 text-[11px] font-black uppercase tracking-[0.2em] text-red-600/80">
-                              <MapPin className="w-3.5 h-3.5" />
-                              {battle.event?.venue_name || "Official Venue"}
-                            </div>
-                          </div>
-
-                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-10 pt-4">
-                            <div className="space-y-2">
-                              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Match Date</span>
-                              <div className="text-[14px] font-bold text-zinc-200">
+                            <div className="flex items-center gap-6 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                              <span className="flex items-center gap-2">
+                                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
                                 {battle.event?.date ? formatDate(battle.event.date) : "Pending"}
-                              </div>
-                            </div>
-                            <div className="space-y-2">
-                              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">City / Country</span>
-                              <div className="text-[14px] font-bold text-zinc-200">
-                                {battle.event?.city}, {battle.event?.country}
-                              </div>
+                              </span>
+                              <span className="flex items-center gap-2">
+                                <MapPin className="w-3.5 h-3.5" />
+                                {battle.event?.venue_name || "Official Venue"}, {battle.event?.city}
+                              </span>
+                              <span className="flex items-center gap-2">
+                                <Shield className="w-3.5 h-3.5 text-zinc-400" />
+                                {orgStats.eventBattles} Battles
+                              </span>
                             </div>
                           </div>
                         </div>

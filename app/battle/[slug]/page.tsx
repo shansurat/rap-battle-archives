@@ -76,7 +76,7 @@ export default async function BattlePage({
   }
 
   // Fetch total stats for the organization
-  let orgStats = { battles: 0, events: 0, tournaments: 0 };
+  let orgStats = { battles: 0, events: 0, tournaments: 0, eventBattles: 0 };
   if (battle.event?.organization?.id) {
     // Battle Count - Simplified query to avoid join issues
     const { data: orgEvents } = await supabase
@@ -105,10 +105,17 @@ export default async function BattlePage({
       .select("id", { count: "exact", head: true })
       .eq("organization_id", battle.event.organization.id);
       
+    // Event Battle Count
+    const { count: eventBattleCount } = await supabase
+      .from("battles")
+      .select("id", { count: "exact", head: true })
+      .eq("event_id", battle.event.id);
+      
     orgStats = { 
       battles: battleCount || 0, 
       events: eventCount || 0, 
-      tournaments: tournamentCount || 0 
+      tournaments: tournamentCount || 0,
+      eventBattles: eventBattleCount || 0
     };
   }
 
