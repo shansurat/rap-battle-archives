@@ -433,6 +433,7 @@ export function BattleContent({
                             title={battle.name}
                             className="w-full h-full"
                             showDefaultLayout={false}
+                            autoplay={true}
                             onTimeUpdate={handleTimeUpdate}
                           />
 
