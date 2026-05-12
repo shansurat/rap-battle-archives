@@ -465,7 +465,7 @@ export function BattleContent({
         <div className="transition-all duration-500 ease-in-out">
 
           {activeTab === "watch" && (
-            <div className="grid grid-cols-1 lg:grid-cols-12 gap-16 animate-in fade-in slide-in-from-bottom-4 duration-500">
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-in fade-in slide-in-from-bottom-4 duration-500">
               {/* Left Column: Video Entry */}
               <div className={cn(
                 "space-y-16 transition-all duration-700 ease-in-out",
