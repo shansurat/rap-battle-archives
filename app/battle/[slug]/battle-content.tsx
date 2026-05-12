@@ -153,7 +153,8 @@ export function BattleContent({
 
     const allLines: any[] = [];
     let currentLine: any[] = [];
-
+    const speakerHistory: Record<string, number[]> = {};
+    
     for (let i = 0; i < words.length; i++) {
       const word = words[i];
       const nextWord = words[i + 1];
@@ -166,12 +167,30 @@ export function BattleContent({
       const wordText = word.text.trim().toLowerCase().replace(/[,.!?]$/, "");
       const isLinker = linkers.includes(wordText);
 
+      const duration = (word.end - currentLine[0].start) / 1000;
+      const wps = currentLine.length / (duration || 1);
+      const isFastFlow = wps > 4.5;
+      
       const gap = nextWord ? (nextWord.start - word.end) : 0;
       const isTerminalPunctuation = /[.!?]$/.test(word.text.trim());
       const isCommaPause = /[,]$/.test(word.text.trim()) && gap > 150;
-      const isBreathPause = gap > 350;
+      
+      // Bar-Scheme Awareness: Track speaker rhythm
+      const history = speakerHistory[word.speaker] || [];
+      const avgBarDur = history.length > 0 ? history.reduce((a, b) => a + b, 0) / history.length : 0;
+      const isApproachingSymmetry = avgBarDur > 0 && duration >= (avgBarDur * 0.85);
+      const isSymmetrySplit = isApproachingSymmetry && gap > 120 && !isLinker;
+
+      // Dynamic threshold: fast flows need tighter gap detection
+      const breathThreshold = isFastFlow ? 180 : 350;
+      const isBreathPause = gap > breathThreshold;
+      
       const isTooLong = currentLine.length >= 10;
       const isWayTooLong = currentLine.length >= 14;
+      
+      // Eager split for dense flows: if we have 8+ words and a decent pause, take it
+      const isEagerSplit = currentLine.length >= 8 && gap > 150 && !isLinker;
+
       const isShortLine = currentLine.length < 3;
       const isTinyGap = gap < 150;
       const isSpeakerChange = nextWord && nextWord.speaker !== word.speaker;
@@ -184,6 +203,8 @@ export function BattleContent({
         (isTerminalPunctuation && !shouldIncludeNext) ||
         isCommaPause ||
         isBreathPause ||
+        isSymmetrySplit ||
+        isEagerSplit ||
         (isTooLong && !isLinker) ||
         isWayTooLong ||
         i === words.length - 1;
@@ -199,6 +220,12 @@ export function BattleContent({
           }
           return w;
         });
+
+        // Update speaker history for rhythm detection
+        const lineDuration = (formattedWords[formattedWords.length - 1].end - formattedWords[0].start) / 1000;
+        if (!speakerHistory[formattedWords[0].speaker]) speakerHistory[formattedWords[0].speaker] = [];
+        speakerHistory[formattedWords[0].speaker].push(lineDuration);
+        if (speakerHistory[formattedWords[0].speaker].length > 4) speakerHistory[formattedWords[0].speaker].shift();
 
         allLines.push({
           id: `line-${allLines.length}`,
