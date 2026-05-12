@@ -203,13 +203,12 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
       }
     };
 
-    // Run 5 concurrent chapter analyses (Gemini might have rate limits)
-    const workers = Array(5).fill(null).map(() => worker());
-    await Promise.all(workers);
-
+    // Run 1 worker for serial processing as requested
+    await worker();
+    
     setIsProcessing(false);
     if (!stopRef.current) onComplete?.();
-  }, [tasks, updateTask, onComplete]);
+  }, [tasks, updateTask, onComplete, mode]);
 
   const runBatch = useCallback(async () => {
     if (mode === "cleanup") return runCleanupMode();
@@ -317,59 +316,63 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
           </div>
         </SheetHeader>
 
-        {/* Mode Switcher - Professional UI */}
-        <div className="px-6 py-4 border-b border-zinc-900 bg-zinc-950/50 shrink-0">
-          <div className="flex items-center justify-between">
-            <div className="flex bg-zinc-900 p-1 rounded-lg border border-zinc-800 w-fit">
-              <button
-                onClick={() => !isProcessing && setMode("transcribe")}
-                disabled={isProcessing}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-md text-xs font-black transition-all uppercase tracking-widest",
-                  mode === "transcribe" 
-                    ? "bg-zinc-800 text-white shadow-[0_2px_10px_rgba(0,0,0,0.5)]" 
-                    : "text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
-                )}
-              >
-                <FileText className="size-3.5" />
-                Transcribe
-              </button>
-              <button
-                onClick={() => !isProcessing && setMode("cleanup")}
-                disabled={isProcessing}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-md text-xs font-black transition-all uppercase tracking-widest",
-                  mode === "cleanup" 
-                    ? "bg-zinc-800 text-white shadow-[0_2px_10px_rgba(0,0,0,0.5)]" 
-                    : "text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
-                )}
-              >
-                <Trash2 className="size-3.5" />
-                Cleaner
-              </button>
-              <button
-                onClick={() => !isProcessing && setMode("chapters")}
-                disabled={isProcessing}
-                className={cn(
-                  "flex items-center gap-2 px-4 py-2 rounded-md text-xs font-black transition-all uppercase tracking-widest",
-                  mode === "chapters" 
-                    ? "bg-purple-600 text-white shadow-[0_2px_10px_rgba(147,51,234,0.3)]" 
-                    : "text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
-                )}
-              >
-                <Sparkles className="size-3.5" />
-                Chapters
-              </button>
-            </div>
-
-            <div className="text-right">
-               <p className="text-[10px] font-mono text-zinc-600 uppercase tracking-widest mb-1">Status</p>
-               <p className="text-sm font-black text-zinc-300 tabular-nums">
-                  {isLoading ? "SCANNIG..." : `${tasks.length} ITEMS`}
-               </p>
-            </div>
-          </div>
+        {/* Tab Navigation - Matching Standard Pattern */}
+        <div className="flex border-b border-zinc-800 bg-zinc-950 overflow-hidden relative shrink-0">
+          <button
+            type="button"
+            onClick={() => !isProcessing && setMode("transcribe")}
+            disabled={isProcessing}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 transition-all",
+              mode === "transcribe" 
+                ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" 
+                : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 disabled:opacity-30"
+            )}
+          >
+            <FileText size={14} className={mode === "transcribe" ? "text-red-500" : "text-zinc-600"} />
+            Transcribe
+          </button>
+          <button
+            type="button"
+            onClick={() => !isProcessing && setMode("chapters")}
+            disabled={isProcessing}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 transition-all",
+              mode === "chapters" 
+                ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" 
+                : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 disabled:opacity-30"
+            )}
+          >
+            <Sparkles size={14} className={mode === "chapters" ? "text-red-500" : "text-zinc-600"} />
+            Chapters
+          </button>
+          <button
+            type="button"
+            onClick={() => !isProcessing && setMode("cleanup")}
+            disabled={isProcessing}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 transition-all",
+              mode === "cleanup" 
+                ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" 
+                : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 disabled:opacity-30"
+            )}
+          >
+            <Trash2 size={14} className={mode === "cleanup" ? "text-red-500" : "text-zinc-600"} />
+            Cleanup
+          </button>
         </div>
+
+        {/* Loading/Status Info - Subtle Bar */}
+        {!isLoading && tasks.length > 0 && (
+          <div className="px-6 py-2 bg-zinc-900/30 border-b border-zinc-800/50 flex justify-between items-center shrink-0">
+             <p className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest">
+               Targeting {tasks.length} items for {mode}
+             </p>
+             <p className="text-[9px] font-mono text-zinc-400 tabular-nums uppercase">
+               Mode: {mode}
+             </p>
+          </div>
+        )}
 
         {/* Task List */}
         <div className="flex-1 overflow-y-auto min-h-0 bg-zinc-950">
@@ -455,73 +458,78 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
           </div>
         </div>
 
-        {/* Footer - Professional Action Bar */}
-        {tasks.length > 0 && (
-          <div className="p-8 border-t border-zinc-900 bg-zinc-950 shrink-0 flex flex-col md:flex-row items-center gap-8">
-             <div className="flex-1 w-full space-y-3">
-                <div className="flex items-center justify-between text-[11px] font-black uppercase tracking-[0.2em] text-zinc-600">
-                  <span>Pipeline Progress</span>
-                  <span className="text-white tabular-nums">{pct}%</span>
+        {/* Footer - Standard Action Bar */}
+        <div className="p-6 border-t border-zinc-800 bg-zinc-950/80 backdrop-blur-xl shrink-0">
+          <div className="flex items-center justify-between gap-8">
+            <div className="flex-1 min-w-0">
+              {tasks.length > 0 && (
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                    <span>Process Status</span>
+                    <span className="text-zinc-300 tabular-nums">{pct}%</span>
+                  </div>
+                  <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800/50">
+                    <div
+                      className={cn(
+                        "h-full transition-all duration-700 ease-out shadow-[0_0_10px_rgba(0,0,0,0.3)]",
+                        mode === "cleanup" ? "bg-emerald-500" : "bg-red-500"
+                      )}
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <div className="flex gap-4 text-[9px] font-bold uppercase tracking-wider opacity-60">
+                    <span className="flex items-center gap-1.5 text-emerald-500">
+                      <div className="size-1 rounded-full bg-emerald-500" /> {completed} DONE
+                    </span>
+                    <span className="flex items-center gap-1.5 text-red-500">
+                       <div className="size-1 rounded-full bg-red-500" /> {failed} FAIL
+                    </span>
+                    <span className="flex items-center gap-1.5 text-zinc-500">
+                       <div className="size-1 rounded-full bg-zinc-800" /> {pending} WAIT
+                    </span>
+                  </div>
                 </div>
-                <div className="w-full h-2 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800">
-                  <div
-                    className={cn(
-                      "h-full transition-all duration-700 ease-out rounded-full shadow-[0_0_15px_rgba(0,0,0,0.5)]",
-                      mode === "cleanup" ? "bg-emerald-600" : "bg-red-600"
-                    )}
-                    style={{ width: `${pct}%` }}
-                  />
-                </div>
-                <div className="flex gap-4 text-[10px] font-bold uppercase tracking-wider">
-                  <span className="flex items-center gap-1.5 text-emerald-500">
-                    <div className="size-1.5 rounded-full bg-emerald-500" /> {completed} COMPLETED
-                  </span>
-                  <span className="flex items-center gap-1.5 text-red-500">
-                     <div className="size-1.5 rounded-full bg-red-500" /> {failed} FAILED
-                  </span>
-                  <span className="flex items-center gap-1.5 text-zinc-600">
-                     <div className="size-1.5 rounded-full bg-zinc-800" /> {pending} QUEUED
-                  </span>
-                </div>
-              </div>
+              )}
+            </div>
 
-              <div className="flex items-center gap-3 shrink-0">
-                 {failed > 0 && !isProcessing && (
-                    <button
-                      onClick={handleRetry}
-                      className="flex items-center justify-center h-12 px-5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-white hover:bg-zinc-800 transition-all active:scale-95"
-                      title="Retry Failed Tasks"
-                    >
-                      <RotateCcw className="size-5" />
-                    </button>
+            <div className="flex items-center gap-3">
+              {failed > 0 && !isProcessing && (
+                <button
+                  onClick={handleRetry}
+                  className="flex items-center justify-center h-10 px-4 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-500 hover:text-white hover:bg-zinc-800 transition-all active:scale-95"
+                  title="Retry Failed"
+                >
+                  <RotateCcw className="size-4" />
+                </button>
+              )}
+
+              {!isProcessing && pending > 0 && (
+                <button
+                  onClick={runBatch}
+                  className={cn(
+                    "flex items-center gap-2.5 h-10 px-6 rounded-xl text-[10px] font-black text-white transition-all shadow-xl active:scale-95 uppercase tracking-widest",
+                    mode === "cleanup" 
+                      ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/20" 
+                      : "bg-red-600 hover:bg-red-500 shadow-red-900/20"
                   )}
-
-                {!isProcessing && pending > 0 && (
-                  <button
-                    onClick={runBatch}
-                    className={cn(
-                      "flex items-center gap-3 h-12 px-8 rounded-xl text-xs font-black text-white transition-all shadow-xl active:scale-95 uppercase tracking-widest",
-                      mode === "cleanup" 
-                        ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/20" 
-                        : "bg-red-600 hover:bg-red-500 shadow-red-900/20"
-                    )}
-                  >
-                    <Play className="size-4 fill-current" />
-                    {completed > 0 || failed > 0 ? "Resume Pipeline" : mode === "cleanup" ? "Execute Purge" : mode === "chapters" ? "Run AI Analysis" : "Start Pipeline"}
-                  </button>
-                )}
-                {isProcessing && (
-                  <button
-                    onClick={handleStop}
-                    className="flex items-center gap-3 h-12 px-8 rounded-xl text-xs font-black text-red-400 bg-red-950/30 border border-red-900/20 hover:bg-red-900/40 transition-all active:scale-95 uppercase tracking-widest"
-                  >
-                    <Square className="size-4 fill-current" />
-                    Halt Process
-                  </button>
-                )}
-              </div>
+                >
+                  <Play className="size-3 fill-current" />
+                  {completed > 0 || failed > 0 ? "Resume" : mode === "cleanup" ? "Execute Purge" : mode === "chapters" ? "Magic Chapters" : "Start"}
+                </button>
+              )}
+              
+              {isProcessing && (
+                <button
+                  onClick={handleStop}
+                  className="flex items-center gap-2.5 h-10 px-6 rounded-xl text-[10px] font-black text-red-400 bg-red-950/30 border border-red-900/20 hover:bg-red-900/40 transition-all active:scale-95 uppercase tracking-widest"
+                >
+                  <Square className="size-3 fill-current" />
+                  Halt
+                </button>
+              )}
+            </div>
           </div>
-        )}
+        </div>
       </SheetContent>
     </Sheet>
   );
