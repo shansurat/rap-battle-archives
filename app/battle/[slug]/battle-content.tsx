@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Calendar, Trophy, Eye, Shield, User, MapPin,
   Languages, Share2, Youtube, Info, ListChecks, ArrowRight,
-  Play, Pause, Volume2, VolumeX, Maximize, RotateCcw
+  Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, RotateCw
 } from "lucide-react";
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
@@ -418,12 +418,30 @@ export function BattleContent({
 
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-5">
-                              <button 
-                                onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
-                                className="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform active:scale-95 shadow-xl shadow-white/5"
-                              >
-                                {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
-                              </button>
+                              <div className="flex items-center gap-3">
+                                <button 
+                                  onClick={() => playerRef.current ? playerRef.current.currentTime -= 5 : null}
+                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                  title="Rewind 5s"
+                                >
+                                  <RotateCcw className="w-4 h-4" />
+                                </button>
+
+                                <button 
+                                  onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
+                                  className="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform active:scale-95 shadow-xl shadow-white/5"
+                                >
+                                  {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
+                                </button>
+
+                                <button 
+                                  onClick={() => playerRef.current ? playerRef.current.currentTime += 5 : null}
+                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                  title="Forward 5s"
+                                >
+                                  <RotateCw className="w-4 h-4" />
+                                </button>
+                              </div>
                               
                               <div className="flex flex-col gap-1">
                                 <div className="flex items-center gap-4 text-[12px] font-mono font-black tracking-widest text-zinc-500">
