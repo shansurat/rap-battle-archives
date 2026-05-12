@@ -37,14 +37,14 @@ export function BattleContent({
   primaryVideo,
   heroThumbnail
 }: any) {
-  const [activeTab, setActiveTab] = useState("watch");
+  const [activeTab, setActiveTab] = useState("intel");
 
   const tabs = [
+    { id: "intel", label: "Intel", icon: Info },
     { id: "watch", label: "Watch", icon: Youtube },
     { id: "emcees", label: "Emcees", icon: User },
     { id: "lyrics", label: "Lyrics", icon: Languages },
     { id: "judgement", label: "Judgement", icon: ListChecks },
-    { id: "intel", label: "Intel", icon: Info },
   ];
 
   return (
@@ -416,76 +416,170 @@ export function BattleContent({
 
           {/* INTEL TAB */}
           {activeTab === "intel" && (
-            <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
-              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-12">
+            <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-20">
                 
-                {/* Event Context */}
-                <div className="space-y-6">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-700 px-2">Event Specs</h4>
-                  <div className="p-8 bg-zinc-950 border border-zinc-900 rounded-lg space-y-8 h-full">
-                    {battle.event && (
-                      <div className="space-y-8">
-                        <div className="flex items-start gap-4">
-                          <Calendar className="w-5 h-5 text-zinc-700 mt-1" />
-                          <div>
-                            <div className="text-sm font-black tracking-tight text-white uppercase">{battle.event.event_name}</div>
-                            <div className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest mt-1">Official Sanction</div>
-                          </div>
-                        </div>
-                        <div className="flex items-start gap-4">
-                          <MapPin className="w-5 h-5 text-zinc-700 mt-1" />
-                          <div>
-                            <div className="text-sm font-black tracking-tight text-white uppercase">{battle.event.city}, {battle.event.country}</div>
-                            <div className="text-[9px] font-bold text-zinc-600 uppercase tracking-widest mt-1">Location</div>
-                          </div>
-                        </div>
+                {/* Main Content Sections */}
+                <div className="lg:col-span-9 space-y-32">
+                  
+                  {/* Organization Section */}
+                  <section id="organization" className="space-y-10">
+                    <div className="flex items-center gap-4">
+                      <h4 className="text-[9px] font-black uppercase tracking-[0.4em] text-zinc-800">Sanction</h4>
+                      <div className="h-px flex-1 bg-zinc-900/50" />
+                    </div>
+                    <div className="flex items-start gap-8">
+                      <div className="w-20 h-20 bg-zinc-900/50 rounded flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0">
+                        {battle.event?.organization?.logo_id ? (
+                          <img 
+                            src={`https://wsrv.nl/?url=https://supabase.com/storage/v1/object/public/org-logos/${battle.event.organization.logo_id}&w=200&h=200&fit=contain`}
+                            alt={battle.event.organization.name}
+                            className="w-full h-full object-contain p-4 grayscale opacity-40 hover:opacity-100 transition-opacity"
+                          />
+                        ) : (
+                          <Shield className="w-8 h-8 text-zinc-800" />
+                        )}
                       </div>
-                    )}
-                  </div>
-                </div>
-
-                {/* League Identity */}
-                <div className="space-y-6">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-700 px-2">Organization</h4>
-                  <div className="p-8 bg-zinc-950 border border-zinc-900 rounded-lg space-y-8 h-full flex flex-col justify-center">
-                    {battle.event?.organization && (
-                      <div className="flex items-center gap-6 group">
-                        <div className="w-20 h-20 bg-zinc-900 rounded-md flex items-center justify-center border border-zinc-800 overflow-hidden group-hover:border-red-900 transition-colors">
-                          {battle.event.organization.logo_id ? (
-                            <img 
-                              src={`https://wsrv.nl/?url=https://supabase.com/storage/v1/object/public/org-logos/${battle.event.organization.logo_id}&w=200&h=200&fit=contain`}
-                              alt={battle.event.organization.name}
-                              className="w-full h-full object-contain p-4 grayscale group-hover:grayscale-0 transition-all"
-                            />
-                          ) : (
-                            <Shield className="w-10 h-10 text-zinc-800" />
-                          )}
-                        </div>
+                      <div className="space-y-4">
                         <div>
-                          <div className="text-lg font-black tracking-tight text-white uppercase">{battle.event.organization.name}</div>
+                          <h3 className="text-2xl font-black tracking-tight text-white uppercase leading-none">{battle.event?.organization?.name}</h3>
                           <Link 
-                            href={`/leagues/${battle.event.organization.slug}`}
-                            className="text-[10px] font-black text-red-600 uppercase tracking-[0.2em] hover:text-red-500 transition-colors mt-2 inline-block"
+                            href={`/leagues/${battle.event?.organization?.slug}`}
+                            className="text-[10px] font-black uppercase tracking-[0.2em] text-red-600/80 hover:text-red-500 transition-colors mt-2 inline-block"
                           >
-                            Explore League →
+                            Access League Archives →
                           </Link>
                         </div>
+                        <p className="text-xs text-zinc-500 leading-relaxed max-w-xl">
+                          {battle.event?.organization?.description || "An official sanctioning body within the Rap Battle Archive network, responsible for the regulation and hosting of this match."}
+                        </p>
                       </div>
-                    )}
-                  </div>
+                    </div>
+                  </section>
+
+                  {/* Event & Venue Section */}
+                  <section id="event" className="space-y-10">
+                    <div className="flex items-center gap-4">
+                      <h4 className="text-[9px] font-black uppercase tracking-[0.4em] text-zinc-800">Registry</h4>
+                      <div className="h-px flex-1 bg-zinc-900/50" />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-12 pl-4">
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Official Sanction</span>
+                        <div className="text-sm font-bold text-zinc-300 uppercase tracking-tight">{battle.event?.event_name}</div>
+                      </div>
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Chronology</span>
+                        <div className="text-sm font-bold text-zinc-300 uppercase">{battle.event?.date ? formatDate(battle.event.date) : "Registry Pending"}</div>
+                      </div>
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Jurisdiction</span>
+                        <div className="text-sm font-bold text-zinc-300 uppercase">{battle.event?.city}, {battle.event?.country}</div>
+                      </div>
+                      <div className="sm:col-span-2 space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Venue / Coordinates</span>
+                        <div className="text-sm font-bold text-zinc-300 uppercase flex items-center gap-2">
+                          <MapPin className="w-3 h-3 text-zinc-700" />
+                          {battle.event?.venue_name || "Confidential Facility"}
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* Media Section */}
+                  <section id="media" className="space-y-10">
+                    <div className="flex items-center gap-4">
+                      <h4 className="text-[9px] font-black uppercase tracking-[0.4em] text-zinc-800">Media</h4>
+                      <div className="h-px flex-1 bg-zinc-900/50" />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-12 pl-4">
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Global Reach</span>
+                        <div className="text-sm font-bold text-zinc-300 uppercase tracking-widest">
+                          {formatViews(primaryVideo?.view_count || 0)} Views
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Runtime</span>
+                        <div className="text-sm font-bold text-zinc-300 uppercase">
+                          {Math.floor((primaryVideo?.duration_seconds || 0) / 60)}m {((primaryVideo?.duration_seconds || 0) % 60)}s
+                        </div>
+                      </div>
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Source ID</span>
+                        <div className="text-sm font-bold text-zinc-300 uppercase font-mono text-[10px]">
+                          {primaryVideo?.youtube_id}
+                        </div>
+                      </div>
+                    </div>
+                  </section>
+
+                  {/* Technical Profile */}
+                  <section id="technical" className="space-y-10">
+                    <div className="flex items-center gap-4">
+                      <h4 className="text-[9px] font-black uppercase tracking-[0.4em] text-zinc-800">Parameters</h4>
+                      <div className="h-px flex-1 bg-zinc-900/50" />
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-12 pl-4">
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Format</span>
+                        <div className="text-sm font-bold text-zinc-400 uppercase">{battle.battle_format || "1v1"}</div>
+                      </div>
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Vocal</span>
+                        <div className="text-sm font-bold text-zinc-400 uppercase">{battle.vocal_format?.replace('_', ' ') || "A Cappella"}</div>
+                      </div>
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Moderator</span>
+                        <div className="text-sm font-bold text-zinc-400 uppercase">{battle.host?.stage_name || battle.guest_host_name || "Registry Pending"}</div>
+                      </div>
+                      <div className="space-y-2">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Dialect</span>
+                        <div className="text-sm font-bold text-zinc-400 uppercase">{battle.primary_language || "Tagalog"}</div>
+                      </div>
+                    </div>
+                  </section>
+
                 </div>
 
-                {/* Tech Specs */}
-                <div className="space-y-6">
-                  <h4 className="text-[10px] font-black uppercase tracking-[0.4em] text-zinc-700 px-2">Technical Metadata</h4>
-                  <div className="p-8 bg-zinc-900/10 border border-zinc-900/50 rounded-lg space-y-6 h-full">
-                    <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-zinc-600">
-                      <span>Vocal Profile</span>
-                      <span className="text-zinc-400">{battle.vocal_format?.replace('_', ' ') || "A Cappella"}</span>
-                    </div>
-                    <div className="flex justify-between items-center text-[10px] font-black uppercase tracking-widest text-zinc-600">
-                      <span>Entry ID</span>
-                      <span className="text-zinc-800 font-mono text-[9px] select-all cursor-copy">{battle.id}</span>
+                {/* Sidebar Bookmarks */}
+                <div className="lg:col-span-3">
+                  <div className="sticky top-12 space-y-16">
+                    <nav className="flex flex-col gap-6 pl-6 border-l border-zinc-900/50">
+                      {[
+                        { id: "organization", label: "Sanction" },
+                        { id: "event", label: "Registry" },
+                        { id: "media", label: "Media" },
+                        { id: "technical", label: "Parameters" }
+                      ].map((link) => (
+                        <a 
+                          key={link.id}
+                          href={`#${link.id}`} 
+                          className="group flex items-center gap-4 text-[9px] font-black uppercase tracking-[0.2em] text-zinc-600 hover:text-zinc-200 transition-colors"
+                        >
+                          <div className="w-1 h-1 rounded-full bg-zinc-800 group-hover:bg-red-500 transition-colors" />
+                          {link.label}
+                        </a>
+                      ))}
+                    </nav>
+
+                    <div className="pl-6 space-y-8">
+                      <div className="space-y-2">
+                        <span className="text-[7px] font-black uppercase tracking-widest text-zinc-800">Registry Entry</span>
+                        <div className="text-[9px] font-mono text-zinc-700 select-all leading-tight">{battle.id}</div>
+                      </div>
+                      {battle.tournament && (
+                        <div className="space-y-2">
+                          <span className="text-[7px] font-black uppercase tracking-widest text-zinc-800">Tactical Context</span>
+                          <div className="text-[9px] font-black text-zinc-700 uppercase tracking-widest leading-tight">{battle.tournament.name}</div>
+                        </div>
+                      )}
+                      <div className="pt-6">
+                        <div className="inline-flex items-center gap-2 px-3 py-1.5 bg-zinc-900/30 border border-zinc-900 rounded-full">
+                          <Shield className="w-2.5 h-2.5 text-zinc-800" />
+                          <span className="text-[8px] font-black text-zinc-700 uppercase tracking-widest">Verified Data</span>
+                        </div>
+                      </div>
                     </div>
                   </div>
                 </div>
