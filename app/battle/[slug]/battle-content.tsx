@@ -431,7 +431,7 @@ export function BattleContent({
                                   <span className="text-zinc-800">/</span>
                                   <span>{formatTime(playerState.duration)}</span>
                                 </div>
-                                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white mt-1 truncate max-w-[300px]">
+                                <span className="text-[10px] font-bold tracking-tight text-white mt-0.5 truncate max-w-[300px]">
                                   {battle.name}
                                 </span>
                               </div>
