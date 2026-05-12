@@ -11,6 +11,7 @@ import {
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
 import { ArchivePlayer } from "@/components/global/archive-player";
+import { processTranscriptionWords } from "@/lib/transcription-utils";
 
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -60,6 +61,26 @@ export function BattleContent({
   const [showFeedback, setShowFeedback] = useState<'play' | 'pause' | null>(null);
   const [isImmersionMode, setIsImmersionMode] = useState(false);
   const [isWordSyncEnabled, setIsWordSyncEnabled] = useState(false);
+  const [activeVideoIndex, setActiveVideoIndex] = useState(0);
+
+  const activeVideoPart = videoParts[activeVideoIndex] || videoParts[0];
+  const activeVideoRaw = activeVideoPart?.youtube_video;
+  const activeVideo = Array.isArray(activeVideoRaw) ? activeVideoRaw[0] : activeVideoRaw;
+
+  const currentProcessedLines = useMemo(() => {
+    // If we have curated transcriptions, we should ideally filter them by the active video part
+    // But for now, let's prioritize raw words from the active video if they exist
+    if (activeVideo?.youtube_video_transcriptions) {
+      const ytTrans = activeVideo.youtube_video_transcriptions;
+      const raw = Array.isArray(ytTrans) ? ytTrans[0] : ytTrans;
+      if (raw?.words) {
+        return processTranscriptionWords(raw.words);
+      }
+    }
+    // Fallback to processedLines from props if this is the first video
+    if (activeVideoIndex === 0) return processedLines;
+    return [];
+  }, [activeVideo, activeVideoIndex, processedLines]);
 
   const handleTimeUpdate = (time: number) => {
     if (!playerRef.current) return;
@@ -150,12 +171,12 @@ export function BattleContent({
   // Using processedLines from props
 
   const activeLineIndex = useMemo(() => {
-    if (processedLines.length === 0) return -1;
+    if (currentProcessedLines.length === 0) return -1;
     const ms = playerState.currentTime * 1000;
-    return processedLines.findIndex((line: any) =>
+    return currentProcessedLines.findIndex((line: any) =>
       ms >= line.start && ms <= line.end
     );
-  }, [processedLines, playerState.currentTime]);
+  }, [currentProcessedLines, playerState.currentTime]);
 
   const feedRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -382,7 +403,7 @@ export function BattleContent({
                 !isImmersionMode ? "lg:col-span-8" : "lg:col-span-12"
               )}>
                 <section className="space-y-8">
-                  {primaryVideo ? (
+                  {activeVideo ? (
                     <div className={cn(
                       "transition-all duration-700 ease-in-out",
                       !isImmersionMode ? "space-y-6" : "space-y-4"
@@ -408,7 +429,7 @@ export function BattleContent({
                         >
                           <ArchivePlayer
                             ref={playerRef}
-                            youtubeId={primaryVideo.youtube_id}
+                            youtubeId={activeVideo.youtube_id}
                             title={battle.name}
                             className="w-full h-full"
                             showDefaultLayout={false}
@@ -602,9 +623,15 @@ export function BattleContent({
                       {videoParts.map((part: any, idx: number) => (
                         <button
                           key={idx}
+                          onClick={() => {
+                            setActiveVideoIndex(idx);
+                            if (playerRef.current) playerRef.current.currentTime = 0;
+                          }}
                           className={cn(
                             "px-6 py-3 rounded-md border text-[10px] font-black uppercase tracking-widest transition-all",
-                            idx === 0 ? "bg-red-600 text-white border-red-500 shadow-lg shadow-red-900/20" : "bg-zinc-900/50 border-zinc-800 text-zinc-500 hover:text-white"
+                            activeVideoIndex === idx 
+                              ? "bg-red-600 text-white border-red-500 shadow-lg shadow-red-900/20" 
+                              : "bg-zinc-900/50 border-zinc-800 text-zinc-500 hover:text-white"
                           )}
                         >
                           Part {part.part_index || idx + 1}: {part.part_label || "Watch"}
@@ -625,8 +652,8 @@ export function BattleContent({
                       ref={feedRef}
                       className="flex-1 overflow-y-auto p-0 scrollbar-hide mask-fade-edges"
                     >
-                      {processedLines.length > 0 ? (
-                        processedLines.map((line: any, idx: number) => {
+                      {currentProcessedLines.length > 0 ? (
+                        currentProcessedLines.map((line: any, idx: number) => {
                           const isActive = activeLineIndex === idx;
                           const ms = playerState.currentTime * 1000;
 
