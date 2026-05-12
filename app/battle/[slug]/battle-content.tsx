@@ -189,6 +189,12 @@ export function BattleContent({
   }, [activeLineIndex]);
 
   useEffect(() => {
+    if (activeTab === "watch" && playerRef.current) {
+      playerRef.current.play().catch(() => {});
+    }
+  }, [activeTab, activeVideoIndex]);
+
+  useEffect(() => {
     if (activeTab !== "watch") return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -428,6 +434,7 @@ export function BattleContent({
                           }}
                         >
                           <ArchivePlayer
+                            key={activeVideo.youtube_id}
                             ref={playerRef}
                             youtubeId={activeVideo.youtube_id}
                             title={battle.name}
