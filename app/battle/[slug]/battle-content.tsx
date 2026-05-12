@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import {
   Calendar, Trophy, Eye, Shield, User, MapPin,
@@ -125,6 +125,23 @@ export function BattleContent({
       window.removeEventListener("mouseup", onMouseUp);
     };
   }, [isDraggingProgress]);
+
+  const volumeSliderCallback = useCallback((node: HTMLDivElement | null) => {
+    if (node) {
+      // @ts-ignore
+      volumeSliderRef.current = node;
+      const handleWheel = (e: WheelEvent) => {
+        if (!playerRef.current) return;
+        e.preventDefault();
+        e.stopPropagation();
+        const delta = e.deltaY > 0 ? -0.05 : 0.05;
+        const newVol = Math.max(0, Math.min(1, playerRef.current.volume + delta));
+        playerRef.current.volume = newVol;
+        playerRef.current.muted = false;
+      };
+      node.addEventListener("wheel", handleWheel, { passive: false });
+    }
+  }, []);
 
   useEffect(() => {
     if (activeTab !== "watch") return;
@@ -431,15 +448,15 @@ export function BattleContent({
                                   </button>
                                   
                                   {/* Volume Slider */}
-                                  <div className="w-20 hidden sm:flex group/volume items-center">
-                                    <div 
-                                      ref={volumeSliderRef}
-                                      className="relative h-1 w-full bg-zinc-900 rounded-full cursor-pointer overflow-hidden"
-                                      onMouseDown={(e) => {
-                                        setIsDraggingVolume(true);
-                                        handleVolumeChange(e);
-                                      }}
-                                    >
+                                  <div 
+                                    ref={volumeSliderCallback}
+                                    className="w-24 hidden sm:flex group/volume items-center py-4 -my-4 cursor-pointer"
+                                    onMouseDown={(e) => {
+                                      setIsDraggingVolume(true);
+                                      handleVolumeChange(e);
+                                    }}
+                                  >
+                                    <div className="relative h-1 w-full bg-zinc-900 rounded-full overflow-hidden">
                                       <div 
                                         className="absolute h-full bg-zinc-600 transition-all duration-150 group-hover/volume:bg-white"
                                         style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }}
