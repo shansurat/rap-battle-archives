@@ -959,3 +959,30 @@ export async function deleteAllVideoChaptersAction(videoId: string): Promise<Vid
   }
   return { ok: true };
 }
+
+export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: any[], error?: string }> {
+  const supabase = createAdminClient();
+  
+  // Use direct SQL to find videos missing chapters
+  // This is much more reliable than PostgREST for "NOT EXISTS" logic
+  const { data, error } = await supabase.rpc('get_videos_missing_chapters');
+
+  if (error) {
+    // Fallback if RPC doesn't exist yet
+    const { data: fallbackData, error: fallbackError } = await supabase
+      .from('youtube_videos')
+      .select(`
+        id, 
+        youtube_id, 
+        youtube_title,
+        youtube_video_transcriptions(id),
+        video_chapters!video_chapters_video_id_fkey(id)
+      `);
+      
+    if (fallbackError) return { ok: false, error: fallbackError.message };
+    const filtered = fallbackData?.filter((v: any) => !v.video_chapters || v.video_chapters.length === 0) || [];
+    return { ok: true, data: filtered };
+  }
+  
+  return { ok: true, data: data || [] };
+}

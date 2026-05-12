@@ -10,16 +10,19 @@ import {
   RotateCcw,
   Database,
   Cloud,
-  Trash2,
-  FileText,
-  Activity,
+  Sparkles, 
+  Activity, 
+  FileText, 
+  Trash2 
 } from "lucide-react";
 import { 
   startTranscriptionAction, 
   batchCheckStatusesAction, 
   getMissingTranscriptionsAction,
   getOrphanedAudioAction,
-  cleanupOrphanedAudioAction
+  cleanupOrphanedAudioAction,
+  getMissingChaptersAction,
+  magicLoadChaptersAction
 } from "@/app/admin/youtube-videos/actions";
 import { cn } from "@/lib/utils";
 import {
@@ -41,6 +44,7 @@ type TranscriptionTask = {
   error?: string;
   assemblyId?: string;
   source?: "supabase" | "rapidapi";
+  hasTranscription?: boolean;
 };
 
 type Props = {
@@ -50,7 +54,7 @@ type Props = {
 };
 
 export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
-  const [mode, setMode] = useState<"transcribe" | "cleanup">("transcribe");
+  const [mode, setMode] = useState<"transcribe" | "cleanup" | "chapters">("transcribe");
   const [tasks, setTasks] = useState<TranscriptionTask[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -71,7 +75,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             status: "pending" as TaskStatus,
           })));
         }
-      } else {
+      } else if (mode === "cleanup") {
         const res = await getOrphanedAudioAction();
         if (res.ok && res.data) {
           setTasks(res.data.map((v: any) => ({
@@ -79,6 +83,17 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             youtube_id: v.youtube_id,
             title: v.youtube_title || v.youtube_id,
             status: "pending" as TaskStatus,
+          })));
+        }
+      } else if (mode === "chapters") {
+        const res = await getMissingChaptersAction();
+        if (res.ok && res.data) {
+          setTasks(res.data.map((v: any) => ({
+            id: v.id,
+            youtube_id: v.youtube_id,
+            title: v.youtube_title || v.youtube_id,
+            status: "pending" as TaskStatus,
+            hasTranscription: v.youtube_video_transcriptions && v.youtube_video_transcriptions.length > 0
           })));
         }
       }
@@ -157,8 +172,48 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
     if (!stopRef.current) onComplete?.();
   }, [tasks, updateTask, onComplete]);
 
+  const runChapterBatch = useCallback(async () => {
+    stopRef.current = false;
+    setIsProcessing(true);
+
+    const pendingTasks = tasks.filter(t => t.status === "pending");
+    
+    const worker = async () => {
+      while (pendingTasks.length > 0 && !stopRef.current) {
+        const task = pendingTasks.shift();
+        if (!task) break;
+        
+        if (mode === 'chapters' && !task.hasTranscription) {
+          updateTask(task.id, { status: "error", error: "Missing transcription. Go to 'Transcribe' tab first." });
+          continue;
+        }
+
+        updateTask(task.id, { status: "processing", subStatus: "AI is analyzing transcript..." });
+        
+        try {
+          const res = await magicLoadChaptersAction(task.id, 'utterances');
+          if (res.ok) {
+            updateTask(task.id, { status: "completed", subStatus: "Chapters Generated" });
+          } else {
+            updateTask(task.id, { status: "error", error: res.error || "AI failed" });
+          }
+        } catch (err: any) {
+          updateTask(task.id, { status: "error", error: err.message });
+        }
+      }
+    };
+
+    // Run 5 concurrent chapter analyses (Gemini might have rate limits)
+    const workers = Array(5).fill(null).map(() => worker());
+    await Promise.all(workers);
+
+    setIsProcessing(false);
+    if (!stopRef.current) onComplete?.();
+  }, [tasks, updateTask, onComplete]);
+
   const runBatch = useCallback(async () => {
     if (mode === "cleanup") return runCleanupMode();
+    if (mode === "chapters") return runChapterBatch();
 
     stopRef.current = false;
     setIsProcessing(true);
@@ -257,7 +312,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
               Batch Manager
             </SheetTitle>
             <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
-              {mode === "transcribe" ? "Automated Pipeline" : "Storage Maintenance"}
+              {mode === "transcribe" ? "Automated Pipeline" : mode === "cleanup" ? "Storage Maintenance" : "AI Chapter Analysis"}
             </SheetDescription>
           </div>
         </SheetHeader>
@@ -292,6 +347,19 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                 <Trash2 className="size-3.5" />
                 Cleaner
               </button>
+              <button
+                onClick={() => !isProcessing && setMode("chapters")}
+                disabled={isProcessing}
+                className={cn(
+                  "flex items-center gap-2 px-4 py-2 rounded-md text-xs font-black transition-all uppercase tracking-widest",
+                  mode === "chapters" 
+                    ? "bg-purple-600 text-white shadow-[0_2px_10px_rgba(147,51,234,0.3)]" 
+                    : "text-zinc-500 hover:text-zinc-300 disabled:opacity-30"
+                )}
+              >
+                <Sparkles className="size-3.5" />
+                Chapters
+              </button>
             </div>
 
             <div className="text-right">
@@ -321,6 +389,8 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                   <p className="text-sm text-zinc-500 mt-1 max-w-[280px] mx-auto">
                     {mode === "transcribe" 
                       ? "All videos in your archive have been successfully transcribed." 
+                      : mode === "chapters"
+                      ? "Every video in your archive has a complete chapter timeline."
                       : "No orphaned audio files found. Storage is at 100% efficiency."}
                   </p>
                 </div>
@@ -375,6 +445,9 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                   <div className="shrink-0">
                     {task.status === "completed" && <CheckCircle2 className="size-5 text-emerald-500" />}
                     {task.status === "error" && <AlertCircle className="size-5 text-red-500" />}
+                    {mode === 'chapters' && task.status === 'pending' && !task.hasTranscription && (
+                      <AlertCircle className="size-5 text-zinc-700" />
+                    )}
                   </div>
                 </div>
               ))
@@ -434,7 +507,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                     )}
                   >
                     <Play className="size-4 fill-current" />
-                    {completed > 0 || failed > 0 ? "Resume Pipeline" : mode === "cleanup" ? "Execute Purge" : "Start Pipeline"}
+                    {completed > 0 || failed > 0 ? "Resume Pipeline" : mode === "cleanup" ? "Execute Purge" : mode === "chapters" ? "Run AI Analysis" : "Start Pipeline"}
                   </button>
                 )}
                 {isProcessing && (
