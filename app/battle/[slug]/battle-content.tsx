@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   Calendar, Trophy, Eye, Shield, User, MapPin,
@@ -142,6 +142,119 @@ export function BattleContent({
       node.addEventListener("wheel", handleWheel, { passive: false });
     }
   }, []);
+
+  // Transcription Logic (Ported from Admin)
+  const processedLines = useMemo(() => {
+    const words = rawTranscription?.words;
+    if (!words || !Array.isArray(words)) return [];
+
+    const allLines: any[] = [];
+    let currentLine: any[] = [];
+
+    for (let i = 0; i < words.length; i++) {
+      const word = words[i];
+      const nextWord = words[i + 1];
+      currentLine.push(word);
+
+      const linkers = [
+        'ng', 'sa', 'ang', 'mga', 'ay', 'at', 'ng', 'sa', 'ni', 'kay',
+        'the', 'a', 'an', 'and', 'or', 'but', 'of', 'for', 'with', 'in', 'on', 'to'
+      ];
+      const wordText = word.text.trim().toLowerCase().replace(/[,.!?]$/, "");
+      const isLinker = linkers.includes(wordText);
+
+      const gap = nextWord ? (nextWord.start - word.end) : 0;
+      const isTerminalPunctuation = /[.!?]$/.test(word.text.trim());
+      const isCommaPause = /[,]$/.test(word.text.trim()) && gap > 150;
+      const isBreathPause = gap > 350;
+      const isTooLong = currentLine.length >= 10;
+      const isWayTooLong = currentLine.length >= 14;
+      const isShortLine = currentLine.length < 3;
+      const isTinyGap = gap < 150;
+      const isSpeakerChange = nextWord && nextWord.speaker !== word.speaker;
+
+      const nextHasPunctuation = nextWord && /[.!?]$/.test(nextWord.text.trim());
+      const shouldIncludeNext = nextHasPunctuation && currentLine.length < 12;
+
+      let shouldSplit =
+        isSpeakerChange ||
+        (isTerminalPunctuation && !shouldIncludeNext) ||
+        isCommaPause ||
+        isBreathPause ||
+        (isTooLong && !isLinker) ||
+        isWayTooLong ||
+        i === words.length - 1;
+
+      if (isShortLine && isTinyGap && !isBreathPause && !isSpeakerChange && i !== words.length - 1) {
+        shouldSplit = false;
+      }
+
+      if (shouldSplit) {
+        const formattedWords = currentLine.map((w, idx) => {
+          if (idx === 0) {
+            return { ...w, text: w.text.charAt(0).toUpperCase() + w.text.slice(1) };
+          }
+          return w;
+        });
+
+        allLines.push({
+          id: `line-${allLines.length}`,
+          start: formattedWords[0].start,
+          end: formattedWords[formattedWords.length - 1].end,
+          text: formattedWords.map(w => w.text).join(" "),
+          speaker: formattedWords[0].speaker,
+          words: formattedWords,
+          wordsCount: formattedWords.length,
+          isFirstInUtterance: allLines.length === 0 || allLines[allLines.length - 1].speaker !== formattedWords[0].speaker
+        });
+        currentLine = [];
+      }
+    }
+
+    const mergedLines: any[] = [];
+    for (let i = 0; i < allLines.length; i++) {
+      const current = allLines[i];
+      const next = allLines[i + 1];
+
+      if (
+        next &&
+        current.speaker === next.speaker &&
+        (current.wordsCount + next.wordsCount) <= 10 &&
+        (next.start - current.end) < 250
+      ) {
+        allLines[i + 1] = {
+          ...next,
+          start: current.start,
+          text: current.text + (/[.!?]$/.test(current.text) ? " " : ", ") + next.text.charAt(0).toLowerCase() + next.text.slice(1),
+          words: [...current.words, ...next.words],
+          wordsCount: current.wordsCount + next.wordsCount,
+          isFirstInUtterance: current.isFirstInUtterance
+        };
+      } else {
+        mergedLines.push(current);
+      }
+    }
+
+    return mergedLines;
+  }, [rawTranscription]);
+
+  const activeLineIndex = useMemo(() => {
+    if (processedLines.length === 0) return -1;
+    const ms = playerState.currentTime * 1000;
+    return processedLines.findIndex((line: any) =>
+      ms >= line.start && ms <= line.end
+    );
+  }, [processedLines, playerState.currentTime]);
+
+  const feedRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (activeLineIndex !== -1 && feedRef.current) {
+      const activeEl = feedRef.current.children[activeLineIndex] as HTMLElement;
+      if (activeEl) {
+        activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }
+  }, [activeLineIndex]);
 
   useEffect(() => {
     if (activeTab !== "watch") return;
@@ -521,34 +634,84 @@ export function BattleContent({
               {/* Right Column: Transcription Feed */}
               <div className="lg:col-span-4">
                 <div className="h-[600px] bg-zinc-950 rounded-xl border border-zinc-900 overflow-hidden flex flex-col sticky top-32 shadow-2xl">
-                  {/* Transcription Header */}
-                  <div className="px-6 h-14 border-b border-zinc-900 flex items-center justify-between bg-zinc-900/10">
-                    <div className="flex items-center gap-3">
-                      <div className="w-2 h-2 rounded-full bg-red-600 shadow-[0_0_8px_rgba(220,38,38,0.5)]" />
-                      <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-100">Live Transcription</h3>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <div className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Auto-Sync</div>
-                    </div>
-                  </div>
 
-                  {/* Placeholder Content */}
-                  <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
-                    <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center mb-6 border border-zinc-800">
-                      <Languages className="w-6 h-6 text-zinc-700" />
-                    </div>
-                    <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-500 mb-2">Lyric Processing</h4>
-                    <p className="text-[10px] text-zinc-700 leading-relaxed max-w-[200px] uppercase font-black tracking-tighter">
-                      Synchronized bar detection is active. Awaiting playback trigger to initialize feed.
-                    </p>
-                  </div>
+                  {/* Scrollable Content */}
+                  <div
+                    ref={feedRef}
+                    className="flex-1 overflow-y-auto p-0 scrollbar-hide mask-fade-edges"
+                  >
+                    {processedLines.length > 0 ? (
+                      processedLines.map((line: any, idx: number) => {
+                        const isActive = activeLineIndex === idx;
+                        const ms = playerState.currentTime * 1000;
 
-                  {/* Footer Metrics */}
-                  <div className="px-6 py-4 border-t border-zinc-900 bg-zinc-900/5 mt-auto">
-                    <div className="flex items-center justify-between">
-                      <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Confidence Score</span>
-                      <span className="text-[10px] font-mono text-zinc-600">98.4%</span>
-                    </div>
+                        return (
+                          <div
+                            key={idx}
+                            onClick={() => {
+                              if (playerRef.current) {
+                                playerRef.current.currentTime = line.start / 1000;
+                                playerRef.current.play();
+                              }
+                            }}
+                            className={cn(
+                              "group cursor-pointer transition-all duration-300 py-4 px-8 border-l-2",
+                              isActive
+                                ? "bg-zinc-900/50 border-l-red-600 opacity-100"
+                                : "bg-transparent border-l-transparent opacity-30 hover:opacity-100 hover:bg-zinc-900/20"
+                            )}
+                          >
+                            <div className="flex items-center justify-between gap-4 mb-2">
+                              <span className={cn(
+                                "text-[9px] font-mono font-black tracking-widest transition-colors",
+                                isActive ? "text-red-600" : "text-zinc-700"
+                              )}>
+                                {formatTime(line.start / 1000)}
+                              </span>
+                              {line.isFirstInUtterance && (
+                                <span className={cn(
+                                  "text-[9px] font-black uppercase tracking-[0.2em]",
+                                  isActive
+                                    ? (line.speaker === 'A' ? "text-red-400" : "text-blue-400")
+                                    : "text-zinc-800"
+                                )}>
+                                  Speaker {line.speaker}
+                                </span>
+                              )}
+                            </div>
+                            <div className={cn(
+                              "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
+                              isActive ? "text-zinc-100" : "text-zinc-500"
+                            )}>
+                              {line.words.map((word: any, i: number) => {
+                                const isWordActive = isActive && ms >= word.start;
+                                return (
+                                  <span
+                                    key={i}
+                                    className={cn(
+                                      "transition-colors duration-200",
+                                      isWordActive ? "text-red-500 font-bold" : "text-inherit"
+                                    )}
+                                  >
+                                    {word.text}
+                                  </span>
+                                );
+                              })}
+                            </div>
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="h-full flex flex-col items-center justify-center text-center">
+                        <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center mb-6 border border-zinc-800">
+                          <Languages className="w-6 h-6 text-zinc-700" />
+                        </div>
+                        <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-500 mb-2">Lyric Processing</h4>
+                        <p className="text-[10px] text-zinc-700 leading-relaxed max-w-[200px] uppercase font-black tracking-tighter">
+                          Synchronized bar detection is active. Awaiting playback trigger to initialize feed.
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
