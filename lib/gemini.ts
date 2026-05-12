@@ -123,3 +123,4 @@ export async function getChaptersFromYoutubeLink(youtubeUrl: string) {
     throw new Error(`AI Link Analysis failed: ${err.message}`);
   }
 }
+
