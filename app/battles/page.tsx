@@ -211,7 +211,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
 // ...existing code...
     if (!battles.length) {
       return (
-        <div className="flex h-64 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950/20 text-zinc-400">
+        <div className="flex h-64 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950/20 text-zinc-400">
           <p>No battles found.</p>
         </div>
       );
@@ -252,7 +252,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
 
           return (
             <Link key={battle.id} href={`/battle/${battle.slug}`} className="block h-full">
-              <article className="group relative flex flex-col h-full bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-zinc-700 hover:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] transform-gpu">
+              <article className="group relative flex flex-col h-full bg-zinc-950 border border-zinc-900 rounded-lg overflow-hidden transition-all duration-500 hover:border-zinc-700 hover:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] transform-gpu">
                 <figure className="relative aspect-[3/1] w-full overflow-hidden m-0">
                   {battle.thumbnailUrl ? (
                     <img
@@ -327,7 +327,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
 
                 {/* Hover Action Button */}
                 <div className="absolute bottom-4 right-4 z-20 translate-x-4 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white shadow-[0_0_20px_rgba(220,38,38,0.4)]">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-red-600 text-white shadow-[0_0_20px_rgba(220,38,38,0.4)]">
                     <ArrowLeft className="w-5 h-5" />
                   </div>
                 </div>
@@ -346,7 +346,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
             <Link
               href={`/battles?page=${Math.max(1, page - 1)}${searchQuery ? `&q=${searchQuery}` : ""}`}
               className={cn(
-                "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+                "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
                 page <= 1 && "pointer-events-none opacity-20"
               )}
             >
@@ -363,7 +363,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
             <Link
               href={`/battles?page=${page + 1}${searchQuery ? `&q=${searchQuery}` : ""}`}
               className={cn(
-                "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+                "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
                 page >= totalPages && "pointer-events-none opacity-20"
               )}
             >

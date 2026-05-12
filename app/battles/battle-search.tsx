@@ -53,7 +53,7 @@ export function BattleSearch({ defaultValue }: { defaultValue: string }) {
           value={inputValue}
           onChange={handleChange}
           placeholder="Search emcees, events, or battles..."
-          className="w-full bg-zinc-900/50 border border-zinc-800 text-white pl-12 pr-12 py-4 rounded-2xl focus:outline-none focus:border-red-900 focus:ring-1 focus:ring-red-900 transition-all placeholder:text-zinc-600"
+          className="w-full bg-zinc-900/50 border border-zinc-800 text-white pl-12 pr-12 py-4 rounded-lg focus:outline-none focus:border-red-900 focus:ring-1 focus:ring-red-900 transition-all placeholder:text-zinc-600"
         />
         {inputValue && (
           <button

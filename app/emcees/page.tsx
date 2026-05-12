@@ -59,7 +59,7 @@ async function EmceeGrid({ page }: { page: number }) {
 
   if (error) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
+      <div className="flex h-64 items-center justify-center rounded-md border border-red-900 bg-red-950/20 text-red-500">
         <p>Database Error: {error.message}</p>
       </div>
     );
@@ -104,7 +104,7 @@ async function EmceeGrid({ page }: { page: number }) {
 
   if (emcees.length === 0) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/40 text-zinc-500">
+      <div className="flex h-64 w-full flex-col items-center justify-center rounded-md border border-zinc-800 bg-zinc-900/40 text-zinc-500">
         <p className="text-xl font-bold uppercase tracking-wider text-zinc-400">The roster is empty</p>
         <p className="mt-2 text-sm">No emcees have been published yet.</p>
       </div>
@@ -120,8 +120,8 @@ async function EmceeGrid({ page }: { page: number }) {
             key={emcee.id}
             className="group block h-full outline-none"
           >
-            <article className="flex h-full flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-red-900 group-hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)] group-focus-visible:ring-2 group-focus-visible:ring-red-500 transform-gpu">
-              <figure className="relative aspect-square w-full overflow-hidden rounded-t-lg bg-zinc-900 m-0 transform-gpu">
+            <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-red-900 group-hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)] group-focus-visible:ring-2 group-focus-visible:ring-red-500 transform-gpu">
+              <figure className="relative aspect-square w-full overflow-hidden rounded-t-md bg-zinc-900 m-0 transform-gpu">
                 {emcee.avatarUrl ? (
                   <Image
                     src={emcee.avatarUrl}
@@ -191,7 +191,7 @@ async function EmceeGrid({ page }: { page: number }) {
         <Link
           href={`/emcees?page=${Math.max(1, page - 1)}`}
           className={cn(
-            "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+            "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
             page <= 1 && "pointer-events-none opacity-20"
           )}
         >
@@ -206,7 +206,7 @@ async function EmceeGrid({ page }: { page: number }) {
         <Link
           href={`/emcees?page=${page + 1}`}
           className={cn(
-            "flex h-10 items-center justify-center rounded-lg border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+            "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
             !hasNextPage && "pointer-events-none opacity-20"
           )}
         >

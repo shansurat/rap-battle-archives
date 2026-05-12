@@ -129,7 +129,7 @@ export default async function BattlePage({
             {/* Video Player Section */}
             <div className="space-y-6">
               {primaryVideo ? (
-                <div className="aspect-video w-full bg-zinc-900 rounded-2xl overflow-hidden shadow-2xl border border-zinc-800 ring-1 ring-white/5">
+                <div className="aspect-video w-full bg-zinc-900 rounded-lg overflow-hidden shadow-2xl border border-zinc-800 ring-1 ring-white/5">
                   <iframe
                     src={`https://www.youtube.com/embed/${primaryVideo.youtube_id}?rel=0&modestbranding=1`}
                     title={battle.name}
@@ -138,7 +138,7 @@ export default async function BattlePage({
                   ></iframe>
                 </div>
               ) : (
-                <div className="aspect-video w-full bg-zinc-900 rounded-2xl flex flex-col items-center justify-center border border-dashed border-zinc-800">
+                <div className="aspect-video w-full bg-zinc-900 rounded-lg flex flex-col items-center justify-center border border-dashed border-zinc-800">
                   <Youtube className="w-12 h-12 text-zinc-800 mb-4" />
                   <p className="text-zinc-600 font-bold uppercase tracking-widest text-xs">Video Unavailable</p>
                 </div>
@@ -150,7 +150,7 @@ export default async function BattlePage({
                     <button 
                       key={idx}
                       className={cn(
-                        "p-4 rounded-xl border text-left transition-all",
+                        "p-4 rounded-lg border text-left transition-all",
                         idx === 0 ? "bg-zinc-900 border-red-900/50" : "bg-zinc-950 border-zinc-900 hover:border-zinc-800"
                       )}
                     >
@@ -180,17 +180,17 @@ export default async function BattlePage({
                       <Link 
                         key={pIdx} 
                         href={`/emcee/${p.emcee?.slug}`}
-                        className="group flex items-center gap-6 p-6 bg-zinc-950 border border-zinc-900 rounded-2xl transition-all hover:border-zinc-700 hover:bg-zinc-900/30"
+                        className="group flex items-center gap-6 p-6 bg-zinc-950 border border-zinc-900 rounded-lg transition-all hover:border-zinc-700 hover:bg-zinc-900/30"
                       >
                         <div className="relative w-20 h-20 flex-shrink-0">
                           {p.emcee?.avatar_id ? (
                             <img 
                               src={`https://wsrv.nl/?url=https://supabase.com/storage/v1/object/public/emcee-avatars/${p.emcee.avatar_id}&w=200&h=200&fit=cover`}
                               alt={p.emcee.stage_name}
-                              className="w-full h-full object-cover rounded-xl grayscale group-hover:grayscale-0 transition-all duration-500"
+                              className="w-full h-full object-cover rounded-md grayscale group-hover:grayscale-0 transition-all duration-500"
                             />
                           ) : (
-                            <div className="w-full h-full bg-zinc-900 rounded-xl flex items-center justify-center">
+                            <div className="w-full h-full bg-zinc-900 rounded-md flex items-center justify-center">
                               <User className="w-8 h-8 text-zinc-800" />
                             </div>
                           )}
@@ -221,8 +221,8 @@ export default async function BattlePage({
           {/* Sidebar Column */}
           <aside className="lg:col-span-4 space-y-8">
             {/* Action Bar */}
-            <div className="p-6 bg-zinc-900/50 rounded-2xl border border-zinc-800 space-y-6">
-              <button className="w-full py-4 bg-white text-black font-black uppercase tracking-widest text-xs rounded-xl hover:bg-red-600 hover:text-white transition-all shadow-xl active:scale-95">
+            <div className="p-6 bg-zinc-900/50 rounded-lg border border-zinc-800 space-y-6">
+              <button className="w-full py-4 bg-white text-black font-black uppercase tracking-widest text-xs rounded-lg hover:bg-red-600 hover:text-white transition-all shadow-xl active:scale-95">
                 Share Battle
               </button>
               <div className="flex items-center justify-between px-2">
@@ -238,7 +238,7 @@ export default async function BattlePage({
             {/* Event & League Context */}
             <div className="space-y-4">
               <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-600">Event Context</h4>
-              <div className="p-6 bg-zinc-950 border border-zinc-900 rounded-2xl space-y-6">
+              <div className="p-6 bg-zinc-950 border border-zinc-900 rounded-lg space-y-6">
                 {battle.event && (
                   <div className="space-y-4">
                     <div className="flex items-start gap-4">
@@ -262,7 +262,7 @@ export default async function BattlePage({
 
                 {battle.event?.organization && (
                   <div className="flex items-center gap-4">
-                    <div className="w-12 h-12 bg-zinc-900 rounded-xl flex items-center justify-center border border-zinc-800 overflow-hidden">
+                    <div className="w-12 h-12 bg-zinc-900 rounded-lg flex items-center justify-center border border-zinc-800 overflow-hidden">
                       {battle.event.organization.logo_id ? (
                         <img 
                           src={`https://wsrv.nl/?url=https://supabase.com/storage/v1/object/public/org-logos/${battle.event.organization.logo_id}&w=100&h=100&fit=contain`}
@@ -291,9 +291,9 @@ export default async function BattlePage({
             {battle.tournament && (
               <div className="space-y-4">
                 <h4 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-600">Tournament Data</h4>
-                <div className="p-6 bg-red-950/10 border border-red-900/20 rounded-2xl space-y-4">
+                <div className="p-6 bg-red-950/10 border border-red-900/20 rounded-lg space-y-4">
                   <div className="flex items-center gap-4">
-                    <div className="p-3 bg-red-600 rounded-xl">
+                    <div className="p-3 bg-red-600 rounded-lg">
                       <Trophy className="w-5 h-5 text-white" />
                     </div>
                     <div>
@@ -308,7 +308,7 @@ export default async function BattlePage({
             )}
 
             {/* Meta Info */}
-            <div className="p-6 bg-zinc-900/20 rounded-2xl border border-zinc-900/50 space-y-4">
+            <div className="p-6 bg-zinc-900/20 rounded-lg border border-zinc-900/50 space-y-4">
               <div className="flex justify-between items-center text-[10px] font-bold uppercase tracking-widest text-zinc-600">
                 <span>Vocal Style</span>
                 <span className="text-zinc-400">{battle.vocal_format?.replace('_', ' ') || "A Cappella"}</span>

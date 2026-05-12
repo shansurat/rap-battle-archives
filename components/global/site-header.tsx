@@ -44,7 +44,7 @@ export function SiteHeader() {
           <nav className="flex items-center space-x-2">
             <Link
               href="/admin/emcees"
-              className="text-xs font-semibold uppercase tracking-wider text-zinc-500 hover:text-white transition-colors border border-zinc-800 px-3 py-1.5 rounded-full hover:bg-zinc-900"
+              className="text-xs font-semibold uppercase tracking-wider text-zinc-500 hover:text-white transition-colors border border-zinc-800 px-3 py-1.5 rounded-md hover:bg-zinc-900"
             >
               Admin
             </Link>

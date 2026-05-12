@@ -33,7 +33,7 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
         autoplay={autoplay}
         playsInline
         onTimeUpdate={(detail) => onTimeUpdate?.(detail.currentTime)}
-        className={className || "w-full aspect-video bg-black rounded-xl overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5"}
+        className={className || "w-full aspect-video bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5"}
       >
         <MediaProvider>
           <Poster
@@ -49,7 +49,7 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
       
       {/* Aesthetic Overlays */}
       {!className?.includes('rounded-none') && (
-        <div className="absolute inset-0 pointer-events-none border border-white/5 rounded-xl" />
+        <div className="absolute inset-0 pointer-events-none border border-white/5 rounded-lg" />
       )}
     </div>
   );

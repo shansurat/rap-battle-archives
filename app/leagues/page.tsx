@@ -23,7 +23,7 @@ async function LeaguesGrid() {
 
   if (error) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
+      <div className="flex h-64 items-center justify-center rounded-md border border-red-900 bg-red-950/20 text-red-500">
         <p>Database Error: {error.message}</p>
       </div>
     );
@@ -45,7 +45,7 @@ async function LeaguesGrid() {
 
   if (leagues.length === 0) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center rounded-lg border border-zinc-800 bg-zinc-900/40 text-zinc-500">
+      <div className="flex h-64 w-full flex-col items-center justify-center rounded-md border border-zinc-800 bg-zinc-900/40 text-zinc-500">
         <p className="text-xl font-bold uppercase tracking-wider text-zinc-400">No leagues yet</p>
         <p className="mt-2 text-sm">No leagues have been published yet.</p>
       </div>
@@ -57,7 +57,7 @@ async function LeaguesGrid() {
       {leagues.map((league) => (
         <article
           key={league.id}
-          className="group flex h-full flex-col overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 transition-all duration-300 hover:-translate-y-1 hover:border-red-900 hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)]"
+          className="group flex h-full flex-col overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 transition-all duration-300 hover:-translate-y-1 hover:border-red-900 hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)]"
         >
           <figure className="relative aspect-square w-full overflow-hidden bg-zinc-900 m-0">
             {league.logoUrl ? (

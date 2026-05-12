@@ -106,7 +106,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
             {/* Avatar Image - Left Side */}
             <div className="md:col-span-1">
               {avatarUrl ? (
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 shadow-2xl">
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900 shadow-2xl">
                   <Image
                     src={avatarUrl}
                     alt={avatarAlt}
@@ -117,7 +117,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
                   />
                 </div>
               ) : (
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900 flex items-center justify-center shadow-2xl">
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-lg border border-zinc-800 bg-zinc-900 flex items-center justify-center shadow-2xl">
                   <span className="font-mono text-xs uppercase tracking-widest text-zinc-700">
                     No Image
                   </span>
@@ -227,7 +227,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
                         <Link
                           key={crew.crew_id}
                           href={`/crew/${crew.crew?.slug}` || "#"}
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-red-900/50 bg-red-950/20 text-xs font-bold uppercase tracking-wider text-red-400 hover:border-red-700 hover:bg-red-950/40 transition-all"
+                          className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-red-900/50 bg-red-950/20 text-xs font-bold uppercase tracking-wider text-red-400 hover:border-red-700 hover:bg-red-950/40 transition-all"
                         >
                           {logoImage?.public_url && (
                             <Image
@@ -235,7 +235,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
                               alt={crew.crew.name || ""}
                               width={16}
                               height={16}
-                              className="rounded-full"
+                              className="rounded-sm"
                             />
                           )}
                           {crew.crew?.name}
@@ -280,7 +280,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
                   href={social.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-full border border-zinc-800 bg-zinc-900/50 text-xs font-semibold uppercase tracking-wider text-zinc-300 hover:border-red-900 hover:text-red-400 transition-all"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-md border border-zinc-800 bg-zinc-900/50 text-xs font-semibold uppercase tracking-wider text-zinc-300 hover:border-red-900 hover:text-red-400 transition-all"
                 >
                   {social.platform_name}
                   <ExternalLink className="h-3 w-3" />
