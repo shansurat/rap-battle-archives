@@ -27,7 +27,7 @@ export default async function BattlePage({
     .from("battles")
     .select(`
       *,
-      event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug, logo_id)),
+      event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug, logo_id, description, year_established, founder)),
       tournament:tournament_id(id, name, slug, year),
       division:division_id(id, name, slug),
       host:host_id(id, stage_name, slug),
@@ -73,6 +73,43 @@ export default async function BattlePage({
 
   if (error || !battle) {
     return notFound();
+  }
+
+  // Fetch total stats for the organization
+  let orgStats = { battles: 0, events: 0, tournaments: 0 };
+  if (battle.event?.organization?.id) {
+    // Battle Count - Simplified query to avoid join issues
+    const { data: orgEvents } = await supabase
+      .from("events")
+      .select("id")
+      .eq("organization_id", battle.event.organization.id);
+    
+    let battleCount = 0;
+    if (orgEvents && orgEvents.length > 0) {
+      const { count } = await supabase
+        .from("battles")
+        .select("id", { count: "exact", head: true })
+        .in("event_id", orgEvents.map(e => e.id));
+      battleCount = count || 0;
+    }
+    
+    // Event Count
+    const { count: eventCount } = await supabase
+      .from("events")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", battle.event.organization.id);
+
+    // Tournament Count
+    const { count: tournamentCount } = await supabase
+      .from("tournaments")
+      .select("id", { count: "exact", head: true })
+      .eq("organization_id", battle.event.organization.id);
+      
+    orgStats = { 
+      battles: battleCount || 0, 
+      events: eventCount || 0, 
+      tournaments: tournamentCount || 0 
+    };
   }
 
   const videoParts = (battle.battle_youtube_parts || [])
@@ -129,6 +166,7 @@ export default async function BattlePage({
         videoParts={videoParts}
         primaryVideo={primaryVideo}
         heroThumbnail={heroThumbnail}
+        orgStats={orgStats}
       />
 
       <SiteFooter />
