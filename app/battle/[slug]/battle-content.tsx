@@ -42,13 +42,13 @@ function formatTime(seconds: number) {
 
 export function BattleContent({
   battle: initialBattle,
-  teamList,
-  judgments,
+  teamList: initialTeamList,
+  judgments: initialJudgments,
   transcriptions,
   rawTranscription,
   processedLines,
-  scoreDisplay,
-  videoParts,
+  scoreDisplay: initialScoreDisplay,
+  videoParts: initialVideoParts,
   primaryVideo,
   heroThumbnail,
   orgStats = { battles: 0, events: 0, tournaments: 0 }
@@ -59,10 +59,46 @@ export function BattleContent({
       .from("battles")
       .select(`
         *,
+        event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
+        tournament:tournament_id(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug)),
+        division:division_id(id, name, slug),
+        host:host_id(id, stage_name, slug),
+        battle_participants(
+          id,
+          team_side,
+          billed_as,
+          is_winner,
+          emcee:emcee_id(id, stage_name, slug, avatar_id, avatar:avatar_id(*)),
+          battle_participant_crews(
+            crew:crew_id(id, name, slug)
+          )
+        ),
         battle_youtube_parts(
-          part_index, 
-          part_label, 
-          youtube_video:youtube_video_id(id, youtube_id, view_count)
+          part_index,
+          part_label,
+          youtube_video:youtube_video_id(
+            id, 
+            youtube_id, 
+            youtube_title,
+            view_count, 
+            duration_seconds,
+            youtube_video_transcriptions(full_text, utterances, words)
+          )
+        ),
+        battle_judgments(
+          voted_for_team,
+          judge:judge_id(
+            emcee:emcee_id(stage_name),
+            guest_name
+          )
+        ),
+        transcriptions(
+          emcee_id,
+          round_name,
+          lyrics,
+          timestamp_start,
+          timestamp_end,
+          is_rebuttal
         )
       `)
       .eq("slug", initialBattle.slug)
@@ -83,24 +119,63 @@ export function BattleContent({
   const [isWordSyncEnabled, setIsWordSyncEnabled] = useState(false);
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
 
+  const videoParts = useMemo(() => {
+    return (battle?.battle_youtube_parts || [])
+      .sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
+  }, [battle]);
+
   const activeVideoPart = videoParts[activeVideoIndex] || videoParts[0];
   const activeVideoRaw = activeVideoPart?.youtube_video;
   const activeVideo = Array.isArray(activeVideoRaw) ? activeVideoRaw[0] : activeVideoRaw;
 
   const currentProcessedLines = useMemo(() => {
-    // If we have curated transcriptions, we should ideally filter them by the active video part
-    // But for now, let's prioritize raw words from the active video if they exist
-    if (activeVideo?.youtube_video_transcriptions) {
-      const ytTrans = activeVideo.youtube_video_transcriptions;
-      const raw = Array.isArray(ytTrans) ? ytTrans[0] : ytTrans;
-      if (raw?.words) {
-        return processTranscriptionWords(raw.words);
+    // 1. Initialize with server-provided lines for the primary video
+    let lines = (activeVideoIndex === 0 && Array.isArray(processedLines)) ? processedLines : [];
+
+    // 2. Try to supplement or override with dynamic data from SWR if it's valid
+    const rawYT = activeVideo?.youtube_video_transcriptions;
+    const raw = Array.isArray(rawYT) ? rawYT[0] : rawYT;
+    
+    if (raw?.words && Array.isArray(raw.words) && raw.words.length > 0) {
+      try {
+        const dynamicLines = processTranscriptionWords(raw.words);
+        if (dynamicLines.length > 0) {
+          lines = dynamicLines;
+        }
+      } catch (e) {
+        console.error("Error processing dynamic transcription:", e);
       }
     }
-    // Fallback to processedLines from props if this is the first video
-    if (activeVideoIndex === 0) return processedLines;
-    return [];
+    
+    return lines;
   }, [activeVideo, activeVideoIndex, processedLines]);
+
+  const teamList = useMemo(() => {
+    const participants = battle?.battle_participants || [];
+    const teams = participants.reduce((acc: any, p: any) => {
+      const side = p.team_side || "1";
+      if (!acc[side]) acc[side] = [];
+      acc[side].push(p);
+      return acc;
+    }, {});
+    return Object.keys(teams).sort().map(side => teams[side]);
+  }, [battle]);
+
+  const judgments = useMemo(() => battle?.battle_judgments || [], [battle]);
+
+  const scoreDisplay = useMemo(() => {
+    const score: Record<string, number> = {};
+    judgments.forEach((j: any) => {
+      const side = j.voted_for_team;
+      if (side) score[side] = (score[side] || 0) + 1;
+    });
+    
+    if (teamList.length === 2) {
+      const sides = teamList.map(t => t[0]?.team_side || "1").sort();
+      return `${score[sides[0]] || 0} - ${score[sides[1]] || 0}`;
+    }
+    return null;
+  }, [judgments, teamList]);
 
   const handleTimeUpdate = (time: number) => {
     if (!playerRef.current) return;
@@ -650,7 +725,7 @@ export function BattleContent({
                   <div className="lg:col-span-4 relative min-h-[500px] lg:min-h-0">
                     <div className="lg:absolute lg:inset-0 bg-zinc-950 rounded-xl border border-zinc-900 flex flex-col shadow-2xl overflow-hidden">
                       <div className="flex-1 overflow-y-auto p-0 scrollbar-hide overflow-x-hidden mask-fade-edges" ref={feedRef}>
-                          <div className="h-1/2 flex-shrink-0" />
+                          {currentProcessedLines.length > 0 && <div className="h-1/2 flex-shrink-0" />}
                           {currentProcessedLines.length > 0 ? (
                             currentProcessedLines.map((line: any, idx: number) => {
                               const isActive = activeLineIndex === idx;
@@ -716,7 +791,7 @@ export function BattleContent({
                               <p className="text-[10px] font-black uppercase tracking-widest">Awaiting Transcription</p>
                             </div>
                           )}
-                          <div className="h-1/2 flex-shrink-0" />
+                          {currentProcessedLines.length > 0 && <div className="h-1/2 flex-shrink-0" />}
                         </div>
                       </div>
                     </div>
@@ -934,7 +1009,7 @@ export function BattleContent({
                               src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}`}
                               alt={battle.event.organization.name}
                               fill
-                              className="object-contain p-2"
+                              className="object-cover"
                             />
                           ) : (
                             <Shield className="w-10 h-10 text-zinc-800" />
@@ -989,7 +1064,7 @@ export function BattleContent({
                                 src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}`}
                                 alt={battle.tournament.name}
                                 fill
-                                className="object-contain p-2"
+                                className="object-cover"
                               />
                             ) : (
                               <Trophy className="w-10 h-10 text-zinc-800" />

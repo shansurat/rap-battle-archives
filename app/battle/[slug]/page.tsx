@@ -151,6 +151,8 @@ export default async function BattlePage({
     if (rawTranscription?.words) {
       processedLines = processTranscriptionWords(rawTranscription.words);
     }
+  } else if (transcriptions.length > 0) {
+    processedLines = transcriptions;
   }
   
   // Group by team
