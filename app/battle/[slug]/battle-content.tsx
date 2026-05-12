@@ -146,6 +146,22 @@ export function BattleContent({
     }
   }, []);
 
+  const getPhoneticSuffix = (str: string) => {
+    const text = str.toLowerCase().replace(/[^a-z]/g, "");
+    if (!text) return "";
+    const vowels = ['a', 'e', 'i', 'o', 'u'];
+    let lastVowelIndex = -1;
+    for (let i = text.length - 1; i >= 0; i--) {
+      if (vowels.includes(text[i])) {
+        lastVowelIndex = i;
+        break;
+      }
+    }
+    if (lastVowelIndex === -1) return text.slice(-2);
+    // Return suffix from last vowel (e.g., "battle" -> "le", "spit" -> "it")
+    return text.slice(lastVowelIndex);
+  };
+
   // Transcription Logic (Ported from Admin)
   const processedLines = useMemo(() => {
     const words = rawTranscription?.words;
@@ -154,6 +170,7 @@ export function BattleContent({
     const allLines: any[] = [];
     let currentLine: any[] = [];
     const speakerHistory: Record<string, number[]> = {};
+    const rhymeHistory: Record<string, string[]> = {};
     
     for (let i = 0; i < words.length; i++) {
       const word = words[i];
@@ -181,6 +198,12 @@ export function BattleContent({
       const isApproachingSymmetry = avgBarDur > 0 && duration >= (avgBarDur * 0.85);
       const isSymmetrySplit = isApproachingSymmetry && gap > 120 && !isLinker;
 
+      // Rhyme Detection: Check if current word rhymes with recent line endings
+      const recentRhymes = rhymeHistory[word.speaker] || [];
+      const currentSuffix = getPhoneticSuffix(word.text);
+      const isRhymeMatch = currentSuffix.length >= 2 && recentRhymes.includes(currentSuffix);
+      const isRhymeSplit = isRhymeMatch && currentLine.length >= 6 && gap > 100 && !isLinker;
+
       // Dynamic threshold: fast flows need tighter gap detection
       const breathThreshold = isFastFlow ? 180 : 350;
       const isBreathPause = gap > breathThreshold;
@@ -204,6 +227,7 @@ export function BattleContent({
         isCommaPause ||
         isBreathPause ||
         isSymmetrySplit ||
+        isRhymeSplit ||
         isEagerSplit ||
         (isTooLong && !isLinker) ||
         isWayTooLong ||
@@ -226,6 +250,15 @@ export function BattleContent({
         if (!speakerHistory[formattedWords[0].speaker]) speakerHistory[formattedWords[0].speaker] = [];
         speakerHistory[formattedWords[0].speaker].push(lineDuration);
         if (speakerHistory[formattedWords[0].speaker].length > 4) speakerHistory[formattedWords[0].speaker].shift();
+
+        // Update rhyme history
+        const lastWord = formattedWords[formattedWords.length - 1].text;
+        const lastSuffix = getPhoneticSuffix(lastWord);
+        if (lastSuffix.length >= 2) {
+          if (!rhymeHistory[formattedWords[0].speaker]) rhymeHistory[formattedWords[0].speaker] = [];
+          rhymeHistory[formattedWords[0].speaker].push(lastSuffix);
+          if (rhymeHistory[formattedWords[0].speaker].length > 4) rhymeHistory[formattedWords[0].speaker].shift();
+        }
 
         allLines.push({
           id: `line-${allLines.length}`,
