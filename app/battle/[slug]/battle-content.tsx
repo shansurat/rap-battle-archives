@@ -70,6 +70,34 @@ export function BattleContent({
   const [isSticky, setIsSticky] = useState(false);
 
   useEffect(() => {
+    if (activeTab !== "watch") return;
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+      if (!playerRef.current) return;
+
+      switch (e.key) {
+        case "ArrowRight":
+          e.preventDefault();
+          playerRef.current.currentTime += 5;
+          break;
+        case "ArrowLeft":
+          e.preventDefault();
+          playerRef.current.currentTime -= 5;
+          break;
+        case " ":
+          e.preventDefault();
+          if (playerRef.current.paused) playerRef.current.play();
+          else playerRef.current.pause();
+          break;
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeTab]);
+
+  useEffect(() => {
     const handleScroll = () => {
       setIsSticky(window.scrollY > 450);
     };
