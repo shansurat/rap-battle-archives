@@ -16,8 +16,8 @@ import {
   Music,
   Copy,
   Check,
-  Link as LinkIcon,
-  AudioLines
+  AudioLines,
+  Youtube
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -26,7 +26,8 @@ import {
   deleteTranscriptionAction,
   updateTranscriptionAction,
   getAudioUrlAction,
-  getTranscriptionAction
+  getTranscriptionAction,
+  transcribeWithYoutubeTranscriptAction
 } from "@/app/admin/youtube-videos/actions";
 import { toast } from "sonner";
 import { cn, showErrorToast } from "@/lib/utils";
@@ -127,15 +128,18 @@ export default function YoutubeVideoTranscriptionTab({
   currentTime = 0,
   onSeek,
 }: TranscriptionTabProps) {
-  const [isChecking, setIsChecking] = useState(false);
+  const [wordHighlighting, setWordHighlighting] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [editedLines, setEditedLines] = useState<any[]>([]);
   const [expandedLines, setExpandedLines] = useState<Set<number>>(new Set());
   const [isSaving, setIsSaving] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
+  const [isChecking, setIsChecking] = useState(false);
   const [isCopying, setIsCopying] = useState(false);
   const [hasCopied, setHasCopied] = useState(false);
-  const [wordHighlighting, setWordHighlighting] = useState(false);
+  const [isTranscribingYT, setIsTranscribingYT] = useState(false);
+  const [confirmReset, setConfirmReset] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
 
   const utteranceRefs = useRef<{ [key: number]: HTMLDivElement | null }>({});
 
@@ -157,6 +161,7 @@ export default function YoutubeVideoTranscriptionTab({
       refreshInterval: (data) => (data && !data.full_text ? 10000 : 0),
     }
   );
+
 
   // Background polling for completion
   useEffect(() => {
@@ -399,6 +404,23 @@ export default function YoutubeVideoTranscriptionTab({
     }
   };
 
+  const handleTranscribeYT = async () => {
+    setIsTranscribingYT(true);
+    try {
+      const result = await transcribeWithYoutubeTranscriptAction(videoId, youtubeId);
+      if (result.ok) {
+        toast.success("YouTube Transcript imported successfully");
+        mutate();
+      } else {
+        showErrorToast(result.error);
+      }
+    } catch (err) {
+      showErrorToast("Failed to fetch YouTube transcript");
+    } finally {
+      setIsTranscribingYT(false);
+    }
+  };
+
   const handleSave = async () => {
     setIsSaving(true);
     try {
@@ -458,18 +480,29 @@ export default function YoutubeVideoTranscriptionTab({
   };
 
   const handleReset = async () => {
-    if (!confirm("Are you sure you want to delete this transcription? This cannot be undone.")) return;
-    try {
-      const result = await deleteTranscriptionAction(videoId);
-      if (result.ok) {
-        mutate();
-        toast.success("Job reset successful");
-      } else {
-        showErrorToast(result.error);
-      }
-    } catch (err) {
-      showErrorToast("Failed to reset job");
+    if (!confirmReset) {
+      setConfirmReset(true);
+      setTimeout(() => setConfirmReset(false), 3000);
+      return;
     }
+    
+    setConfirmReset(false);
+    setIsDeleting(true);
+    
+    toast.promise(
+      (async () => {
+        const result = await deleteTranscriptionAction(videoId);
+        if (!result.ok) throw new Error(result.error);
+        await mutate(undefined, { revalidate: true });
+        return result;
+      })(),
+      {
+        loading: "Deleting transcription...",
+        success: "Transcription reset successful",
+        error: (err) => err.message || "Failed to reset job",
+        finally: () => setIsDeleting(false)
+      }
+    );
   };
 
   if (isLoading) {
@@ -526,14 +559,25 @@ export default function YoutubeVideoTranscriptionTab({
                 </button>
 
                 {!transcription && (
-                  <button
-                    onClick={handleStartTranscription}
-                    disabled={isStarting}
-                    className="flex items-center gap-2 px-5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-[0_0_20px_rgba(220,38,38,0.2)] active:scale-95 disabled:opacity-50"
-                  >
-                    {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
-                    Analyze
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      onClick={handleTranscribeYT}
+                      disabled={isTranscribingYT}
+                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-black uppercase tracking-widest text-zinc-400 transition-all active:scale-95 disabled:opacity-50"
+                      title="Import from YouTube"
+                    >
+                      {isTranscribingYT ? <Loader2 size={14} className="animate-spin" /> : <Youtube size={14} className="text-red-500" />}
+                      YouTube
+                    </button>
+                    <button
+                      onClick={handleStartTranscription}
+                      disabled={isStarting}
+                      className="flex items-center gap-2 px-5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-[0_0_20px_rgba(220,38,38,0.2)] active:scale-95 disabled:opacity-50"
+                    >
+                      {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
+                      Analyze
+                    </button>
+                  </div>
                 )}
 
                 {transcription && (
@@ -547,10 +591,21 @@ export default function YoutubeVideoTranscriptionTab({
                     </button>
                     <button
                       onClick={handleReset}
-                      className="rounded-full h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-red-950/50 text-zinc-400 hover:text-red-500 shrink-0"
-                      title="Reset Transcription"
+                      disabled={isDeleting}
+                      className={cn(
+                        "flex items-center gap-1.5 rounded-full h-8 transition-all shrink-0 disabled:opacity-20",
+                        confirmReset
+                          ? "px-3 bg-red-600 text-white text-[9px] font-black uppercase tracking-widest"
+                          : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-red-950/50 text-zinc-400 hover:text-red-500"
+                      )}
+                      title={confirmReset ? "Click again to confirm" : "Reset Transcription"}
                     >
-                      <Trash2 size={14} />
+                      {isDeleting ? (
+                        <Loader2 size={14} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={14} />
+                      )}
+                      {confirmReset && !isDeleting && <span>Sure?</span>}
                     </button>
                   </div>
                 )}
@@ -600,10 +655,22 @@ export default function YoutubeVideoTranscriptionTab({
             </p>
             <button
               onClick={handleReset}
-              className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-bold text-red-500/80 transition-all shadow-lg active:scale-95"
+              disabled={isDeleting}
+              className={cn(
+                "flex items-center gap-2 px-4 py-2 rounded-lg transition-all shadow-lg active:scale-95 disabled:opacity-50",
+                confirmReset
+                  ? "bg-red-600 text-white"
+                  : "bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-red-500/80"
+              )}
             >
-              <Trash2 size={14} />
-              Reset Transcription Job
+              {isDeleting ? (
+                <Loader2 size={14} className="animate-spin" />
+              ) : (
+                <Trash2 size={14} />
+              )}
+              <span className="text-[10px] font-bold">
+                {isDeleting ? "Resetting..." : confirmReset ? "Sure?" : "Reset Transcription Job"}
+              </span>
             </button>
           </div>
         ) : (

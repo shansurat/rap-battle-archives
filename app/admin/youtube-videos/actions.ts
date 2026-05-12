@@ -6,6 +6,7 @@ import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/ge
 import { AssemblyAI } from "assemblyai";
 import { redis, CACHE_KEYS } from "@/lib/redis";
 import { getYoutubeAudioUrl } from "@/lib/rapidapi";
+import { YoutubeTranscript } from 'youtube-transcript';
 
 const WORD_BOOST = [
   "bars", "rebuttal", "scheme", "battle", "emcee", "rounds", "freestyle", 
@@ -40,7 +41,7 @@ type VideoActionResult =
   | { ok: false; error: string };
 
 export async function createYoutubeVideoAction(formData: FormData): Promise<VideoActionResult> {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const youtube_id = String(formData.get("youtube_id") || "").trim();
   const youtube_title = String(formData.get("youtube_title") || "").trim();
@@ -70,7 +71,7 @@ export async function createYoutubeVideoAction(formData: FormData): Promise<Vide
 }
 
 export async function updateYoutubeVideoAction(formData: FormData): Promise<VideoActionResult> {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const id = String(formData.get("id") || "").trim();
   const youtube_id = String(formData.get("youtube_id") || "").trim();
@@ -101,7 +102,7 @@ export async function updateYoutubeVideoAction(formData: FormData): Promise<Vide
 }
 
 export async function deleteYoutubeVideoAction(id: string): Promise<VideoActionResult> {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
 
   const { error } = await supabase
     .from("youtube_videos")
@@ -113,16 +114,32 @@ export async function deleteYoutubeVideoAction(id: string): Promise<VideoActionR
 }
 
 export async function deleteTranscriptionAction(videoId: string): Promise<VideoActionResult> {
-  const supabase = await createClient();
-  const { error } = await supabase
+  const supabase = createAdminClient();
+  
+  console.log(`[Delete] Attempting to delete transcription for video_id: ${videoId}`);
+  
+  // 1. Delete from DB
+  const { data, error } = await supabase
     .from("youtube_video_transcriptions")
     .delete()
-    .eq("video_id", videoId);
+    .eq("video_id", videoId)
+    .select();
 
-  if (error) return { ok: false, error: error.message };
+  if (error) {
+    console.error(`[Delete] Error for ${videoId}:`, error.message);
+    return { ok: false, error: error.message };
+  }
   
-  // Invalidate cache
-  await redis.del(CACHE_KEYS.transcription(videoId));
+  console.log(`[Delete] Successfully deleted ${data?.length || 0} rows for ${videoId}`);
+  
+  // 2. Invalidate cache
+  try {
+    const cacheKey = CACHE_KEYS.transcription(videoId);
+    await redis.del(cacheKey);
+    console.log(`[Delete] Cache invalidated: ${cacheKey}`);
+  } catch (err) {
+    console.warn("[Redis] Delete error:", err);
+  }
   
   return { ok: true };
 }
@@ -142,7 +159,7 @@ export async function getTranscriptionAction(videoId: string) {
   }
 
   // 2. Fallback to Supabase
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const { data, error } = await supabase
     .from("youtube_video_transcriptions")
     .select("*")
@@ -164,7 +181,7 @@ export async function getTranscriptionAction(videoId: string) {
 }
 
 export async function updateTranscriptionAction(videoId: string, payload: { full_text: string, utterances?: any[], words?: any[] }): Promise<VideoActionResult> {
-  const supabase = await createClient();
+  const supabase = createAdminClient();
   const { error } = await supabase
     .from("youtube_video_transcriptions")
     .update(payload)
@@ -452,6 +469,58 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
   } catch (err: any) {
     console.error("AssemblyAI Trigger Error:", err);
     return { ok: false, error: err.message || "An unexpected error occurred." };
+  }
+}
+
+export async function transcribeWithYoutubeTranscriptAction(videoId: string, youtubeId: string): Promise<VideoActionResult> {
+  const supabase = createAdminClient();
+  
+  try {
+    console.log(`[YouTubeTranscript] Fetching for ${youtubeId}...`);
+    const transcript = await YoutubeTranscript.fetchTranscript(youtubeId);
+    
+    if (!transcript || transcript.length === 0) {
+      return { ok: false, error: "No transcript found on YouTube for this video." };
+    }
+
+    const fullText = transcript.map(t => t.text).join(" ");
+    
+    // Map to a format compatible with our 'words' or 'utterances' if needed
+    // youtube-transcript returns { text, duration, offset } in seconds
+    const words = transcript.map(t => ({
+      text: t.text,
+      start: Math.floor(t.offset * 1000),
+      end: Math.floor((t.offset + t.duration) * 1000),
+      confidence: 1.0
+    }));
+
+    const payload = {
+      video_id: videoId,
+      full_text: fullText,
+      words: words,
+      language_code: "tl", // Default for the league, but youtube-transcript auto-detects
+    };
+
+    const { error: dbError } = await supabase
+      .from("youtube_video_transcriptions")
+      .upsert(payload, { onConflict: "video_id" });
+
+    if (dbError) {
+      console.error(`[Database] YouTube Transcript Upsert failed:`, dbError.message);
+      return { ok: false, error: dbError.message };
+    }
+
+    // Invalidate cache
+    await redis.del(CACHE_KEYS.transcription(videoId));
+
+    return { ok: true, source: "youtube" };
+  } catch (err: any) {
+    console.error("YouTube Transcript Error:", err);
+    const message = err.message || "";
+    if (message.includes("Transcript is disabled")) {
+      return { ok: false, error: "YouTube transcripts are disabled for this video. Please use the AI 'Analyze' button instead." };
+    }
+    return { ok: false, error: message || "Failed to fetch YouTube transcript." };
   }
 }
 
