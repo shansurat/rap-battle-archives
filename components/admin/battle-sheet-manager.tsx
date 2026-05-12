@@ -209,7 +209,7 @@ export function BattleSheetManager() {
             className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
             right={!isAdding && initialData?.slug && (
               <Link
-                href={`/battles/${initialData.slug}`}
+                href={`/battle/${initialData.slug}`}
                 target="_blank"
                 rel="noreferrer noopener"
                 className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"

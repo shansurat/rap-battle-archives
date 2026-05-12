@@ -647,7 +647,7 @@ export default function BattlesManagementPage() {
 
                         {battle.slug ? (
                           <Link
-                            href={`/battles/${battle.slug}`}
+                            href={`/battle/${battle.slug}`}
                             target="_blank"
                             className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
                             title="View battle profile"
