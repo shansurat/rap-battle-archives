@@ -181,7 +181,7 @@ export function BattleContent({
   const feedRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (activeLineIndex !== -1 && feedRef.current) {
-      const activeEl = feedRef.current.children[activeLineIndex] as HTMLElement;
+      const activeEl = feedRef.current.children[activeLineIndex + 1] as HTMLElement;
       if (activeEl) {
         activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
@@ -403,7 +403,7 @@ export function BattleContent({
         {/* Tab Content */}
         <div className="transition-all duration-500 ease-in-out">
 
-          {activeTab === "watch" && (
+          {activeTab === "watch" &&
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
@@ -465,9 +465,9 @@ export function BattleContent({
                               <span
                                 key={i}
                                 className={cn(
-                                  "transition-all duration-200",
+                                  "transition-all duration-150 ease-out",
                                   isWordSyncEnabled
-                                    ? (ms >= word.start ? "text-white scale-105" : "text-zinc-600")
+                                    ? (ms >= word.start ? "text-white scale-110" : "text-zinc-600")
                                     : "text-inherit"
                                 )}
                               >
@@ -625,10 +625,10 @@ export function BattleContent({
 
                 {/* 2. Transcription Column (Bento Card) */}
                 {!isImmersionMode && (
-                  <div className="lg:col-span-4 lg:relative min-h-[400px] lg:min-h-0">
-                    <div className="lg:absolute lg:inset-0">
-                      <div className="h-full bg-zinc-950 rounded-xl border border-zinc-900 overflow-hidden flex flex-col shadow-2xl">
-                        <div className="flex-1 overflow-y-auto p-0 scrollbar-hide mask-fade-edges" ref={feedRef}>
+                  <div className="lg:col-span-4 relative min-h-[500px] lg:min-h-0">
+                    <div className="lg:absolute lg:inset-0 bg-zinc-950 rounded-xl border border-zinc-900 flex flex-col shadow-2xl overflow-hidden">
+                      <div className="flex-1 overflow-y-auto p-0 scrollbar-hide overflow-x-hidden mask-fade-edges" ref={feedRef}>
+                          <div className="h-1/2 flex-shrink-0" />
                           {currentProcessedLines.length > 0 ? (
                             currentProcessedLines.map((line: any, idx: number) => {
                               const isActive = activeLineIndex === idx;
@@ -643,10 +643,10 @@ export function BattleContent({
                                     }
                                   }}
                                   className={cn(
-                                    "group cursor-pointer transition-all duration-300 py-2.5 px-6 border-l-2",
+                                    "group cursor-pointer transition-all duration-200 ease-out py-3 px-6 border-l-4",
                                     isActive
-                                      ? "bg-zinc-900/50 border-l-red-600 opacity-100"
-                                      : "bg-transparent border-l-transparent opacity-30 hover:opacity-100 hover:bg-zinc-900/20"
+                                      ? "bg-zinc-900/60 border-l-red-600 opacity-100 translate-x-1"
+                                      : "bg-transparent border-l-transparent opacity-20 hover:opacity-100 hover:bg-zinc-900/20"
                                   )}
                                 >
                                   <div className="flex items-center justify-between gap-4 mb-2">
@@ -675,9 +675,9 @@ export function BattleContent({
                                       <span
                                         key={i}
                                         className={cn(
-                                          "transition-colors duration-200",
+                                          "transition-all duration-100 ease-out",
                                           isWordSyncEnabled
-                                            ? (isActive && ms >= word.start ? "text-red-500 font-bold" : "text-inherit")
+                                            ? (isActive && ms >= word.start ? "text-red-500 font-black scale-110" : "text-inherit")
                                             : "text-inherit"
                                         )}
                                       >
@@ -694,14 +694,14 @@ export function BattleContent({
                               <p className="text-[10px] font-black uppercase tracking-widest">Awaiting Transcription</p>
                             </div>
                           )}
+                          <div className="h-1/2 flex-shrink-0" />
                         </div>
                       </div>
                     </div>
-                  </div>
-                )}
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            }
 
           {/* EMCEES TAB */}
           {activeTab === "emcees" && (
