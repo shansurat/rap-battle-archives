@@ -705,12 +705,6 @@ export function BattleContent({
                         <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Battle ID</span>
                         <div className="text-[10px] font-mono text-zinc-600 select-all leading-tight">{battle.id}</div>
                       </div>
-                      {battle.tournament && (
-                        <div className="space-y-2">
-                          <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Tournament</span>
-                          <div className="text-[11px] font-black text-zinc-500 leading-tight">{battle.tournament.name}</div>
-                        </div>
-                      )}
                       <div className="pt-6">
                         <div className="inline-flex items-center gap-2 px-4 py-2 bg-zinc-900/30 border border-zinc-900 rounded-full">
                           <Shield className="w-3 h-3 text-zinc-800" />
