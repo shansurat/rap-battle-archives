@@ -417,7 +417,7 @@ export function BattleContent({
                           </div>
 
                           <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-6">
+                            <div className="flex items-center gap-5">
                               <button 
                                 onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
                                 className="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform active:scale-95 shadow-xl shadow-white/5"
@@ -425,13 +425,13 @@ export function BattleContent({
                                 {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
                               </button>
                               
-                              <div className="flex flex-col">
-                                <div className="flex items-center gap-4 text-[10px] font-mono font-black tracking-widest text-zinc-500">
-                                  <span className="text-zinc-200">{formatTime(playerState.currentTime)}</span>
+                              <div className="flex flex-col gap-1">
+                                <div className="flex items-center gap-4 text-[12px] font-mono font-black tracking-widest text-zinc-500">
+                                  <span className="text-white">{formatTime(playerState.currentTime)}</span>
                                   <span className="text-zinc-800">/</span>
                                   <span>{formatTime(playerState.duration)}</span>
                                 </div>
-                                <span className="text-[10px] font-bold tracking-tight text-white mt-0.5 truncate max-w-[300px]">
+                                <span className="text-[11px] font-medium tracking-tight text-zinc-400 truncate max-w-[300px]">
                                   {battle.name}
                                 </span>
                               </div>
