@@ -412,7 +412,6 @@ export default async function BattlesPage({
         </header>
 
         <Suspense
-          key={JSON.stringify(await searchParams)}
           fallback={
             <div className="flex flex-col items-center justify-center py-32 opacity-50">
               <div className="h-1 w-64 overflow-hidden rounded-full bg-zinc-800">

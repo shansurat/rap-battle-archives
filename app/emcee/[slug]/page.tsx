@@ -329,13 +329,10 @@ export async function generateMetadata(
   };
 }
 
-export default async function EmceePage({ params }: EmceePageProps) {
-  const { slug } = await params;
-
+export default function EmceePage({ params }: EmceePageProps) {
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
-
       <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">
         <Suspense
           fallback={
@@ -355,11 +352,15 @@ export default async function EmceePage({ params }: EmceePageProps) {
             </div>
           }
         >
-          <EmceeDetail slug={slug} />
+          <EmceeDetailWrapper params={params} />
         </Suspense>
       </main>
-
       <SiteFooter />
     </div>
   );
+}
+
+async function EmceeDetailWrapper({ params }: EmceePageProps) {
+  const { slug } = await params;
+  return <EmceeDetail slug={slug} />;
 }
