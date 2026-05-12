@@ -4,8 +4,9 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import Link from "next/link";
 import {
   Calendar, Trophy, Eye, Shield, User, MapPin,
-  Languages, Share2, Youtube, Info, ListChecks, ArrowRight,
-  Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, RotateCw
+  Captions, Share2, Youtube, Info, ListChecks, ArrowRight,
+  Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, RotateCw,
+  AudioLines
 } from "lucide-react";
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
@@ -57,6 +58,7 @@ export function BattleContent({
   });
   const [showFeedback, setShowFeedback] = useState<'play' | 'pause' | null>(null);
   const [isImmersionMode, setIsImmersionMode] = useState(false);
+  const [isWordSyncEnabled, setIsWordSyncEnabled] = useState(false);
 
   const handleTimeUpdate = (time: number) => {
     if (!playerRef.current) return;
@@ -297,7 +299,7 @@ export function BattleContent({
     { id: "intel", label: "Intel", icon: Info },
     { id: "watch", label: "Watch", icon: Youtube },
     { id: "emcees", label: "Emcees", icon: User },
-    { id: "lyrics", label: "Lyrics", icon: Languages },
+    { id: "lyrics", label: "Lyrics", icon: Captions },
     { id: "judgement", label: "Judgement", icon: ListChecks },
   ];
 
@@ -533,7 +535,9 @@ export function BattleContent({
                                     key={i}
                                     className={cn(
                                       "transition-all duration-200",
-                                      isWordActive ? "text-white scale-105" : "text-zinc-600"
+                                      isWordSyncEnabled
+                                        ? (isWordActive ? "text-white scale-105" : "text-zinc-600")
+                                        : "text-inherit"
                                     )}
                                   >
                                     {word.text}
@@ -611,17 +615,30 @@ export function BattleContent({
 
                           <div className="flex items-center gap-6">
                             <div className="flex items-center gap-2">
-                              <button
+                              <button 
                                 onClick={() => setIsImmersionMode(!isImmersionMode)}
                                 className={cn(
                                   "w-10 h-10 rounded-full flex items-center justify-center transition-all border",
-                                  isImmersionMode
-                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]"
+                                  isImmersionMode 
+                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]" 
                                     : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-white"
                                 )}
                                 title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
                               >
-                                <Languages className="w-4 h-4" />
+                                <Captions className="w-4 h-4" />
+                              </button>
+
+                              <button 
+                                onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
+                                className={cn(
+                                  "w-10 h-10 rounded-full flex items-center justify-center transition-all border",
+                                  isWordSyncEnabled 
+                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]" 
+                                    : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-white"
+                                )}
+                                title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
+                              >
+                                <AudioLines className="w-4 h-4" />
                               </button>
 
                               <div className="w-px h-4 bg-zinc-900 mx-2" />
@@ -750,7 +767,9 @@ export function BattleContent({
                                       key={i}
                                       className={cn(
                                         "transition-colors duration-200",
-                                        isWordActive ? "text-red-500 font-bold" : "text-inherit"
+                                        isWordSyncEnabled
+                                          ? (isWordActive ? "text-red-500 font-bold" : "text-inherit")
+                                          : "text-inherit"
                                       )}
                                     >
                                       {word.text}
@@ -764,7 +783,7 @@ export function BattleContent({
                       ) : (
                         <div className="h-full flex flex-col items-center justify-center text-center">
                           <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center mb-6 border border-zinc-800">
-                            <Languages className="w-6 h-6 text-zinc-700" />
+                            <Captions className="w-6 h-6 text-zinc-700" />
                           </div>
                           <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-500 mb-2">Lyric Processing</h4>
                           <p className="text-[10px] text-zinc-700 leading-relaxed max-w-[200px] uppercase font-black tracking-tighter">
@@ -847,7 +866,7 @@ export function BattleContent({
                 <div className="flex items-center justify-between gap-4 mb-12">
                   <div className="flex items-center gap-4">
                     <div className="p-3 rounded-md bg-zinc-900 border border-zinc-800">
-                      <Languages className="w-6 h-6 text-red-600" />
+                      <Captions className="w-6 h-6 text-red-600" />
                     </div>
                     <div>
                       <h2 className="text-2xl font-black tracking-tight uppercase italic">Verbatim Transcript</h2>
@@ -889,7 +908,7 @@ export function BattleContent({
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center p-32 bg-zinc-950 border border-dashed border-zinc-900 rounded-lg text-center shadow-inner">
-                    <Languages className="w-16 h-16 text-zinc-900 mb-8" />
+                    <Captions className="w-16 h-16 text-zinc-900 mb-8" />
                     <h3 className="text-lg font-black uppercase tracking-widest text-zinc-700 mb-4">Transcription in Progress</h3>
                     <p className="text-sm text-zinc-800 max-w-sm mx-auto font-bold uppercase tracking-wider">The bars for this match are currently being logged by our team.</p>
                   </div>
