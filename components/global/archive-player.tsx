@@ -13,6 +13,7 @@ interface ArchivePlayerProps {
   autoplay?: boolean;
   onTimeUpdate?: (time: number) => void;
   className?: string;
+  showDefaultLayout?: boolean;
 }
 
 export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>(({
@@ -21,6 +22,7 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
   autoplay = false,
   onTimeUpdate,
   className,
+  showDefaultLayout = true,
 }, ref) => {
   if (!youtubeId) return null;
 
@@ -42,9 +44,11 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
             alt={title || "Video poster"}
           />
         </MediaProvider>
-        <DefaultVideoLayout 
-          icons={defaultLayoutIcons}
-        />
+        {showDefaultLayout && (
+          <DefaultVideoLayout 
+            icons={defaultLayoutIcons}
+          />
+        )}
       </MediaPlayer>
       
       {/* Aesthetic Overlays */}

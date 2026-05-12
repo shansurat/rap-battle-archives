@@ -1,11 +1,13 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import {
   Calendar, Trophy, Eye, Shield, User, MapPin,
-  Languages, Share2, Youtube, Info, ListChecks, ArrowRight
+  Languages, Share2, Youtube, Info, ListChecks, ArrowRight,
+  Play, Pause, Volume2, VolumeX, Maximize, RotateCcw
 } from "lucide-react";
+import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
 import { ArchivePlayer } from "@/components/global/archive-player";
 
@@ -27,6 +29,12 @@ function formatViews(count: number) {
   return count.toLocaleString() + ' Plays';
 }
 
+function formatTime(seconds: number) {
+  const m = Math.floor(seconds / 60);
+  const s = Math.floor(seconds % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
 export function BattleContent({
   battle,
   teamList,
@@ -39,6 +47,25 @@ export function BattleContent({
   heroThumbnail,
   orgStats = { battles: 0, events: 0, tournaments: 0 }
 }: any) {
+  const playerRef = useRef<MediaPlayerInstance>(null);
+  const [playerState, setPlayerState] = useState({ 
+    paused: true, 
+    currentTime: 0, 
+    duration: 0,
+    muted: false 
+  });
+  const [showFeedback, setShowFeedback] = useState<'play' | 'pause' | null>(null);
+
+  const handleTimeUpdate = (time: number) => {
+    if (!playerRef.current) return;
+    setPlayerState({
+      currentTime: time,
+      duration: playerRef.current.duration,
+      paused: playerRef.current.paused,
+      muted: playerRef.current.muted
+    });
+  };
+
   const [activeTab, setActiveTab] = useState("intel");
   const [isSticky, setIsSticky] = useState(false);
 
@@ -229,14 +256,104 @@ export function BattleContent({
                 <div className="lg:col-span-8 space-y-8">
                   <section className="space-y-6">
                     {primaryVideo ? (
-                      <div className="relative group">
-                        <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
-                        <div className="relative aspect-video w-full bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl shadow-red-900/5">
-                          <ArchivePlayer 
-                            youtubeId={primaryVideo.youtube_id} 
-                            title={battle.name}
-                            className="w-full aspect-video"
-                          />
+                      <div className="space-y-4">
+                        <div className="relative group">
+                          <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
+                          <div 
+                            className="relative aspect-video w-full bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl shadow-red-900/5 cursor-pointer"
+                            onClick={() => {
+                              if (!playerRef.current) return;
+                              if (playerRef.current.paused) {
+                                playerRef.current.play();
+                                setShowFeedback('play');
+                              } else {
+                                playerRef.current.pause();
+                                setShowFeedback('pause');
+                              }
+                              setTimeout(() => setShowFeedback(null), 250);
+                            }}
+                          >
+                            <ArchivePlayer 
+                              ref={playerRef}
+                              youtubeId={primaryVideo.youtube_id} 
+                              title={battle.name}
+                              className="w-full aspect-video"
+                              showDefaultLayout={false}
+                              onTimeUpdate={handleTimeUpdate}
+                            />
+
+                            {/* Rapid Feedback Overlay */}
+                            {showFeedback && (
+                              <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 animate-in fade-in zoom-in animate-out fade-out zoom-out fill-mode-forwards duration-200">
+                                <div className="w-20 h-20 rounded-full bg-black/40 backdrop-blur-sm border border-white/10 flex items-center justify-center">
+                                  {showFeedback === 'play' ? (
+                                    <Play className="w-8 h-8 text-white fill-current translate-x-1" />
+                                  ) : (
+                                    <Pause className="w-8 h-8 text-white fill-current" />
+                                  )}
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Custom Console Deck */}
+                        <div className="bg-zinc-950 border border-zinc-900 rounded-xl p-6 shadow-2xl space-y-6">
+                          {/* Progress Bar */}
+                          <div 
+                            className="group/progress relative h-1.5 w-full bg-zinc-900 rounded-full cursor-pointer overflow-hidden"
+                            onClick={(e) => {
+                              if (!playerRef.current) return;
+                              const rect = e.currentTarget.getBoundingClientRect();
+                              const x = e.clientX - rect.left;
+                              const percentage = x / rect.width;
+                              playerRef.current.currentTime = percentage * playerState.duration;
+                            }}
+                          >
+                            <div 
+                              className="absolute h-full bg-red-600 transition-all duration-150"
+                              style={{ width: `${(playerState.currentTime / (playerState.duration || 1)) * 100}%` }}
+                            />
+                          </div>
+
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-6">
+                              <button 
+                                onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
+                                className="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center hover:scale-105 transition-transform active:scale-95 shadow-xl shadow-white/5"
+                              >
+                                {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
+                              </button>
+                              
+                              <div className="flex flex-col">
+                                <div className="flex items-center gap-4 text-[10px] font-mono font-black tracking-widest text-zinc-500">
+                                  <span className="text-zinc-200">{formatTime(playerState.currentTime)}</span>
+                                  <span className="text-zinc-800">/</span>
+                                  <span>{formatTime(playerState.duration)}</span>
+                                </div>
+                                <span className="text-[9px] font-black uppercase tracking-[0.2em] text-white mt-1 truncate max-w-[300px]">
+                                  {battle.name}
+                                </span>
+                              </div>
+                            </div>
+
+                            <div className="flex items-center gap-6">
+                              <div className="flex items-center gap-2">
+                                <button 
+                                  onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
+                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                >
+                                  {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                                </button>
+                                <button 
+                                  onClick={() => playerRef.current?.enterFullscreen()}
+                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                >
+                                  <Maximize className="w-4 h-4" />
+                                </button>
+                              </div>
+                            </div>
+                          </div>
                         </div>
                       </div>
                     ) : (
