@@ -466,9 +466,9 @@ export function BattleContent({
                         </div>
                       </div>
 
-                      <Link
+                      <Link 
                         href={`/leagues/${battle.event?.organization?.slug}`}
-                        className="opacity-0 group-hover/league:opacity-100 transition-all duration-500 p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
+                        className="opacity-0 translate-x-4 group-hover/league:opacity-100 group-hover/league:translate-x-0 transition-all duration-300 ease-out p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
                       >
                         <ArrowRight className="w-6 h-6" />
                       </Link>
