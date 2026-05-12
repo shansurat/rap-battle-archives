@@ -417,7 +417,7 @@ export function BattleContent({
 
           {/* INTEL TAB */}
           {activeTab === "intel" && (
-            <div className="max-w-6xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
+            <div className="mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-20">
 
                 {/* Main Content Sections */}
@@ -466,7 +466,7 @@ export function BattleContent({
                         </div>
                       </div>
 
-                      <Link 
+                      <Link
                         href={`/leagues/${battle.event?.organization?.slug}`}
                         className="opacity-0 translate-x-4 group-hover/league:opacity-100 group-hover/league:translate-x-0 transition-all duration-300 ease-out p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
                       >
@@ -486,7 +486,7 @@ export function BattleContent({
                         <div className="flex items-center gap-8">
                           <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0 relative">
                             {battle.tournament.logo?.storage_path ? (
-                              <img 
+                              <img
                                 src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}&w=200&h=200&fit=contain`}
                                 alt={battle.tournament.name}
                                 className="w-full h-full object-cover opacity-100"
@@ -526,7 +526,7 @@ export function BattleContent({
                           </div>
                         </div>
 
-                        <Link 
+                        <Link
                           href={`/tournaments/${battle.tournament.slug}`}
                           className="opacity-0 translate-x-4 group-hover/tournament:opacity-100 group-hover/tournament:translate-x-0 transition-all duration-300 ease-out p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
                         >
@@ -572,7 +572,7 @@ export function BattleContent({
                         </div>
                       </div>
 
-                      <Link 
+                      <Link
                         href={`/events/${battle.event?.slug}`}
                         className="opacity-0 translate-x-4 group-hover/event:opacity-100 group-hover/event:translate-x-0 transition-all duration-300 ease-out p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
                       >
@@ -623,7 +623,7 @@ export function BattleContent({
                         </div>
                       </div>
 
-                      <a 
+                      <a
                         href={`https://youtube.com/watch?v=${primaryVideo?.youtube_id}`}
                         target="_blank"
                         rel="noopener noreferrer"
