@@ -538,71 +538,78 @@ export function BattleContent({
                                 <span>{formatTime(playerState.duration)}</span>
                               </div>
                             </div>
-                          </div>
 
-                          <div className="flex items-center gap-6">
-                            <div className="flex items-center gap-2">
+                            {/* Volume Control (Relocated Beside Timestamp) */}
+                            <div className="flex items-center gap-0 group/volume">
                               <button
-                                onClick={() => setIsImmersionMode(!isImmersionMode)}
-                                className={cn(
-                                  "w-8 h-8 rounded-full flex items-center justify-center transition-all",
-                                  isImmersionMode
-                                    ? "bg-red-500/15 text-red-500"
-                                    : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
-                                )}
-                                title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
+                                onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
+                                className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 group-hover/volume:opacity-100 group-hover/volume:bg-zinc-800 text-zinc-400 hover:text-white transition-all z-10"
                               >
-                                <Captions className="w-4 h-4" />
+                                {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                               </button>
 
-                              <button
-                                onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
-                                className={cn(
-                                  "w-8 h-8 rounded-full flex items-center justify-center transition-all",
-                                  isWordSyncEnabled
-                                    ? "bg-red-500/15 text-red-500"
-                                    : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
-                                )}
-                                title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
-                              >
-                                <AudioLines className="w-4 h-4" />
-                              </button>
-
-                              <div className="flex items-center gap-4">
-                                <div className="flex items-center gap-2">
-                                  <button
-                                    onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
-                                    className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
-                                  >
-                                    {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                                  </button>
-
-                                  {/* Volume Slider */}
+                                {/* Functional Real Volume Control */}
+                                <div className="w-0 group-hover/volume:w-28 overflow-hidden transition-all duration-300 ease-out flex items-center ml-2">
                                   <div
-                                    ref={volumeSliderCallback}
-                                    className="w-24 hidden sm:flex group/volume items-center py-4 -my-4 cursor-pointer"
+                                    ref={volumeSliderRef}
+                                    className="w-24 h-8 flex items-center cursor-pointer group/vol-slider relative"
                                     onMouseDown={(e) => {
+                                      e.stopPropagation();
                                       setIsDraggingVolume(true);
                                       handleVolumeChange(e);
                                     }}
                                   >
-                                    <div className="relative h-1 w-full bg-zinc-900 rounded-full overflow-hidden">
-                                      <div
-                                        className="absolute h-full bg-zinc-600 transition-all duration-150 group-hover/volume:bg-white"
-                                        style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }}
-                                      />
-                                    </div>
+                                    {/* Track */}
+                                    <div className="absolute w-full h-1 bg-zinc-900 rounded-full" />
+                                    {/* Progress */}
+                                    <div 
+                                      className="absolute h-1 bg-red-600 rounded-full" 
+                                      style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }} 
+                                    />
+                                    {/* Thumb */}
+                                    <div 
+                                      className="absolute w-3 h-3 bg-white rounded-full shadow-lg border border-zinc-400 opacity-0 group-hover/vol-slider:opacity-100 transition-opacity z-20"
+                                      style={{ left: `calc(${playerState.muted ? 0 : playerState.volume * 100}% - 6px)` }}
+                                    />
                                   </div>
                                 </div>
-
-                                <button
-                                  onClick={() => playerRef.current?.enterFullscreen()}
-                                  className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
-                                >
-                                  <Maximize className="w-4 h-4" />
-                                </button>
                               </div>
-                            </div>
+                          </div>
+
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={() => setIsImmersionMode(!isImmersionMode)}
+                              className={cn(
+                                "w-8 h-8 rounded-full flex items-center justify-center transition-all",
+                                isImmersionMode
+                                  ? "bg-red-500/15 text-red-500"
+                                  : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+                              )}
+                              title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
+                            >
+                              <Captions className="w-4 h-4" />
+                            </button>
+
+                            <button
+                              onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
+                              className={cn(
+                                "w-8 h-8 rounded-full flex items-center justify-center transition-all",
+                                isWordSyncEnabled
+                                  ? "bg-red-500/15 text-red-500"
+                                  : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+                              )}
+                              title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
+                            >
+                              <AudioLines className="w-4 h-4" />
+                            </button>
+
+                            {/* Fullscreen */}
+                            <button
+                              onClick={() => playerRef.current?.enterFullscreen()}
+                              className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
+                            >
+                              <Maximize className="w-4 h-4" />
+                            </button>
                           </div>
                         </div>
 
