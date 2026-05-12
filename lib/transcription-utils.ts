@@ -92,7 +92,7 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
 
     let shouldSplit =
       isSpeakerChange ||
-      (isTerminalPunctuation && !shouldIncludeNext) ||
+      isTerminalPunctuation || // Immediate split on periods/exclamations/questions
       isCommaPause ||
       isBreathPause ||
       isSymmetrySplit ||
@@ -102,8 +102,8 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
       isWayTooLong ||
       i === words.length - 1;
 
-    // Prevent creating tiny lines (under 3 words) if the gap is small and no speaker change
-    if (currentLine.length < 3 && !isSpeakerChange && !isBreathPause && i !== words.length - 1) {
+    // Prevent creating tiny lines (under 3 words) UNLESS there's punctuation or speaker change
+    if (currentLine.length < 3 && !isSpeakerChange && !isBreathPause && !isTerminalPunctuation && i !== words.length - 1) {
       shouldSplit = false;
     }
 
@@ -151,6 +151,7 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
     if (
       next &&
       current.speaker === next.speaker &&
+      !/[.!?]$/.test(current.text) && // NEVER merge if current line ends in terminal punctuation
       (current.wordsCount + next.wordsCount) <= 12 &&
       (next.start - current.end) < 250
     ) {
