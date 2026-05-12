@@ -342,33 +342,7 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
           <div className="flex items-center gap-2">
             {!isAdding ? (
               <>
-                {/* Source toggle pill */}
-                <div className="flex items-center rounded-full bg-zinc-900 border border-zinc-800 p-0.5 text-[9px] font-black uppercase tracking-widest shrink-0">
-                  <button
-                    onClick={() => setMagicSource('utterances')}
-                    className={cn(
-                      "px-2.5 py-1 rounded-full transition-all",
-                      magicSource === 'utterances'
-                        ? "bg-purple-600 text-white"
-                        : "text-zinc-500 hover:text-zinc-300"
-                    )}
-                    title="Use transcription utterances"
-                  >
-                    Transcript
-                  </button>
-                  <button
-                    onClick={() => setMagicSource('youtube')}
-                    className={cn(
-                      "px-2.5 py-1 rounded-full transition-all",
-                      magicSource === 'youtube'
-                        ? "bg-purple-600 text-white"
-                        : "text-zinc-500 hover:text-zinc-300"
-                    )}
-                    title="Use YouTube link"
-                  >
-                    YouTube
-                  </button>
-                </div>
+                <div className="h-4 w-[1px] bg-zinc-800/50 mx-1" />
                 <button
                   onClick={handleMagicLoad}
                   disabled={isMagicLoading}
@@ -380,7 +354,7 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                         ? "px-4 bg-purple-600 text-white shadow-[0_0_20px_rgba(147,51,234,0.4)]"
                         : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-purple-900/30 text-purple-400 hover:text-purple-300"
                   )}
-                  title={isMagicLoading ? "Analyzing..." : confirmMagic ? "Click again to confirm AI Generation" : `Magic Load via ${magicSource === 'utterances' ? 'Transcript' : 'YT Description'}`}
+                  title={isMagicLoading ? "Analyzing..." : confirmMagic ? "Click again to confirm AI Generation" : "Generate AI Chapters via Transcript"}
                 >
                   {isMagicLoading ? (
                     <>
