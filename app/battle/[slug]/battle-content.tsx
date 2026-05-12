@@ -476,83 +476,105 @@ export function BattleContent({
                   </section>
 
                   {/* Event & Venue Section */}
-                  <section id="event" className="space-y-10">
+                  <section id="event" className="space-y-10 group/event">
                     <div className="flex items-center gap-4">
                       <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-zinc-800">Event Details</h4>
                       <div className="h-px flex-1 bg-zinc-900/50" />
                     </div>
-                    <div className="flex items-start gap-12">
-                      <div className="w-24 h-24 bg-zinc-900/50 rounded flex items-center justify-center border border-zinc-900 shrink-0">
-                        <Calendar className="w-10 h-10 text-zinc-800" />
-                      </div>
-                      <div className="space-y-6 flex-1">
-                        <div>
-                          <h3 className="text-4xl font-black tracking-tight text-white leading-none">
-                            {battle.event?.event_name || "Official Event"}
-                          </h3>
-                          <div className="flex items-center gap-2 mt-3 text-[11px] font-black uppercase tracking-[0.2em] text-red-600/80">
-                            <MapPin className="w-3.5 h-3.5" />
-                            {battle.event?.venue_name || "Official Venue"}
-                          </div>
+                    <div className="relative flex items-center justify-between gap-8">
+                      <div className="flex items-center gap-8">
+                        <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center border border-zinc-900 shrink-0">
+                          <Calendar className="w-10 h-10 text-zinc-800" />
                         </div>
+                        <div className="space-y-6 flex-1">
+                          <div>
+                            <Link href={`/events/${battle.event?.slug}`}>
+                              <h3 className="text-4xl font-black tracking-tight text-white leading-none hover:text-red-500 transition-colors">
+                                {battle.event?.event_name || "Official Event"}
+                              </h3>
+                            </Link>
+                            <div className="flex items-center gap-2 mt-4 text-[11px] font-black uppercase tracking-[0.2em] text-red-600/80">
+                              <MapPin className="w-3.5 h-3.5" />
+                              {battle.event?.venue_name || "Official Venue"}
+                            </div>
+                          </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-10 pt-4">
-                          <div className="space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Match Date</span>
-                            <div className="text-[14px] font-bold text-zinc-200">
-                              {battle.event?.date ? formatDate(battle.event.date) : "Pending"}
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-10 pt-4">
+                            <div className="space-y-2">
+                              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Match Date</span>
+                              <div className="text-[14px] font-bold text-zinc-200">
+                                {battle.event?.date ? formatDate(battle.event.date) : "Pending"}
+                              </div>
                             </div>
-                          </div>
-                          <div className="space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">City / Country</span>
-                            <div className="text-[14px] font-bold text-zinc-200">
-                              {battle.event?.city}, {battle.event?.country}
+                            <div className="space-y-2">
+                              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">City / Country</span>
+                              <div className="text-[14px] font-bold text-zinc-200">
+                                {battle.event?.city}, {battle.event?.country}
+                              </div>
                             </div>
                           </div>
                         </div>
                       </div>
+
+                      <Link 
+                        href={`/events/${battle.event?.slug}`}
+                        className="opacity-0 translate-x-4 group-hover/event:opacity-100 group-hover/event:translate-x-0 transition-all duration-300 ease-out p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
+                      >
+                        <ArrowRight className="w-6 h-6" />
+                      </Link>
                     </div>
                   </section>
 
                   {/* Media Section */}
-                  <section id="video" className="space-y-10">
+                  <section id="video" className="space-y-10 group/video">
                     <div className="flex items-center gap-4">
                       <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-zinc-800">Video Information</h4>
                       <div className="h-px flex-1 bg-zinc-900/50" />
                     </div>
-                    <div className="flex items-start gap-12">
-                      <div className="w-24 h-24 bg-zinc-900/50 rounded flex items-center justify-center border border-zinc-900 shrink-0">
-                        <Youtube className="w-10 h-10 text-zinc-800" />
-                      </div>
-                      <div className="space-y-6 flex-1">
-                        <div>
-                          <h3 className="text-4xl font-black tracking-tight text-white leading-none">Media Registry</h3>
-                          <div className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 mt-3">
-                            Source: YouTube Content Delivery Network
-                          </div>
+                    <div className="relative flex items-center justify-between gap-8">
+                      <div className="flex items-center gap-8">
+                        <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center border border-zinc-900 shrink-0">
+                          <Youtube className="w-10 h-10 text-zinc-800" />
                         </div>
+                        <div className="space-y-6 flex-1">
+                          <div>
+                            <h3 className="text-4xl font-black tracking-tight text-white leading-none">Media Registry</h3>
+                            <div className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 mt-4">
+                              Source: YouTube Content Delivery Network
+                            </div>
+                          </div>
 
-                        <div className="grid grid-cols-2 sm:grid-cols-3 gap-10 pt-4">
-                          <div className="space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Total Views</span>
-                            <div className="text-[14px] font-bold text-zinc-200">
-                              {formatViews(primaryVideo?.view_count || 0).replace(' Plays', '')} Views
+                          <div className="grid grid-cols-2 sm:grid-cols-3 gap-10 pt-4">
+                            <div className="space-y-2">
+                              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Total Views</span>
+                              <div className="text-[14px] font-bold text-zinc-200">
+                                {formatViews(primaryVideo?.view_count || 0).replace(' Plays', '')} Views
+                              </div>
                             </div>
-                          </div>
-                          <div className="space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Duration</span>
-                            <div className="text-[14px] font-bold text-zinc-200">
-                              {Math.floor((primaryVideo?.duration_seconds || 0) / 60)}m {((primaryVideo?.duration_seconds || 0) % 60)}s
+                            <div className="space-y-2">
+                              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Duration</span>
+                              <div className="text-[14px] font-bold text-zinc-200">
+                                {Math.floor((primaryVideo?.duration_seconds || 0) / 60)}m {((primaryVideo?.duration_seconds || 0) % 60)}s
+                              </div>
                             </div>
-                          </div>
-                          <div className="space-y-2">
-                            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Source ID</span>
-                            <div className="text-[12px] font-mono font-bold text-zinc-400">
-                              {primaryVideo?.youtube_id}
+                            <div className="space-y-2">
+                              <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Source ID</span>
+                              <div className="text-[12px] font-mono font-bold text-zinc-400">
+                                {primaryVideo?.youtube_id}
+                              </div>
                             </div>
                           </div>
                         </div>
                       </div>
+
+                      <a 
+                        href={`https://youtube.com/watch?v=${primaryVideo?.youtube_id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="opacity-0 translate-x-4 group-hover/video:opacity-100 group-hover/video:translate-x-0 transition-all duration-300 ease-out p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
+                      >
+                        <ArrowRight className="w-6 h-6" />
+                      </a>
                     </div>
                   </section>
 
@@ -562,14 +584,14 @@ export function BattleContent({
                       <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-zinc-800">Match Specifications</h4>
                       <div className="h-px flex-1 bg-zinc-900/50" />
                     </div>
-                    <div className="flex items-start gap-12">
-                      <div className="w-24 h-24 bg-zinc-900/50 rounded flex items-center justify-center border border-zinc-900 shrink-0">
+                    <div className="flex items-center gap-8">
+                      <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center border border-zinc-900 shrink-0">
                         <ListChecks className="w-10 h-10 text-zinc-800" />
                       </div>
                       <div className="space-y-6 flex-1">
                         <div>
                           <h3 className="text-4xl font-black tracking-tight text-white leading-none">Technical Profile</h3>
-                          <div className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 mt-3">
+                          <div className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 mt-4">
                             Format: Standard {battle.battle_format || "1v1"} Matchup
                           </div>
                         </div>
