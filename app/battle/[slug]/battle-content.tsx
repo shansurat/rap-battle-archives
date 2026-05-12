@@ -246,14 +246,14 @@ export function BattleContent({
                       >
                         <div className="relative flex items-center gap-8 p-8 bg-zinc-950 border border-zinc-900 rounded-lg transition-all group-hover:border-zinc-700 group-hover:bg-zinc-900/50">
                           <div className="relative w-24 h-24 flex-shrink-0">
-                            {p.emcee?.avatar_id ? (
+                            {p.emcee?.avatar?.storage_path ? (
                               <img
-                                src={`https://wsrv.nl/?url=https://supabase.com/storage/v1/object/public/emcee-avatars/${p.emcee.avatar_id}&w=300&h=300&fit=cover`}
+                                src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${p.emcee.avatar.storage_path}&w=300&h=300&fit=cover`}
                                 alt={p.emcee.stage_name}
-                                className="relative w-full h-full object-cover rounded-md grayscale group-hover:grayscale-0 transition-all duration-700"
+                                className="relative w-full h-full object-cover rounded-full transition-all duration-700"
                               />
                             ) : (
-                              <div className="relative w-full h-full bg-zinc-900 rounded-md flex items-center justify-center border border-zinc-800">
+                              <div className="relative w-full h-full bg-zinc-900 rounded-full flex items-center justify-center border border-zinc-800">
                                 <User className="w-10 h-10 text-zinc-800" />
                               </div>
                             )}
@@ -428,13 +428,13 @@ export function BattleContent({
                       <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-zinc-800">League</h4>
                       <div className="h-px flex-1 bg-zinc-900/50" />
                     </div>
-                    <div className="relative flex items-start gap-12">
-                      <div className="w-24 h-24 bg-zinc-900/50 rounded flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0 relative">
-                        {battle.event?.organization?.logo_id ? (
+                    <div className="relative flex items-center gap-12">
+                      <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0 relative">
+                        {battle.event?.organization?.logo?.storage_path ? (
                           <img 
-                            src={`https://wsrv.nl/?url=https://supabase.com/storage/v1/object/public/org-logos/${battle.event.organization.logo_id}&w=200&h=200&fit=contain`}
+                            src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}&w=200&h=200&fit=contain`}
                             alt={battle.event.organization.name}
-                            className="w-full h-full object-contain p-4 grayscale opacity-100"
+                            className="w-full h-full object-cover opacity-100"
                           />
                         ) : (
                           <Shield className="w-10 h-10 text-zinc-800" />
@@ -447,7 +447,7 @@ export function BattleContent({
                               {battle.event?.organization?.name}
                             </h3>
                           </Link>
-                          <div className="flex items-center gap-6 mt-6 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                          <div className="flex items-center gap-6 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
                             <span className="flex items-center gap-2">
                               <Shield className="w-3.5 h-3.5 text-zinc-400" />
                               {orgStats.battles} Battles
