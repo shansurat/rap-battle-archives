@@ -6,6 +6,7 @@ import { Shield, Trophy, Languages } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleContent } from "./battle-content";
+import { processTranscriptionWords } from "@/lib/transcription-utils";
 
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -148,9 +149,15 @@ export default async function BattlePage({
   
   // If no curated transcriptions, try to use raw YouTube transcripts
   let rawTranscription = null;
+  let processedLines: any[] = [];
+
   if (transcriptions.length === 0 && primaryVideo?.youtube_video_transcriptions) {
     const ytTrans = primaryVideo.youtube_video_transcriptions;
     rawTranscription = Array.isArray(ytTrans) ? ytTrans[0] : ytTrans;
+    
+    if (rawTranscription?.words) {
+      processedLines = processTranscriptionWords(rawTranscription.words);
+    }
   }
   
   // Group by team
@@ -187,6 +194,7 @@ export default async function BattlePage({
         judgments={judgments}
         transcriptions={transcriptions}
         rawTranscription={rawTranscription}
+        processedLines={processedLines}
         scoreDisplay={scoreDisplay}
         videoParts={videoParts}
         primaryVideo={primaryVideo}

@@ -1,0 +1,161 @@
+export interface TranscriptionWord {
+  text: string;
+  start: number;
+  end: number;
+  speaker: string;
+  confidence?: number;
+}
+
+export interface ProcessedLine {
+  id: string;
+  start: number;
+  end: number;
+  text: string;
+  speaker: string;
+  words: TranscriptionWord[];
+  wordsCount: number;
+  isFirstInUtterance: boolean;
+}
+
+export const getPhoneticSuffix = (str: string) => {
+  const text = str.toLowerCase().replace(/[^a-z]/g, "");
+  if (!text) return "";
+  const vowels = ['a', 'e', 'i', 'o', 'u'];
+  let lastVowelIndex = -1;
+  for (let i = text.length - 1; i >= 0; i--) {
+    if (vowels.includes(text[i])) {
+      lastVowelIndex = i;
+      break;
+    }
+  }
+  if (lastVowelIndex === -1) return text.slice(-2);
+  return text.slice(lastVowelIndex);
+};
+
+export const processTranscriptionWords = (words: TranscriptionWord[]): ProcessedLine[] => {
+  if (!words || !Array.isArray(words)) return [];
+
+  const allLines: ProcessedLine[] = [];
+  let currentLine: TranscriptionWord[] = [];
+  const speakerHistory: Record<string, number[]> = {};
+  const rhymeHistory: Record<string, string[]> = {};
+
+  const linkers = [
+    'ng', 'sa', 'ang', 'mga', 'ay', 'at', 'ni', 'kay',
+    'the', 'a', 'an', 'and', 'or', 'but', 'of', 'for', 'with', 'in', 'on', 'to'
+  ];
+
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    const nextWord = words[i + 1];
+    currentLine.push(word);
+
+    const wordText = word.text.trim().toLowerCase().replace(/[,.!?]$/, "");
+    const isLinker = linkers.includes(wordText);
+
+    const duration = (word.end - currentLine[0].start) / 1000;
+    const wps = currentLine.length / (duration || 1);
+    const isFastFlow = wps > 4.5;
+
+    const gap = nextWord ? (nextWord.start - word.end) : 0;
+    const isTerminalPunctuation = /[.!?]$/.test(word.text.trim());
+    const isCommaPause = /[,]$/.test(word.text.trim()) && gap > 150;
+
+    // Bar-Scheme Awareness
+    const history = speakerHistory[word.speaker] || [];
+    const avgBarDur = history.length > 0 ? history.reduce((a, b) => a + b, 0) / history.length : 0;
+    const isApproachingSymmetry = avgBarDur > 0 && duration >= (avgBarDur * 0.85);
+    const isSymmetrySplit = isApproachingSymmetry && gap > 120 && !isLinker;
+
+    // Rhyme Detection
+    const recentRhymes = rhymeHistory[word.speaker] || [];
+    const currentSuffix = getPhoneticSuffix(word.text);
+    const isRhymeMatch = currentSuffix.length >= 2 && recentRhymes.includes(currentSuffix);
+    const isRhymeSplit = isRhymeMatch && currentLine.length >= 6 && gap > 100 && !isLinker;
+
+    // Dynamic threshold
+    const breathThreshold = isFastFlow ? 180 : 350;
+    const isBreathPause = gap > breathThreshold;
+
+    const isTooLong = currentLine.length >= 10;
+    const isWayTooLong = currentLine.length >= 14;
+    const isEagerSplit = currentLine.length >= 8 && gap > 150 && !isLinker;
+
+    const isSpeakerChange = nextWord && nextWord.speaker !== word.speaker;
+    const nextHasPunctuation = nextWord && /[.!?]$/.test(nextWord.text.trim());
+    const shouldIncludeNext = nextHasPunctuation && currentLine.length < 12;
+
+    const shouldSplit =
+      isSpeakerChange ||
+      (isTerminalPunctuation && !shouldIncludeNext) ||
+      isCommaPause ||
+      isBreathPause ||
+      isSymmetrySplit ||
+      isRhymeSplit ||
+      isEagerSplit ||
+      (isTooLong && !isLinker) ||
+      isWayTooLong ||
+      i === words.length - 1;
+
+    if (shouldSplit) {
+      const formattedWords = currentLine.map((w, idx) => {
+        if (idx === 0) {
+          return { ...w, text: w.text.charAt(0).toUpperCase() + w.text.slice(1) };
+        }
+        return w;
+      });
+
+      const lineDuration = (formattedWords[formattedWords.length - 1].end - formattedWords[0].start) / 1000;
+      if (!speakerHistory[formattedWords[0].speaker]) speakerHistory[formattedWords[0].speaker] = [];
+      speakerHistory[formattedWords[0].speaker].push(lineDuration);
+      if (speakerHistory[formattedWords[0].speaker].length > 4) speakerHistory[formattedWords[0].speaker].shift();
+
+      const lastWord = formattedWords[formattedWords.length - 1].text;
+      const lastSuffix = getPhoneticSuffix(lastWord);
+      if (lastSuffix.length >= 2) {
+        if (!rhymeHistory[formattedWords[0].speaker]) rhymeHistory[formattedWords[0].speaker] = [];
+        rhymeHistory[formattedWords[0].speaker].push(lastSuffix);
+        if (rhymeHistory[formattedWords[0].speaker].length > 4) rhymeHistory[formattedWords[0].speaker].shift();
+      }
+
+      allLines.push({
+        id: `line-${allLines.length}`,
+        start: formattedWords[0].start,
+        end: formattedWords[formattedWords.length - 1].end,
+        text: formattedWords.map(w => w.text).join(" "),
+        speaker: formattedWords[0].speaker,
+        words: formattedWords,
+        wordsCount: formattedWords.length,
+        isFirstInUtterance: allLines.length === 0 || allLines[allLines.length - 1].speaker !== formattedWords[0].speaker
+      });
+      currentLine = [];
+    }
+  }
+
+  // Pass 2: Contextual merging
+  const mergedLines: ProcessedLine[] = [];
+  for (let i = 0; i < allLines.length; i++) {
+    const current = allLines[i];
+    const next = allLines[i + 1];
+
+    if (
+      next &&
+      current.speaker === next.speaker &&
+      (current.wordsCount + next.wordsCount) <= 10 &&
+      (next.start - current.end) < 250
+    ) {
+      allLines[i + 1] = {
+        ...next,
+        start: current.start,
+        text: current.text + (/[.!?]$/.test(current.text) ? " " : ", ") + next.text.charAt(0).toLowerCase() + next.text.slice(1),
+        words: [...current.words, ...next.words],
+        wordsCount: current.wordsCount + next.wordsCount,
+        isFirstInUtterance: current.isFirstInUtterance
+      };
+    } else {
+      mergedLines.push(current);
+    }
+  }
+
+  return mergedLines;
+};
