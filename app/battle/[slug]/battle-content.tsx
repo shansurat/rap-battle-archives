@@ -52,7 +52,8 @@ export function BattleContent({
     paused: true, 
     currentTime: 0, 
     duration: 0,
-    muted: false 
+    muted: false,
+    volume: 1
   });
   const [showFeedback, setShowFeedback] = useState<'play' | 'pause' | null>(null);
 
@@ -62,12 +63,58 @@ export function BattleContent({
       currentTime: time,
       duration: playerRef.current.duration,
       paused: playerRef.current.paused,
-      muted: playerRef.current.muted
+      muted: playerRef.current.muted,
+      volume: playerRef.current.volume
     });
   };
 
   const [activeTab, setActiveTab] = useState("intel");
   const [isSticky, setIsSticky] = useState(false);
+  const [isDraggingVolume, setIsDraggingVolume] = useState(false);
+  const [isDraggingProgress, setIsDraggingProgress] = useState(false);
+  const volumeSliderRef = useRef<HTMLDivElement>(null);
+  const progressSliderRef = useRef<HTMLDivElement>(null);
+
+  const handleVolumeChange = (e: React.MouseEvent | MouseEvent) => {
+    if (!playerRef.current || !volumeSliderRef.current) return;
+    const rect = volumeSliderRef.current.getBoundingClientRect();
+    const x = (e as MouseEvent).clientX - rect.left;
+    const vol = Math.max(0, Math.min(1, x / rect.width));
+    playerRef.current.volume = vol;
+    playerRef.current.muted = false;
+  };
+
+  const handleProgressChange = (e: React.MouseEvent | MouseEvent) => {
+    if (!playerRef.current || !progressSliderRef.current) return;
+    const rect = progressSliderRef.current.getBoundingClientRect();
+    const x = (e as MouseEvent).clientX - rect.left;
+    const percentage = x / rect.width;
+    playerRef.current.currentTime = percentage * playerState.duration;
+  };
+
+  useEffect(() => {
+    if (!isDraggingVolume) return;
+    const onMouseMove = (e: MouseEvent) => handleVolumeChange(e);
+    const onMouseUp = () => setIsDraggingVolume(false);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [isDraggingVolume]);
+
+  useEffect(() => {
+    if (!isDraggingProgress) return;
+    const onMouseMove = (e: MouseEvent) => handleProgressChange(e);
+    const onMouseUp = () => setIsDraggingProgress(false);
+    window.addEventListener("mousemove", onMouseMove);
+    window.addEventListener("mouseup", onMouseUp);
+    return () => {
+      window.removeEventListener("mousemove", onMouseMove);
+      window.removeEventListener("mouseup", onMouseUp);
+    };
+  }, [isDraggingProgress]);
 
   useEffect(() => {
     if (activeTab !== "watch") return;
@@ -329,13 +376,11 @@ export function BattleContent({
                         <div className="bg-zinc-950 border border-zinc-900 rounded-xl p-6 shadow-2xl space-y-6">
                           {/* Progress Bar */}
                           <div 
+                            ref={progressSliderRef}
                             className="group/progress relative h-1.5 w-full bg-zinc-900 rounded-full cursor-pointer overflow-hidden"
-                            onClick={(e) => {
-                              if (!playerRef.current) return;
-                              const rect = e.currentTarget.getBoundingClientRect();
-                              const x = e.clientX - rect.left;
-                              const percentage = x / rect.width;
-                              playerRef.current.currentTime = percentage * playerState.duration;
+                            onMouseDown={(e) => {
+                              setIsDraggingProgress(true);
+                              handleProgressChange(e);
                             }}
                           >
                             <div 
@@ -366,13 +411,33 @@ export function BattleContent({
                             </div>
 
                             <div className="flex items-center gap-6">
-                              <div className="flex items-center gap-2">
-                                <button 
-                                  onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
-                                  className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
-                                >
-                                  {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                                </button>
+                              <div className="flex items-center gap-4">
+                                <div className="flex items-center gap-2">
+                                  <button 
+                                    onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
+                                    className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
+                                  >
+                                    {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                                  </button>
+                                  
+                                  {/* Volume Slider */}
+                                  <div className="w-20 hidden sm:flex group/volume items-center">
+                                    <div 
+                                      ref={volumeSliderRef}
+                                      className="relative h-1 w-full bg-zinc-900 rounded-full cursor-pointer overflow-hidden"
+                                      onMouseDown={(e) => {
+                                        setIsDraggingVolume(true);
+                                        handleVolumeChange(e);
+                                      }}
+                                    >
+                                      <div 
+                                        className="absolute h-full bg-zinc-600 transition-all duration-150 group-hover/volume:bg-white"
+                                        style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }}
+                                      />
+                                    </div>
+                                  </div>
+                                </div>
+
                                 <button 
                                   onClick={() => playerRef.current?.enterFullscreen()}
                                   className="w-10 h-10 rounded-full flex items-center justify-center text-zinc-500 hover:text-white hover:bg-zinc-900 transition-all"
