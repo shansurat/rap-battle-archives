@@ -7,6 +7,7 @@ import {
   Languages, Share2, Youtube, Info, ListChecks, ArrowRight
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { ArchivePlayer } from "@/components/global/archive-player";
 
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -222,43 +223,82 @@ export function BattleContent({
 
           {/* WATCH TAB */}
           {activeTab === "watch" && (
-            <div className="max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-12">
-              <section className="space-y-6">
-                {primaryVideo ? (
-                  <div className="relative group">
-                    <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
-                    <div className="relative aspect-video w-full bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl shadow-red-900/5">
-                      <iframe
-                        src={`https://www.youtube.com/embed/${primaryVideo.youtube_id}?rel=0&modestbranding=1&autoplay=0`}
-                        title={battle.name}
-                        className="w-full h-full"
-                        allowFullScreen
-                      ></iframe>
+            <div className="mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500">
+              <div className="grid grid-cols-1 lg:grid-cols-12 gap-12">
+                {/* Left Column: Video Entry */}
+                <div className="lg:col-span-8 space-y-8">
+                  <section className="space-y-6">
+                    {primaryVideo ? (
+                      <div className="relative group">
+                        <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10 group-hover:opacity-20 transition duration-1000"></div>
+                        <div className="relative aspect-video w-full bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl shadow-red-900/5">
+                          <ArchivePlayer 
+                            youtubeId={primaryVideo.youtube_id} 
+                            title={battle.name}
+                            className="w-full aspect-video"
+                          />
+                        </div>
+                      </div>
+                    ) : (
+                      <div className="aspect-video w-full bg-zinc-900 rounded-lg flex flex-col items-center justify-center border border-dashed border-zinc-800">
+                        <Youtube className="w-16 h-16 text-zinc-800 mb-6" />
+                        <p className="text-zinc-600 font-black uppercase tracking-widest text-xs">Footage Pending</p>
+                      </div>
+                    )}
+
+                    {videoParts.length > 1 && (
+                      <div className="flex flex-wrap justify-center gap-3 pt-8">
+                        {videoParts.map((part: any, idx: number) => (
+                          <button
+                            key={idx}
+                            className={cn(
+                              "px-6 py-3 rounded-md border text-[10px] font-black uppercase tracking-widest transition-all",
+                              idx === 0 ? "bg-red-600 text-white border-red-500 shadow-lg shadow-red-900/20" : "bg-zinc-900/50 border-zinc-800 text-zinc-500 hover:text-white"
+                            )}
+                          >
+                            Part {part.part_index || idx + 1}: {part.part_label || "Watch"}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </section>
+                </div>
+
+                {/* Right Column: Transcription Feed */}
+                <div className="lg:col-span-4">
+                  <div className="h-[600px] bg-zinc-950 rounded-xl border border-zinc-900 overflow-hidden flex flex-col sticky top-40 shadow-2xl">
+                    {/* Transcription Header */}
+                    <div className="px-6 h-14 border-b border-zinc-900 flex items-center justify-between bg-zinc-900/10">
+                      <div className="flex items-center gap-3">
+                        <div className="w-2 h-2 rounded-full bg-red-600 shadow-[0_0_8px_rgba(220,38,38,0.5)]" />
+                        <h3 className="text-[10px] font-black uppercase tracking-[0.2em] text-zinc-100">Live Transcription</h3>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <div className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Auto-Sync</div>
+                      </div>
+                    </div>
+
+                    {/* Placeholder Content */}
+                    <div className="flex-1 flex flex-col items-center justify-center p-12 text-center">
+                      <div className="w-16 h-16 rounded-full bg-zinc-900 flex items-center justify-center mb-6 border border-zinc-800">
+                        <Languages className="w-6 h-6 text-zinc-700" />
+                      </div>
+                      <h4 className="text-[11px] font-black uppercase tracking-widest text-zinc-500 mb-2">Lyric Processing</h4>
+                      <p className="text-[10px] text-zinc-700 leading-relaxed max-w-[200px] uppercase font-black tracking-tighter">
+                        Synchronized bar detection is active. Awaiting playback trigger to initialize feed.
+                      </p>
+                    </div>
+
+                    {/* Footer Metrics */}
+                    <div className="px-6 py-4 border-t border-zinc-900 bg-zinc-900/5 mt-auto">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[8px] font-black uppercase tracking-widest text-zinc-700">Confidence Score</span>
+                        <span className="text-[10px] font-mono text-zinc-600">98.4%</span>
+                      </div>
                     </div>
                   </div>
-                ) : (
-                  <div className="aspect-video w-full bg-zinc-900 rounded-lg flex flex-col items-center justify-center border border-dashed border-zinc-800">
-                    <Youtube className="w-16 h-16 text-zinc-800 mb-6" />
-                    <p className="text-zinc-600 font-black uppercase tracking-widest text-xs">Footage Pending</p>
-                  </div>
-                )}
-
-                {videoParts.length > 1 && (
-                  <div className="flex flex-wrap justify-center gap-3 pt-8">
-                    {videoParts.map((part: any, idx: number) => (
-                      <button
-                        key={idx}
-                        className={cn(
-                          "px-6 py-3 rounded-md border text-[10px] font-black uppercase tracking-widest transition-all",
-                          idx === 0 ? "bg-red-600 text-white border-red-500 shadow-lg shadow-red-900/20" : "bg-zinc-900/50 border-zinc-800 text-zinc-500 hover:text-white"
-                        )}
-                      >
-                        Part {part.part_index || idx + 1}: {part.part_label || "Watch"}
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </section>
+                </div>
+              </div>
             </div>
           )}
 
