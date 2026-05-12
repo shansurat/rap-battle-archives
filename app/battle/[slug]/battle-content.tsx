@@ -261,7 +261,7 @@ export function BattleContent({
   return (
     <div className="flex flex-col min-h-screen">
       {/* Cinematic Hero Section (Integrated with Tabs) */}
-      <header className="relative w-full overflow-hidden bg-zinc-950 pt-20 pb-0 md:pt-32 border-b border-zinc-900">
+      <header className="relative w-full overflow-hidden bg-zinc-950 pt-10 pb-0 md:pt-16 border-b border-zinc-900">
         {/* Background Atmosphere */}
         {heroThumbnail && (
           <div className="absolute inset-0 z-0">
@@ -277,7 +277,7 @@ export function BattleContent({
         )}
 
         <div className="container relative z-10 mx-auto max-w-7xl px-6 sm:px-8">
-          <nav className="mb-12 md:mb-20">
+          <nav className="mb-8 md:mb-10">
             <Link
               href="/battles"
               className="group inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600 hover:text-white transition-all"
