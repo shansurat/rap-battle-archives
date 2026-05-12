@@ -69,6 +69,16 @@ export function BattleContent({
   };
 
   const [activeTab, setActiveTab] = useState("intel");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("battle_active_tab");
+    if (saved) setActiveTab(saved);
+  }, []);
+
+  const changeTab = (tab: string) => {
+    setActiveTab(tab);
+    localStorage.setItem("battle_active_tab", tab);
+  };
   const [isSticky, setIsSticky] = useState(false);
   const [isDraggingVolume, setIsDraggingVolume] = useState(false);
   const [isDraggingProgress, setIsDraggingProgress] = useState(false);
@@ -293,7 +303,7 @@ export function BattleContent({
               {tabs.map((tab) => (
                 <button
                   key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
+                  onClick={() => changeTab(tab.id)}
                   className={cn(
                     "relative flex items-center gap-3 px-10 py-6 text-[10px] font-black uppercase tracking-[0.3em] transition-all",
                     activeTab === tab.id
