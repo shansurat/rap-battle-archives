@@ -153,33 +153,33 @@ export function BattleContent({
             </div>
           </div>
         </div>
+      </header>
 
-        {/* Connected Tabs Navigation */}
-        <div className="relative z-20 bg-zinc-950 border-y border-zinc-900">
-          <div className="container mx-auto max-w-7xl px-6 sm:px-8">
-            <div className="flex items-center justify-center">
-              {tabs.map((tab) => (
-                <button
-                  key={tab.id}
-                  onClick={() => setActiveTab(tab.id)}
-                  className={cn(
-                    "relative flex items-center gap-3 px-10 py-6 text-[10px] font-black uppercase tracking-[0.3em] transition-all",
-                    activeTab === tab.id 
-                      ? "text-red-500" 
-                      : "text-zinc-600 hover:text-zinc-400"
-                  )}
-                >
-                  <tab.icon className={cn("w-4 h-4", activeTab === tab.id ? "text-red-600" : "text-zinc-800")} />
-                  {tab.label}
-                  {activeTab === tab.id && (
-                    <div className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-red-600 shadow-[0_0_20px_rgba(220,38,38,0.8)]" />
-                  )}
-                </button>
-              ))}
-            </div>
+      {/* Connected Tabs Navigation */}
+      <div className="sticky top-[64px] z-50 bg-zinc-950/80 backdrop-blur-xl border-y border-zinc-900">
+        <div className="container mx-auto max-w-7xl px-6 sm:px-8">
+          <div className="flex items-center justify-center">
+            {tabs.map((tab) => (
+              <button
+                key={tab.id}
+                onClick={() => setActiveTab(tab.id)}
+                className={cn(
+                  "relative flex items-center gap-3 px-10 py-6 text-[10px] font-black uppercase tracking-[0.3em] transition-all",
+                  activeTab === tab.id 
+                    ? "text-red-500" 
+                    : "text-zinc-600 hover:text-zinc-400"
+                )}
+              >
+                <tab.icon className={cn("w-4 h-4", activeTab === tab.id ? "text-red-600" : "text-zinc-800")} />
+                {tab.label}
+                {activeTab === tab.id && (
+                  <div className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-red-600 shadow-[0_0_20px_rgba(220,38,38,0.8)]" />
+                )}
+              </button>
+            ))}
           </div>
         </div>
-      </header>
+      </div>
 
       <main className="container mx-auto max-w-7xl px-6 sm:px-8 py-20 flex-1">
         {/* Tab Content */}
