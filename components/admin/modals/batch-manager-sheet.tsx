@@ -199,6 +199,11 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
           }
         } catch (err: any) {
           updateTask(task.id, { status: "error", error: err.message });
+          
+          // If rate limited or quota exceeded, stop the whole batch
+          if (err.message?.includes('429') || err.message?.toLowerCase().includes('quota')) {
+            stopRef.current = true;
+          }
         }
       }
     };

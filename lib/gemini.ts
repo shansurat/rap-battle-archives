@@ -3,7 +3,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
 
 /**
- * Standardizes Gemini model to 2.5 Flash as requested.
+ * Standardizes Gemini model to 2.5 Flash for high-quota batch processing.
  */
 const MODEL_NAME = "gemini-2.5-flash";
 
