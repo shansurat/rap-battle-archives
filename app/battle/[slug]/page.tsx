@@ -132,12 +132,10 @@ export default async function BattlePage({
           <nav className="mb-12">
             <Link 
               href="/battles" 
-              className="group inline-flex items-center gap-3 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500 hover:text-white transition-all"
+              className="group inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600 hover:text-white transition-all"
             >
-              <div className="flex h-8 w-8 items-center justify-center rounded-md border border-zinc-800 bg-zinc-900 group-hover:border-red-900 transition-colors">
-                <span className="text-lg leading-none mt-[-2px]">←</span>
-              </div>
-              <span>Back to Archive</span>
+              <span className="text-sm group-hover:-translate-x-1 transition-transform">←</span>
+              <span>Archive</span>
             </Link>
           </nav>
 
