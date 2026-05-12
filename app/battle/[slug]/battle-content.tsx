@@ -6,7 +6,7 @@ import {
   Calendar, Trophy, Eye, Shield, User, MapPin,
   Captions, Share2, Youtube, Info, ListChecks, ArrowRight,
   Play, Pause, Volume2, VolumeX, Maximize, RotateCcw, RotateCw,
-  AudioLines
+  AudioLines, ExternalLink
 } from "lucide-react";
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
@@ -531,26 +531,23 @@ export function BattleContent({
                               </button>
                             </div>
 
-                            <div className="flex flex-col gap-1">
+                            <div className="flex flex-col">
                               <div className="flex items-center gap-4 text-[12px] font-mono font-black tracking-widest text-zinc-500">
                                 <span className="text-white">{formatTime(playerState.currentTime)}</span>
                                 <span className="text-zinc-800">/</span>
                                 <span>{formatTime(playerState.duration)}</span>
                               </div>
-                              <span className="text-[11px] font-medium tracking-tight text-zinc-400 truncate max-w-[300px]">
-                                {battle.name}
-                              </span>
                             </div>
                           </div>
 
                           <div className="flex items-center gap-6">
                             <div className="flex items-center gap-2">
-                              <button 
+                              <button
                                 onClick={() => setIsImmersionMode(!isImmersionMode)}
                                 className={cn(
                                   "w-10 h-10 rounded-full flex items-center justify-center transition-all border",
-                                  isImmersionMode 
-                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]" 
+                                  isImmersionMode
+                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]"
                                     : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-white"
                                 )}
                                 title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
@@ -558,12 +555,12 @@ export function BattleContent({
                                 <Captions className="w-4 h-4" />
                               </button>
 
-                              <button 
+                              <button
                                 onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
                                 className={cn(
                                   "w-10 h-10 rounded-full flex items-center justify-center transition-all border",
-                                  isWordSyncEnabled 
-                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]" 
+                                  isWordSyncEnabled
+                                    ? "bg-red-600/10 border-red-500/20 text-red-500 shadow-[0_0_15px_rgba(220,38,38,0.1)]"
                                     : "bg-zinc-900 border-zinc-800 text-zinc-500 hover:text-white"
                                 )}
                                 title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
@@ -610,6 +607,51 @@ export function BattleContent({
                             </div>
                           </div>
                         </div>
+
+                        {/* Consolidated Bottom Row: Parts + Title + Link */}
+                        <div className="pt-6 border-t border-zinc-900/50 flex items-center justify-between gap-8">
+                          <div className="flex items-center gap-6 overflow-hidden">
+                            {/* Part Icons */}
+                            {videoParts.length > 1 && (
+                              <div className="flex items-center gap-2 shrink-0 border-zinc-900/50">
+                                {videoParts.map((part: any, idx: number) => (
+                                  <button
+                                    key={idx}
+                                    onClick={() => {
+                                      setActiveVideoIndex(idx);
+                                      if (playerRef.current) playerRef.current.currentTime = 0;
+                                    }}
+                                    className={cn(
+                                      "w-8 h-8 rounded flex items-center justify-center text-[10px] font-black transition-all",
+                                      activeVideoIndex === idx
+                                        ? "bg-red-600 text-white shadow-lg shadow-red-900/20"
+                                        : "bg-zinc-900 text-zinc-600 hover:text-white hover:bg-zinc-800"
+                                    )}
+                                    title={`Part ${part.part_index || idx + 1}`}
+                                  >
+                                    {part.part_index || idx + 1}
+                                  </button>
+                                ))}
+                              </div>
+                            )}
+
+                            {/* YouTube Title */}
+                            {activeVideo?.youtube_title && (
+                              <span className="text-sm font-mono font-bold text-zinc-200 truncate">
+                                {activeVideo.youtube_title}
+                              </span>
+                            )}
+                          </div>
+
+                          <Link
+                            href={`https://youtube.com/watch?v=${activeVideo?.youtube_id}`}
+                            target="_blank"
+                            className="flex items-center gap-2 px-3 py-2 rounded-full bg-zinc-900 border border-zinc-800 text-[9px] font-black uppercase tracking-widest text-zinc-600 hover:text-white hover:border-zinc-700 transition-all shrink-0"
+                          >
+                            YT Original
+                            <ExternalLink className="w-3 h-3" />
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   ) : (
@@ -619,27 +661,6 @@ export function BattleContent({
                     </div>
                   )}
 
-                  {videoParts.length > 1 && (
-                    <div className="flex flex-wrap justify-center gap-3 pt-12">
-                      {videoParts.map((part: any, idx: number) => (
-                        <button
-                          key={idx}
-                          onClick={() => {
-                            setActiveVideoIndex(idx);
-                            if (playerRef.current) playerRef.current.currentTime = 0;
-                          }}
-                          className={cn(
-                            "px-6 py-3 rounded-md border text-[10px] font-black uppercase tracking-widest transition-all",
-                            activeVideoIndex === idx 
-                              ? "bg-red-600 text-white border-red-500 shadow-lg shadow-red-900/20" 
-                              : "bg-zinc-900/50 border-zinc-800 text-zinc-500 hover:text-white"
-                          )}
-                        >
-                          Part {part.part_index || idx + 1}: {part.part_label || "Watch"}
-                        </button>
-                      ))}
-                    </div>
-                  )}
                 </section>
               </div>
 

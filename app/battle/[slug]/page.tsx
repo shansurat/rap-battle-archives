@@ -48,6 +48,7 @@ export default async function BattlePage({
         youtube_video:youtube_video_id(
           id, 
           youtube_id, 
+          youtube_title,
           view_count, 
           duration_seconds,
           youtube_video_transcriptions(full_text, utterances, words)
