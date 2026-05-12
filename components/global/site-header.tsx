@@ -37,6 +37,18 @@ export function SiteHeader() {
             >
               Battles
             </Link>
+            <Link
+              href="/tournaments"
+              className="flex items-center text-sm font-medium text-zinc-300 transition-colors hover:text-red-500"
+            >
+              Tournaments
+            </Link>
+            <Link
+              href="/events"
+              className="flex items-center text-sm font-medium text-zinc-300 transition-colors hover:text-red-500"
+            >
+              Events
+            </Link>
           </nav>
         </div>
         
