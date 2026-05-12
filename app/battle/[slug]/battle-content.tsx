@@ -11,6 +11,9 @@ import {
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
 import { ArchivePlayer } from "@/components/global/archive-player";
+import Image from "next/image";
+import useSWR from "swr";
+import { createClient } from "@/lib/supabase/client";
 import { processTranscriptionWords } from "@/lib/transcription-utils";
 
 function formatDate(dateString: string) {
@@ -38,7 +41,7 @@ function formatTime(seconds: number) {
 }
 
 export function BattleContent({
-  battle,
+  battle: initialBattle,
   teamList,
   judgments,
   transcriptions,
@@ -50,6 +53,23 @@ export function BattleContent({
   heroThumbnail,
   orgStats = { battles: 0, events: 0, tournaments: 0 }
 }: any) {
+  const supabase = createClient();
+  const { data: battle } = useSWR(`battle-${initialBattle.slug}`, async () => {
+    const { data } = await supabase
+      .from("battles")
+      .select(`
+        *,
+        battle_youtube_parts(
+          part_index, 
+          part_label, 
+          youtube_video:youtube_video_id(id, youtube_id, view_count)
+        )
+      `)
+      .eq("slug", initialBattle.slug)
+      .single();
+    return data || initialBattle;
+  }, { fallbackData: initialBattle, refreshInterval: 300000 }); // Refresh every 5 mins
+
   const playerRef = useRef<MediaPlayerInstance>(null);
   const [playerState, setPlayerState] = useState({
     paused: true,
@@ -245,10 +265,12 @@ export function BattleContent({
         {/* Background Atmosphere */}
         {heroThumbnail && (
           <div className="absolute inset-0 z-0">
-            <img
+            <Image
               src={heroThumbnail}
               alt=""
-              className="w-full h-full object-cover opacity-20 blur-3xl scale-110"
+              fill
+              priority
+              className="object-cover opacity-20 blur-3xl scale-110"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent" />
           </div>
@@ -467,7 +489,7 @@ export function BattleContent({
                                 className={cn(
                                   "transition-all duration-150 ease-out",
                                   isWordSyncEnabled
-                                    ? (ms >= word.start ? "text-white scale-110" : "text-zinc-600")
+                                    ? (ms >= word.start ? "text-white" : "text-zinc-600")
                                     : "text-inherit"
                                 )}
                               >
@@ -646,13 +668,13 @@ export function BattleContent({
                                     "group cursor-pointer transition-all duration-200 ease-out py-3 px-6 border-l-4",
                                     isActive
                                       ? "bg-zinc-900/60 border-l-red-600 opacity-100 translate-x-1"
-                                      : "bg-transparent border-l-transparent opacity-20 hover:opacity-100 hover:bg-zinc-900/20"
+                                      : "bg-transparent border-l-transparent opacity-60 hover:opacity-100 hover:bg-zinc-900/20"
                                   )}
                                 >
                                   <div className="flex items-center justify-between gap-4 mb-2">
                                     <span className={cn(
                                       "text-[9px] font-mono font-black tracking-widest transition-colors",
-                                      isActive ? "text-red-600" : "text-zinc-700"
+                                      isActive ? "text-red-600" : "text-zinc-600"
                                     )}>
                                       {formatTime(line.start / 1000)}
                                     </span>
@@ -669,7 +691,7 @@ export function BattleContent({
                                   </div>
                                   <div className={cn(
                                     "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
-                                    isActive ? "text-zinc-100" : "text-zinc-500"
+                                    isActive ? "text-zinc-100" : "text-zinc-400"
                                   )}>
                                     {line.words.map((word: any, i: number) => (
                                       <span
@@ -677,7 +699,7 @@ export function BattleContent({
                                         className={cn(
                                           "transition-all duration-100 ease-out",
                                           isWordSyncEnabled
-                                            ? (isActive && ms >= word.start ? "text-red-500 font-black scale-110" : "text-inherit")
+                                            ? (isActive && ms >= word.start ? "text-red-500" : "text-inherit")
                                             : "text-inherit"
                                         )}
                                       >
@@ -722,10 +744,11 @@ export function BattleContent({
                         <div className="relative flex items-center gap-8 p-8 bg-zinc-950 border border-zinc-900 rounded-lg transition-all group-hover:border-zinc-700 group-hover:bg-zinc-900/50">
                           <div className="relative w-24 h-24 flex-shrink-0">
                             {p.emcee?.avatar?.storage_path ? (
-                              <img
-                                src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${p.emcee.avatar.storage_path}&w=300&h=300&fit=cover`}
+                              <Image
+                                src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${p.emcee.avatar.storage_path}`}
                                 alt={p.emcee.stage_name}
-                                className="relative w-full h-full object-cover rounded-full transition-all duration-700"
+                                fill
+                                className="object-cover rounded-full transition-all duration-700"
                               />
                             ) : (
                               <div className="relative w-full h-full bg-zinc-900 rounded-full flex items-center justify-center border border-zinc-800">
@@ -907,10 +930,11 @@ export function BattleContent({
                       <div className="flex items-center gap-8">
                         <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0 relative">
                           {battle.event?.organization?.logo?.storage_path ? (
-                            <img
-                              src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}&w=200&h=200&fit=contain`}
+                            <Image
+                              src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}`}
                               alt={battle.event.organization.name}
-                              className="w-full h-full object-cover opacity-100"
+                              fill
+                              className="object-contain p-2"
                             />
                           ) : (
                             <Shield className="w-10 h-10 text-zinc-800" />
@@ -961,10 +985,11 @@ export function BattleContent({
                         <div className="flex items-center gap-8">
                           <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0 relative">
                             {battle.tournament.logo?.storage_path ? (
-                              <img
-                                src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}&w=200&h=200&fit=contain`}
+                              <Image
+                                src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}`}
                                 alt={battle.tournament.name}
-                                className="w-full h-full object-cover opacity-100"
+                                fill
+                                className="object-contain p-2"
                               />
                             ) : (
                               <Trophy className="w-10 h-10 text-zinc-800" />

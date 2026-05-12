@@ -77,15 +77,27 @@ export default async function BattlePage({
     return notFound();
   }
 
-  // Fetch total stats for the organization
+  // Fetch total stats for the organization in parallel for better performance
   let orgStats = { battles: 0, events: 0, tournaments: 0, eventBattles: 0, tournamentBattles: 0, tournamentEmcees: 0 };
+  
   if (battle.event?.organization?.id) {
-    // Battle Count - Simplified query to avoid join issues
-    const { data: orgEvents } = await supabase
-      .from("events")
-      .select("id")
-      .eq("organization_id", battle.event.organization.id);
-    
+    const orgId = battle.event.organization.id;
+    const eventId = battle.event.id;
+    const tournamentId = battle.tournament?.id;
+
+    // Execute independent queries in parallel
+    const [
+      { data: orgEvents },
+      { count: eventCount },
+      { count: tournamentCount },
+      { count: eventBattleCount }
+    ] = await Promise.all([
+      supabase.from("events").select("id").eq("organization_id", orgId),
+      supabase.from("events").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
+      supabase.from("tournaments").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
+      supabase.from("battles").select("id", { count: "exact", head: true }).eq("event_id", eventId)
+    ]);
+
     let battleCount = 0;
     if (orgEvents && orgEvents.length > 0) {
       const { count } = await supabase
@@ -94,27 +106,9 @@ export default async function BattlePage({
         .in("event_id", orgEvents.map(e => e.id));
       battleCount = count || 0;
     }
-    
-    // Event Count
-    const { count: eventCount } = await supabase
-      .from("events")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", battle.event.organization.id);
 
-    // Tournament Count
-    const { count: tournamentCount } = await supabase
-      .from("tournaments")
-      .select("id", { count: "exact", head: true })
-      .eq("organization_id", battle.event.organization.id);
-      
-    // Event Battle Count
-    const { count: eventBattleCount } = await supabase
-      .from("battles")
-      .select("id", { count: "exact", head: true })
-      .eq("event_id", battle.event.id);
-      
     orgStats = { 
-      battles: battleCount || 0, 
+      battles: battleCount, 
       events: eventCount || 0, 
       tournaments: tournamentCount || 0,
       eventBattles: eventBattleCount || 0,
@@ -122,20 +116,18 @@ export default async function BattlePage({
       tournamentEmcees: 0
     };
 
-    if (battle.tournament?.id) {
+    if (tournamentId) {
       const { data: trnBattles } = await supabase
         .from("battles")
         .select("id")
-        .eq("tournament_id", battle.tournament.id);
+        .eq("tournament_id", tournamentId);
       
       if (trnBattles && trnBattles.length > 0) {
         orgStats.tournamentBattles = trnBattles.length;
-        
         const { count: emceeCount } = await supabase
           .from("battle_participants")
           .select("emcee_id", { count: "exact", head: true })
           .in("battle_id", trnBattles.map(b => b.id));
-        
         orgStats.tournamentEmcees = emceeCount || 0;
       }
     }
