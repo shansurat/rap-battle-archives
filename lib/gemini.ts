@@ -43,29 +43,34 @@ export async function generateChaptersWithGemini(data: string | any[]) {
     
     The input is a transcription ${Array.isArray(data) ? "with speaker tags and millisecond timestamps" : "text"}.
     
-    Typical segments to look for:
-    - "Coin Toss" / "Intro"
-    - "Round 1" (and which emcee is rapping)
-    - "Round 2"
-    - "Round 3"
-    - "Judging" / "Decision"
-    - "Interview" / "Outro"
+    Typical segments to look for with HIGH granularity:
+    - "Promo" / "Intro": General event intros or promotional segments.
+    - "Pre-Battle Interview": Interviews before the battle starts.
+    - "Coin Toss": The deciding factor for who goes first.
+    - "Emcee Intro": The host (e.g. Anygma) introducing the emcee with details/stats (e.g., "Anygma introducing [Name]").
+    - "Emcee Shoutouts": The rapper's own intro, shoutouts to their crew, city, or homebase (e.g., "[Name] Shoutouts").
+    - "Round": Identify the emcee and round number (e.g., "[Name] - Round 1").
+    - "Judging - [Name]": Individual judge segments. Identify the judge's name if mentioned (e.g., "Judge Anygma - Verdict").
+    - "Decision": The announcement of the winner and the final vote count/score (e.g., "Result: [Name] wins 5-0").
+    - "Post-Battle Interview": Interviews after the battle ends.
 
     Return ONLY a JSON array of objects with this structure:
     [
       {
-        "chapter_title": "Emcee A vs Emcee B - Round 1",
-        "chapter_type": "round",
-        "timestamp_start": "00:02:15",
-        "timestamp_end": "00:05:30"
+        "chapter_title": "Host introducing Loonie",
+        "chapter_type": "promo",
+        "timestamp_start": "00:04:10",
+        "timestamp_end": "00:04:45"
       }
     ]
 
     Rules:
     1. Chapter types MUST be one of: "coin_toss", "round", "judging", "interview", "promo".
     2. Timestamps MUST be in HH:MM:SS format.
-    3. Ensure segments cover the entire battle sequence logically.
-    4. For "round", include the Emcee name if identifiable from the text.
+    3. Be extremely specific with titles. If you hear a judge being introduced, create a segment for them.
+    4. For "round", always include the Emcee name (e.g., "Loonie - Round 1").
+    5. For the host introduction of an emcee, use the "promo" type and a descriptive title.
+    6. If a segment is clearly promotional (e.g., "Shoutout to our sponsors"), use "promo".
 
     Transcription Data:
     ${inputContent.substring(0, 30000)} 
