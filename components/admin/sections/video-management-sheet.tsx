@@ -16,7 +16,8 @@ import {
   Clock,
   Calendar,
   Info,
-  BrainCircuit
+  BrainCircuit,
+  ListTree
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -28,15 +29,16 @@ import { ArchivePlayer } from "@/components/global/archive-player";
 import YoutubeVideoTranscriptionTab from "@/components/admin/sections/youtube-video-transcription-tab";
 import type { MediaPlayerInstance } from "@vidstack/react";
 import { useMediaState } from "@vidstack/react";
+import YoutubeVideoChaptersTab from "./youtube-video-chapters-tab";
 
 interface VideoManagementSheetProps {
   video: any;
   onDelete: (id: string) => void;
-  initialTab?: "details" | "transcription";
+  initialTab?: "details" | "transcription" | "chapters";
 }
 
 export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "details" }: VideoManagementSheetProps) => {
-  const [activeTab, setActiveTab] = useState<"details" | "transcription">(initialTab);
+  const [activeTab, setActiveTab] = useState<"details" | "transcription" | "chapters">(initialTab);
   const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
@@ -212,7 +214,19 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
           )}
         >
           <BrainCircuit size={14} className={activeTab === "transcription" ? "text-red-500" : "text-zinc-600"} />
-          Transcription
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab("chapters")}
+          className={cn(
+            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all",
+            activeTab === "chapters"
+              ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500"
+              : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"
+          )}
+        >
+          <ListTree size={14} className={activeTab === "chapters" ? "text-red-500" : "text-zinc-600"} />
+          Chapters
         </button>
       </div>
 
@@ -408,12 +422,23 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
                   </div>
                 </section>
               </div>
-            ) : (
+            ) : activeTab === "transcription" ? (
               <YoutubeVideoTranscriptionTab
                 videoId={video.id}
                 youtubeId={video.youtube_id}
                 currentTime={currentTime}
                 onSeek={(time) => {
+                  if (playerRef.current) {
+                    playerRef.current.currentTime = time;
+                  }
+                }}
+              />
+            ) : (
+              <YoutubeVideoChaptersTab
+                videoId={video.id}
+                youtubeId={video.youtube_id}
+                currentTime={currentTime}
+                onSeek={(time: number) => {
                   if (playerRef.current) {
                     playerRef.current.currentTime = time;
                   }

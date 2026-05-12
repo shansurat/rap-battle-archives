@@ -713,3 +713,80 @@ export async function cleanupOrphanedAudioAction(videoIds: string[]) {
 
   return { ok: true, ...results };
 }
+
+export async function getVideoChaptersAction(videoId: string) {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("video_chapters")
+    .select("*")
+    .eq("video_id", videoId)
+    .order("timestamp_start", { ascending: true });
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, data };
+}
+
+export async function createVideoChapterAction(formData: FormData): Promise<VideoActionResult> {
+  const supabase = await createClient();
+  
+  const video_id = String(formData.get("video_id") || "").trim();
+  const chapter_title = String(formData.get("chapter_title") || "").trim();
+  const chapter_type = String(formData.get("chapter_type") || "").trim();
+  const timestamp_start = String(formData.get("timestamp_start") || "").trim();
+  const timestamp_end = String(formData.get("timestamp_end") || "").trim() || null;
+
+  if (!video_id || !chapter_title || !timestamp_start) {
+    return { ok: false, error: "Missing required fields." };
+  }
+
+  const { data, error } = await supabase
+    .from("video_chapters")
+    .insert([{
+      video_id,
+      chapter_title,
+      chapter_type,
+      timestamp_start,
+      timestamp_end
+    }])
+    .select("id")
+    .single();
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, id: data.id };
+}
+
+export async function updateVideoChapterAction(formData: FormData): Promise<VideoActionResult> {
+  const supabase = await createClient();
+  
+  const id = String(formData.get("id") || "").trim();
+  const chapter_title = String(formData.get("chapter_title") || "").trim();
+  const chapter_type = String(formData.get("chapter_type") || "").trim();
+  const timestamp_start = String(formData.get("timestamp_start") || "").trim();
+  const timestamp_end = String(formData.get("timestamp_end") || "").trim() || null;
+
+  if (!id) return { ok: false, error: "ID is required." };
+
+  const { error } = await supabase
+    .from("video_chapters")
+    .update({
+      chapter_title,
+      chapter_type,
+      timestamp_start,
+      timestamp_end
+    })
+    .eq("id", id);
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, id };
+}
+
+export async function deleteVideoChapterAction(id: string): Promise<VideoActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("video_chapters")
+    .delete()
+    .eq("id", id);
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
