@@ -475,6 +475,67 @@ export function BattleContent({
                     </div>
                   </section>
 
+                  {/* Tournament Section */}
+                  {battle.tournament && (
+                    <section id="tournament" className="space-y-10 group/tournament">
+                      <div className="flex items-center gap-4">
+                        <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-zinc-800">Tournament</h4>
+                        <div className="h-px flex-1 bg-zinc-900/50" />
+                      </div>
+                      <div className="relative flex items-center justify-between gap-8">
+                        <div className="flex items-center gap-8">
+                          <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0 relative">
+                            {battle.tournament.logo?.storage_path ? (
+                              <img 
+                                src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}&w=200&h=200&fit=contain`}
+                                alt={battle.tournament.name}
+                                className="w-full h-full object-cover opacity-100"
+                              />
+                            ) : (
+                              <Trophy className="w-10 h-10 text-zinc-800" />
+                            )}
+                          </div>
+                          <div className="space-y-6 flex-1">
+                            <div>
+                              <Link href={`/tournaments/${battle.tournament.slug}`}>
+                                <h3 className="text-4xl font-black tracking-tight text-white leading-none hover:text-red-500 transition-colors">
+                                  {battle.tournament.name}
+                                </h3>
+                              </Link>
+                              <div className="flex items-center gap-6 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                                {battle.tournament_stage && (
+                                  <span className="flex items-center gap-2 text-red-600/80">
+                                    <Info className="w-3.5 h-3.5" />
+                                    {battle.tournament_stage}
+                                  </span>
+                                )}
+                                <span className="flex items-center gap-2">
+                                  <Shield className="w-3.5 h-3.5 text-zinc-400" />
+                                  {orgStats.tournamentBattles} Battles
+                                </span>
+                                <span className="flex items-center gap-2">
+                                  <User className="w-3.5 h-3.5 text-zinc-400" />
+                                  {orgStats.tournamentEmcees} Emcees
+                                </span>
+                                <span className="flex items-center gap-2">
+                                  <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+                                  {battle.tournament.year}
+                                </span>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+
+                        <Link 
+                          href={`/tournaments/${battle.tournament.slug}`}
+                          className="opacity-0 translate-x-4 group-hover/tournament:opacity-100 group-hover/tournament:translate-x-0 transition-all duration-300 ease-out p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
+                        >
+                          <ArrowRight className="w-6 h-6" />
+                        </Link>
+                      </div>
+                    </section>
+                  )}
+
                   {/* Event & Venue Section */}
                   <section id="event" className="space-y-10 group/event">
                     <div className="flex items-center gap-4">
@@ -623,6 +684,7 @@ export function BattleContent({
                     <nav className="flex flex-col gap-6 pl-6 border-l border-zinc-900/50">
                       {[
                         { id: "league", label: "League" },
+                        ...(battle.tournament ? [{ id: "tournament", label: "Tournament" }] : []),
                         { id: "event", label: "Event Details" },
                         { id: "video", label: "Video Information" },
                         { id: "specs", label: "Specifications" }

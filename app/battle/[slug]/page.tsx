@@ -28,7 +28,7 @@ export default async function BattlePage({
     .select(`
       *,
       event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
-      tournament:tournament_id(id, name, slug, year),
+      tournament:tournament_id(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug)),
       division:division_id(id, name, slug),
       host:host_id(id, stage_name, slug),
       battle_participants(
@@ -76,7 +76,7 @@ export default async function BattlePage({
   }
 
   // Fetch total stats for the organization
-  let orgStats = { battles: 0, events: 0, tournaments: 0, eventBattles: 0 };
+  let orgStats = { battles: 0, events: 0, tournaments: 0, eventBattles: 0, tournamentBattles: 0, tournamentEmcees: 0 };
   if (battle.event?.organization?.id) {
     // Battle Count - Simplified query to avoid join issues
     const { data: orgEvents } = await supabase
@@ -115,8 +115,28 @@ export default async function BattlePage({
       battles: battleCount || 0, 
       events: eventCount || 0, 
       tournaments: tournamentCount || 0,
-      eventBattles: eventBattleCount || 0
+      eventBattles: eventBattleCount || 0,
+      tournamentBattles: 0,
+      tournamentEmcees: 0
     };
+
+    if (battle.tournament?.id) {
+      const { data: trnBattles } = await supabase
+        .from("battles")
+        .select("id")
+        .eq("tournament_id", battle.tournament.id);
+      
+      if (trnBattles && trnBattles.length > 0) {
+        orgStats.tournamentBattles = trnBattles.length;
+        
+        const { count: emceeCount } = await supabase
+          .from("battle_participants")
+          .select("emcee_id", { count: "exact", head: true })
+          .in("battle_id", trnBattles.map(b => b.id));
+        
+        orgStats.tournamentEmcees = emceeCount || 0;
+      }
+    }
   }
 
   const videoParts = (battle.battle_youtube_parts || [])
