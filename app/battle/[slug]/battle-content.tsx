@@ -421,7 +421,7 @@ export function BattleContent({
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-20">
 
                 {/* Main Content Sections */}
-                <div className="lg:col-span-9 space-y-32">
+                <div className="lg:col-span-9 space-y-16">
                   {/* Organization Section */}
                   <section id="league" className="space-y-10 group/league">
                     <div className="flex items-center gap-4">
@@ -432,7 +432,7 @@ export function BattleContent({
                       <div className="flex items-center gap-8">
                         <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center overflow-hidden border border-zinc-900 shrink-0 relative">
                           {battle.event?.organization?.logo?.storage_path ? (
-                            <img 
+                            <img
                               src={`https://wsrv.nl/?url=https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}&w=200&h=200&fit=contain`}
                               alt={battle.event.organization.name}
                               className="w-full h-full object-cover opacity-100"
@@ -466,7 +466,7 @@ export function BattleContent({
                         </div>
                       </div>
 
-                      <Link 
+                      <Link
                         href={`/leagues/${battle.event?.organization?.slug}`}
                         className="opacity-0 group-hover/league:opacity-100 transition-all duration-500 p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
                       >
