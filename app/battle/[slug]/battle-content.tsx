@@ -31,6 +31,7 @@ export function BattleContent({
   teamList, 
   judgments, 
   transcriptions, 
+  rawTranscription,
   scoreDisplay, 
   videoParts, 
   primaryVideo,
@@ -139,9 +140,9 @@ export function BattleContent({
               <div className="flex flex-col gap-2 items-center">
                 <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Lyrics Status</span>
                 <div className="flex items-center gap-2">
-                  <div className={cn("w-1.5 h-1.5 rounded-full", transcriptions.length > 0 ? "bg-green-500 animate-pulse" : "bg-zinc-800")} />
-                  <span className={cn("text-sm font-bold", transcriptions.length > 0 ? "text-zinc-200" : "text-zinc-500")}>
-                    {transcriptions.length > 0 ? "Transcribed" : "Pending"}
+                  <div className={cn("w-1.5 h-1.5 rounded-full", (transcriptions.length > 0 || rawTranscription) ? "bg-green-500 animate-pulse" : "bg-zinc-800")} />
+                  <span className={cn("text-sm font-bold", (transcriptions.length > 0 || rawTranscription) ? "text-zinc-200" : "text-zinc-500")}>
+                    {(transcriptions.length > 0 || rawTranscription) ? (transcriptions.length > 0 ? "Transcribed" : "AI Raw") : "Pending"}
                   </span>
                 </div>
               </div>
@@ -303,22 +304,36 @@ export function BattleContent({
                   </div>
                 </div>
 
-                {transcriptions.length > 0 ? (
+                {(transcriptions.length > 0 || rawTranscription) ? (
                   <div className="space-y-12 p-12 bg-zinc-950 border border-zinc-900 rounded-lg shadow-2xl">
-                    {transcriptions.map((t: any, idx: number) => (
-                      <div key={idx} className="space-y-6 border-l-2 border-zinc-900 pl-10 relative">
-                        <div className="absolute left-[-5px] top-0 w-2 h-2 rounded-full bg-red-600" />
-                        <div className="flex items-center justify-between mb-4">
-                          <span className="text-xs font-black text-red-600 uppercase tracking-[0.3em]">{t.round_name || "Round"}</span>
-                          {t.is_rebuttal && (
-                            <span className="text-[10px] font-black text-yellow-500 uppercase tracking-widest italic bg-yellow-500/10 px-3 py-1 rounded">Rebuttal</span>
-                          )}
+                    {transcriptions.length > 0 ? (
+                      transcriptions.map((t: any, idx: number) => (
+                        <div key={idx} className="space-y-6 border-l-2 border-zinc-900 pl-10 relative">
+                          <div className="absolute left-[-5px] top-0 w-2 h-2 rounded-full bg-red-600" />
+                          <div className="flex items-center justify-between mb-4">
+                            <span className="text-xs font-black text-red-600 uppercase tracking-[0.3em]">{t.round_name || "Round"}</span>
+                            {t.is_rebuttal && (
+                              <span className="text-[10px] font-black text-yellow-500 uppercase tracking-widest italic bg-yellow-500/10 px-3 py-1 rounded">Rebuttal</span>
+                            )}
+                          </div>
+                          <p className="text-zinc-300 font-mono text-lg leading-[1.8] whitespace-pre-wrap">
+                            {t.lyrics}
+                          </p>
                         </div>
-                        <p className="text-zinc-300 font-mono text-lg leading-[1.8] whitespace-pre-wrap">
-                          {t.lyrics}
+                      ))
+                    ) : (
+                      <div className="space-y-8">
+                        <div className="flex items-center gap-3 pb-6 border-b border-zinc-900">
+                          <div className="p-2 rounded bg-red-600/10 border border-red-500/20">
+                            <Shield className="w-3 h-3 text-red-500" />
+                          </div>
+                          <span className="text-[10px] font-black text-zinc-500 uppercase tracking-[0.2em]">Automated Raw Transcript</span>
+                        </div>
+                        <p className="text-zinc-400 font-mono text-base leading-[2] whitespace-pre-wrap italic opacity-80">
+                          {rawTranscription.full_text}
                         </p>
                       </div>
-                    ))}
+                    )}
                   </div>
                 ) : (
                   <div className="flex flex-col items-center justify-center p-32 bg-zinc-950 border border-dashed border-zinc-900 rounded-lg text-center shadow-inner">

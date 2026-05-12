@@ -44,7 +44,13 @@ export default async function BattlePage({
       battle_youtube_parts(
         part_index,
         part_label,
-        youtube_video:youtube_video_id(id, youtube_id, view_count, duration_seconds)
+        youtube_video:youtube_video_id(
+          id, 
+          youtube_id, 
+          view_count, 
+          duration_seconds,
+          youtube_video_transcriptions(full_text, utterances, words)
+        )
       ),
       battle_judgments(
         voted_for_team,
@@ -75,6 +81,15 @@ export default async function BattlePage({
   const participants = battle.battle_participants || [];
   const judgments = battle.battle_judgments || [];
   const transcriptions = battle.transcriptions || [];
+  
+  // If no curated transcriptions, try to use raw YouTube transcripts
+  let rawTranscription = null;
+  if (transcriptions.length === 0 && primaryVideo?.youtube_video_transcriptions) {
+    // Supabase returns an array for joins, or a single object if unique. 
+    // Usually it's an array.
+    const ytTrans = primaryVideo.youtube_video_transcriptions;
+    rawTranscription = Array.isArray(ytTrans) ? ytTrans[0] : ytTrans;
+  }
   
   // Group by team
   const teams = participants.reduce((acc: any, p: any) => {
@@ -109,6 +124,7 @@ export default async function BattlePage({
         teamList={teamList}
         judgments={judgments}
         transcriptions={transcriptions}
+        rawTranscription={rawTranscription}
         scoreDisplay={scoreDisplay}
         videoParts={videoParts}
         primaryVideo={primaryVideo}
