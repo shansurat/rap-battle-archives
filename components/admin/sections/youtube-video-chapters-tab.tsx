@@ -17,13 +17,16 @@ import {
   Users,
   Tv2,
   MoreVertical,
-  Loader2
+  Loader2,
+  Sparkles
 } from "lucide-react";
 import {
   getVideoChaptersAction,
   createVideoChapterAction,
   updateVideoChapterAction,
-  deleteVideoChapterAction
+  deleteVideoChapterAction,
+  magicLoadChaptersAction,
+  deleteAllVideoChaptersAction
 } from "@/app/admin/youtube-videos/actions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -157,6 +160,11 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
   const [isAdding, setIsAdding] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const [isMagicLoading, setIsMagicLoading] = useState(false);
+  const [confirmMagic, setConfirmMagic] = useState(false);
+  const [isDeletingAll, setIsDeletingAll] = useState(false);
+  const [confirmDeleteAll, setConfirmDeleteAll] = useState(false);
+  const [magicSource, setMagicSource] = useState<'utterances' | 'youtube'>('utterances');
   const [formData, setFormData] = useState({
     chapter_title: "",
     chapter_type: "round",
@@ -248,6 +256,56 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
     }
   };
 
+  const handleMagicLoad = async () => {
+    if (!confirmMagic) {
+      setConfirmMagic(true);
+      setTimeout(() => setConfirmMagic(false), 3000);
+      return;
+    }
+    setConfirmMagic(false);
+    setIsMagicLoading(true);
+    try {
+      const result = await magicLoadChaptersAction(videoId, magicSource);
+      if (result.ok) {
+        toast.success("Magic Load successful! Chapters generated.");
+        mutate();
+      } else {
+        toast.error(result.error);
+      }
+    } catch (err) {
+      toast.error("Magic Load failed. Check console for details.");
+    } finally {
+      setIsMagicLoading(false);
+    }
+  };
+
+
+  const handleDeleteAll = async () => {
+    if (!confirmDeleteAll) {
+      setConfirmDeleteAll(true);
+      // Auto-reset after 3s if user doesn't confirm
+      setTimeout(() => setConfirmDeleteAll(false), 3000);
+      return;
+    }
+    setConfirmDeleteAll(false);
+    setIsDeletingAll(true);
+    try {
+      const result = await deleteAllVideoChaptersAction(videoId);
+      if (result.ok) {
+        toast.success("All chapters deleted.");
+        mutate();
+      } else {
+        console.error("[handleDeleteAll] server error:", result.error);
+        toast.error(result.error);
+      }
+    } catch (err) {
+      console.error("[handleDeleteAll] caught:", err);
+      toast.error("Failed to delete all chapters.");
+    } finally {
+      setIsDeletingAll(false);
+    }
+  };
+
   const handleDelete = async (id: string) => {
     if (!confirm("Are you sure you want to delete this chapter? This cannot be undone.")) return;
     try {
@@ -284,6 +342,59 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
           <div className="flex items-center gap-2">
             {!isAdding ? (
               <>
+                {/* Source toggle pill */}
+                <div className="flex items-center rounded-full bg-zinc-900 border border-zinc-800 p-0.5 text-[9px] font-black uppercase tracking-widest shrink-0">
+                  <button
+                    onClick={() => setMagicSource('utterances')}
+                    className={cn(
+                      "px-2.5 py-1 rounded-full transition-all",
+                      magicSource === 'utterances'
+                        ? "bg-purple-600 text-white"
+                        : "text-zinc-500 hover:text-zinc-300"
+                    )}
+                    title="Use transcription utterances"
+                  >
+                    Transcript
+                  </button>
+                  <button
+                    onClick={() => setMagicSource('youtube')}
+                    className={cn(
+                      "px-2.5 py-1 rounded-full transition-all",
+                      magicSource === 'youtube'
+                        ? "bg-purple-600 text-white"
+                        : "text-zinc-500 hover:text-zinc-300"
+                    )}
+                    title="Use YouTube link"
+                  >
+                    YouTube
+                  </button>
+                </div>
+                <button
+                  onClick={handleMagicLoad}
+                  disabled={isMagicLoading}
+                  className={cn(
+                    "flex items-center gap-1.5 rounded-full h-8 transition-all shrink-0",
+                    isMagicLoading 
+                      ? "px-4 bg-purple-500/20 text-purple-400 border border-purple-500/30" 
+                      : confirmMagic
+                        ? "px-4 bg-purple-600 text-white shadow-[0_0_20px_rgba(147,51,234,0.4)]"
+                        : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-purple-900/30 text-purple-400 hover:text-purple-300"
+                  )}
+                  title={isMagicLoading ? "Analyzing..." : confirmMagic ? "Click again to confirm AI Generation" : `Magic Load via ${magicSource === 'utterances' ? 'Transcript' : 'YT Description'}`}
+                >
+                  {isMagicLoading ? (
+                    <>
+                      <Loader2 size={14} className="animate-spin" />
+                      <span className="text-[9px] font-black uppercase tracking-widest animate-pulse">Analyzing</span>
+                    </>
+                  ) : (
+                    <>
+                      <Sparkles size={14} />
+                      {confirmMagic && <span className="text-[9px] font-black uppercase tracking-widest">Magic?</span>}
+                    </>
+                  )}
+                </button>
+                <div className="h-4 w-[1px] bg-zinc-800/50 mx-1" />
                 <button
                   onClick={() => mutate()}
                   className="rounded-full h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
@@ -291,6 +402,25 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                 >
                   <RefreshCw size={14} />
                 </button>
+                {chapters.length > 0 && (
+                  <button
+                    onClick={handleDeleteAll}
+                    disabled={isDeletingAll}
+                    className={cn(
+                      "flex items-center gap-1.5 rounded-full h-8 transition-all shrink-0 disabled:opacity-20",
+                      confirmDeleteAll
+                        ? "px-3 bg-red-600 text-white text-[9px] font-black uppercase tracking-widest"
+                        : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-red-950/50 text-zinc-400 hover:text-red-500"
+                    )}
+                    title={confirmDeleteAll ? "Click again to confirm" : "Delete All Chapters"}
+                  >
+                    {isDeletingAll
+                      ? <Loader2 size={14} className="animate-spin" />
+                      : <Trash2 size={14} />
+                    }
+                    {confirmDeleteAll && !isDeletingAll && <span>Sure?</span>}
+                  </button>
+                )}
                 <button
                   onClick={() => {
                     setIsAdding(true);

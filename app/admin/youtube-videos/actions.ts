@@ -2,6 +2,7 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/gemini";
 import { AssemblyAI } from "assemblyai";
 import { redis, CACHE_KEYS } from "@/lib/redis";
 import { getYoutubeAudioUrl } from "@/lib/rapidapi";
@@ -788,5 +789,104 @@ export async function deleteVideoChapterAction(id: string): Promise<VideoActionR
     .eq("id", id);
 
   if (error) return { ok: false, error: error.message };
+  return { ok: true };
+}
+
+export async function magicLoadChaptersAction(videoId: string, source: 'utterances' | 'youtube' = 'utterances'): Promise<VideoActionResult> {
+  const supabase = await createClient();
+
+  // 1. Get Required Data
+  const { data: video, error: vError } = await supabase
+    .from("youtube_videos")
+    .select("youtube_id, youtube_description")
+    .eq("id", videoId)
+    .maybeSingle();
+
+  if (vError || !video) return { ok: false, error: "Video not found." };
+
+  let analysisData: any;
+  
+  if (source === 'utterances') {
+    // Fetch transcription data directly to ensure we get utterances from AssemblyAI
+    const { data: transcription, error: tError } = await supabase
+      .from("youtube_video_transcriptions")
+      .select("full_text, utterances")
+      .eq("video_id", videoId)
+      .maybeSingle();
+
+    if (tError || !transcription || !transcription.full_text) {
+      return { ok: false, error: "No transcription found. Please transcribe the video first." };
+    }
+
+    const utterances = transcription.utterances as any[];
+    analysisData = (utterances && utterances.length > 0) ? utterances : transcription.full_text;
+  } else {
+    // Source is YouTube (Link mode)
+    analysisData = `https://www.youtube.com/watch?v=${video.youtube_id}`;
+  }
+
+  try {
+    // 3. Generate/Extract via Gemini
+    let generatedChapters;
+    if (source === 'utterances') {
+      generatedChapters = await generateChaptersWithGemini(analysisData);
+    } else {
+      generatedChapters = await getChaptersFromYoutubeLink(analysisData);
+    }
+
+    if (!Array.isArray(generatedChapters)) {
+      console.error("Gemini returned non-array result:", generatedChapters);
+      return { ok: false, error: "AI could not identify any chapters in the source text." };
+    }
+
+    // 4. Batch Delete Existing & Insert New
+    const adminSupabase = await createAdminClient();
+    
+    // Delete all current chapters for this video
+    await adminSupabase.from("video_chapters").delete().eq("video_id", videoId);
+
+    // Insert new chapters
+    const chaptersToInsert = generatedChapters.map((ch: any) => ({
+      video_id: videoId,
+      chapter_title: ch.chapter_title,
+      chapter_type: ch.chapter_type,
+      timestamp_start: ch.timestamp_start,
+      timestamp_end: ch.timestamp_end
+    }));
+
+    const { error: insertError } = await adminSupabase
+      .from("video_chapters")
+      .insert(chaptersToInsert);
+
+    if (insertError) {
+      console.error("Batch Insertion Error:", insertError);
+      return { ok: false, error: "Failed to persist magic chapters to database." };
+    }
+
+    return { ok: true };
+  } catch (err: any) {
+    console.error("Magic Load Action Error:", err);
+    return { ok: false, error: err.message || "An unexpected error occurred during AI analysis." };
+  }
+}
+
+function formatTimestamp(ms: number) {
+  const totalSeconds = Math.floor(ms / 1000);
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${seconds.toString().padStart(2, "0")}`;
+}
+
+export async function deleteAllVideoChaptersAction(videoId: string): Promise<VideoActionResult> {
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("video_chapters")
+    .delete()
+    .eq("video_id", videoId);
+
+  if (error) {
+    console.error("[deleteAllVideoChaptersAction] error:", error);
+    return { ok: false, error: error.message };
+  }
   return { ok: true };
 }

@@ -1,0 +1,120 @@
+import { GoogleGenerativeAI } from "@google/generative-ai";
+
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
+
+/**
+ * Standardizes Gemini model to 2.5 Flash as requested.
+ */
+const MODEL_NAME = "gemini-2.5-flash";
+
+function parseGeminiResponse(text: string) {
+  try {
+    // Clean up potential markdown formatting
+    const cleaned = text.replace(/```json/g, "").replace(/```/g, "").trim();
+    return JSON.parse(cleaned);
+  } catch (err) {
+    console.error("Failed to parse Gemini response:", text);
+    throw new Error("AI returned invalid JSON formatting.");
+  }
+}
+
+/**
+ * Generates video chapters based on transcription data.
+ * Supports raw full_text or structured AssemblyAI utterances.
+ */
+export async function generateChaptersWithGemini(data: string | any[]) {
+  const model = genAI.getGenerativeModel({ model: MODEL_NAME });
+
+  let inputContent = "";
+  if (Array.isArray(data)) {
+    // Format AssemblyAI utterances for the AI
+    // Utterances have { start, end, text, speaker }
+    inputContent = data.map(u => {
+      const startSec = (u.start / 1000).toFixed(3);
+      return `[${startSec}s] Speaker ${u.speaker}: ${u.text}`;
+    }).join("\n");
+  } else {
+    inputContent = data;
+  }
+
+  const prompt = `
+    You are an expert at analyzing Filipino rap battle transcripts (FlipTop style).
+    Your task is to identify key segments in the video and provide timestamps for them.
+    
+    The input is a transcription ${Array.isArray(data) ? "with speaker tags and millisecond timestamps" : "text"}.
+    
+    Typical segments to look for:
+    - "Coin Toss" / "Intro"
+    - "Round 1" (and which emcee is rapping)
+    - "Round 2"
+    - "Round 3"
+    - "Judging" / "Decision"
+    - "Interview" / "Outro"
+
+    Return ONLY a JSON array of objects with this structure:
+    [
+      {
+        "chapter_title": "Emcee A vs Emcee B - Round 1",
+        "chapter_type": "round",
+        "timestamp_start": "00:02:15",
+        "timestamp_end": "00:05:30"
+      }
+    ]
+
+    Rules:
+    1. Chapter types MUST be one of: "coin_toss", "round", "judging", "interview", "promo".
+    2. Timestamps MUST be in HH:MM:SS format.
+    3. Ensure segments cover the entire battle sequence logically.
+    4. For "round", include the Emcee name if identifiable from the text.
+
+    Transcription Data:
+    ${inputContent.substring(0, 30000)} 
+  `;
+
+  try {
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    return parseGeminiResponse(response.text());
+  } catch (err: any) {
+    console.error("Gemini Generation Error:", err);
+    throw new Error(`AI Analysis failed: ${err.message}`);
+  }
+}
+
+/**
+ * Analyzes a YouTube link directly to identify chapters.
+ */
+export async function getChaptersFromYoutubeLink(youtubeUrl: string) {
+  const model = genAI.getGenerativeModel({ model: MODEL_NAME });
+
+  const prompt = `
+    You are an expert at rap battle history. Analyze the following YouTube video link:
+    ${youtubeUrl}
+
+    Identify the segments (rounds, judging, etc.) for this specific battle if you know it, 
+    or estimate the structure typical for this type of video.
+
+    Return ONLY a JSON array:
+    [
+      {
+        "chapter_title": "Battle Name - Round 1",
+        "chapter_type": "round",
+        "timestamp_start": "00:02:15",
+        "timestamp_end": "00:05:30"
+      }
+    ]
+
+    Rules:
+    1. Types: "coin_toss", "round", "judging", "interview", "promo".
+    2. Format: HH:MM:SS.
+  `;
+
+  try {
+    const result = await model.generateContent(prompt);
+    const response = await result.response;
+    return parseGeminiResponse(response.text());
+  } catch (err: any) {
+    console.error("Gemini Link Analysis Error:", err);
+    throw new Error(`AI Link Analysis failed: ${err.message}`);
+  }
+}
