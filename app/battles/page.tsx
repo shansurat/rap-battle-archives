@@ -277,8 +277,17 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
 
                 <div className="flex flex-col flex-1 p-5 gap-5">
                   <div className="space-y-2">
-                    <h2 className="text-xl font-black tracking-tight text-white leading-[1.1] transition-colors group-hover:text-red-500 line-clamp-2">
-                      {battle.title}
+                    <h2 className="text-xl font-black tracking-normal text-white leading-tight transition-colors group-hover:text-red-500 line-clamp-2">
+                      {battle.title.split(' ').map((word: string, i: number) => (
+                        <span key={i}>
+                          {word.toLowerCase() === 'vs' ? (
+                            <span className="text-[12px] font-black uppercase tracking-normal text-zinc-500 px-1 italic opacity-60">vs</span>
+                          ) : (
+                            word
+                          )}
+                          {i < battle.title.split(' ').length - 1 && ' '}
+                        </span>
+                      ))}
                     </h2>
                     <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
                       <span>{battle.eventDate ? formatDate(battle.eventDate) : "Unknown Date"}</span>

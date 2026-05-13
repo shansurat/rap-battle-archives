@@ -65,10 +65,14 @@ export function BattleHero({
 
           {/* Dynamic Matchup Title */}
           <div className="relative mb-10">
-            <h1 className="text-4xl md:text-7xl lg:text-8xl font-black tracking-tighter leading-[0.85] uppercase text-white max-w-5xl mx-auto drop-shadow-2xl">
+            <h1 className="text-5xl md:text-8xl lg:text-9xl font-black tracking-normal leading-none text-white max-w-7xl mx-auto drop-shadow-2xl flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-0">
               {teamList.map((team: any, idx: number) => (
-                <span key={idx} className="block lg:inline">
-                  {idx > 0 && <span className="text-red-600 mx-4 lg:mx-8 block lg:inline-block">VS</span>}
+                <span key={idx} className="flex items-center">
+                  {idx > 0 && (
+                    <span className="text-white/40 mx-4 lg:mx-6 font-black uppercase tracking-tight italic text-2xl md:text-5xl lg:text-6xl drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]">
+                      vs
+                    </span>
+                  )}
                   <span className="inline-block transition-transform hover:scale-105 duration-500 cursor-default">
                     {team.map((p: any) => p.emcee?.stage_name).join(" & ")}
                   </span>
