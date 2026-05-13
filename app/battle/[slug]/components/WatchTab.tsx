@@ -247,20 +247,6 @@ export function WatchTab({
 
                 <div className="flex items-center gap-2">
                   <button
-                    onClick={() => setIsImmersionMode(!isImmersionMode)}
-                    className={cn("w-8 h-8 rounded-full flex items-center justify-center transition-all", isImmersionMode ? "bg-red-500/15 text-red-500" : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white")}
-                    title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
-                  >
-                    <Captions className="w-4 h-4" />
-                  </button>
-                  <button
-                    onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
-                    className={cn("w-8 h-8 rounded-full flex items-center justify-center transition-all", isWordSyncEnabled ? "bg-red-500/15 text-red-500" : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white")}
-                    title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
-                  >
-                    <AudioLines className="w-4 h-4" />
-                  </button>
-                  <button
                     onClick={() => playerRef.current?.enterFullscreen()}
                     className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
                     title="Fullscreen"
@@ -322,6 +308,28 @@ export function WatchTab({
                 ) : playerState.paused ? (
                   <span className="text-zinc-600">Paused</span>
                 ) : null}
+              </div>
+              <div className="flex items-center gap-2 mr-2">
+                <button
+                  onClick={() => setIsImmersionMode(!isImmersionMode)}
+                  className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center transition-all",
+                    isImmersionMode ? "bg-red-500/20 text-red-500 shadow-lg shadow-red-900/10" : "opacity-30 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+                  )}
+                  title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
+                >
+                  <Captions className="w-4 h-4" />
+                </button>
+                <button
+                  onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
+                  className={cn(
+                    "w-8 h-8 rounded-full flex items-center justify-center transition-all",
+                    isWordSyncEnabled ? "bg-red-500/20 text-red-500 shadow-lg shadow-red-900/10" : "opacity-30 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+                  )}
+                  title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
+                >
+                  <AudioLines className="w-4 h-4" />
+                </button>
               </div>
               <div className="flex items-center gap-1.5 p-1 bg-zinc-900/50 border border-zinc-800/50 rounded-full">
                 <button
