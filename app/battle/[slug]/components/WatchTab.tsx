@@ -337,22 +337,15 @@ export function WatchTab({
             </div>
 
             <div className="flex items-center gap-4 shrink-0">
-              {isSwitching && (
-                <div className="flex items-center gap-2 px-3 py-1 bg-red-500/10 border border-red-500/20 rounded-full animate-in fade-in zoom-in duration-300">
-                  <div className="w-1 h-1 bg-red-500 rounded-full animate-ping" />
-                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-red-500">
-                    Switching...
-                  </span>
-                </div>
-              )}
-              {playerState.isBuffering && !isSwitching && (
-                <div className="flex items-center gap-2 px-3 py-1 bg-zinc-900/50 border border-zinc-800/50 rounded-full animate-in fade-in zoom-in duration-300">
-                  <div className="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-pulse" />
-                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500">
-                    Buffering...
-                  </span>
-                </div>
-              )}
+              <div className="text-[9px] font-black uppercase tracking-[0.2em]">
+                {isSwitching ? (
+                  <span className="text-red-500 animate-pulse">Switching...</span>
+                ) : playerState.isBuffering ? (
+                  <span className="text-zinc-500 animate-pulse">Buffering...</span>
+                ) : playerState.paused ? (
+                  <span className="text-zinc-600">Paused</span>
+                ) : null}
+              </div>
               <div className="flex items-center gap-1.5 p-1 bg-zinc-900/50 border border-zinc-800/50 rounded-full">
                 <button
                   onClick={() => toggleNativeEmbed(false)}

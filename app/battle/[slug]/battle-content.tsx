@@ -92,7 +92,7 @@ export function BattleContent({
     duration: 0,
     muted: false,
     volume: 1,
-    isBuffering: false
+    isBuffering: true
   });
   const [showFeedback, setShowFeedback] = useState<'play' | 'pause' | null>(null);
   const [isImmersionMode, setIsImmersionMode] = useState(false);
@@ -293,11 +293,12 @@ export function BattleContent({
               setupInterval();
             },
             onStateChange: (event: any) => {
-              // 1 = playing, 2 = paused, 3 = buffering
+              // -1 = unstarted, 0 = ended, 1 = playing, 2 = paused, 3 = buffering, 5 = video cued
+              const isBuffering = event.data === 3 || event.data === -1;
               setPlayerState(prev => ({
                 ...prev,
                 paused: event.data !== 1,
-                isBuffering: event.data === 3,
+                isBuffering,
                 duration: event.target.getDuration()
               }));
             }
