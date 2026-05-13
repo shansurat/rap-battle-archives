@@ -11,7 +11,7 @@ import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Search, X, Calendar, Trophy, Eye, Shield, ArrowLeft } from "lucide-react";
+import { Search, X, Calendar, Trophy, Eye, Shield, ArrowRight } from "lucide-react";
 import { BattleSearch } from "./battle-search";
 
 // Assign participant letters: a, b, c, ...
@@ -252,7 +252,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
 
           return (
             <Link key={battle.id} href={`/battle/${battle.slug}`} className="block h-full">
-              <article className="group relative flex flex-col h-full bg-zinc-950 border border-zinc-900 rounded-lg overflow-hidden transition-all duration-500 hover:border-zinc-700 hover:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] transform-gpu">
+              <article className="group relative flex flex-col h-full bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu">
                 <figure className="relative aspect-[3/1] w-full overflow-hidden m-0">
                   {battle.thumbnailUrl ? (
                     <img
@@ -302,22 +302,29 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
                       </div>
                     )}
 
-                    {battle.eventName && (
+                    {(battle.eventName || battle.tournamentName) && (
                       <div className="flex items-center gap-3 text-zinc-400">
-                        <Calendar className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                        <span className="text-xs font-semibold truncate leading-none">{battle.eventName}</span>
-                      </div>
-                    )}
-                    
-                    {battle.tournamentName && (
-                      <div className="flex items-center gap-3 text-zinc-400">
-                        <Trophy className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                        <div className="flex items-center gap-2.5 overflow-hidden">
-                          <span className="text-xs font-semibold truncate leading-none">{battle.tournamentName}</span>
-                          {battle.tournamentStage && (
-                            <span className="text-[8px] font-black text-zinc-100 bg-zinc-800 px-1.5 py-0.5 rounded uppercase tracking-[0.1em] whitespace-nowrap">
-                              {battle.tournamentStage}
-                            </span>
+                        {battle.tournamentName ? (
+                          <Trophy className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
+                        ) : (
+                          <Calendar className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
+                        )}
+                        <div className="flex items-center gap-2 overflow-hidden text-xs font-semibold leading-none">
+                          {battle.tournamentName && (
+                            <div className="flex items-center gap-2 overflow-hidden">
+                              <span className="truncate">{battle.tournamentName}</span>
+                              {battle.tournamentStage && (
+                                <span className="text-[8px] font-black text-zinc-100 bg-zinc-800 px-1.5 py-0.5 rounded uppercase tracking-[0.1em] whitespace-nowrap">
+                                  {battle.tournamentStage}
+                                </span>
+                              )}
+                            </div>
+                          )}
+                          {battle.tournamentName && battle.eventName && (
+                            <div className="h-1 w-1 rounded-full bg-zinc-800 flex-shrink-0" />
+                          )}
+                          {battle.eventName && (
+                            <span className="truncate">{battle.eventName}</span>
                           )}
                         </div>
                       </div>
@@ -326,9 +333,9 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
                 </div>
 
                 {/* Hover Action Button */}
-                <div className="absolute bottom-4 right-4 z-20 translate-x-4 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-red-600 text-white shadow-[0_0_20px_rgba(220,38,38,0.4)]">
-                    <ArrowLeft className="w-5 h-5" />
+                <div className="absolute bottom-5 right-5 z-20 translate-x-4 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
+                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-red-600 text-white shadow-[0_10px_20px_-5px_rgba(220,38,38,0.5)]">
+                    <ArrowRight className="w-5 h-5" />
                   </div>
                 </div>
 
