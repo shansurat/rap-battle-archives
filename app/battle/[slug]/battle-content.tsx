@@ -107,6 +107,7 @@ export function BattleContent({
   }, { fallbackData: initialBattle, refreshInterval: 300000 }); // Refresh every 5 mins
 
   const playerRef = useRef<MediaPlayerInstance>(null);
+  const ytPlayerRef = useRef<any>(null);
   const [playerState, setPlayerState] = useState({
     paused: true,
     currentTime: 0,
@@ -118,6 +119,26 @@ export function BattleContent({
   const [isImmersionMode, setIsImmersionMode] = useState(false);
   const [isWordSyncEnabled, setIsWordSyncEnabled] = useState(false);
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
+  const [useNativeEmbed, setUseNativeEmbed] = useState(false);
+
+  useEffect(() => {
+    const saved = localStorage.getItem("battle_use_native_embed");
+    if (saved === "true") setUseNativeEmbed(true);
+  }, []);
+
+  const toggleNativeEmbed = (val: boolean) => {
+    // Explicitly pause both players before switching to avoid dual-audio
+    if (playerRef.current) {
+      try { playerRef.current.pause(); } catch(e) {}
+    }
+    if (ytPlayerRef.current && ytPlayerRef.current.pauseVideo) {
+      try { ytPlayerRef.current.pauseVideo(); } catch(e) {}
+    }
+    
+    setUseNativeEmbed(val);
+    localStorage.setItem("battle_use_native_embed", String(val));
+  };
+
 
   const videoParts = useMemo(() => {
     return (battle?.battle_youtube_parts || [])
@@ -150,6 +171,75 @@ export function BattleContent({
     return lines;
   }, [activeVideo, activeVideoIndex, processedLines]);
 
+  // YouTube Iframe API Bridge for Native Player Sync
+  useEffect(() => {
+    if (!useNativeEmbed) {
+      if (ytPlayerRef.current) {
+        try {
+          ytPlayerRef.current.destroy();
+        } catch (e) {}
+        ytPlayerRef.current = null;
+      }
+      return;
+    }
+
+    let interval: NodeJS.Timeout;
+
+    const initPlayer = () => {
+      // @ts-ignore
+      if (window.YT && window.YT.Player) {
+        if (ytPlayerRef.current) return;
+        
+        // @ts-ignore
+        ytPlayerRef.current = new window.YT.Player('native-youtube-player', {
+          events: {
+            onReady: (event: any) => {
+              const duration = event.target.getDuration();
+              setPlayerState(prev => ({ ...prev, duration }));
+              
+              interval = setInterval(() => {
+                if (ytPlayerRef.current && ytPlayerRef.current.getCurrentTime) {
+                  try {
+                    const time = ytPlayerRef.current.getCurrentTime();
+                    handleTimeUpdate(time);
+                  } catch (e) {}
+                }
+              }, 250);
+            },
+            onStateChange: (event: any) => {
+              // 1 = playing, 2 = paused
+              setPlayerState(prev => ({ 
+                ...prev, 
+                paused: event.data !== 1,
+                duration: event.target.getDuration() 
+              }));
+            }
+          }
+        });
+      } else {
+        if (!document.getElementById('youtube-api')) {
+          const tag = document.createElement('script');
+          tag.id = 'youtube-api';
+          tag.src = "https://www.youtube.com/iframe_api";
+          const firstScriptTag = document.getElementsByTagName('script')[0];
+          firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
+        }
+        setTimeout(initPlayer, 200);
+      }
+    };
+
+    const timer = setTimeout(initPlayer, 500);
+
+    return () => {
+      clearTimeout(timer);
+      if (interval) clearInterval(interval);
+      if (ytPlayerRef.current) {
+        try { ytPlayerRef.current.destroy(); } catch(e) {}
+        ytPlayerRef.current = null;
+      }
+    };
+  }, [useNativeEmbed, activeVideo?.youtube_id]);
+
   const teamList = useMemo(() => {
     const participants = battle?.battle_participants || [];
     const teams = participants.reduce((acc: any, p: any) => {
@@ -178,14 +268,16 @@ export function BattleContent({
   }, [judgments, teamList]);
 
   const handleTimeUpdate = (time: number) => {
-    if (!playerRef.current) return;
-    setPlayerState({
+    setPlayerState(prev => ({ 
+      ...prev, 
       currentTime: time,
-      duration: playerRef.current.duration,
-      paused: playerRef.current.paused,
-      muted: playerRef.current.muted,
-      volume: playerRef.current.volume
-    });
+      ...(playerRef.current ? {
+        duration: playerRef.current.duration,
+        paused: playerRef.current.paused,
+        muted: playerRef.current.muted,
+        volume: playerRef.current.volume
+      } : {})
+    }));
   };
 
   const [activeTab, setActiveTab] = useState("intel");
@@ -500,7 +592,7 @@ export function BattleContent({
         {/* Tab Content */}
         <div className="transition-all duration-500 ease-in-out">
 
-          {activeTab === "watch" &&
+          {activeTab === "watch" && (
             <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
               <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
@@ -527,26 +619,39 @@ export function BattleContent({
                       }
                       setTimeout(() => setShowFeedback(null), 250);
                     }}>
-                      <ArchivePlayer
-                        key={activeVideo?.youtube_id}
-                        ref={playerRef}
-                        youtubeId={activeVideo?.youtube_id}
-                        title={battle.name}
-                        className="w-full h-full"
-                        showDefaultLayout={false}
-                        autoplay={true}
-                        onTimeUpdate={handleTimeUpdate}
-                      />
-                      {showFeedback && (
-                        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-50">
-                          <div className="w-20 h-20 bg-zinc-950/80 rounded-full flex items-center justify-center animate-ping-once border border-white/10 backdrop-blur-md">
-                            {showFeedback === 'play' ? (
-                              <Play className="w-8 h-8 text-white fill-current translate-x-1" />
-                            ) : (
-                              <Pause className="w-8 h-8 text-white fill-current" />
-                            )}
-                          </div>
-                        </div>
+                      {useNativeEmbed ? (
+                        <iframe
+                          id="native-youtube-player"
+                          src={`https://www.youtube.com/embed/${activeVideo?.youtube_id}?autoplay=1&rel=0&modestbranding=1&enablejsapi=1`}
+                          title={battle.name}
+                          className="w-full h-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                          allowFullScreen
+                        ></iframe>
+                      ) : (
+                        <>
+                          <ArchivePlayer
+                            key={activeVideo?.youtube_id}
+                            ref={playerRef}
+                            youtubeId={activeVideo?.youtube_id}
+                            title={battle.name}
+                            className="w-full h-full"
+                            showDefaultLayout={false}
+                            autoplay={activeTab === "watch"}
+                            onTimeUpdate={handleTimeUpdate}
+                          />
+                          {showFeedback && (
+                            <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-50">
+                              <div className="w-20 h-20 bg-zinc-950/80 rounded-full flex items-center justify-center animate-ping-once border border-white/10 backdrop-blur-md">
+                                {showFeedback === 'play' ? (
+                                  <Play className="w-8 h-8 text-white fill-current translate-x-1" />
+                                ) : (
+                                  <Pause className="w-8 h-8 text-white fill-current" />
+                                )}
+                              </div>
+                            </div>
+                          )}
+                        </>
                       )}
                     </div>
                   </div>
@@ -585,136 +690,178 @@ export function BattleContent({
                     </div>
                   )}
 
-                  {/* Container: Player Controls */}
-                  <div className="bg-zinc-950 border border-zinc-900 rounded-xl p-4 shadow-2xl space-y-4">
-                    {/* Progress Bar */}
-                    <div
-                      ref={progressSliderRef}
-                      className="group/progress relative h-1.5 w-full bg-zinc-900 rounded-full cursor-pointer overflow-hidden"
-                      onMouseDown={(e) => {
-                        setIsDraggingProgress(true);
-                        handleProgressChange(e);
-                      }}
-                    >
+                  {/* Container: Player Controls (Only in Archive Mode) */}
+                  {!useNativeEmbed && (
+                    <div className="bg-zinc-950 border border-zinc-900 rounded-xl p-4 shadow-2xl space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+                      {/* Progress Bar */}
                       <div
-                        className="absolute h-full bg-red-600 transition-all duration-150"
-                        style={{ width: `${(playerState.currentTime / (playerState.duration || 1)) * 100}%` }}
-                      />
-                    </div>
+                        ref={progressSliderRef}
+                        className="group/progress relative h-1.5 w-full bg-zinc-900 rounded-full cursor-pointer overflow-hidden"
+                        onMouseDown={(e) => {
+                          setIsDraggingProgress(true);
+                          handleProgressChange(e);
+                        }}
+                      >
+                        <div
+                          className="absolute h-full bg-red-600 transition-all duration-150"
+                          style={{ width: `${(playerState.currentTime / (playerState.duration || 1)) * 100}%` }}
+                        />
+                      </div>
 
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-5">
-                        <div className="flex items-center gap-3">
-                          <button
-                            onClick={() => playerRef.current ? playerRef.current.currentTime -= 5 : null}
-                            className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
-                            title="Rewind 5s"
-                          >
-                            <RotateCcw className="w-4 h-4" />
-                          </button>
-
-                          <button
-                            onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
-                            className="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all active:scale-95 shadow-lg shadow-red-900/20"
-                          >
-                            {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
-                          </button>
-
-                          <button
-                            onClick={() => playerRef.current ? playerRef.current.currentTime += 5 : null}
-                            className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
-                            title="Forward 5s"
-                          >
-                            <RotateCw className="w-4 h-4" />
-                          </button>
-                        </div>
-
-                        <div className="flex flex-col">
-                          <div className="flex items-center gap-4 text-[12px] font-mono font-black tracking-widest text-zinc-500">
-                            <span className="text-white">{formatTime(playerState.currentTime)}</span>
-                            <span className="text-zinc-800">/</span>
-                            <span>{formatTime(playerState.duration)}</span>
-                          </div>
-                        </div>
-
-                        {/* Volume Control */}
-                        <div className="flex items-center gap-0 group/volume">
-                          <button
-                            onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
-                            className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 group-hover/volume:opacity-100 group-hover/volume:bg-zinc-800 text-zinc-400 hover:text-white transition-all z-10"
-                          >
-                            {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
-                          </button>
-
-                          <div className="w-0 group-hover/volume:w-28 overflow-hidden transition-all duration-300 ease-out flex items-center ml-2">
-                            <div
-                              ref={volumeSliderRef}
-                              className="w-24 h-8 flex items-center cursor-pointer group/vol-slider relative"
-                              onMouseDown={(e) => {
-                                e.stopPropagation();
-                                setIsDraggingVolume(true);
-                                handleVolumeChange(e);
-                              }}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-5">
+                          <div className="flex items-center gap-3">
+                            <button
+                              onClick={() => playerRef.current ? playerRef.current.currentTime -= 5 : null}
+                              className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
+                              title="Rewind 5s"
                             >
-                              <div className="absolute w-full h-1 bg-zinc-900 rounded-full" />
-                              <div className="absolute h-1 bg-red-600 rounded-full" style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }} />
-                              <div className="absolute w-3 h-3 bg-white rounded-full shadow-lg border border-zinc-400 opacity-0 group-hover/vol-slider:opacity-100 transition-opacity z-20" style={{ left: `calc(${playerState.muted ? 0 : playerState.volume * 100}% - 6px)` }} />
+                              <RotateCcw className="w-4 h-4" />
+                            </button>
+
+                            <button
+                              onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
+                              className="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all active:scale-95 shadow-lg shadow-red-900/20"
+                            >
+                              {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
+                            </button>
+
+                            <button
+                              onClick={() => playerRef.current ? playerRef.current.currentTime += 5 : null}
+                              className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
+                              title="Forward 5s"
+                            >
+                              <RotateCw className="w-4 h-4" />
+                            </button>
+                          </div>
+
+                          <div className="flex flex-col">
+                            <div className="flex items-center gap-4 text-[12px] font-mono font-black tracking-widest text-zinc-500">
+                              <span className="text-white">{formatTime(playerState.currentTime)}</span>
+                              <span className="text-zinc-800">/</span>
+                              <span>{formatTime(playerState.duration)}</span>
+                            </div>
+                          </div>
+
+                          {/* Volume Control */}
+                          <div className="flex items-center gap-0 group/volume">
+                            <button
+                              onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
+                              className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 group-hover/volume:opacity-100 group-hover/volume:bg-zinc-800 text-zinc-400 hover:text-white transition-all z-10"
+                            >
+                              {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
+                            </button>
+
+                            <div className="w-0 group-hover/volume:w-28 overflow-hidden transition-all duration-300 ease-out flex items-center ml-2">
+                              <div
+                                ref={volumeSliderRef}
+                                className="w-24 h-8 flex items-center cursor-pointer group/vol-slider relative"
+                                onMouseDown={(e) => {
+                                  e.stopPropagation();
+                                  setIsDraggingVolume(true);
+                                  handleVolumeChange(e);
+                                }}
+                              >
+                                <div className="absolute w-full h-1 bg-zinc-900 rounded-full" />
+                                <div className="absolute h-1 bg-red-600 rounded-full" style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }} />
+                                <div className="absolute w-3 h-3 bg-white rounded-full shadow-lg border border-zinc-400 opacity-0 group-hover/vol-slider:opacity-100 transition-opacity z-20" style={{ left: `calc(${playerState.muted ? 0 : playerState.volume * 100}% - 6px)` }} />
+                              </div>
                             </div>
                           </div>
                         </div>
-                      </div>
 
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={() => setIsImmersionMode(!isImmersionMode)}
-                          className={cn("w-8 h-8 rounded-full flex items-center justify-center transition-all", isImmersionMode ? "bg-red-500/15 text-red-500" : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white")}
-                          title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
-                        >
-                          <Captions className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
-                          className={cn("w-8 h-8 rounded-full flex items-center justify-center transition-all", isWordSyncEnabled ? "bg-red-500/15 text-red-500" : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white")}
-                          title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
-                        >
-                          <AudioLines className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => playerRef.current?.enterFullscreen()}
-                          className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
-                        >
-                          <Maximize className="w-4 h-4" />
-                        </button>
+                        <div className="flex items-center gap-2">
+                          <button
+                            onClick={() => setIsImmersionMode(!isImmersionMode)}
+                            className={cn("w-8 h-8 rounded-full flex items-center justify-center transition-all", isImmersionMode ? "bg-red-500/15 text-red-500" : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white")}
+                            title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
+                          >
+                            <Captions className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
+                            className={cn("w-8 h-8 rounded-full flex items-center justify-center transition-all", isWordSyncEnabled ? "bg-red-500/15 text-red-500" : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white")}
+                            title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
+                          >
+                            <AudioLines className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => playerRef.current?.enterFullscreen()}
+                            className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
+                            title="Fullscreen"
+                          >
+                            <Maximize className="w-4 h-4" />
+                          </button>
+                          <Link
+                            href={`https://youtube.com/watch?v=${activeVideo?.youtube_id}`}
+                            target="_blank"
+                            className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
+                            title="Watch on YouTube"
+                          >
+                            <Youtube className="w-4 h-4" />
+                          </Link>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Metadata & Toggle Bar (Always Visible) */}
+                  <div className="flex items-center justify-between gap-8 px-2">
+                    <div className="flex items-center gap-6 overflow-hidden">
+                      {videoParts.length > 1 && (
+                        <div className="flex items-center gap-2 shrink-0">
+                          {videoParts.map((part: any, idx: number) => (
+                            <button 
+                              key={idx} 
+                              onClick={() => setActiveVideoIndex(idx)} 
+                              className={cn(
+                                "w-8 h-8 rounded flex items-center justify-center text-[10px] font-black transition-all", 
+                                activeVideoIndex === idx 
+                                  ? "bg-red-600 text-white shadow-lg shadow-red-900/20" 
+                                  : "bg-zinc-900 text-zinc-600 hover:text-white hover:bg-zinc-800"
+                              )}
+                            >
+                              {part.part_index || idx + 1}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                      <div className="flex items-center gap-3 overflow-hidden min-w-0">
+                        {activeVideo?.youtube_title && (
+                          <span className={cn(
+                            "text-sm font-mono font-bold truncate transition-colors",
+                            useNativeEmbed ? "text-zinc-500" : "text-zinc-200"
+                          )}>
+                            {activeVideo.youtube_title}
+                          </span>
+                        )}
                       </div>
                     </div>
 
-                    {/* Footer Row: Parts + Title + Link */}
-                    <div className="pt-4 border-t border-zinc-900/50 flex items-center justify-between gap-8">
-                      <div className="flex items-center gap-6 overflow-hidden">
-                        {videoParts.length > 1 && (
-                          <div className="flex items-center gap-2 shrink-0 border-zinc-900/50">
-                            {videoParts.map((part: any, idx: number) => (
-                              <button key={idx} onClick={() => setActiveVideoIndex(idx)} className={cn("w-8 h-8 rounded flex items-center justify-center text-[10px] font-black transition-all", activeVideoIndex === idx ? "bg-red-600 text-white shadow-lg shadow-red-900/20" : "bg-zinc-900 text-zinc-600 hover:text-white hover:bg-zinc-800")}>
-                                {part.part_index || idx + 1}
-                              </button>
-                            ))}
-                          </div>
-                        )}
-                        <div className="flex items-center gap-3 overflow-hidden min-w-0">
-                          {activeVideo?.youtube_title && (
-                            <span className="text-sm font-mono font-bold text-zinc-200 truncate">
-                              {activeVideo.youtube_title}
-                            </span>
+                    <div className="flex items-center gap-4 shrink-0">
+                      <div className="flex items-center gap-1.5 p-1 bg-zinc-900/50 border border-zinc-800/50 rounded-full">
+                        <button
+                          onClick={() => toggleNativeEmbed(false)}
+                          className={cn(
+                            "flex items-center gap-2 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] transition-all",
+                            !useNativeEmbed 
+                              ? "bg-red-600 text-white shadow-lg shadow-red-900/20" 
+                              : "text-zinc-500 hover:text-zinc-300"
                           )}
-                        </div>
-                        <Link
-                          href={`https://youtube.com/watch?v=${activeVideo?.youtube_id}`}
-                          target="_blank"
-                          className="flex items-center gap-2.5 px-4 py-2 rounded-full bg-zinc-900/50 border border-zinc-800/50 text-[10px] font-black uppercase tracking-[0.15em] text-zinc-500 hover:text-white hover:bg-zinc-800 hover:border-zinc-700 transition-all shrink-0 group"
                         >
-                          <Youtube className="w-3.5 h-3.5 text-zinc-600 group-hover:text-red-600 transition-colors" />
-                          Original
-                        </Link>
+                          Archive
+                        </button>
+                        <button
+                          onClick={() => toggleNativeEmbed(true)}
+                          className={cn(
+                            "flex items-center gap-2 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] transition-all",
+                            useNativeEmbed 
+                              ? "bg-red-600 text-white shadow-lg shadow-red-900/20" 
+                              : "text-zinc-500 hover:text-zinc-300"
+                          )}
+                        >
+                          Native
+                        </button>
                       </div>
                     </div>
                   </div>
@@ -734,8 +881,11 @@ export function BattleContent({
                                 <div
                                   key={idx}
                                   onClick={() => {
-                                    if (playerRef.current) {
-                                      playerRef.current.currentTime = line.start / 1000;
+                                    const time = line.start / 1000;
+                                    if (useNativeEmbed && ytPlayerRef.current?.seekTo) {
+                                      ytPlayerRef.current.seekTo(time, true);
+                                    } else if (playerRef.current) {
+                                      playerRef.current.currentTime = time;
                                       playerRef.current.play();
                                     }
                                   }}
@@ -798,7 +948,7 @@ export function BattleContent({
                   )}
                 </div>
               </div>
-            }
+            )}
 
           {/* EMCEES TAB */}
           {activeTab === "emcees" && (
