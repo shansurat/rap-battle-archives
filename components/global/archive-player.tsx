@@ -17,6 +17,7 @@ interface ArchivePlayerProps {
   showDefaultLayout?: boolean;
   initialTime?: number;
   onReady?: () => void;
+  children?: React.ReactNode;
 }
 
 export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>(({
@@ -28,29 +29,26 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
   showDefaultLayout = true,
   initialTime = 0,
   onReady,
+  children,
 }, ref) => {
   if (!youtubeId) return null;
 
   return (
-    <div className="group relative w-full h-full bg-black flex items-center justify-center">
-      <MediaPlayer
-        ref={ref}
-        title={title}
-        src={`youtube/${youtubeId}?controls=0&rel=0&modestbranding=1&iv_load_policy=3&showinfo=0`}
-        autoplay={autoplay}
-        onTimeUpdate={(detail) => onTimeUpdate?.(detail.currentTime)}
-        onCanPlay={(detail) => {
-          if (initialTime > 0 && ref && 'current' in ref && ref.current) {
-            ref.current.currentTime = initialTime;
-          }
-          onReady?.();
-        }}
-        className={cn(
-          className || "w-full aspect-video bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5",
-          // Force hide any center play buttons or toggle icons
-          "[&_.vds-play-button]:hidden [&_.vds-toggle-button]:hidden [&_.vds-big-play-button]:hidden"
-        )}
-      >
+    <MediaPlayer
+      ref={ref}
+      title={title}
+      src={`youtube/${youtubeId}?controls=0&rel=0&modestbranding=1&iv_load_policy=3&showinfo=0`}
+      autoplay={autoplay}
+      onTimeUpdate={(detail) => onTimeUpdate?.(detail.currentTime)}
+      onCanPlay={(detail) => {
+        if (initialTime > 0 && ref && 'current' in ref && ref.current) {
+          ref.current.currentTime = initialTime;
+        }
+        onReady?.();
+      }}
+      className={cn("w-full h-auto flex flex-col gap-4", className)}
+    >
+      <div className="relative aspect-video bg-black rounded-xl overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5">
         <style dangerouslySetInnerHTML={{ __html: `
           /* Aggressively hide all center overlays, gestures, and toggle icons */
           [data-media-player] .vds-play-button, 
@@ -77,13 +75,11 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
             icons={defaultLayoutIcons}
           />
         )}
-      </MediaPlayer>
+      </div>
       
-      {/* Aesthetic Overlays */}
-      {!className?.includes('rounded-none') && (
-        <div className="absolute inset-0 pointer-events-none border border-white/5 rounded-lg" />
-      )}
-    </div>
+      {/* External Controls Slot (Children) */}
+      {children}
+    </MediaPlayer>
   );
 });
 
