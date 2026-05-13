@@ -94,14 +94,14 @@ export function WatchTab({
             !isImmersionMode ? "w-full" : "lg:max-h-[calc(100vh-580px)] lg:min-h-[400px] lg:w-auto lg:mx-auto"
           )}>
             <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10"></div>
-            <div className="relative w-full h-full cursor-pointer">
+            <div className="relative w-full h-full">
               {/* Native Player Container */}
               <div 
                 className={cn(
-                  "w-full h-full transition-opacity duration-500", 
+                  "w-full h-full transition-all duration-500", 
                   !useNativeEmbed 
-                    ? "opacity-0 pointer-events-none absolute inset-0 z-0" 
-                    : "opacity-100 z-10"
+                    ? "opacity-0 pointer-events-none absolute inset-0 z-0 invisible" 
+                    : "opacity-100 z-50 visible"
                 )}
               >
                 <div id="native-youtube-player" className="w-full h-full" />
@@ -110,22 +110,11 @@ export function WatchTab({
               {/* Archive Player Container */}
               <div 
                 className={cn(
-                  "w-full h-full transition-opacity duration-500", 
+                  "w-full h-full transition-all duration-500", 
                   useNativeEmbed 
-                    ? "opacity-0 pointer-events-none absolute inset-0 z-0" 
-                    : "opacity-100 z-10"
+                    ? "opacity-0 pointer-events-none absolute inset-0 z-0 invisible" 
+                    : "opacity-100 z-10 visible"
                 )}
-                onClick={() => {
-                  if (!playerRef.current) return;
-                  if (playerRef.current.paused) {
-                    playerRef.current.play();
-                    setShowFeedback('play');
-                  } else {
-                    playerRef.current.pause();
-                    setShowFeedback('pause');
-                  }
-                  setTimeout(() => setShowFeedback(null), 250);
-                }}
               >
                 <ArchivePlayer
                   key={activeVideo?.youtube_id}
@@ -139,17 +128,6 @@ export function WatchTab({
                   initialTime={playerState.currentTime}
                   onReady={() => setIsSwitching(false)}
                 />
-                {showFeedback && (
-                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-50">
-                    <div className="w-20 h-20 bg-zinc-950/80 rounded-full flex items-center justify-center animate-ping-once border border-white/10 backdrop-blur-md">
-                      {showFeedback === 'play' ? (
-                        <Play className="w-8 h-8 text-white fill-current translate-x-1" />
-                      ) : (
-                        <Pause className="w-8 h-8 text-white fill-current" />
-                      )}
-                    </div>
-                  </div>
-                )}
               </div>
 
             </div>
