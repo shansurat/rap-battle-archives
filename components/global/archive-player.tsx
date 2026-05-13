@@ -46,13 +46,12 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
         }}
         className={className || "w-full aspect-video bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5"}
       >
-        <MediaProvider>
-          <Poster
-            className="absolute inset-0 block h-full w-full bg-black object-cover opacity-0 transition-opacity data-[visible]:opacity-100"
-            src={`https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`}
-            alt={title || "Video poster"}
-          />
-        </MediaProvider>
+        <MediaProvider />
+        <Poster
+          className="absolute inset-0 block h-full w-full bg-black object-cover opacity-0 transition-opacity data-[visible]:opacity-100"
+          src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+          alt={title || "Video poster"}
+        />
         {showDefaultLayout && (
           <DefaultVideoLayout 
             icons={defaultLayoutIcons}
