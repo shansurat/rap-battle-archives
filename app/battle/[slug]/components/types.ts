@@ -1,0 +1,66 @@
+import { MediaPlayerInstance } from "@vidstack/react";
+
+export interface BattleData {
+  id: string;
+  name: string;
+  slug: string;
+  is_promo?: boolean;
+  tournament?: {
+    id: string;
+    name: string;
+    slug: string;
+    year: number;
+    logo_id?: string;
+    logo?: any;
+    series?: any;
+  };
+  event?: {
+    id: string;
+    event_name: string;
+    slug: string;
+    city: string;
+    country: string;
+    date: string;
+    venue_name?: string;
+    organization?: {
+      id: string;
+      name: string;
+      slug: string;
+      logo_id?: string;
+      logo?: any;
+      description?: string;
+      year_established?: number;
+      founder?: string;
+    };
+  };
+  division?: any;
+  host?: any;
+  guest_host_name?: string;
+  battle_participants: any[];
+  battle_youtube_parts: any[];
+  battle_judgments: any[];
+  transcriptions: any[];
+  effective_date?: string;
+  view_count?: number;
+  vocal_format?: string;
+  battle_format?: string;
+  primary_language?: string;
+  tournament_stage?: string;
+}
+
+export interface PlayerState {
+  paused: boolean;
+  currentTime: number;
+  duration: number;
+  muted: boolean;
+  volume: number;
+}
+
+export interface OrgStats {
+  battles: number;
+  events: number;
+  tournaments: number;
+  tournamentBattles?: number;
+  tournamentEmcees?: number;
+  eventBattles?: number;
+}
