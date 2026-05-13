@@ -29,26 +29,26 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
   showDefaultLayout = true,
   initialTime = 0,
   onReady,
-  children,
 }, ref) => {
   if (!youtubeId) return null;
 
   return (
-    <MediaPlayer
-      ref={ref}
-      title={title}
-      src={`youtube/${youtubeId}?controls=0&rel=0&modestbranding=1&iv_load_policy=3&showinfo=0`}
-      autoplay={autoplay}
-      onTimeUpdate={(detail) => onTimeUpdate?.(detail.currentTime)}
-      onCanPlay={(detail) => {
-        if (initialTime > 0 && ref && 'current' in ref && ref.current) {
-          ref.current.currentTime = initialTime;
-        }
-        onReady?.();
-      }}
-      className={cn("w-full h-auto flex flex-col gap-4", className)}
-    >
-      <div className="relative aspect-video bg-black rounded-xl overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5">
+    <div className={cn("relative w-full h-full bg-black overflow-hidden", className)}>
+      <MediaPlayer
+        ref={ref}
+        title={title}
+        src={`youtube/${youtubeId}?controls=0&rel=0&modestbranding=1&iv_load_policy=3&showinfo=0`}
+        autoplay={autoplay}
+        onTimeUpdate={(detail) => onTimeUpdate?.(detail.currentTime)}
+        aspectRatio="16/9"
+        onCanPlay={(detail) => {
+          if (initialTime > 0 && ref && 'current' in ref && ref.current) {
+            ref.current.currentTime = initialTime;
+          }
+          onReady?.();
+        }}
+        className="w-full h-full"
+      >
         <style dangerouslySetInnerHTML={{ __html: `
           /* Aggressively hide all center overlays, gestures, and toggle icons */
           [data-media-player] .vds-play-button, 
@@ -64,22 +64,20 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
             pointer-events: none !important;
           }
         `}} />
-        <MediaProvider />
-        <Poster
-          className="absolute inset-0 block h-full w-full bg-black object-cover opacity-0 transition-opacity data-[visible]:opacity-100"
-          src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
-          alt={title || "Video poster"}
-        />
+        <MediaProvider>
+          <Poster
+            className="absolute inset-0 block h-full w-full bg-black object-cover opacity-0 transition-opacity data-[visible]:opacity-100"
+            src={`https://i.ytimg.com/vi/${youtubeId}/hqdefault.jpg`}
+            alt={title || "Video poster"}
+          />
+        </MediaProvider>
         {showDefaultLayout && (
           <DefaultVideoLayout 
             icons={defaultLayoutIcons}
           />
         )}
-      </div>
-      
-      {/* External Controls Slot (Children) */}
-      {children}
-    </MediaPlayer>
+      </MediaPlayer>
+    </div>
   );
 });
 

@@ -129,7 +129,6 @@ export function WatchTab({
                   onReady={() => setIsSwitching(false)}
                 />
               </div>
-
             </div>
           </div>
 
