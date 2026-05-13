@@ -54,6 +54,7 @@ export interface PlayerState {
   duration: number;
   muted: boolean;
   volume: number;
+  isBuffering: boolean;
 }
 
 export interface OrgStats {

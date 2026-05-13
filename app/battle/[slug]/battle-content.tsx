@@ -91,28 +91,83 @@ export function BattleContent({
     currentTime: 0,
     duration: 0,
     muted: false,
-    volume: 1
+    volume: 1,
+    isBuffering: false
   });
   const [showFeedback, setShowFeedback] = useState<'play' | 'pause' | null>(null);
   const [isImmersionMode, setIsImmersionMode] = useState(false);
   const [isWordSyncEnabled, setIsWordSyncEnabled] = useState(false);
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
   const [useNativeEmbed, setUseNativeEmbed] = useState(false);
+  const [isSwitching, setIsSwitching] = useState(false);
+  const isInitialLoad = useRef(true);
+  const currentTimeRef = useRef(0);
 
   useEffect(() => {
     const saved = localStorage.getItem("battle_use_native_embed");
     if (saved === "true") setUseNativeEmbed(true);
   }, []);
 
+  const [activeTab, setActiveTab] = useState("intel");
+
+  useEffect(() => {
+    const saved = localStorage.getItem("battle_active_tab");
+    if (saved) setActiveTab(saved);
+  }, []);
+
+  const changeTab = (tab: string) => {
+    setActiveTab(tab);
+    localStorage.setItem("battle_active_tab", tab);
+  };
+
   const toggleNativeEmbed = (val: boolean) => {
+    setIsSwitching(true);
+    const wasPlaying = !playerState.paused;
+    const targetTime = currentTimeRef.current;
+
     if (playerRef.current) {
       try { playerRef.current.pause(); } catch (e) { }
     }
     if (ytPlayerRef.current && ytPlayerRef.current.pauseVideo) {
       try { ytPlayerRef.current.pauseVideo(); } catch (e) { }
     }
+
     setUseNativeEmbed(val);
     localStorage.setItem("battle_use_native_embed", String(val));
+    isInitialLoad.current = false;
+
+    // Handle seamless resumption and sync
+    setTimeout(() => {
+      if (val) {
+        // Switching TO Native
+        if (ytPlayerRef.current && ytPlayerRef.current.seekTo) {
+          ytPlayerRef.current.seekTo(targetTime, true);
+          if (wasPlaying) ytPlayerRef.current.playVideo();
+          setIsSwitching(false);
+        }
+      } else {
+        // Switching TO Archive
+        if (playerRef.current) {
+          try {
+            // Safely set time - check if player is actually ready for commands
+            if (playerRef.current.state) {
+              playerRef.current.currentTime = targetTime;
+              
+              if (wasPlaying) {
+                playerRef.current.play().catch((err) => {
+                  console.warn("Archive play failed:", err);
+                });
+              }
+            }
+          } catch (e) {
+            console.error("Vidstack sync error:", e);
+          }
+          setIsSwitching(false);
+        } else {
+          setIsSwitching(false);
+        }
+      }
+    }, 200);
   };
 
   const videoParts = useMemo(() => {
@@ -142,66 +197,124 @@ export function BattleContent({
     return lines;
   }, [activeVideo, activeVideoIndex, processedLines]);
 
+  const handleTimeUpdate = useCallback((time: number) => {
+    currentTimeRef.current = time;
+    setPlayerState(prev => ({
+      ...prev,
+      currentTime: time,
+      // Only sync metadata from Vidstack if we are NOT in native mode
+      ...(!useNativeEmbed && playerRef.current ? {
+        duration: playerRef.current.duration,
+        paused: playerRef.current.paused,
+        muted: playerRef.current.muted,
+        volume: playerRef.current.volume,
+        isBuffering: playerRef.current.state?.waiting || false
+      } : {})
+    }));
+  }, [useNativeEmbed]);
+
   useEffect(() => {
-    if (!useNativeEmbed) {
+    return () => {
       if (ytPlayerRef.current) {
         try { ytPlayerRef.current.destroy(); } catch (e) { }
         ytPlayerRef.current = null;
       }
+    };
+  }, [activeTab, activeVideo?.youtube_id]);
+
+  useEffect(() => {
+    // Pre-load YouTube API if on watch tab
+    if (activeTab === "watch" && !document.getElementById('youtube-api')) {
+      const tag = document.createElement('script');
+      tag.id = 'youtube-api';
+      tag.src = "https://www.youtube.com/iframe_api";
+      const firstScriptTag = document.getElementsByTagName('script')[0];
+      firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
+    }
+
+    if (activeTab !== "watch" || !activeVideo?.youtube_id) {
       return;
     }
 
     let interval: NodeJS.Timeout;
+
+    const setupInterval = () => {
+      if (interval) clearInterval(interval);
+      interval = setInterval(() => {
+        // ONLY sync time if Native mode is actually active
+        if (useNativeEmbed && ytPlayerRef.current && ytPlayerRef.current.getCurrentTime) {
+          try {
+            const time = ytPlayerRef.current.getCurrentTime();
+            if (time >= 0) setIsSwitching(false);
+            handleTimeUpdate(time);
+          } catch (e) { }
+        }
+      }, 200);
+    };
+
     const initPlayer = () => {
       // @ts-ignore
       if (window.YT && window.YT.Player) {
-        if (ytPlayerRef.current) return;
+        const element = document.getElementById('native-youtube-player');
+        if (!element) return;
+
+        if (ytPlayerRef.current) {
+          // Player already exists, just restart sync
+          setupInterval();
+          return;
+        }
+
         // @ts-ignore
         ytPlayerRef.current = new window.YT.Player('native-youtube-player', {
+          videoId: activeVideo?.youtube_id,
+          playerVars: {
+            rel: 0,
+            modestbranding: 1,
+            enablejsapi: 1,
+            origin: window.location.origin
+          },
           events: {
             onReady: (event: any) => {
               const duration = event.target.getDuration();
               setPlayerState(prev => ({ ...prev, duration }));
-              interval = setInterval(() => {
-                if (ytPlayerRef.current && ytPlayerRef.current.getCurrentTime) {
-                  try {
-                    const time = ytPlayerRef.current.getCurrentTime();
-                    handleTimeUpdate(time);
-                  } catch (e) { }
-                }
-              }, 250);
+
+              if (playerState.currentTime > 0) {
+                event.target.seekTo(playerState.currentTime, true);
+              }
+              
+              // Only autoplay on load if Native mode is the active mode
+              if (isInitialLoad.current && useNativeEmbed) {
+                event.target.playVideo();
+                isInitialLoad.current = false;
+              } else {
+                event.target.pauseVideo();
+              }
+
+              setupInterval();
             },
             onStateChange: (event: any) => {
+              // 1 = playing, 2 = paused, 3 = buffering
               setPlayerState(prev => ({
                 ...prev,
                 paused: event.data !== 1,
+                isBuffering: event.data === 3,
                 duration: event.target.getDuration()
               }));
             }
           }
         });
       } else {
-        if (!document.getElementById('youtube-api')) {
-          const tag = document.createElement('script');
-          tag.id = 'youtube-api';
-          tag.src = "https://www.youtube.com/iframe_api";
-          const firstScriptTag = document.getElementsByTagName('script')[0];
-          firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
-        }
         setTimeout(initPlayer, 200);
       }
     };
 
     const timer = setTimeout(initPlayer, 500);
+
     return () => {
       clearTimeout(timer);
       if (interval) clearInterval(interval);
-      if (ytPlayerRef.current) {
-        try { ytPlayerRef.current.destroy(); } catch (e) { }
-        ytPlayerRef.current = null;
-      }
     };
-  }, [useNativeEmbed, activeVideo?.youtube_id]);
+  }, [activeTab, activeVideo?.youtube_id, handleTimeUpdate, useNativeEmbed]);
 
   const teamList = useMemo(() => {
     const participants = battle?.battle_participants || [];
@@ -230,30 +343,9 @@ export function BattleContent({
     return null;
   }, [judgments, teamList]);
 
-  const handleTimeUpdate = (time: number) => {
-    setPlayerState(prev => ({
-      ...prev,
-      currentTime: time,
-      ...(playerRef.current ? {
-        duration: playerRef.current.duration,
-        paused: playerRef.current.paused,
-        muted: playerRef.current.muted,
-        volume: playerRef.current.volume
-      } : {})
-    }));
-  };
 
-  const [activeTab, setActiveTab] = useState("intel");
 
-  useEffect(() => {
-    const saved = localStorage.getItem("battle_active_tab");
-    if (saved) setActiveTab(saved);
-  }, []);
 
-  const changeTab = (tab: string) => {
-    setActiveTab(tab);
-    localStorage.setItem("battle_active_tab", tab);
-  };
 
   const [isSticky, setIsSticky] = useState(false);
   const [isDraggingVolume, setIsDraggingVolume] = useState(false);
@@ -438,6 +530,8 @@ export function BattleContent({
               setIsDraggingProgress={setIsDraggingProgress}
               handleVolumeChange={handleVolumeChange}
               handleProgressChange={handleProgressChange}
+              isSwitching={isSwitching}
+              setIsSwitching={setIsSwitching}
             />
           )}
 

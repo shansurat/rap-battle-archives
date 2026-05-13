@@ -14,6 +14,8 @@ interface ArchivePlayerProps {
   onTimeUpdate?: (time: number) => void;
   className?: string;
   showDefaultLayout?: boolean;
+  initialTime?: number;
+  onReady?: () => void;
 }
 
 export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>(({
@@ -23,6 +25,8 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
   onTimeUpdate,
   className,
   showDefaultLayout = true,
+  initialTime = 0,
+  onReady,
 }, ref) => {
   if (!youtubeId) return null;
 
@@ -33,8 +37,13 @@ export const ArchivePlayer = forwardRef<MediaPlayerInstance, ArchivePlayerProps>
         title={title}
         src={`youtube/${youtubeId}`}
         autoplay={autoplay}
-        playsInline
         onTimeUpdate={(detail) => onTimeUpdate?.(detail.currentTime)}
+        onCanPlay={(detail) => {
+          if (initialTime > 0 && ref && 'current' in ref && ref.current) {
+            ref.current.currentTime = initialTime;
+          }
+          onReady?.();
+        }}
         className={className || "w-full aspect-video bg-black rounded-lg overflow-hidden border border-zinc-800 shadow-2xl ring-1 ring-white/5"}
       >
         <MediaProvider>

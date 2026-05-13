@@ -40,6 +40,8 @@ interface WatchTabProps {
   setIsDraggingProgress: (val: boolean) => void;
   handleVolumeChange: (e: React.MouseEvent | MouseEvent) => void;
   handleProgressChange: (e: React.MouseEvent | MouseEvent) => void;
+  isSwitching?: boolean;
+  setIsSwitching: (val: boolean) => void;
 }
 
 export function WatchTab({
@@ -71,6 +73,8 @@ export function WatchTab({
   setIsDraggingProgress,
   handleVolumeChange,
   handleProgressChange,
+  isSwitching = false,
+  setIsSwitching,
 }: WatchTabProps) {
   const ms = playerState.currentTime * 1000;
 
@@ -90,51 +94,64 @@ export function WatchTab({
             !isImmersionMode ? "w-full" : "lg:max-h-[calc(100vh-580px)] lg:min-h-[400px] lg:w-auto lg:mx-auto"
           )}>
             <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10"></div>
-            <div className="relative w-full h-full cursor-pointer" onClick={() => {
-              if (!playerRef.current) return;
-              if (playerRef.current.paused) {
-                playerRef.current.play();
-                setShowFeedback('play');
-              } else {
-                playerRef.current.pause();
-                setShowFeedback('pause');
-              }
-              setTimeout(() => setShowFeedback(null), 250);
-            }}>
-              {useNativeEmbed ? (
-                <iframe
-                  id="native-youtube-player"
-                  src={`https://www.youtube.com/embed/${activeVideo?.youtube_id}?autoplay=1&rel=0&modestbranding=1&enablejsapi=1`}
+            <div className="relative w-full h-full cursor-pointer">
+              {/* Native Player Container */}
+              <div 
+                className={cn(
+                  "w-full h-full transition-opacity duration-500", 
+                  !useNativeEmbed 
+                    ? "opacity-0 pointer-events-none absolute inset-0 z-0" 
+                    : "opacity-100 z-10"
+                )}
+              >
+                <div id="native-youtube-player" className="w-full h-full" />
+              </div>
+
+              {/* Archive Player Container */}
+              <div 
+                className={cn(
+                  "w-full h-full transition-opacity duration-500", 
+                  useNativeEmbed 
+                    ? "opacity-0 pointer-events-none absolute inset-0 z-0" 
+                    : "opacity-100 z-10"
+                )}
+                onClick={() => {
+                  if (!playerRef.current) return;
+                  if (playerRef.current.paused) {
+                    playerRef.current.play();
+                    setShowFeedback('play');
+                  } else {
+                    playerRef.current.pause();
+                    setShowFeedback('pause');
+                  }
+                  setTimeout(() => setShowFeedback(null), 250);
+                }}
+              >
+                <ArchivePlayer
+                  key={activeVideo?.youtube_id}
+                  ref={playerRef}
+                  youtubeId={activeVideo?.youtube_id}
                   title={battle.name}
                   className="w-full h-full"
-                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-                  allowFullScreen
-                ></iframe>
-              ) : (
-                <>
-                  <ArchivePlayer
-                    key={activeVideo?.youtube_id}
-                    ref={playerRef}
-                    youtubeId={activeVideo?.youtube_id}
-                    title={battle.name}
-                    className="w-full h-full"
-                    showDefaultLayout={false}
-                    autoplay={true}
-                    onTimeUpdate={handleTimeUpdate}
-                  />
-                  {showFeedback && (
-                    <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-50">
-                      <div className="w-20 h-20 bg-zinc-950/80 rounded-full flex items-center justify-center animate-ping-once border border-white/10 backdrop-blur-md">
-                        {showFeedback === 'play' ? (
-                          <Play className="w-8 h-8 text-white fill-current translate-x-1" />
-                        ) : (
-                          <Pause className="w-8 h-8 text-white fill-current" />
-                        )}
-                      </div>
+                  showDefaultLayout={false}
+                  autoplay={!useNativeEmbed}
+                  onTimeUpdate={useNativeEmbed ? undefined : handleTimeUpdate}
+                  initialTime={playerState.currentTime}
+                  onReady={() => setIsSwitching(false)}
+                />
+                {showFeedback && (
+                  <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-50">
+                    <div className="w-20 h-20 bg-zinc-950/80 rounded-full flex items-center justify-center animate-ping-once border border-white/10 backdrop-blur-md">
+                      {showFeedback === 'play' ? (
+                        <Play className="w-8 h-8 text-white fill-current translate-x-1" />
+                      ) : (
+                        <Pause className="w-8 h-8 text-white fill-current" />
+                      )}
                     </div>
-                  )}
-                </>
-              )}
+                  </div>
+                )}
+              </div>
+
             </div>
           </div>
 
@@ -320,6 +337,22 @@ export function WatchTab({
             </div>
 
             <div className="flex items-center gap-4 shrink-0">
+              {isSwitching && (
+                <div className="flex items-center gap-2 px-3 py-1 bg-red-500/10 border border-red-500/20 rounded-full animate-in fade-in zoom-in duration-300">
+                  <div className="w-1 h-1 bg-red-500 rounded-full animate-ping" />
+                  <span className="text-[10px] font-black uppercase tracking-[0.2em] text-red-500">
+                    Switching...
+                  </span>
+                </div>
+              )}
+              {playerState.isBuffering && !isSwitching && (
+                <div className="flex items-center gap-2 px-3 py-1 bg-zinc-900/50 border border-zinc-800/50 rounded-full animate-in fade-in zoom-in duration-300">
+                  <div className="w-1.5 h-1.5 bg-zinc-500 rounded-full animate-pulse" />
+                  <span className="text-[9px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                    Buffering...
+                  </span>
+                </div>
+              )}
               <div className="flex items-center gap-1.5 p-1 bg-zinc-900/50 border border-zinc-800/50 rounded-full">
                 <button
                   onClick={() => toggleNativeEmbed(false)}
