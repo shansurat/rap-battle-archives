@@ -105,7 +105,12 @@ export function BattleContent({
 
   useEffect(() => {
     const saved = localStorage.getItem("battle_use_native_embed");
-    if (saved === "true") setUseNativeEmbed(true);
+    if (saved !== null) {
+      setUseNativeEmbed(saved === "true");
+    } else {
+      // Default to native player
+      setUseNativeEmbed(true);
+    }
   }, []);
 
   const [activeTab, setActiveTab] = useState("intel");

@@ -326,17 +326,6 @@ export function WatchTab({
               </div>
               <div className="flex items-center gap-1.5 p-1 bg-zinc-900/50 border border-zinc-800/50 rounded-full">
                 <button
-                  onClick={() => toggleNativeEmbed(false)}
-                  className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] transition-all",
-                    !useNativeEmbed
-                      ? "bg-red-600 text-white shadow-lg shadow-red-900/20"
-                      : "text-zinc-500 hover:text-zinc-300"
-                  )}
-                >
-                  Archive
-                </button>
-                <button
                   onClick={() => toggleNativeEmbed(true)}
                   className={cn(
                     "flex items-center gap-2 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] transition-all",
@@ -345,7 +334,18 @@ export function WatchTab({
                       : "text-zinc-500 hover:text-zinc-300"
                   )}
                 >
-                  Native
+                  YouTube Native
+                </button>
+                <button
+                  onClick={() => toggleNativeEmbed(false)}
+                  className={cn(
+                    "flex items-center gap-2 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] transition-all",
+                    !useNativeEmbed
+                      ? "bg-red-600 text-white shadow-lg shadow-red-900/20"
+                      : "text-zinc-500 hover:text-zinc-300"
+                  )}
+                >
+                  Archive (Beta)
                 </button>
               </div>
             </div>
