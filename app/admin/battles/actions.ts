@@ -92,6 +92,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
   const is_promo = formData.get("is_promo") === "true";
   const host_id = String(formData.get("host_id") || "").trim() || null;
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
+  const name = String(formData.get("name") || "").trim() || null;
   const status = String(formData.get("status") || "draft").trim().toLowerCase();
 
   if (!slug) {
@@ -114,6 +115,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     is_promo,
     host_id,
     guest_host_name,
+    name,
     status,
   };
 
@@ -184,6 +186,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
   const is_promo = formData.get("is_promo") === "true";
   const host_id = String(formData.get("host_id") || "").trim() || null;
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
+  const name = String(formData.get("name") || "").trim() || null;
   const status = String(formData.get("status") || "draft").trim().toLowerCase();
 
   if (!slug) {
@@ -206,6 +209,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     is_promo,
     host_id,
     guest_host_name,
+    name,
     status,
   };
 

@@ -58,6 +58,7 @@ type BattleActionResult =
 export interface BattleFormInitialValues {
   id?: string;
   slug?: string | null;
+  name?: string | null;
   event_id?: string | null;
   tournament_id?: string | null;
   division_id?: string | null;
@@ -370,6 +371,7 @@ export default function BattleForm({
     mode: "onChange",
     defaultValues: {
       slug: initialValues.slug || "",
+      name: initialValues.name || "",
       event_id: initialValues.event_id || "",
       tournament_id: initialValues.tournament_id || "",
       division_id: initialValues.division_id || "",
@@ -568,6 +570,17 @@ export default function BattleForm({
             <h2 className="text-base font-semibold text-zinc-100">Format & Settings</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="name" className="text-zinc-300 text-sm">Battle Name (Optional Override)</Label>
+              <Input
+                id="name"
+                placeholder="e.g. Special Match: Emcee A vs Emcee B"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white focus:border-red-500/50 transition-colors"
+                {...register("name")}
+              />
+              <p className="text-[10px] text-zinc-500 italic px-1">If left blank, the title will be automatically generated from participants (e.g. "Emcee A vs Emcee B").</p>
+            </div>
+
             <div className="space-y-1.5">
               <Label className="text-zinc-300 text-sm">Battle Format</Label>
               <Select

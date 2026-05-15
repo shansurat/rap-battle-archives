@@ -24,7 +24,7 @@ import { useEmceeOptions } from "@/components/admin/fields/emcee-dropdown";
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 
 const battleSelectQuery = `
-  id, slug, event_id, tournament_id, division_id, tournament_stage, battle_format, vocal_format, primary_language, is_promo, host_id, guest_host_name, status, created_at, updated_at,
+  id, slug, event_id, tournament_id, division_id, tournament_stage, battle_format, vocal_format, primary_language, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
   event:events(
     id, 
     event_name, 
@@ -134,8 +134,8 @@ export function BattleSheetManager() {
             } : null,
           }));
 
-          let visual_title = data.slug || "Unknown Battle";
-          if (participants.length > 0) {
+          let visual_title = data.name || data.slug || "Unknown Battle";
+          if (!data.name && participants.length > 0) {
             const sides = Array.from(new Set(participants.map((p: any) => p.team_side))).sort() as string[];
             const sideStrings = sides.map(side =>
               participants
@@ -186,7 +186,7 @@ export function BattleSheetManager() {
             visual_title,
             youtube_parts,
           });
-          setEditName(visual_title || "");
+          setEditName(data.name || visual_title || "");
           setEditSlug(data.slug || "");
           if (logoRow?.public_url) {
             setEditLogoPreview(logoRow.public_url);

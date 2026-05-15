@@ -37,6 +37,7 @@ type BattleRow = {
   vocal_format: string | null;
   primary_language: string | null;
   is_promo: boolean;
+  name: string | null;
   status: string;
   created_at?: string;
   updated_at?: string;
@@ -102,7 +103,7 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
 };
 
 const battleSelectQuery = `
-  id, slug, event_id, tournament_id, division_id, tournament_stage, battle_format, vocal_format, primary_language, is_promo, host_id, guest_host_name, status, created_at, updated_at,
+  id, slug, event_id, tournament_id, division_id, tournament_stage, battle_format, vocal_format, primary_language, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
   event:events(
     id, 
     event_name, 
@@ -154,8 +155,8 @@ function mapBattleRow(row: any): BattleRow {
     } : null,
   }));
 
-  let visual_title = row.slug || "Unknown Battle";
-  if (participants.length > 0) {
+  let visual_title = row.name || row.slug || "Unknown Battle";
+  if (!row.name && participants.length > 0) {
     const sides = Array.from(new Set(participants.map((p: any) => p.team_side))).sort() as string[];
     const sideStrings = sides.map(side =>
       participants
