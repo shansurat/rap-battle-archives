@@ -214,6 +214,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
           )}
         >
           <BrainCircuit size={14} className={activeTab === "transcription" ? "text-red-500" : "text-zinc-600"} />
+          Transcriptions
         </button>
         <button
           type="button"

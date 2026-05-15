@@ -109,7 +109,7 @@ export default function YoutubeVideosAdminPage() {
   const { data: estimateData } = useSWR("youtube-videos-count-estimate", getYoutubeVideosCountEstimateAction);
   const totalRecords = estimateData?.ok ? estimateData.count : 0;
   const [page, setPage] = useState(1);
-  const [initialTab, setInitialTab] = useState<"details" | "transcription">("details");
+  const [initialTab, setInitialTab] = useState<"details" | "transcription" | "chapters">("details");
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));

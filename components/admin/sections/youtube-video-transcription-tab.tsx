@@ -526,7 +526,7 @@ export default function YoutubeVideoTranscriptionTab({
   return (
     <div className="flex flex-col h-full bg-zinc-950">
       <div className="flex shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-950/90 px-6 py-3 backdrop-blur-md sticky top-0 z-50">
-        <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-100">Transcription</h3>
+        <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-100">{processedLines.length} Lines</h3>
 
         <div className="flex items-center gap-3">
           {transcription && transcription.full_text && !isEditing && (
