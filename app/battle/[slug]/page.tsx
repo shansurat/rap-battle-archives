@@ -177,7 +177,7 @@ export default async function BattlePage({
   const scoreDisplay = teamList.length === 2 
     ? `${score[Object.keys(teams).sort()[0]] || 0} - ${score[Object.keys(teams).sort()[1]] || 0}`
     : null;
-  const heroThumbnail = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/maxresdefault.jpg` : null;
+  const heroThumbnail = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null;
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white selection:bg-red-500/30 font-sans">

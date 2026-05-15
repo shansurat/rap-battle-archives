@@ -1,7 +1,6 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { BattleData } from "./types";
 import { formatDate } from "./utils";
@@ -27,15 +26,14 @@ export function BattleHero({
     <header className="relative w-full overflow-hidden bg-zinc-950 pt-10 pb-0 md:pt-16 border-b border-zinc-900">
       {/* Background Atmosphere */}
       {heroThumbnail && (
-        <div className="absolute inset-0 z-0">
-          <Image
+        <div className="absolute inset-0 z-0 overflow-hidden bg-zinc-950">
+          <img
             src={heroThumbnail}
             alt=""
-            fill
-            priority
-            className="object-cover opacity-20 blur-3xl scale-110"
+            className="w-full h-full object-cover opacity-40 blur-3xl scale-110 transition-opacity duration-1000"
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/50 to-transparent opacity-80" />
+          <div className="absolute inset-0 bg-zinc-950/20" />
         </div>
       )}
 
@@ -51,17 +49,6 @@ export function BattleHero({
         </nav>
 
         <div className="flex flex-col items-center text-center">
-          {/* Primary Status Badge */}
-          {(battle.is_promo || battle.tournament) && (
-            <div className="mb-8">
-              <span className={cn(
-                "px-5 py-2 rounded-md text-[9px] font-black uppercase tracking-[0.2em] backdrop-blur-md border",
-                battle.is_promo ? "bg-red-600/10 text-red-500 border-red-500/20" : "bg-yellow-500/10 text-yellow-500 border-yellow-500/20"
-              )}>
-                {battle.is_promo ? "Promo Battle" : (battle.tournament?.name || "Tournament")}
-              </span>
-            </div>
-          )}
 
           {/* Dynamic Matchup Title */}
           <div className="relative mb-10">
@@ -86,16 +73,36 @@ export function BattleHero({
             {battle.event?.organization && (
               <Link
                 href={`/leagues/${battle.event.organization.slug}`}
-                className="hover:text-red-500 transition-colors"
+                className="hover:text-white transition-colors"
               >
                 {battle.event.organization.name}
               </Link>
             )}
-            {(battle.event?.organization && battle.event) && (
-              <span className="text-zinc-800 font-normal select-none">//</span>
+
+            {battle.tournament && (
+              <>
+                <span className="text-zinc-800 select-none">•</span>
+                <Link
+                  href={`/tournament/${battle.tournament.slug}`}
+                  className="hover:text-white transition-colors"
+                >
+                  {battle.tournament.name}
+                </Link>
+              </>
             )}
+
             {battle.event && (
-              <span className="text-zinc-400">{battle.event.event_name}</span>
+              <>
+                <span className="text-zinc-800 select-none">•</span>
+                <span className="text-zinc-400">{battle.event.event_name}</span>
+              </>
+            )}
+
+            {battle.is_promo && (
+              <>
+                <span className="text-zinc-800 select-none">•</span>
+                <span className="text-red-500/60">Promo</span>
+              </>
             )}
           </div>
 
