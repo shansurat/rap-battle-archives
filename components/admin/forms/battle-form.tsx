@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
 import { X, Plus, Loader2, Youtube, GripVertical, Clock } from "lucide-react";
 import { 
   DndContext, 
@@ -47,6 +47,7 @@ import EmceeDropdown, { EmceeOption } from "@/components/admin/fields/emcee-drop
 import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
 import YoutubeVideoDropdown from "@/components/admin/fields/youtube-video-dropdown";
 import { TimestampField } from "@/components/admin/fields/timestamp-field";
+import { Switch } from "@/components/ui/switch";
 import { createClient } from "@/lib/supabase/client";
 
 export type BattleFormMode = "add" | "edit";
@@ -477,6 +478,7 @@ export default function BattleForm({
 
         formData.set("participants_json", JSON.stringify(data.participants || []));
         formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
+        formData.set("is_promo", String(data.is_promo));
 
         const result = await action(formData) as BattleActionResult;
 
@@ -632,15 +634,24 @@ export default function BattleForm({
               />
             </div>
 
-            <div className="space-y-1.5 flex flex-col justify-center gap-1.5 pt-4">
-              <Label className="flex items-center gap-2 cursor-pointer text-zinc-300 text-sm">
-                <input
-                  type="checkbox"
-                  className="rounded border-zinc-800 bg-zinc-900 text-red-600 focus:ring-red-600"
-                  {...register("is_promo")}
+            <div className="space-y-1.5 pt-1">
+              <div className="flex items-center justify-between h-11 px-1">
+                <div className="space-y-0.5">
+                  <Label htmlFor="is_promo" className="text-zinc-300 text-sm cursor-pointer">Promo Battle</Label>
+                  <p className="text-[10px] text-zinc-500 leading-tight">Exhibition match status</p>
+                </div>
+                <Controller
+                  name="is_promo"
+                  control={control}
+                  render={({ field }) => (
+                    <Switch
+                      id="is_promo"
+                      checked={field.value}
+                      onCheckedChange={field.onChange}
+                    />
+                  )}
                 />
-                Is Promo Battle?
-              </Label>
+              </div>
             </div>
           </div>
         </section>
