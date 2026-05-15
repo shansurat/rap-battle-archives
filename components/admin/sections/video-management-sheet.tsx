@@ -25,10 +25,8 @@ import { cn } from "@/lib/utils";
 import { SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { Label } from "@/components/ui/label";
 import { Slider } from "@/components/ui/slider";
-import { ArchivePlayer } from "@/components/global/archive-player";
+import { NativeYoutubePlayer, type NativeYoutubePlayerHandle } from "@/components/global/native-youtube-player";
 import YoutubeVideoTranscriptionTab from "@/components/admin/sections/youtube-video-transcription-tab";
-import type { MediaPlayerInstance } from "@vidstack/react";
-import { useMediaState } from "@vidstack/react";
 import YoutubeVideoChaptersTab from "./youtube-video-chapters-tab";
 
 interface VideoManagementSheetProps {
@@ -42,7 +40,10 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
   const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
-  const playerRef = useRef<MediaPlayerInstance>(null);
+  const [duration, setDuration] = useState(0);
+  const [isPaused, setIsPaused] = useState(true);
+  const [isMuted, setIsMuted] = useState(false);
+  const playerRef = useRef<NativeYoutubePlayerHandle>(null);
 
   // Keyboard Shortcuts
   useEffect(() => {
@@ -79,9 +80,8 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, []);
 
-  const duration = useMediaState('duration', playerRef);
-  const isPaused = useMediaState('paused', playerRef);
-  const isMuted = useMediaState('muted', playerRef);
+  // Duration, Paused and Muted state are now handled via local state
+  // and updated via callbacks from NativeYoutubePlayer
 
   const handleSeek = (seconds: number) => {
     if (playerRef.current) {
@@ -100,7 +100,9 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
 
   const handleToggleMute = () => {
     if (!playerRef.current) return;
-    playerRef.current.muted = !isMuted;
+    const nextMuted = !isMuted;
+    playerRef.current.muted = nextMuted;
+    setIsMuted(nextMuted);
   };
 
   const formatDuration = (seconds: number | null) => {
@@ -253,13 +255,13 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
                   ? "opacity-0 pointer-events-none absolute h-0 w-0"
                   : "w-full h-full opacity-100"
               )}>
-                <ArchivePlayer
+                <NativeYoutubePlayer
                   ref={playerRef}
                   youtubeId={video.youtube_id}
-                  title={video.youtube_title}
-                  autoplay={false}
                   onTimeUpdate={(t) => setCurrentTime(t)}
-                  className="w-full aspect-video bg-black rounded-none border-none shadow-none ring-0"
+                  onReady={(d) => setDuration(d)}
+                  onStateChange={(s) => setIsPaused(s !== 1)}
+                  className="w-full h-full aspect-video bg-black"
                 />
               </div>
 
