@@ -152,7 +152,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
       });
 
       const result = await response.json();
-      
+
       if (response.ok && result.video) {
         setLocalVideo((prev: any) => ({ ...prev, ...result.video }));
         toast.success("Video details updated");
@@ -200,6 +200,16 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
         className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
         right={
           <div className="flex items-center gap-2">
+            {video?.youtube_id && (
+              <button
+                onClick={handleRefreshDetails}
+                disabled={isRefreshing}
+                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-500 shrink-0 disabled:opacity-20 disabled:cursor-not-allowed group"
+                title="Sync from YouTube"
+              >
+                <RefreshCw size={16} className={cn(isRefreshing && "animate-spin")} />
+              </button>
+            )}
             {video?.youtube_id && (
               <Link
                 href={`https://youtube.com/watch?v=${video.youtube_id}`}
@@ -452,35 +462,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
           <div className="flex-1 min-h-0">
             {activeTab === "details" ? (
               <div className="p-8 space-y-10 pb-24">
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-10">
-
-                  {/* Video Title */}
-                  <div className="md:col-span-2 lg:col-span-3 flex items-start justify-between gap-6">
-                    <div className="space-y-2">
-                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Video Title</span>
-                      <p className="text-xl font-black text-white leading-tight">
-                        {localVideo.youtube_title || "—"}
-                      </p>
-                    </div>
-                    <button
-                      onClick={handleRefreshDetails}
-                      disabled={isRefreshing}
-                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/50 border border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-red-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed group shadow-sm mt-1 shrink-0"
-                    >
-                      <RefreshCw size={12} className={cn("text-zinc-500 group-hover:text-red-500 transition-colors", isRefreshing && "animate-spin")} />
-                      <span>{isRefreshing ? "Syncing..." : "Sync from YouTube"}</span>
-                    </button>
-                  </div>
-
-                  {/* YouTube ID */}
-                  <div className="space-y-2">
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">YouTube Video ID</span>
-                    <div className="font-mono text-zinc-100 font-bold">
-                      {localVideo.youtube_id}
-                    </div>
-                  </div>
-
-
+                <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-12 gap-y-10">
                   {/* Duration */}
                   <div className="space-y-2">
                     <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Duration</span>
@@ -519,7 +501,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                   <div className="md:col-span-2 lg:col-span-3 space-y-2 pt-4">
                     <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">YouTube Description</span>
                     <div className="relative">
-                      <div 
+                      <div
                         className={cn(
                           "text-sm text-zinc-400 leading-relaxed transition-all duration-300 whitespace-pre-wrap",
                           !isDescriptionExpanded && "line-clamp-3"
