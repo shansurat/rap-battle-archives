@@ -143,14 +143,20 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
     if (!video?.id || !video?.youtube_id) return;
     setIsRefreshing(true);
     try {
-      const result = await refreshYoutubeVideoDetailsAction(video.id, video.youtube_id);
-      console.log("refreshYoutubeVideoDetailsAction result:", result);
-      if (result.ok) {
-        if (result.data) {
-          setLocalVideo((prev: any) => ({ ...prev, ...result.data }));
-          toast.success("Video details updated");
-          onRefresh?.();
-        }
+      const response = await fetch("/api/videos/sync", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({ videoId: video.id }),
+      });
+
+      const result = await response.json();
+      
+      if (response.ok && result.video) {
+        setLocalVideo((prev: any) => ({ ...prev, ...result.video }));
+        toast.success("Video details updated");
+        onRefresh?.();
       } else {
         toast.error(result.error || "Failed to update video details");
       }

@@ -31,6 +31,7 @@ import {
   Youtube,
   History,
   FileText,
+  RefreshCw,
 } from "lucide-react";
 import { format } from "date-fns";
 import {
@@ -88,6 +89,7 @@ export default function YoutubeVideosAdminPage() {
   
   // Batch Transcription State
   const [isBatchOpen, setIsBatchOpen] = useState(false);
+  const [isSyncingAll, setIsSyncingAll] = useState(false);
   
   const sortColumns: Array<{ label: string; value: keyof VideoRow }> = [
     { label: "Title", value: "youtube_title" },
@@ -319,6 +321,38 @@ export default function YoutubeVideosAdminPage() {
         className="bg-zinc-800 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-zinc-700 transition-colors border border-zinc-700"
       >
         Batch Transcription
+      </button>
+
+      <button
+        type="button"
+        disabled={isSyncingAll}
+        onClick={async () => {
+          if (!confirm("Are you sure you want to sync ALL videos? This might take a while and will consume YouTube API quota.")) return;
+          setIsSyncingAll(true);
+          try {
+            const response = await fetch("/api/videos/sync", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ all: true }),
+            });
+            const result = await response.json();
+            if (response.ok) {
+              alert(`Sync completed: ${result.results.updated} updated, ${result.results.failed} failed.`);
+              mutate();
+            } else {
+              alert(result.error || "Failed to sync all videos");
+            }
+          } catch (err) {
+            console.error(err);
+            alert("An error occurred during sync");
+          } finally {
+            setIsSyncingAll(false);
+          }
+        }}
+        className="bg-zinc-800 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-zinc-700 transition-colors border border-zinc-700 flex items-center gap-2"
+      >
+        <RefreshCw size={14} className={cn(isSyncingAll && "animate-spin")} />
+        {isSyncingAll ? "Syncing..." : "Sync All"}
       </button>
 
       <button

@@ -1,0 +1,129 @@
+import { NextResponse } from "next/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getBatchYoutubeVideoDetails, getYoutubeVideoDetails } from "@/lib/youtube";
+import { createClient } from "@/lib/supabase/server";
+
+export const maxDuration = 300;
+
+export async function POST(request: Request) {
+  try {
+    // 1. Auth Check (Optional but recommended for Admin endpoints)
+    const supabaseServer = await createClient();
+    const { data: { session } } = await supabaseServer.auth.getSession();
+    
+    // You might want to check for admin role here if you have one
+    if (!session) {
+      // Also allow cron secret if needed
+      const authHeader = request.headers.get("authorization");
+      const cronSecret = process.env.CRON_SECRET;
+      if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+        return new NextResponse("Unauthorized", { status: 401 });
+      }
+    }
+
+    const body = await request.json().catch(() => ({}));
+    const { videoId, all = false } = body;
+
+    const supabase = createAdminClient();
+    
+    if (videoId) {
+      // Sync specific video
+      const { data: video, error: fetchError } = await supabase
+        .from("youtube_videos")
+        .select("id, youtube_id")
+        .eq("id", videoId)
+        .single();
+
+      if (fetchError || !video) {
+        return NextResponse.json({ error: "Video not found" }, { status: 404 });
+      }
+
+      const youtubeData = await getYoutubeVideoDetails(video.youtube_id);
+      
+      const payload = {
+        youtube_title: youtubeData.title,
+        youtube_description: youtubeData.description,
+        view_count: youtubeData.viewCount,
+        duration_seconds: youtubeData.durationSeconds,
+        published_at: youtubeData.publishedAt,
+        view_count_updated_at: new Date().toISOString(),
+      };
+
+      const { data: updatedVideo, error: updateError } = await supabase
+        .from("youtube_videos")
+        .update(payload)
+        .eq("id", videoId)
+        .select()
+        .single();
+
+      if (updateError) throw updateError;
+
+      return NextResponse.json({
+        message: "Video synced successfully",
+        video: updatedVideo
+      });
+    } else if (all) {
+      // Re-use logic from cron for bulk sync
+      const { data: videos, error: fetchError } = await supabase
+        .from("youtube_videos")
+        .select("id, youtube_id");
+
+      if (fetchError) throw fetchError;
+      if (!videos || videos.length === 0) {
+        return NextResponse.json({ message: "No videos to sync" });
+      }
+
+      const results = {
+        total: videos.length,
+        updated: 0,
+        failed: 0,
+        errors: [] as string[],
+      };
+
+      const BATCH_SIZE = 50;
+      for (let i = 0; i < videos.length; i += BATCH_SIZE) {
+        const batch = videos.slice(i, i + BATCH_SIZE);
+        const batchYoutubeIds = batch.map(v => v.youtube_id);
+        
+        try {
+          const youtubeData = await getBatchYoutubeVideoDetails(batchYoutubeIds);
+          
+          const updates = youtubeData.map((yt: any) => {
+            const originalVideo = batch.find(v => v.youtube_id === yt.youtubeId);
+            return {
+              id: originalVideo?.id,
+              youtube_title: yt.title,
+              youtube_description: yt.description,
+              view_count: yt.viewCount,
+              duration_seconds: yt.durationSeconds,
+              published_at: yt.publishedAt,
+              view_count_updated_at: new Date().toISOString(),
+            };
+          });
+
+          const { error: updateError } = await supabase
+            .from("youtube_videos")
+            .upsert(updates);
+
+          if (updateError) throw updateError;
+          
+          results.updated += updates.length;
+        } catch (err: any) {
+          results.failed += batch.length;
+          results.errors.push(err.message);
+        }
+      }
+
+      return NextResponse.json({
+        message: "Bulk sync completed",
+        results
+      });
+    } else {
+      return NextResponse.json({ error: "Missing videoId or all flag" }, { status: 400 });
+    }
+
+  } catch (error: any) {
+    console.error("Sync API Error:", error);
+    return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}
