@@ -16,10 +16,16 @@ import {
   Clock,
   Calendar,
   Info,
+  RefreshCw,
+  History,
+  AlignLeft,
+  Hash,
   BrainCircuit,
-  ListTree,
-  RefreshCw
+  ListTree
 } from "lucide-react";
+
+
+
 import { refreshYoutubeVideoDetailsAction } from "@/app/admin/youtube-videos/actions";
 import { toast } from "sonner";
 
@@ -36,7 +42,8 @@ import YoutubeVideoChaptersTab from "./youtube-video-chapters-tab";
 interface VideoManagementSheetProps {
   video: any;
   onDelete: (id: string) => void;
-  onRefresh?: () => void;
+  onRefresh?: (data?: any, options?: any) => void;
+
   initialTab?: "details" | "transcription" | "chapters";
 }
 
@@ -44,6 +51,16 @@ interface VideoManagementSheetProps {
 export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialTab = "details" }: VideoManagementSheetProps) => {
   const [activeTab, setActiveTab] = useState<"details" | "transcription" | "chapters">(initialTab);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+  const [localVideo, setLocalVideo] = useState(video);
+
+  useEffect(() => {
+    setLocalVideo(video);
+  }, [video]);
+
+
+
+
 
   const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -127,18 +144,24 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
     setIsRefreshing(true);
     try {
       const result = await refreshYoutubeVideoDetailsAction(video.id, video.youtube_id);
+      console.log("refreshYoutubeVideoDetailsAction result:", result);
       if (result.ok) {
-        toast.success("Video details updated from YouTube");
-        onRefresh?.();
+        if (result.data) {
+          setLocalVideo((prev: any) => ({ ...prev, ...result.data }));
+          toast.success("Video details updated");
+          onRefresh?.();
+        }
       } else {
         toast.error(result.error || "Failed to update video details");
       }
     } catch (err) {
+      console.error(err);
       toast.error("An unexpected error occurred");
     } finally {
       setIsRefreshing(false);
     }
   };
+
 
 
   const formatHumanReadableDate = (dateString: string | null | undefined) => {
@@ -150,6 +173,20 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
       year: "numeric",
     });
   };
+
+  const formatFullDateTime = (dateString: string | null | undefined) => {
+    if (!dateString) return "Never synced";
+    const date = new Date(dateString);
+    return date.toLocaleString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+  };
+
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
@@ -349,44 +386,44 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                     </select>
 
                     <div className="flex items-center gap-2">
-                    <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1 mr-4 shadow-inner">
+                      <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1 mr-4 shadow-inner">
+                        <button
+                          onClick={handleTogglePlay}
+                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                          title={isPaused ? "Play" : "Pause"}
+                        >
+                          {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
+                        </button>
+                        <button
+                          onClick={() => handleSeek(-10)}
+                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                          title="Back 10s"
+                        >
+                          <SkipBack size={14} />
+                        </button>
+                        <button
+                          onClick={() => handleSeek(10)}
+                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                          title="Forward 10s"
+                        >
+                          <SkipForward size={14} />
+                        </button>
+                        <div className="w-[1px] h-4 bg-zinc-800 mx-0.5" />
+                        <button
+                          onClick={handleToggleMute}
+                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                          title={isMuted ? "Unmute" : "Mute"}
+                        >
+                          {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
+                        </button>
+                      </div>
                       <button
-                        onClick={handleTogglePlay}
-                        className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
-                        title={isPaused ? "Play" : "Pause"}
+                        onClick={() => setIsPlayerMinimized(false)}
+                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-bold text-white transition-all shadow-lg active:scale-95"
                       >
-                        {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
+                        <ChevronDown size={14} className="rotate-180" />
+                        Restore View
                       </button>
-                      <button
-                        onClick={() => handleSeek(-10)}
-                        className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
-                        title="Back 10s"
-                      >
-                        <SkipBack size={14} />
-                      </button>
-                      <button
-                        onClick={() => handleSeek(10)}
-                        className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
-                        title="Forward 10s"
-                      >
-                        <SkipForward size={14} />
-                      </button>
-                      <div className="w-[1px] h-4 bg-zinc-800 mx-0.5" />
-                      <button
-                        onClick={handleToggleMute}
-                        className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
-                        title={isMuted ? "Unmute" : "Mute"}
-                      >
-                        {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
-                      </button>
-                    </div>
-                    <button
-                      onClick={() => setIsPlayerMinimized(false)}
-                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-bold text-white transition-all shadow-lg active:scale-95"
-                    >
-                      <ChevronDown size={14} className="rotate-180" />
-                      Restore View
-                    </button>
                     </div>
                   </div>
                 </div>
@@ -408,92 +445,121 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
 
           <div className="flex-1 min-h-0">
             {activeTab === "details" ? (
-              <div className="p-8 space-y-12">
-                <section className="space-y-6">
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-                    <div className="space-y-8">
-                      <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-zinc-300">Video Title</Label>
-                        <p className="text-lg font-bold text-white leading-tight tracking-tight">
-                          {video.youtube_title || "—"}
-                        </p>
-                      </div>
-                      <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-zinc-300">YouTube Video ID</Label>
-                        <p className="font-mono text-sm text-zinc-400 bg-zinc-900/50 px-3 py-1.5 rounded-md w-fit border border-zinc-800/50">
-                          {video.youtube_id}
-                        </p>
-                      </div>
+              <div className="p-8 space-y-10 pb-24">
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-12 gap-y-10">
+
+                  {/* Video Title */}
+                  <div className="md:col-span-2 lg:col-span-3 flex items-start justify-between gap-6">
+                    <div className="space-y-2">
+                      <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Video Title</span>
+                      <p className="text-xl font-black text-white leading-tight">
+                        {localVideo.youtube_title || "—"}
+                      </p>
                     </div>
+                    <button
+                      onClick={handleRefreshDetails}
+                      disabled={isRefreshing}
+                      className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-zinc-900/50 border border-zinc-800 hover:bg-zinc-800 hover:border-zinc-700 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-red-500 transition-all disabled:opacity-50 disabled:cursor-not-allowed group shadow-sm mt-1 shrink-0"
+                    >
+                      <RefreshCw size={12} className={cn("text-zinc-500 group-hover:text-red-500 transition-colors", isRefreshing && "animate-spin")} />
+                      <span>{isRefreshing ? "Syncing..." : "Sync from YouTube"}</span>
+                    </button>
+                  </div>
 
-                    <div className="grid grid-cols-2 gap-x-6 gap-y-8">
-                      <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-zinc-300">Duration</Label>
-                        <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold">
-                          <Clock size={16} className="text-zinc-500" />
-                          {formatDuration(video.duration_seconds)}
-                        </div>
-                      </div>
-                      <div className="space-y-2">
-                        <div className="flex items-center justify-between">
-                          <Label className="text-sm font-semibold text-zinc-300">Views</Label>
-                          <button
-                            onClick={handleRefreshDetails}
-                            disabled={isRefreshing}
-                            className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-red-500 transition-colors disabled:opacity-50"
-                          >
-                            <RefreshCw size={10} className={cn(isRefreshing && "animate-spin")} />
-                            {isRefreshing ? "Refreshing..." : "Sync from YouTube"}
-                          </button>
-                        </div>
-                        <div className="flex flex-col gap-1">
-                          <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold font-mono">
-                            <Info size={16} className="text-zinc-500" />
-                            {(video.view_count || 0).toLocaleString()}
-                          </div>
-                          {video.view_count_updated_at && (
-                            <p className="text-[10px] text-zinc-500 font-mono ml-7">
-                              Last updated: {new Date(video.view_count_updated_at).toLocaleString()}
-                            </p>
-                          )}
-                        </div>
-
-                      </div>
-
-                      <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-zinc-300">Published Date</Label>
-                        <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold">
-                          <Calendar size={16} className="text-zinc-500" />
-                          {formatHumanReadableDate(video.published_at)}
-                        </div>
-                      </div>
+                  {/* YouTube ID */}
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">YouTube Video ID</span>
+                    <div className="font-mono text-zinc-100 font-bold">
+                      {localVideo.youtube_id}
                     </div>
                   </div>
-                </section>
+
+
+                  {/* Duration */}
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Duration</span>
+                    <div className="text-zinc-100 font-bold">
+                      {formatDuration(localVideo.duration_seconds)}
+                    </div>
+                  </div>
+
+                  {/* Published Date */}
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Published Date</span>
+                    <div className="text-zinc-100 font-bold">
+                      {formatHumanReadableDate(localVideo.published_at)}
+                    </div>
+                  </div>
+
+                  {/* Views */}
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Views</span>
+                    <div className="text-zinc-100 font-bold font-mono">
+                      {(localVideo.view_count || 0).toLocaleString()}
+                    </div>
+                  </div>
+
+                  {/* Last Synced */}
+                  <div className="space-y-2">
+                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Last Synced</span>
+                    <div className="text-zinc-100 font-bold">
+                      {formatFullDateTime(localVideo.view_count_updated_at)}
+                    </div>
+                  </div>
+
+
+
+                  {/* YouTube Description */}
+                  <div className="md:col-span-2 lg:col-span-3 space-y-2 pt-4">
+                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">YouTube Description</span>
+                    <div className="relative">
+                      <div 
+                        className={cn(
+                          "text-sm text-zinc-400 leading-relaxed transition-all duration-300 whitespace-pre-wrap",
+                          !isDescriptionExpanded && "line-clamp-3"
+                        )}
+                      >
+                        {localVideo.youtube_description || "No description available."}
+                      </div>
+                      {localVideo.youtube_description && (localVideo.youtube_description.split('\n').length > 3 || localVideo.youtube_description.length > 150) && (
+                        <button
+                          onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                          className="mt-2 text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-400 transition-colors"
+                        >
+                          {isDescriptionExpanded ? "Show Less" : "Read More"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
               </div>
-            ) : activeTab === "transcription" ? (
-              <YoutubeVideoTranscriptionTab
-                videoId={video.id}
-                youtubeId={video.youtube_id}
-                currentTime={currentTime}
-                onSeek={(time) => {
-                  if (playerRef.current) {
-                    playerRef.current.currentTime = time;
-                  }
-                }}
-              />
-            ) : (
-              <YoutubeVideoChaptersTab
-                videoId={video.id}
-                youtubeId={video.youtube_id}
-                currentTime={currentTime}
-                onSeek={(time: number) => {
-                  if (playerRef.current) {
-                    playerRef.current.currentTime = time;
-                  }
-                }}
-              />
-            )}
+            ) :
+
+
+
+              activeTab === "transcription" ? (
+                <YoutubeVideoTranscriptionTab
+                  videoId={video.id}
+                  youtubeId={video.youtube_id}
+                  currentTime={currentTime}
+                  onSeek={(time) => {
+                    if (playerRef.current) {
+                      playerRef.current.currentTime = time;
+                    }
+                  }}
+                />
+              ) : (
+                <YoutubeVideoChaptersTab
+                  videoId={video.id}
+                  youtubeId={video.youtube_id}
+                  currentTime={currentTime}
+                  onSeek={(time: number) => {
+                    if (playerRef.current) {
+                      playerRef.current.currentTime = time;
+                    }
+                  }}
+                />
+              )}
           </div>
         </div>
       </div>

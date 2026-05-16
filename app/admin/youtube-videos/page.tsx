@@ -111,10 +111,6 @@ export default function YoutubeVideosAdminPage() {
   const [page, setPage] = useState(1);
   const [initialTab, setInitialTab] = useState<"details" | "transcription" | "chapters">("details");
 
-  useEffect(() => {
-    setHeaderActionsRoot(document.getElementById("admin-header-actions"));
-  }, []);
-
   const fetchVideos = async (): Promise<VideoRow[]> => {
     const supabase = createClient();
     let allData: any[] = [];
@@ -149,10 +145,38 @@ export default function YoutubeVideosAdminPage() {
   };
 
   const { data: videos = [], error, isLoading, mutate } = useSWR<VideoRow[]>("admin-youtube-videos", fetchVideos, {
+
     dedupingInterval: 30_000,
     revalidateOnFocus: false,
     keepPreviousData: true,
   });
+
+  useEffect(() => {
+    setHeaderActionsRoot(document.getElementById("admin-header-actions"));
+
+    // Set up Realtime subscription
+    const supabase = createClient();
+    const channel = supabase
+      .channel('youtube_videos_changes')
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'youtube_videos'
+        },
+        () => {
+          console.log("Realtime update detected, mutating videos...");
+          mutate();
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [mutate]);
+
 
   const handleHeaderSort = (column: keyof VideoRow) => {
     if (sortBy === column) {

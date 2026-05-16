@@ -25,13 +25,16 @@ export async function refreshYoutubeVideoDetailsAction(videoId: string, youtubeI
       view_count_updated_at: new Date().toISOString(),
     };
 
-    const { error } = await supabase
+    const { data: updatedVideo, error } = await supabase
       .from("youtube_videos")
       .update(payload)
-      .eq("id", videoId);
+      .eq("id", videoId)
+      .select("*, youtube_video_transcriptions(id)")
+      .single();
 
     if (error) return { ok: false, error: error.message };
-    return { ok: true };
+    return { ok: true, data: updatedVideo };
+
   } catch (err: any) {
     console.error("Refresh YouTube Details Error:", err);
     return { ok: false, error: err.message || "Failed to refresh YouTube details." };
@@ -68,8 +71,9 @@ async function generateSignedUrl(supabase: any, path: string) {
 }
 
 type VideoActionResult =
-  | { ok: true; id?: string; source?: string }
+  | { ok: true; id?: string; source?: string; data?: any }
   | { ok: false; error: string };
+
 
 export async function createYoutubeVideoAction(formData: FormData): Promise<VideoActionResult> {
   const supabase = createAdminClient();
