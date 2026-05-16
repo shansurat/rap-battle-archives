@@ -1,4 +1,6 @@
+import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
+
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
@@ -181,7 +183,10 @@ export default async function BattlePage({
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white selection:bg-red-500/30 font-sans">
-      <SiteHeader />
+      <Suspense fallback={<div className="h-20 border-b border-zinc-900 bg-zinc-950/70" />}>
+        <SiteHeader />
+      </Suspense>
+
       
       <BattleContent 
         battle={battle}

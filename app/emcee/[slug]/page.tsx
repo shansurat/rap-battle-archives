@@ -332,8 +332,11 @@ export async function generateMetadata(
 export default function EmceePage({ params }: EmceePageProps) {
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
-      <SiteHeader />
+      <Suspense fallback={<div className="h-20 border-b border-zinc-900 bg-zinc-950/70" />}>
+        <SiteHeader />
+      </Suspense>
       <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">
+
         <Suspense
           fallback={
             <div className="flex flex-col items-center justify-center py-32 opacity-50">
