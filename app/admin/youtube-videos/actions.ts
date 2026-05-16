@@ -6,7 +6,38 @@ import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/ge
 import { AssemblyAI } from "assemblyai";
 import { redis, CACHE_KEYS } from "@/lib/redis";
 import { getYoutubeAudioUrl } from "@/lib/rapidapi";
+import { getYoutubeVideoDetails } from "@/lib/youtube";
 import { YoutubeTranscript } from 'youtube-transcript';
+
+
+export async function refreshYoutubeVideoDetailsAction(videoId: string, youtubeId: string): Promise<VideoActionResult> {
+  const supabase = createAdminClient();
+
+  try {
+    const details = await getYoutubeVideoDetails(youtubeId);
+    
+    const payload = {
+      youtube_title: details.title,
+      youtube_description: details.description,
+      view_count: details.viewCount,
+      duration_seconds: details.durationSeconds,
+      published_at: details.publishedAt,
+      view_count_updated_at: new Date().toISOString(),
+    };
+
+    const { error } = await supabase
+      .from("youtube_videos")
+      .update(payload)
+      .eq("id", videoId);
+
+    if (error) return { ok: false, error: error.message };
+    return { ok: true };
+  } catch (err: any) {
+    console.error("Refresh YouTube Details Error:", err);
+    return { ok: false, error: err.message || "Failed to refresh YouTube details." };
+  }
+}
+
 
 const WORD_BOOST = [
   "bars", "rebuttal", "scheme", "battle", "emcee", "rounds", "freestyle", 

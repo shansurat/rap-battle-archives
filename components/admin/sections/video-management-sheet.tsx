@@ -17,8 +17,12 @@ import {
   Calendar,
   Info,
   BrainCircuit,
-  ListTree
+  ListTree,
+  RefreshCw
 } from "lucide-react";
+import { refreshYoutubeVideoDetailsAction } from "@/app/admin/youtube-videos/actions";
+import { toast } from "sonner";
+
 import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -32,11 +36,15 @@ import YoutubeVideoChaptersTab from "./youtube-video-chapters-tab";
 interface VideoManagementSheetProps {
   video: any;
   onDelete: (id: string) => void;
+  onRefresh?: () => void;
   initialTab?: "details" | "transcription" | "chapters";
 }
 
-export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "details" }: VideoManagementSheetProps) => {
+
+export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialTab = "details" }: VideoManagementSheetProps) => {
   const [activeTab, setActiveTab] = useState<"details" | "transcription" | "chapters">(initialTab);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
   const [isPlayerMinimized, setIsPlayerMinimized] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [playbackRate, setPlaybackRate] = useState(1);
@@ -113,6 +121,25 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
     if (h > 0) return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
     return `${m}:${s.toString().padStart(2, "0")}`;
   };
+
+  const handleRefreshDetails = async () => {
+    if (!video?.id || !video?.youtube_id) return;
+    setIsRefreshing(true);
+    try {
+      const result = await refreshYoutubeVideoDetailsAction(video.id, video.youtube_id);
+      if (result.ok) {
+        toast.success("Video details updated from YouTube");
+        onRefresh?.();
+      } else {
+        toast.error(result.error || "Failed to update video details");
+      }
+    } catch (err) {
+      toast.error("An unexpected error occurred");
+    } finally {
+      setIsRefreshing(false);
+    }
+  };
+
 
   const formatHumanReadableDate = (dateString: string | null | undefined) => {
     if (!dateString) return "—";
@@ -408,12 +435,31 @@ export const VideoManagementSheet = memo(({ video, onDelete, initialTab = "detai
                         </div>
                       </div>
                       <div className="space-y-2">
-                        <Label className="text-sm font-semibold text-zinc-300">Views</Label>
-                        <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold font-mono">
-                          <Info size={16} className="text-zinc-500" />
-                          {(video.view_count || 0).toLocaleString()}
+                        <div className="flex items-center justify-between">
+                          <Label className="text-sm font-semibold text-zinc-300">Views</Label>
+                          <button
+                            onClick={handleRefreshDetails}
+                            disabled={isRefreshing}
+                            className="flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-red-500 transition-colors disabled:opacity-50"
+                          >
+                            <RefreshCw size={10} className={cn(isRefreshing && "animate-spin")} />
+                            {isRefreshing ? "Refreshing..." : "Sync from YouTube"}
+                          </button>
                         </div>
+                        <div className="flex flex-col gap-1">
+                          <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold font-mono">
+                            <Info size={16} className="text-zinc-500" />
+                            {(video.view_count || 0).toLocaleString()}
+                          </div>
+                          {video.view_count_updated_at && (
+                            <p className="text-[10px] text-zinc-500 font-mono ml-7">
+                              Last updated: {new Date(video.view_count_updated_at).toLocaleString()}
+                            </p>
+                          )}
+                        </div>
+
                       </div>
+
                       <div className="space-y-2">
                         <Label className="text-sm font-semibold text-zinc-300">Published Date</Label>
                         <div className="flex items-center gap-2.5 text-zinc-100 text-base font-semibold">

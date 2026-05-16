@@ -574,6 +574,7 @@ export default function YoutubeVideosAdminPage() {
             <VideoManagementSheet 
               video={editingVideo} 
               onDelete={handleDelete}
+              onRefresh={mutate}
               initialTab={initialTab}
             />
           )}
