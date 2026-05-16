@@ -3,9 +3,11 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
+  LogOut,
   Calendar,
   ChevronLeft,
   ChevronRight,
+
   Gavel,
   Layers,
   Map,
@@ -20,6 +22,10 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { createClient } from "@/lib/supabase/client";
+import { useRouter } from "next/navigation";
+import { toast } from "sonner";
+
 
 type AdminSidebarProps = {
   userEmail: string;
@@ -88,6 +94,22 @@ export function AdminSidebar({
   onToggle,
 }: AdminSidebarProps) {
   const pathname = usePathname();
+  const router = useRouter();
+  const supabase = createClient();
+
+  const handleSignOut = async () => {
+    try {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+      
+      router.push("/auth/login");
+      router.refresh();
+      toast.success("Signed out successfully");
+    } catch (error: any) {
+      toast.error(error.message || "Failed to sign out");
+    }
+  };
+
 
   return (
     <aside
@@ -115,14 +137,23 @@ export function AdminSidebar({
       </div>
 
       {!collapsed && (
-        <div className="mt-3 p-2.5 rounded-lg border border-zinc-800 bg-zinc-900">
-          <p className="text-zinc-500 text-xs uppercase font-bold">Signed in</p>
-          <p className="font-semibold text-white text-sm break-all mt-1">{userEmail}</p>
-          <span className="inline-flex mt-2 px-2 py-1 rounded text-xs font-bold uppercase bg-red-900 text-red-200">
-            {role}
-          </span>
+        <div className="mt-4 px-2 py-1 border-b border-zinc-900 pb-4">
+          <div className="flex items-center justify-between gap-2">
+            <div className="min-w-0">
+              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Admin Session</p>
+              <p className="text-xs font-bold text-zinc-400 truncate mt-0.5">{userEmail}</p>
+            </div>
+            <button 
+              onClick={handleSignOut}
+              className="p-2 rounded-lg hover:bg-red-950/30 text-zinc-600 hover:text-red-500 transition-all group"
+              title="Sign out"
+            >
+              <LogOut size={14} className="group-hover:-translate-x-0.5 transition-transform" />
+            </button>
+          </div>
         </div>
       )}
+
 
       <div className="mt-4 flex-1 overflow-y-auto">
         {sidebarGroups.map((group, index) => (
