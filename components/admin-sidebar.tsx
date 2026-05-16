@@ -79,12 +79,10 @@ const sidebarGroups = [
 
 function getLinkClass(isActive: boolean, collapsed: boolean) {
   return isActive
-    ? `flex w-full items-center rounded-md text-sm font-semibold bg-red-900 text-white border border-red-700 ${
-        collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
-      }`
-    : `flex w-full items-center rounded-md text-sm font-semibold text-zinc-300 hover:text-white transition-colors ${
-        collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
-      }`;
+    ? `flex w-full items-center rounded-md text-sm font-semibold bg-red-900 text-white border border-red-700 ${collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
+    }`
+    : `flex w-full items-center rounded-md text-sm font-semibold text-zinc-300 hover:text-white transition-colors ${collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
+    }`;
 }
 
 export function AdminSidebar({
@@ -101,7 +99,7 @@ export function AdminSidebar({
     try {
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
-      
+
       router.push("/auth/login");
       router.refresh();
       toast.success("Signed out successfully");
@@ -113,37 +111,21 @@ export function AdminSidebar({
 
   return (
     <aside
-      className={`z-[70] h-full shrink-0 border-r border-zinc-800 bg-zinc-950 p-2.5 flex flex-col transition-all duration-200 ${
-        collapsed ? "w-[80px]" : "w-[250px]"
-      }`}
+      className={`z-[70] h-full shrink-0 border-r border-zinc-900 bg-zinc-950 flex flex-col transition-all duration-200 ${collapsed ? "w-[80px]" : "w-[250px]"
+        }`}
     >
-      <div className="h-[56px] shrink-0 border-b border-zinc-800 flex items-center">
+      <div className="h-[56px] shrink-0 border-b border-zinc-900 flex items-center">
         <div className="flex w-full items-center justify-center gap-2">
-          {!collapsed ? (
-            <div>
-              <p className="text-[10px] uppercase tracking-[0.2em] text-red-400 font-bold">
-                Admin Page
-              </p>
-              <h2 className="text-base font-black text-white leading-none">Control Center</h2>
-            </div>
-          ) : (
-            <div className="w-full text-center">
-              <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-900 text-red-100 font-black text-xs">
-                RB
-              </span>
-            </div>
-          )}
+          <h1 className="text-xl font-black text-white md:text-2xl leading-none">RBA</h1>
+
         </div>
       </div>
 
       {!collapsed && (
-        <div className="mt-4 px-2 py-1 border-b border-zinc-900 pb-4">
+        <div className="p-2 border-b border-zinc-900">
           <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <p className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Admin Session</p>
-              <p className="text-xs font-bold text-zinc-400 truncate mt-0.5">{userEmail}</p>
-            </div>
-            <button 
+            <p className="text-xs font-bold text-zinc-400 truncatez">{userEmail}</p>
+            <button
               onClick={handleSignOut}
               className="p-2 rounded-lg hover:bg-red-950/30 text-zinc-600 hover:text-red-500 transition-all group"
               title="Sign out"
@@ -155,7 +137,7 @@ export function AdminSidebar({
       )}
 
 
-      <div className="mt-4 flex-1 overflow-y-auto">
+      <div className="mt-4 flex-1 overflow-y-auto p-2">
         {sidebarGroups.map((group, index) => (
           <div
             key={group.title}
@@ -209,7 +191,7 @@ export function AdminSidebar({
         ))}
       </div>
 
-      <div className="mt-3 border-t border-zinc-800 pt-2.5 flex items-center justify-center">
+      <div className="mt-3 border-t border-zinc-900 py-2.5 flex items-center justify-center">
         <button
           type="button"
           onClick={onToggle}
