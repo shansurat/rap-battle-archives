@@ -24,8 +24,9 @@ jobs:
             exit 1
           fi
           
-          curl -X POST "$PRODUCTION_URL/api/cron/sync-videos" \
+          curl -X POST "$PRODUCTION_URL/api/videos/sync" \
           -H "Authorization: Bearer $CRON_SECRET" \
           -H "Content-Type: application/json" \
+          -d '{"all": true}' \
           --fail-with-body
 
