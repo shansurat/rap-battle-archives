@@ -2,8 +2,8 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getBatchYoutubeVideoDetails } from "@/lib/youtube";
 
-export const dynamic = "force-dynamic";
 export const maxDuration = 300; // Increased timeout for background task (if supported by host)
+
 
 export async function POST(request: Request) {
   try {
