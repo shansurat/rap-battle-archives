@@ -98,26 +98,18 @@ export function BattleContent({
   const [isImmersionMode, setIsImmersionMode] = useState(false);
   const [isWordSyncEnabled, setIsWordSyncEnabled] = useState(false);
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
-  const [useNativeEmbed, setUseNativeEmbed] = useState(false);
+  const [useNativeEmbed, setUseNativeEmbed] = useState(true);
   const [isSwitching, setIsSwitching] = useState(false);
+
   const isInitialLoad = useRef(true);
   const currentTimeRef = useRef(0);
 
-  useEffect(() => {
-    const saved = localStorage.getItem("battle_use_native_embed");
-    if (saved !== null) {
-      setUseNativeEmbed(saved === "true");
-    } else {
-      setUseNativeEmbed(true);
-    }
-  }, []);
-
-  const [activeTab, setActiveTab] = useState("intel");
+  const [activeTab, setActiveTab] = useState("watch");
 
   const changeTab = (tab: string) => {
     setActiveTab(tab);
-    localStorage.setItem("battle_active_tab", tab);
   };
+
 
   const toggleNativeEmbed = (val: boolean) => {
     setIsSwitching(true);
@@ -132,8 +124,8 @@ export function BattleContent({
     }
 
     setUseNativeEmbed(val);
-    localStorage.setItem("battle_use_native_embed", String(val));
     isInitialLoad.current = false;
+
 
     // Handle seamless resumption and sync
     setTimeout(() => {
