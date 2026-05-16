@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json().catch(() => ({}));
-    const { videoId, all = false } = body;
+    const { videoId, videoIds, all = false } = body;
 
     const supabase = createAdminClient();
     
@@ -62,11 +62,17 @@ export async function POST(request: Request) {
         message: "Video synced successfully",
         video: updatedVideo
       });
-    } else if (all) {
-      // Re-use logic from cron for bulk sync
-      const { data: videos, error: fetchError } = await supabase
-        .from("youtube_videos")
-        .select("id, youtube_id");
+    } else if (all || (videoIds && Array.isArray(videoIds))) {
+      let query = supabase.from("youtube_videos").select("id, youtube_id");
+      
+      if (videoIds) {
+        if (videoIds.length === 0) {
+          return NextResponse.json({ message: "No videoIds provided" });
+        }
+        query = query.in("id", videoIds);
+      }
+
+      const { data: videos, error: fetchError } = await query;
 
       if (fetchError) throw fetchError;
       if (!videos || videos.length === 0) {

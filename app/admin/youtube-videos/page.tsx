@@ -90,6 +90,7 @@ export default function YoutubeVideosAdminPage() {
   // Batch Transcription State
   const [isBatchOpen, setIsBatchOpen] = useState(false);
   const [isSyncingAll, setIsSyncingAll] = useState(false);
+  const [syncProgress, setSyncProgress] = useState<{ current: number; total: number } | null>(null);
   
   const sortColumns: Array<{ label: string; value: keyof VideoRow }> = [
     { label: "Title", value: "youtube_title" },
@@ -320,33 +321,74 @@ export default function YoutubeVideosAdminPage() {
         onClick={() => setIsBatchOpen(true)}
         className="bg-zinc-800 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-zinc-700 transition-colors border border-zinc-700"
       >
-        Batch Transcription
+        Batch Pipeline
       </button>
+
+      {syncProgress && (
+        <div className="flex items-center gap-3 bg-zinc-900 border border-zinc-800 rounded px-3 py-1.5 min-w-[200px] text-[10px] tracking-tight">
+          <div className="flex-1 min-w-[120px]">
+            <div className="flex justify-between text-[9px] font-black uppercase text-zinc-500 mb-1">
+              <span>Syncing</span>
+              <span className="text-zinc-300 tabular-nums font-mono">{syncProgress.current} / {syncProgress.total}</span>
+            </div>
+            <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden">
+              <div 
+                className="h-full bg-red-600 transition-all duration-300"
+                style={{ width: `${(syncProgress.current / syncProgress.total) * 100}%` }}
+              />
+            </div>
+          </div>
+        </div>
+      )}
 
       <button
         type="button"
         disabled={isSyncingAll}
         onClick={async () => {
-          if (!confirm("Are you sure you want to sync ALL videos? This might take a while and will consume YouTube API quota.")) return;
+          if (!videos || videos.length === 0) {
+            alert("No videos available to sync.");
+            return;
+          }
+          if (!confirm(`Are you sure you want to sync ALL ${videos.length} videos? This will consume YouTube API quota.`)) return;
+          
           setIsSyncingAll(true);
+          setSyncProgress({ current: 0, total: videos.length });
+          
           try {
-            const response = await fetch("/api/videos/sync", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ all: true }),
-            });
-            const result = await response.json();
-            if (response.ok) {
-              alert(`Sync completed: ${result.results.updated} updated, ${result.results.failed} failed.`);
-              mutate();
-            } else {
-              alert(result.error || "Failed to sync all videos");
+            const BATCH_SIZE = 50;
+            const videoIds = videos.map(v => v.id);
+            let updatedCount = 0;
+            let failedCount = 0;
+
+            for (let i = 0; i < videoIds.length; i += BATCH_SIZE) {
+              const chunk = videoIds.slice(i, i + BATCH_SIZE);
+              
+              const response = await fetch("/api/videos/sync", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ videoIds: chunk }),
+              });
+
+              const result = await response.json();
+              if (response.ok && result.results) {
+                updatedCount += result.results.updated;
+                failedCount += result.results.failed;
+                setSyncProgress({ current: Math.min(i + BATCH_SIZE, videoIds.length), total: videoIds.length });
+              } else {
+                console.error("Batch sync failed:", result.error);
+                failedCount += chunk.length;
+                setSyncProgress({ current: Math.min(i + BATCH_SIZE, videoIds.length), total: videoIds.length });
+              }
             }
+            
+            alert(`Sync completed: ${updatedCount} updated, ${failedCount} failed.`);
+            mutate();
           } catch (err) {
             console.error(err);
             alert("An error occurred during sync");
           } finally {
             setIsSyncingAll(false);
+            setSyncProgress(null);
           }
         }}
         className="bg-zinc-800 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-zinc-700 transition-colors border border-zinc-700 flex items-center gap-2"
