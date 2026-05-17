@@ -32,25 +32,28 @@ export function BattleHero({
   // Dynamically determine the best cinematic font sizes based on total characters
   const fontStyles = useMemo(() => {
     if (totalEmceeChars <= 12) {
+      // Very short names (e.g. Loonie vs Aklas) -> absolute maximum size
       return {
-        title: "text-5xl md:text-8xl lg:text-9xl font-black leading-none",
-        separator: "text-2xl md:text-5xl lg:text-6xl mx-4 lg:mx-6"
+        title: "text-7xl md:text-[8.5rem] lg:text-[10.5rem] font-black leading-[0.85] tracking-tighter",
+        separator: "text-3xl md:text-[5rem] lg:text-[6rem] mx-5 lg:mx-8 text-white/20"
       };
-    } else if (totalEmceeChars <= 24) {
+    } else if (totalEmceeChars <= 25) {
+      // Standard 1v1 with a long name (e.g. Apoc vs Marshall Bonifacio)
       return {
-        title: "text-4xl md:text-7xl lg:text-8xl font-black leading-none",
-        separator: "text-xl md:text-4xl lg:text-5xl mx-3 lg:mx-4"
+        title: "text-6xl md:text-[7.5rem] lg:text-[9.5rem] font-black leading-[0.85] tracking-tighter",
+        separator: "text-2.5xl md:text-[4rem] lg:text-[5rem] mx-4 lg:mx-6 text-white/20"
       };
     } else if (totalEmceeChars <= 40) {
+      // 2v2 or multiple emcees with medium names
       return {
-        title: "text-3xl md:text-5xl lg:text-6xl font-black leading-none",
-        separator: "text-lg md:text-2.5xl lg:text-3.5xl mx-3 lg:mx-4"
+        title: "text-5xl md:text-[5.5rem] lg:text-[7.5rem] font-black leading-[0.85] tracking-tighter",
+        separator: "text-2xl md:text-[3rem] lg:text-[4rem] mx-3.5 lg:mx-5 text-white/20"
       };
     } else {
       // Multi-participant or Royal Rumble battles (5+ emcees)
       return {
-        title: "text-2.5xl md:text-4.5xl lg:text-5.5xl font-black leading-tight",
-        separator: "text-base md:text-xl lg:text-2xl mx-2 lg:mx-3"
+        title: "text-4xl md:text-[4.5rem] lg:text-[5.5rem] font-black leading-[0.9] tracking-tight",
+        separator: "text-lg md:text-[2.5rem] lg:text-[3rem] mx-3 lg:mx-4 text-white/20"
       };
     }
   }, [totalEmceeChars]);
@@ -113,7 +116,7 @@ export function BattleHero({
           {/* Dynamic Matchup Title */}
           <div className="relative mb-6 md:mb-8 w-full">
             <h1 className={cn(
-              "text-white max-w-7xl mx-auto drop-shadow-2xl flex flex-wrap justify-center items-center gap-y-3 md:gap-y-4 gap-x-4 md:gap-x-6",
+              "text-white max-w-7xl mx-auto drop-shadow-2xl flex flex-col md:flex-row md:flex-wrap justify-center items-center gap-y-3 md:gap-y-4 gap-x-4 md:gap-x-6",
               fontStyles.title
             )}>
               {teamList.map((team: any, idx: number) => (
@@ -137,8 +140,22 @@ export function BattleHero({
                             /
                           </span>
                         )}
-                        <span className="shrink-0 leading-none">
-                          {p.emcee?.stage_name || p.billed_as || "Unknown"}
+                        <span className="block text-center">
+                          {(() => {
+                            const displayName = p.emcee?.stage_name || p.billed_as || "Unknown";
+                            const parts = displayName.split(/\s+/).filter(Boolean);
+                            return parts.map((part: string, pIdx: number) => (
+                              <Fragment key={pIdx}>
+                                {pIdx > 0 && (
+                                  <>
+                                    <br className="hidden md:inline" />
+                                    <span className="inline md:hidden">&nbsp;</span>
+                                  </>
+                                )}
+                                {part}
+                              </Fragment>
+                            ));
+                          })()}
                         </span>
                       </Fragment>
                     ))}
