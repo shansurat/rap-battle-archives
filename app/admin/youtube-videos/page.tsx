@@ -85,6 +85,14 @@ const formatHumanReadableDate = (dateString: string | null | undefined) => {
 export default function YoutubeVideosAdminPage() {
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
+  const [loadedVideoDetails, setLoadedVideoDetails] = useState<{ title: string; youtube_id: string } | null>(null);
+
+  useEffect(() => {
+    if (!isAddOpen) {
+      setLoadedVideoDetails(null);
+    }
+  }, [isAddOpen]);
+
   const [editingVideo, setEditingVideo] = useState<VideoRow | null>(null);
   
   // Batch Transcription State
@@ -627,16 +635,22 @@ export default function YoutubeVideosAdminPage() {
               <div className="flex flex-row items-center gap-4 text-left w-full">
                 <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
                   <div
-                    className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
-                    style={{ backgroundColor: "hsl(0, 65%, 45%)" }}
+                    className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white transition-all duration-300"
+                    style={{
+                      backgroundColor: loadedVideoDetails
+                        ? `hsl(${Math.abs(loadedVideoDetails.title.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
+                        : "hsl(0, 65%, 45%)"
+                    }}
                   >
-                    +
+                    {loadedVideoDetails ? loadedVideoDetails.title.charAt(0) : "+"}
                   </div>
                 </div>
-                <div>
-                  <SheetTitle className="text-zinc-100 mt-0 text-xl font-bold tracking-tight">Add New Video</SheetTitle>
-                  <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
-                    Link a new YouTube video to the archive
+                <div className="min-w-0 flex-1">
+                  <SheetTitle className="text-zinc-100 mt-0 text-xl font-bold tracking-tight truncate">
+                    {loadedVideoDetails ? loadedVideoDetails.title : "Add New Video"}
+                  </SheetTitle>
+                  <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase truncate">
+                    {loadedVideoDetails ? `YouTube ID: ${loadedVideoDetails.youtube_id}` : "Link a new YouTube video to the archive"}
                   </SheetDescription>
                 </div>
               </div>
@@ -644,6 +658,7 @@ export default function YoutubeVideosAdminPage() {
             <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <YoutubeVideoForm
                 mode="add"
+                onDetailsLoaded={setLoadedVideoDetails}
                 action={async (fd) => {
                   const res = await createYoutubeVideoAction(fd);
                   if (res.ok) {

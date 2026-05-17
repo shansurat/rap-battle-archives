@@ -28,6 +28,7 @@ interface YoutubeVideoFormProps {
   mode?: YoutubeVideoFormMode;
   initialValues?: YoutubeVideoFormInitialValues;
   onClose?: () => void;
+  onDetailsLoaded?: (details: { title: string; youtube_id: string } | null) => void;
 }
 
 const formatDuration = (sec: number) => {
@@ -58,12 +59,23 @@ export default function YoutubeVideoForm({
   mode = "add",
   initialValues = {},
   onClose,
+  onDetailsLoaded,
 }: YoutubeVideoFormProps) {
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [hasLoadedDetails, setHasLoadedDetails] = useState(mode === "edit");
   const [detailsError, setDetailsError] = useState<string | null>(null);
   const [loadedData, setLoadedData] = useState<{ title: string; description: string; durationSeconds: number; viewCount: number; publishedAt: string; youtube_id: string } | null>(null);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
+
+  React.useEffect(() => {
+    if (onDetailsLoaded) {
+      if (loadedData) {
+        onDetailsLoaded({ title: loadedData.title, youtube_id: loadedData.youtube_id });
+      } else {
+        onDetailsLoaded(null);
+      }
+    }
+  }, [loadedData, onDetailsLoaded]);
 
   const {
     register,
