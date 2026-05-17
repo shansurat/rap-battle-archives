@@ -47,7 +47,7 @@ const getBattleTitle = (battle: any) => {
   if (battle?.name) return battle.name;
   const participants = battle?.battle_participants || [];
   if (participants.length === 0) return battle?.slug || "Unknown Battle";
-  
+
   const sides = Array.from(new Set(participants.map((p: any) => p.team_side))).sort() as string[];
   const sideStrings = sides.map(side =>
     participants
@@ -114,7 +114,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
       .eq("youtube_video_id", video.id);
 
     if (error) throw error;
-    
+
     // Sort by part_index ascending
     const sorted = (data || []).sort((a, b) => (a.part_index || 0) - (b.part_index || 0));
     return sorted;
@@ -603,16 +603,6 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
               </div>
             ) : activeTab === "battles" ? (
               <div className="p-8 space-y-10 pb-24 overflow-y-auto h-full">
-                <div className="space-y-1">
-                  <h3 className="text-sm font-bold text-zinc-100 uppercase tracking-widest flex items-center gap-2">
-                    <Swords size={16} className="text-red-500" />
-                    Linked Battles
-                  </h3>
-                  <p className="text-xs text-zinc-500">
-                    Battle records currently referencing or linked to this YouTube video resource.
-                  </p>
-                </div>
-
                 <div className="space-y-4">
                   {isLoadingRef ? (
                     <div className="text-sm text-zinc-650 animate-pulse">Loading linked battles...</div>
@@ -637,11 +627,11 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                           const battleTitle = getBattleTitle(battle);
                           const org = battle.event?.organization;
                           const orgLogo = Array.isArray(org?.logo_image) ? org.logo_image[0] : org?.logo_image;
-                          
+
                           const battleClass = battle.battle_class || "non_tournament_judged";
                           let classBadgeStyles = "bg-emerald-500/10 text-emerald-300 border-emerald-500/20";
                           let classBadgeLabel = "Non-Tournament Judged";
-                          
+
                           if (battleClass === "tournament") {
                             classBadgeStyles = "bg-red-500/10 text-red-400 border border-red-500/20";
                             classBadgeLabel = "Tournament";
