@@ -1,5 +1,6 @@
 "use client";
 
+import { useMemo } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleData } from "./types";
@@ -22,6 +23,38 @@ export function BattleHero({
   transcriptions,
   rawTranscription
 }: BattleHeroProps) {
+  const totalEmceeChars = useMemo(() => {
+    return teamList
+      .flatMap(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as || ""))
+      .join("").length;
+  }, [teamList]);
+
+  // Dynamically determine the best cinematic font sizes based on total characters
+  const fontStyles = useMemo(() => {
+    if (totalEmceeChars <= 12) {
+      return {
+        title: "text-5xl md:text-8xl lg:text-9xl font-black leading-none",
+        separator: "text-2xl md:text-5xl lg:text-6xl mx-4 lg:mx-6"
+      };
+    } else if (totalEmceeChars <= 24) {
+      return {
+        title: "text-4xl md:text-7xl lg:text-8xl font-black leading-none",
+        separator: "text-xl md:text-4xl lg:text-5xl mx-3 lg:mx-4"
+      };
+    } else if (totalEmceeChars <= 40) {
+      return {
+        title: "text-3xl md:text-5xl lg:text-6xl font-black leading-none",
+        separator: "text-lg md:text-2.5xl lg:text-3.5xl mx-3 lg:mx-4"
+      };
+    } else {
+      // Multi-participant or Royal Rumble battles (5+ emcees)
+      return {
+        title: "text-2.5xl md:text-4.5xl lg:text-5.5xl font-black leading-tight",
+        separator: "text-base md:text-xl lg:text-2xl mx-2 lg:mx-3"
+      };
+    }
+  }, [totalEmceeChars]);
+
   return (
     <header className="relative w-full overflow-hidden bg-zinc-950 pt-10 pb-0 md:pt-16 border-b border-zinc-900">
       {/* Background Atmosphere */}
@@ -51,17 +84,23 @@ export function BattleHero({
         <div className="flex flex-col items-center text-center">
 
           {/* Dynamic Matchup Title */}
-          <div className="relative mb-10">
-            <h1 className="text-5xl md:text-8xl lg:text-9xl font-black tracking-normal leading-none text-white max-w-7xl mx-auto drop-shadow-2xl flex flex-col lg:flex-row items-center justify-center gap-6 lg:gap-0">
+          <div className="relative mb-10 w-full">
+            <h1 className={cn(
+              "text-white max-w-7xl mx-auto drop-shadow-2xl flex flex-wrap justify-center items-center gap-y-3 md:gap-y-4 gap-x-2",
+              fontStyles.title
+            )}>
               {teamList.map((team: any, idx: number) => (
-                <span key={idx} className="flex items-center">
+                <span key={idx} className="flex items-center flex-wrap justify-center">
                   {idx > 0 && (
-                    <span className="text-white/40 mx-4 lg:mx-6 font-black uppercase tracking-tight italic text-2xl md:text-5xl lg:text-6xl drop-shadow-[0_0_15px_rgba(255,255,255,0.1)]">
+                    <span className={cn(
+                      "text-white/40 font-black uppercase tracking-tight italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0",
+                      fontStyles.separator
+                    )}>
                       vs
                     </span>
                   )}
-                  <span className="inline-block transition-transform hover:scale-105 duration-500 cursor-default">
-                    {team.map((p: any) => p.emcee?.stage_name).join(" & ")}
+                  <span className="inline-block transition-transform hover:scale-105 duration-500 cursor-default shrink-0">
+                    {team.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown").join(" & ")}
                   </span>
                 </span>
               ))}
