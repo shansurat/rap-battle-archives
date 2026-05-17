@@ -29,34 +29,58 @@ export function BattleHero({
       .join("").length;
   }, [teamList]);
 
-  // Dynamically determine the best cinematic font sizes based on total characters
+  const is1v1 = useMemo(() => teamList.length === 2 && teamList.every((t) => t.length === 1), [teamList]);
+
+  // Dynamically determine the best cinematic font sizes based on total characters and battle type
   const fontStyles = useMemo(() => {
-    if (totalEmceeChars <= 12) {
-      // Very short names (e.g. Loonie vs Aklas) -> absolute maximum size
-      return {
-        title: "text-7xl md:text-[8.5rem] lg:text-[10.5rem] font-black leading-[0.85] tracking-tighter",
-        separator: "text-3xl md:text-[5rem] lg:text-[6rem] mx-5 lg:mx-8 text-white/20"
-      };
-    } else if (totalEmceeChars <= 25) {
-      // Standard 1v1 with a long name (e.g. Apoc vs Marshall Bonifacio)
-      return {
-        title: "text-6xl md:text-[7.5rem] lg:text-[9.5rem] font-black leading-[0.85] tracking-tighter",
-        separator: "text-2.5xl md:text-[4rem] lg:text-[5rem] mx-4 lg:mx-6 text-white/20"
-      };
-    } else if (totalEmceeChars <= 40) {
-      // 2v2 or multiple emcees with medium names
-      return {
-        title: "text-5xl md:text-[5.5rem] lg:text-[7.5rem] font-black leading-[0.85] tracking-tighter",
-        separator: "text-2xl md:text-[3rem] lg:text-[4rem] mx-3.5 lg:mx-5 text-white/20"
-      };
+    if (is1v1) {
+      if (totalEmceeChars <= 12) {
+        // Very short names (e.g. Loonie vs Aklas) -> absolute maximum size
+        return {
+          title: "text-7xl md:text-[8.5rem] lg:text-[10.5rem] font-black leading-[0.85] tracking-tighter",
+          separator: "text-3xl md:text-[5rem] lg:text-[6rem] mx-5 lg:mx-8 text-white/20"
+        };
+      } else if (totalEmceeChars <= 25) {
+        // Standard 1v1 with a long name (e.g. Apoc vs Marshall Bonifacio)
+        return {
+          title: "text-6xl md:text-[7.5rem] lg:text-[9.5rem] font-black leading-[0.85] tracking-tighter",
+          separator: "text-2.5xl md:text-[4rem] lg:text-[5rem] mx-4 lg:mx-6 text-white/20"
+        };
+      } else if (totalEmceeChars <= 40) {
+        // 2v2 or multiple emcees with medium names
+        return {
+          title: "text-5xl md:text-[5.5rem] lg:text-[7.5rem] font-black leading-[0.85] tracking-tighter",
+          separator: "text-2xl md:text-[3rem] lg:text-[4rem] mx-2 lg:mx-3 text-white/20"
+        };
+      } else {
+        // Multi-participant or Royal Rumble battles (5+ emcees)
+        return {
+          title: "text-4xl md:text-[4.5rem] lg:text-[5.5rem] font-black leading-[0.9] tracking-tight",
+          separator: "text-lg md:text-[2.5rem] lg:text-[3rem] mx-3 lg:mx-4 text-white/20"
+        };
+      }
     } else {
-      // Multi-participant or Royal Rumble battles (5+ emcees)
-      return {
-        title: "text-4xl md:text-[4.5rem] lg:text-[5.5rem] font-black leading-[0.9] tracking-tight",
-        separator: "text-lg md:text-[2.5rem] lg:text-[3rem] mx-3 lg:mx-4 text-white/20"
-      };
+      // 2v2, 3v3 or multi-participant battles -> slightly scaled down to guarantee single-line team flow
+      if (totalEmceeChars <= 25) {
+        // e.g. BLKD / Kahir vs Harlem / Juan Lazy
+        return {
+          title: "text-6xl md:text-[7rem] lg:text-[8.5rem] font-black leading-[0.85] tracking-tighter",
+          separator: "text-2.5xl md:text-[3.5rem] lg:text-[4.5rem] mx-4 lg:mx-6 text-white/20"
+        };
+      } else if (totalEmceeChars <= 40) {
+        // e.g. Sinio / Tipsy D vs PriceTagg / Kris Delano
+        return {
+          title: "text-5xl md:text-[5.5rem] lg:text-[6.5rem] font-black leading-[0.9] tracking-tight",
+          separator: "text-2xl md:text-[2.5rem] lg:text-[3.5rem] mx-3 lg:mx-5 text-white/20"
+        };
+      } else {
+        return {
+          title: "text-4xl md:text-[4rem] lg:text-[5rem] font-black leading-[0.9] tracking-tight",
+          separator: "text-xl md:text-[2rem] lg:text-[2.5rem] mx-2 lg:mx-3 text-white/20"
+        };
+      }
     }
-  }, [totalEmceeChars]);
+  }, [totalEmceeChars, is1v1]);
 
   return (
     <header className="relative w-full overflow-hidden bg-zinc-950 pt-10 pb-0 md:pt-16 border-b border-zinc-900">
@@ -116,7 +140,8 @@ export function BattleHero({
           {/* Dynamic Matchup Title */}
           <div className="relative mb-6 md:mb-8 w-full">
             <h1 className={cn(
-              "text-white max-w-7xl mx-auto drop-shadow-2xl flex flex-col md:flex-row md:flex-wrap justify-center items-center gap-y-3 md:gap-y-4 gap-x-4 md:gap-x-6",
+              "text-white max-w-7xl mx-auto drop-shadow-2xl flex justify-center items-center gap-y-6 md:gap-y-10 gap-x-4 md:gap-x-6",
+              is1v1 ? "flex-col md:flex-row md:flex-wrap" : "flex-col",
               fontStyles.title
             )}>
               {teamList.map((team: any, idx: number) => (
@@ -129,14 +154,11 @@ export function BattleHero({
                       vs
                     </span>
                   )}
-                  <span className="inline-flex flex-wrap items-center justify-center gap-x-1 md:gap-x-2 transition-transform hover:scale-105 duration-500 cursor-default">
+                  <span className="inline-flex flex-wrap items-center justify-center gap-x-4 md:gap-x-5 transition-transform hover:scale-105 duration-500 cursor-default">
                     {team.map((p: any, pIdx: number) => (
                       <Fragment key={pIdx}>
                         {pIdx > 0 && (
-                          <span className={cn(
-                            "text-white/40 font-black tracking-tight italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none leading-none",
-                            fontStyles.separator
-                          )}>
+                          <span className="text-white/30 font-black italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none leading-none text-[0.6em] md:text-[0.7em]">
                             /
                           </span>
                         )}
@@ -144,12 +166,19 @@ export function BattleHero({
                           {(() => {
                             const displayName = p.emcee?.stage_name || p.billed_as || "Unknown";
                             const parts = displayName.split(/\s+/).filter(Boolean);
+                            const is1v1 = team.length === 1;
                             return parts.map((part: string, pIdx: number) => (
                               <Fragment key={pIdx}>
                                 {pIdx > 0 && (
                                   <>
-                                    <br className="hidden md:inline" />
-                                    <span className="inline md:hidden">&nbsp;</span>
+                                    {is1v1 ? (
+                                      <>
+                                        <br className="hidden md:inline" />
+                                        <span className="inline md:hidden">&nbsp;</span>
+                                      </>
+                                    ) : (
+                                      <span>&nbsp;</span>
+                                    )}
                                   </>
                                 )}
                                 {part}
