@@ -309,7 +309,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
         }
       >
         <div className="flex flex-row items-center gap-4 text-left">
-          <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+          <div className="relative w-16 aspect-video rounded-md overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 shadow-inner">
             {video?.youtube_id ? (
               <Image
                 src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
@@ -319,16 +319,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                 unoptimized
               />
             ) : (
-              <div
-                className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
-                style={{
-                  backgroundColor: video?.youtube_title
-                    ? `hsl(${Math.abs(video.youtube_title.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
-                    : "#27272a",
-                }}
-              >
-                {(video?.youtube_title || "V").charAt(0)}
-              </div>
+              <Youtube className="h-5 w-5 text-zinc-700" />
             )}
           </div>
           <div className="min-w-0 flex-1">

@@ -235,13 +235,6 @@ export default function YoutubeVideoForm({
           {loadedData && mode === "add" && (
             <>
               <div className="grid grid-cols-3 gap-6 pt-2">
-                <div className="col-span-3 space-y-1.5">
-                  <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Title</span>
-                  <div className="text-zinc-100 font-bold text-sm leading-snug">
-                    {loadedData.title}
-                  </div>
-                </div>
-
                 <div className="space-y-1.5">
                   <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Duration</span>
                   <div className="text-zinc-100 font-bold text-sm">

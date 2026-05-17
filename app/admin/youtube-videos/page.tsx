@@ -633,17 +633,18 @@ export default function YoutubeVideosAdminPage() {
           <div className="flex h-full flex-col overflow-hidden">
             <SheetHeader className="px-6 py-4 border-b border-zinc-800 items-center shrink-0">
               <div className="flex flex-row items-center gap-4 text-left w-full">
-                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
-                  <div
-                    className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white transition-all duration-300"
-                    style={{
-                      backgroundColor: loadedVideoDetails
-                        ? `hsl(${Math.abs(loadedVideoDetails.title.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
-                        : "hsl(0, 65%, 45%)"
-                    }}
-                  >
-                    {loadedVideoDetails ? loadedVideoDetails.title.charAt(0) : "+"}
-                  </div>
+                <div className="relative w-16 aspect-video rounded-md overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 shadow-inner">
+                  {loadedVideoDetails ? (
+                    <Image
+                      src={`https://img.youtube.com/vi/${loadedVideoDetails.youtube_id}/mqdefault.jpg`}
+                      alt=""
+                      fill
+                      className="object-cover animate-in fade-in duration-300"
+                      unoptimized
+                    />
+                  ) : (
+                    <Youtube className="h-5 w-5 text-zinc-700" />
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
                   <SheetTitle className="text-zinc-100 mt-0 text-xl font-bold tracking-tight truncate">
