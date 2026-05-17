@@ -488,6 +488,9 @@ export default function BattleForm({
         formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
         formData.set("battle_class", data.battle_class || "non_tournament_judged");
         formData.set("is_promo", String(data.battle_class === "promo"));
+        if (mode === "edit" && initialValues.id) {
+          formData.set("battle_id", initialValues.id);
+        }
 
         const result = await action(formData) as BattleActionResult;
 
