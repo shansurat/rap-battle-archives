@@ -53,15 +53,20 @@ export default function YoutubeVideoDropdown({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
+  const [debouncedSearch, setDebouncedSearch] = useState("");
 
-  const { data: rawVideoOptions = [], isLoading: loading } = useYoutubeVideoOptions();
+  useEffect(() => {
+    const handler = setTimeout(() => {
+      setDebouncedSearch(search);
+    }, 300);
+    return () => clearTimeout(handler);
+  }, [search]);
+
+  const { data, isLoading: loading } = useYoutubeVideoOptions(debouncedSearch, value);
+  const rawVideoOptions = data?.videos || [];
+  const dbTotalCount = data?.totalCount || 0;
 
   const videoOptions = useMemo(() => {
-    // Re-apply value logic to include currently selected value if not present
-    // But since the hook preloads recent videos, we might miss the selected one
-    // In SWR, we can just fetch the recent videos globally.
-    // If a value is selected that is not in the list, we would need to handle it.
-    // The hook will fetch it if we pass it.
     return rawVideoOptions;
   }, [rawVideoOptions]);
 
@@ -70,7 +75,7 @@ export default function YoutubeVideoDropdown({
 
     let filtered = videoOptions;
     if (query) {
-      filtered = videoOptions.filter((video) =>
+      filtered = videoOptions.filter((video: VideoOption) =>
         video.youtube_title.toLowerCase().includes(query) ||
         video.youtube_id.toLowerCase().includes(query)
       );
@@ -92,7 +97,7 @@ export default function YoutubeVideoDropdown({
     [filteredVideoOptions],
   );
 
-  const selectedVideo = videoOptions.find((v) => v.id === value) || null;
+  const selectedVideo = videoOptions.find((v: VideoOption) => v.id === value) || null;
 
   // Removed redundant fetch as we are using SWR hook now
 
@@ -177,13 +182,31 @@ export default function YoutubeVideoDropdown({
             onValueChange={setSearch}
             className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           />
+          <div className="px-3 py-1.5 bg-zinc-950 border-b border-zinc-800 text-[10px] font-mono text-zinc-500 flex justify-between items-center">
+            <span>
+              {search.trim() ? (
+                <>
+                  Showing <span className="text-zinc-300 font-bold">{visibleVideoOptions.length}</span> of{" "}
+                  <span className="text-red-500 font-semibold">{dbTotalCount}</span> matching
+                </>
+              ) : (
+                <>
+                  Showing <span className="text-zinc-300 font-bold">{visibleVideoOptions.length}</span> of{" "}
+                  <span className="text-zinc-300 font-bold">{videoOptions.length}</span> recent
+                </>
+              )}
+            </span>
+            <span className="text-zinc-600">
+              Total: <span className="font-bold text-zinc-400">{dbTotalCount}</span>
+            </span>
+          </div>
           <CommandList 
             onMouseLeave={() => setHoveredId(null)}
             onWheel={(e) => e.stopPropagation()}
           >
             <CommandEmpty>No videos found.</CommandEmpty>
             <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
-              {visibleVideoOptions.map((video) => (
+              {visibleVideoOptions.map((video: VideoOption) => (
                 <CommandItem
                   key={video.id}
                   value={video.youtube_title}
@@ -240,22 +263,49 @@ export default function YoutubeVideoDropdown({
   );
 }
 
-export function useYoutubeVideoOptions() {
+export function useYoutubeVideoOptions(search: string = "", selectedId?: string) {
   return useSWR(
-    "dropdown-youtube-video-options",
+    ["dropdown-youtube-video-options", search, selectedId],
     async () => {
       const supabase = createClient();
-      const { data: recentVideos, error } = await supabase
+      
+      let query = supabase
         .from("youtube_videos")
-        .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts!youtube_video_id(id)")
+        .select(
+          "id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts!youtube_video_id(id)",
+          { count: "exact" }
+        );
+
+      if (search.trim()) {
+        query = query.or(`youtube_title.ilike.%${search}%,youtube_id.ilike.%${search}%`);
+      }
+
+      const { data: recentVideos, error, count } = await query
         .order("published_at", { ascending: false })
         .limit(100);
 
       if (error || !recentVideos) {
-        return [];
+        return { videos: [], totalCount: 0 };
       }
 
-      return recentVideos as VideoOption[];
+      const videos = [...recentVideos];
+
+      if (selectedId && !videos.some(v => v.id === selectedId)) {
+        const { data: selectedVideo } = await supabase
+          .from("youtube_videos")
+          .select("id, youtube_id, youtube_title, view_count, published_at, duration_seconds, battle_youtube_parts!youtube_video_id(id)")
+          .eq("id", selectedId)
+          .single();
+
+        if (selectedVideo) {
+          videos.unshift(selectedVideo);
+        }
+      }
+
+      return {
+        videos: videos as VideoOption[],
+        totalCount: count ?? videos.length
+      };
     },
     { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
