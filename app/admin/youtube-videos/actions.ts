@@ -1021,3 +1021,49 @@ export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: 
   
   return { ok: true, data: data || [] };
 }
+
+function extractYoutubeId(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed) return null;
+  
+  if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
+    return trimmed;
+  }
+
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const match = trimmed.match(regExp);
+
+  if (match && match[2].length === 11) {
+    return match[2];
+  }
+
+  return null;
+}
+
+export async function fetchYoutubeVideoDetailsAction(
+  youtubeIdOrUrl: string
+): Promise<{ ok: true; data: { youtube_id: string; title: string; durationSeconds: number; viewCount: number; publishedAt: string } } | { ok: false; error: string }> {
+  try {
+    const youtubeId = extractYoutubeId(youtubeIdOrUrl);
+    if (!youtubeId) {
+      return { ok: false, error: "Invalid YouTube ID or URL format." };
+    }
+
+    const details = await getYoutubeVideoDetails(youtubeId);
+    
+    return {
+      ok: true,
+      data: {
+        youtube_id: youtubeId,
+        title: details.title,
+        durationSeconds: details.durationSeconds || 0,
+        viewCount: details.viewCount || 0,
+        publishedAt: details.publishedAt ? details.publishedAt.split("T")[0] : "",
+      },
+    };
+  } catch (err: any) {
+    console.error("fetchYoutubeVideoDetailsAction error:", err);
+    return { ok: false, error: err.message || "Failed to fetch details from YouTube API." };
+  }
+}
+

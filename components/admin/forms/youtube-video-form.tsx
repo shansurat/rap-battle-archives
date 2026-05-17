@@ -1,11 +1,13 @@
 "use client";
 
+import React, { useState } from "react";
 import { useForm } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Loader2 } from "lucide-react";
+import { Loader2, Search, Youtube, Play, Clock, Eye, Calendar } from "lucide-react";
+import { fetchYoutubeVideoDetailsAction } from "@/app/admin/youtube-videos/actions";
 
 export type YoutubeVideoFormMode = "add" | "edit";
 
@@ -25,16 +27,33 @@ interface YoutubeVideoFormProps {
   onClose?: () => void;
 }
 
+const formatDuration = (sec: number) => {
+  const h = Math.floor(sec / 3600);
+  const m = Math.floor((sec % 3600) / 60);
+  const s = sec % 60;
+  if (h > 0) {
+    return `${h}:${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+  }
+  return `${m}:${s.toString().padStart(2, "0")}`;
+};
+
 export default function YoutubeVideoForm({
   action,
   mode = "add",
   initialValues = {},
   onClose,
 }: YoutubeVideoFormProps) {
+  const [isLoadingDetails, setIsLoadingDetails] = useState(false);
+  const [hasLoadedDetails, setHasLoadedDetails] = useState(mode === "edit");
+  const [detailsError, setDetailsError] = useState<string | null>(null);
+  const [loadedData, setLoadedData] = useState<{ title: string; durationSeconds: number; viewCount: number; publishedAt: string; youtube_id: string } | null>(null);
+
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isValid, isDirty, isSubmitting },
   } = useForm<{
     youtube_id: string;
@@ -53,11 +72,57 @@ export default function YoutubeVideoForm({
     },
   });
 
-  const finalCanSubmit = isValid && (mode === "add" || isDirty);
+  const youtubeIdValue = watch("youtube_id");
+
+  React.useEffect(() => {
+    if (mode === "add" && loadedData && youtubeIdValue !== loadedData.youtube_id) {
+      setHasLoadedDetails(false);
+      setLoadedData(null);
+    }
+  }, [youtubeIdValue, loadedData, mode]);
+
+  const handleLoadDetails = async () => {
+    if (!youtubeIdValue) {
+      setDetailsError("Please enter a YouTube Video ID or URL first.");
+      return;
+    }
+    
+    setIsLoadingDetails(true);
+    setDetailsError(null);
+    
+    try {
+      const res = await fetchYoutubeVideoDetailsAction(youtubeIdValue);
+      if (res.ok) {
+        setValue("youtube_id", res.data.youtube_id, { shouldValidate: true, shouldDirty: true });
+        setValue("youtube_title", res.data.title, { shouldValidate: true, shouldDirty: true });
+        setValue("duration_seconds", res.data.durationSeconds, { shouldValidate: true, shouldDirty: true });
+        setValue("view_count", res.data.viewCount, { shouldValidate: true, shouldDirty: true });
+        setValue("published_at", res.data.publishedAt, { shouldValidate: true, shouldDirty: true });
+        
+        setLoadedData(res.data);
+        setHasLoadedDetails(true);
+      } else {
+        setDetailsError(res.error);
+        setHasLoadedDetails(false);
+      }
+    } catch (err: any) {
+      setDetailsError(err.message || "An unexpected error occurred while loading details.");
+      setHasLoadedDetails(false);
+    } finally {
+      setIsLoadingDetails(false);
+    }
+  };
+
+  const finalCanSubmit = isValid && hasLoadedDetails && (mode === "add" || isDirty);
   const isSubmitDisabled = !finalCanSubmit || isSubmitting;
 
   const handleResetForm = () => {
     reset();
+    if (mode === "add") {
+      setHasLoadedDetails(false);
+      setLoadedData(null);
+      setDetailsError(null);
+    }
   };
 
   return (
@@ -72,90 +137,161 @@ export default function YoutubeVideoForm({
       })}
       className="flex h-full w-full flex-col overflow-hidden"
     >
-      <div className="flex-1 space-y-10 overflow-y-auto px-6 py-5">
+      <div className="flex-1 space-y-8 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Video Details</h2>
-          </div>
-
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <Label htmlFor="youtube_id" className="text-zinc-300 text-sm">
-                YouTube Video ID <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="youtube_id"
-                placeholder="e.g. dQw4w9WgXcQ"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                aria-invalid={!!errors.youtube_id}
-                {...register("youtube_id", {
-                  required: "YouTube ID is required",
-                })}
-              />
-              {errors.youtube_id && (
-                <p className="text-xs text-red-500">{errors.youtube_id.message}</p>
+          <div className="space-y-2">
+            <Label htmlFor="youtube_id" className="text-zinc-300 text-sm font-medium">
+              YouTube Video ID or Link <span className="text-red-500">*</span>
+            </Label>
+            <div className="flex gap-2">
+              <div className="relative flex-1">
+                <Youtube className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                <Input
+                  id="youtube_id"
+                  placeholder="e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ"
+                  className="h-11 pl-10 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                  aria-invalid={!!errors.youtube_id}
+                  {...register("youtube_id", {
+                    required: "YouTube ID or Link is required",
+                  })}
+                />
+              </div>
+              {mode === "add" && (
+                <Button
+                  type="button"
+                  onClick={handleLoadDetails}
+                  disabled={isLoadingDetails || !youtubeIdValue}
+                  className="h-11 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold px-4 border border-zinc-700 flex items-center gap-2"
+                >
+                  {isLoadingDetails ? (
+                    <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />
+                  ) : (
+                    <Search className="h-4 w-4" />
+                  )}
+                  <span>Load Details</span>
+                </Button>
               )}
             </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="youtube_title" className="text-zinc-300 text-sm">
-                Video Title <span className="text-red-500">*</span>
-              </Label>
-              <Input
-                id="youtube_title"
-                placeholder="e.g. Rick Astley - Never Gonna Give You Up"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                aria-invalid={!!errors.youtube_title}
-                {...register("youtube_title", {
-                  required: "Title is required",
-                })}
-              />
-              {errors.youtube_title && (
-                <p className="text-xs text-red-500">{errors.youtube_title.message}</p>
-              )}
-            </div>
+            {errors.youtube_id && (
+              <p className="text-xs text-red-500">{errors.youtube_id.message}</p>
+            )}
+            {detailsError && (
+              <div className="text-xs text-red-400 font-medium flex items-center gap-1 mt-1 bg-red-950/30 border border-red-900/50 rounded-lg p-2">
+                <span>⚠</span> {detailsError}
+              </div>
+            )}
           </div>
 
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <div className="space-y-1.5">
-              <Label htmlFor="duration_seconds" className="text-zinc-300 text-sm">
-                Duration (Seconds)
-              </Label>
-              <Input
-                id="duration_seconds"
-                type="number"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                {...register("duration_seconds", { valueAsNumber: true })}
-              />
+          {loadedData && mode === "add" && (
+            <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-4">
+              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider">
+                <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
+                <span>YouTube Metadata Successfully Loaded</span>
+              </div>
+              
+              <div className="flex flex-col sm:flex-row gap-4">
+                <div className="relative aspect-video sm:w-48 w-full rounded-lg overflow-hidden border border-zinc-800 bg-zinc-950 group flex-shrink-0">
+                  <img
+                    src={`https://img.youtube.com/vi/${loadedData.youtube_id}/mqdefault.jpg`}
+                    alt={loadedData.title}
+                    className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
+                  />
+                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                    <Play className="h-8 w-8 text-white fill-white/80" />
+                  </div>
+                </div>
+                
+                <div className="flex-1 space-y-2 min-w-0">
+                  <h3 className="text-zinc-100 font-semibold text-sm leading-snug line-clamp-2">
+                    {loadedData.title}
+                  </h3>
+                  
+                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-zinc-400">
+                    <div className="flex items-center gap-1">
+                      <Clock className="h-3.5 w-3.5 text-zinc-500" />
+                      <span>{formatDuration(loadedData.durationSeconds)}</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Eye className="h-3.5 w-3.5 text-zinc-500" />
+                      <span>{loadedData.viewCount.toLocaleString()} views</span>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <Calendar className="h-3.5 w-3.5 text-zinc-500" />
+                      <span>
+                        {new Date(loadedData.publishedAt).toLocaleDateString("en-US", {
+                          year: "numeric",
+                          month: "short",
+                          day: "numeric",
+                        })}
+                      </span>
+                    </div>
+                  </div>
+                </div>
+              </div>
             </div>
+          )}
 
-            <div className="space-y-1.5">
-              <Label htmlFor="view_count" className="text-zinc-300 text-sm">
-                View Count
-              </Label>
-              <Input
-                id="view_count"
-                type="number"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                {...register("view_count", { valueAsNumber: true })}
-              />
-            </div>
+          {hasLoadedDetails && (
+            <div className="space-y-6 pt-4 border-t border-zinc-800/80 animate-in fade-in duration-300">
+              <div className="space-y-1.5">
+                <Label htmlFor="youtube_title" className="text-zinc-300 text-sm font-medium">
+                  Video Title <span className="text-red-500">*</span>
+                </Label>
+                <Input
+                  id="youtube_title"
+                  placeholder="e.g. Rick Astley - Never Gonna Give You Up"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                  aria-invalid={!!errors.youtube_title}
+                  {...register("youtube_title", {
+                    required: "Title is required",
+                  })}
+                />
+                {errors.youtube_title && (
+                  <p className="text-xs text-red-500">{errors.youtube_title.message}</p>
+                )}
+              </div>
 
-            <div className="space-y-1.5">
-              <Label htmlFor="published_at" className="text-zinc-300 text-sm">
-                Published At
-              </Label>
-              <Input
-                id="published_at"
-                type="date"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                {...register("published_at")}
-              />
+              <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
+                <div className="space-y-1.5">
+                  <Label htmlFor="duration_seconds" className="text-zinc-300 text-sm font-medium">
+                    Duration (Seconds)
+                  </Label>
+                  <Input
+                    id="duration_seconds"
+                    type="number"
+                    className="h-11 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                    {...register("duration_seconds", { valueAsNumber: true })}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="view_count" className="text-zinc-300 text-sm font-medium">
+                    View Count
+                  </Label>
+                  <Input
+                    id="view_count"
+                    type="number"
+                    className="h-11 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                    {...register("view_count", { valueAsNumber: true })}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label htmlFor="published_at" className="text-zinc-300 text-sm font-medium">
+                    Published At
+                  </Label>
+                  <Input
+                    id="published_at"
+                    type="date"
+                    className="h-11 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                    {...register("published_at")}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </section>
       </div>
-
 
       <div
         className={cn(
