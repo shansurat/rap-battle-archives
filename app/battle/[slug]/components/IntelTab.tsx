@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Shield, Calendar, Trophy, User, MapPin, Youtube, ListChecks, Info, ArrowRight } from "lucide-react";
+import { Shield, Calendar, Trophy, User, MapPin, Youtube, ListChecks, Info, ArrowRight, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BattleData, OrgStats } from "./types";
 import { formatDate, formatViews } from "./utils";
@@ -20,6 +20,11 @@ export function IntelTab({
 }: IntelTabProps) {
   const videoParts = [...(battle.battle_youtube_parts || [])].sort(
     (a: any, b: any) => (a.part_index || 0) - (b.part_index || 0)
+  );
+
+  const totalViews = videoParts.reduce(
+    (acc: number, part: any) => acc + (part.youtube_video?.view_count || 0),
+    0
   );
 
   return (
@@ -242,8 +247,14 @@ export function IntelTab({
                             </span>
                             {video.duration_seconds && (
                               <span className="flex items-center gap-2">
-                                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+                                <Clock className="w-3.5 h-3.5 text-zinc-400" />
                                 {Math.floor(video.duration_seconds / 60)}m {video.duration_seconds % 60}s
+                              </span>
+                            )}
+                            {video.published_at && (
+                              <span className="flex items-center gap-2">
+                                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+                                {new Date(video.published_at).toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}
                               </span>
                             )}
                             <span className="flex items-center gap-2 normal-case tracking-normal">
@@ -266,6 +277,32 @@ export function IntelTab({
                   </div>
                 );
               })}
+
+              {/* Total Views Summary Row (rendered only if 2 or more videos) */}
+              {videoParts.length >= 2 && (
+                <div className="relative flex items-center justify-between gap-8 group/totals">
+                  <div className="flex items-center gap-8">
+                    {/* Summary Details */}
+                    <div className="space-y-6 flex-1">
+                      <div>
+                        <h3 className="text-xl md:text-2xl font-black tracking-tight text-white leading-tight">
+                          Total Views
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                          <span className="flex items-center gap-2">
+                            <Youtube className="w-3.5 h-3.5 text-red-500" />
+                            {totalViews.toLocaleString()} Views
+                          </span>
+                          <span className="flex items-center gap-2 normal-case tracking-normal">
+                            <Info className="w-3.5 h-3.5 text-zinc-400" />
+                            Aggregated across {videoParts.length} video releases
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
           </section>
 

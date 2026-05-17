@@ -60,6 +60,7 @@ export function BattleContent({
             youtube_title,
             view_count, 
             duration_seconds,
+            published_at,
             youtube_video_transcriptions(full_text, utterances, words)
           )
         ),
