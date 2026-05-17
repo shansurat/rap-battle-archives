@@ -319,7 +319,7 @@ export async function generateMetadata(
     `Learn more about ${data.stage_name}, a rapper in the Rap Battle Archives.`;
 
   return {
-    title: `${data.stage_name} | Rap Battle Archives`,
+    title: data.stage_name,
     description,
     openGraph: {
       title: `${data.stage_name} | Rap Battle Archives`,

@@ -1,4 +1,5 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 
 import { notFound } from "next/navigation";
@@ -206,4 +207,108 @@ export default async function BattlePage({
       <SiteFooter />
     </div>
   );
+}
+
+export async function generateMetadata(
+  { params }: { params: Promise<{ slug: string }> }
+): Promise<Metadata> {
+  const { slug } = await params;
+  const supabase = await createClient();
+
+  const { data: battle } = await supabase
+    .from("battles")
+    .select(`
+      *,
+      event:event_id(event_name, organization:organization_id(name)),
+      battle_participants(
+        team_side,
+        billed_as,
+        emcee:emcee_id(stage_name)
+      ),
+      battle_youtube_parts(
+        youtube_video:youtube_video_id(youtube_id)
+      ),
+      battle_judgments(voted_for_team)
+    `)
+    .eq("slug", slug)
+    .single();
+
+  if (!battle) {
+    return {
+      title: "Battle Not Found",
+      description: "The requested rap battle could not be found.",
+    };
+  }
+
+  // 1. Resolve Matchup Name
+  const participants = battle.battle_participants || [];
+  const teams = participants.reduce((acc: any, p: any) => {
+    const side = p.team_side || "1";
+    if (!acc[side]) acc[side] = [];
+    acc[side].push(p.emcee?.stage_name || p.billed_as || "");
+    return acc;
+  }, {});
+
+  const teamList = Object.keys(teams).sort().map(side => teams[side].join(" / "));
+  const matchupText = teamList.join(" vs ");
+
+  // 2. Score Calculation
+  const judgments = battle.battle_judgments || [];
+  const score: Record<string, number> = {};
+  judgments.forEach((j: any) => {
+    const side = j.voted_for_team;
+    if (side) score[side] = (score[side] || 0) + 1;
+  });
+  const scoreDisplay = teamList.length === 2 
+    ? `${score[Object.keys(teams).sort()[0]] || 0}-${score[Object.keys(teams).sort()[1]] || 0}`
+    : null;
+
+  // 3. Metadata Context
+  const orgName = (battle.event as any)?.organization?.name;
+  const eventName = (battle.event as any)?.event_name;
+  const contextSuffix = orgName && eventName ? ` | ${orgName} ${eventName}` : "";
+  const title = `${matchupText}${contextSuffix}`;
+  const absoluteTitle = `${title} | Rap Battle Archives`;
+
+  // 4. Description Composition
+  const dateStr = battle.date ? ` on ${new Date(battle.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}` : "";
+  const scoreStr = scoreDisplay ? ` (Score: ${scoreDisplay})` : "";
+  const description = `Watch the full video, official judge decision${scoreStr}, detailed stats, and line-by-line synced lyric transcriptions for ${matchupText}${dateStr} at ${orgName || "Rap Battle"} ${eventName || "Archives"}.`;
+
+  // 5. OpenGraph Images
+  const videoParts = battle.battle_youtube_parts || [];
+  const youtubeId = (videoParts[0] as any)?.youtube_video?.youtube_id;
+  const images = youtubeId 
+    ? [
+        {
+          url: `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`,
+          width: 1200,
+          height: 630,
+          alt: matchupText,
+        },
+        {
+          url: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
+          width: 480,
+          height: 360,
+          alt: matchupText,
+        }
+      ]
+    : [];
+
+  return {
+    title,
+    description,
+    openGraph: {
+      title: absoluteTitle,
+      description,
+      type: "video.other",
+      images,
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: absoluteTitle,
+      description,
+      images: youtubeId ? [`https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`] : [],
+    }
+  };
 }
