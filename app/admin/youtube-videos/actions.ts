@@ -80,6 +80,7 @@ export async function createYoutubeVideoAction(formData: FormData): Promise<Vide
 
   const youtube_id = String(formData.get("youtube_id") || "").trim();
   const youtube_title = String(formData.get("youtube_title") || "").trim();
+  const youtube_description = String(formData.get("youtube_description") || "").trim() || null;
   const duration_seconds = Number(formData.get("duration_seconds")) || null;
   const view_count = Number(formData.get("view_count")) || 0;
   const published_at = String(formData.get("published_at") || "").trim() || null;
@@ -90,6 +91,7 @@ export async function createYoutubeVideoAction(formData: FormData): Promise<Vide
   const payload = {
     youtube_id,
     youtube_title,
+    youtube_description,
     duration_seconds,
     view_count,
     published_at,
@@ -111,6 +113,7 @@ export async function updateYoutubeVideoAction(formData: FormData): Promise<Vide
   const id = String(formData.get("id") || "").trim();
   const youtube_id = String(formData.get("youtube_id") || "").trim();
   const youtube_title = String(formData.get("youtube_title") || "").trim();
+  const youtube_description = String(formData.get("youtube_description") || "").trim() || null;
   const duration_seconds = Number(formData.get("duration_seconds")) || null;
   const view_count = Number(formData.get("view_count")) || 0;
   const published_at = String(formData.get("published_at") || "").trim() || null;
@@ -122,6 +125,7 @@ export async function updateYoutubeVideoAction(formData: FormData): Promise<Vide
   const payload = {
     youtube_id,
     youtube_title,
+    youtube_description,
     duration_seconds,
     view_count,
     published_at,
@@ -1042,7 +1046,7 @@ function extractYoutubeId(input: string): string | null {
 
 export async function fetchYoutubeVideoDetailsAction(
   youtubeIdOrUrl: string
-): Promise<{ ok: true; data: { youtube_id: string; title: string; durationSeconds: number; viewCount: number; publishedAt: string } } | { ok: false; error: string }> {
+): Promise<{ ok: true; data: { youtube_id: string; title: string; description: string; durationSeconds: number; viewCount: number; publishedAt: string } } | { ok: false; error: string }> {
   try {
     const youtubeId = extractYoutubeId(youtubeIdOrUrl);
     if (!youtubeId) {
@@ -1056,6 +1060,7 @@ export async function fetchYoutubeVideoDetailsAction(
       data: {
         youtube_id: youtubeId,
         title: details.title,
+        description: details.description || "",
         durationSeconds: details.durationSeconds || 0,
         viewCount: details.viewCount || 0,
         publishedAt: details.publishedAt ? details.publishedAt.split("T")[0] : "",

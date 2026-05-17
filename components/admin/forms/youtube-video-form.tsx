@@ -8,6 +8,8 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { Loader2, Search, Youtube, Play, Clock, Eye, Calendar } from "lucide-react";
 import { fetchYoutubeVideoDetailsAction } from "@/app/admin/youtube-videos/actions";
+import { NativeYoutubePlayer } from "@/components/global/native-youtube-player";
+import { Textarea } from "@/components/ui/textarea";
 
 export type YoutubeVideoFormMode = "add" | "edit";
 
@@ -15,6 +17,7 @@ export interface YoutubeVideoFormInitialValues {
   id?: string;
   youtube_id?: string;
   youtube_title?: string;
+  youtube_description?: string | null;
   duration_seconds?: number | null;
   view_count?: number;
   published_at?: string | null;
@@ -46,7 +49,8 @@ export default function YoutubeVideoForm({
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [hasLoadedDetails, setHasLoadedDetails] = useState(mode === "edit");
   const [detailsError, setDetailsError] = useState<string | null>(null);
-  const [loadedData, setLoadedData] = useState<{ title: string; durationSeconds: number; viewCount: number; publishedAt: string; youtube_id: string } | null>(null);
+  const [loadedData, setLoadedData] = useState<{ title: string; description: string; durationSeconds: number; viewCount: number; publishedAt: string; youtube_id: string } | null>(null);
+  const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
   const {
     register,
@@ -58,6 +62,7 @@ export default function YoutubeVideoForm({
   } = useForm<{
     youtube_id: string;
     youtube_title: string;
+    youtube_description: string;
     duration_seconds: number;
     view_count: number;
     published_at: string;
@@ -66,6 +71,7 @@ export default function YoutubeVideoForm({
     defaultValues: {
       youtube_id: initialValues.youtube_id || "",
       youtube_title: initialValues.youtube_title || "",
+      youtube_description: initialValues.youtube_description || "",
       duration_seconds: initialValues.duration_seconds || 0,
       view_count: initialValues.view_count || 0,
       published_at: initialValues.published_at ? initialValues.published_at.split('T')[0] : "",
@@ -86,19 +92,20 @@ export default function YoutubeVideoForm({
       setDetailsError("Please enter a YouTube Video ID or URL first.");
       return;
     }
-    
+
     setIsLoadingDetails(true);
     setDetailsError(null);
-    
+
     try {
       const res = await fetchYoutubeVideoDetailsAction(youtubeIdValue);
       if (res.ok) {
         setValue("youtube_id", res.data.youtube_id, { shouldValidate: true, shouldDirty: true });
         setValue("youtube_title", res.data.title, { shouldValidate: true, shouldDirty: true });
+        setValue("youtube_description", res.data.description, { shouldValidate: true, shouldDirty: true });
         setValue("duration_seconds", res.data.durationSeconds, { shouldValidate: true, shouldDirty: true });
         setValue("view_count", res.data.viewCount, { shouldValidate: true, shouldDirty: true });
         setValue("published_at", res.data.publishedAt, { shouldValidate: true, shouldDirty: true });
-        
+
         setLoadedData(res.data);
         setHasLoadedDetails(true);
       } else {
@@ -183,55 +190,86 @@ export default function YoutubeVideoForm({
           </div>
 
           {loadedData && mode === "add" && (
-            <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4 space-y-4">
-              <div className="flex items-center gap-2 text-xs font-semibold text-emerald-400 uppercase tracking-wider">
-                <span className="flex h-2 w-2 rounded-full bg-emerald-400 animate-pulse" />
-                <span>YouTube Metadata Successfully Loaded</span>
+            <>
+              <div className="w-full bg-black border border-zinc-800 aspect-video relative overflow-hidden rounded-xl shadow-2xl">
+                <NativeYoutubePlayer
+                  youtubeId={loadedData.youtube_id}
+                  className="w-full h-full aspect-video bg-black"
+                />
               </div>
-              
-              <div className="flex flex-col sm:flex-row gap-4">
-                <div className="relative aspect-video sm:w-48 w-full rounded-lg overflow-hidden border border-zinc-800 bg-zinc-950 group flex-shrink-0">
-                  <img
-                    src={`https://img.youtube.com/vi/${loadedData.youtube_id}/mqdefault.jpg`}
-                    alt={loadedData.title}
-                    className="object-cover w-full h-full group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                    <Play className="h-8 w-8 text-white fill-white/80" />
-                  </div>
-                </div>
-                
-                <div className="flex-1 space-y-2 min-w-0">
-                  <h3 className="text-zinc-100 font-semibold text-sm leading-snug line-clamp-2">
+
+              <div className="grid grid-cols-3 gap-6 pt-2">
+                <div className="col-span-3 space-y-1.5">
+                  <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Title</span>
+                  <div className="text-zinc-100 font-bold text-sm leading-snug">
                     {loadedData.title}
-                  </h3>
-                  
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-zinc-400">
-                    <div className="flex items-center gap-1">
-                      <Clock className="h-3.5 w-3.5 text-zinc-500" />
-                      <span>{formatDuration(loadedData.durationSeconds)}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Eye className="h-3.5 w-3.5 text-zinc-500" />
-                      <span>{loadedData.viewCount.toLocaleString()} views</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Calendar className="h-3.5 w-3.5 text-zinc-500" />
-                      <span>
-                        {new Date(loadedData.publishedAt).toLocaleDateString("en-US", {
-                          year: "numeric",
-                          month: "short",
-                          day: "numeric",
-                        })}
-                      </span>
-                    </div>
                   </div>
                 </div>
+
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Duration</span>
+                  <div className="text-zinc-100 font-bold text-sm">
+                    {formatDuration(loadedData.durationSeconds)}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Views</span>
+                  <div className="text-zinc-100 font-bold text-sm font-mono">
+                    {loadedData.viewCount.toLocaleString()}
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Published Date</span>
+                  <div className="text-zinc-100 font-bold text-sm">
+                    {new Date(loadedData.publishedAt).toLocaleDateString("en-US", {
+                      month: "long",
+                      day: "numeric",
+                      year: "numeric",
+                    })}
+                  </div>
+                </div>
+
+                {loadedData.description && (
+                  <div className="col-span-3 space-y-1.5 pt-4 border-t border-zinc-800/40">
+                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">YouTube Description</span>
+                    <div className="relative">
+                      <div
+                        className={cn(
+                          "text-xs text-zinc-400 leading-relaxed transition-all duration-300 whitespace-pre-wrap",
+                          !isDescriptionExpanded && "line-clamp-3"
+                        )}
+                      >
+                        {loadedData.description}
+                      </div>
+                      {(loadedData.description.split('\n').length > 3 || loadedData.description.length > 150) && (
+                        <button
+                          type="button"
+                          onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
+                          className="mt-2 text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-400 transition-colors"
+                        >
+                          {isDescriptionExpanded ? "Show Less" : "Read More"}
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                )}
               </div>
-            </div>
+            </>
           )}
 
-          {hasLoadedDetails && (
+          {hasLoadedDetails && mode === "add" && (
+            <>
+              <input type="hidden" {...register("youtube_title")} />
+              <input type="hidden" {...register("youtube_description")} />
+              <input type="hidden" {...register("duration_seconds", { valueAsNumber: true })} />
+              <input type="hidden" {...register("view_count", { valueAsNumber: true })} />
+              <input type="hidden" {...register("published_at")} />
+            </>
+          )}
+
+          {hasLoadedDetails && mode === "edit" && (
             <div className="space-y-6 pt-4 border-t border-zinc-800/80 animate-in fade-in duration-300">
               <div className="space-y-1.5">
                 <Label htmlFor="youtube_title" className="text-zinc-300 text-sm font-medium">
@@ -249,6 +287,18 @@ export default function YoutubeVideoForm({
                 {errors.youtube_title && (
                   <p className="text-xs text-red-500">{errors.youtube_title.message}</p>
                 )}
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="youtube_description" className="text-zinc-300 text-sm font-medium">
+                  YouTube Description
+                </Label>
+                <Textarea
+                  id="youtube_description"
+                  placeholder="Video description..."
+                  className="min-h-32 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                  {...register("youtube_description")}
+                />
               </div>
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
