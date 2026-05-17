@@ -105,7 +105,7 @@ export function BattleContent({
   const isInitialLoad = useRef(true);
   const currentTimeRef = useRef(0);
 
-  const [activeTab, setActiveTab] = useState("watch");
+  const [activeTab, setActiveTab] = useState("intel");
 
   const changeTab = (tab: string) => {
     setActiveTab(tab);
