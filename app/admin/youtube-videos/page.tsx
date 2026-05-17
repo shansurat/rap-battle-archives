@@ -650,9 +650,15 @@ export default function YoutubeVideosAdminPage() {
                   <SheetTitle className="text-zinc-100 mt-0 text-xl font-bold tracking-tight truncate">
                     {loadedVideoDetails ? loadedVideoDetails.title : "Add New Video"}
                   </SheetTitle>
-                  <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase truncate">
-                    {loadedVideoDetails ? `YouTube ID: ${loadedVideoDetails.youtube_id}` : "Link a new YouTube video to the archive"}
-                  </SheetDescription>
+                  <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                    <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest flex items-center gap-2">
+                      {loadedVideoDetails ? (
+                        <span>{loadedVideoDetails.youtube_id}</span>
+                      ) : (
+                        <span className="font-sans tracking-normal text-zinc-500">Link a new YouTube video to the archive</span>
+                      )}
+                    </SheetDescription>
+                  </div>
                 </div>
               </div>
             </SheetHeader>
