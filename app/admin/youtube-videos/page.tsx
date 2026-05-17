@@ -685,10 +685,21 @@ export default function YoutubeVideosAdminPage() {
                 }}
                 action={async (fd) => {
                   const res = await createYoutubeVideoAction(fd);
-                  if (res.ok) {
+                  if (res.ok && res.id) {
                     mutate();
                     setIsAddOpen(false);
-                  } else {
+                    
+                    // Instantly fetch and open the newly created video in edit mode
+                    const supabase = createClient();
+                    const { data } = await supabase
+                      .from("youtube_videos")
+                      .select("*, youtube_video_transcriptions(id)")
+                      .eq("id", res.id)
+                      .single();
+                    if (data) {
+                      setEditingVideo(data as any);
+                    }
+                  } else if (!res.ok) {
                     alert(res.error);
                   }
                 }}
