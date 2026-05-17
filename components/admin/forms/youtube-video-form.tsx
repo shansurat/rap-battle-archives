@@ -208,19 +208,20 @@ export default function YoutubeVideoForm({
           )}
         </div>
       )}
+      {loadedData && mode === "add" && (
+        <div className="w-full bg-black border-b border-zinc-900 aspect-video relative overflow-hidden shrink-0 shadow-2xl">
+          <NativeYoutubePlayer
+            youtubeId={loadedData.youtube_id}
+            className="w-full h-full aspect-video bg-black"
+          />
+        </div>
+      )}
 
       <div className="flex-1 space-y-8 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
 
           {loadedData && mode === "add" && (
             <>
-              <div className="w-full bg-black border border-zinc-800 aspect-video relative overflow-hidden rounded-xl shadow-2xl">
-                <NativeYoutubePlayer
-                  youtubeId={loadedData.youtube_id}
-                  className="w-full h-full aspect-video bg-black"
-                />
-              </div>
-
               <div className="grid grid-cols-3 gap-6 pt-2">
                 <div className="col-span-3 space-y-1.5">
                   <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Title</span>
