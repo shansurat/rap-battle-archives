@@ -18,6 +18,10 @@ export function IntelTab({
   orgStats,
   primaryVideo
 }: IntelTabProps) {
+  const videoParts = [...(battle.battle_youtube_parts || [])].sort(
+    (a: any, b: any) => (a.part_index || 0) - (b.part_index || 0)
+  );
+
   return (
     <div className="mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 pb-20">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-20">
@@ -191,50 +195,77 @@ export function IntelTab({
               <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-zinc-800">Video Information</h4>
               <div className="h-px flex-1 bg-zinc-900/50" />
             </div>
-            <div className="relative flex items-center justify-between gap-8">
-              <div className="flex items-center gap-8">
-                <div className="w-24 h-24 bg-zinc-900/50 rounded-full flex items-center justify-center border border-zinc-900 shrink-0">
-                  <Youtube className="w-10 h-10 text-zinc-800" />
-                </div>
-                <div className="space-y-6 flex-1">
-                  <div>
-                    <h3 className="text-4xl font-black tracking-tight text-white leading-none">Media Registry</h3>
-                    <div className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 mt-4">
-                      Source: YouTube Content Delivery Network
-                    </div>
-                  </div>
 
-                  <div className="grid grid-cols-2 sm:grid-cols-3 gap-10 pt-4">
-                    <div className="space-y-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Total Views</span>
-                      <div className="text-[14px] font-bold text-zinc-200">
-                        {formatViews(primaryVideo?.view_count || 0).replace(' Plays', '')} Views
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Duration</span>
-                      <div className="text-[14px] font-bold text-zinc-200">
-                        {Math.floor((primaryVideo?.duration_seconds || 0) / 60)}m {((primaryVideo?.duration_seconds || 0) % 60)}s
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <span className="text-[10px] font-black uppercase tracking-widest text-zinc-600">Source ID</span>
-                      <div className="text-[12px] font-mono font-bold text-zinc-400">
-                        {primaryVideo?.youtube_id}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
+            <div className="space-y-12">
+              {videoParts.map((part: any, idx: number) => {
+                const video = part.youtube_video;
+                if (!video) return null;
 
-              <a
-                href={`https://youtube.com/watch?v=${primaryVideo?.youtube_id}`}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="opacity-0 translate-x-4 group-hover/video:opacity-100 group-hover/video:translate-x-0 transition-all duration-300 ease-out p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white"
-              >
-                <ArrowRight className="w-6 h-6" />
-              </a>
+                return (
+                  <div
+                    key={video.id || idx}
+                    className="relative flex items-center justify-between gap-8 group/videoitem"
+                  >
+                    <div className="flex items-center gap-8">
+                      {/* Widescreen YouTube Thumbnail Container */}
+                      <div className="relative w-36 h-20 rounded-xl overflow-hidden border border-zinc-900 bg-zinc-950 shrink-0 shadow-lg group-hover/videoitem:border-zinc-800/80 transition-colors duration-300">
+                        <Image
+                          src={`https://img.youtube.com/vi/${video.youtube_id}/hqdefault.jpg`}
+                          alt={video.youtube_title || `Part ${part.part_index || idx + 1}`}
+                          fill
+                          className="object-cover group-hover/videoitem:scale-105 transition-transform duration-500"
+                          unoptimized
+                        />
+                      </div>
+
+                      {/* Video details */}
+                      <div className="space-y-6 flex-1">
+                        <div>
+                          <a
+                            href={`https://youtube.com/watch?v=${video.youtube_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                          >
+                            <h3 className="text-xl md:text-2xl font-black tracking-tight text-white leading-tight hover:text-red-500 transition-colors">
+                              {video.youtube_title || "Official Video Release"}
+                            </h3>
+                          </a>
+                          <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                            {videoParts.length > 1 && (
+                              <span className="text-red-400 font-black">
+                                {part.part_label || `Part ${part.part_index || idx + 1}`}
+                              </span>
+                            )}
+                            <span className="flex items-center gap-2">
+                              <Youtube className="w-3.5 h-3.5 text-red-500" />
+                              {video.view_count ? video.view_count.toLocaleString() : "0"} Views
+                            </span>
+                            {video.duration_seconds && (
+                              <span className="flex items-center gap-2">
+                                <Calendar className="w-3.5 h-3.5 text-zinc-400" />
+                                {Math.floor(video.duration_seconds / 60)}m {video.duration_seconds % 60}s
+                              </span>
+                            )}
+                            <span className="flex items-center gap-2 normal-case tracking-normal">
+                              <Info className="w-3.5 h-3.5 text-zinc-400" />
+                              {video.youtube_id}
+                            </span>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+
+                    <a
+                      href={`https://youtube.com/watch?v=${video.youtube_id}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="opacity-0 translate-x-4 group-hover/videoitem:opacity-100 group-hover/videoitem:translate-x-0 transition-all duration-300 ease-out p-4 rounded-full bg-zinc-900/50 border border-zinc-900 hover:border-zinc-700 hover:bg-zinc-800 text-zinc-500 hover:text-white shrink-0"
+                    >
+                      <ArrowRight className="w-6 h-6" />
+                    </a>
+                  </div>
+                );
+              })}
             </div>
           </section>
 

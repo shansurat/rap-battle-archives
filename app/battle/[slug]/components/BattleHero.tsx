@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, Fragment } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleData } from "./types";
@@ -71,7 +71,7 @@ export function BattleHero({
       )}
 
       <div className="container relative z-10 mx-auto max-w-7xl px-6 sm:px-8">
-        <nav className="mb-8 md:mb-10">
+        <nav className="mb-6 md:mb-8">
           <Link
             href="/battles"
             className="group inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600 hover:text-white transition-all"
@@ -83,26 +83,67 @@ export function BattleHero({
 
         <div className="flex flex-col items-center text-center">
 
+          {/* Battle Class & Matchup Setup Badge Row */}
+          {(battle.battle_class || battle.matchup_setup) && (
+            <div className="mb-6 md:mb-8 flex flex-wrap justify-center items-center gap-3">
+              {battle.battle_class && (
+                <span
+                  className={cn(
+                    "rounded-full px-3.5 py-1 text-[9px] md:text-[10px] font-black tracking-[0.2em] border leading-none uppercase shadow-lg backdrop-blur-sm",
+                    battle.battle_class === "tournament"
+                      ? "bg-red-500/10 text-red-400 border-red-500/20"
+                      : battle.battle_class === "promo"
+                        ? "bg-violet-500/10 text-violet-300 border-violet-500/20"
+                        : battle.battle_class === "tryout"
+                          ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                          : "bg-emerald-500/10 text-emerald-300 border-emerald-500/20"
+                  )}
+                >
+                  {battle.battle_class.replace(/_/g, " ")}
+                </span>
+              )}
+              {battle.matchup_setup && (
+                <span className="rounded-full px-3.5 py-1 text-[9px] md:text-[10px] font-black tracking-[0.2em] border leading-none uppercase shadow-lg backdrop-blur-sm bg-zinc-900/50 text-zinc-300 border-zinc-800/80">
+                  {battle.matchup_setup.replace(/_/g, " ")}
+                </span>
+              )}
+            </div>
+          )}
+
           {/* Dynamic Matchup Title */}
-          <div className="relative mb-10 w-full">
+          <div className="relative mb-6 md:mb-8 w-full">
             <h1 className={cn(
-              "text-white max-w-7xl mx-auto drop-shadow-2xl flex flex-wrap justify-center items-center gap-y-3 md:gap-y-4 gap-x-2",
+              "text-white max-w-7xl mx-auto drop-shadow-2xl flex flex-wrap justify-center items-center gap-y-3 md:gap-y-4 gap-x-4 md:gap-x-6",
               fontStyles.title
             )}>
               {teamList.map((team: any, idx: number) => (
-                <span key={idx} className="flex items-center flex-wrap justify-center">
+                <Fragment key={idx}>
                   {idx > 0 && (
                     <span className={cn(
-                      "text-white/40 font-black uppercase tracking-tight italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0",
+                      "text-white/40 font-black uppercase tracking-tight italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none",
                       fontStyles.separator
                     )}>
                       vs
                     </span>
                   )}
-                  <span className="inline-block transition-transform hover:scale-105 duration-500 cursor-default shrink-0">
-                    {team.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown").join(" & ")}
+                  <span className="inline-flex flex-wrap items-center justify-center gap-x-1 md:gap-x-2 transition-transform hover:scale-105 duration-500 cursor-default">
+                    {team.map((p: any, pIdx: number) => (
+                      <Fragment key={pIdx}>
+                        {pIdx > 0 && (
+                          <span className={cn(
+                            "text-white/40 font-black tracking-tight italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none leading-none",
+                            fontStyles.separator
+                          )}>
+                            /
+                          </span>
+                        )}
+                        <span className="shrink-0 leading-none">
+                          {p.emcee?.stage_name || p.billed_as || "Unknown"}
+                        </span>
+                      </Fragment>
+                    ))}
                   </span>
-                </span>
+                </Fragment>
               ))}
             </h1>
           </div>
@@ -133,27 +174,12 @@ export function BattleHero({
             {battle.event && (
               <>
                 <span className="text-zinc-800 select-none">•</span>
-                <span className="text-zinc-400">{battle.event.event_name}</span>
-              </>
-            )}
-
-            {battle.battle_class && (
-              <>
-                <span className="text-zinc-800 select-none">•</span>
-                <span
-                  className={cn(
-                    "rounded px-2 py-0.5 text-[9px] font-black tracking-[0.15em] border leading-none uppercase",
-                    battle.battle_class === "tournament"
-                      ? "bg-red-500/20 text-red-400 border-red-500/30"
-                      : battle.battle_class === "promo"
-                        ? "bg-violet-500/20 text-violet-300 border-violet-500/30"
-                        : battle.battle_class === "tryout"
-                          ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
-                          : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-                  )}
+                <Link
+                  href={`/events/${battle.event.slug}`}
+                  className="hover:text-white transition-colors"
                 >
-                  {battle.battle_class.replace(/_/g, " ")}
-                </span>
+                  {battle.event.event_name}
+                </Link>
               </>
             )}
           </div>
