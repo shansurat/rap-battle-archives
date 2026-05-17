@@ -204,6 +204,18 @@ export default function YoutubeVideoForm({
                 })}
               />
             </div>
+            {loadedData && (
+              <>
+                <button
+                  type="button"
+                  onClick={handleResetForm}
+                  className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 transition-all flex items-center shrink-0 bg-transparent border-0 p-0 active:scale-95 duration-200"
+                >
+                  Clear
+                </button>
+                <span className="text-zinc-800 text-[10px] font-bold select-none shrink-0">•</span>
+              </>
+            )}
             <button
               type="button"
               onClick={handleLoadDetails}
