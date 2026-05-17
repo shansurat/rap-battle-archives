@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Loader2, Search, Youtube, Play, Clock, Eye, Calendar } from "lucide-react";
+import { Loader2, Search, Youtube, Play, Clock, Eye, Calendar, ExternalLink } from "lucide-react";
 import { fetchYoutubeVideoDetailsAction } from "@/app/admin/youtube-videos/actions";
 import { NativeYoutubePlayer } from "@/components/global/native-youtube-player";
 import { Textarea } from "@/components/ui/textarea";
@@ -28,7 +28,8 @@ interface YoutubeVideoFormProps {
   mode?: YoutubeVideoFormMode;
   initialValues?: YoutubeVideoFormInitialValues;
   onClose?: () => void;
-  onDetailsLoaded?: (details: { title: string; youtube_id: string } | null) => void;
+  onDetailsLoaded?: (details: { title: string; youtube_id: string; exists_in_db?: boolean; existing_id?: string } | null) => void;
+  onOpenExisting?: (existingId: string) => void;
 }
 
 const formatDuration = (sec: number) => {
@@ -60,17 +61,23 @@ export default function YoutubeVideoForm({
   initialValues = {},
   onClose,
   onDetailsLoaded,
+  onOpenExisting,
 }: YoutubeVideoFormProps) {
   const [isLoadingDetails, setIsLoadingDetails] = useState(false);
   const [hasLoadedDetails, setHasLoadedDetails] = useState(mode === "edit");
   const [detailsError, setDetailsError] = useState<string | null>(null);
-  const [loadedData, setLoadedData] = useState<{ title: string; description: string; durationSeconds: number; viewCount: number; publishedAt: string; youtube_id: string } | null>(null);
+  const [loadedData, setLoadedData] = useState<{ title: string; description: string; durationSeconds: number; viewCount: number; publishedAt: string; youtube_id: string; exists_in_db?: boolean; existing_id?: string } | null>(null);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
 
   React.useEffect(() => {
     if (onDetailsLoaded) {
       if (loadedData) {
-        onDetailsLoaded({ title: loadedData.title, youtube_id: loadedData.youtube_id });
+        onDetailsLoaded({ 
+          title: loadedData.title, 
+          youtube_id: loadedData.youtube_id,
+          exists_in_db: loadedData.exists_in_db,
+          existing_id: loadedData.existing_id
+        });
       } else {
         onDetailsLoaded(null);
       }
@@ -146,7 +153,7 @@ export default function YoutubeVideoForm({
   };
 
   const finalCanSubmit = isValid && hasLoadedDetails && (mode === "add" || isDirty);
-  const isSubmitDisabled = !finalCanSubmit || isSubmitting;
+  const isSubmitDisabled = !finalCanSubmit || isSubmitting || (mode === "add" && !!loadedData?.exists_in_db);
 
   const handleResetForm = () => {
     reset();
@@ -382,27 +389,49 @@ export default function YoutubeVideoForm({
         aria-hidden={!finalCanSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
-          <div className="min-w-0 text-zinc-500" />
+          {mode === "add" && loadedData?.exists_in_db ? (
+            <div className="flex items-center gap-1.5 text-red-400 font-semibold min-w-0 flex-1 truncate pr-2">
+              <span className="shrink-0 text-xs">⚠️</span>
+              <span className="truncate">Already exists in the archive</span>
+            </div>
+          ) : (
+            <div className="min-w-0 text-zinc-500 flex-1" />
+          )}
           <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={handleResetForm}
-              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
-            >
-              Reset
-            </Button>
+            {!(mode === "add" && loadedData?.exists_in_db) && (
+              <Button
+                type="button"
+                variant="outline"
+                onClick={handleResetForm}
+                className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              >
+                Reset
+              </Button>
+            )}
 
-            <Button
-              type="submit"
-              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
-              disabled={isSubmitDisabled}
-            >
-              {isSubmitting && (
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              )}
-              {mode === "edit" ? "Update" : "Add Video"}
-            </Button>
+            {mode === "add" && loadedData?.exists_in_db && (
+              <Button
+                type="button"
+                onClick={() => onOpenExisting?.(loadedData.existing_id!)}
+                className="h-8 bg-zinc-800 border border-zinc-700 px-3 text-xs font-semibold text-zinc-100 hover:bg-zinc-700 flex items-center gap-1.5 active:scale-95 duration-200"
+              >
+                <ExternalLink size={13} className="text-zinc-400" />
+                <span>Open Video</span>
+              </Button>
+            )}
+
+            {!(mode === "add" && loadedData?.exists_in_db) && (
+              <Button
+                type="submit"
+                className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+                disabled={isSubmitDisabled}
+              >
+                {isSubmitting && (
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                )}
+                {mode === "edit" ? "Update" : "Add Video"}
+              </Button>
+            )}
           </div>
         </div>
       </div>

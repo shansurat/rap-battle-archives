@@ -1046,7 +1046,7 @@ function extractYoutubeId(input: string): string | null {
 
 export async function fetchYoutubeVideoDetailsAction(
   youtubeIdOrUrl: string
-): Promise<{ ok: true; data: { youtube_id: string; title: string; description: string; durationSeconds: number; viewCount: number; publishedAt: string } } | { ok: false; error: string }> {
+): Promise<{ ok: true; data: { youtube_id: string; title: string; description: string; durationSeconds: number; viewCount: number; publishedAt: string; exists_in_db?: boolean; existing_id?: string } } | { ok: false; error: string }> {
   try {
     const youtubeId = extractYoutubeId(youtubeIdOrUrl);
     if (!youtubeId) {
@@ -1054,6 +1054,14 @@ export async function fetchYoutubeVideoDetailsAction(
     }
 
     const details = await getYoutubeVideoDetails(youtubeId);
+    
+    // Check if it already exists in our database
+    const supabase = createAdminClient();
+    const { data: existing } = await supabase
+      .from("youtube_videos")
+      .select("id")
+      .eq("youtube_id", youtubeId)
+      .maybeSingle();
     
     return {
       ok: true,
@@ -1064,6 +1072,8 @@ export async function fetchYoutubeVideoDetailsAction(
         durationSeconds: details.durationSeconds || 0,
         viewCount: details.viewCount || 0,
         publishedAt: details.publishedAt ? details.publishedAt.split("T")[0] : "",
+        exists_in_db: !!existing,
+        existing_id: existing?.id,
       },
     };
   } catch (err: any) {

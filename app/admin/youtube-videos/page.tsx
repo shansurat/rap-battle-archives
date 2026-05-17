@@ -660,6 +660,23 @@ export default function YoutubeVideosAdminPage() {
               <YoutubeVideoForm
                 mode="add"
                 onDetailsLoaded={setLoadedVideoDetails}
+                onOpenExisting={async (existingId) => {
+                  setIsAddOpen(false);
+                  const existingVideo = videos.find(v => v.id === existingId);
+                  if (existingVideo) {
+                    setEditingVideo(existingVideo);
+                  } else {
+                    const supabase = createClient();
+                    const { data } = await supabase
+                      .from("youtube_videos")
+                      .select("*, youtube_video_transcriptions(id)")
+                      .eq("id", existingId)
+                      .single();
+                    if (data) {
+                      setEditingVideo(data as any);
+                    }
+                  }
+                }}
                 action={async (fd) => {
                   const res = await createYoutubeVideoAction(fd);
                   if (res.ok) {
