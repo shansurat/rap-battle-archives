@@ -77,7 +77,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
       id,
       slug,
       name,
-      battle_format,
+      matchup_setup,
       view_count,
       vocal_format,
       primary_language,
@@ -169,7 +169,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
     return {
       id: row.id,
       slug: row.slug || null,
-      battleFormat: row.battle_format || "1v1",
+      battleFormat: row.matchup_setup || "1v1",
       vocalFormat: row.vocal_format || "a_cappella",
       language: row.primary_language || "Unknown",
       tournamentStage: row.tournament_stage || null,

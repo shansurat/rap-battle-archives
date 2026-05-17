@@ -33,7 +33,7 @@ type BattleRow = {
   tournament_id: string | null;
   division_id: string | null;
   tournament_stage: string | null;
-  battle_format: string | null;
+  matchup_setup: string | null;
   vocal_format: string | null;
   primary_language: string | null;
   battle_class: string | null;
@@ -103,8 +103,21 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
   });
 };
 
+const formatMatchupSetup = (value: string | null | undefined): string => {
+  if (!value) return "—";
+
+  if (/^\d+v\d+$/i.test(value)) {
+    return value.toLowerCase();
+  }
+
+  return value
+    .split("_")
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+    .join(" ");
+};
+
 const battleSelectQuery = `
-  id, slug, event_id, tournament_id, division_id, tournament_stage, battle_format, vocal_format, primary_language, battle_class, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
+  id, slug, event_id, tournament_id, division_id, tournament_stage, matchup_setup, vocal_format, primary_language, battle_class, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
   event:events(
     id, 
     event_name, 
@@ -240,7 +253,7 @@ export default function BattlesManagementPage() {
     { label: "Organization", value: "event_name" }, // Using event_name as proxy for sorting or I should add league_name to SortKey
     { label: "Event", value: "event_name" },
     { label: "Tournament", value: "tournament_name" },
-    { label: "Format", value: "battle_format" },
+    { label: "Matchup Setup", value: "matchup_setup" },
     { label: "Vocal Format", value: "vocal_format" },
     { label: "Language", value: "primary_language" },
     { label: "Status", value: "status" },
@@ -456,14 +469,14 @@ export default function BattlesManagementPage() {
       {isLoading ? (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[1680px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[1720px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th className="sticky top-0 left-0 z-50 min-w-[320px] w-[320px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase font-bold text-xs text-zinc-400">Battle</th>
                   <th className="sticky top-0 z-40 min-w-[200px] w-[200px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Slug</th>
                   <th className="sticky top-0 z-40 min-w-[280px] w-[280px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Event</th>
                   <th className="sticky top-0 z-40 min-w-[300px] w-[300px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Tournament (Stage)</th>
-                  <th className="sticky top-0 z-40 min-w-[120px] w-[120px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Format</th>
+                  <th className="sticky top-0 z-40 min-w-[160px] w-[160px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Matchup Setup</th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase text-left">Language</th>
                   <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase text-left">Created At</th>
                   <th className="sticky top-0 right-0 z-50 min-w-[140px] w-[140px] bg-zinc-800 p-2.5 border-l border-zinc-600/50 uppercase text-left">Status</th>
@@ -499,7 +512,7 @@ export default function BattlesManagementPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                    <td className="relative z-0 min-w-[160px] w-[160px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-4 w-16 bg-zinc-800" />
                     </td>
                     <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
@@ -524,7 +537,7 @@ export default function BattlesManagementPage() {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[1680px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[1720px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
@@ -573,12 +586,12 @@ export default function BattlesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
-                    onClick={() => handleHeaderSort("battle_format")}
+                    className="sticky top-0 z-40 min-w-[160px] w-[160px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("matchup_setup")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span className={renderColumnLabelColor("battle_format")}>Format</span>
-                      {renderSortIndicator("battle_format")}
+                      <span className={renderColumnLabelColor("matchup_setup")}>Matchup Setup</span>
+                      {renderSortIndicator("matchup_setup")}
                     </div>
                   </th>
                   <th
@@ -643,15 +656,14 @@ export default function BattlesManagementPage() {
                             </button>
                             <div className="flex items-center gap-1.5 mt-0.5">
                               <span
-                                className={`px-1.5 py-0.5 rounded-[4px] text-[8px] font-black uppercase tracking-[0.1em] border leading-none ${
-                                  battle.battle_class === "tournament"
-                                    ? "bg-red-500/10 text-red-500 border-red-500/20"
-                                    : battle.battle_class === "promo"
-                                      ? "bg-violet-500/10 text-violet-400 border-violet-500/25"
-                                      : battle.battle_class === "tryout"
-                                        ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
-                                        : "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
-                                }`}
+                                className={`px-1.5 py-0.5 rounded-[4px] text-[8px] font-black uppercase tracking-[0.1em] border leading-none ${battle.battle_class === "tournament"
+                                  ? "bg-red-500/10 text-red-500 border-red-500/20"
+                                  : battle.battle_class === "promo"
+                                    ? "bg-violet-500/10 text-violet-400 border-violet-500/25"
+                                    : battle.battle_class === "tryout"
+                                      ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                                      : "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                                  }`}
                               >
                                 {battle.battle_class ? battle.battle_class.replace(/_/g, " ") : "Non-Tournament Judged"}
                               </span>
@@ -700,7 +712,7 @@ export default function BattlesManagementPage() {
                         <div className="min-w-0 flex-1">
                           {battle.event?.organization ? (
                             <>
-                              <Link 
+                              <Link
                                 href={`?edit-organization=${battle.event.organization.id}&name=${encodeURIComponent(battle.event.organization.name || "")}`}
                                 className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
                                 title={battle.event.organization.name || "Organization"}
@@ -830,13 +842,13 @@ export default function BattlesManagementPage() {
                         <div className="text-zinc-500">—</div>
                       )}
                     </td>
-                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-[10px] uppercase">
-                      {battle.battle_format || <span className="text-zinc-500">—</span>}
+                    <td className="min-w-[160px] w-[160px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
+                      {formatMatchupSetup(battle.matchup_setup)}
                     </td>
-                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-[10px] uppercase">
+                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-[10px]">
                       {battle.primary_language || <span className="text-zinc-500">—</span>}
                     </td>
-                    <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-400 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
+                    <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                       {battle.created_at ? formatHumanReadableDate(battle.created_at) : <span className="text-zinc-500">—</span>}
                     </td>
                     <td className="sticky right-0 z-30 min-w-[140px] w-[140px] px-3 py-2 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">

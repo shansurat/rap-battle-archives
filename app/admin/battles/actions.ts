@@ -86,7 +86,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
   const tournament_id = String(formData.get("tournament_id") || "").trim() || null;
   const division_id = String(formData.get("division_id") || "").trim() || null;
   const tournament_stage = String(formData.get("tournament_stage") || "").trim() || null;
-  const battle_format = String(formData.get("battle_format") || "1v1").trim();
+  const matchup_setup = String(formData.get("matchup_setup") || "1v1").trim();
   const vocal_format = String(formData.get("vocal_format") || "a_cappella").trim();
   const primary_language = String(formData.get("primary_language") || "Tagalog").trim();
   const battle_class = String(formData.get("battle_class") || "non_tournament_judged").trim();
@@ -110,7 +110,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     tournament_id,
     division_id,
     tournament_stage,
-    battle_format,
+    matchup_setup,
     vocal_format,
     primary_language,
     battle_class,
@@ -182,7 +182,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
   const tournament_id = String(formData.get("tournament_id") || "").trim() || null;
   const division_id = String(formData.get("division_id") || "").trim() || null;
   const tournament_stage = String(formData.get("tournament_stage") || "").trim() || null;
-  const battle_format = String(formData.get("battle_format") || "1v1").trim();
+  const matchup_setup = String(formData.get("matchup_setup") || "1v1").trim();
   const vocal_format = String(formData.get("vocal_format") || "a_cappella").trim();
   const primary_language = String(formData.get("primary_language") || "Tagalog").trim();
   const battle_class = String(formData.get("battle_class") || "non_tournament_judged").trim();
@@ -206,7 +206,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     tournament_id,
     division_id,
     tournament_stage,
-    battle_format,
+    matchup_setup,
     vocal_format,
     primary_language,
     battle_class,

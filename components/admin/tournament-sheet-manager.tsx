@@ -221,7 +221,7 @@ export function TournamentSheetManager() {
           id,
           slug,
           status,
-          battle_format,
+          matchup_setup,
           battle_participants(
             billed_as,
             team_side,
@@ -256,7 +256,7 @@ export function TournamentSheetManager() {
             : "Untitled Battle",
           status: battle.status,
           youtube_id: primaryVideo?.youtube_id || null,
-          battle_format: battle.battle_format,
+          matchup_setup: battle.matchup_setup,
           battle_tags: (battle.battle_tags || []).map((t: any) => (Array.isArray(t.tag) ? t.tag[0]?.name : t.tag?.name)).filter(Boolean),
           participants: (battle.battle_participants || []).map((p: any) => ({
             billedAs: p.billed_as,
@@ -449,8 +449,8 @@ export function TournamentSheetManager() {
                             )}
                         </div>
                         <div className="flex flex-wrap gap-1.5 mt-2">
-                          {battle.battle_format && (
-                            <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{battle.battle_format}</span>
+                          {battle.matchup_setup && (
+                            <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{battle.matchup_setup}</span>
                           )}
                           {battle.battle_tags?.map((tag: string) => (
                             <span key={tag} className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{tag}</span>

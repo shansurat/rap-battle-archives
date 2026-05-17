@@ -64,7 +64,7 @@ export interface BattleFormInitialValues {
   tournament_id?: string | null;
   division_id?: string | null;
   tournament_stage?: string | null;
-  battle_format?: string | null;
+  matchup_setup?: string | null;
   vocal_format?: string | null;
   primary_language?: string | null;
   battle_class?: string | null;
@@ -384,7 +384,7 @@ export default function BattleForm({
       tournament_id: initialValues.tournament_id || "",
       division_id: initialValues.division_id || "",
       tournament_stage: initialValues.tournament_stage || "",
-      battle_format: initialValues.battle_format || "1v1",
+      matchup_setup: initialValues.matchup_setup || "1v1",
       vocal_format: initialValues.vocal_format || "a_cappella",
       primary_language: initialValues.primary_language || "Tagalog",
       battle_class: initialValues.battle_class || (initialValues.is_promo ? "promo" : "non_tournament_judged"),
@@ -596,10 +596,10 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Battle Format</Label>
+              <Label className="text-zinc-300 text-sm">Matchup Setup</Label>
               <Select
-                value={watch("battle_format") || "1v1"}
-                onValueChange={(value) => setValue("battle_format", value, { shouldValidate: true, shouldDirty: true })}
+                value={watch("matchup_setup") || "1v1"}
+                onValueChange={(value) => setValue("matchup_setup", value, { shouldValidate: true, shouldDirty: true })}
               >
                 <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
                   <SelectValue placeholder="Format" />
@@ -614,7 +614,7 @@ export default function BattleForm({
                   <SelectItem value="handicap">Handicap</SelectItem>
                 </SelectContent>
               </Select>
-              <input type="hidden" {...register("battle_format")} />
+              <input type="hidden" {...register("matchup_setup")} />
             </div>
 
             <div className="space-y-1.5">

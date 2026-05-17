@@ -44,7 +44,7 @@ export interface BattleData {
   effective_date?: string;
   view_count?: number;
   vocal_format?: string;
-  battle_format?: string;
+  matchup_setup?: string;
   primary_language?: string;
   tournament_stage?: string;
 }

@@ -252,7 +252,7 @@ export function IntelTab({
                 <div>
                   <h3 className="text-4xl font-black tracking-tight text-white leading-none">Technical Profile</h3>
                   <div className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-500 mt-4">
-                    Format: Standard {battle.battle_format || "1v1"} Matchup
+                    Format: Standard {battle.matchup_setup || "1v1"} Matchup
                   </div>
                 </div>
 
