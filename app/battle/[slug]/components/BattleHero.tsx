@@ -98,10 +98,23 @@ export function BattleHero({
               </>
             )}
 
-            {battle.is_promo && (
+            {battle.battle_class && (
               <>
                 <span className="text-zinc-800 select-none">•</span>
-                <span className="text-red-500/60">Promo</span>
+                <span
+                  className={cn(
+                    "rounded px-2 py-0.5 text-[9px] font-black tracking-[0.15em] border leading-none uppercase",
+                    battle.battle_class === "tournament"
+                      ? "bg-red-500/20 text-red-400 border-red-500/30"
+                      : battle.battle_class === "promo"
+                        ? "bg-violet-500/20 text-violet-300 border-violet-500/30"
+                        : battle.battle_class === "tryout"
+                          ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
+                          : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                  )}
+                >
+                  {battle.battle_class.replace(/_/g, " ")}
+                </span>
               </>
             )}
           </div>

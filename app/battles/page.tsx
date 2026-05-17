@@ -82,6 +82,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
       vocal_format,
       primary_language,
       tournament_stage,
+      battle_class,
       is_promo,
       guest_host_name,
       created_at,
@@ -123,7 +124,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
         .from("battles_pagination_view")
         .select("id", { count: "exact", head: true })
         .eq("status", "published")
-        .not("tournament_id", "is", null);
+        .eq("battle_class", "tournament");
       if (searchQuery) q = q.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
       return q;
     })(),
@@ -132,7 +133,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
         .from("battles_pagination_view")
         .select("id", { count: "exact", head: true })
         .eq("status", "published")
-        .eq("is_promo", true);
+        .eq("battle_class", "promo");
       if (searchQuery) q = q.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
       return q;
     })()
@@ -173,6 +174,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
       language: row.primary_language || "Unknown",
       tournamentStage: row.tournament_stage || null,
       viewCount: row.view_count || 0,
+      battleClass: row.battle_class || "non_tournament_judged",
       isPromo: !!row.is_promo,
       guestHostName: row.guest_host_name || null,
       hostName: host?.stage_name || null,
@@ -268,11 +270,22 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent opacity-60" />
                   
-                  {battle.isPromo && (
-                    <div className="absolute top-4 right-4 z-20">
-                      <span className="rounded-md bg-white/10 backdrop-blur-md border border-white/10 px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] text-white">Promo</span>
-                    </div>
-                  )}
+                  <div className="absolute top-4 right-4 z-20">
+                    <span
+                      className={cn(
+                        "rounded-md backdrop-blur-md border px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none",
+                        battle.battleClass === "tournament"
+                          ? "bg-red-500/20 text-red-400 border-red-500/30"
+                          : battle.battleClass === "promo"
+                            ? "bg-violet-500/20 text-violet-300 border-violet-500/30"
+                            : battle.battleClass === "tryout"
+                              ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
+                              : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
+                      )}
+                    >
+                      {battle.battleClass ? battle.battleClass.replace(/_/g, " ") : "Judged"}
+                    </span>
+                  </div>
                 </figure>
 
                 <div className="flex flex-col flex-1 p-5 gap-5">

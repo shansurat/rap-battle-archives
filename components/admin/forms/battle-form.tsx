@@ -67,6 +67,7 @@ export interface BattleFormInitialValues {
   battle_format?: string | null;
   vocal_format?: string | null;
   primary_language?: string | null;
+  battle_class?: string | null;
   is_promo?: boolean;
   host_id?: string | null;
   guest_host_name?: string | null;
@@ -386,6 +387,7 @@ export default function BattleForm({
       battle_format: initialValues.battle_format || "1v1",
       vocal_format: initialValues.vocal_format || "a_cappella",
       primary_language: initialValues.primary_language || "Tagalog",
+      battle_class: initialValues.battle_class || (initialValues.is_promo ? "promo" : "non_tournament_judged"),
       is_promo: initialValues.is_promo || false,
       host_id: initialValues.host_id || "",
       guest_host_name: initialValues.guest_host_name || "",
@@ -484,7 +486,8 @@ export default function BattleForm({
 
         formData.set("participants_json", JSON.stringify(data.participants || []));
         formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
-        formData.set("is_promo", String(data.is_promo));
+        formData.set("battle_class", data.battle_class || "non_tournament_judged");
+        formData.set("is_promo", String(data.battle_class === "promo"));
 
         const result = await action(formData) as BattleActionResult;
 
@@ -640,24 +643,23 @@ export default function BattleForm({
               />
             </div>
 
-            <div className="space-y-1.5 pt-1">
-              <div className="flex items-center justify-between h-11 px-1">
-                <div className="space-y-0.5">
-                  <Label htmlFor="is_promo" className="text-zinc-300 text-sm cursor-pointer">Promo Battle</Label>
-                  <p className="text-[10px] text-zinc-500 leading-tight">Exhibition match status</p>
-                </div>
-                <Controller
-                  name="is_promo"
-                  control={control}
-                  render={({ field }) => (
-                    <Switch
-                      id="is_promo"
-                      checked={field.value}
-                      onCheckedChange={field.onChange}
-                    />
-                  )}
-                />
-              </div>
+            <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Battle Class</Label>
+              <Select
+                value={watch("battle_class") || "non_tournament_judged"}
+                onValueChange={(value) => setValue("battle_class", value, { shouldValidate: true, shouldDirty: true })}
+              >
+                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
+                  <SelectValue placeholder="Select Class" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="tournament">Tournament</SelectItem>
+                  <SelectItem value="promo">Promo</SelectItem>
+                  <SelectItem value="non_tournament_judged">Non-Tournament Judged</SelectItem>
+                  <SelectItem value="tryout">Tryout</SelectItem>
+                </SelectContent>
+              </Select>
+              <input type="hidden" {...register("battle_class")} />
             </div>
           </div>
         </section>

@@ -89,7 +89,8 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
   const battle_format = String(formData.get("battle_format") || "1v1").trim();
   const vocal_format = String(formData.get("vocal_format") || "a_cappella").trim();
   const primary_language = String(formData.get("primary_language") || "Tagalog").trim();
-  const is_promo = formData.get("is_promo") === "true";
+  const battle_class = String(formData.get("battle_class") || "non_tournament_judged").trim();
+  const is_promo = battle_class === "promo";
   const host_id = String(formData.get("host_id") || "").trim() || null;
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
   const name = String(formData.get("name") || "").trim() || null;
@@ -112,6 +113,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     battle_format,
     vocal_format,
     primary_language,
+    battle_class,
     is_promo,
     host_id,
     guest_host_name,
@@ -183,7 +185,8 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
   const battle_format = String(formData.get("battle_format") || "1v1").trim();
   const vocal_format = String(formData.get("vocal_format") || "a_cappella").trim();
   const primary_language = String(formData.get("primary_language") || "Tagalog").trim();
-  const is_promo = formData.get("is_promo") === "true";
+  const battle_class = String(formData.get("battle_class") || "non_tournament_judged").trim();
+  const is_promo = battle_class === "promo";
   const host_id = String(formData.get("host_id") || "").trim() || null;
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
   const name = String(formData.get("name") || "").trim() || null;
@@ -206,6 +209,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     battle_format,
     vocal_format,
     primary_language,
+    battle_class,
     is_promo,
     host_id,
     guest_host_name,

@@ -36,6 +36,7 @@ type BattleRow = {
   battle_format: string | null;
   vocal_format: string | null;
   primary_language: string | null;
+  battle_class: string | null;
   is_promo: boolean;
   name: string | null;
   status: string;
@@ -103,7 +104,7 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
 };
 
 const battleSelectQuery = `
-  id, slug, event_id, tournament_id, division_id, tournament_stage, battle_format, vocal_format, primary_language, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
+  id, slug, event_id, tournament_id, division_id, tournament_stage, battle_format, vocal_format, primary_language, battle_class, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
   event:events(
     id, 
     event_name, 
@@ -640,8 +641,23 @@ export default function BattlesManagementPage() {
                             >
                               {battle.visual_title || "—"}
                             </button>
-                            <div className="truncate text-[9px] font-mono font-light text-zinc-500 uppercase tracking-tighter">
-                              {battle.id}
+                            <div className="flex items-center gap-1.5 mt-0.5">
+                              <span
+                                className={`px-1.5 py-0.5 rounded-[4px] text-[8px] font-black uppercase tracking-[0.1em] border leading-none ${
+                                  battle.battle_class === "tournament"
+                                    ? "bg-red-500/10 text-red-500 border-red-500/20"
+                                    : battle.battle_class === "promo"
+                                      ? "bg-violet-500/10 text-violet-400 border-violet-500/25"
+                                      : battle.battle_class === "tryout"
+                                        ? "bg-amber-500/10 text-amber-500 border-amber-500/20"
+                                        : "bg-emerald-500/10 text-emerald-400 border-emerald-500/25"
+                                }`}
+                              >
+                                {battle.battle_class ? battle.battle_class.replace(/_/g, " ") : "Non-Tournament Judged"}
+                              </span>
+                              <div className="truncate text-[9px] font-mono font-light text-zinc-500 uppercase tracking-tighter">
+                                {battle.id}
+                              </div>
                             </div>
                           </div>
                         </div>
