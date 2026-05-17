@@ -38,6 +38,32 @@ import { Slider } from "@/components/ui/slider";
 import { NativeYoutubePlayer, type NativeYoutubePlayerHandle } from "@/components/global/native-youtube-player";
 import YoutubeVideoTranscriptionTab from "@/components/admin/sections/youtube-video-transcription-tab";
 import YoutubeVideoChaptersTab from "./youtube-video-chapters-tab";
+import { createClient } from "@/lib/supabase/client";
+import useSWR from "swr";
+import { Swords, Shield, Loader2 } from "lucide-react";
+import { useRouter, usePathname, useSearchParams } from "next/navigation";
+
+const getBattleTitle = (battle: any) => {
+  if (battle?.name) return battle.name;
+  const participants = battle?.battle_participants || [];
+  if (participants.length === 0) return battle?.slug || "Unknown Battle";
+  
+  const sides = Array.from(new Set(participants.map((p: any) => p.team_side))).sort() as string[];
+  const sideStrings = sides.map(side =>
+    participants
+      .filter((p: any) => p.team_side === side)
+      .map((p: any) => p.billed_as || p.emcee?.stage_name || "Unknown Emcee")
+      .join(" / ")
+  );
+
+  if (sideStrings.length > 1) {
+    return sideStrings.join(" vs ");
+  } else if (sideStrings.length === 1) {
+    return `${sideStrings[0]} Exhibition`;
+  }
+  return battle?.slug || "Unknown Battle";
+};
+
 
 interface VideoManagementSheetProps {
   video: any;
@@ -50,6 +76,55 @@ interface VideoManagementSheetProps {
 
 export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialTab = "details" }: VideoManagementSheetProps) => {
   const [activeTab, setActiveTab] = useState<"details" | "transcription" | "chapters">(initialTab);
+  const router = useRouter();
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+
+  const fetchReferringBattles = async () => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("battle_youtube_parts")
+      .select(`
+        id,
+        part_index,
+        part_label,
+        battle:battles(
+          id,
+          name,
+          slug,
+          battle_class,
+          status,
+          battle_participants(
+            id,
+            team_side,
+            billed_as,
+            emcee:emcees(stage_name)
+          ),
+          event:events(
+            id,
+            event_name,
+            organization:organizations(
+              id,
+              name,
+              logo_image:logo_id(public_url)
+            )
+          )
+        )
+      `)
+      .eq("youtube_video_id", video.id);
+
+    if (error) throw error;
+    
+    // Sort by part_index ascending
+    const sorted = (data || []).sort((a, b) => (a.part_index || 0) - (b.part_index || 0));
+    return sorted;
+  };
+
+  const { data: refParts, error: refError, isLoading: isLoadingRef } = useSWR(
+    video?.id ? `video-referring-battles-${video.id}` : null,
+    fetchReferringBattles
+  );
+
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [isDescriptionExpanded, setIsDescriptionExpanded] = useState(false);
   const [localVideo, setLocalVideo] = useState(video);
@@ -518,6 +593,133 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                         </button>
                       )}
                     </div>
+                  </div>
+
+                  {/* Linked Battles */}
+                  <div className="md:col-span-2 lg:col-span-3 space-y-2 pt-4">
+                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Linked Battles</span>
+                    {isLoadingRef ? (
+                      <div className="text-sm text-zinc-600 animate-pulse">Loading linked battles...</div>
+                    ) : refError ? (
+                      <div className="text-xs text-red-400">Failed to load referring battles: {refError.message}</div>
+                    ) : !refParts || refParts.filter((p: any) => p.battle).length === 0 ? (
+                      <div className="text-sm text-zinc-500 italic">Not linked to any battle records.</div>
+                    ) : (
+                      <div className="grid gap-3 pt-1">
+                        {refParts
+                          .filter((p: any) => p.battle)
+                          .map((part: any) => {
+                            const battle = part.battle;
+                            const battleTitle = getBattleTitle(battle);
+                            const org = battle.event?.organization;
+                            const orgLogo = Array.isArray(org?.logo_image) ? org.logo_image[0] : org?.logo_image;
+                            
+                            // Define class badges
+                            const battleClass = battle.battle_class || "non_tournament_judged";
+                            let classBadgeStyles = "bg-emerald-500/10 text-emerald-300 border-emerald-500/20";
+                            let classBadgeLabel = "Non-Tournament Judged";
+                            
+                            if (battleClass === "tournament") {
+                              classBadgeStyles = "bg-red-500/10 text-red-400 border border-red-500/20";
+                              classBadgeLabel = "Tournament";
+                            } else if (battleClass === "promo") {
+                              classBadgeStyles = "bg-violet-500/10 text-violet-300 border border-violet-500/20";
+                              classBadgeLabel = "Promo";
+                            } else if (battleClass === "tryout") {
+                              classBadgeStyles = "bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                              classBadgeLabel = "Tryout";
+                            }
+
+                            // Define status badges
+                            const status = battle.status || "draft";
+                            let statusStyles = "bg-zinc-800 text-zinc-400 border-zinc-700";
+                            if (status === "published") {
+                              statusStyles = "bg-green-500/10 text-green-400 border border-green-500/20";
+                            } else if (status === "unlisted") {
+                              statusStyles = "bg-amber-500/10 text-amber-400 border border-amber-500/20";
+                            }
+
+                            // Generate dynamic link for admin edit
+                            const adminParams = new URLSearchParams(searchParams.toString());
+                            adminParams.set("edit-battle", battle.id);
+                            const adminEditHref = `${pathname}?${adminParams.toString()}`;
+
+                            return (
+                              <div
+                                key={part.id}
+                                className="group flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/10 p-3.5 transition-all duration-300 hover:bg-zinc-800/10 hover:border-zinc-700"
+                              >
+                                <div className="flex items-center gap-3.5 min-w-0">
+                                  {/* Org/League Logo */}
+                                  <div className="relative h-9 w-9 shrink-0 overflow-hidden rounded-full border border-zinc-800 bg-zinc-950 flex items-center justify-center shadow-inner">
+                                    {orgLogo?.public_url ? (
+                                      <Image
+                                        src={orgLogo.public_url}
+                                        alt={org.name || "League"}
+                                        fill
+                                        className="object-cover"
+                                      />
+                                    ) : (
+                                      <div className="text-[10px] font-bold text-zinc-500 uppercase">
+                                        {(org?.name || "L").charAt(0)}
+                                      </div>
+                                    )}
+                                  </div>
+
+                                  <div className="min-w-0">
+                                    <div className="flex flex-wrap items-center gap-2">
+                                      <Link
+                                        href={adminEditHref}
+                                        className="text-sm font-bold text-zinc-100 hover:text-red-500 transition-colors truncate"
+                                      >
+                                        {battleTitle}
+                                      </Link>
+                                      <span className={cn("px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider border", classBadgeStyles)}>
+                                        {classBadgeLabel}
+                                      </span>
+                                      <span className={cn("px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider border", statusStyles)}>
+                                        {status}
+                                      </span>
+                                    </div>
+                                    <div className="mt-1 flex items-center gap-3 text-[10px] text-zinc-500">
+                                      {battle.event && (
+                                        <div className="flex items-center gap-1">
+                                          <Shield size={10} className="text-zinc-650" />
+                                          <span>{battle.event.event_name}</span>
+                                        </div>
+                                      )}
+                                    </div>
+                                  </div>
+                                </div>
+
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {/* Manage Battle Sheet */}
+                                  <Link
+                                    href={adminEditHref}
+                                    className="p-1.5 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-lg transition-colors"
+                                    title="Manage battle"
+                                  >
+                                    <Swords size={14} />
+                                  </Link>
+
+                                  {/* Open Public Page */}
+                                  {battle.slug && (
+                                    <Link
+                                      href={`/battle/${battle.slug}`}
+                                      target="_blank"
+                                      rel="noreferrer noopener"
+                                      className="p-1.5 text-zinc-400 hover:text-zinc-200 rounded-lg hover:bg-zinc-800 transition-colors"
+                                      title="Open public page"
+                                    >
+                                      <ExternalLink size={14} />
+                                    </Link>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+                    )}
                   </div>
                 </div>
               </div>
