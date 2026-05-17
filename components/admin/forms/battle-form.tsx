@@ -185,6 +185,12 @@ function SortableVideoItem({
         <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1 text-nowrap">YouTube Video</Label>
         <YoutubeVideoDropdown 
           value={watch(`youtube_parts.${index}.youtube_video_id`) || ""}
+          onValueChange={(val) => {
+            setValue(`youtube_parts.${index}.youtube_video_id`, val, { shouldDirty: true });
+            if (!val) {
+              setValue(`youtube_parts.${index}.youtube_video`, null, { shouldDirty: true });
+            }
+          }}
           onSelect={(video) => {
             setValue(`youtube_parts.${index}.youtube_video_id`, video.id, { shouldDirty: true });
             setValue(`youtube_parts.${index}.youtube_video`, {

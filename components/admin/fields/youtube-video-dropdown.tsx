@@ -193,11 +193,18 @@ export default function YoutubeVideoDropdown({
               <span
                 role="button"
                 tabIndex={0}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
-                  onClick={(e) => {
+                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400 cursor-pointer"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onValueChange) onValueChange("");
+                }}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
                     e.stopPropagation();
                     if (onValueChange) onValueChange("");
-                  }}
+                  }
+                }}
               >
                 <X className="h-4 w-4" />
               </span>
