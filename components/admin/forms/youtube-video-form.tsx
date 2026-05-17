@@ -40,6 +40,19 @@ const formatDuration = (sec: number) => {
   return `${m}:${s.toString().padStart(2, "0")}`;
 };
 
+const extractYoutubeId = (urlOrId: string): string => {
+  const clean = urlOrId.trim();
+  if (/^[a-zA-Z0-9_-]{11}$/.test(clean)) {
+    return clean;
+  }
+  const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|\&v=)([^#\&\?]*).*/;
+  const match = clean.match(regExp);
+  if (match && match[2].length === 11) {
+    return match[2];
+  }
+  return clean;
+};
+
 export default function YoutubeVideoForm({
   action,
   mode = "add",
@@ -144,50 +157,60 @@ export default function YoutubeVideoForm({
       })}
       className="flex h-full w-full flex-col overflow-hidden"
     >
+      {mode === "add" && (
+        <div className="w-full bg-zinc-950 border-b border-zinc-800/80 px-6 py-2 flex flex-col gap-0 shrink-0">
+          <div className="flex items-center gap-3">
+            <Youtube className="h-5 w-5 text-red-500 shrink-0" />
+            <div className="relative flex-1 flex items-center">
+              <span className="text-zinc-600 text-sm select-none shrink-0 font-medium font-mono">youtube.com/watch?v=</span>
+              <input
+                id="youtube_id"
+                type="text"
+                autoComplete="off"
+                placeholder="dQw4w9WgXcQ"
+                className="h-9 w-full bg-transparent border-0 p-0 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-0 focus-visible:ring-0 focus:bg-transparent focus-visible:bg-transparent active:bg-transparent font-mono"
+                aria-invalid={!!errors.youtube_id}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") {
+                    e.preventDefault();
+                    handleLoadDetails();
+                  }
+                }}
+                {...register("youtube_id", {
+                  required: "YouTube ID or Link is required",
+                  onChange: (e) => {
+                    const parsedId = extractYoutubeId(e.target.value);
+                    setValue("youtube_id", parsedId, { shouldValidate: true, shouldDirty: true });
+                  }
+                })}
+              />
+            </div>
+            <button
+              type="button"
+              onClick={handleLoadDetails}
+              disabled={isLoadingDetails || !youtubeIdValue}
+              className="text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-400 disabled:text-zinc-700 disabled:cursor-not-allowed transition-all flex items-center gap-1.5 shrink-0 bg-transparent border-0 p-0 active:scale-95 duration-200"
+            >
+              {isLoadingDetails && (
+                <Loader2 className="h-3 w-3 animate-spin text-zinc-500" />
+              )}
+              <span>load youtube details</span>
+            </button>
+          </div>
+
+          {errors.youtube_id && (
+            <p className="text-xs text-red-500 mt-1">{errors.youtube_id.message}</p>
+          )}
+          {detailsError && (
+            <div className="text-xs text-red-400 font-medium flex items-center gap-1 mt-1 bg-red-950/30 border border-red-900/50 rounded-lg p-2">
+              <span>⚠</span> {detailsError}
+            </div>
+          )}
+        </div>
+      )}
+
       <div className="flex-1 space-y-8 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
-          <div className="space-y-2">
-            <Label htmlFor="youtube_id" className="text-zinc-300 text-sm font-medium">
-              YouTube Video ID or Link <span className="text-red-500">*</span>
-            </Label>
-            <div className="flex gap-2">
-              <div className="relative flex-1">
-                <Youtube className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
-                <Input
-                  id="youtube_id"
-                  placeholder="e.g. https://www.youtube.com/watch?v=dQw4w9WgXcQ"
-                  className="h-11 pl-10 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
-                  aria-invalid={!!errors.youtube_id}
-                  {...register("youtube_id", {
-                    required: "YouTube ID or Link is required",
-                  })}
-                />
-              </div>
-              {mode === "add" && (
-                <Button
-                  type="button"
-                  onClick={handleLoadDetails}
-                  disabled={isLoadingDetails || !youtubeIdValue}
-                  className="h-11 bg-zinc-800 hover:bg-zinc-700 text-zinc-100 font-semibold px-4 border border-zinc-700 flex items-center gap-2"
-                >
-                  {isLoadingDetails ? (
-                    <Loader2 className="h-4 w-4 animate-spin text-zinc-400" />
-                  ) : (
-                    <Search className="h-4 w-4" />
-                  )}
-                  <span>Load Details</span>
-                </Button>
-              )}
-            </div>
-            {errors.youtube_id && (
-              <p className="text-xs text-red-500">{errors.youtube_id.message}</p>
-            )}
-            {detailsError && (
-              <div className="text-xs text-red-400 font-medium flex items-center gap-1 mt-1 bg-red-950/30 border border-red-900/50 rounded-lg p-2">
-                <span>⚠</span> {detailsError}
-              </div>
-            )}
-          </div>
 
           {loadedData && mode === "add" && (
             <>
