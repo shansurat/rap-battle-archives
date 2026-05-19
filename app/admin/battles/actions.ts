@@ -89,8 +89,8 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
   const matchup_setup = String(formData.get("matchup_setup") || "1v1").trim();
   const vocal_format = String(formData.get("vocal_format") || "a_cappella").trim();
   const primary_language = String(formData.get("primary_language") || "Tagalog").trim();
-  const battle_class = String(formData.get("battle_class") || "non_tournament_judged").trim();
-  const is_promo = battle_class === "promo";
+  const match_type = String(formData.get("match_type") || formData.get("battle_class") || "non_tournament_judged").trim();
+  const is_promo = match_type === "promo";
   const host_id = String(formData.get("host_id") || "").trim() || null;
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
   const name = String(formData.get("name") || "").trim() || null;
@@ -113,7 +113,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     matchup_setup,
     vocal_format,
     primary_language,
-    battle_class,
+    match_type,
     is_promo,
     host_id,
     guest_host_name,
@@ -185,8 +185,8 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
   const matchup_setup = String(formData.get("matchup_setup") || "1v1").trim();
   const vocal_format = String(formData.get("vocal_format") || "a_cappella").trim();
   const primary_language = String(formData.get("primary_language") || "Tagalog").trim();
-  const battle_class = String(formData.get("battle_class") || "non_tournament_judged").trim();
-  const is_promo = battle_class === "promo";
+  const match_type = String(formData.get("match_type") || formData.get("battle_class") || "non_tournament_judged").trim();
+  const is_promo = match_type === "promo";
   const host_id = String(formData.get("host_id") || "").trim() || null;
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
   const name = String(formData.get("name") || "").trim() || null;
@@ -209,7 +209,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     matchup_setup,
     vocal_format,
     primary_language,
-    battle_class,
+    match_type,
     is_promo,
     host_id,
     guest_host_name,

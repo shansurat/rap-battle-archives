@@ -82,6 +82,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
       vocal_format,
       primary_language,
       tournament_stage,
+      match_type,
       battle_class,
       is_promo,
       guest_host_name,
@@ -124,7 +125,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
         .from("battles_pagination_view")
         .select("id", { count: "exact", head: true })
         .eq("status", "published")
-        .eq("battle_class", "tournament");
+        .eq("match_type", "tournament");
       if (searchQuery) q = q.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
       return q;
     })(),
@@ -133,7 +134,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
         .from("battles_pagination_view")
         .select("id", { count: "exact", head: true })
         .eq("status", "published")
-        .eq("battle_class", "promo");
+        .eq("match_type", "promo");
       if (searchQuery) q = q.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
       return q;
     })()
@@ -174,7 +175,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
       language: row.primary_language || "Unknown",
       tournamentStage: row.tournament_stage || null,
       viewCount: row.view_count || 0,
-      battleClass: row.battle_class || "non_tournament_judged",
+      battleClass: row.match_type || row.battle_class || "non_tournament_judged",
       isPromo: !!row.is_promo,
       guestHostName: row.guest_host_name || null,
       hostName: host?.stage_name || null,

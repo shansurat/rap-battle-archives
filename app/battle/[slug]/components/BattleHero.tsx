@@ -111,22 +111,22 @@ export function BattleHero({
         <div className="flex flex-col items-center text-center">
 
           {/* Battle Class & Matchup Setup Badge Row */}
-          {(battle.battle_class || battle.matchup_setup) && (
+          {(battle.match_type || battle.battle_class || battle.matchup_setup) && (
             <div className="mb-6 md:mb-8 flex flex-wrap justify-center items-center gap-3">
-              {battle.battle_class && (
+              {(battle.match_type || battle.battle_class) && (
                 <span
                   className={cn(
                     "rounded-full px-3.5 py-1 text-[9px] md:text-[10px] font-black tracking-[0.2em] border leading-none uppercase shadow-lg backdrop-blur-sm",
-                    battle.battle_class === "tournament"
+                    (battle.match_type || battle.battle_class) === "tournament"
                       ? "bg-red-500/10 text-red-400 border-red-500/20"
-                      : battle.battle_class === "promo"
+                      : (battle.match_type || battle.battle_class) === "promo"
                         ? "bg-violet-500/10 text-violet-300 border-violet-500/20"
-                        : battle.battle_class === "tryout"
+                        : (battle.match_type || battle.battle_class) === "tryout"
                           ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
                           : "bg-emerald-500/10 text-emerald-300 border-emerald-500/20"
                   )}
                 >
-                  {battle.battle_class.replace(/_/g, " ")}
+                  {(battle.match_type || battle.battle_class || "").replace(/_/g, " ")}
                 </span>
               )}
               {battle.matchup_setup && (

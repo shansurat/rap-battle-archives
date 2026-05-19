@@ -92,6 +92,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
           id,
           name,
           slug,
+          match_type,
           battle_class,
           status,
           battle_participants(
@@ -628,7 +629,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                           const org = battle.event?.organization;
                           const orgLogo = Array.isArray(org?.logo_image) ? org.logo_image[0] : org?.logo_image;
 
-                          const battleClass = battle.battle_class || "non_tournament_judged";
+                          const battleClass = battle.match_type || battle.battle_class || "non_tournament_judged";
                           let classBadgeStyles = "bg-emerald-500/10 text-emerald-300 border-emerald-500/20";
                           let classBadgeLabel = "Non-Tournament Judged";
 

@@ -5,6 +5,7 @@ export interface BattleData {
   name: string;
   slug: string;
   is_promo?: boolean;
+  match_type?: string;
   battle_class?: string;
   tournament?: {
     id: string;
