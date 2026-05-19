@@ -219,7 +219,7 @@ export function TournamentSeriesSheetManager() {
                   <div className="p-8 flex items-center justify-center h-full">
                     <div className="flex flex-col items-center gap-3">
                       <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
-                      <p className="text-sm text-zinc-500">Loading details...</p>
+                      <p className="text-sm text-zinc-500">Loading tournament series...</p>
                     </div>
                   </div>
                 ) : (

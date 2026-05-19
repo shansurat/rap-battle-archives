@@ -695,58 +695,56 @@ export default function BattlesManagementPage() {
                     </td>
                     <td className="relative z-0 min-w-[280px] w-[280px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {battle.event?.organization?.logo?.public_url ? (
-                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
-                            <Image
-                              src={battle.event.organization.logo.public_url}
-                              alt={battle.event.organization.name || "Logo"}
-                              fill
-                              className="object-cover"
-                            />
-                          </div>
-                        ) : (
-                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-zinc-500">
-                            {(battle.event?.organization?.name || "O").charAt(0)}
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          {battle.event?.organization ? (
-                            <>
-                              <Link
-                                href={`?edit-organization=${battle.event.organization.id}&name=${encodeURIComponent(battle.event.organization.name || "")}`}
-                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
-                                title={battle.event.organization.name || "Organization"}
-                              >
-                                {battle.event.organization.name}
-                              </Link>
-                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
-                                {battle.event.organization.id}
-                              </div>
-                            </>
+
+                        {battle.event?.organization ? <>
+                          {battle.event?.organization?.logo?.public_url ? (
+                            <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
+                              <Image
+                                src={battle.event.organization.logo.public_url}
+                                alt={battle.event.organization.name || "Logo"}
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
                           ) : (
-                            <span className="text-zinc-500">—</span>
+                            <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-zinc-500">
+                              {(battle.event?.organization?.name || "O").charAt(0)}
+                            </div>
                           )}
-                        </div>
-                        {battle.event?.organization ? (
-                          battle.event.organization.slug ? (
+                          <div className="min-w-0 flex-1">
                             <Link
-                              href={`/leagues/${battle.event.organization.slug}`}
-                              target="_blank"
-                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
-                              aria-label={`Open public page for ${battle.event.organization.name || "organization"}`}
-                              title="Open public organization page in new tab"
+                              href={`?edit-organization=${battle.event.organization.id}&name=${encodeURIComponent(battle.event.organization.name || "")}`}
+                              className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                              title={battle.event.organization.name || "Organization"}
                             >
-                              <ExternalLink size={13} />
+                              {battle.event.organization.name}
                             </Link>
-                          ) : (
-                            <span
-                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100 transition-all"
-                              aria-hidden="true"
-                            >
-                              <ExternalLink size={13} />
-                            </span>
-                          )
-                        ) : null}
+                            <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                              {battle.event.organization.id}
+                            </div>
+                          </div>
+                          {battle.event?.organization ? (
+                            battle.event.organization.slug ? (
+                              <Link
+                                href={`/leagues/${battle.event.organization.slug}`}
+                                target="_blank"
+                                className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                                aria-label={`Open public page for ${battle.event.organization.name || "organization"}`}
+                                title="Open public organization page in new tab"
+                              >
+                                <ExternalLink size={13} />
+                              </Link>
+                            ) : (
+                              <span
+                                className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                                aria-hidden="true"
+                              >
+                                <ExternalLink size={13} />
+                              </span>
+                            )
+                          ) : null}
+                        </> : <div className="text-zinc-500">—</div>}
+
                       </div>
                     </td>
                     <td className="min-w-[280px] w-[280px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">

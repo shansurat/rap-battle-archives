@@ -175,8 +175,8 @@ export function OrganizationSheetManager() {
     if (editId) {
       formData.set("organization_id", editId);
     }
-    
-    const result = editId 
+
+    const result = editId
       ? await updateLeagueAction(formData)
       : await createLeagueAction(formData);
 
@@ -194,7 +194,7 @@ export function OrganizationSheetManager() {
         className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0 flex flex-col"
       >
         <div className="flex flex-col border-b border-zinc-800 shrink-0">
-          <SheetHeader 
+          <SheetHeader
             className="px-6 py-4 border-none items-center"
             right={
               !isAdding && initialData?.slug && (
@@ -214,10 +214,10 @@ export function OrganizationSheetManager() {
                 {isLoading ? (
                   <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
                 ) : editLogoPreview ? (
-                  <Image 
-                    src={editLogoPreview} 
-                    alt={editName || providedName || "Logo"} 
-                    fill 
+                  <Image
+                    src={editLogoPreview}
+                    alt={editName || providedName || "Logo"}
+                    fill
                     className="object-cover"
                   />
                 ) : (
@@ -309,7 +309,7 @@ export function OrganizationSheetManager() {
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
                     <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
-                    <p className="text-sm text-zinc-500">Loading details...</p>
+                    <p className="text-sm text-zinc-500">Loading league...</p>
                   </div>
                 </div>
               ) : (
@@ -329,151 +329,151 @@ export function OrganizationSheetManager() {
 
           {activeTab === "events" && (
             <div className="flex flex-col h-full overflow-hidden">
-               <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-                  {loadingEvents ? (
-                    <div className="space-y-3">
-                      <Skeleton className="h-16 w-full bg-zinc-900" />
-                      <Skeleton className="h-16 w-full bg-zinc-900" />
-                      <Skeleton className="h-16 w-full bg-zinc-900" />
-                    </div>
-                  ) : orgEvents && orgEvents.length > 0 ? (
-                    paginatedEvents.map((event: any) => (
-                      <div
-                        key={event.id}
-                        className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
-                      >
-                        <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
-                          {event.logo_image?.public_url ? (
-                            <Image
-                              src={event.logo_image.public_url}
-                              alt={event.event_name}
-                              fill
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
-                              EV
-                            </div>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-sm font-semibold text-zinc-100 truncate">
-                            {event.event_name}
-                          </h4>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
-                              {event.date
-                                ? new Date(event.date).toLocaleDateString(
-                                  undefined,
-                                  {
-                                    year: "numeric",
-                                    month: "short",
-                                    day: "numeric",
-                                  },
-                                )
-                                : "No Date"}
-                            </span>
-                            <span
-                              className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${event.status === "published"
-                                  ? "bg-green-950/30 text-green-500 border border-green-900/50"
-                                  : event.status === "unlisted"
-                                    ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
-                                    : "bg-zinc-800 text-zinc-500 border border-zinc-700"
-                                }`}
-                            >
-                              {event.status}
-                            </span>
+              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+                {loadingEvents ? (
+                  <div className="space-y-3">
+                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                  </div>
+                ) : orgEvents && orgEvents.length > 0 ? (
+                  paginatedEvents.map((event: any) => (
+                    <div
+                      key={event.id}
+                      className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
+                    >
+                      <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
+                        {event.logo_image?.public_url ? (
+                          <Image
+                            src={event.logo_image.public_url}
+                            alt={event.event_name}
+                            fill
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
+                            EV
                           </div>
-                        </div>
-                        <Link
-                          href={`/admin/events?id=${event.id}`}
-                          className="ml-3 p-2 text-zinc-500 hover:text-white"
-                        >
-                          <ExternalLink size={14} />
-                        </Link>
+                        )}
                       </div>
-                    ))
-                  ) : (
-                    <div className="py-12 text-center text-zinc-500">No events found.</div>
-                  )}
-               </div>
-               {orgEvents && orgEvents.length > 0 && (
-                 <div className="shrink-0 border-t border-zinc-800 bg-zinc-950/50">
-                    <AdminTableFooter
-                      page={eventPage}
-                      totalPages={totalEventPages}
-                      pageSize={eventPageSize}
-                      pageSizeOptions={[50, 100, 200]}
-                      totalItems={orgEvents.length}
-                      onPageChange={setEventPage}
-                      onPageSizeChange={(nextSize) => {
-                        setEventPageSize(nextSize);
-                        setEventPage(1);
-                      }}
-                    />
-                 </div>
-               )}
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-sm font-semibold text-zinc-100 truncate">
+                          {event.event_name}
+                        </h4>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                            {event.date
+                              ? new Date(event.date).toLocaleDateString(
+                                undefined,
+                                {
+                                  year: "numeric",
+                                  month: "short",
+                                  day: "numeric",
+                                },
+                              )
+                              : "No Date"}
+                          </span>
+                          <span
+                            className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${event.status === "published"
+                              ? "bg-green-950/30 text-green-500 border border-green-900/50"
+                              : event.status === "unlisted"
+                                ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
+                                : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                              }`}
+                          >
+                            {event.status}
+                          </span>
+                        </div>
+                      </div>
+                      <Link
+                        href={`/admin/events?id=${event.id}`}
+                        className="ml-3 p-2 text-zinc-500 hover:text-white"
+                      >
+                        <ExternalLink size={14} />
+                      </Link>
+                    </div>
+                  ))
+                ) : (
+                  <div className="py-12 text-center text-zinc-500">No events found.</div>
+                )}
+              </div>
+              {orgEvents && orgEvents.length > 0 && (
+                <div className="shrink-0 border-t border-zinc-800 bg-zinc-950/50">
+                  <AdminTableFooter
+                    page={eventPage}
+                    totalPages={totalEventPages}
+                    pageSize={eventPageSize}
+                    pageSizeOptions={[50, 100, 200]}
+                    totalItems={orgEvents.length}
+                    onPageChange={setEventPage}
+                    onPageSizeChange={(nextSize) => {
+                      setEventPageSize(nextSize);
+                      setEventPage(1);
+                    }}
+                  />
+                </div>
+              )}
             </div>
           )}
 
           {activeTab === "tournaments" && (
             <div className="flex flex-col h-full overflow-hidden">
-               <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-                  {loadingTournaments ? (
-                    <div className="space-y-3">
-                      <Skeleton className="h-16 w-full bg-zinc-900" />
-                      <Skeleton className="h-16 w-full bg-zinc-900" />
-                      <Skeleton className="h-16 w-full bg-zinc-900" />
-                    </div>
-                  ) : orgTournaments && orgTournaments.length > 0 ? (
-                    orgTournaments.map((tournament: any) => (
-                      <div
-                        key={tournament.id}
-                        className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
-                      >
-                        <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
-                          {tournament.logo_image?.public_url ? (
-                            <Image
-                              src={tournament.logo_image.public_url}
-                              alt={tournament.name}
-                              fill
-                              className="object-cover"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
-                              TR
-                            </div>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-sm font-semibold text-zinc-100 truncate">
-                            {tournament.name}
-                          </h4>
-                           <div className="flex items-center gap-2 mt-0.5">
-                            <span
-                              className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${tournament.status === "published"
-                                  ? "bg-green-950/30 text-green-500 border border-green-900/50"
-                                  : tournament.status === "unlisted"
-                                    ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
-                                    : "bg-zinc-800 text-zinc-500 border border-zinc-700"
-                                }`}
-                            >
-                              {tournament.status}
-                            </span>
+              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+                {loadingTournaments ? (
+                  <div className="space-y-3">
+                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                  </div>
+                ) : orgTournaments && orgTournaments.length > 0 ? (
+                  orgTournaments.map((tournament: any) => (
+                    <div
+                      key={tournament.id}
+                      className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
+                    >
+                      <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
+                        {tournament.logo_image?.public_url ? (
+                          <Image
+                            src={tournament.logo_image.public_url}
+                            alt={tournament.name}
+                            fill
+                            className="object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
+                            TR
                           </div>
-                        </div>
-                        <Link
-                          href={`/admin/tournaments?id=${tournament.id}`}
-                          className="ml-3 p-2 text-zinc-500 hover:text-white"
-                        >
-                          <ExternalLink size={14} />
-                        </Link>
+                        )}
                       </div>
-                    ))
-                  ) : (
-                    <div className="py-12 text-center text-zinc-500">No tournaments found.</div>
-                  )}
-               </div>
+                      <div className="min-w-0 flex-1">
+                        <h4 className="text-sm font-semibold text-zinc-100 truncate">
+                          {tournament.name}
+                        </h4>
+                        <div className="flex items-center gap-2 mt-0.5">
+                          <span
+                            className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${tournament.status === "published"
+                              ? "bg-green-950/30 text-green-500 border border-green-900/50"
+                              : tournament.status === "unlisted"
+                                ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
+                                : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                              }`}
+                          >
+                            {tournament.status}
+                          </span>
+                        </div>
+                      </div>
+                      <Link
+                        href={`/admin/tournaments?id=${tournament.id}`}
+                        className="ml-3 p-2 text-zinc-500 hover:text-white"
+                      >
+                        <ExternalLink size={14} />
+                      </Link>
+                    </div>
+                  ))
+                ) : (
+                  <div className="py-12 text-center text-zinc-500">No tournaments found.</div>
+                )}
+              </div>
             </div>
           )}
         </div>

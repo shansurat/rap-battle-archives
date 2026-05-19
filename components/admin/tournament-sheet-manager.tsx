@@ -275,7 +275,7 @@ export function TournamentSheetManager() {
         className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0 flex flex-col"
       >
         <div className="flex flex-col border-b border-zinc-800 shrink-0">
-          <SheetHeader 
+          <SheetHeader
             className="px-6 py-4 border-none items-center"
             right={
               !isAdding && initialData?.slug && (
@@ -293,14 +293,14 @@ export function TournamentSheetManager() {
             <div className="flex flex-row items-center gap-4">
               <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
                 {isLoading ? (
-                   <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                  <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
                 ) : editLogoPreview ? (
                   <Image src={editLogoPreview} alt={editName || "Tournament"} fill className="object-cover" />
                 ) : (
                   <div
                     className="flex h-full w-full items-center justify-center text-lg font-bold uppercase text-white"
                     style={{
-                      backgroundColor: editName 
+                      backgroundColor: editName
                         ? `hsl(${Math.abs(editName.split("").reduce((a: number, b: string) => a + b.charCodeAt(0), 0)) % 360}, 65%, 45%)`
                         : "#27272a",
                     }}
@@ -361,7 +361,7 @@ export function TournamentSheetManager() {
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
                     <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
-                    <p className="text-sm text-zinc-500">Loading details...</p>
+                    <p className="text-sm text-zinc-500">Loading tournament...</p>
                   </div>
                 </div>
               ) : (
@@ -388,7 +388,7 @@ export function TournamentSheetManager() {
 
           {activeTab === "battles" && !isAdding && (
             <div className="flex flex-col h-full overflow-hidden">
-               <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
+              <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
                 <h3 className="text-lg font-semibold text-zinc-100">
                   {tournamentBattles ? `${tournamentBattles.length} Battles` : "Battles"}
                 </h3>
@@ -421,32 +421,32 @@ export function TournamentSheetManager() {
                       )}
                       <div className="flex-1 min-w-0 flex flex-col justify-between">
                         <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
-                            {battle.participants?.length > 0 ? (
-                              (() => {
-                                const teams = battle.participants.reduce((acc: any, p: any) => {
-                                  const side = p.teamSide || "unknown";
-                                  if (!acc[side]) acc[side] = [];
-                                  acc[side].push(p);
-                                  return acc;
-                                }, {});
-                                const teamArray = Object.entries(teams);
-                                return teamArray.map(([_, players]: [string, any], teamIdx: number) => (
-                                  <span key={teamIdx} className="flex items-center gap-1.5">
-                                    {teamIdx > 0 && <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">vs</span>}
-                                    {(players as any[]).map((p: any, playerIdx: number) => (
-                                      <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
-                                        {playerIdx > 0 && <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>}
-                                        <span className="text-sm font-semibold text-zinc-200">
-                                          {p.billedAs || "Unknown"}
-                                        </span>
+                          {battle.participants?.length > 0 ? (
+                            (() => {
+                              const teams = battle.participants.reduce((acc: any, p: any) => {
+                                const side = p.teamSide || "unknown";
+                                if (!acc[side]) acc[side] = [];
+                                acc[side].push(p);
+                                return acc;
+                              }, {});
+                              const teamArray = Object.entries(teams);
+                              return teamArray.map(([_, players]: [string, any], teamIdx: number) => (
+                                <span key={teamIdx} className="flex items-center gap-1.5">
+                                  {teamIdx > 0 && <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">vs</span>}
+                                  {(players as any[]).map((p: any, playerIdx: number) => (
+                                    <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
+                                      {playerIdx > 0 && <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>}
+                                      <span className="text-sm font-semibold text-zinc-200">
+                                        {p.billedAs || "Unknown"}
                                       </span>
-                                    ))}
-                                  </span>
-                                ));
-                              })()
-                            ) : (
-                              <span className="text-sm font-semibold text-zinc-400">No participants</span>
-                            )}
+                                    </span>
+                                  ))}
+                                </span>
+                              ));
+                            })()
+                          ) : (
+                            <span className="text-sm font-semibold text-zinc-400">No participants</span>
+                          )}
                         </div>
                         <div className="flex flex-wrap gap-1.5 mt-2">
                           {battle.matchup_setup && (
