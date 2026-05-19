@@ -64,11 +64,10 @@ export interface BattleFormInitialValues {
   tournament_id?: string | null;
   division_id?: string | null;
   tournament_stage?: string | null;
-  matchup_setup?: string | null;
+  match_format?: string | null;
   vocal_format?: string | null;
   primary_language?: string | null;
   match_type?: string | null;
-  battle_class?: string | null;
   is_promo?: boolean;
   host_id?: string | null;
   guest_host_name?: string | null;
@@ -385,11 +384,10 @@ export default function BattleForm({
       tournament_id: initialValues.tournament_id || "",
       division_id: initialValues.division_id || "",
       tournament_stage: initialValues.tournament_stage || "",
-      matchup_setup: initialValues.matchup_setup || "1v1",
+      match_format: initialValues.match_format || "1v1",
       vocal_format: initialValues.vocal_format || "a_cappella",
       primary_language: initialValues.primary_language || "Tagalog",
-      match_type: initialValues.match_type || initialValues.battle_class || (initialValues.is_promo ? "promo" : "non_tournament_judged"),
-      battle_class: initialValues.match_type || initialValues.battle_class || (initialValues.is_promo ? "promo" : "non_tournament_judged"),
+      match_type: initialValues.match_type || (initialValues.is_promo ? "promo" : "non_tournament_judged"),
       is_promo: initialValues.is_promo || false,
       host_id: initialValues.host_id || "",
       guest_host_name: initialValues.guest_host_name || "",
@@ -488,9 +486,9 @@ export default function BattleForm({
 
         formData.set("participants_json", JSON.stringify(data.participants || []));
         formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
-        formData.set("match_type", data.match_type || data.battle_class || "non_tournament_judged");
-        formData.set("battle_class", data.match_type || data.battle_class || "non_tournament_judged");
-        formData.set("is_promo", String((data.match_type || data.battle_class) === "promo"));
+        formData.set("match_format", data.match_format || "1v1");
+        formData.set("match_type", data.match_type || "non_tournament_judged");
+        formData.set("is_promo", String(data.match_type === "promo"));
         if (mode === "edit" && initialValues.id) {
           formData.set("battle_id", initialValues.id);
         }
@@ -599,10 +597,12 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Matchup Setup</Label>
+              <Label className="text-zinc-300 text-sm">Match Format</Label>
               <Select
-                value={watch("matchup_setup") || "1v1"}
-                onValueChange={(value) => setValue("matchup_setup", value, { shouldValidate: true, shouldDirty: true })}
+                value={watch("match_format") || "1v1"}
+                onValueChange={(value) => {
+                  setValue("match_format", value, { shouldValidate: true, shouldDirty: true });
+                }}
               >
                 <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
                   <SelectValue placeholder="Format" />
@@ -617,7 +617,7 @@ export default function BattleForm({
                   <SelectItem value="handicap">Handicap</SelectItem>
                 </SelectContent>
               </Select>
-              <input type="hidden" {...register("matchup_setup")} />
+              <input type="hidden" {...register("match_format")} />
             </div>
 
             <div className="space-y-1.5">
@@ -655,7 +655,6 @@ export default function BattleForm({
                 value={watch("match_type") || "non_tournament_judged"}
                 onValueChange={(value) => {
                   setValue("match_type", value, { shouldValidate: true, shouldDirty: true });
-                  setValue("battle_class", value, { shouldValidate: true, shouldDirty: true });
                 }}
               >
                 <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
@@ -669,7 +668,6 @@ export default function BattleForm({
                 </SelectContent>
               </Select>
               <input type="hidden" {...register("match_type")} />
-              <input type="hidden" {...register("battle_class")} />
             </div>
           </div>
         </section>

@@ -172,7 +172,7 @@ export function EventSheetManager() {
           id,
           slug,
           status,
-          matchup_setup,
+          match_format,
           battle_participants(
             billed_as,
             team_side,
@@ -224,7 +224,7 @@ export function EventSheetManager() {
           title: displayTitle,
           status: battle.status,
           youtube_id: primaryVideo?.youtube_id || null,
-          matchup_setup: battle.matchup_setup,
+          match_format: battle.match_format,
           battle_tags: (battle.battle_tags || []).map((bt: any) => bt.tag?.name).filter(Boolean),
           is_winner: !!participants.find((p: any) => p.isWinner),
           participants,
@@ -417,9 +417,9 @@ export function EventSheetManager() {
                             {battle.title}
                           </h4>
                           <div className="flex items-center gap-2 mt-0.5">
-                            {battle.matchup_setup && (
+                            {battle.match_format && (
                               <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-wider border border-zinc-800 bg-zinc-900 px-1 rounded">
-                                {battle.matchup_setup}
+                                {battle.match_format}
                               </span>
                             )}
                             <span

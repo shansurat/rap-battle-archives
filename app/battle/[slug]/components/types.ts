@@ -6,7 +6,6 @@ export interface BattleData {
   slug: string;
   is_promo?: boolean;
   match_type?: string;
-  battle_class?: string;
   tournament?: {
     id: string;
     name: string;
@@ -45,7 +44,7 @@ export interface BattleData {
   effective_date?: string;
   view_count?: number;
   vocal_format?: string;
-  matchup_setup?: string;
+  match_format?: string;
   primary_language?: string;
   tournament_stage?: string;
 }

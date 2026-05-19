@@ -86,10 +86,10 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
   const tournament_id = String(formData.get("tournament_id") || "").trim() || null;
   const division_id = String(formData.get("division_id") || "").trim() || null;
   const tournament_stage = String(formData.get("tournament_stage") || "").trim() || null;
-  const matchup_setup = String(formData.get("matchup_setup") || "1v1").trim();
+  const match_format = String(formData.get("match_format") || "1v1").trim();
   const vocal_format = String(formData.get("vocal_format") || "a_cappella").trim();
   const primary_language = String(formData.get("primary_language") || "Tagalog").trim();
-  const match_type = String(formData.get("match_type") || formData.get("battle_class") || "non_tournament_judged").trim();
+  const match_type = String(formData.get("match_type") || "non_tournament_judged").trim();
   const is_promo = match_type === "promo";
   const host_id = String(formData.get("host_id") || "").trim() || null;
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
@@ -110,7 +110,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     tournament_id,
     division_id,
     tournament_stage,
-    matchup_setup,
+    match_format,
     vocal_format,
     primary_language,
     match_type,
@@ -182,10 +182,10 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
   const tournament_id = String(formData.get("tournament_id") || "").trim() || null;
   const division_id = String(formData.get("division_id") || "").trim() || null;
   const tournament_stage = String(formData.get("tournament_stage") || "").trim() || null;
-  const matchup_setup = String(formData.get("matchup_setup") || "1v1").trim();
+  const match_format = String(formData.get("match_format") || "1v1").trim();
   const vocal_format = String(formData.get("vocal_format") || "a_cappella").trim();
   const primary_language = String(formData.get("primary_language") || "Tagalog").trim();
-  const match_type = String(formData.get("match_type") || formData.get("battle_class") || "non_tournament_judged").trim();
+  const match_type = String(formData.get("match_type") || "non_tournament_judged").trim();
   const is_promo = match_type === "promo";
   const host_id = String(formData.get("host_id") || "").trim() || null;
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
@@ -206,7 +206,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     tournament_id,
     division_id,
     tournament_stage,
-    matchup_setup,
+    match_format,
     vocal_format,
     primary_language,
     match_type,

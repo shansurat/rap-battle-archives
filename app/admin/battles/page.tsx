@@ -33,7 +33,7 @@ type BattleRow = {
   tournament_id: string | null;
   division_id: string | null;
   tournament_stage: string | null;
-  matchup_setup: string | null;
+  match_format: string | null;
   vocal_format: string | null;
   primary_language: string | null;
   match_type: string | null;
@@ -103,7 +103,7 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
   });
 };
 
-const formatMatchupSetup = (value: string | null | undefined): string => {
+const formatMatchFormat = (value: string | null | undefined): string => {
   if (!value) return "—";
 
   if (/^\d+v\d+$/i.test(value)) {
@@ -117,7 +117,7 @@ const formatMatchupSetup = (value: string | null | undefined): string => {
 };
 
 const battleSelectQuery = `
-  id, slug, event_id, tournament_id, division_id, tournament_stage, matchup_setup, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
+  id, slug, event_id, tournament_id, division_id, tournament_stage, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
   event:events(
     id, 
     event_name, 
@@ -254,7 +254,7 @@ export default function BattlesManagementPage() {
     { label: "Event", value: "event_name" },
     { label: "Tournament", value: "tournament_name" },
     { label: "Match Type", value: "match_type" },
-    { label: "Matchup Setup", value: "matchup_setup" },
+    { label: "Match Format", value: "match_format" },
     { label: "Vocal Format", value: "vocal_format" },
     { label: "Language", value: "primary_language" },
     { label: "Status", value: "status" },
@@ -611,11 +611,11 @@ export default function BattlesManagementPage() {
                   </th>
                   <th
                     className="sticky top-0 z-40 min-w-[160px] w-[160px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
-                    onClick={() => handleHeaderSort("matchup_setup")}
+                    onClick={() => handleHeaderSort("match_format")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span className={renderColumnLabelColor("matchup_setup")}>Matchup Setup</span>
-                      {renderSortIndicator("matchup_setup")}
+                      <span className={renderColumnLabelColor("match_format")}>Format</span>
+                      {renderSortIndicator("match_format")}
                     </div>
                   </th>
                   <th
@@ -860,7 +860,7 @@ export default function BattlesManagementPage() {
                       )}
                     </td>
                     <td className="min-w-[160px] w-[160px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
-                      {formatMatchupSetup(battle.matchup_setup)}
+                       {formatMatchFormat(battle.match_format)}
                     </td>
                     <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-[10px]">
                       {battle.primary_language || <span className="text-zinc-500">—</span>}

@@ -24,7 +24,7 @@ import { useEmceeOptions } from "@/components/admin/fields/emcee-dropdown";
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 
 const battleSelectQuery = `
-  id, slug, event_id, tournament_id, division_id, tournament_stage, matchup_setup, vocal_format, primary_language, match_type, battle_class, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
+  id, slug, event_id, tournament_id, division_id, tournament_stage, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
   event:events(
     id, 
     event_name, 
