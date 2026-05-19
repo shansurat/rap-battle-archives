@@ -43,3 +43,5 @@ next-env.d.ts
 tsc.log
 
 .agent
+
+/.vscode/
