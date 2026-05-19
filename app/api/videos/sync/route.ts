@@ -46,7 +46,6 @@ export async function POST(request: Request) {
         view_count: youtubeData.viewCount,
         duration_seconds: youtubeData.durationSeconds,
         published_at: youtubeData.publishedAt,
-        view_count_updated_at: new Date().toISOString(),
       };
 
       const { data: updatedVideo, error: updateError } = await supabase
@@ -103,7 +102,6 @@ export async function POST(request: Request) {
               view_count: yt.viewCount,
               duration_seconds: yt.durationSeconds,
               published_at: yt.publishedAt,
-              view_count_updated_at: new Date().toISOString(),
             };
           });
 

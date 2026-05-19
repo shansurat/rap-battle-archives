@@ -50,11 +50,11 @@ type VideoRow = {
   youtube_title: string;
   duration_seconds: number | null;
   view_count: number;
-  view_count_updated_at: string | null;
   published_at: string | null;
   audio_storage_path: string | null;
   youtube_video_transcriptions?: Array<{ id: string }>;
   created_at?: string;
+  updated_at?: string;
 };
 
 const formatViews = (views: number) => {
@@ -107,6 +107,7 @@ export default function YoutubeVideosAdminPage() {
     { label: "Duration", value: "duration_seconds" },
     { label: "Published At", value: "published_at" },
     { label: "Added At", value: "created_at" },
+    { label: "Last Updated At", value: "updated_at" },
     { label: "Transcribed", value: "youtube_video_transcriptions" as any },
   ];
 
@@ -422,7 +423,7 @@ export default function YoutubeVideosAdminPage() {
 
       <div className="flex flex-col flex-1 min-h-0">
         <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-          <table className="w-full min-w-[1400px] border-separate border-spacing-0 text-left text-xs table-fixed">
+          <table className="w-full min-w-[1580px] border-separate border-spacing-0 text-left text-xs table-fixed">
             <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold sticky top-0 z-50 shadow-sm">
               <tr>
                 <th 
@@ -479,6 +480,15 @@ export default function YoutubeVideosAdminPage() {
                     {renderSortIndicator("created_at")}
                   </div>
                 </th>
+                <th 
+                  className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 hover:text-white transition-colors"
+                  onClick={() => handleHeaderSort("updated_at")}
+                >
+                  <div className="flex w-full items-center justify-between gap-2 uppercase">
+                    <span className={renderColumnLabelColor("updated_at")}>Last Updated At</span>
+                    {renderSortIndicator("updated_at")}
+                  </div>
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-800">
@@ -494,6 +504,7 @@ export default function YoutubeVideosAdminPage() {
                         </div>
                       </div>
                     </td>
+                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
@@ -581,7 +592,7 @@ export default function YoutubeVideosAdminPage() {
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
-                    {video.view_count_updated_at ? (
+                    {video.updated_at ? (
                       <Tooltip>
                         <TooltipTrigger asChild>
                           <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums cursor-default">
@@ -589,7 +600,7 @@ export default function YoutubeVideosAdminPage() {
                           </div>
                         </TooltipTrigger>
                         <TooltipContent side="left" align="center" sideOffset={10} className="bg-zinc-950 border border-zinc-800 text-zinc-400 text-[10px] py-1 px-2">
-                          {format(new Date(video.view_count_updated_at), "MMM d, yyyy h:mm a")}
+                          {format(new Date(video.updated_at), "MMM d, yyyy h:mm a")}
                         </TooltipContent>
                       </Tooltip>
                     ) : (
@@ -606,6 +617,11 @@ export default function YoutubeVideosAdminPage() {
                   <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
                     <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
                       {video.created_at ? format(new Date(video.created_at), "MMM d, yyyy h:mm a") : <span className="text-zinc-500">—</span>}
+                    </div>
+                  </td>
+                  <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors font-medium tabular-nums">
+                      {video.updated_at ? format(new Date(video.updated_at), "MMM d, yyyy h:mm a") : <span className="text-zinc-500">—</span>}
                     </div>
                   </td>
                 </tr>

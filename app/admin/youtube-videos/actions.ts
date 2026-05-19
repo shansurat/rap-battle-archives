@@ -22,7 +22,6 @@ export async function refreshYoutubeVideoDetailsAction(videoId: string, youtubeI
       view_count: details.viewCount,
       duration_seconds: details.durationSeconds,
       published_at: details.publishedAt,
-      view_count_updated_at: new Date().toISOString(),
     };
 
     const { data: updatedVideo, error } = await supabase

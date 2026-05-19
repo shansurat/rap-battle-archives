@@ -570,7 +570,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                   <div className="space-y-2">
                     <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Last Synced</span>
                     <div className="text-zinc-100 font-bold">
-                      {formatFullDateTime(localVideo.view_count_updated_at)}
+                      {formatFullDateTime(localVideo.updated_at)}
                     </div>
                   </div>
 
