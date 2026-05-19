@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Mic2, Search, User } from "lucide-react";
+import { Swords, Search, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 export function SiteHeader() {
@@ -22,12 +22,8 @@ export function SiteHeader() {
       <div className="container mx-auto max-w-7xl px-4 sm:px-8 h-20 flex items-center justify-between">
         <div className="flex items-center gap-12">
           <Link href="/" className="flex items-center space-x-3 group transition-transform active:scale-95">
-            <div className="relative">
-              <div className="absolute -inset-2 bg-red-600/20 rounded-full blur-md opacity-0 group-hover:opacity-100 transition-opacity" />
-              <Mic2 className="h-7 w-7 text-red-600 relative transition-transform group-hover:rotate-12" />
-            </div>
             <span className="inline-block font-black uppercase tracking-tighter text-xl text-white group-hover:text-red-500 transition-colors">
-              Archives
+              RAP BATTLE ARCHIVES
             </span>
           </Link>
 
@@ -40,8 +36,8 @@ export function SiteHeader() {
                   href={item.href}
                   className={cn(
                     "relative px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] transition-all duration-300 rounded-lg group",
-                    isActive 
-                      ? "text-white" 
+                    isActive
+                      ? "text-white"
                       : "text-zinc-500 hover:text-zinc-200"
                   )}
                 >
@@ -59,13 +55,13 @@ export function SiteHeader() {
             })}
           </nav>
         </div>
-        
+
         <div className="flex items-center gap-4">
           <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-zinc-900/50 border border-zinc-800 rounded-full group focus-within:border-zinc-700 transition-all">
             <Search className="w-3.5 h-3.5 text-zinc-600 group-focus-within:text-red-500 transition-colors" />
-            <input 
-              type="text" 
-              placeholder="Search..." 
+            <input
+              type="text"
+              placeholder="Search..."
               className="bg-transparent border-none focus:ring-0 text-[11px] font-bold uppercase tracking-widest text-zinc-400 placeholder:text-zinc-700 w-32 focus:w-48 transition-all"
             />
           </div>
