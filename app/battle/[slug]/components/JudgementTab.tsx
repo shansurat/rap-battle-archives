@@ -1,19 +1,34 @@
 "use client";
 
-import { Trophy } from "lucide-react";
+import { useMemo } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import { Trophy, Swords, Gavel } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 interface JudgementTabProps {
   scoreDisplay: string | null;
   judgments: any[];
   battle: any;
+  judgeStats?: Record<string, { fought: number; judged: number }>;
 }
 
 export function JudgementTab({
   scoreDisplay,
   judgments,
-  battle
+  battle,
+  judgeStats
 }: JudgementTabProps) {
+  const teams = useMemo(() => {
+    const participants = battle?.battle_participants || [];
+    return participants.reduce((acc: Record<string, any[]>, p: any) => {
+      const side = String(p.team_side || "1");
+      if (!acc[side]) acc[side] = [];
+      acc[side].push(p);
+      return acc;
+    }, {});
+  }, [battle?.battle_participants]);
+
   return (
     <div className="max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-500 space-y-12">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
@@ -49,27 +64,90 @@ export function JudgementTab({
         </div>
 
         <div className="md:col-span-7 space-y-8">
-          <h3 className="text-sm font-black uppercase tracking-[0.3em] text-zinc-600 px-2">Individual Ballots</h3>
+          <h3 className="text-sm font-black uppercase tracking-[0.3em] text-zinc-600 px-2">
+            {judgments.length} {judgments.length === 1 ? "Judge" : "Judges"}
+          </h3>
           {judgments.length > 0 ? (
             <div className="space-y-4">
-              {judgments.map((j: any, idx: number) => (
-                <div key={idx} className="flex items-center justify-between p-6 bg-zinc-950/50 border border-zinc-900 rounded-lg group hover:border-zinc-700 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-zinc-900 flex items-center justify-center border border-zinc-800 text-[10px] font-bold text-zinc-500 uppercase">
-                      {idx + 1}
+              {judgments.map((j: any, idx: number) => {
+                const stats = judgeStats?.[j.judge?.id] || { fought: 0, judged: 0 };
+                const isEmcee = !!j.judge?.emcee;
+                const displayName = j.judge?.emcee?.stage_name || j.judge?.guest_name || "Official Judge";
+                
+                const votedTeam = teams[String(j.voted_for_team)];
+                const votedForText = votedTeam && votedTeam.length > 0
+                  ? votedTeam.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown").join(" / ")
+                  : `Team ${j.voted_for_team}`;
+                
+                return (
+                  <div key={idx} className="flex items-center justify-between p-6 bg-zinc-950/50 border border-zinc-900 rounded-lg group hover:border-zinc-700 transition-colors">
+                    <div className="flex items-center gap-4">
+                      <div className="w-10 h-10 rounded-full bg-zinc-900 flex items-center justify-center border border-zinc-800 text-[10px] font-bold text-zinc-500 select-none">
+                        {idx + 1}
+                      </div>
+                      <div className="flex flex-col gap-0.5">
+                        {isEmcee && j.judge.emcee.slug ? (
+                          <Link
+                            href={`/emcee/${j.judge.emcee.slug}`}
+                            className="text-sm font-black text-zinc-200 hover:text-red-500 transition-colors tracking-tight"
+                          >
+                            {displayName}
+                          </Link>
+                        ) : (
+                          <span className="text-sm font-black text-zinc-200 tracking-tight">
+                            {displayName}
+                          </span>
+                        )}
+                        <div className="flex items-center gap-4 text-xs font-bold font-mono text-zinc-500 mt-1 select-none">
+                          {isEmcee && (
+                            <div className="flex items-center gap-1.5" title={`${stats.fought} ${stats.fought === 1 ? "battle" : "battles"} fought`}>
+                              <Swords className="w-3.5 h-3.5 text-zinc-600" />
+                              <span>{stats.fought}</span>
+                            </div>
+                          )}
+                          <div className="flex items-center gap-1.5" title={`${stats.judged} ${stats.judged === 1 ? "battle" : "battles"} judged`}>
+                            <Gavel className="w-3.5 h-3.5 text-zinc-600" />
+                            <span>{stats.judged}</span>
+                          </div>
+                        </div>
+                      </div>
                     </div>
-                    <span className="text-sm font-black text-zinc-300 uppercase tracking-tight">
-                      {j.judge?.emcee?.stage_name || j.judge?.guest_name || "Official Judge"}
-                    </span>
+                    <div className="flex items-center gap-3">
+                      <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Voted For</span>
+                      <div className="flex items-center gap-2">
+                        {votedTeam && votedTeam.length > 0 && (
+                          <div className="flex items-center -space-x-2 mr-1">
+                            {votedTeam.map((p: any, pIdx: number) => {
+                              const avatarPath = p.emcee?.avatar?.storage_path;
+                              const displayName = p.emcee?.stage_name || p.billed_as || "Unknown";
+                              return (
+                                <div key={pIdx} className="relative w-7 h-7 rounded-full overflow-hidden border border-zinc-900 bg-zinc-900 shadow-sm shrink-0" title={displayName}>
+                                  {avatarPath ? (
+                                    <Image
+                                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}`}
+                                      alt={displayName}
+                                      fill
+                                      className="object-cover"
+                                      unoptimized
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center bg-zinc-800 text-zinc-500 text-[10px] font-black uppercase">
+                                      {displayName.charAt(0)}
+                                    </div>
+                                  )}
+                                </div>
+                              );
+                            })}
+                          </div>
+                        )}
+                        <span className="text-sm font-black text-red-500 tracking-tight">
+                          {votedForText}
+                        </span>
+                      </div>
+                    </div>
                   </div>
-                  <div className="flex items-center gap-3">
-                    <span className="text-[9px] font-black text-zinc-600 uppercase tracking-widest">Voted For</span>
-                    <span className="text-xs font-black text-red-500 uppercase tracking-widest bg-red-500/5 px-3 py-1 rounded border border-red-500/10">
-                      Team {j.voted_for_team}
-                    </span>
-                  </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           ) : (
             <div className="p-16 bg-zinc-950 border border-dashed border-zinc-900 rounded-lg text-center">

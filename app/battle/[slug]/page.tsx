@@ -61,7 +61,9 @@ export default async function BattlePage({
       battle_judgments(
         voted_for_team,
         judge:judge_id(
-          emcee:emcee_id(stage_name),
+          id,
+          emcee_id,
+          emcee:emcee_id(id, stage_name, slug),
           guest_name
         )
       ),

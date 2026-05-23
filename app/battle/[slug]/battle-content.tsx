@@ -67,7 +67,9 @@ export function BattleContent({
         battle_judgments(
           voted_for_team,
           judge:judge_id(
-            emcee:emcee_id(stage_name),
+            id,
+            emcee_id,
+            emcee:emcee_id(id, stage_name, slug),
             guest_name
           )
         ),
@@ -106,6 +108,59 @@ export function BattleContent({
   const currentTimeRef = useRef(0);
 
   const [activeTab, setActiveTab] = useState("intel");
+  const [judgeStats, setJudgeStats] = useState<Record<string, { fought: number; judged: number }>>({});
+
+  useEffect(() => {
+    if (!battle?.battle_judgments) return;
+    
+    const fetchJudgeStats = async () => {
+      const jds = battle.battle_judgments || [];
+      const judgeIds = jds.map((j: any) => j.judge?.id).filter(Boolean);
+      const emceeIds = jds.map((j: any) => j.judge?.emcee?.id).filter(Boolean);
+      
+      if (judgeIds.length === 0) return;
+      
+      try {
+        const [foughtRes, judgedRes] = await Promise.all([
+          emceeIds.length > 0
+            ? supabase.from("battle_participants").select("emcee_id").in("emcee_id", emceeIds)
+            : { data: [] },
+          supabase.from("battle_judgments").select("judge_id").in("judge_id", judgeIds)
+        ]);
+        
+        const stats: Record<string, { fought: number; judged: number }> = {};
+        
+        // Count fought
+        const foughtCounts: Record<string, number> = {};
+        (foughtRes.data || []).forEach((row: any) => {
+          foughtCounts[row.emcee_id] = (foughtCounts[row.emcee_id] || 0) + 1;
+        });
+        
+        // Count judged
+        const judgedCounts: Record<string, number> = {};
+        (judgedRes.data || []).forEach((row: any) => {
+          judgedCounts[row.judge_id] = (judgedCounts[row.judge_id] || 0) + 1;
+        });
+        
+        jds.forEach((j: any) => {
+          const judgeId = j.judge?.id;
+          const emceeId = j.judge?.emcee?.id;
+          if (judgeId) {
+            stats[judgeId] = {
+              fought: emceeId ? (foughtCounts[emceeId] || 0) : 0,
+              judged: judgedCounts[judgeId] || 0
+            };
+          }
+        });
+        
+        setJudgeStats(stats);
+      } catch (err) {
+        console.error("Error fetching judge stats:", err);
+      }
+    };
+    
+    fetchJudgeStats();
+  }, [battle?.battle_judgments, supabase]);
 
   const changeTab = (tab: string) => {
     setActiveTab(tab);
@@ -544,6 +599,7 @@ export function BattleContent({
               scoreDisplay={scoreDisplay}
               judgments={judgments}
               battle={battle}
+              judgeStats={judgeStats}
             />
           )}
 
