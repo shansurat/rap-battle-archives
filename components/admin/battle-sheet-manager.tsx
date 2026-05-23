@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import BattleForm from "@/components/admin/forms/battle-form";
 import { createBattleAction, updateBattleAction } from "@/app/admin/battles/actions";
-import { Swords, Loader2, FileText, Users, Youtube, ExternalLink } from "lucide-react";
+import { Swords, Loader2, FileText, Users, Youtube, ExternalLink, ListChecks } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
@@ -40,7 +40,8 @@ const battleSelectQuery = `
   division:divisions(id, name),
   host:emcees(id, stage_name),
   battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
-  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds))
+  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds)),
+  battle_judgments(id, voted_for_team, judge_id, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name)))
 `;
 
 export function BattleSheetManager() {
@@ -54,7 +55,7 @@ export function BattleSheetManager() {
   const isAdding = searchParams.get("add-battle") === "true";
   const isOpen = !!editId || isAdding;
 
-  const [activeTab, setActiveTab] = useState<"details" | "participants" | "videos">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "participants" | "videos" | "judgements">("details");
   const [initialData, setInitialData] = useState<any>(null);
   const [isBattleLoading, setIsBattleLoading] = useState(false);
 
@@ -185,6 +186,13 @@ export function BattleSheetManager() {
             participants,
             visual_title,
             youtube_parts,
+            battle_judgments: (data.battle_judgments || []).map((j: any) => ({
+              id: j.id,
+              judge_type: j.judge?.emcee_id ? "emcee" : "guest",
+              emcee_id: j.judge?.emcee_id || "",
+              guest_name: j.judge?.guest_name || "",
+              voted_for_team: j.voted_for_team || "a",
+            })),
           });
           setEditName(data.name || visual_title || "");
           setEditSlug(data.slug || "");
@@ -298,9 +306,22 @@ export function BattleSheetManager() {
                   </span>
                 )}
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("judgements")}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "judgements" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <ListChecks size={14} className={activeTab === "judgements" ? "text-red-500" : "text-zinc-600"} />
+                Judgement
+                {(initialData?.battle_judgments?.length ?? 0) > 0 && (
+                  <span className="ml-1 rounded-full bg-zinc-700/50 px-1.5 py-0.5 text-[8px] text-zinc-400">
+                    {initialData?.battle_judgments?.length}
+                  </span>
+                )}
+              </button>
             </div>
           )}
-
+ 
             <div className="flex-1 overflow-hidden">
               {isLoading && !initialData && !isAdding ? (
                 <div className="p-8 flex items-center justify-center h-full">
@@ -324,7 +345,7 @@ export function BattleSheetManager() {
                   }}
                   onClose={closeSheet}
                   onSlugChange={setEditSlug}
-                  activeTab={activeTab as "details" | "participants" | "videos"}
+                  activeTab={activeTab}
                 />
               )}
             </div>

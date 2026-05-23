@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useFieldArray, Controller } from "react-hook-form";
-import { X, Plus, Loader2, Youtube, GripVertical, Clock } from "lucide-react";
+import { X, Plus, Loader2, Youtube, GripVertical, Clock, ListChecks } from "lucide-react";
 import { 
   DndContext, 
   closestCenter, 
@@ -94,6 +94,13 @@ export interface BattleFormInitialValues {
       duration_seconds?: number | null;
     } | null;
   }[];
+  battle_judgments?: {
+    id?: string;
+    judge_type: "emcee" | "guest";
+    emcee_id: string;
+    guest_name: string;
+    voted_for_team: string;
+  }[];
   updated_at?: string;
 }
 
@@ -127,7 +134,7 @@ interface BattleFormProps {
   onSlugChange?: (slug: string) => void;
   onClose?: () => void;
   showParticipantsSection?: boolean;
-  activeTab?: "details" | "participants" | "videos";
+  activeTab?: "details" | "participants" | "videos" | "judgements";
 }
 
 
@@ -394,6 +401,7 @@ export default function BattleForm({
       status: initialValues.status || "draft",
       participants: initialValues.participants || [],
       youtube_parts: [...(initialValues.youtube_parts || [])].sort((a, b) => (a.part_index || 0) - (b.part_index || 0)),
+      battle_judgments: initialValues.battle_judgments || [],
     },
   });
 
@@ -416,6 +424,15 @@ export default function BattleForm({
     name: "youtube_parts",
   });
 
+  const {
+    fields: judgmentFields,
+    append: appendJudgment,
+    remove: removeJudgment,
+  } = useFieldArray({
+    control,
+    name: "battle_judgments",
+  });
+
   const watchedSlug = watch("slug");
 
   useEffect(() => {
@@ -435,6 +452,37 @@ export default function BattleForm({
       hour12: true,
     });
   }, [initialValues.updated_at]);
+
+  const sideNames = useMemo(() => {
+    const watchedParticipants = watch("participants") || [];
+    const sides = Array.from(new Set(watchedParticipants.map((p) => p.team_side))).filter(Boolean).sort();
+    
+    if (sides.length === 0) {
+      return [
+        { value: "a", label: "Side A" },
+        { value: "b", label: "Side B" },
+      ];
+    }
+
+    return sides.map((side) => {
+      const names = watchedParticipants
+        .filter((p) => p.team_side === side)
+        .map((p) => {
+          if (p.billed_as) return p.billed_as;
+          if (p.emcee_id && emceeLookup[p.emcee_id]) {
+            return emceeLookup[p.emcee_id].stage_name || "Unknown Emcee";
+          }
+          return "Unknown Emcee";
+        })
+        .filter(Boolean)
+        .join(" / ");
+      
+      return {
+        value: side,
+        label: `Side ${side.toUpperCase()} (${names || "Empty"})`,
+      };
+    });
+  }, [watch("participants"), emceeLookup]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -484,11 +532,25 @@ export default function BattleForm({
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
 
-        formData.set("participants_json", JSON.stringify(data.participants || []));
-        formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
+        // Ensure all fields from react-hook-form state are populated in formData,
+        // since hidden tabs will result in DOM elements not being present.
+        formData.set("slug", data.slug || "");
+        formData.set("name", data.name || "");
+        formData.set("event_id", data.event_id || "");
+        formData.set("tournament_id", data.tournament_id || "");
+        formData.set("division_id", data.division_id || "");
+        formData.set("tournament_stage", data.tournament_stage || "");
         formData.set("match_format", data.match_format || "1v1");
+        formData.set("vocal_format", data.vocal_format || "a_cappella");
+        formData.set("primary_language", data.primary_language || "Tagalog");
         formData.set("match_type", data.match_type || "non_tournament_judged");
         formData.set("is_promo", String(data.match_type === "promo"));
+        formData.set("host_id", data.host_id || "");
+        formData.set("guest_host_name", data.guest_host_name || "");
+        formData.set("status", data.status || "draft");
+        formData.set("participants_json", JSON.stringify(data.participants || []));
+        formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
+        formData.set("battle_judgments_json", JSON.stringify(data.battle_judgments || []));
         if (mode === "edit" && initialValues.id) {
           formData.set("battle_id", initialValues.id);
         }
@@ -969,6 +1031,142 @@ export default function BattleForm({
                 >
                   <Plus size={16} className="mr-2 text-zinc-600 group-hover/add:text-zinc-400" />
                   Add Video Part
+                </Button>
+              </div>
+            </div>
+          </section>
+        )}
+
+        {activeTab === "judgements" && (
+          <section id="battle-form-judgments-section" className="space-y-6">
+            <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-zinc-100 flex items-center gap-2">
+                <ListChecks size={18} className="text-zinc-500" />
+                Battle Judgements / Results
+              </h2>
+            </div>
+
+            <div className="space-y-4">
+              {judgmentFields.length === 0 && (
+                <div className="flex flex-col items-center justify-center py-12 px-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-900/10">
+                  <ListChecks size={32} className="text-zinc-700 mb-3" />
+                  <p className="text-zinc-500 text-sm">No judgements or results linked to this battle yet.</p>
+                  <p className="text-zinc-600 text-[10px] mt-1 uppercase tracking-widest">Add your first judgement vote below</p>
+                </div>
+              )}
+
+              <div className="space-y-4">
+                {judgmentFields.map((field, index) => {
+                  const judgeType = watch(`battle_judgments.${index}.judge_type`) || "emcee";
+                  return (
+                    <div
+                      key={field.id}
+                      className="grid grid-cols-1 md:grid-cols-[2fr,4fr,4fr,auto] gap-4 items-end bg-zinc-900/40 p-4 rounded-xl border border-zinc-800/50 hover:bg-zinc-800/30 transition-all duration-300"
+                    >
+                      {/* Judge Type (Emcee or Guest) */}
+                      <div className="space-y-1.5">
+                        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Judge Type</Label>
+                        <Select
+                          value={judgeType}
+                          onValueChange={(val) => {
+                            setValue(`battle_judgments.${index}.judge_type`, val as "emcee" | "guest", { shouldDirty: true });
+                            if (val === "emcee") {
+                              setValue(`battle_judgments.${index}.guest_name`, "", { shouldDirty: true });
+                            } else {
+                              setValue(`battle_judgments.${index}.emcee_id`, "", { shouldDirty: true });
+                            }
+                          }}
+                        >
+                          <SelectTrigger className="h-9 bg-zinc-950 border-zinc-800 text-xs text-white">
+                            <SelectValue placeholder="Type" />
+                          </SelectTrigger>
+                          <SelectContent className="z-[130]">
+                            <SelectItem value="emcee">Emcee</SelectItem>
+                            <SelectItem value="guest">Guest</SelectItem>
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Judge Input (EmceeDropdown or guest name Input) */}
+                      <div className="space-y-1.5">
+                        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Judge</Label>
+                        {judgeType === "emcee" ? (
+                          <EmceeDropdown
+                            value={watch(`battle_judgments.${index}.emcee_id`) || ""}
+                            onValueChange={(val) => {
+                              setValue(`battle_judgments.${index}.emcee_id`, val, { shouldDirty: true });
+                            }}
+                            options={emceeOptions}
+                            loading={emceeLoading}
+                            triggerClassName="h-9 bg-zinc-950 border-zinc-800"
+                            placeholder="Select Emcee..."
+                          />
+                        ) : (
+                          <Input
+                            placeholder="Guest judge name..."
+                            className="h-9 text-xs bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
+                            {...register(`battle_judgments.${index}.guest_name`)}
+                            value={watch(`battle_judgments.${index}.guest_name`) || ""}
+                          />
+                        )}
+                      </div>
+
+                      {/* Voted For Side Selection */}
+                      <div className="space-y-1.5">
+                        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Voted For</Label>
+                        <Select
+                          value={watch(`battle_judgments.${index}.voted_for_team`) || "a"}
+                          onValueChange={(val) => {
+                            setValue(`battle_judgments.${index}.voted_for_team`, val, { shouldDirty: true });
+                          }}
+                        >
+                          <SelectTrigger className="h-9 bg-zinc-950 border-zinc-800 text-xs text-white">
+                            <SelectValue placeholder="Vote Selection" />
+                          </SelectTrigger>
+                          <SelectContent className="z-[130]">
+                            {sideNames.map((sideOpt) => (
+                              <SelectItem key={sideOpt.value} value={sideOpt.value}>
+                                {sideOpt.label}
+                              </SelectItem>
+                            ))}
+                          </SelectContent>
+                        </Select>
+                      </div>
+
+                      {/* Remove Button */}
+                      <div className="flex items-center justify-end self-center pb-0.5">
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="icon"
+                          className="h-8 w-8 text-zinc-600 hover:text-red-400 hover:bg-red-400/10 rounded-full transition-all"
+                          onClick={() => removeJudgment(index)}
+                        >
+                          <X size={16} />
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              {/* Add Judgment Part Button */}
+              <div className="pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-12 border-dashed border-zinc-800 bg-zinc-900/10 text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30 hover:border-zinc-700 transition-all group/add"
+                  onClick={() => {
+                    appendJudgment({
+                      judge_type: "emcee",
+                      emcee_id: "",
+                      guest_name: "",
+                      voted_for_team: sideNames[0]?.value || "a",
+                    });
+                  }}
+                >
+                  <Plus size={16} className="mr-2 text-zinc-600 group-hover/add:text-zinc-400" />
+                  Add Judgement Vote
                 </Button>
               </div>
             </div>
