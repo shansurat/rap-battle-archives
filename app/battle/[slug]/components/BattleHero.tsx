@@ -320,7 +320,7 @@ export function BattleHero({
               </span>
             </button>
             <div className="flex flex-col gap-2 items-center">
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Lyrics Status</span>
+              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Transcription</span>
               <div className="flex items-center gap-2">
                 <div className={cn("w-1.5 h-1.5 rounded-full", (transcriptions.length > 0 || rawTranscription) ? "bg-green-500 animate-pulse" : "bg-zinc-800")} />
                 <span className={cn("text-sm font-bold", (transcriptions.length > 0 || rawTranscription) ? "text-zinc-200" : "text-zinc-500")}>
