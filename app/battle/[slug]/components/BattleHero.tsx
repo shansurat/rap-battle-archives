@@ -5,6 +5,12 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleData } from "./types";
 import { formatDate } from "./utils";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 
 interface BattleHeroProps {
   battle: BattleData;
@@ -36,6 +42,18 @@ export function BattleHero({
     }
     return winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
   }, [winners, scoreDisplay]);
+
+  const lastUpdatedText = useMemo(() => {
+    if (!battle.updated_at) return "N/A";
+    const date = new Date(battle.updated_at);
+    return date.toLocaleDateString("en-US", {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit"
+    });
+  }, [battle.updated_at]);
 
   const totalEmceeChars = useMemo(() => {
     return teamList
@@ -272,10 +290,19 @@ export function BattleHero({
                 {battle.effective_date ? formatDate(battle.effective_date) : (battle.event?.date ? formatDate(battle.event.date) : "TBA")}
               </span>
             </div>
-            <div className="flex flex-col gap-2 items-center">
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Total Views</span>
-              <span className="text-sm font-bold text-zinc-200">{(battle.view_count || 0).toLocaleString()}</span>
-            </div>
+            <TooltipProvider delayDuration={200}>
+              <Tooltip>
+                <TooltipTrigger asChild>
+                  <div className="flex flex-col gap-2 items-center cursor-default select-none group">
+                    <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600 group-hover:text-zinc-400 transition-colors">Total Views</span>
+                    <span className="text-sm font-bold text-zinc-200 group-hover:text-white transition-colors">{(battle.view_count || 0).toLocaleString()}</span>
+                  </div>
+                </TooltipTrigger>
+                <TooltipContent side="bottom" sideOffset={8} className="bg-zinc-950 border border-zinc-800 text-zinc-400 text-[10px] py-1 px-2.5 font-bold tracking-wider rounded-md shadow-2xl">
+                  {lastUpdatedText}
+                </TooltipContent>
+              </Tooltip>
+            </TooltipProvider>
             <button
               onClick={() => setShowWinner(prev => !prev)}
               className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all hover:scale-105 active:scale-95"

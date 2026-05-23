@@ -47,6 +47,7 @@ export interface BattleData {
   match_format?: string;
   primary_language?: string;
   tournament_stage?: string;
+  updated_at?: string;
 }
 
 export interface PlayerState {
