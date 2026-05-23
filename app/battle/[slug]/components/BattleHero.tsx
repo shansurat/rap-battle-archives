@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, Fragment } from "react";
+import { useMemo, Fragment, useCallback } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleData } from "./types";
@@ -31,32 +31,50 @@ export function BattleHero({
 
   const is1v1 = useMemo(() => teamList.length === 2 && teamList.every((t) => t.length === 1), [teamList]);
 
+  const participantNames = useMemo(() => {
+    if (!is1v1) return ["", ""];
+    const p1 = teamList[0]?.[0];
+    const p2 = teamList[1]?.[0];
+    const name1 = p1?.emcee?.stage_name || p1?.billed_as || "";
+    const name2 = p2?.emcee?.stage_name || p2?.billed_as || "";
+    return [name1, name2];
+  }, [is1v1, teamList]);
+
+  const shouldBreak1v1Name = useCallback((currentIdx: number) => {
+    if (!is1v1) return false;
+    const currentName = participantNames[currentIdx];
+    const otherName = participantNames[1 - currentIdx];
+    if (!currentName.includes(" ")) return false;
+    const diff = Math.abs(currentName.length - otherName.length);
+    return diff > 8 || currentName.length > 12;
+  }, [is1v1, participantNames]);
+
   // Dynamically determine the best cinematic font sizes based on total characters and battle type
   const fontStyles = useMemo(() => {
     if (is1v1) {
       if (totalEmceeChars <= 12) {
         // Very short names (e.g. Loonie vs Aklas) -> absolute maximum size
         return {
-          title: "text-7xl md:text-[8.5rem] lg:text-[10.5rem] font-black leading-[0.85] tracking-tighter",
-          separator: "text-3xl md:text-[5rem] lg:text-[6rem] mx-5 lg:mx-8 text-white/20"
+          title: "text-7xl md:text-[8rem] lg:text-[9.5rem] font-black leading-[0.85] tracking-tighter",
+          separator: "text-3xl md:text-[4.5rem] lg:text-[5.5rem] mx-5 lg:mx-8 text-white/20"
         };
-      } else if (totalEmceeChars <= 25) {
-        // Standard 1v1 with a long name (e.g. Apoc vs Marshall Bonifacio)
+      } else if (totalEmceeChars <= 20) {
+        // Standard 1v1 with medium-long names (e.g. Jawz vs Dave Denver)
         return {
-          title: "text-6xl md:text-[7.5rem] lg:text-[9.5rem] font-black leading-[0.85] tracking-tighter",
-          separator: "text-2.5xl md:text-[4rem] lg:text-[5rem] mx-4 lg:mx-6 text-white/20"
+          title: "text-6xl md:text-[5.5rem] lg:text-[7rem] font-black leading-[0.85] tracking-tighter",
+          separator: "text-2.5xl md:text-[3rem] lg:text-[3.5rem] mx-4 lg:mx-6 text-white/20"
         };
-      } else if (totalEmceeChars <= 40) {
-        // 2v2 or multiple emcees with medium names
+      } else if (totalEmceeChars <= 30) {
+        // Standard 1v1 with long names (e.g. Apoc vs Marshall Bonifacio)
         return {
-          title: "text-5xl md:text-[5.5rem] lg:text-[7.5rem] font-black leading-[0.85] tracking-tighter",
-          separator: "text-2xl md:text-[3rem] lg:text-[4rem] mx-2 lg:mx-3 text-white/20"
+          title: "text-5xl md:text-[4.5rem] lg:text-[5.5rem] font-black leading-[0.85] tracking-tighter",
+          separator: "text-2xl md:text-[2.5rem] lg:text-[3rem] mx-3 lg:mx-4 text-white/20"
         };
       } else {
         // Multi-participant or Royal Rumble battles (5+ emcees)
         return {
-          title: "text-4xl md:text-[4.5rem] lg:text-[5.5rem] font-black leading-[0.9] tracking-tight",
-          separator: "text-lg md:text-[2.5rem] lg:text-[3rem] mx-3 lg:mx-4 text-white/20"
+          title: "text-4xl md:text-[3.5rem] lg:text-[4.5rem] font-black leading-[0.9] tracking-tight",
+          separator: "text-lg md:text-[2rem] lg:text-[2.5rem] mx-3 lg:mx-4 text-white/20"
         };
       }
     } else {
@@ -141,7 +159,7 @@ export function BattleHero({
           <div className="relative mb-6 md:mb-8 w-full">
             <h1 className={cn(
               "text-white max-w-7xl mx-auto drop-shadow-2xl flex justify-center items-center gap-y-6 md:gap-y-10 gap-x-4 md:gap-x-6",
-              is1v1 ? "flex-col md:flex-row md:flex-wrap" : "flex-col",
+              is1v1 ? "flex-col md:flex-row md:flex-nowrap" : "flex-col",
               fontStyles.title
             )}>
               {teamList.map((team: any, idx: number) => (
@@ -155,39 +173,42 @@ export function BattleHero({
                     </span>
                   )}
                   <span className="inline-flex flex-wrap items-center justify-center gap-x-4 md:gap-x-5 transition-transform hover:scale-105 duration-500 cursor-default">
-                    {team.map((p: any, pIdx: number) => (
-                      <Fragment key={pIdx}>
-                        {pIdx > 0 && (
-                          <span className="text-white/30 font-black italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none leading-none text-[0.6em] md:text-[0.7em]">
-                            /
+                    {team.map((p: any, pIdx: number) => {
+                      const displayName = p.emcee?.stage_name || p.billed_as || "Unknown";
+                      const is1v1Team = team.length === 1;
+                      const breakOnDesktop = is1v1Team && (is1v1 ? shouldBreak1v1Name(idx) : displayName.length > 12);
+                      return (
+                        <Fragment key={pIdx}>
+                          {pIdx > 0 && (
+                            <span className="text-white/30 font-black italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none leading-none text-[0.6em] md:text-[0.7em]">
+                              /
+                            </span>
+                          )}
+                          <span className={cn("block text-center", !breakOnDesktop && "md:whitespace-nowrap")}>
+                            {(() => {
+                              const parts = displayName.split(/\s+/).filter(Boolean);
+                              return parts.map((part: string, pIdx: number) => (
+                                <Fragment key={pIdx}>
+                                  {pIdx > 0 && (
+                                    <>
+                                      {breakOnDesktop ? (
+                                        <>
+                                          <br className="hidden md:inline" />
+                                          <span className="inline md:hidden">&nbsp;</span>
+                                        </>
+                                      ) : (
+                                        <span>&nbsp;</span>
+                                      )}
+                                    </>
+                                  )}
+                                  {part}
+                                </Fragment>
+                              ));
+                            })()}
                           </span>
-                        )}
-                        <span className="block text-center">
-                          {(() => {
-                            const displayName = p.emcee?.stage_name || p.billed_as || "Unknown";
-                            const parts = displayName.split(/\s+/).filter(Boolean);
-                            const is1v1 = team.length === 1;
-                            return parts.map((part: string, pIdx: number) => (
-                              <Fragment key={pIdx}>
-                                {pIdx > 0 && (
-                                  <>
-                                    {is1v1 ? (
-                                      <>
-                                        <br className="hidden md:inline" />
-                                        <span className="inline md:hidden">&nbsp;</span>
-                                      </>
-                                    ) : (
-                                      <span>&nbsp;</span>
-                                    )}
-                                  </>
-                                )}
-                                {part}
-                              </Fragment>
-                            ));
-                          })()}
-                        </span>
-                      </Fragment>
-                    ))}
+                        </Fragment>
+                      );
+                    })}
                   </span>
                 </Fragment>
               ))}
