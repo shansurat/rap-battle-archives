@@ -2,9 +2,9 @@
 
 import { useRef, useEffect } from "react";
 import Link from "next/link";
-import { 
-  Play, Pause, RotateCcw, RotateCw, VolumeX, Volume2, 
-  Captions, AudioLines, Maximize, Youtube 
+import {
+  Play, Pause, RotateCcw, RotateCw, VolumeX, Volume2,
+  Captions, AudioLines, Maximize, Youtube
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArchivePlayer } from "@/components/global/archive-player";
@@ -96,11 +96,11 @@ export function WatchTab({
             <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10"></div>
             <div className="relative w-full h-full">
               {/* Native Player Container */}
-              <div 
+              <div
                 className={cn(
-                  "w-full h-full transition-all duration-500", 
-                  !useNativeEmbed 
-                    ? "opacity-0 pointer-events-none absolute inset-0 z-0 invisible" 
+                  "w-full h-full transition-all duration-500",
+                  !useNativeEmbed
+                    ? "opacity-0 pointer-events-none absolute inset-0 z-0 invisible"
                     : "opacity-100 z-50 visible"
                 )}
               >
@@ -108,11 +108,11 @@ export function WatchTab({
               </div>
 
               {/* Archive Player Container */}
-              <div 
+              <div
                 className={cn(
-                  "w-full h-full transition-all duration-500", 
-                  useNativeEmbed 
-                    ? "opacity-0 pointer-events-none absolute inset-0 z-0 invisible" 
+                  "w-full h-full transition-all duration-500",
+                  useNativeEmbed
+                    ? "opacity-0 pointer-events-none absolute inset-0 z-0 invisible"
                     : "opacity-100 z-10 visible"
                 )}
               >
@@ -352,7 +352,7 @@ export function WatchTab({
                       : "text-zinc-500 hover:text-zinc-300"
                   )}
                 >
-                  Archive (Beta)
+                  Archive
                 </button>
               </div>
             </div>

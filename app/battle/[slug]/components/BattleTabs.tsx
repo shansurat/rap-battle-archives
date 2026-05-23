@@ -58,7 +58,14 @@ export function BattleTabs({
                 )}
               >
                 <tab.icon className={cn("w-4 h-4", activeTab === tab.id ? "text-red-600" : "text-zinc-800")} />
-                <span className="hidden sm:inline">{tab.label}</span>
+                <span className="hidden sm:inline-flex items-center gap-1.5">
+                  <span>{tab.label}</span>
+                  {tab.id === "watch" && (
+                    <span className="px-1.5 py-0.5 text-[7px] font-black tracking-normal border border-red-500/30 bg-red-500/10 text-red-400 rounded uppercase leading-none">
+                      beta
+                    </span>
+                  )}
+                </span>
                 {activeTab === tab.id && (
                   <div className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-red-600 shadow-[0_0_20px_rgba(220,38,38,0.8)]" />
                 )}
