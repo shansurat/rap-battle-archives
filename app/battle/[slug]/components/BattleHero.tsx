@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, Fragment, useCallback } from "react";
+import { useMemo, Fragment, useCallback, useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleData } from "./types";
@@ -23,6 +23,20 @@ export function BattleHero({
   transcriptions,
   rawTranscription
 }: BattleHeroProps) {
+  const [showWinner, setShowWinner] = useState(false);
+
+  const winners = useMemo(() => {
+    const participants = battle.battle_participants || [];
+    return participants.filter((p: any) => p.is_winner);
+  }, [battle.battle_participants]);
+
+  const winnerDisplay = useMemo(() => {
+    if (winners.length === 0) {
+      return scoreDisplay ? "Draw" : "Unjudged";
+    }
+    return winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
+  }, [winners, scoreDisplay]);
+
   const totalEmceeChars = useMemo(() => {
     return teamList
       .flatMap(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as || ""))
@@ -48,7 +62,6 @@ export function BattleHero({
     const diff = Math.abs(currentName.length - otherName.length);
     return diff > 8 || currentName.length > 12;
   }, [is1v1, participantNames]);
-
   // Dynamically determine the best cinematic font sizes based on total characters and battle type
   const fontStyles = useMemo(() => {
     if (is1v1) {
@@ -263,12 +276,22 @@ export function BattleHero({
               <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Total Views</span>
               <span className="text-sm font-bold text-zinc-200">{(battle.view_count || 0).toLocaleString()}</span>
             </div>
-            <div className="flex flex-col gap-2 items-center">
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Official Score</span>
-              <span className={cn("text-sm font-bold", scoreDisplay ? "text-yellow-500" : "text-zinc-500")}>
-                {scoreDisplay || "Unjudged"}
+            <button
+              onClick={() => setShowWinner(prev => !prev)}
+              className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all hover:scale-105 active:scale-95"
+              aria-label="Toggle between judgment score and winner"
+            >
+              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600 group-hover:text-zinc-400 transition-colors">
+                {showWinner ? "Winner" : "Judgement"}
               </span>
-            </div>
+              <span className={cn(
+                "text-sm font-bold transition-all duration-300 tracking-tight",
+                !showWinner && "uppercase",
+                showWinner ? "text-yellow-500 font-extrabold" : (scoreDisplay ? "text-yellow-500" : "text-zinc-500")
+              )}>
+                {showWinner ? winnerDisplay : (scoreDisplay || "Unjudged")}
+              </span>
+            </button>
             <div className="flex flex-col gap-2 items-center">
               <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Lyrics Status</span>
               <div className="flex items-center gap-2">
