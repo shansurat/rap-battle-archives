@@ -13,8 +13,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import EmceeForm from "@/components/admin/forms/emcee-form";
-import { createEmceeAction, updateEmceeAction, updateEmceeCrewsAction } from "@/app/admin/emcees/actions";
-import { User, Loader2, FileText, Users, Swords, ExternalLink } from "lucide-react";
+import { createEmceeAction, updateEmceeAction, updateEmceeCrewsAction, deleteEmceeAction } from "@/app/admin/emcees/actions";
+import { User, Loader2, FileText, Users, Swords, ExternalLink, Trash2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
@@ -87,6 +87,9 @@ export function EmceeSheetManager() {
   const [editCrewLinks, setEditCrewLinks] = useState<any[]>([]);
   const [isSavingCrews, setIsSavingCrews] = useState(false);
   const [crewsError, setCrewsError] = useState<string | null>(null);
+  const [battleCount, setBattleCount] = useState<number | null>(null);
+  const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteConfirm, setDeleteConfirm] = useState(false);
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -106,6 +109,9 @@ export function EmceeSheetManager() {
       setEditSlug("");
       setEditCrewLinks([]);
       setCrewsError(null);
+      setBattleCount(null);
+      setIsDeleting(false);
+      setDeleteConfirm(false);
     }
   }, [isOpen]);
 
@@ -128,11 +134,44 @@ export function EmceeSheetManager() {
           setEditSlug(mapped.slug || "");
           setEditCrewLinks(mapped.crews || []);
         }
+
+        // Fetch battle count for delete eligibility
+        const { count } = await supabase
+          .from("battle_participants")
+          .select("id", { count: "exact", head: true })
+          .eq("emcee_id", editId);
+        setBattleCount(count ?? 0);
+
         setIsEmceeLoading(false);
       };
       fetchEmcee();
     }
   }, [editId]);
+
+  const handleDeleteEmcee = async () => {
+    if (!editId) return;
+    if (!deleteConfirm) {
+      setDeleteConfirm(true);
+      return;
+    }
+    setIsDeleting(true);
+    try {
+      const result = await deleteEmceeAction(editId);
+      if (result.ok) {
+        mutate("admin-emcees");
+        mutate("dropdown-emcee-options");
+        closeSheet();
+      } else {
+        setCrewsError(result.error);
+        setDeleteConfirm(false);
+      }
+    } catch (err) {
+      setCrewsError(err instanceof Error ? err.message : "Unable to delete emcee.");
+      setDeleteConfirm(false);
+    } finally {
+      setIsDeleting(false);
+    }
+  };
 
   const { data: emceeBattles, isLoading: loadingBattles } = useSWR(
     editId && activeTab === "battles"
@@ -301,17 +340,38 @@ export function EmceeSheetManager() {
             <SheetHeader
               className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
               right={
-                initialData?.slug ? (
-                  <Link
-                    href={`/emcees/${initialData.slug}`}
-                    target="_blank"
-                    rel="noreferrer noopener"
-                    className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-                    title="Open public emcee page"
-                  >
-                    <ExternalLink size={16} />
-                  </Link>
-                ) : null
+                <div className="flex items-center gap-1">
+                  {battleCount === 0 && !isLoading && (
+                    <button
+                      type="button"
+                      onClick={handleDeleteEmcee}
+                      disabled={isDeleting}
+                      className={`rounded-full h-9 w-9 flex items-center justify-center transition-all shrink-0 ${
+                        deleteConfirm
+                          ? "opacity-100 bg-red-600/20 text-red-400 hover:bg-red-600/30"
+                          : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-400"
+                      }`}
+                      title={deleteConfirm ? "Click again to confirm delete" : "Delete emcee"}
+                    >
+                      {isDeleting ? (
+                        <Loader2 size={15} className="animate-spin" />
+                      ) : (
+                        <Trash2 size={15} />
+                      )}
+                    </button>
+                  )}
+                  {initialData?.slug && (
+                    <Link
+                      href={`/emcees/${initialData.slug}`}
+                      target="_blank"
+                      rel="noreferrer noopener"
+                      className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                      title="Open public emcee page"
+                    >
+                      <ExternalLink size={16} />
+                    </Link>
+                  )}
+                </div>
               }
             >
               <div className="flex flex-row items-center gap-4 text-left">

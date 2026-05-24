@@ -663,3 +663,92 @@ export async function mergeEmceesAction(formData: FormData): Promise<MergeEmcees
 
   return { ok: true, mergedParticipants, mergedJudges };
 }
+
+export async function deleteEmceeAction(emceeId: string): Promise<EmceeActionResult> {
+  const supabase = await createClient();
+
+  if (!emceeId) {
+    return { ok: false, error: "Emcee ID is required." };
+  }
+
+  // Safety check: ensure emcee has no battle participants
+  const { count: battleCount } = await supabase
+    .from("battle_participants")
+    .select("id", { count: "exact", head: true })
+    .eq("emcee_id", emceeId);
+
+  if (battleCount && battleCount > 0) {
+    return { ok: false, error: "Cannot delete an emcee that has battle records." };
+  }
+
+  // Safety check: ensure emcee is not a judge
+  const { count: judgeCount } = await supabase
+    .from("judges")
+    .select("id", { count: "exact", head: true })
+    .eq("emcee_id", emceeId);
+
+  if (judgeCount && judgeCount > 0) {
+    return { ok: false, error: "Cannot delete an emcee that has judge records." };
+  }
+
+  // Safety check: ensure not referenced in tournaments
+  const { count: tournamentCount } = await supabase
+    .from("tournaments")
+    .select("id", { count: "exact", head: true })
+    .or(`champion_id.eq.${emceeId},runner_up_id.eq.${emceeId}`);
+
+  if (tournamentCount && tournamentCount > 0) {
+    return { ok: false, error: "Cannot delete an emcee referenced in tournaments." };
+  }
+
+  // Safety check: ensure not a battle host
+  const { count: hostCount } = await supabase
+    .from("battles")
+    .select("id", { count: "exact", head: true })
+    .eq("host_id", emceeId);
+
+  if (hostCount && hostCount > 0) {
+    return { ok: false, error: "Cannot delete an emcee that is a battle host." };
+  }
+
+  // Clean up child tables
+  await supabase.from("emcee_socials").delete().eq("emcee_id", emceeId);
+  await supabase.from("emcee_crews").delete().eq("emcee_id", emceeId);
+  await supabase.from("emcee_tags").delete().eq("emcee_id", emceeId);
+  await supabase.from("transcriptions").delete().eq("emcee_id", emceeId);
+
+  // Delete avatar image if exists
+  const { data: emcee } = await supabase
+    .from("emcees")
+    .select("avatar_id")
+    .eq("id", emceeId)
+    .single();
+
+  if (emcee?.avatar_id) {
+    const { data: image } = await supabase
+      .from("images")
+      .select("storage_path")
+      .eq("id", emcee.avatar_id)
+      .single();
+
+    // Unlink avatar first
+    await supabase.from("emcees").update({ avatar_id: null }).eq("id", emceeId);
+
+    if (image?.storage_path) {
+      await supabase.storage.from("images").remove([image.storage_path]);
+    }
+    await supabase.from("images").delete().eq("id", emcee.avatar_id);
+  }
+
+  // Delete the emcee
+  const { error: deleteError } = await supabase
+    .from("emcees")
+    .delete()
+    .eq("id", emceeId);
+
+  if (deleteError) {
+    return { ok: false, error: deleteError.message || "Unable to delete emcee." };
+  }
+
+  return { ok: true, id: emceeId };
+}
