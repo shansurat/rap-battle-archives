@@ -43,13 +43,13 @@ import PublishedStatusDropdown from "@/components/admin/fields/published-status-
 import EventDropdown from "@/components/admin/fields/event-dropdown";
 import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
 import DivisionDropdown from "@/components/admin/fields/division-dropdown";
-import EmceeDropdown, { EmceeOption } from "@/components/admin/fields/emcee-dropdown";
+import EmceeDropdown, { EmceeOption, useEmceeOptions } from "@/components/admin/fields/emcee-dropdown";
 import JudgeField from "@/components/admin/fields/judge-field";
 import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
 import YoutubeVideoDropdown from "@/components/admin/fields/youtube-video-dropdown";
 import { TimestampField } from "@/components/admin/fields/timestamp-field";
 import { Switch } from "@/components/ui/switch";
-import { createClient } from "@/lib/supabase/client";
+
 
 export type BattleFormMode = "add" | "edit";
 
@@ -282,8 +282,7 @@ export default function BattleForm({
   activeTab,
 }: BattleFormProps) {
   const [mounted, setMounted] = useState(false);
-  const [emceeOptions, setEmceeOptions] = useState<EmceeOption[]>([]);
-  const [emceeLoading, setEmceeLoading] = useState(true);
+  const { data: emceeOptions = [], isLoading: emceeLoading } = useEmceeOptions();
 
   const emceeLookup = useMemo(() => {
     return emceeOptions.reduce((acc, e) => ({ ...acc, [e.id]: e }), {} as Record<string, EmceeOption>);
@@ -291,88 +290,6 @@ export default function BattleForm({
 
   useEffect(() => {
     setMounted(true);
-    const supabase = createClient();
-
-    const fetchEmcees = async () => {
-      setEmceeLoading(true);
-      try {
-        const [
-          emceesRes,
-          emceeCrewsRes,
-          participantsRes,
-          tournamentsRes,
-          eventsRes,
-          divisionsRes,
-        ] = await Promise.all([
-          supabase
-            .from("emcees")
-            .select("id, stage_name, real_name, avatar:images!emcees_avatar_id_fkey(public_url, alt_text)")
-            .order("stage_name", { ascending: true })
-            .limit(1000),
-          supabase.from("emcee_crews").select("emcee_id").limit(10000),
-          supabase
-            .from("battle_participants")
-            .select("emcee_id, battles(event_id, tournament_id, division_id)")
-            .limit(10000),
-          supabase.from("tournaments").select("id, organization_id, champion_id, runner_up_id").limit(10000),
-          supabase.from("events").select("id, organization_id").limit(10000),
-          supabase.from("divisions").select("id, organization_id").limit(10000),
-        ]);
-
-        if (emceesRes.error || !emceesRes.data) return;
-
-        const crewCounts = new Map<string, number>();
-        const battleCounts = new Map<string, number>();
-        const organizationSets = new Map<string, Set<string>>();
-
-        if (emceeCrewsRes.data) {
-          for (const row of emceeCrewsRes.data) {
-            if (row.emcee_id) crewCounts.set(row.emcee_id, (crewCounts.get(row.emcee_id) || 0) + 1);
-          }
-        }
-
-        const eventOrgs = new Map(eventsRes.data?.map(e => [e.id, e.organization_id]) || []);
-        const tournamentOrgs = new Map(tournamentsRes.data?.map(t => [t.id, t.organization_id]) || []);
-        const divisionOrgs = new Map(divisionsRes.data?.map(d => [d.id, d.organization_id]) || []);
-
-        if (participantsRes.data) {
-          for (const part of participantsRes.data) {
-            const emceeId = part.emcee_id;
-            if (!emceeId) continue;
-            battleCounts.set(emceeId, (battleCounts.get(emceeId) || 0) + 1);
-            const battle = Array.isArray(part.battles) ? part.battles[0] : part.battles;
-            if (battle) {
-              const orgId = (battle as any).event_id ? eventOrgs.get((battle as any).event_id) :
-                (battle as any).tournament_id ? tournamentOrgs.get((battle as any).tournament_id) :
-                  divisionOrgs.get((battle as any).division_id);
-              if (orgId) {
-                const currentSet = organizationSets.get(emceeId) || new Set<string>();
-                currentSet.add(orgId);
-                organizationSets.set(emceeId, currentSet);
-              }
-            }
-          }
-        }
-
-        setEmceeOptions(
-          emceesRes.data.map((emcee: any) => ({
-            id: emcee.id,
-            stage_name: emcee.stage_name || null,
-            real_name: emcee.real_name || null,
-            avatar_url: emcee.avatar?.public_url || null,
-            avatar_alt_text: emcee.avatar?.alt_text || null,
-            battle_count: battleCounts.get(emcee.id) || 0,
-            organization_count: organizationSets.get(emcee.id)?.size || 0,
-            crew_count: crewCounts.get(emcee.id) || 0,
-          })),
-        );
-      } catch (err) {
-        console.error("Error fetching centralized emcees:", err);
-      } finally {
-        setEmceeLoading(false);
-      }
-    };
-    fetchEmcees();
   }, []);
 
   const {
