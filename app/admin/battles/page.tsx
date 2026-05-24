@@ -4,7 +4,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import BattleForm from "@/components/admin/forms/battle-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
@@ -343,6 +343,64 @@ export default function BattlesManagementPage() {
     revalidateOnReconnect: true,
     keepPreviousData: true,
   });
+
+  const { mutate: globalMutate } = useSWRConfig();
+
+  useEffect(() => {
+    const supabase = createClient();
+    
+    const channel = supabase
+      .channel("admin-battles-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "battles" },
+        () => {
+          globalMutate((key) => {
+            if (key === "admin-battles-v3") return true;
+            if (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles")) return true;
+            return false;
+          });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "battle_participants" },
+        () => {
+          globalMutate((key) => {
+            if (key === "admin-battles-v3") return true;
+            if (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles")) return true;
+            return false;
+          });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "battle_youtube_parts" },
+        () => {
+          globalMutate((key) => {
+            if (key === "admin-battles-v3") return true;
+            if (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles")) return true;
+            return false;
+          });
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "battle_judgments" },
+        () => {
+          globalMutate((key) => {
+            if (key === "admin-battles-v3") return true;
+            if (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles")) return true;
+            return false;
+          });
+        }
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+  }, [globalMutate]);
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
