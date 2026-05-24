@@ -13,7 +13,8 @@ import {
   Sparkles, 
   Activity, 
   FileText, 
-  Trash2 
+  Trash2,
+  RefreshCw
 } from "lucide-react";
 import { 
   startTranscriptionAction, 
@@ -24,7 +25,8 @@ import {
   getMissingChaptersAction,
   magicLoadChaptersAction,
   getChapterGenerationStatusAction,
-  clearChapterStatusesAction
+  clearChapterStatusesAction,
+  getAllVideosAction
 } from "@/app/admin/youtube-videos/actions";
 import { cn } from "@/lib/utils";
 import {
@@ -56,7 +58,7 @@ type Props = {
 };
 
 export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
-  const [mode, setMode] = useState<"transcribe" | "cleanup" | "chapters">("transcribe");
+  const [mode, setMode] = useState<"transcribe" | "cleanup" | "chapters" | "sync">("transcribe");
   const [tasks, setTasks] = useState<TranscriptionTask[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
@@ -110,6 +112,16 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
               hasTranscription: v.youtube_video_transcriptions && v.youtube_video_transcriptions.length > 0
             };
           }));
+        }
+      } else if (mode === "sync") {
+        const res = await getAllVideosAction();
+        if (res.ok && res.data) {
+          setTasks(res.data.map((v: any) => ({
+            id: v.id,
+            youtube_id: v.youtube_id,
+            title: v.youtube_title || v.youtube_id,
+            status: "pending" as TaskStatus,
+          })));
         }
       }
     } finally {
@@ -283,6 +295,48 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
     if (!stopRef.current) onComplete?.();
   }, [tasks, updateTask, onComplete, mode]);
 
+  const runSyncBatch = useCallback(async () => {
+    stopRef.current = false;
+    setIsProcessing(true);
+
+    const pendingTasks = tasks.filter(t => t.status === "pending");
+    const BATCH_SIZE = 50;
+    let index = 0;
+
+    while (index < pendingTasks.length && !stopRef.current) {
+      const chunk = pendingTasks.slice(index, index + BATCH_SIZE);
+      index += BATCH_SIZE;
+
+      // Update statuses to processing
+      chunk.forEach(t => updateTask(t.id, { status: "processing", subStatus: "Syncing metadata..." }));
+
+      try {
+        const response = await fetch("/api/videos/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ videoIds: chunk.map(t => t.id) }),
+        });
+
+        const result = await response.json();
+        if (response.ok && result.results) {
+          chunk.forEach(t => updateTask(t.id, { status: "completed", subStatus: "Synced" }));
+        } else {
+          chunk.forEach(t => updateTask(t.id, { status: "error", error: result.error || "Sync failed", subStatus: "Failed" }));
+        }
+      } catch (err: any) {
+        chunk.forEach(t => updateTask(t.id, { status: "error", error: err.message, subStatus: "Failed" }));
+      }
+
+      // Small delay between chunks
+      if (!stopRef.current && index < pendingTasks.length) {
+        await new Promise(r => setTimeout(r, 1000));
+      }
+    }
+
+    setIsProcessing(false);
+    if (!stopRef.current) onComplete?.();
+  }, [tasks, updateTask, onComplete]);
+
   // Auto-resume chapters batch if there are active processing tasks
   useEffect(() => {
     if (mode === "chapters" && !isProcessing && !isHalted && tasks.some(t => t.status === "processing")) {
@@ -293,6 +347,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
   const runBatch = useCallback(async () => {
     if (mode === "cleanup") return runCleanupMode();
     if (mode === "chapters") return runChapterBatch();
+    if (mode === "sync") return runSyncBatch();
 
     stopRef.current = false;
     setIsProcessing(true);
@@ -356,7 +411,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
     setIsProcessing(false);
     if (!stopRef.current) onComplete?.();
-  }, [mode, tasks, updateTask, onComplete, pollActiveJobs, runCleanupMode]);
+  }, [mode, tasks, updateTask, onComplete, pollActiveJobs, runCleanupMode, runSyncBatch]);
 
   const handleStop = () => { 
     stopRef.current = true; 
@@ -396,6 +451,10 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
               <Loader2 className="size-6 animate-spin text-red-500" />
             ) : mode === "transcribe" ? (
               <Activity className="size-6 text-zinc-400" />
+            ) : mode === "sync" ? (
+              <RefreshCw className="size-6 text-zinc-400" />
+            ) : mode === "chapters" ? (
+              <Sparkles className="size-6 text-zinc-400" />
             ) : (
               <Trash2 className="size-6 text-zinc-400" />
             )}
@@ -405,7 +464,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
               Batch Manager
             </SheetTitle>
             <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
-              {mode === "transcribe" ? "Automated Pipeline" : mode === "cleanup" ? "Storage Maintenance" : "AI Chapter Analysis"}
+              {mode === "transcribe" ? "Automated Pipeline" : mode === "cleanup" ? "Storage Maintenance" : mode === "chapters" ? "AI Chapter Analysis" : "Metadata Sync"}
             </SheetDescription>
           </div>
         </SheetHeader>
@@ -454,6 +513,20 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             <Trash2 size={14} className={mode === "cleanup" ? "text-red-500" : "text-zinc-600"} />
             Cleanup
           </button>
+          <button
+            type="button"
+            onClick={() => !isProcessing && setMode("sync")}
+            disabled={isProcessing}
+            className={cn(
+              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 transition-all",
+              mode === "sync" 
+                ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" 
+                : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 disabled:opacity-30"
+            )}
+          >
+            <RefreshCw size={14} className={mode === "sync" ? "text-red-500" : "text-zinc-600"} />
+            Sync
+          </button>
         </div>
 
         {/* Loading/Status Info - Subtle Bar */}
@@ -488,6 +561,8 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                       ? "All videos in your archive have been successfully transcribed." 
                       : mode === "chapters"
                       ? "Every video in your archive has a complete chapter timeline."
+                      : mode === "sync"
+                      ? "All videos have been successfully synced with YouTube."
                       : "No orphaned audio files found. Storage is at 100% efficiency."}
                   </p>
                 </div>
@@ -610,7 +685,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                   )}
                 >
                   <Play className="size-3 fill-current" />
-                  {completed > 0 || failed > 0 ? "Resume" : mode === "cleanup" ? "Execute Purge" : mode === "chapters" ? "Magic Chapters" : "Start"}
+                  {completed > 0 || failed > 0 ? "Resume" : mode === "cleanup" ? "Execute Purge" : mode === "chapters" ? "Magic Chapters" : mode === "sync" ? "Sync All" : "Start"}
                 </button>
               )}
               

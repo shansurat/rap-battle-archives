@@ -1126,28 +1126,76 @@ export async function deleteAllVideoChaptersAction(videoId: string): Promise<Vid
 
 export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: any[], error?: string }> {
   const supabase = createAdminClient();
+  const allData: any[] = [];
+  const FETCH_CHUNK_SIZE = 1000;
+  let from = 0;
+  let to = FETCH_CHUNK_SIZE - 1;
+  let hasMore = true;
   
-  // Use direct SQL to find videos missing chapters
-  // This is much more reliable than PostgREST for "NOT EXISTS" logic
-  const { data, error } = await supabase.rpc('get_videos_missing_chapters');
+  try {
+    while (hasMore) {
+      const { data: chunk, error } = await supabase
+        .rpc('get_videos_missing_chapters')
+        .range(from, to);
 
-  let videos = data || [];
+      if (error) throw error;
 
-  if (error) {
+      if (chunk && chunk.length > 0) {
+        allData.push(...chunk);
+        if (chunk.length < FETCH_CHUNK_SIZE) {
+          hasMore = false;
+        } else {
+          from += FETCH_CHUNK_SIZE;
+          to += FETCH_CHUNK_SIZE;
+        }
+      } else {
+        hasMore = false;
+      }
+    }
+  } catch (rpcErr: any) {
+    console.warn("[RPC Fallback] RPC failed or range failed, falling back to query:", rpcErr.message);
+    
     // Fallback if RPC doesn't exist yet
-    const { data: fallbackData, error: fallbackError } = await supabase
-      .from('youtube_videos')
-      .select(`
-        id, 
-        youtube_id, 
-        youtube_title,
-        youtube_video_transcriptions!inner(id),
-        video_chapters!video_chapters_video_id_fkey(id)
-      `);
-      
-    if (fallbackError) return { ok: false, error: fallbackError.message };
-    videos = fallbackData?.filter((v: any) => !v.video_chapters || v.video_chapters.length === 0) || [];
+    const fallbackData: any[] = [];
+    let fFrom = 0;
+    let fTo = FETCH_CHUNK_SIZE - 1;
+    let fHasMore = true;
+
+    try {
+      while (fHasMore) {
+        const { data: chunk, error: fallbackError } = await supabase
+          .from('youtube_videos')
+          .select(`
+            id, 
+            youtube_id, 
+            youtube_title,
+            youtube_video_transcriptions!inner(id),
+            video_chapters!video_chapters_video_id_fkey(id)
+          `)
+          .range(fFrom, fTo);
+          
+        if (fallbackError) return { ok: false, error: fallbackError.message };
+
+        if (chunk && chunk.length > 0) {
+          fallbackData.push(...chunk);
+          if (chunk.length < FETCH_CHUNK_SIZE) {
+            fHasMore = false;
+          } else {
+            fFrom += fTo + 1;
+            fTo += FETCH_CHUNK_SIZE;
+          }
+        } else {
+          fHasMore = false;
+        }
+      }
+      const filtered = fallbackData?.filter((v: any) => !v.video_chapters || v.video_chapters.length === 0) || [];
+      allData.push(...filtered);
+    } catch (fallbackErr: any) {
+      return { ok: false, error: fallbackErr.message };
+    }
   }
+
+  let videos = allData;
 
   // Fetch active chapter generation statuses from Redis
   if (videos.length > 0) {
@@ -1246,6 +1294,43 @@ export async function clearChapterStatusesAction(videoIds: string[]): Promise<Vi
     return { ok: true };
   } catch (err: any) {
     return { ok: false, error: err.message || "Failed to clear statuses" };
+  }
+}
+
+export async function getAllVideosAction(): Promise<{ ok: boolean, data?: any[], error?: string }> {
+  const supabase = createAdminClient();
+  const allData: any[] = [];
+  const FETCH_CHUNK_SIZE = 1000;
+  let from = 0;
+  let to = FETCH_CHUNK_SIZE - 1;
+  let hasMore = true;
+
+  try {
+    while (hasMore) {
+      const { data: chunk, error } = await supabase
+        .from("youtube_videos")
+        .select("id, youtube_id, youtube_title")
+        .order("published_at", { ascending: false })
+        .range(from, to);
+
+      if (error) throw error;
+
+      if (chunk && chunk.length > 0) {
+        allData.push(...chunk);
+        if (chunk.length < FETCH_CHUNK_SIZE) {
+          hasMore = false;
+        } else {
+          from += FETCH_CHUNK_SIZE;
+          to += FETCH_CHUNK_SIZE;
+        }
+      } else {
+        hasMore = false;
+      }
+    }
+    return { ok: true, data: allData };
+  } catch (err: any) {
+    console.error("[Database] Error fetching all videos:", err.message);
+    return { ok: false, error: err.message };
   }
 }
 
