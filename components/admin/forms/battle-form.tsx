@@ -44,6 +44,7 @@ import EventDropdown from "@/components/admin/fields/event-dropdown";
 import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
 import DivisionDropdown from "@/components/admin/fields/division-dropdown";
 import EmceeDropdown, { EmceeOption } from "@/components/admin/fields/emcee-dropdown";
+import JudgeField from "@/components/admin/fields/judge-field";
 import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
 import YoutubeVideoDropdown from "@/components/admin/fields/youtube-video-dropdown";
 import { TimestampField } from "@/components/admin/fields/timestamp-field";
@@ -1061,54 +1062,27 @@ export default function BattleForm({
                   return (
                     <div
                       key={field.id}
-                      className="grid grid-cols-1 md:grid-cols-[2fr,4fr,4fr,auto] gap-4 items-end bg-zinc-900/40 p-4 rounded-xl border border-zinc-800/50 hover:bg-zinc-800/30 transition-all duration-300"
+                      className="grid grid-cols-1 md:grid-cols-[5fr,4fr,auto] gap-4 items-end bg-zinc-900/40 p-4 rounded-xl border border-zinc-800/50 hover:bg-zinc-800/30 transition-all duration-300"
                     >
-                      {/* Judge Type (Emcee or Guest) */}
-                      <div className="space-y-1.5">
-                        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Judge Type</Label>
-                        <Select
-                          value={judgeType}
-                          onValueChange={(val) => {
-                            setValue(`battle_judgments.${index}.judge_type`, val as "emcee" | "guest", { shouldDirty: true });
-                            if (val === "emcee") {
-                              setValue(`battle_judgments.${index}.guest_name`, "", { shouldDirty: true });
-                            } else {
-                              setValue(`battle_judgments.${index}.emcee_id`, "", { shouldDirty: true });
-                            }
-                          }}
-                        >
-                          <SelectTrigger className="h-9 bg-zinc-950 border-zinc-800 text-xs text-white">
-                            <SelectValue placeholder="Type" />
-                          </SelectTrigger>
-                          <SelectContent className="z-[130]">
-                            <SelectItem value="emcee">Emcee</SelectItem>
-                            <SelectItem value="guest">Guest</SelectItem>
-                          </SelectContent>
-                        </Select>
-                      </div>
-
-                      {/* Judge Input (EmceeDropdown or guest name Input) */}
+                      {/* Judge (merged type + emcee/guest field) */}
                       <div className="space-y-1.5">
                         <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Judge</Label>
-                        {judgeType === "emcee" ? (
-                          <EmceeDropdown
-                            value={watch(`battle_judgments.${index}.emcee_id`) || ""}
-                            onValueChange={(val) => {
-                              setValue(`battle_judgments.${index}.emcee_id`, val, { shouldDirty: true });
-                            }}
-                            options={emceeOptions}
-                            loading={emceeLoading}
-                            triggerClassName="h-9 bg-zinc-950 border-zinc-800"
-                            placeholder="Select Emcee..."
-                          />
-                        ) : (
-                          <Input
-                            placeholder="Guest judge name..."
-                            className="h-9 text-xs bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
-                            {...register(`battle_judgments.${index}.guest_name`)}
-                            value={watch(`battle_judgments.${index}.guest_name`) || ""}
-                          />
-                        )}
+                        <JudgeField
+                          judgeType={judgeType}
+                          emceeId={watch(`battle_judgments.${index}.emcee_id`) || ""}
+                          guestName={watch(`battle_judgments.${index}.guest_name`) || ""}
+                          onJudgeTypeChange={(type) => {
+                            setValue(`battle_judgments.${index}.judge_type`, type, { shouldDirty: true });
+                          }}
+                          onEmceeIdChange={(val) => {
+                            setValue(`battle_judgments.${index}.emcee_id`, val, { shouldDirty: true });
+                          }}
+                          onGuestNameChange={(val) => {
+                            setValue(`battle_judgments.${index}.guest_name`, val, { shouldDirty: true });
+                          }}
+                          emceeOptions={emceeOptions}
+                          emceeLoading={emceeLoading}
+                        />
                       </div>
 
                       {/* Voted For Side Selection */}
