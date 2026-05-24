@@ -74,6 +74,7 @@ type BattleRow = {
     emcee_slug: string | null;
   }[];
   visual_title: string;
+  broadcast_date?: string | null;
   youtube_parts: {
     id: string;
     youtube_video_id: string;
@@ -85,6 +86,8 @@ type BattleRow = {
       id: string;
       youtube_id: string;
       youtube_title: string;
+      duration_seconds?: number;
+      published_at?: string | null;
     } | null;
   }[];
 };
@@ -138,7 +141,7 @@ const battleSelectQuery = `
   division:divisions(id, name),
   host:emcees(id, stage_name),
   battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
-  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds)),
+  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at)),
   battle_judgments(voted_for_team)
 `;
 
@@ -172,6 +175,7 @@ function mapBattleRow(row: any): BattleRow {
       youtube_id: p.youtube_video.youtube_id,
       youtube_title: p.youtube_video.youtube_title,
       duration_seconds: p.youtube_video.duration_seconds,
+      published_at: p.youtube_video.published_at,
     } : null,
   }));
 
@@ -232,6 +236,16 @@ function mapBattleRow(row: any): BattleRow {
     }
   }
 
+  const publishedDates = youtube_parts
+    .map((p: any) => p.youtube_video?.published_at)
+    .filter((date: any): date is string => !!date);
+
+  let broadcast_date: string | null = null;
+  if (publishedDates.length > 0) {
+    publishedDates.sort((a: string, b: string) => new Date(b).getTime() - new Date(a).getTime());
+    broadcast_date = publishedDates[0];
+  }
+
   return {
     ...row,
     event: eventRow ? {
@@ -247,6 +261,7 @@ function mapBattleRow(row: any): BattleRow {
       } : null
     } : null,
     event_date: eventRow?.date || null,
+    broadcast_date,
     tournament: tournamentRow ? {
       id: tournamentRow.id,
       name: tournamentRow.name,
@@ -298,6 +313,7 @@ export default function BattlesManagementPage() {
     { label: "Organization", value: "event_name" }, // Using event_name as proxy for sorting or I should add league_name to SortKey
     { label: "Event", value: "event_name" },
     { label: "Battle Date", value: "event_date" },
+    { label: "Broadcast Date", value: "broadcast_date" },
     { label: "Tournament", value: "tournament_name" },
     { label: "Match Type", value: "match_type" },
     { label: "Match Format", value: "match_format" },
@@ -567,7 +583,7 @@ export default function BattlesManagementPage() {
       {isLoading ? (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2530px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[2680px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th className="sticky top-0 left-0 z-50 min-w-[320px] w-[320px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase font-bold text-xs text-zinc-400">Battle</th>
@@ -575,6 +591,7 @@ export default function BattlesManagementPage() {
                   <th className="sticky top-0 z-40 min-w-[280px] w-[280px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Organization</th>
                   <th className="sticky top-0 z-40 min-w-[280px] w-[280px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Event</th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Battle Date</th>
+                  <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Broadcast Date</th>
                   <th className="sticky top-0 z-40 min-w-[300px] w-[300px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Tournament (Stage)</th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Class</th>
                   <th className="sticky top-0 z-40 min-w-[160px] w-[160px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Matchup Setup</th>
@@ -600,8 +617,8 @@ export default function BattlesManagementPage() {
                       <div className="flex items-center gap-2">
                         <Skeleton className="h-7 w-7 shrink-0 rounded-full bg-zinc-800" />
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
-                          <Skeleton className="h-4 w-36 bg-zinc-800" />
-                          <Skeleton className="h-2 w-20 bg-zinc-800" />
+                           <Skeleton className="h-4 w-36 bg-zinc-800" />
+                           <Skeleton className="h-2 w-20 bg-zinc-800" />
                         </div>
                       </div>
                     </td>
@@ -609,10 +626,13 @@ export default function BattlesManagementPage() {
                       <div className="flex items-center gap-2">
                         <Skeleton className="h-7 w-7 shrink-0 rounded-full bg-zinc-800" />
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
-                          <Skeleton className="h-4 w-36 bg-zinc-800" />
-                          <Skeleton className="h-2 w-20 bg-zinc-800" />
+                           <Skeleton className="h-4 w-36 bg-zinc-800" />
+                           <Skeleton className="h-2 w-20 bg-zinc-800" />
                         </div>
                       </div>
+                    </td>
+                    <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-24 bg-zinc-800" />
                     </td>
                     <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-4 w-24 bg-zinc-800" />
@@ -621,8 +641,8 @@ export default function BattlesManagementPage() {
                       <div className="flex items-center gap-2">
                         <Skeleton className="h-7 w-7 shrink-0 rounded-full bg-zinc-800" />
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
-                          <Skeleton className="h-4 w-40 bg-zinc-800" />
-                          <Skeleton className="h-2 w-24 bg-zinc-800" />
+                           <Skeleton className="h-4 w-40 bg-zinc-800" />
+                           <Skeleton className="h-2 w-24 bg-zinc-800" />
                         </div>
                       </div>
                     </td>
@@ -657,7 +677,7 @@ export default function BattlesManagementPage() {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2530px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[2680px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
@@ -703,6 +723,15 @@ export default function BattlesManagementPage() {
                     <div className="flex w-full items-center justify-between gap-2 uppercase text-left">
                       <span className={renderColumnLabelColor("event_date")}>Battle Date</span>
                       {renderSortIndicator("event_date")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white text-left transition-colors"
+                    onClick={() => handleHeaderSort("broadcast_date")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase text-left">
+                      <span className={renderColumnLabelColor("broadcast_date")}>Broadcast Date</span>
+                      {renderSortIndicator("broadcast_date")}
                     </div>
                   </th>
                   <th
@@ -926,6 +955,9 @@ export default function BattlesManagementPage() {
                     </td>
                     <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                        {formatHumanReadableDate(battle.event_date)}
+                    </td>
+                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
+                       {formatHumanReadableDate(battle.broadcast_date)}
                     </td>
                     <td className="min-w-[300px] w-[300px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {battle.tournament ? (
