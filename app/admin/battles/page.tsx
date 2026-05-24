@@ -29,6 +29,7 @@ import Image from "next/image";
 type BattleRow = {
   id: string;
   slug: string | null;
+  score_tally?: string | null;
   event_id: string | null;
   tournament_id: string | null;
   division_id: string | null;
@@ -133,7 +134,8 @@ const battleSelectQuery = `
   division:divisions(id, name),
   host:emcees(id, stage_name),
   battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
-  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds))
+  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds)),
+  battle_judgments(voted_for_team)
 `;
 
 function mapBattleRow(row: any): BattleRow {
@@ -192,6 +194,27 @@ function mapBattleRow(row: any): BattleRow {
   const logoRowRaw = leagueRow?.logo_image;
   const logoRow = Array.isArray(logoRowRaw) ? logoRowRaw[0] : logoRowRaw;
 
+  const judgments = row.battle_judgments || [];
+  let score_tally;
+  if (judgments.length > 0) {
+    const score: Record<string, number> = {};
+    judgments.forEach((j: any) => {
+      const side = j.voted_for_team;
+      if (side) {
+        score[side] = (score[side] || 0) + 1;
+      }
+    });
+    const sidesFromParticipants = Array.from(new Set(participants.map((p: any) => p.team_side).filter(Boolean))) as string[];
+    const sidesFromJudgments = Object.keys(score);
+    const allSides = Array.from(new Set([...sidesFromParticipants, ...sidesFromJudgments])).sort();
+    
+    if (allSides.length > 0) {
+      score_tally = allSides.map(side => score[side] || 0).join(" - ");
+    } else {
+      score_tally = "0 - 0";
+    }
+  }
+
   return {
     ...row,
     event: eventRow ? {
@@ -220,6 +243,7 @@ function mapBattleRow(row: any): BattleRow {
     participants,
     visual_title,
     youtube_parts,
+    score_tally,
   };
 }
 
@@ -255,6 +279,7 @@ export default function BattlesManagementPage() {
     { label: "Tournament", value: "tournament_name" },
     { label: "Match Type", value: "match_type" },
     { label: "Match Format", value: "match_format" },
+    { label: "Score Tally", value: "score_tally" },
     { label: "Vocal Format", value: "vocal_format" },
     { label: "Language", value: "primary_language" },
     { label: "Status", value: "status" },
@@ -470,7 +495,7 @@ export default function BattlesManagementPage() {
       {isLoading ? (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2160px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[2280px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th className="sticky top-0 left-0 z-50 min-w-[320px] w-[320px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase font-bold text-xs text-zinc-400">Battle</th>
@@ -480,6 +505,7 @@ export default function BattlesManagementPage() {
                   <th className="sticky top-0 z-40 min-w-[300px] w-[300px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Tournament (Stage)</th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Class</th>
                   <th className="sticky top-0 z-40 min-w-[160px] w-[160px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Matchup Setup</th>
+                  <th className="sticky top-0 z-40 min-w-[120px] w-[120px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Score Tally</th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase text-left">Language</th>
                   <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase text-left">Created At</th>
                   <th className="sticky top-0 right-0 z-50 min-w-[140px] w-[140px] bg-zinc-800 p-2.5 border-l border-zinc-600/50 uppercase text-left">Status</th>
@@ -530,6 +556,9 @@ export default function BattlesManagementPage() {
                     <td className="relative z-0 min-w-[160px] w-[160px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-4 w-16 bg-zinc-800" />
                     </td>
+                    <td className="relative z-0 min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-12 bg-zinc-800" />
+                    </td>
                     <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-4 w-24 bg-zinc-800" />
                     </td>
@@ -552,7 +581,7 @@ export default function BattlesManagementPage() {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2160px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[2280px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
@@ -616,6 +645,15 @@ export default function BattlesManagementPage() {
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
                       <span className={renderColumnLabelColor("match_format")}>Format</span>
                       {renderSortIndicator("match_format")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("score_tally")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("score_tally")}>Score Tally</span>
+                      {renderSortIndicator("score_tally")}
                     </div>
                   </th>
                   <th
@@ -861,6 +899,9 @@ export default function BattlesManagementPage() {
                     </td>
                     <td className="min-w-[160px] w-[160px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                        {formatMatchFormat(battle.match_format)}
+                    </td>
+                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
+                       {battle.score_tally || <span className="text-zinc-500">—</span>}
                     </td>
                     <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-[10px]">
                       {battle.primary_language || <span className="text-zinc-500">—</span>}

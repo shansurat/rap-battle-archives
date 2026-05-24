@@ -972,12 +972,12 @@ export default function BattleForm({
 
         {activeTab === "videos" && (
           <section id="battle-form-videos-section" className="space-y-6">
-            <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
+            {/* <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
               <h2 className="text-base font-semibold text-zinc-100 flex items-center gap-2">
                 <Youtube size={18} className="text-zinc-500" />
                 Battle Videos
               </h2>
-            </div>
+            </div> */}
 
             <div className="space-y-4">
               {videoFields.length === 0 && (
