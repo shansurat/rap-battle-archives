@@ -370,56 +370,48 @@ export default function BattlesManagementPage() {
 
   useEffect(() => {
     const supabase = createClient();
+    console.log("Realtime: Initializing battles subscription...");
     
     const channel = supabase
       .channel("admin-battles-realtime")
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "battles" },
-        () => {
-          globalMutate((key) => {
-            if (key === "admin-battles-v3") return true;
-            if (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles")) return true;
-            return false;
-          });
+        (payload) => {
+          console.log("Realtime: Change received on battles table:", payload);
+          globalMutate((key) => key === "admin-battles-v3" || (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles" || key[0] === "admin-battles-v3")), undefined, { revalidate: true });
         }
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "battle_participants" },
-        () => {
-          globalMutate((key) => {
-            if (key === "admin-battles-v3") return true;
-            if (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles")) return true;
-            return false;
-          });
+        (payload) => {
+          console.log("Realtime: Change received on battle_participants table:", payload);
+          globalMutate((key) => key === "admin-battles-v3" || (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles" || key[0] === "admin-battles-v3")), undefined, { revalidate: true });
         }
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "battle_youtube_parts" },
-        () => {
-          globalMutate((key) => {
-            if (key === "admin-battles-v3") return true;
-            if (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles")) return true;
-            return false;
-          });
+        (payload) => {
+          console.log("Realtime: Change received on battle_youtube_parts table:", payload);
+          globalMutate((key) => key === "admin-battles-v3" || (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles" || key[0] === "admin-battles-v3")), undefined, { revalidate: true });
         }
       )
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "battle_judgments" },
-        () => {
-          globalMutate((key) => {
-            if (key === "admin-battles-v3") return true;
-            if (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles")) return true;
-            return false;
-          });
+        (payload) => {
+          console.log("Realtime: Change received on battle_judgments table:", payload);
+          globalMutate((key) => key === "admin-battles-v3" || (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles" || key[0] === "admin-battles-v3")), undefined, { revalidate: true });
         }
       )
-      .subscribe();
+      .subscribe((status, err) => {
+        console.log(`Realtime: Subscription status is ${status}`, err || "");
+      });
 
     return () => {
+      console.log("Realtime: Cleaning up battles subscription...");
       supabase.removeChannel(channel);
     };
   }, [globalMutate]);
