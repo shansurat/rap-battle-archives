@@ -494,3 +494,172 @@ export async function updateEmceeCrewsAction(formData: FormData): Promise<EmceeA
 
   return { ok: true, id: emcee_id };
 }
+
+type MergeEmceesResult =
+  | { ok: true; mergedParticipants: number; mergedJudges: number }
+  | { ok: false; error: string };
+
+export async function mergeEmceesAction(formData: FormData): Promise<MergeEmceesResult> {
+  const supabase = await createClient();
+
+  const sourceId = String(formData.get("source_emcee_id") || "").trim();
+  const targetId = String(formData.get("target_emcee_id") || "").trim();
+
+  if (!sourceId || !targetId) {
+    return { ok: false, error: "Both source and target emcee IDs are required." };
+  }
+
+  if (sourceId === targetId) {
+    return { ok: false, error: "Source and target emcees must be different." };
+  }
+
+  // 1. Fetch the source emcee's stage_name to preserve it as billed_as
+  const { data: sourceEmcee, error: sourceError } = await supabase
+    .from("emcees")
+    .select("id, stage_name, real_name")
+    .eq("id", sourceId)
+    .single();
+
+  if (sourceError || !sourceEmcee) {
+    return { ok: false, error: sourceError?.message || "Source emcee not found." };
+  }
+
+  const { data: targetEmcee, error: targetError } = await supabase
+    .from("emcees")
+    .select("id, stage_name")
+    .eq("id", targetId)
+    .single();
+
+  if (targetError || !targetEmcee) {
+    return { ok: false, error: targetError?.message || "Target emcee not found." };
+  }
+
+  const sourceName = sourceEmcee.stage_name || sourceEmcee.real_name || "Unknown";
+
+  // 2. Update battle_participants: re-point emcee_id and preserve billed_as
+  // First, get all participants referencing the source emcee
+  const { data: participants, error: pFetchError } = await supabase
+    .from("battle_participants")
+    .select("id, billed_as")
+    .eq("emcee_id", sourceId);
+
+  if (pFetchError) {
+    return { ok: false, error: pFetchError.message || "Unable to fetch battle participants." };
+  }
+
+  let mergedParticipants = 0;
+  if (participants && participants.length > 0) {
+    for (const participant of participants) {
+      const updatePayload: Record<string, unknown> = {
+        emcee_id: targetId,
+      };
+      // Only set billed_as if it's currently empty — preserve existing billed_as
+      if (!participant.billed_as) {
+        updatePayload.billed_as = sourceName;
+      }
+
+      const { error: pUpdateError } = await supabase
+        .from("battle_participants")
+        .update(updatePayload)
+        .eq("id", participant.id);
+
+      if (pUpdateError) {
+        return {
+          ok: false,
+          error: `Unable to update participant ${participant.id}: ${pUpdateError.message}`,
+        };
+      }
+      mergedParticipants++;
+    }
+  }
+
+  // 3. Update judges: re-point emcee_id
+  const { data: judges, error: jFetchError } = await supabase
+    .from("judges")
+    .select("id")
+    .eq("emcee_id", sourceId);
+
+  let mergedJudges = 0;
+  if (!jFetchError && judges && judges.length > 0) {
+    const { error: jUpdateError } = await supabase
+      .from("judges")
+      .update({ emcee_id: targetId })
+      .eq("emcee_id", sourceId);
+
+    if (jUpdateError) {
+      return { ok: false, error: jUpdateError.message || "Unable to update judge records." };
+    }
+    mergedJudges = judges.length;
+  }
+
+  // 4. Update tournaments: champion_id and runner_up_id
+  await supabase
+    .from("tournaments")
+    .update({ champion_id: targetId })
+    .eq("champion_id", sourceId);
+
+  await supabase
+    .from("tournaments")
+    .update({ runner_up_id: targetId })
+    .eq("runner_up_id", sourceId);
+
+  // 5. Merge crew memberships (transfer, skip duplicates)
+  const { data: targetCrews } = await supabase
+    .from("emcee_crews")
+    .select("crew_id")
+    .eq("emcee_id", targetId);
+
+  const targetCrewIds = new Set((targetCrews || []).map((c) => c.crew_id));
+
+  const { data: sourceCrews } = await supabase
+    .from("emcee_crews")
+    .select("crew_id, is_active_member")
+    .eq("emcee_id", sourceId);
+
+  if (sourceCrews && sourceCrews.length > 0) {
+    const newCrews = sourceCrews.filter((c) => !targetCrewIds.has(c.crew_id));
+    if (newCrews.length > 0) {
+      await supabase
+        .from("emcee_crews")
+        .insert(newCrews.map((c) => ({ emcee_id: targetId, crew_id: c.crew_id, is_active_member: c.is_active_member })));
+    }
+    // Clean up source crew links
+    await supabase.from("emcee_crews").delete().eq("emcee_id", sourceId);
+  }
+
+  // 6. Transfer socials
+  const { data: sourceSocials } = await supabase
+    .from("emcee_socials")
+    .select("platform_name, url")
+    .eq("emcee_id", sourceId);
+
+  if (sourceSocials && sourceSocials.length > 0) {
+    // Delete source socials first, then insert for target (avoiding duplicates)
+    await supabase.from("emcee_socials").delete().eq("emcee_id", sourceId);
+
+    const { data: targetSocials } = await supabase
+      .from("emcee_socials")
+      .select("platform_name, url")
+      .eq("emcee_id", targetId);
+
+    const existingUrls = new Set((targetSocials || []).map((s) => s.url));
+    const newSocials = sourceSocials.filter((s) => !existingUrls.has(s.url));
+    if (newSocials.length > 0) {
+      await supabase
+        .from("emcee_socials")
+        .insert(newSocials.map((s) => ({ emcee_id: targetId, platform_name: s.platform_name, url: s.url })));
+    }
+  }
+
+  // 7. Soft-delete the source emcee (set to draft since check constraint only allows published/unlisted/draft)
+  const { error: deleteError } = await supabase
+    .from("emcees")
+    .update({ status: "draft" })
+    .eq("id", sourceId);
+
+  if (deleteError) {
+    return { ok: false, error: deleteError.message || "Unable to mark source emcee as merged." };
+  }
+
+  return { ok: true, mergedParticipants, mergedJudges };
+}

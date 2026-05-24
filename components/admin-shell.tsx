@@ -10,6 +10,7 @@ import { EmceeSheetManager } from "@/components/admin/emcee-sheet-manager";
 import { TournamentSheetManager } from "@/components/admin/tournament-sheet-manager";
 import { TournamentSeriesSheetManager } from "@/components/admin/tournament-series-sheet-manager";
 import { EventSeriesSheetManager } from "@/components/admin/event-series-sheet-manager";
+import { MergeEmceesSheet } from "@/components/admin/merge-emcees-sheet";
 
 type AdminShellProps = {
   userEmail: string;
@@ -191,6 +192,7 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       <TournamentSheetManager />
       <TournamentSeriesSheetManager />
       <EventSeriesSheetManager />
+      <MergeEmceesSheet />
     </main>
   );
 }

@@ -307,7 +307,6 @@ export function useEmceeOptions(shouldFetch: boolean = true) {
       const [
         emceesRes,
         emceeCrewsRes,
-        participantsRes,
         tournamentsRes,
         eventsRes,
         divisionsRes,
@@ -318,14 +317,33 @@ export function useEmceeOptions(shouldFetch: boolean = true) {
           .order("stage_name", { ascending: true })
           .limit(1000),
         supabase.from("emcee_crews").select("emcee_id").limit(10000),
-        supabase
-          .from("battle_participants")
-          .select("emcee_id, battles(event_id, tournament_id, division_id)")
-          .limit(10000),
         supabase.from("tournaments").select("id, organization_id, champion_id, runner_up_id").limit(10000),
         supabase.from("events").select("id, organization_id").limit(10000),
         supabase.from("divisions").select("id, organization_id").limit(10000),
       ]);
+
+      // Paginate battle_participants (Supabase caps at 1000 rows per request)
+      let allParticipants: any[] = [];
+      const PAGE_SIZE = 1000;
+      let from = 0;
+      let hasMore = true;
+      while (hasMore) {
+        const { data, error } = await supabase
+          .from("battle_participants")
+          .select("emcee_id, battles(event_id, tournament_id, division_id)")
+          .range(from, from + PAGE_SIZE - 1);
+        if (error || !data || data.length === 0) {
+          hasMore = false;
+        } else {
+          allParticipants = [...allParticipants, ...data];
+          if (data.length < PAGE_SIZE) {
+            hasMore = false;
+          } else {
+            from += PAGE_SIZE;
+          }
+        }
+      }
+      const participantsRes = { data: allParticipants };
 
       if (emceesRes.error || !emceesRes.data) {
         console.error("Error loading emcees:", emceesRes.error);

@@ -17,6 +17,7 @@ import {
   ChevronDown,
   ExternalLink,
   FileText,
+  Merge,
   User,
   Users,
   Swords,
@@ -385,6 +386,18 @@ export default function EmceesManagementPage() {
         className="rounded border border-zinc-700 bg-zinc-900 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
         aria-label="Filter emcees"
       />
+      <button
+        type="button"
+        onClick={() => {
+          const params = new URLSearchParams(searchParams.toString());
+          params.set("merge-emcees", "true");
+          router.push(`${pathname}?${params.toString()}`, { scroll: false });
+        }}
+        className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 hover:bg-zinc-800 transition-colors flex items-center gap-1.5"
+      >
+        <Merge size={14} />
+        Merge Emcees
+      </button>
       <button
         type="button"
         onClick={openAddSheet}
