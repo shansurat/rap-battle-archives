@@ -63,8 +63,14 @@ export default async function BattlePage({
         judge:judge_id(
           id,
           emcee_id,
-          emcee:emcee_id(id, stage_name, slug),
-          guest_name
+          guest_name,
+          guest_image_url,
+          emcee:emcee_id(
+            id,
+            stage_name,
+            slug,
+            avatar:avatar_id(storage_path)
+          )
         )
       ),
       transcriptions(
