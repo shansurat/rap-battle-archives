@@ -140,7 +140,7 @@ function groupParticipantsByTeam(participants: any[]) {
   return teamMap;
 }
 
-async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, searchQuery?: string }) {
+async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOrder = "desc" }: { page?: number, searchQuery?: string, sortBy?: string, sortOrder?: "asc" | "desc" }) {
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
@@ -240,12 +240,28 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
     });
   }
 
-  // Sort by effective date descending
-  filtered.sort((a, b) => {
-    const dateA = a.eventDate ? new Date(a.eventDate).getTime() : 0;
-    const dateB = b.eventDate ? new Date(b.eventDate).getTime() : 0;
-    return dateB - dateA;
-  });
+  // Sort
+  const dir = sortOrder === "asc" ? 1 : -1;
+  if (sortBy === "views") {
+    filtered.sort((a, b) => dir * ((b.viewCount || 0) - (a.viewCount || 0)));
+  } else {
+    filtered.sort((a, b) => {
+      const dateA = a.eventDate ? new Date(a.eventDate).getTime() : 0;
+      const dateB = b.eventDate ? new Date(b.eventDate).getTime() : 0;
+      return dir * (dateB - dateA);
+    });
+  }
+
+  // Build query string helper
+  const buildQuery = (params: Record<string, string | number>) => {
+    const parts = Object.entries(params).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`);
+    return parts.length ? `?${parts.join("&")}` : "";
+  };
+  const sortParams = {
+    ...(sortBy !== "date" ? { sort: sortBy } : {}),
+    ...(sortOrder !== "desc" ? { order: sortOrder } : {}),
+  };
+  const linkParams = (pg: number) => buildQuery({ page: pg, ...(searchQuery ? { q: searchQuery } : {}), ...sortParams });
 
   const count = filtered.length;
   const battles = filtered.slice(from, to + 1);
@@ -282,12 +298,48 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
             <span className="text-xs font-black text-zinc-400 font-mono bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-700">{promoCount.toLocaleString()}</span>
           </div>
 
+          <div className="h-4 w-px bg-zinc-800" />
+
+          {/* Sort toggle */}
+          <div className="flex items-center gap-1">
+            <Link
+              href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), ...(sortBy === "date" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
+              scroll={false}
+              className={cn(
+                "flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
+                sortBy === "date" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-600 hover:text-zinc-400"
+              )}
+            >
+              Date
+              {sortBy === "date" && (
+                <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
+                </svg>
+              )}
+            </Link>
+            <Link
+              href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", ...(sortBy === "views" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
+              scroll={false}
+              className={cn(
+                "flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
+                sortBy === "views" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-600 hover:text-zinc-400"
+              )}
+            >
+              Views
+              {sortBy === "views" && (
+                <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
+                </svg>
+              )}
+            </Link>
+          </div>
+
           {totalPages > 1 && (
             <>
               <div className="h-4 w-px bg-zinc-800" />
               <div className="flex items-center gap-1">
                 <Link
-                  href={`/battles?page=${Math.max(1, page - 1)}${searchQuery ? `&q=${searchQuery}` : ""}`}
+                  href={`/battles${linkParams(Math.max(1, page - 1))}`}
                   scroll={false}
                   className={cn(
                     "flex h-6 w-6 items-center justify-center rounded text-zinc-600 transition-colors hover:text-zinc-300",
@@ -299,7 +351,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
                 </Link>
                 <span className="text-[10px] font-bold text-zinc-500 font-mono tabular-nums">{page}<span className="text-zinc-700 mx-px">/</span>{totalPages}</span>
                 <Link
-                  href={`/battles?page=${page + 1}${searchQuery ? `&q=${searchQuery}` : ""}`}
+                  href={`/battles${linkParams(page + 1)}`}
                   scroll={false}
                   className={cn(
                     "flex h-6 w-6 items-center justify-center rounded text-zinc-600 transition-colors hover:text-zinc-300",
@@ -444,7 +496,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
         {totalPages > 1 && (
           <nav className="flex items-center justify-center gap-2 py-8 border-t border-zinc-900 mt-8">
             <Link
-              href={`/battles?page=${Math.max(1, page - 1)}${searchQuery ? `&q=${searchQuery}` : ""}`}
+              href={`/battles${linkParams(Math.max(1, page - 1))}`}
               className={cn(
                 "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
                 page <= 1 && "pointer-events-none opacity-20"
@@ -461,7 +513,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
             </div>
 
             <Link
-              href={`/battles?page=${page + 1}${searchQuery ? `&q=${searchQuery}` : ""}`}
+              href={`/battles${linkParams(page + 1)}`}
               className={cn(
                 "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
                 page >= totalPages && "pointer-events-none opacity-20"
@@ -478,16 +530,18 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
 async function BattlesSection({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string }>;
 }) {
-  const { page, q } = await searchParams;
+  const { page, q, sort, order } = await searchParams;
   const currentPage = Number(page) || 1;
   const searchQuery = q || "";
+  const sortBy = sort === "views" ? "views" : "date";
+  const sortOrder = order === "asc" ? "asc" : "desc";
 
   return (
     <div className="flex flex-col gap-12">
       <BattleSearch defaultValue={searchQuery} />
-      <BattlesGrid page={currentPage} searchQuery={searchQuery} />
+      <BattlesGrid page={currentPage} searchQuery={searchQuery} sortBy={sortBy} sortOrder={sortOrder} />
     </div>
   );
 }
@@ -495,7 +549,7 @@ async function BattlesSection({
 export default async function BattlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string }>;
 }) {
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
