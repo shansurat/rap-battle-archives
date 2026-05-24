@@ -13,14 +13,13 @@ import {
 } from "@/components/ui/sheet";
 import BattleForm from "@/components/admin/forms/battle-form";
 import { createBattleAction, updateBattleAction } from "@/app/admin/battles/actions";
-import { Swords, Loader2, FileText, Users, Youtube, ExternalLink, ListChecks } from "lucide-react";
+import { Loader2, FileText, Users, Youtube, ExternalLink, ListChecks } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
 import { useEventOptions } from "@/components/admin/fields/event-dropdown";
 import { useTournamentOptions } from "@/components/admin/fields/tournament-dropdown";
 import { useDivisionOptions } from "@/components/admin/fields/division-dropdown";
-import { useEmceeOptions } from "@/components/admin/fields/emcee-dropdown";
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 
 const battleSelectQuery = `
@@ -63,10 +62,9 @@ export function BattleSheetManager() {
   const { isLoading: isLoadingEvents } = useEventOptions();
   const { isLoading: isLoadingTournaments } = useTournamentOptions();
   const { isLoading: isLoadingDivisions } = useDivisionOptions();
-  const { isLoading: isLoadingEmcees } = useEmceeOptions();
   const { isLoading: isLoadingVideos } = useYoutubeVideoOptions();
 
-  const isLoading = isBattleLoading || isLoadingOrgs || isLoadingEvents || isLoadingTournaments || isLoadingDivisions || isLoadingEmcees || isLoadingVideos;
+  const isLoading = isBattleLoading || isLoadingOrgs || isLoadingEvents || isLoadingTournaments || isLoadingDivisions || isLoadingVideos;
 
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
   const [editName, setEditName] = useState<string>("");
@@ -190,6 +188,7 @@ export function BattleSheetManager() {
           emcee_id: j.judge?.emcee_id || "",
           guest_name: j.judge?.guest_name || "",
           voted_for_team: j.voted_for_team || "a",
+          emcee_name: j.judge?.emcee?.stage_name || "",
         })),
       });
       setEditName(data.name || visual_title || "");

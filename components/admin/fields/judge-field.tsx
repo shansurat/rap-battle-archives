@@ -12,8 +12,7 @@ type JudgeFieldProps = {
   onJudgeTypeChange: (type: "emcee" | "guest") => void;
   onEmceeIdChange: (id: string) => void;
   onGuestNameChange: (name: string) => void;
-  emceeOptions?: EmceeOption[];
-  emceeLoading?: boolean;
+  onEmceeSelect?: (emcee: EmceeOption | null) => void;
 };
 
 export default function JudgeField({
@@ -23,8 +22,7 @@ export default function JudgeField({
   onJudgeTypeChange,
   onEmceeIdChange,
   onGuestNameChange,
-  emceeOptions,
-  emceeLoading,
+  onEmceeSelect,
 }: JudgeFieldProps) {
   return (
     <div className="flex items-stretch">
@@ -72,8 +70,7 @@ export default function JudgeField({
           <EmceeDropdown
             value={emceeId}
             onValueChange={onEmceeIdChange}
-            options={emceeOptions}
-            loading={emceeLoading}
+            onSelectOption={onEmceeSelect}
             triggerClassName="h-9 rounded-l-none border-zinc-800 bg-zinc-950"
             placeholder="Select judge emcee..."
           />

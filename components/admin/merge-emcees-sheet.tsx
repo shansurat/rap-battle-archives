@@ -10,7 +10,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import EmceeDropdown, { useEmceeOptions } from "@/components/admin/fields/emcee-dropdown";
+import EmceeDropdown, { useSelectedEmcee } from "@/components/admin/fields/emcee-dropdown";
 import { mergeEmceesAction } from "@/app/admin/emcees/actions";
 import {
   ArrowRight,
@@ -37,7 +37,9 @@ export function MergeEmceesSheet() {
   const [result, setResult] = useState<{ mergedParticipants: number; mergedJudges: number } | null>(null);
   const [confirmStep, setConfirmStep] = useState(false);
 
-  const { data: emceeOptions = [], isLoading: loadingEmcees } = useEmceeOptions(isOpen);
+  const { data: sourceEmcee, isLoading: loadingSource } = useSelectedEmcee(sourceId, !!sourceId);
+  const { data: targetEmcee, isLoading: loadingTarget } = useSelectedEmcee(targetId, !!targetId);
+  const loadingEmcees = loadingSource || loadingTarget;
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -56,9 +58,6 @@ export function MergeEmceesSheet() {
       setConfirmStep(false);
     }
   }, [isOpen]);
-
-  const sourceEmcee = emceeOptions.find((e) => e.id === sourceId) || null;
-  const targetEmcee = emceeOptions.find((e) => e.id === targetId) || null;
 
   const canMerge = sourceId && targetId && sourceId !== targetId && !isMerging && !result;
 
@@ -186,8 +185,7 @@ export function MergeEmceesSheet() {
                       setError(null);
                     }}
                     placeholder="Select source emcee..."
-                    options={emceeOptions}
-                    loading={loadingEmcees}
+                    disabled={loadingEmcees}
                   />
                   {sourceEmcee && (
                     <div className="flex items-center gap-2 text-xs text-zinc-500 pl-1">
@@ -226,8 +224,7 @@ export function MergeEmceesSheet() {
                       setError(null);
                     }}
                     placeholder="Select target emcee..."
-                    options={emceeOptions}
-                    loading={loadingEmcees}
+                    disabled={loadingEmcees}
                   />
                   {targetEmcee && (
                     <div className="flex items-center gap-2 text-xs text-zinc-500 pl-1">

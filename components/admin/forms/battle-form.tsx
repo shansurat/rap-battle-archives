@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useForm, useFieldArray, Controller } from "react-hook-form";
-import { X, Plus, Loader2, Youtube, GripVertical, Clock, ListChecks } from "lucide-react";
+import { useEffect, useMemo, useState } from "react";
+import { useForm, useFieldArray } from "react-hook-form";
+import { X, Plus, Loader2, Youtube, GripVertical, ListChecks } from "lucide-react";
 import { 
   DndContext, 
   closestCenter, 
@@ -13,7 +13,6 @@ import {
   DragEndEvent
 } from "@dnd-kit/core";
 import {
-  arrayMove,
   SortableContext,
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
@@ -35,7 +34,6 @@ import {
 import {
   Field,
   FieldContent,
-  FieldError,
   FieldLabel,
 } from "@/components/ui/field";
 import { SlugField } from "@/components/admin/fields/slug-field";
@@ -43,12 +41,11 @@ import PublishedStatusDropdown from "@/components/admin/fields/published-status-
 import EventDropdown from "@/components/admin/fields/event-dropdown";
 import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
 import DivisionDropdown from "@/components/admin/fields/division-dropdown";
-import EmceeDropdown, { EmceeOption, useEmceeOptions } from "@/components/admin/fields/emcee-dropdown";
+import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
 import JudgeField from "@/components/admin/fields/judge-field";
 import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
 import YoutubeVideoDropdown from "@/components/admin/fields/youtube-video-dropdown";
 import { TimestampField } from "@/components/admin/fields/timestamp-field";
-import { Switch } from "@/components/ui/switch";
 
 
 export type BattleFormMode = "add" | "edit";
@@ -71,6 +68,9 @@ export interface BattleFormInitialValues {
   match_type?: string | null;
   is_promo?: boolean;
   host_id?: string | null;
+  host?: {
+    stage_name: string | null;
+  } | null;
   guest_host_name?: string | null;
   status?: string;
   participants?: {
@@ -80,6 +80,8 @@ export interface BattleFormInitialValues {
     is_winner: boolean;
     billed_as?: string | null;
     representing_organization_id?: string | null;
+    emcee_name?: string | null;
+    emcee_slug?: string | null;
   }[];
   youtube_parts?: {
     id?: string;
@@ -101,6 +103,7 @@ export interface BattleFormInitialValues {
     emcee_id: string;
     guest_name: string;
     voted_for_team: string;
+    emcee_name?: string | null;
   }[];
   updated_at?: string;
 }
@@ -277,16 +280,33 @@ export default function BattleForm({
   mode = "add",
   initialValues = {},
   onSlugChange,
-  onClose,
   showParticipantsSection = true,
   activeTab,
 }: BattleFormProps) {
+  const [emceeNames, setEmceeNames] = useState<Record<string, string>>({});
   const [mounted, setMounted] = useState(false);
-  const { data: emceeOptions = [], isLoading: emceeLoading } = useEmceeOptions();
 
-  const emceeLookup = useMemo(() => {
-    return emceeOptions.reduce((acc, e) => ({ ...acc, [e.id]: e }), {} as Record<string, EmceeOption>);
-  }, [emceeOptions]);
+  useEffect(() => {
+    const names: Record<string, string> = {};
+    if (initialValues.host_id && initialValues.host?.stage_name) {
+      names[initialValues.host_id] = initialValues.host.stage_name;
+    }
+    if (initialValues.participants) {
+      initialValues.participants.forEach((p) => {
+        if (p.emcee_id && p.emcee_name) {
+          names[p.emcee_id] = p.emcee_name;
+        }
+      });
+    }
+    if (initialValues.battle_judgments) {
+      initialValues.battle_judgments.forEach((j) => {
+        if (j.emcee_id && j.emcee_name) {
+          names[j.emcee_id] = j.emcee_name;
+        }
+      });
+    }
+    setEmceeNames(names);
+  }, [initialValues]);
 
   useEffect(() => {
     setMounted(true);
@@ -371,9 +391,10 @@ export default function BattleForm({
     });
   }, [initialValues.updated_at]);
 
+  const watchedParticipantsForSides = watch("participants");
   const sideNames = useMemo(() => {
-    const watchedParticipants = watch("participants") || [];
-    const sides = Array.from(new Set(watchedParticipants.map((p) => p.team_side))).filter(Boolean).sort();
+    const participantsList = watchedParticipantsForSides || [];
+    const sides = Array.from(new Set(participantsList.map((p) => p.team_side))).filter(Boolean).sort();
     
     if (sides.length === 0) {
       return [
@@ -383,12 +404,12 @@ export default function BattleForm({
     }
 
     return sides.map((side) => {
-      const names = watchedParticipants
+      const names = participantsList
         .filter((p) => p.team_side === side)
         .map((p) => {
           if (p.billed_as) return p.billed_as;
-          if (p.emcee_id && emceeLookup[p.emcee_id]) {
-            return emceeLookup[p.emcee_id].stage_name || "Unknown Emcee";
+          if (p.emcee_id) {
+            return emceeNames[p.emcee_id] || "Unknown Emcee";
           }
           return "Unknown Emcee";
         })
@@ -400,7 +421,7 @@ export default function BattleForm({
         label: `Side ${side.toUpperCase()} (${names || "Empty"})`,
       };
     });
-  }, [watch("participants"), emceeLookup]);
+  }, [watchedParticipantsForSides, emceeNames]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, {
@@ -573,7 +594,7 @@ export default function BattleForm({
                 className="h-11 border-zinc-800 bg-zinc-900 text-white focus:border-red-500/50 transition-colors"
                 {...register("name")}
               />
-              <p className="text-[10px] text-zinc-500 italic px-1">If left blank, the title will be automatically generated from participants (e.g. "Emcee A vs Emcee B").</p>
+              <p className="text-[10px] text-zinc-500 italic px-1">If left blank, the title will be automatically generated from participants (e.g. &quot;Emcee A vs Emcee B&quot;).</p>
             </div>
 
             <div className="space-y-1.5">
@@ -662,9 +683,12 @@ export default function BattleForm({
               <EmceeDropdown
                 value={watch("host_id") || ""}
                 onValueChange={(val) => setValue("host_id", val, { shouldDirty: true })}
+                onSelectOption={(emcee) => {
+                  if (emcee) {
+                    setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
+                  }
+                }}
                 placeholder="Select Host Emcee..."
-                options={emceeOptions}
-                loading={emceeLoading}
               />
               <input type="hidden" {...register("host_id")} />
             </div>
@@ -787,8 +811,11 @@ export default function BattleForm({
                               <EmceeDropdown
                                 value={watch(`participants.${sp.index}.emcee_id`) || ""}
                                 onValueChange={(val) => setValue(`participants.${sp.index}.emcee_id`, val, { shouldDirty: true })}
-                                options={emceeOptions}
-                                loading={emceeLoading}
+                                onSelectOption={(emcee) => {
+                                  if (emcee) {
+                                    setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
+                                  }
+                                }}
                                 triggerClassName="h-9 bg-zinc-950 border-zinc-800"
                               />
                             </div>
@@ -997,8 +1024,11 @@ export default function BattleForm({
                           onGuestNameChange={(val) => {
                             setValue(`battle_judgments.${index}.guest_name`, val, { shouldDirty: true });
                           }}
-                          emceeOptions={emceeOptions}
-                          emceeLoading={emceeLoading}
+                          onEmceeSelect={(emcee) => {
+                            if (emcee) {
+                              setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
+                            }
+                          }}
                         />
                       </div>
 

@@ -42,6 +42,7 @@ type EmceeDropdownProps = {
   disabled?: boolean;
   triggerClassName?: string;
   onDisabledChange?: (disabled: boolean) => void;
+  onSelectOption?: (emcee: EmceeOption | null) => void;
   options?: EmceeOption[];
   loading?: boolean;
 };
@@ -89,6 +90,7 @@ export default function EmceeDropdown({
   disabled = false,
   triggerClassName,
   onDisabledChange,
+  onSelectOption,
   options,
   loading: externalLoading,
 }: EmceeDropdownProps) {
@@ -117,31 +119,27 @@ export default function EmceeDropdown({
   const filteredEmceeOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
 
-    let filtered = emceeOptions;
-    if (options && query) {
-      filtered = emceeOptions.filter((emcee) =>
-        (emcee.stage_name || "").toLowerCase().includes(query) ||
-        (emcee.real_name || "").toLowerCase().includes(query)
-      );
+    if (!query) {
+      return emceeOptions;
     }
 
-    return filtered;
-  }, [emceeOptions, search, options]);
+    return emceeOptions.filter((emcee) =>
+      (emcee.stage_name || "").toLowerCase().includes(query) ||
+      (emcee.real_name || "").toLowerCase().includes(query)
+    );
+  }, [emceeOptions, search]);
 
   const visibleEmceeOptions = useMemo(() => {
     let list = [...filteredEmceeOptions];
-    if (selectedEmcee && !list.some((e) => e.id === selectedEmcee.id)) {
+    const isSearching = !!search.trim();
+
+    if (!isSearching && selectedEmcee) {
+      list = list.filter((e) => e.id !== selectedEmcee.id);
       list = [selectedEmcee, ...list];
     }
-    if (value) {
-      list.sort((a, b) => {
-        if (a.id === value) return -1;
-        if (b.id === value) return 1;
-        return 0;
-      });
-    }
+
     return list.slice(0, 5);
-  }, [filteredEmceeOptions, selectedEmcee, value]);
+  }, [filteredEmceeOptions, selectedEmcee, search]);
 
   // Removed redundant fetch as we are using SWR hook now
 
@@ -205,12 +203,14 @@ export default function EmceeDropdown({
                 onClick={(event) => {
                   event.stopPropagation();
                   onValueChange("");
+                  onSelectOption?.(null);
                 }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
                     event.preventDefault();
                     event.stopPropagation();
                     onValueChange("");
+                    onSelectOption?.(null);
                   }
                 }}
               >
@@ -253,6 +253,7 @@ export default function EmceeDropdown({
                   )}
                   onSelect={() => {
                     onValueChange(emcee.id);
+                    onSelectOption?.(emcee);
                     setOpen(false);
                   }}
                 >

@@ -17,12 +17,10 @@ import { createTournamentAction, updateTournamentAction } from "@/app/admin/tour
 import { Loader2, FileText, Swords, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
-import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
 import { useTournamentSeriesOptions } from "@/components/admin/fields/tournament-series-dropdown";
 import { useEventOptions } from "@/components/admin/fields/event-dropdown";
-import { useEmceeOptions } from "@/components/admin/fields/emcee-dropdown";
 
 const tournamentSelectQuery = `
       id,
@@ -146,7 +144,6 @@ export function TournamentSheetManager() {
   const viewId = searchParams.get("view");
   const editId = (viewId?.startsWith("trn-") ? viewId : null) || searchParams.get("edit-tournament");
   const isAdding = searchParams.get("add-tournament") === "true";
-  const providedName = searchParams.get("name");
   const isOpen = !!editId || isAdding;
 
   const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
@@ -159,9 +156,8 @@ export function TournamentSheetManager() {
   const { isLoading: isLoadingOrgs } = useLeagueOptions();
   const { isLoading: isLoadingSeries } = useTournamentSeriesOptions();
   const { isLoading: isLoadingEvents } = useEventOptions();
-  const { isLoading: isLoadingEmcees } = useEmceeOptions();
 
-  const isLoading = isTournamentLoading || isLoadingOrgs || isLoadingSeries || isLoadingEvents || isLoadingEmcees;
+  const isLoading = isTournamentLoading || isLoadingOrgs || isLoadingSeries || isLoadingEvents;
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -430,7 +426,7 @@ export function TournamentSheetManager() {
                                 return acc;
                               }, {});
                               const teamArray = Object.entries(teams);
-                              return teamArray.map(([_, players]: [string, any], teamIdx: number) => (
+                              return teamArray.map(([, players]: [string, any], teamIdx: number) => (
                                 <span key={teamIdx} className="flex items-center gap-1.5">
                                   {teamIdx > 0 && <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">vs</span>}
                                   {(players as any[]).map((p: any, playerIdx: number) => (
