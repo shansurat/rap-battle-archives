@@ -283,6 +283,21 @@ function mapBattleRow(row: any): BattleRow {
   };
 }
 
+const fetchSingleBattle = async (battleId: string): Promise<BattleRow | null> => {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("battles")
+    .select(battleSelectQuery)
+    .eq("id", battleId)
+    .maybeSingle();
+
+  if (error || !data) {
+    console.error("Realtime: Error fetching single battle:", error);
+    return null;
+  }
+  return mapBattleRow(data);
+};
+
 export default function BattlesManagementPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -336,6 +351,7 @@ export default function BattlesManagementPage() {
   const [page, setPage] = useState(1);
 
   const fetchBattles = async (): Promise<BattleRow[]> => {
+    console.log("Realtime Debug: fetchBattles is executing a full list fetch of all battles from Supabase!");
     const supabase = createClient();
     let allData: any[] = [];
     const PAGE_SIZE = 1000;
@@ -387,6 +403,38 @@ export default function BattlesManagementPage() {
   useEffect(() => {
     const supabase = createClient();
     console.log("Realtime: Initializing battles subscription...");
+
+    const handleRealtimeChange = async (battleId: string, isDelete: boolean) => {
+      console.log(`Realtime: Processing update for battle ${battleId} (isDelete: ${isDelete})`);
+      if (isDelete) {
+        mutate((current) => {
+          if (!current) return [];
+          return current.filter((b) => b.id !== battleId);
+        }, false);
+
+        globalMutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
+      } else {
+        const updatedBattle = await fetchSingleBattle(battleId);
+        if (updatedBattle) {
+          mutate((current) => {
+            if (!current) return [updatedBattle];
+            const exists = current.some((b) => b.id === battleId);
+            if (exists) {
+              return current.map((b) => (b.id === battleId ? updatedBattle : b));
+            } else {
+              return [updatedBattle, ...current];
+            }
+          }, false);
+        } else {
+          mutate((current) => {
+            if (!current) return [];
+            return current.filter((b) => b.id !== battleId);
+          }, false);
+        }
+
+        globalMutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
+      }
+    };
     
     const channel = supabase
       .channel("admin-battles-realtime")
@@ -395,7 +443,10 @@ export default function BattlesManagementPage() {
         { event: "*", schema: "public", table: "battles" },
         (payload) => {
           console.log("Realtime: Change received on battles table:", payload);
-          globalMutate((key) => key === "admin-battles-v3" || (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles" || key[0] === "admin-battles-v3")), undefined, { revalidate: true });
+          const battleId = payload.eventType === "DELETE" ? payload.old?.id : payload.new?.id;
+          if (battleId) {
+            handleRealtimeChange(battleId, payload.eventType === "DELETE");
+          }
         }
       )
       .on(
@@ -403,7 +454,10 @@ export default function BattlesManagementPage() {
         { event: "*", schema: "public", table: "battle_participants" },
         (payload) => {
           console.log("Realtime: Change received on battle_participants table:", payload);
-          globalMutate((key) => key === "admin-battles-v3" || (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles" || key[0] === "admin-battles-v3")), undefined, { revalidate: true });
+          const battleId = payload.eventType === "DELETE" ? payload.old?.battle_id : payload.new?.battle_id;
+          if (battleId) {
+            handleRealtimeChange(battleId, false);
+          }
         }
       )
       .on(
@@ -411,7 +465,10 @@ export default function BattlesManagementPage() {
         { event: "*", schema: "public", table: "battle_youtube_parts" },
         (payload) => {
           console.log("Realtime: Change received on battle_youtube_parts table:", payload);
-          globalMutate((key) => key === "admin-battles-v3" || (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles" || key[0] === "admin-battles-v3")), undefined, { revalidate: true });
+          const battleId = payload.eventType === "DELETE" ? payload.old?.battle_id : payload.new?.battle_id;
+          if (battleId) {
+            handleRealtimeChange(battleId, false);
+          }
         }
       )
       .on(
@@ -419,7 +476,10 @@ export default function BattlesManagementPage() {
         { event: "*", schema: "public", table: "battle_judgments" },
         (payload) => {
           console.log("Realtime: Change received on battle_judgments table:", payload);
-          globalMutate((key) => key === "admin-battles-v3" || (Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles" || key[0] === "admin-battles-v3")), undefined, { revalidate: true });
+          const battleId = payload.eventType === "DELETE" ? payload.old?.battle_id : payload.new?.battle_id;
+          if (battleId) {
+            handleRealtimeChange(battleId, false);
+          }
         }
       )
       .subscribe((status, err) => {
@@ -430,7 +490,7 @@ export default function BattlesManagementPage() {
       console.log("Realtime: Cleaning up battles subscription...");
       supabase.removeChannel(channel);
     };
-  }, [globalMutate]);
+  }, [globalMutate, mutate]);
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));

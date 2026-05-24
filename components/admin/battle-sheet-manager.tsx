@@ -337,7 +337,7 @@ export function BattleSheetManager() {
                   action={async (formData) => {
                     const res = isAdding ? await createBattleAction(formData) : await updateBattleAction(formData);
                     if (res.ok) {
-                      mutate((key) => key === "admin-battles-v3" || (Array.isArray(key) && key[0] === "admin-battles-v3"), undefined, { revalidate: true });
+                      mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
                       if (isAdding) {
                         closeSheet();
                       } else if (editId) {
