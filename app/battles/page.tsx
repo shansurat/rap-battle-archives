@@ -414,16 +414,29 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                 <div className="flex flex-col flex-1 p-5 pt-2 gap-5">
                   <div className="space-y-2">
                     <h2 className="text-xl font-black tracking-normal text-white leading-tight transition-colors group-hover:text-red-500 line-clamp-2">
-                      {battle.title.split(' ').map((word: string, i: number) => (
-                        <span key={i}>
-                          {word.toLowerCase() === 'vs' ? (
-                            <span className="text-[12px] font-black uppercase tracking-normal text-zinc-500 px-1 italic opacity-60">vs</span>
-                          ) : (
-                            word
-                          )}
-                          {i < battle.title.split(' ').length - 1 && ' '}
-                        </span>
-                      ))}
+                      {(() => {
+                        const teamMap = groupParticipantsByTeam(participantsWithLabels);
+                        const teams = Object.values(teamMap);
+                        if (teams.length < 2) {
+                          // Fallback to plain title
+                          return battle.title;
+                        }
+                        return teams.map((team: any[], tIdx: number) => (
+                          <span key={tIdx}>
+                            {tIdx > 0 && (
+                              <span className="text-[12px] font-black uppercase tracking-normal text-zinc-500 px-1.5 italic opacity-60">vs</span>
+                            )}
+                            {team.map((p: any, pIdx: number) => (
+                              <span key={pIdx}>
+                                {pIdx > 0 && (
+                                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-zinc-800 mx-1.5 align-middle" />
+                                )}
+                                {p.billedAs || p.emceeName || "TBD"}
+                              </span>
+                            ))}
+                          </span>
+                        ));
+                      })()}
                     </h2>
                     <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
                       <span>{battle.eventDate ? formatDate(battle.eventDate) : "Unknown Date"}</span>
