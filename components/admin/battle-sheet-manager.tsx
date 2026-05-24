@@ -91,120 +91,119 @@ export function BattleSheetManager() {
     }
   }, [isOpen]);
 
+  const fetchBattle = useCallback(async (id: string) => {
+    setIsBattleLoading(true);
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("battles")
+      .select(battleSelectQuery)
+      .eq("id", id)
+      .single();
+
+    if (data && !error) {
+      // Map data using mapBattleRow logic from page.tsx
+      const eventRow = Array.isArray(data.event) ? data.event[0] : data.event;
+      const tournamentRow = Array.isArray(data.tournament) ? data.tournament[0] : data.tournament;
+      const divisionRow = Array.isArray(data.division) ? data.division[0] : data.division;
+      const hostRow = Array.isArray(data.host) ? data.host[0] : data.host;
+
+      const participants = (data.battle_participants || []).map((p: any) => ({
+        id: p.id,
+        emcee_id: p.emcee_id,
+        team_side: p.team_side,
+        is_winner: p.is_winner,
+        representing_organization_id: p.representing_organization_id,
+        billed_as: p.billed_as,
+        emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown Emcee",
+        emcee_slug: p.emcee?.slug || null,
+      }));
+
+      const youtube_parts = (data.battle_youtube_parts || []).map((p: any) => ({
+        id: p.id,
+        youtube_video_id: p.youtube_video_id,
+        part_index: p.part_index,
+        part_label: p.part_label,
+        timestamp_start: p.timestamp_start,
+        timestamp_end: p.timestamp_end,
+        youtube_video: p.youtube_video ? {
+          id: p.youtube_video.id,
+          youtube_id: p.youtube_video.youtube_id,
+          youtube_title: p.youtube_video.youtube_title,
+          duration_seconds: p.youtube_video.duration_seconds,
+        } : null,
+      }));
+
+      let visual_title = data.name || data.slug || "Unknown Battle";
+      if (!data.name && participants.length > 0) {
+        const sides = Array.from(new Set(participants.map((p: any) => p.team_side))).sort() as string[];
+        const sideStrings = sides.map(side =>
+          participants
+            .filter((p: any) => p.team_side === side)
+            .map((p: any) => p.emcee_name)
+            .join(" / ")
+        );
+
+        if (sideStrings.length > 1) {
+          visual_title = sideStrings.join(" vs ");
+        } else if (sideStrings.length === 1) {
+          visual_title = `${sideStrings[0]} Exhibition`;
+        }
+      }
+
+      const leagueRowRaw = eventRow?.organization;
+      const leagueRow = Array.isArray(leagueRowRaw) ? leagueRowRaw[0] : leagueRowRaw;
+
+      const logoRowRaw = leagueRow?.logo_image;
+      const logoRow = Array.isArray(logoRowRaw) ? logoRowRaw[0] : logoRowRaw;
+
+      setInitialData({
+        ...data,
+        event: eventRow ? {
+          id: eventRow.id,
+          event_name: eventRow.event_name,
+          slug: eventRow.slug,
+          organization: leagueRow ? {
+            id: leagueRow.id,
+            name: leagueRow.name,
+            slug: leagueRow.slug,
+            logo: logoRow ? { public_url: logoRow.public_url } : null
+          } : null
+        } : null,
+        tournament: tournamentRow ? {
+          id: tournamentRow.id,
+          name: tournamentRow.name,
+          slug: tournamentRow.slug,
+          year: tournamentRow.year
+        } : null,
+        division: divisionRow ? {
+          name: divisionRow.name
+        } : null,
+        host: hostRow ? {
+          stage_name: hostRow.stage_name
+        } : null,
+        participants,
+        visual_title,
+        youtube_parts,
+        battle_judgments: (data.battle_judgments || []).map((j: any) => ({
+          id: j.id,
+          judge_type: j.judge?.emcee_id ? "emcee" : "guest",
+          emcee_id: j.judge?.emcee_id || "",
+          guest_name: j.judge?.guest_name || "",
+          voted_for_team: j.voted_for_team || "a",
+        })),
+      });
+      setEditName(data.name || visual_title || "");
+      setEditSlug(data.slug || "");
+      setEditLogoPreview(logoRow?.public_url || null);
+    }
+    setIsBattleLoading(false);
+  }, []);
+
   useEffect(() => {
     if (editId) {
-      const fetchBattle = async () => {
-        setIsBattleLoading(true);
-        const supabase = createClient();
-        const { data, error } = await supabase
-          .from("battles")
-          .select(battleSelectQuery)
-          .eq("id", editId)
-          .single();
-
-        if (data && !error) {
-          // Map data using mapBattleRow logic from page.tsx
-          const eventRow = Array.isArray(data.event) ? data.event[0] : data.event;
-          const tournamentRow = Array.isArray(data.tournament) ? data.tournament[0] : data.tournament;
-          const divisionRow = Array.isArray(data.division) ? data.division[0] : data.division;
-          const hostRow = Array.isArray(data.host) ? data.host[0] : data.host;
-
-          const participants = (data.battle_participants || []).map((p: any) => ({
-            id: p.id,
-            emcee_id: p.emcee_id,
-            team_side: p.team_side,
-            is_winner: p.is_winner,
-            representing_organization_id: p.representing_organization_id,
-            billed_as: p.billed_as,
-            emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown Emcee",
-            emcee_slug: p.emcee?.slug || null,
-          }));
-
-          const youtube_parts = (data.battle_youtube_parts || []).map((p: any) => ({
-            id: p.id,
-            youtube_video_id: p.youtube_video_id,
-            part_index: p.part_index,
-            part_label: p.part_label,
-            timestamp_start: p.timestamp_start,
-            timestamp_end: p.timestamp_end,
-            youtube_video: p.youtube_video ? {
-              id: p.youtube_video.id,
-              youtube_id: p.youtube_video.youtube_id,
-              youtube_title: p.youtube_video.youtube_title,
-              duration_seconds: p.youtube_video.duration_seconds,
-            } : null,
-          }));
-
-          let visual_title = data.name || data.slug || "Unknown Battle";
-          if (!data.name && participants.length > 0) {
-            const sides = Array.from(new Set(participants.map((p: any) => p.team_side))).sort() as string[];
-            const sideStrings = sides.map(side =>
-              participants
-                .filter((p: any) => p.team_side === side)
-                .map((p: any) => p.emcee_name)
-                .join(" / ")
-            );
-
-            if (sideStrings.length > 1) {
-              visual_title = sideStrings.join(" vs ");
-            } else if (sideStrings.length === 1) {
-              visual_title = `${sideStrings[0]} Exhibition`;
-            }
-          }
-
-          const leagueRowRaw = eventRow?.organization;
-          const leagueRow = Array.isArray(leagueRowRaw) ? leagueRowRaw[0] : leagueRowRaw;
-
-          const logoRowRaw = leagueRow?.logo_image;
-          const logoRow = Array.isArray(logoRowRaw) ? logoRowRaw[0] : logoRowRaw;
-
-          setInitialData({
-            ...data,
-            event: eventRow ? {
-              id: eventRow.id,
-              event_name: eventRow.event_name,
-              slug: eventRow.slug,
-              organization: leagueRow ? {
-                id: leagueRow.id,
-                name: leagueRow.name,
-                slug: leagueRow.slug,
-                logo: logoRow ? { public_url: logoRow.public_url } : null
-              } : null
-            } : null,
-            tournament: tournamentRow ? {
-              id: tournamentRow.id,
-              name: tournamentRow.name,
-              slug: tournamentRow.slug,
-              year: tournamentRow.year
-            } : null,
-            division: divisionRow ? {
-              name: divisionRow.name
-            } : null,
-            host: hostRow ? {
-              stage_name: hostRow.stage_name
-            } : null,
-            participants,
-            visual_title,
-            youtube_parts,
-            battle_judgments: (data.battle_judgments || []).map((j: any) => ({
-              id: j.id,
-              judge_type: j.judge?.emcee_id ? "emcee" : "guest",
-              emcee_id: j.judge?.emcee_id || "",
-              guest_name: j.judge?.guest_name || "",
-              voted_for_team: j.voted_for_team || "a",
-            })),
-          });
-          setEditName(data.name || visual_title || "");
-          setEditSlug(data.slug || "");
-          if (logoRow?.public_url) {
-            setEditLogoPreview(logoRow.public_url);
-          }
-        }
-        setIsBattleLoading(false);
-      };
-      fetchBattle();
+      fetchBattle(editId);
     }
-  }, [editId]);
+  }, [editId, fetchBattle]);
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
@@ -339,7 +338,11 @@ export function BattleSheetManager() {
                     const res = isAdding ? await createBattleAction(formData) : await updateBattleAction(formData);
                     if (res.ok) {
                       mutate((key) => Array.isArray(key) && key[0] === "admin-battles-v3");
-                      closeSheet();
+                      if (isAdding) {
+                        closeSheet();
+                      } else if (editId) {
+                        await fetchBattle(editId);
+                      }
                     }
                     return res;
                   }}
