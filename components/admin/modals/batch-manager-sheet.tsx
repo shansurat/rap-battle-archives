@@ -446,7 +446,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
         
         {/* Header - Matching Emcee Sheet Template */}
         <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4 shrink-0">
-          <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600">
+          {/* <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600">
             {isProcessing ? (
               <Loader2 className="size-6 animate-spin text-red-500" />
             ) : mode === "transcribe" ? (
@@ -458,14 +458,14 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             ) : (
               <Trash2 className="size-6 text-zinc-400" />
             )}
-          </div>
+          </div> */}
           <div className="flex-1 min-w-0">
             <SheetTitle className="text-zinc-100 mt-0 text-xl font-bold">
               Batch Manager
             </SheetTitle>
-            <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
+            {/* <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
               {mode === "transcribe" ? "Automated Pipeline" : mode === "cleanup" ? "Storage Maintenance" : mode === "chapters" ? "AI Chapter Analysis" : "Metadata Sync"}
-            </SheetDescription>
+            </SheetDescription> */}
           </div>
         </SheetHeader>
 
