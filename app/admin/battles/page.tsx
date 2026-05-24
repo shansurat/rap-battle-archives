@@ -30,6 +30,8 @@ type BattleRow = {
   id: string;
   slug: string | null;
   score_tally?: string | null;
+  tally_str?: string | null;
+  winner_name?: string | null;
   event_id: string | null;
   tournament_id: string | null;
   division_id: string | null;
@@ -195,7 +197,8 @@ function mapBattleRow(row: any): BattleRow {
   const logoRow = Array.isArray(logoRowRaw) ? logoRowRaw[0] : logoRowRaw;
 
   const judgments = row.battle_judgments || [];
-  let score_tally;
+  let tally_str = "";
+  
   if (judgments.length > 0) {
     const score: Record<string, number> = {};
     judgments.forEach((j: any) => {
@@ -209,9 +212,21 @@ function mapBattleRow(row: any): BattleRow {
     const allSides = Array.from(new Set([...sidesFromParticipants, ...sidesFromJudgments])).sort();
     
     if (allSides.length > 0) {
-      score_tally = allSides.map(side => score[side] || 0).join(" - ");
+      tally_str = allSides.map(side => score[side] || 0).join(" - ");
     } else {
-      score_tally = "0 - 0";
+      tally_str = "0 - 0";
+    }
+  }
+
+  const winningSide = participants.find((p: any) => p.is_winner)?.team_side;
+  let winner_name = "";
+  if (winningSide) {
+    winner_name = participants
+      .filter((p: any) => p.team_side === winningSide)
+      .map((p: any) => p.emcee_name)
+      .join(" / ");
+    if (!winner_name) {
+      winner_name = `Side ${winningSide.toUpperCase()}`;
     }
   }
 
@@ -243,7 +258,9 @@ function mapBattleRow(row: any): BattleRow {
     participants,
     visual_title,
     youtube_parts,
-    score_tally,
+    tally_str,
+    winner_name,
+    score_tally: tally_str || winner_name ? `${tally_str} ${winner_name}`.trim() : null,
   };
 }
 
@@ -553,7 +570,7 @@ export default function BattlesManagementPage() {
       {isLoading ? (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2280px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[2380px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th className="sticky top-0 left-0 z-50 min-w-[320px] w-[320px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase font-bold text-xs text-zinc-400">Battle</th>
@@ -563,7 +580,7 @@ export default function BattlesManagementPage() {
                   <th className="sticky top-0 z-40 min-w-[300px] w-[300px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Tournament (Stage)</th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Class</th>
                   <th className="sticky top-0 z-40 min-w-[160px] w-[160px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Matchup Setup</th>
-                  <th className="sticky top-0 z-40 min-w-[120px] w-[120px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Score Tally</th>
+                  <th className="sticky top-0 z-40 min-w-[220px] w-[220px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Score Tally</th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase text-left">Language</th>
                   <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase text-left">Created At</th>
                   <th className="sticky top-0 right-0 z-50 min-w-[140px] w-[140px] bg-zinc-800 p-2.5 border-l border-zinc-600/50 uppercase text-left">Status</th>
@@ -614,8 +631,8 @@ export default function BattlesManagementPage() {
                     <td className="relative z-0 min-w-[160px] w-[160px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-4 w-16 bg-zinc-800" />
                     </td>
-                    <td className="relative z-0 min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                      <Skeleton className="h-4 w-12 bg-zinc-800" />
+                    <td className="relative z-0 min-w-[220px] w-[220px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <Skeleton className="h-4 w-28 bg-zinc-800" />
                     </td>
                     <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-4 w-24 bg-zinc-800" />
@@ -639,7 +656,7 @@ export default function BattlesManagementPage() {
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2280px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[2380px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
                 <tr>
                   <th
@@ -706,7 +723,7 @@ export default function BattlesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("score_tally")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -958,8 +975,25 @@ export default function BattlesManagementPage() {
                     <td className="min-w-[160px] w-[160px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                        {formatMatchFormat(battle.match_format)}
                     </td>
-                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
-                       {battle.score_tally || <span className="text-zinc-500">—</span>}
+                    <td className="min-w-[220px] w-[220px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {battle.tally_str ? (
+                          <span className="inline-flex items-center rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] font-bold font-mono text-zinc-400 border border-zinc-800 shrink-0">
+                            {battle.tally_str}
+                          </span>
+                        ) : null}
+                        {battle.winner_name ? (
+                          <span 
+                            className="inline-flex items-center rounded bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-500 border border-amber-500/20 max-w-full animate-fade-in" 
+                            title={`Winner: ${battle.winner_name}`}
+                          >
+                            <Trophy size={11} className="mr-1 shrink-0 text-amber-500" />
+                            <span className="truncate">{battle.winner_name}</span>
+                          </span>
+                        ) : !battle.tally_str ? (
+                          <span className="text-zinc-600 font-bold">—</span>
+                        ) : null}
+                      </div>
                     </td>
                     <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-[10px]">
                       {battle.primary_language || <span className="text-zinc-500">—</span>}
