@@ -392,23 +392,6 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                     </div>
                   )}
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent" />
-
-                  <div className="absolute top-4 right-4 z-20">
-                    <span
-                      className={cn(
-                        "rounded-md backdrop-blur-md border px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none",
-                        battle.battleClass === "tournament"
-                          ? "bg-red-500/20 text-red-400 border-red-500/30"
-                          : battle.battleClass === "promo"
-                            ? "bg-violet-500/20 text-violet-300 border-violet-500/30"
-                            : battle.battleClass === "tryout"
-                              ? "bg-amber-500/20 text-amber-400 border-amber-500/30"
-                              : "bg-emerald-500/20 text-emerald-300 border-emerald-500/30"
-                      )}
-                    >
-                      {battle.battleClass ? battle.battleClass.replace(/_/g, " ") : "Judged"}
-                    </span>
-                  </div>
                 </figure>
 
                 <div className="flex flex-col flex-1 p-5 pt-2 gap-5">
@@ -486,6 +469,33 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                           )}
                         </div>
                       </div>
+                    )}
+                  </div>
+
+                  <div className="mt-auto pt-3 border-t border-zinc-900/50 flex items-center gap-2">
+                    <span
+                      className={cn(
+                        "rounded-md border px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none",
+                        battle.battleClass === "tournament"
+                          ? "bg-red-500/10 text-red-400 border-red-500/20"
+                          : battle.battleClass === "promo"
+                            ? "bg-violet-500/10 text-violet-300 border-violet-500/20"
+                            : battle.battleClass === "tryout"
+                              ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
+                              : "bg-emerald-500/10 text-emerald-300 border-emerald-500/20"
+                      )}
+                    >
+                      {battle.battleClass === "non_tournament_judged" ? "Judged" : battle.battleClass ? battle.battleClass.replace(/_/g, " ") : "Judged"}
+                    </span>
+                    {battle.battleFormat && (
+                      <span className="rounded-md border border-zinc-800 bg-zinc-900/50 px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none text-zinc-500">
+                        {battle.battleFormat}
+                      </span>
+                    )}
+                    {battle.language && battle.language !== "Unknown" && (
+                      <span className="rounded-md border border-zinc-800 bg-zinc-900/50 px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none text-zinc-500">
+                        {battle.language}
+                      </span>
                     )}
                   </div>
                 </div>
