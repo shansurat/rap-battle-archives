@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
+import { useDebounce } from "use-debounce";
 import Image from "next/image";
 import { Check, ChevronDown, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -93,13 +94,21 @@ export default function EmceeDropdown({
 }: EmceeDropdownProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
-  const { data: internalEmceeOptions = [], isLoading: internalLoading } = useEmceeOptions(options ? false : true);
+  const [debouncedSearch] = useDebounce(search, 250);
+
+  const { data: internalEmceeOptions = [], isLoading: internalLoading } = useEmceeOptions(
+    debouncedSearch,
+    options ? false : true
+  );
+  const { data: selectedEmceeData } = useSelectedEmcee(value, !!value);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   const emceeOptions = options || internalEmceeOptions;
   const loading = externalLoading !== undefined ? externalLoading : internalLoading;
 
-  const isDisabled = disabled || loading || emceeOptions.length === 0;
+  const selectedEmcee = selectedEmceeData || emceeOptions.find((emcee) => emcee.id === value) || null;
+
+  const isDisabled = disabled || loading;
 
   useEffect(() => {
     onDisabledChange?.(isDisabled);
@@ -109,31 +118,30 @@ export default function EmceeDropdown({
     const query = search.trim().toLowerCase();
 
     let filtered = emceeOptions;
-    if (query) {
+    if (options && query) {
       filtered = emceeOptions.filter((emcee) =>
         (emcee.stage_name || "").toLowerCase().includes(query) ||
         (emcee.real_name || "").toLowerCase().includes(query)
       );
     }
 
-    // Sort to put selected emcee first
+    return filtered;
+  }, [emceeOptions, search, options]);
+
+  const visibleEmceeOptions = useMemo(() => {
+    let list = [...filteredEmceeOptions];
+    if (selectedEmcee && !list.some((e) => e.id === selectedEmcee.id)) {
+      list = [selectedEmcee, ...list];
+    }
     if (value) {
-      return [...filtered].sort((a, b) => {
+      list.sort((a, b) => {
         if (a.id === value) return -1;
         if (b.id === value) return 1;
         return 0;
       });
     }
-
-    return filtered;
-  }, [emceeOptions, search, value]);
-
-  const visibleEmceeOptions = useMemo(
-    () => filteredEmceeOptions.slice(0, 5),
-    [filteredEmceeOptions],
-  );
-
-  const selectedEmcee = emceeOptions.find((emcee) => emcee.id === value) || null;
+    return list.slice(0, 5);
+  }, [filteredEmceeOptions, selectedEmcee, value]);
 
   // Removed redundant fetch as we are using SWR hook now
 
@@ -299,32 +307,191 @@ export default function EmceeDropdown({
   );
 }
 
-export function useEmceeOptions(shouldFetch: boolean = true) {
+export function useEmceeOptions(search: string = "", shouldFetch: boolean = true) {
   return useSWR(
-    shouldFetch ? "dropdown-emcee-options" : null,
+    shouldFetch ? `dropdown-emcee-options-${search}` : null,
     async () => {
       const supabase = createClient();
-      const { data, error } = await supabase
-        .from("emcee_dropdown_options")
-        .select("id, stage_name, real_name, status, avatar_url, avatar_alt_text, battle_count, organization_count, crew_count")
-        .neq("status", "merged")
-        .order("stage_name", { ascending: true });
+      let query = supabase
+        .from("emcees")
+        .select(`
+          id,
+          stage_name,
+          real_name,
+          status,
+          images:avatar_id (
+            public_url,
+            alt_text
+          ),
+          battle_participants (
+            battle:battle_id (
+              event:event_id (organization_id),
+              tournament:tournament_id (organization_id),
+              division:division_id (organization_id)
+            )
+          ),
+          emcee_crews (
+            count
+          )
+        `)
+        .neq("status", "merged");
+
+      const isSearching = !!(search && search.trim());
+      if (isSearching) {
+        query = query.or(`stage_name.ilike.%${search}%,real_name.ilike.%${search}%`);
+      }
+
+      query = query.order("stage_name", { ascending: true });
+
+      if (isSearching) {
+        query = query.limit(5);
+      }
+
+      const { data, error } = await query;
 
       if (error || !data) {
         console.error("Error loading emcees:", error);
         return [];
       }
 
-      return data.map((emcee: any) => ({
+      interface EmceeQueryResult {
+        id: string;
+        stage_name: string | null;
+        real_name: string | null;
+        status: string | null;
+        images: {
+          public_url: string | null;
+          alt_text: string | null;
+        } | null;
+        battle_participants: Array<{
+          battle: {
+            event: { organization_id: string | null } | null;
+            tournament: { organization_id: string | null } | null;
+            division: { organization_id: string | null } | null;
+          } | null;
+        }> | null;
+        emcee_crews: Array<{ count: number }> | null;
+      }
+
+      const emceeData = data as unknown as EmceeQueryResult[];
+
+      return emceeData.map((emcee) => {
+        // Calculate battle count
+        const battle_count = emcee.battle_participants?.length || 0;
+
+        // Calculate crew count
+        const crew_count = emcee.emcee_crews?.[0]?.count || 0;
+
+        // Calculate distinct organization count
+        const orgIds = new Set<string>();
+        emcee.battle_participants?.forEach((bp) => {
+          const b = bp.battle;
+          if (!b) return;
+          const eventOrg = b.event?.organization_id;
+          const tourneyOrg = b.tournament?.organization_id;
+          const divOrg = b.division?.organization_id;
+          if (eventOrg) orgIds.add(eventOrg);
+          if (tourneyOrg) orgIds.add(tourneyOrg);
+          if (divOrg) orgIds.add(divOrg);
+        });
+        const organization_count = orgIds.size;
+
+        return {
+          id: emcee.id,
+          stage_name: emcee.stage_name || null,
+          real_name: emcee.real_name || null,
+          avatar_url: emcee.images?.public_url || null,
+          avatar_alt_text: emcee.images?.alt_text || null,
+          battle_count,
+          organization_count,
+          crew_count,
+        };
+      }) as EmceeOption[];
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
+  );
+}
+
+export function useSelectedEmcee(emceeId: string | null, shouldFetch: boolean = true) {
+  return useSWR(
+    shouldFetch && emceeId ? `selected-emcee-${emceeId}` : null,
+    async () => {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("emcees")
+        .select(`
+          id,
+          stage_name,
+          real_name,
+          status,
+          images:avatar_id (
+            public_url,
+            alt_text
+          ),
+          battle_participants (
+            battle:battle_id (
+              event:event_id (organization_id),
+              tournament:tournament_id (organization_id),
+              division:division_id (organization_id)
+            )
+          ),
+          emcee_crews (
+            count
+          )
+        `)
+        .eq("id", emceeId)
+        .single();
+
+      if (error || !data) return null;
+
+      interface EmceeSingleResult {
+        id: string;
+        stage_name: string | null;
+        real_name: string | null;
+        status: string | null;
+        images: {
+          public_url: string | null;
+          alt_text: string | null;
+        } | null;
+        battle_participants: Array<{
+          battle: {
+            event: { organization_id: string | null } | null;
+            tournament: { organization_id: string | null } | null;
+            division: { organization_id: string | null } | null;
+          } | null;
+        }> | null;
+        emcee_crews: Array<{ count: number }> | null;
+      }
+
+      const emcee = data as unknown as EmceeSingleResult;
+
+      // Calculate counts for selected emcee
+      const battle_count = emcee.battle_participants?.length || 0;
+      const crew_count = emcee.emcee_crews?.[0]?.count || 0;
+
+      const orgIds = new Set<string>();
+      emcee.battle_participants?.forEach((bp) => {
+        const b = bp.battle;
+        if (!b) return;
+        const eventOrg = b.event?.organization_id;
+        const tourneyOrg = b.tournament?.organization_id;
+        const divOrg = b.division?.organization_id;
+        if (eventOrg) orgIds.add(eventOrg);
+        if (tourneyOrg) orgIds.add(tourneyOrg);
+        if (divOrg) orgIds.add(divOrg);
+      });
+      const organization_count = orgIds.size;
+
+      return {
         id: emcee.id,
         stage_name: emcee.stage_name || null,
         real_name: emcee.real_name || null,
-        avatar_url: emcee.avatar_url || null,
-        avatar_alt_text: emcee.avatar_alt_text || null,
-        battle_count: emcee.battle_count || 0,
-        organization_count: emcee.organization_count || 0,
-        crew_count: emcee.crew_count || 0,
-      })) as EmceeOption[];
+        avatar_url: emcee.images?.public_url || null,
+        avatar_alt_text: emcee.images?.alt_text || null,
+        battle_count,
+        organization_count,
+        crew_count,
+      } as EmceeOption;
     },
     { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
