@@ -1234,3 +1234,18 @@ export async function fetchYoutubeVideoDetailsAction(
   }
 }
 
+export async function clearChapterStatusesAction(videoIds: string[]): Promise<VideoActionResult> {
+  try {
+    if (videoIds.length === 0) return { ok: true };
+    const keys = videoIds.map(id => CACHE_KEYS.chapterStatus(id));
+    const CHUNK_SIZE = 100;
+    for (let i = 0; i < keys.length; i += CHUNK_SIZE) {
+      const chunk = keys.slice(i, i + CHUNK_SIZE);
+      await redis.del(...chunk);
+    }
+    return { ok: true };
+  } catch (err: any) {
+    return { ok: false, error: err.message || "Failed to clear statuses" };
+  }
+}
+

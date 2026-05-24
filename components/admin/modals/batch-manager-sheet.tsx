@@ -23,7 +23,8 @@ import {
   cleanupOrphanedAudioAction,
   getMissingChaptersAction,
   magicLoadChaptersAction,
-  getChapterGenerationStatusAction
+  getChapterGenerationStatusAction,
+  clearChapterStatusesAction
 } from "@/app/admin/youtube-videos/actions";
 import { cn } from "@/lib/utils";
 import {
@@ -220,14 +221,21 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             const res = await magicLoadChaptersAction(task.id, 'utterances');
             if (!res.ok) {
               updateTask(task.id, { status: "error", error: res.error || "AI failed" });
+              
+              const errMsg = res.error || "";
+              if (errMsg.includes('429') || errMsg.toLowerCase().includes('quota') || errMsg.toLowerCase().includes('rate limit') || errMsg.toLowerCase().includes('exhausted')) {
+                stopRef.current = true;
+                setIsHalted(true);
+              }
               continue;
             }
           } catch (err: any) {
             updateTask(task.id, { status: "error", error: err.message });
             
             // If rate limited or quota exceeded, stop the whole batch
-            if (err.message?.includes('429') || err.message?.toLowerCase().includes('quota')) {
+            if (err.message?.includes('429') || err.message?.toLowerCase().includes('quota') || err.message?.toLowerCase().includes('rate limit') || err.message?.toLowerCase().includes('exhausted')) {
               stopRef.current = true;
+              setIsHalted(true);
             }
             continue;
           }
@@ -243,6 +251,12 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                 finished = true;
               } else if (statusRes.status === "error") {
                 updateTask(task.id, { status: "error", error: statusRes.error || "AI failed", subStatus: "Failed" });
+                
+                const errMsg = statusRes.error || "";
+                if (errMsg.includes('429') || errMsg.toLowerCase().includes('quota') || errMsg.toLowerCase().includes('rate limit') || errMsg.toLowerCase().includes('exhausted')) {
+                  stopRef.current = true;
+                  setIsHalted(true);
+                }
                 finished = true;
               } else {
                 updateTask(task.id, { status: "processing", subStatus: "AI is analyzing transcript..." });
@@ -348,11 +362,22 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
     stopRef.current = true; 
     setIsHalted(true);
   };
-  const handleRetry = () => {
+  const handleRetry = async () => {
+    const failedTaskIds = tasks.filter(t => t.status === "error").map(t => t.id);
+    if (failedTaskIds.length === 0) return;
+
     setTasks(prev => prev.map(t =>
       t.status === "error" ? { ...t, status: "pending" as TaskStatus, error: undefined, subStatus: undefined } : t
     ));
+
+    try {
+      await clearChapterStatusesAction(failedTaskIds);
+    } catch (err) {
+      console.error("Failed to clear retry statuses on server:", err);
+    }
   };
+
+
 
   const completed = tasks.filter(t => t.status === "completed").length;
   const failed = tasks.filter(t => t.status === "error").length;
@@ -571,6 +596,8 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                   <RotateCcw className="size-4" />
                 </button>
               )}
+
+
 
               {!isProcessing && pending > 0 && (
                 <button
