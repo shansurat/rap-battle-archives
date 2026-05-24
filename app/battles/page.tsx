@@ -1,18 +1,94 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-
-
-export const metadata: Metadata = {
-  title: "Battles | Rap Battle Archives",
-  description: "Explore the archive of battle rap matchups and recordings.",
-};
-import { createClient } from "@/lib/supabase/server";
+import { unstable_cache } from "next/cache";
+import { createClient as createSupabaseClient } from "@supabase/supabase-js";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Search, X, Calendar, Trophy, Eye, Shield, ArrowRight } from "lucide-react";
 import { BattleSearch } from "./battle-search";
+
+export const metadata: Metadata = {
+  title: "Battles | Rap Battle Archives",
+  description: "Explore the archive of battle rap matchups and recordings.",
+};
+
+const SUPABASE_PAGE_SIZE = 1000;
+
+const BATTLES_SELECT = `
+  id,
+  slug,
+  name,
+  match_format,
+  view_count,
+  vocal_format,
+  primary_language,
+  tournament_stage,
+  match_type,
+  is_promo,
+  guest_host_name,
+  created_at,
+  updated_at,
+  status,
+  battle_youtube_parts(
+    part_index,
+    timestamp_start,
+    timestamp_end,
+    part_label,
+    youtube_video:youtube_video_id(id, youtube_id, status, published_at, created_at)
+  ),
+  battle_participants(
+    team_side,
+    billed_as,
+    is_winner,
+    emcee:emcee_id(id, stage_name, slug),
+    organization:representing_organization_id(id, name, slug)
+  ),
+  host:host_id(id, stage_name, slug),
+  event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug)),
+  tournament:tournament_id(id, name, slug, year, organization:organization_id(id, name, slug)),
+  division:division_id(id, name, slug)
+`;
+
+const getCachedBattles = unstable_cache(
+  async () => {
+    const supabase = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+    );
+
+    // Supabase caps results at 1,000 rows by default.
+    // Paginate through all rows to get the full dataset.
+    const allData: any[] = [];
+    let from = 0;
+
+    while (true) {
+      const { data, error } = await supabase
+        .from("battles")
+        .select(BATTLES_SELECT)
+        .eq("status", "published")
+        .range(from, from + SUPABASE_PAGE_SIZE - 1);
+
+      if (error) {
+        throw error;
+      }
+
+      if (!data || data.length === 0) break;
+
+      allData.push(...data);
+
+      // If we got fewer rows than the page size, we've reached the end
+      if (data.length < SUPABASE_PAGE_SIZE) break;
+
+      from += SUPABASE_PAGE_SIZE;
+    }
+
+    return allData;
+  },
+  ["battles-archive-list-v1"],
+  { revalidate: 3600, tags: ["battles"] }
+);
 
 // Assign participant letters: a, b, c, ...
 function getParticipantLetter(idx: number) {
@@ -69,85 +145,18 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
-  const supabase = await createClient();
-  
-  let queryBuilder = supabase
-    .from("battles_pagination_view")
-    .select(`
-      id,
-      slug,
-      name,
-      match_format,
-      view_count,
-      vocal_format,
-      primary_language,
-      tournament_stage,
-      match_type,
-      is_promo,
-      guest_host_name,
-      created_at,
-      updated_at,
-      effective_date,
-      battle_youtube_parts(
-        part_index,
-        timestamp_start,
-        timestamp_end,
-        part_label,
-        youtube_video:youtube_videos(id, youtube_id, status, published_at, created_at)
-      ),
-      battle_participants(
-        team_side,
-        billed_as,
-        is_winner,
-        emcee:emcee_id(id, stage_name, slug),
-        organization:representing_organization_id(id, name, slug)
-      ),
-      host:host_id(id, stage_name, slug),
-      event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug)),
-      tournament:tournament_id(id, name, slug, year, organization:organization_id(id, name, slug)),
-      division:division_id(id, name, slug)
-    `, { count: "exact" })
-    .eq("status", "published");
-
-  if (searchQuery) {
-    queryBuilder = queryBuilder.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
-  }
-
-  const { data, count, error } = await queryBuilder
-    .order("effective_date", { ascending: false })
-    .range(from, to);
-
-  // Fetch breakdown stats for the current search using separate queries to avoid filter pollution
-  const [tournamentStats, promoStats] = await Promise.all([
-    (() => {
-      let q = supabase
-        .from("battles_pagination_view")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "published")
-        .eq("match_type", "tournament");
-      if (searchQuery) q = q.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
-      return q;
-    })(),
-    (() => {
-      let q = supabase
-        .from("battles_pagination_view")
-        .select("id", { count: "exact", head: true })
-        .eq("status", "published")
-        .eq("match_type", "promo");
-      if (searchQuery) q = q.ilike("search_text", `%${searchQuery.toLowerCase()}%`);
-      return q;
-    })()
-  ]);
-
-  if (error) {
+  let allBattles: any[] = [];
+  try {
+    allBattles = await getCachedBattles();
+  } catch (error: any) {
     return (
       <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
-        <p>Database Error: {error.message}</p>
+        <p>Database Error: {error.message || "Failed to load battles."}</p>
       </div>
     );
   }
 
-  const battles = (data || []).map((row: any) => {
+  const mappedBattles = allBattles.map((row: any) => {
     const host = Array.isArray(row.host) ? row.host[0] : row.host;
     const event = Array.isArray(row.event) ? row.event[0] : row.event;
     const tournament = row.tournament && Array.isArray(row.tournament) ? row.tournament[0] : row.tournament;
@@ -166,6 +175,8 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
     const youtubeId = primaryVideo?.youtube_id || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].youtube_id : null);
     const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null;
     const youtubePublishedAt = primaryVideo?.published_at || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].published_at : null);
+    const effectiveDate = event?.date || youtubePublishedAt || row.created_at;
+
     return {
       id: row.id,
       slug: row.slug || null,
@@ -181,7 +192,7 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
       eventName: event?.event_name || null,
       eventCity: event?.city || null,
       eventCountry: event?.country || null,
-      eventDate: row.effective_date || event?.date || youtubePublishedAt || null,
+      eventDate: effectiveDate || null,
       tournamentName: tournament?.name || null,
       tournamentYear: tournament?.year || null,
       divisionName: division?.name || null,
@@ -209,40 +220,100 @@ async function BattlesGrid({ page = 1, searchQuery = "" }: { page?: number, sear
     };
   });
 
-  // Removed in-memory sort logic as it is now handled by the database view
-// ...existing code...
-    if (!battles.length) {
-      return (
-        <div className="flex h-64 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950/20 text-zinc-400">
-          <p>No battles found.</p>
-        </div>
+  // Filter based on search query
+  let filtered = mappedBattles;
+  if (searchQuery) {
+    const q = searchQuery.toLowerCase().trim();
+    filtered = mappedBattles.filter(b => {
+      const nameMatch = b.title?.toLowerCase().includes(q) || b.slug?.toLowerCase().includes(q);
+      const eventMatch = b.eventName?.toLowerCase().includes(q);
+      const tournamentMatch = b.tournamentName?.toLowerCase().includes(q);
+      const hostMatch = b.hostName?.toLowerCase().includes(q);
+      const guestHostMatch = b.guestHostName?.toLowerCase().includes(q);
+      const organizationMatch = b.organizationName?.toLowerCase().includes(q);
+      const participantMatch = b.participants?.some((p: any) => 
+        p.emceeName?.toLowerCase().includes(q) || 
+        p.billedAs?.toLowerCase().includes(q) ||
+        p.organizationName?.toLowerCase().includes(q)
       );
-    }
+      return nameMatch || eventMatch || tournamentMatch || hostMatch || guestHostMatch || organizationMatch || participantMatch;
+    });
+  }
 
-    const totalPages = count ? Math.ceil(count / PAGE_SIZE) : 0;
-    const tournamentCount = tournamentStats.count || 0;
-    const promoCount = promoStats.count || 0;
+  // Sort by effective date descending
+  filtered.sort((a, b) => {
+    const dateA = a.eventDate ? new Date(a.eventDate).getTime() : 0;
+    const dateB = b.eventDate ? new Date(b.eventDate).getTime() : 0;
+    return dateB - dateA;
+  });
 
+  const count = filtered.length;
+  const battles = filtered.slice(from, to + 1);
+
+  if (!battles.length) {
     return (
-      <div className="flex flex-col gap-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 px-2 py-4 border-b border-zinc-900/50">
-          <div className="flex items-center gap-4 text-[10px] font-bold uppercase tracking-[0.2em]">
-            <span className="text-zinc-500">Search Results</span>
-            <div className="h-1 w-1 rounded-full bg-zinc-800" />
-            <span className="text-zinc-100">{count?.toLocaleString()} Battles</span>
-          </div>
-          
-          <div className="flex items-center gap-6">
-            <div className="flex items-center gap-2">
-              <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Tournament</span>
-              <span className="text-xs font-black text-red-500 font-mono bg-red-500/10 px-2 py-0.5 rounded-md border border-red-500/20">{tournamentCount.toLocaleString()}</span>
-            </div>
-            <div className="flex items-center gap-2">
-              <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Promo</span>
-              <span className="text-xs font-black text-zinc-400 font-mono bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-700">{promoCount.toLocaleString()}</span>
-            </div>
-          </div>
+      <div className="flex h-64 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950/20 text-zinc-400">
+        <p>No battles found.</p>
+      </div>
+    );
+  }
+
+  const totalPages = Math.ceil(count / PAGE_SIZE);
+  const tournamentCount = filtered.filter(b => b.battleClass === "tournament").length;
+  const promoCount = filtered.filter(b => b.battleClass === "promo").length;
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="sticky top-20 z-40 flex flex-wrap items-center justify-between gap-4 px-2 py-4 border-b border-zinc-900/50 bg-zinc-950/95 backdrop-blur-sm">
+        <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em]">
+          <span className="text-zinc-100 font-mono">{battles.length.toLocaleString()}</span>
+          <span className="text-zinc-600">/</span>
+          <span className="text-zinc-400 font-mono">{count.toLocaleString()}</span>
+          <span className="text-zinc-500">battles</span>
         </div>
+        
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2">
+            <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Tournament</span>
+            <span className="text-xs font-black text-red-500 font-mono bg-red-500/10 px-2 py-0.5 rounded-md border border-red-500/20">{tournamentCount.toLocaleString()}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Promo</span>
+            <span className="text-xs font-black text-zinc-400 font-mono bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-700">{promoCount.toLocaleString()}</span>
+          </div>
+
+          {totalPages > 1 && (
+            <>
+              <div className="h-4 w-px bg-zinc-800" />
+              <div className="flex items-center gap-1">
+                <Link
+                  href={`/battles?page=${Math.max(1, page - 1)}${searchQuery ? `&q=${searchQuery}` : ""}`}
+                  scroll={false}
+                  className={cn(
+                    "flex h-6 w-6 items-center justify-center rounded text-zinc-600 transition-colors hover:text-zinc-300",
+                    page <= 1 && "pointer-events-none opacity-20"
+                  )}
+                  aria-label="Previous page"
+                >
+                  <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+                </Link>
+                <span className="text-[10px] font-bold text-zinc-500 font-mono tabular-nums">{page}<span className="text-zinc-700 mx-px">/</span>{totalPages}</span>
+                <Link
+                  href={`/battles?page=${page + 1}${searchQuery ? `&q=${searchQuery}` : ""}`}
+                  scroll={false}
+                  className={cn(
+                    "flex h-6 w-6 items-center justify-center rounded text-zinc-600 transition-colors hover:text-zinc-300",
+                    page >= totalPages && "pointer-events-none opacity-20"
+                  )}
+                  aria-label="Next page"
+                >
+                  <svg className="w-2.5 h-2.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+                </Link>
+              </div>
+            </>
+          )}
+        </div>
+      </div>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         {battles.map((battle) => {
