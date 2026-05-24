@@ -162,9 +162,9 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
     const tournament = row.tournament && Array.isArray(row.tournament) ? row.tournament[0] : row.tournament;
     const division = row.division && Array.isArray(row.division) ? row.division[0] : row.division;
 
-    const org = (event?.organization && (Array.isArray(event.organization) ? event.organization[0] : event.organization)) || 
-                (tournament?.organization && (Array.isArray(tournament.organization) ? tournament.organization[0] : tournament.organization));
-    
+    const org = (event?.organization && (Array.isArray(event.organization) ? event.organization[0] : event.organization)) ||
+      (tournament?.organization && (Array.isArray(tournament.organization) ? tournament.organization[0] : tournament.organization));
+
     const participants = row.battle_participants && Array.isArray(row.battle_participants) ? row.battle_participants : [];
     const battleTitle = row.name || (row.slug ? formatBattleTitle(row.slug) : "Untitled Battle");
     const videoParts = Array.isArray(row.battle_youtube_parts)
@@ -231,8 +231,8 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       const hostMatch = b.hostName?.toLowerCase().includes(q);
       const guestHostMatch = b.guestHostName?.toLowerCase().includes(q);
       const organizationMatch = b.organizationName?.toLowerCase().includes(q);
-      const participantMatch = b.participants?.some((p: any) => 
-        p.emceeName?.toLowerCase().includes(q) || 
+      const participantMatch = b.participants?.some((p: any) =>
+        p.emceeName?.toLowerCase().includes(q) ||
         p.billedAs?.toLowerCase().includes(q) ||
         p.organizationName?.toLowerCase().includes(q)
       );
@@ -287,7 +287,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
           <span className="text-zinc-400 font-mono">{count.toLocaleString()}</span>
           <span className="text-zinc-500">battles</span>
         </div>
-        
+
         <div className="flex items-center gap-6">
           <div className="flex items-center gap-2">
             <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Tournament</span>
@@ -367,7 +367,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
         </div>
       </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
         {battles.map((battle) => {
           // Assign participant labels: a, b, c, ...
           const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
@@ -391,8 +391,8 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                       <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-700">No Signal</span>
                     </div>
                   )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/20 to-transparent opacity-60" />
-                  
+                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent" />
+
                   <div className="absolute top-4 right-4 z-20">
                     <span
                       className={cn(
@@ -411,7 +411,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                   </div>
                 </figure>
 
-                <div className="flex flex-col flex-1 p-5 gap-5">
+                <div className="flex flex-col flex-1 p-5 pt-2 gap-5">
                   <div className="space-y-2">
                     <h2 className="text-xl font-black tracking-normal text-white leading-tight transition-colors group-hover:text-red-500 line-clamp-2">
                       {battle.title.split(' ').map((word: string, i: number) => (
@@ -490,41 +490,41 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
             </Link>
           );
         })}
-        </div>
-
-        {/* Pagination Controls */}
-        {totalPages > 1 && (
-          <nav className="flex items-center justify-center gap-2 py-8 border-t border-zinc-900 mt-8">
-            <Link
-              href={`/battles${linkParams(Math.max(1, page - 1))}`}
-              className={cn(
-                "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
-                page <= 1 && "pointer-events-none opacity-20"
-              )}
-            >
-              Prev
-            </Link>
-            
-            <div className="flex items-center gap-1 px-4">
-              <span className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest mr-2">Page</span>
-              <span className="text-sm font-black text-red-600 font-mono">{page}</span>
-              <span className="text-zinc-600 text-sm font-mono mx-1">/</span>
-              <span className="text-sm font-bold text-zinc-500 font-mono">{totalPages}</span>
-            </div>
-
-            <Link
-              href={`/battles${linkParams(page + 1)}`}
-              className={cn(
-                "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
-                page >= totalPages && "pointer-events-none opacity-20"
-              )}
-            >
-              Next
-            </Link>
-          </nav>
-        )}
       </div>
-    );
+
+      {/* Pagination Controls */}
+      {totalPages > 1 && (
+        <nav className="flex items-center justify-center gap-2 py-8 border-t border-zinc-900 mt-8">
+          <Link
+            href={`/battles${linkParams(Math.max(1, page - 1))}`}
+            className={cn(
+              "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+              page <= 1 && "pointer-events-none opacity-20"
+            )}
+          >
+            Prev
+          </Link>
+
+          <div className="flex items-center gap-1 px-4">
+            <span className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest mr-2">Page</span>
+            <span className="text-sm font-black text-red-600 font-mono">{page}</span>
+            <span className="text-zinc-600 text-sm font-mono mx-1">/</span>
+            <span className="text-sm font-bold text-zinc-500 font-mono">{totalPages}</span>
+          </div>
+
+          <Link
+            href={`/battles${linkParams(page + 1)}`}
+            className={cn(
+              "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
+              page >= totalPages && "pointer-events-none opacity-20"
+            )}
+          >
+            Next
+          </Link>
+        </nav>
+      )}
+    </div>
+  );
 }
 
 async function BattlesSection({
