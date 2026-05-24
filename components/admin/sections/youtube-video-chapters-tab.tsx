@@ -26,7 +26,8 @@ import {
   updateVideoChapterAction,
   deleteVideoChapterAction,
   magicLoadChaptersAction,
-  deleteAllVideoChaptersAction
+  deleteAllVideoChaptersAction,
+  getChapterGenerationStatusAction
 } from "@/app/admin/youtube-videos/actions";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
@@ -174,6 +175,13 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
 
   const chapters = (chaptersData?.ok ? chaptersData.data : []) as any[];
   const chapterRefs = useRef<{ [key: string]: HTMLDivElement | null }>({});
+  const isMountedRef = useRef(true);
+  useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+    };
+  }, []);
 
   // Active chapter tracking
   const activeChapterId = useMemo(() => {
@@ -267,15 +275,41 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
     try {
       const result = await magicLoadChaptersAction(videoId, magicSource);
       if (result.ok) {
-        toast.success("Magic Load successful! Chapters generated.");
-        mutate();
+        let finished = false;
+        while (!finished && isMountedRef.current) {
+          await new Promise(resolve => setTimeout(resolve, 3000));
+          if (!isMountedRef.current) break;
+
+          const statusRes = await getChapterGenerationStatusAction(videoId);
+          if (statusRes.ok) {
+            if (statusRes.status === "completed") {
+              if (isMountedRef.current) {
+                toast.success("Magic Load successful! Chapters generated.");
+                mutate();
+              }
+              finished = true;
+            } else if (statusRes.status === "error") {
+              if (isMountedRef.current) {
+                toast.error(statusRes.error || "AI failed to identify chapters.");
+              }
+              finished = true;
+            }
+          } else {
+            if (isMountedRef.current) {
+              toast.error(statusRes.error || "Failed to check status.");
+            }
+            finished = true;
+          }
+        }
       } else {
         toast.error(result.error);
       }
     } catch (err) {
       toast.error("Magic Load failed. Check console for details.");
     } finally {
-      setIsMagicLoading(false);
+      if (isMountedRef.current) {
+        setIsMagicLoading(false);
+      }
     }
   };
 

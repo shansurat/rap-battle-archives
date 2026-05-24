@@ -22,7 +22,7 @@ function parseGeminiResponse(text: string) {
  * Generates video chapters based on transcription data.
  * Supports raw full_text or structured AssemblyAI utterances.
  */
-export async function generateChaptersWithGemini(data: string | any[]) {
+export async function generateChaptersWithGemini(data: string | any[], emcees?: string[]) {
   const model = genAI.getGenerativeModel({ model: MODEL_NAME });
 
   let inputContent = "";
@@ -37,11 +37,18 @@ export async function generateChaptersWithGemini(data: string | any[]) {
     inputContent = data;
   }
 
+  const emceesContext = emcees && emcees.length > 0
+    ? `The emcees participating in this battle are: ${emcees.join(", ")}. 
+    Identify which speaker (e.g., Speaker A, Speaker B, Speaker 0, Speaker 1, etc.) corresponds to which emcee based on who is rapping/speaking in each round, and use their actual stage names in the chapter titles instead of generic speaker tags.`
+    : "";
+
   const prompt = `
     You are an expert at analyzing Filipino rap battle transcripts (FlipTop style).
     Your task is to identify key segments in the video and provide timestamps for them.
     
     The input is a transcription ${Array.isArray(data) ? "with speaker tags and millisecond timestamps" : "text"}.
+    
+    ${emceesContext}
     
     Typical segments to look for with HIGH granularity:
     - "Promo" / "Intro": General event intros or promotional segments.
@@ -73,7 +80,7 @@ export async function generateChaptersWithGemini(data: string | any[]) {
     6. If a segment is clearly promotional (e.g., "Shoutout to our sponsors"), use "promo".
 
     Transcription Data:
-    ${inputContent.substring(0, 30000)} 
+    ${inputContent} 
   `;
 
   try {

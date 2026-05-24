@@ -13,4 +13,5 @@ export const redis = new Redis({
 export const CACHE_KEYS = {
   transcription: (videoId: string) => `transcription:${videoId}`,
   transcriptionStatus: (assemblyId: string) => `transcription_status:${assemblyId}`,
+  chapterStatus: (videoId: string) => `chapter_status:${videoId}`,
 };

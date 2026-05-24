@@ -22,7 +22,8 @@ import {
   getOrphanedAudioAction,
   cleanupOrphanedAudioAction,
   getMissingChaptersAction,
-  magicLoadChaptersAction
+  magicLoadChaptersAction,
+  getChapterGenerationStatusAction
 } from "@/app/admin/youtube-videos/actions";
 import { cn } from "@/lib/utils";
 import {
@@ -58,6 +59,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
   const [tasks, setTasks] = useState<TranscriptionTask[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
+  const [isHalted, setIsHalted] = useState(false);
   const stopRef = useRef(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -88,13 +90,25 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
       } else if (mode === "chapters") {
         const res = await getMissingChaptersAction();
         if (res.ok && res.data) {
-          setTasks(res.data.map((v: any) => ({
-            id: v.id,
-            youtube_id: v.youtube_id,
-            title: v.youtube_title || v.youtube_id,
-            status: "pending" as TaskStatus,
-            hasTranscription: v.youtube_video_transcriptions && v.youtube_video_transcriptions.length > 0
-          })));
+          setTasks(res.data.map((v: any) => {
+            let status: TaskStatus = "pending";
+            if (v.chapter_status === "processing") {
+              status = "processing";
+            } else if (v.chapter_status === "completed") {
+              status = "completed";
+            } else if (v.chapter_status === "error") {
+              status = "error";
+            }
+            return {
+              id: v.id,
+              youtube_id: v.youtube_id,
+              title: v.youtube_title || v.youtube_id,
+              status,
+              error: v.chapter_error || undefined,
+              subStatus: v.chapter_status === "processing" ? "AI is analyzing transcript..." : undefined,
+              hasTranscription: v.youtube_video_transcriptions && v.youtube_video_transcriptions.length > 0
+            };
+          }));
         }
       }
     } finally {
@@ -103,15 +117,23 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
   }, [mode]);
 
   useEffect(() => {
-    if (open) fetchData();
+    if (open) {
+      setIsHalted(false);
+      fetchData();
+    }
   }, [open, fetchData]);
 
   useEffect(() => {
     if (!open && !isProcessing) {
       setTasks([]);
+      setIsHalted(false);
       if (pollRef.current) clearInterval(pollRef.current);
     }
   }, [open, isProcessing]);
+
+  useEffect(() => {
+    setIsHalted(false);
+  }, [mode]);
 
   useEffect(() => {
     return () => { if (pollRef.current) clearInterval(pollRef.current); };
@@ -174,13 +196,14 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
 
   const runChapterBatch = useCallback(async () => {
     stopRef.current = false;
+    setIsHalted(false);
     setIsProcessing(true);
 
-    const pendingTasks = tasks.filter(t => t.status === "pending");
+    const activeTasks = tasks.filter(t => t.status === "pending" || t.status === "processing");
     
     const worker = async () => {
-      while (pendingTasks.length > 0 && !stopRef.current) {
-        const task = pendingTasks.shift();
+      while (activeTasks.length > 0 && !stopRef.current) {
+        const task = activeTasks.shift();
         if (!task) break;
         
         if (mode === 'chapters' && !task.hasTranscription) {
@@ -188,22 +211,53 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
           continue;
         }
 
-        updateTask(task.id, { status: "processing", subStatus: "AI is analyzing transcript..." });
+        const alreadyStarted = task.status === "processing";
+
+        if (!alreadyStarted) {
+          updateTask(task.id, { status: "processing", subStatus: "AI is analyzing transcript..." });
+          
+          try {
+            const res = await magicLoadChaptersAction(task.id, 'utterances');
+            if (!res.ok) {
+              updateTask(task.id, { status: "error", error: res.error || "AI failed" });
+              continue;
+            }
+          } catch (err: any) {
+            updateTask(task.id, { status: "error", error: err.message });
+            
+            // If rate limited or quota exceeded, stop the whole batch
+            if (err.message?.includes('429') || err.message?.toLowerCase().includes('quota')) {
+              stopRef.current = true;
+            }
+            continue;
+          }
+        }
         
         try {
-          const res = await magicLoadChaptersAction(task.id, 'utterances');
-          if (res.ok) {
-            updateTask(task.id, { status: "completed", subStatus: "Chapters Generated" });
-          } else {
-            updateTask(task.id, { status: "error", error: res.error || "AI failed" });
+          let finished = false;
+          while (!finished && !stopRef.current) {
+            const statusRes = await getChapterGenerationStatusAction(task.id);
+            if (statusRes.ok) {
+              if (statusRes.status === "completed") {
+                updateTask(task.id, { status: "completed", subStatus: "Chapters Generated" });
+                finished = true;
+              } else if (statusRes.status === "error") {
+                updateTask(task.id, { status: "error", error: statusRes.error || "AI failed", subStatus: "Failed" });
+                finished = true;
+              } else {
+                updateTask(task.id, { status: "processing", subStatus: "AI is analyzing transcript..." });
+              }
+            } else {
+              updateTask(task.id, { status: "error", error: statusRes.error || "Failed to check status", subStatus: "Failed" });
+              finished = true;
+            }
+
+            if (!finished && !stopRef.current) {
+              await new Promise(resolve => setTimeout(resolve, 3000));
+            }
           }
         } catch (err: any) {
           updateTask(task.id, { status: "error", error: err.message });
-          
-          // If rate limited or quota exceeded, stop the whole batch
-          if (err.message?.includes('429') || err.message?.toLowerCase().includes('quota')) {
-            stopRef.current = true;
-          }
         }
       }
     };
@@ -214,6 +268,13 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
     setIsProcessing(false);
     if (!stopRef.current) onComplete?.();
   }, [tasks, updateTask, onComplete, mode]);
+
+  // Auto-resume chapters batch if there are active processing tasks
+  useEffect(() => {
+    if (mode === "chapters" && !isProcessing && !isHalted && tasks.some(t => t.status === "processing")) {
+      runChapterBatch();
+    }
+  }, [mode, isProcessing, isHalted, tasks, runChapterBatch]);
 
   const runBatch = useCallback(async () => {
     if (mode === "cleanup") return runCleanupMode();
@@ -283,7 +344,10 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
     if (!stopRef.current) onComplete?.();
   }, [mode, tasks, updateTask, onComplete, pollActiveJobs, runCleanupMode]);
 
-  const handleStop = () => { stopRef.current = true; };
+  const handleStop = () => { 
+    stopRef.current = true; 
+    setIsHalted(true);
+  };
   const handleRetry = () => {
     setTasks(prev => prev.map(t =>
       t.status === "error" ? { ...t, status: "pending" as TaskStatus, error: undefined, subStatus: undefined } : t

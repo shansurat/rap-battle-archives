@@ -899,10 +899,126 @@ export async function deleteVideoChapterAction(id: string): Promise<VideoActionR
   return { ok: true };
 }
 
+async function doMagicLoadChapters(videoId: string, analysisData: any, emcees: string[], source: 'utterances' | 'youtube') {
+  try {
+    let generatedChapters;
+    if (source === 'utterances') {
+      generatedChapters = await generateChaptersWithGemini(analysisData, emcees);
+    } else {
+      generatedChapters = await getChaptersFromYoutubeLink(analysisData);
+    }
+
+    if (!Array.isArray(generatedChapters)) {
+      throw new Error("AI could not identify any chapters in the source text.");
+    }
+
+    const adminSupabase = await createAdminClient();
+    
+    // Delete all current chapters for this video
+    await adminSupabase.from("video_chapters").delete().eq("video_id", videoId);
+
+    // Insert new chapters
+    const chaptersToInsert = generatedChapters.map((ch: any) => {
+      let chapterType = String(ch.chapter_type || '').toLowerCase().trim();
+      
+      const typeMap: Record<string, string> = {
+        'decision': 'judging',
+        'verdict': 'judging',
+        'intro': 'promo',
+        'outro': 'promo',
+        'pre-battle interview': 'interview',
+        'post-battle interview': 'interview',
+        'shoutout': 'promo',
+        'shoutouts': 'promo',
+      };
+      
+      if (typeMap[chapterType]) {
+        chapterType = typeMap[chapterType];
+      }
+      
+      const validTypes = ["coin_toss", "round", "judging", "interview", "promo"];
+      if (!validTypes.includes(chapterType)) {
+        chapterType = "promo"; // default fallback
+      }
+
+      return {
+        video_id: videoId,
+        chapter_title: ch.chapter_title,
+        chapter_type: chapterType,
+        timestamp_start: ch.timestamp_start,
+        timestamp_end: ch.timestamp_end
+      };
+    });
+
+    const { error: insertError } = await adminSupabase
+      .from("video_chapters")
+      .insert(chaptersToInsert);
+
+    if (insertError) {
+      console.error("Batch Insertion Error:", insertError);
+      throw new Error("Failed to persist magic chapters to database.");
+    }
+
+    // Update status in Redis
+    await redis.set(
+      CACHE_KEYS.chapterStatus(videoId),
+      { status: 'completed' },
+      { ex: 3600 } // Keep for 1 hour
+    );
+  } catch (err: any) {
+    console.error("Background Chapter Generation Error:", err);
+    await redis.set(
+      CACHE_KEYS.chapterStatus(videoId),
+      { status: 'error', error: err.message || "An unexpected error occurred during AI analysis." },
+      { ex: 3600 } // Keep for 1 hour
+    );
+  }
+}
+
+export async function getChapterGenerationStatusAction(
+  videoId: string
+): Promise<{ ok: boolean; status?: 'processing' | 'completed' | 'error'; error?: string }> {
+  try {
+    const statusData = await redis.get<{ status: 'processing' | 'completed' | 'error'; error?: string }>(
+      CACHE_KEYS.chapterStatus(videoId)
+    );
+
+    if (statusData) {
+      return { ok: true, status: statusData.status, error: statusData.error };
+    }
+
+    // Fallback: check if chapters exist in the database
+    const supabase = await createClient();
+    const { count, error } = await supabase
+      .from("video_chapters")
+      .select("id", { count: "exact", head: true })
+      .eq("video_id", videoId);
+
+    if (!error && count && count > 0) {
+      return { ok: true, status: "completed" };
+    }
+
+    return { ok: true };
+  } catch (err: any) {
+    console.error("Error checking chapter generation status:", err);
+    return { ok: false, error: err.message || "Failed to check chapter status." };
+  }
+}
+
 export async function magicLoadChaptersAction(videoId: string, source: 'utterances' | 'youtube' = 'utterances'): Promise<VideoActionResult> {
   const supabase = await createClient();
 
-  // 1. Get Required Data
+  // 1. Check if already processing in Redis
+  try {
+    const statusData = await redis.get<{ status: string }>(CACHE_KEYS.chapterStatus(videoId));
+    if (statusData?.status === 'processing') {
+      return { ok: true }; // Already running
+    }
+  } catch (err) {
+    console.warn("Redis check error:", err);
+  }
+
+  // 2. Get Required Data
   const { data: video, error: vError } = await supabase
     .from("youtube_videos")
     .select("youtube_id, youtube_description")
@@ -932,50 +1048,60 @@ export async function magicLoadChaptersAction(videoId: string, source: 'utteranc
     analysisData = `https://www.youtube.com/watch?v=${video.youtube_id}`;
   }
 
-  try {
-    // 3. Generate/Extract via Gemini
-    let generatedChapters;
-    if (source === 'utterances') {
-      generatedChapters = await generateChaptersWithGemini(analysisData);
-    } else {
-      generatedChapters = await getChaptersFromYoutubeLink(analysisData);
+  // Get referring battles and their participants to pass emcee names
+  const { data: parts } = await supabase
+    .from("battle_youtube_parts")
+    .select(`
+      battle:battles(
+        battle_participants(
+          billed_as,
+          emcee:emcees(stage_name)
+        )
+      )
+    `)
+    .eq("youtube_video_id", videoId);
+
+  const emcees: string[] = [];
+  if (parts) {
+    for (const part of parts) {
+      const battle = part.battle as any;
+      if (battle?.battle_participants) {
+        for (const p of battle.battle_participants) {
+          const name = p.billed_as || p.emcee?.stage_name;
+          if (name && !emcees.includes(name)) {
+            emcees.push(name);
+          }
+        }
+      }
     }
-
-    if (!Array.isArray(generatedChapters)) {
-      console.error("Gemini returned non-array result:", generatedChapters);
-      return { ok: false, error: "AI could not identify any chapters in the source text." };
-    }
-
-    // 4. Batch Delete Existing & Insert New
-    const adminSupabase = await createAdminClient();
-    
-    // Delete all current chapters for this video
-    await adminSupabase.from("video_chapters").delete().eq("video_id", videoId);
-
-    // Insert new chapters
-    const chaptersToInsert = generatedChapters.map((ch: any) => ({
-      video_id: videoId,
-      chapter_title: ch.chapter_title,
-      chapter_type: ch.chapter_type,
-      timestamp_start: ch.timestamp_start,
-      timestamp_end: ch.timestamp_end
-    }));
-
-    const { error: insertError } = await adminSupabase
-      .from("video_chapters")
-      .insert(chaptersToInsert);
-
-    if (insertError) {
-      console.error("Batch Insertion Error:", insertError);
-      return { ok: false, error: "Failed to persist magic chapters to database." };
-    }
-
-    return { ok: true };
-  } catch (err: any) {
-    console.error("Magic Load Action Error:", err);
-    return { ok: false, error: err.message || "An unexpected error occurred during AI analysis." };
   }
+
+  // Set processing state in Redis
+  try {
+    await redis.set(
+      CACHE_KEYS.chapterStatus(videoId),
+      { status: 'processing' },
+      { ex: 3600 }
+    );
+  } catch (err: any) {
+    console.warn("Failed to set processing state in Redis:", err);
+  }
+
+  // 3. Trigger background execution using after() or standard IIFE fallback
+  try {
+    const { after } = require('next/server');
+    after(async () => {
+      await doMagicLoadChapters(videoId, analysisData, emcees, source);
+    });
+  } catch {
+    (async () => {
+      await doMagicLoadChapters(videoId, analysisData, emcees, source);
+    })();
+  }
+
+  return { ok: true };
 }
+
 
 function formatTimestamp(ms: number) {
   const totalSeconds = Math.floor(ms / 1000);
@@ -1005,6 +1131,8 @@ export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: 
   // This is much more reliable than PostgREST for "NOT EXISTS" logic
   const { data, error } = await supabase.rpc('get_videos_missing_chapters');
 
+  let videos = data || [];
+
   if (error) {
     // Fallback if RPC doesn't exist yet
     const { data: fallbackData, error: fallbackError } = await supabase
@@ -1013,16 +1141,41 @@ export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: 
         id, 
         youtube_id, 
         youtube_title,
-        youtube_video_transcriptions(id),
+        youtube_video_transcriptions!inner(id),
         video_chapters!video_chapters_video_id_fkey(id)
       `);
       
     if (fallbackError) return { ok: false, error: fallbackError.message };
-    const filtered = fallbackData?.filter((v: any) => !v.video_chapters || v.video_chapters.length === 0) || [];
-    return { ok: true, data: filtered };
+    videos = fallbackData?.filter((v: any) => !v.video_chapters || v.video_chapters.length === 0) || [];
+  }
+
+  // Fetch active chapter generation statuses from Redis
+  if (videos.length > 0) {
+    try {
+      const keys = videos.map((v: any) => CACHE_KEYS.chapterStatus(v.id));
+      const CHUNK_SIZE = 500;
+      const RedisStatuses: any[] = [];
+      
+      for (let i = 0; i < keys.length; i += CHUNK_SIZE) {
+        const chunk = keys.slice(i, i + CHUNK_SIZE);
+        const res = await redis.mget<any[]>(...chunk);
+        RedisStatuses.push(...res);
+      }
+      
+      videos = videos.map((v: any, index: number) => {
+        const cached = RedisStatuses[index];
+        return {
+          ...v,
+          chapter_status: cached ? cached.status : null,
+          chapter_error: cached ? cached.error : null
+        };
+      });
+    } catch (err) {
+      console.warn("Failed to check chapter statuses from Redis:", err);
+    }
   }
   
-  return { ok: true, data: data || [] };
+  return { ok: true, data: videos };
 }
 
 function extractYoutubeId(input: string): string | null {
