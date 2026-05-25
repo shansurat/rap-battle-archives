@@ -251,7 +251,7 @@ export function EventSheetManager() {
 
     if (result.ok) {
       mutate("admin-events");
-      if (!editId) closeSheet();
+      closeSheet();
     }
     return result;
   };
