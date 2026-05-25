@@ -1,9 +1,10 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useSWRConfig } from "swr";
 import useSWR from "swr";
+import { useDebounce } from "use-debounce";
 import { createClient } from "@/lib/supabase/client";
 import {
   Sheet,
@@ -12,15 +13,31 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
 import TournamentForm from "@/components/admin/forms/tournament-form";
 import { createTournamentAction, updateTournamentAction } from "@/app/admin/tournaments/actions";
-import { Loader2, FileText, Swords, ExternalLink } from "lucide-react";
+import { Loader2, FileText, Swords, ExternalLink, Link2Off, Plus } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BattleListCard } from "@/components/admin/battle-list-card";
+import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
 import { useTournamentSeriesOptions } from "@/components/admin/fields/tournament-series-dropdown";
 import { useEventOptions } from "@/components/admin/fields/event-dropdown";
+import { cn } from "@/lib/utils";
 
 const tournamentSelectQuery = `
       id,
@@ -151,6 +168,15 @@ export function TournamentSheetManager() {
   const [isTournamentLoading, setIsTournamentLoading] = useState(!!editId);
   const [editName, setEditName] = useState("");
   const [editSlug, setEditSlug] = useState("");
+
+  // Pagination for battles
+  const [battlePage, setBattlePage] = useState(1);
+  const [battlePageSize, setBattlePageSize] = useState(50);
+
+  // Battle search state
+  const [search, setSearch] = useState("");
+  const [debouncedSearch] = useDebounce(search, 250);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
 
   const { isLoading: isLoadingOrgs } = useLeagueOptions();
@@ -176,6 +202,7 @@ export function TournamentSheetManager() {
       setEditName("");
       setEditSlug("");
       setEditLogoPreview(null);
+      setBattlePage(1);
     }
   }, [isOpen]);
 
@@ -263,6 +290,112 @@ export function TournamentSheetManager() {
       });
     },
   );
+
+  // Battle search SWR
+  const { data: searchResults = [], isLoading: loadingSearch } = useSWR(
+    debouncedSearch ? ["battle-search-tournament", debouncedSearch] : null,
+    async ([, q]) => {
+      const supabase = createClient();
+
+      const [slugsRes, partsRes] = await Promise.all([
+        supabase
+          .from("battles")
+          .select(`
+            id,
+            slug,
+            tournament_id,
+            battle_participants (
+              billed_as,
+              emcee:emcees (stage_name)
+            )
+          `)
+          .ilike("slug", `%${q}%`)
+          .limit(15),
+        supabase
+          .from("battle_participants")
+          .select(`
+            battle:battle_id (
+              id,
+              slug,
+              tournament_id,
+              battle_participants (
+                billed_as,
+                emcee:emcees (stage_name)
+              )
+            )
+          `)
+          .ilike("billed_as", `%${q}%`)
+          .limit(15)
+      ]);
+
+      const merged = new Map<string, any>();
+      (slugsRes.data || []).forEach((b: any) => {
+        merged.set(b.id, b);
+      });
+      (partsRes.data || []).forEach((p: any) => {
+        const b = p.battle;
+        if (b && !Array.isArray(b)) {
+          merged.set(b.id, b);
+        } else if (Array.isArray(b)) {
+          b.forEach((item: any) => {
+            if (item) merged.set(item.id, item);
+          });
+        }
+      });
+
+      return Array.from(merged.values()).map((battle: any) => {
+        const participants = (battle.battle_participants || []).map((p: any) => ({
+          billedAs: p.billed_as || p.emcee?.stage_name || "Unknown",
+        }));
+        let displayTitle = battle.slug || "Untitled Battle";
+        if (participants.length > 0) {
+          displayTitle = participants.map((p: any) => p.billedAs).join(" vs ");
+        }
+        return {
+          id: battle.id,
+          title: displayTitle,
+          slug: battle.slug,
+          tournament_id: battle.tournament_id,
+        };
+      });
+    }
+  );
+
+  const handleAddBattle = async (battleId: string) => {
+    if (!editId) return;
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("battles")
+      .update({ tournament_id: editId })
+      .eq("id", battleId);
+
+    if (!error) {
+      mutate(["tournament_battles", editId]);
+      mutate("admin-tournaments");
+    }
+  };
+
+  const handleRemoveBattle = async (battleId: string) => {
+    if (!editId) return;
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("battles")
+      .update({ tournament_id: null })
+      .eq("id", battleId);
+
+    if (!error) {
+      mutate(["tournament_battles", editId]);
+      mutate("admin-tournaments");
+    }
+  };
+
+  const paginatedBattles = useMemo(() => {
+    if (!tournamentBattles) return [];
+    const start = (battlePage - 1) * battlePageSize;
+    return tournamentBattles.slice(start, start + battlePageSize);
+  }, [tournamentBattles, battlePage, battlePageSize]);
+
+  const totalBattlePages = tournamentBattles ? Math.ceil(tournamentBattles.length / battlePageSize) : 1;
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
@@ -384,81 +517,121 @@ export function TournamentSheetManager() {
 
           {activeTab === "battles" && !isAdding && (
             <div className="flex flex-col h-full overflow-hidden">
-              <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
-                <h3 className="text-lg font-semibold text-zinc-100">
-                  {tournamentBattles ? `${tournamentBattles.length} Battles` : "Battles"}
-                </h3>
-              </div>
-              <div className="flex-1 overflow-y-auto px-6 py-2 space-y-2">
+              <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
+                <div className="flex items-center justify-between pb-2 border-b border-zinc-900 shrink-0">
+                  <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400">
+                    Battles in this Tournament
+                  </h3>
+
+                  <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
+                    <PopoverTrigger asChild>
+                      <button
+                        type="button"
+                        className="rounded bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-md shadow-red-950/20"
+                      >
+                        <Plus className="w-3.5 h-3.5" />
+                        Link Battle
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent align="end" className="w-[380px] p-0 z-[140]">
+                      <Command shouldFilter={false}>
+                        <CommandInput
+                          placeholder="Search battles by emcee or slug..."
+                          value={search}
+                          onValueChange={setSearch}
+                          className="h-10 border-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+                        />
+                        <CommandList>
+                          {debouncedSearch && searchResults.length === 0 && !loadingSearch && (
+                            <CommandEmpty>No battles found.</CommandEmpty>
+                          )}
+                          {!debouncedSearch && (
+                            <div className="p-4 text-center text-xs text-zinc-500 font-mono">
+                              Type to search battles to link...
+                            </div>
+                          )}
+                          {loadingSearch && (
+                            <div className="p-4 text-center text-xs text-zinc-500 flex items-center justify-center gap-2 font-mono">
+                              <Loader2 className="w-3.5 h-3.5 animate-spin text-red-500" />
+                              Searching database...
+                            </div>
+                          )}
+                          {searchResults.length > 0 && (
+                            <CommandGroup heading="Unlinked/Other Battles">
+                              {searchResults.map((battle: any) => {
+                                const isAlreadyLinked = battle.tournament_id === editId;
+                                return (
+                                  <CommandItem
+                                    key={battle.id}
+                                    value={battle.id}
+                                    disabled={isAlreadyLinked}
+                                    onSelect={() => {
+                                      handleAddBattle(battle.id);
+                                      setIsSearchOpen(false);
+                                      setSearch("");
+                                    }}
+                                    className={cn(
+                                      "flex items-center justify-between cursor-pointer py-2 px-3 text-xs text-zinc-200 hover:bg-zinc-800 hover:text-white rounded-md",
+                                      isAlreadyLinked && "opacity-50 cursor-default hover:bg-transparent hover:text-zinc-200"
+                                    )}
+                                  >
+                                    <div className="min-w-0 flex-1">
+                                      <p className="font-semibold truncate">{battle.title}</p>
+                                      <p className="text-[9px] font-mono text-zinc-500 truncate mt-0.5">{battle.slug || battle.id}</p>
+                                    </div>
+                                    {isAlreadyLinked ? (
+                                      <span className="text-[9px] uppercase tracking-wider text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded shrink-0 leading-none">Linked</span>
+                                    ) : battle.tournament_id ? (
+                                      <span className="text-[9px] uppercase tracking-wider text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded shrink-0 leading-none">Other Tournament</span>
+                                    ) : (
+                                      <Plus className="w-4 h-4 text-zinc-500 shrink-0" />
+                                    )}
+                                  </CommandItem>
+                                );
+                              })}
+                            </CommandGroup>
+                          )}
+                        </CommandList>
+                      </Command>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+
                 {loadingBattles ? (
-                  <div className="space-y-2">
-                    <Skeleton className="h-20 w-full bg-zinc-800/50" />
-                    <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                  <div className="space-y-3">
+                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                    <Skeleton className="h-16 w-full bg-zinc-900" />
                   </div>
                 ) : tournamentBattles && tournamentBattles.length > 0 ? (
-                  tournamentBattles.map((battle: any) => (
-                    <div
+                  paginatedBattles.map((battle: any) => (
+                    <BattleListCard
                       key={battle.id}
-                      className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
-                    >
-                      {battle.youtube_id ? (
-                        <div className="h-20 w-32 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
-                          <Image
-                            src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
-                            alt={battle.title}
-                            fill
-                            className="object-cover"
-                          />
-                        </div>
-                      ) : (
-                        <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
-                          <Swords size={20} className="text-zinc-600" />
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0 flex flex-col justify-between">
-                        <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
-                          {battle.participants?.length > 0 ? (
-                            (() => {
-                              const teams = battle.participants.reduce((acc: any, p: any) => {
-                                const side = p.teamSide || "unknown";
-                                if (!acc[side]) acc[side] = [];
-                                acc[side].push(p);
-                                return acc;
-                              }, {});
-                              const teamArray = Object.entries(teams);
-                              return teamArray.map(([, players]: [string, any], teamIdx: number) => (
-                                <span key={teamIdx} className="flex items-center gap-1.5">
-                                  {teamIdx > 0 && <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">vs</span>}
-                                  {(players as any[]).map((p: any, playerIdx: number) => (
-                                    <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
-                                      {playerIdx > 0 && <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>}
-                                      <span className="text-sm font-semibold text-zinc-200">
-                                        {p.billedAs || "Unknown"}
-                                      </span>
-                                    </span>
-                                  ))}
-                                </span>
-                              ));
-                            })()
-                          ) : (
-                            <span className="text-sm font-semibold text-zinc-400">No participants</span>
-                          )}
-                        </div>
-                        <div className="flex flex-wrap gap-1.5 mt-2">
-                          {battle.match_format && (
-                            <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{battle.match_format}</span>
-                          )}
-                          {battle.battle_tags?.map((tag: string) => (
-                            <span key={tag} className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{tag}</span>
-                          ))}
-                        </div>
-                      </div>
-                    </div>
+                      battle={battle}
+                      onUnlink={() => handleRemoveBattle(battle.id)}
+                      viewHref={`/admin/battles?view=${battle.id}`}
+                    />
                   ))
                 ) : (
-                  <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500 mt-4">No battles in this tournament yet.</div>
+                  <div className="py-12 text-center text-zinc-500">No battles in this tournament yet.</div>
                 )}
               </div>
+              {tournamentBattles && tournamentBattles.length > 0 && (
+                <div className="shrink-0 border-t border-zinc-800 bg-zinc-950/50">
+                  <AdminTableFooter
+                    page={battlePage}
+                    totalPages={totalBattlePages}
+                    pageSize={battlePageSize}
+                    pageSizeOptions={[50, 100, 200]}
+                    totalItems={tournamentBattles.length}
+                    onPageChange={setBattlePage}
+                    onPageSizeChange={(nextSize) => {
+                      setBattlePageSize(nextSize);
+                      setBattlePage(1);
+                    }}
+                  />
+                </div>
+              )}
             </div>
           )}
         </div>

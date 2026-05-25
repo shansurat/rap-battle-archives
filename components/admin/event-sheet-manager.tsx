@@ -36,6 +36,7 @@ import { useLeagueOptions } from "@/components/admin/fields/organization-dropdow
 import { useSeriesOptions } from "@/components/admin/fields/event-series-dropdown";
 import { useEventOptions } from "@/components/admin/fields/event-dropdown";
 import { cn } from "@/lib/utils";
+import { BattleListCard } from "@/components/admin/battle-list-card";
 
 type EventRow = {
   id: string;
@@ -603,62 +604,12 @@ export function EventSheetManager() {
                     </div>
                   ) : eventBattles && eventBattles.length > 0 ? (
                     paginatedBattles.map((battle: any) => (
-                      <div
+                      <BattleListCard
                         key={battle.id}
-                        className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
-                      >
-                        <div className="relative w-16 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
-                          {battle.youtube_id ? (
-                            <Image
-                              src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
-                              alt={battle.title}
-                              fill
-                              className="object-cover opacity-80"
-                            />
-                          ) : (
-                            <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600 bg-zinc-900">
-                              <Swords size={16} />
-                            </div>
-                          )}
-                        </div>
-                        <div className="min-w-0 flex-1">
-                          <h4 className="text-sm font-semibold text-zinc-100 truncate">
-                            {battle.title}
-                          </h4>
-                          <div className="flex items-center gap-2 mt-0.5">
-                            {battle.match_format && (
-                              <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-wider border border-zinc-800 bg-zinc-900 px-1 rounded">
-                                {battle.match_format}
-                              </span>
-                            )}
-                            <span
-                              className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${battle.status === "published"
-                                  ? "bg-green-950/30 text-green-500 border border-green-900/50"
-                                  : "bg-zinc-800 text-zinc-500 border border-zinc-700"
-                                }`}
-                            >
-                              {battle.status}
-                            </span>
-                          </div>
-                        </div>
-                        
-                        <button
-                          type="button"
-                          onClick={() => handleRemoveBattle(battle.id)}
-                          className="ml-3 p-2 text-zinc-500 hover:text-red-500 hover:bg-zinc-950/50 rounded transition-all active:scale-95"
-                          title="Remove battle from this event"
-                        >
-                          <Link2Off size={14} />
-                        </button>
-
-                        <Link
-                          href={`/admin/battles?view=${battle.id}`}
-                          className="ml-1 p-2 text-zinc-500 hover:text-white"
-                          title="View battle details"
-                        >
-                          <ExternalLink size={14} />
-                        </Link>
-                      </div>
+                        battle={battle}
+                        onUnlink={() => handleRemoveBattle(battle.id)}
+                        viewHref={`/admin/battles?view=${battle.id}`}
+                      />
                     ))
                   ) : (
                     <div className="py-12 text-center text-zinc-500">No battles found for this event.</div>
