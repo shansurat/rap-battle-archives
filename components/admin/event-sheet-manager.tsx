@@ -81,7 +81,44 @@ export function EventSheetManager() {
 
   const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
   const [initialData, setInitialData] = useState<EventRow | null>(null);
-  const [isEventLoading, setIsEventLoading] = useState(false);
+  const { data: eventDetails, isLoading: isEventLoading } = useSWR(
+    editId ? ["admin-event-detail", editId] : null,
+    async ([, id]) => {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("events")
+        .select(`
+          *,
+          logo_image:logo_id (
+            id,
+            public_url,
+            alt_text,
+            caption,
+            credit,
+            source_url
+          ),
+          poster_image:poster_id (
+            id,
+            public_url,
+            alt_text,
+            caption,
+            credit,
+            source_url
+          ),
+          organization:organizations!events_organization_id_fkey(
+            id,
+            name,
+            slug
+          )
+        `)
+        .eq("id", id)
+        .single();
+
+      if (error) throw error;
+      return data;
+    }
+  );
+
   const isLoading = isEventLoading || loadingLeagues || loadingSeries || loadingEvents;
   const [editName, setEditName] = useState("");
   const [editSlug, setEditSlug] = useState("");
@@ -112,55 +149,25 @@ export function EventSheetManager() {
   }, [isOpen]);
 
   useEffect(() => {
-    if (editId) {
-      const fetchEvent = async () => {
-        setIsEventLoading(true);
-        const supabase = createClient();
-        const { data, error } = await supabase
-          .from("events")
-          .select(`
-            *,
-            logo_image:logo_id (
-              id,
-              public_url,
-              alt_text,
-              caption,
-              credit,
-              source_url
-            ),
-            poster_image:poster_id (
-              id,
-              public_url,
-              alt_text,
-              caption,
-              credit,
-              source_url
-            ),
-            organization:organizations!events_organization_id_fkey(
-              id,
-              name,
-              slug
-            )
-          `)
-          .eq("id", editId)
-          .single();
-
-        if (data && !error) {
-          setInitialData({
-            ...data,
-            logo: data.logo_image,
-            poster: data.poster_image,
-            organization: Array.isArray(data.organization) ? data.organization[0] : data.organization,
-          });
-          setEditName(data.event_name || "");
-          setEditSlug(data.slug || "");
-          setEditLogoPreview(data.logo_image?.public_url || null);
-        }
-        setIsEventLoading(false);
-      };
-      fetchEvent();
+    if (eventDetails) {
+      setInitialData({
+        ...eventDetails,
+        logo: eventDetails.logo_image,
+        poster: eventDetails.poster_image,
+        organization: Array.isArray(eventDetails.organization) 
+          ? eventDetails.organization[0] 
+          : eventDetails.organization,
+      });
+      setEditName(eventDetails.event_name || "");
+      setEditSlug(eventDetails.slug || "");
+      setEditLogoPreview(eventDetails.logo_image?.public_url || null);
+    } else {
+      setInitialData(null);
+      setEditName("");
+      setEditSlug("");
+      setEditLogoPreview(null);
     }
-  }, [editId]);
+  }, [eventDetails]);
 
   const { data: eventBattles, isLoading: loadingBattles } = useSWR(
     editId && activeTab === "battles" ? ["event_battles", editId] : null,
@@ -251,7 +258,11 @@ export function EventSheetManager() {
 
     if (result.ok) {
       mutate("admin-events");
-      closeSheet();
+      if (editId) {
+        mutate(["admin-event-detail", editId]);
+      } else {
+        closeSheet();
+      }
     }
     return result;
   };
