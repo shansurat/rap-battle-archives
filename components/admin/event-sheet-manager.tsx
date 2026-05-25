@@ -3,7 +3,6 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import useSWR, { useSWRConfig } from "swr";
-import { useDebounce } from "use-debounce";
 import { createClient } from "@/lib/supabase/client";
 import {
   Sheet,
@@ -12,22 +11,9 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import {
-  Popover,
-  PopoverContent,
-  PopoverTrigger,
-} from "@/components/ui/popover";
-import {
-  Command,
-  CommandEmpty,
-  CommandGroup,
-  CommandInput,
-  CommandItem,
-  CommandList,
-} from "@/components/ui/command";
 import EventForm from "@/components/admin/forms/event-form";
 import { createEventAction, updateEventAction } from "@/app/admin/events/actions";
-import { Swords, Loader2, FileText, ExternalLink, Calendar, MapPin, Youtube, Trophy, Link2Off, Plus } from "lucide-react";
+import { Swords, Loader2, FileText, ExternalLink, Calendar, MapPin, Youtube, Trophy, Link2Off } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -35,8 +21,8 @@ import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
 import { useSeriesOptions } from "@/components/admin/fields/event-series-dropdown";
 import { useEventOptions } from "@/components/admin/fields/event-dropdown";
-import { cn } from "@/lib/utils";
 import { BattleListCard } from "@/components/admin/battle-list-card";
+import { BattleLinkPopover } from "@/components/admin/battle-link-popover";
 
 type EventRow = {
   id: string;
@@ -144,79 +130,6 @@ export function EventSheetManager() {
   const [battlePage, setBattlePage] = useState(1);
   const [battlePageSize, setBattlePageSize] = useState(50);
 
-  // Battle search state and hooks
-  const [search, setSearch] = useState("");
-  const [debouncedSearch] = useDebounce(search, 250);
-  const [isSearchOpen, setIsSearchOpen] = useState(false);
-
-  const { data: searchResults = [], isLoading: loadingSearch } = useSWR(
-    debouncedSearch ? ["battle-search", debouncedSearch] : null,
-    async ([, q]) => {
-      const supabase = createClient();
-      
-      const [slugsRes, partsRes] = await Promise.all([
-        supabase
-          .from("battles")
-          .select(`
-            id,
-            slug,
-            event_id,
-            battle_participants (
-              billed_as,
-              emcee:emcees (stage_name)
-            )
-          `)
-          .ilike("slug", `%${q}%`)
-          .limit(15),
-        supabase
-          .from("battle_participants")
-          .select(`
-            battle:battle_id (
-              id,
-              slug,
-              event_id,
-              battle_participants (
-                billed_as,
-                emcee:emcees (stage_name)
-              )
-            )
-          `)
-          .ilike("billed_as", `%${q}%`)
-          .limit(15)
-      ]);
-
-      const merged = new Map<string, any>();
-      (slugsRes.data || []).forEach((b: any) => {
-        merged.set(b.id, b);
-      });
-      (partsRes.data || []).forEach((p: any) => {
-        const b = p.battle;
-        if (b && !Array.isArray(b)) {
-          merged.set(b.id, b);
-        } else if (Array.isArray(b)) {
-          b.forEach((item: any) => {
-            if (item) merged.set(item.id, item);
-          });
-        }
-      });
-
-      return Array.from(merged.values()).map((battle: any) => {
-        const participants = (battle.battle_participants || []).map((p: any) => ({
-          billedAs: p.billed_as || p.emcee?.stage_name || "Unknown",
-        }));
-        let displayTitle = battle.slug || "Untitled Battle";
-        if (participants.length > 0) {
-          displayTitle = participants.map((p: any) => p.billedAs).join(" vs ");
-        }
-        return {
-          id: battle.id,
-          title: displayTitle,
-          slug: battle.slug,
-          event_id: battle.event_id
-        };
-      });
-    }
-  );
 
   const handleAddBattle = async (battleId: string) => {
     if (!editId) return;
@@ -529,78 +442,11 @@ export function EventSheetManager() {
                       Battles in this Event
                     </h3>
                     
-                    <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
-                      <PopoverTrigger asChild>
-                        <button
-                          type="button"
-                          className="rounded bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-md shadow-red-950/20"
-                        >
-                          <Plus className="w-3.5 h-3.5" />
-                          Link Battle
-                        </button>
-                      </PopoverTrigger>
-                      <PopoverContent align="end" className="w-[380px] p-0 z-[140]">
-                        <Command shouldFilter={false}>
-                          <CommandInput
-                            placeholder="Search battles by emcee or slug..."
-                            value={search}
-                            onValueChange={setSearch}
-                            className="h-10 border-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
-                          />
-                          <CommandList>
-                            {debouncedSearch && searchResults.length === 0 && !loadingSearch && (
-                              <CommandEmpty>No battles found.</CommandEmpty>
-                            )}
-                            {!debouncedSearch && (
-                              <div className="p-4 text-center text-xs text-zinc-500 font-mono">
-                                Type to search battles to link...
-                              </div>
-                            )}
-                            {loadingSearch && (
-                              <div className="p-4 text-center text-xs text-zinc-500 flex items-center justify-center gap-2 font-mono">
-                                <Loader2 className="w-3.5 h-3.5 animate-spin text-red-500" />
-                                Searching database...
-                              </div>
-                            )}
-                            {searchResults.length > 0 && (
-                              <CommandGroup heading="Unlinked/Other Battles">
-                                {searchResults.map((battle) => {
-                                  const isAlreadyLinked = battle.event_id === editId;
-                                  return (
-                                    <CommandItem
-                                      key={battle.id}
-                                      value={battle.id}
-                                      disabled={isAlreadyLinked}
-                                      onSelect={() => {
-                                        handleAddBattle(battle.id);
-                                        setIsSearchOpen(false);
-                                        setSearch("");
-                                      }}
-                                      className={cn(
-                                        "flex items-center justify-between cursor-pointer py-2 px-3 text-xs text-zinc-200 hover:bg-zinc-800 hover:text-white rounded-md",
-                                        isAlreadyLinked && "opacity-50 cursor-default hover:bg-transparent hover:text-zinc-200"
-                                      )}
-                                    >
-                                      <div className="min-w-0 flex-1">
-                                        <p className="font-semibold truncate">{battle.title}</p>
-                                        <p className="text-[9px] font-mono text-zinc-500 truncate mt-0.5">{battle.slug || battle.id}</p>
-                                      </div>
-                                      {isAlreadyLinked ? (
-                                        <span className="text-[9px] uppercase tracking-wider text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded shrink-0 leading-none">Linked</span>
-                                      ) : battle.event_id ? (
-                                        <span className="text-[9px] uppercase tracking-wider text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded shrink-0 leading-none">Other Event</span>
-                                      ) : (
-                                        <Plus className="w-4 h-4 text-zinc-500 shrink-0" />
-                                      )}
-                                    </CommandItem>
-                                  );
-                                })}
-                              </CommandGroup>
-                            )}
-                          </CommandList>
-                        </Command>
-                      </PopoverContent>
-                    </Popover>
+                    <BattleLinkPopover
+                      entityId={editId!}
+                      mode="event"
+                      onLink={handleAddBattle}
+                    />
                   </div>
 
                   {loadingBattles ? (
