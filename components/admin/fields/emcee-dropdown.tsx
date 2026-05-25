@@ -150,6 +150,7 @@ export default function EmceeDropdown({
         setOpen(nextOpen);
         if (nextOpen) {
           setSearch("");
+          setHoveredId(null);
         }
       }}
     >
@@ -204,6 +205,7 @@ export default function EmceeDropdown({
                   event.stopPropagation();
                   onValueChange("");
                   onSelectOption?.(null);
+                  setHoveredId(null);
                 }}
                 onKeyDown={(event) => {
                   if (event.key === "Enter" || event.key === " ") {
@@ -211,6 +213,7 @@ export default function EmceeDropdown({
                     event.stopPropagation();
                     onValueChange("");
                     onSelectOption?.(null);
+                    setHoveredId(null);
                   }
                 }}
               >
@@ -247,13 +250,14 @@ export default function EmceeDropdown({
                   className={cn(
                     "flex cursor-pointer transition-colors",
                     "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
-                    value === emcee.id || hoveredId === emcee.id
+                    hoveredId === emcee.id
                       ? "!bg-zinc-800 !text-white"
                       : "text-zinc-100 hover:text-white",
                   )}
                   onSelect={() => {
                     onValueChange(emcee.id);
                     onSelectOption?.(emcee);
+                    setHoveredId(null);
                     setOpen(false);
                   }}
                 >
