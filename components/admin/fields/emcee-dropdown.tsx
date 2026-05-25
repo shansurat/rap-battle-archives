@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { useDebounce } from "use-debounce";
 import Image from "next/image";
-import { Check, ChevronDown, X } from "lucide-react";
+import { Check, ChevronDown, X, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {
@@ -98,19 +98,25 @@ export default function EmceeDropdown({
   const [search, setSearch] = useState("");
   const [debouncedSearch] = useDebounce(search, 250);
 
-  const { data: internalEmceeOptions = [], isLoading: internalLoading } = useEmceeOptions(
+  const { data, isLoading: internalLoading } = useEmceeOptions(
     debouncedSearch,
     options ? false : true
   );
   const { data: selectedEmceeData } = useSelectedEmcee(value, !!value);
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
+  const internalEmceeOptions = data?.emcees || [];
+  const dbTotalCount = data?.totalCount || 0;
+
   const emceeOptions = options || internalEmceeOptions;
   const loading = externalLoading !== undefined ? externalLoading : internalLoading;
+  const totalCount = options ? options.length : dbTotalCount;
 
   const selectedEmcee = selectedEmceeData || emceeOptions.find((emcee) => emcee.id === value) || null;
 
   const isDisabled = disabled || loading;
+  const isTyping = search.trim() !== debouncedSearch.trim();
+  const isSearching = isTyping || loading;
 
   useEffect(() => {
     onDisabledChange?.(isDisabled);
@@ -239,9 +245,37 @@ export default function EmceeDropdown({
             onValueChange={setSearch}
             className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
           />
+          <div className="px-3 py-1.5 bg-zinc-950 border-b border-zinc-800 text-[10px] font-mono text-zinc-500 flex justify-between items-center">
+            <span>
+              {search.trim() ? (
+                <>
+                  Showing <span className="text-zinc-300 font-bold">{visibleEmceeOptions.length}</span> of{" "}
+                  <span className="text-red-500 font-semibold">{totalCount}</span> matching
+                </>
+              ) : (
+                <>
+                  Showing <span className="text-zinc-300 font-bold">{visibleEmceeOptions.length}</span> of{" "}
+                  <span className="text-zinc-300 font-bold">{emceeOptions.length}</span> recent
+                </>
+              )}
+            </span>
+            <span className="flex items-center gap-1.5 text-zinc-600">
+              {loading && <Loader2 className="h-3 w-3 animate-spin text-red-500" />}
+              <span>
+                Total: <span className="font-bold text-zinc-400">{totalCount}</span>
+              </span>
+            </span>
+          </div>
           <CommandList onMouseLeave={() => setHoveredId(null)}>
-            <CommandEmpty>No emcees found.</CommandEmpty>
-            <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
+            {isSearching && filteredEmceeOptions.length === 0 ? (
+              <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-zinc-500">
+                <Loader2 className="h-5 w-5 animate-spin text-red-500" />
+                <span>Searching database...</span>
+              </div>
+            ) : (
+              <>
+                {!isSearching && <CommandEmpty>No emcees found.</CommandEmpty>}
+                <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
               {visibleEmceeOptions.map((emcee) => (
                 <CommandItem
                   key={emcee.id}
@@ -250,7 +284,7 @@ export default function EmceeDropdown({
                   className={cn(
                     "flex cursor-pointer transition-colors",
                     "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
-                    hoveredId === emcee.id
+                    value === emcee.id || hoveredId === emcee.id
                       ? "!bg-zinc-800 !text-white"
                       : "text-zinc-100 hover:text-white",
                   )}
@@ -287,7 +321,6 @@ export default function EmceeDropdown({
                         <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-zinc-400">
                           {[
                             emcee.battle_count > 0 && formatCount(emcee.battle_count, "battle", "battles"),
-                            emcee.organization_count > 0 && formatCount(emcee.organization_count, "organization", "organizations"),
                             emcee.crew_count > 0 && formatCount(emcee.crew_count, "crew", "crews"),
                           ]
                             .filter(Boolean)
@@ -300,11 +333,13 @@ export default function EmceeDropdown({
                         </span>
                       </span>
                     </span>
-                    {value === emcee.id && <Check className="mt-0.5 h-4 w-4 shrink-0" />}
+                    {value === emcee.id && <Check className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />}
                   </span>
                 </CommandItem>
               ))}
             </CommandGroup>
+              </>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>
@@ -338,7 +373,7 @@ export function useEmceeOptions(search: string = "", shouldFetch: boolean = true
           emcee_crews (
             count
           )
-        `)
+        `, { count: "exact" })
         .neq("status", "merged");
 
       const isSearching = !!(search && search.trim());
@@ -352,11 +387,11 @@ export function useEmceeOptions(search: string = "", shouldFetch: boolean = true
         query = query.limit(5);
       }
 
-      const { data, error } = await query;
+      const { data, error, count } = await query;
 
       if (error || !data) {
         console.error("Error loading emcees:", error);
-        return [];
+        return { emcees: [], totalCount: 0 };
       }
 
       interface EmceeQueryResult {
@@ -380,7 +415,7 @@ export function useEmceeOptions(search: string = "", shouldFetch: boolean = true
 
       const emceeData = data as unknown as EmceeQueryResult[];
 
-      return emceeData.map((emcee) => {
+      const emceeOptionsMapped = emceeData.map((emcee) => {
         // Calculate battle count
         const battle_count = emcee.battle_participants?.length || 0;
 
@@ -412,6 +447,11 @@ export function useEmceeOptions(search: string = "", shouldFetch: boolean = true
           crew_count,
         };
       }) as EmceeOption[];
+
+      return {
+        emcees: emceeOptionsMapped,
+        totalCount: count ?? emceeOptionsMapped.length,
+      };
     },
     { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
