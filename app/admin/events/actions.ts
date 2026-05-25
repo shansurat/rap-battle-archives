@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 
 type EventActionResult =
-  | { ok: true }
+  | { ok: true; id?: string }
   | { ok: false; error: string };
 
 function stringOrNull(value: FormDataEntryValue | null): string | null {
@@ -290,7 +290,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
     }
   }
 
-  return { ok: true };
+  return { ok: true, id: createdEvent.id };
 }
 
 export async function updateEventAction(formData: FormData): Promise<EventActionResult> {

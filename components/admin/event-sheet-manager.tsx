@@ -378,8 +378,15 @@ export function EventSheetManager() {
 
     if (result.ok) {
       mutate("admin-events");
+      mutate("dropdown-event-options");
       if (editId) {
         mutate(["admin-event-detail", editId]);
+      } else if (result.id) {
+        // Navigate to view the newly created event instead of closing
+        const params = new URLSearchParams(searchParams.toString());
+        params.delete("add-event");
+        params.set("view", result.id);
+        router.push(`${pathname}?${params.toString()}`, { scroll: false });
       } else {
         closeSheet();
       }
