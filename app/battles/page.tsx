@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Search, X, Calendar, Trophy, Eye, Shield, ArrowRight } from "lucide-react";
+import { Calendar, Trophy, Eye, Shield, ArrowRight } from "lucide-react";
 import { BattleSearch } from "./battle-search";
 
 export const metadata: Metadata = {
@@ -106,7 +106,7 @@ function formatBattleTitle(slug: string | null) {
         return word.charAt(0).toUpperCase() + word.slice(1);
       })
       .join(" ");
-  } catch (e) {
+  } catch {
     return "Untitled Battle";
   }
 }
@@ -472,7 +472,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                     )}
                   </div>
 
-                  <div className="mt-auto pt-3 border-t border-zinc-900/50 flex items-center gap-2">
+                  <div className="mt-auto flex items-center gap-2">
                     <span
                       className={cn(
                         "rounded-md border px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none",
@@ -500,11 +500,9 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                   </div>
                 </div>
 
-                {/* Hover Action Button */}
-                <div className="absolute bottom-5 right-5 z-20 translate-x-4 opacity-0 transition-all duration-300 group-hover:translate-x-0 group-hover:opacity-100">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-md bg-red-600 text-white shadow-[0_10px_20px_-5px_rgba(220,38,38,0.5)]">
-                    <ArrowRight className="w-5 h-5" />
-                  </div>
+                <div className="px-5 py-3.5 bg-zinc-900/30 border-t border-zinc-900 flex items-center justify-between group-hover:bg-red-950/10 transition-colors">
+                  <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 group-hover:text-red-500 transition-colors">View Battle</span>
+                  <ArrowRight className="size-4 text-zinc-700 group-hover:text-red-500 group-hover:translate-x-1 transition-all" />
                 </div>
 
                 {/* Decorative corner element on hover */}

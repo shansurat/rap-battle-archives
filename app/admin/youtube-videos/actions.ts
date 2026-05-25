@@ -524,13 +524,28 @@ export async function transcribeWithYoutubeTranscriptAction(videoId: string, you
     const fullText = transcript.map(t => t.text).join(" ");
     
     // Map to a format compatible with our 'words' or 'utterances' if needed
-    // youtube-transcript returns { text, duration, offset } in seconds
-    const words = transcript.map(t => ({
-      text: t.text,
-      start: Math.floor(t.offset * 1000),
-      end: Math.floor((t.offset + t.duration) * 1000),
-      confidence: 1.0
-    }));
+    // youtube-transcript returns { text, duration, offset } in milliseconds.
+    // We split each segment's text into individual words and distribute their
+    // start and end timestamps so it matches AssemblyAI's word-level format.
+    const words: any[] = [];
+    for (const t of transcript) {
+      const segmentText = t.text || "";
+      const segmentWords = segmentText.trim().split(/\s+/).filter(Boolean);
+      if (segmentWords.length === 0) continue;
+
+      const start = t.offset;
+      const duration = t.duration;
+      const wordDuration = duration / segmentWords.length;
+
+      for (let i = 0; i < segmentWords.length; i++) {
+        words.push({
+          text: segmentWords[i],
+          start: Math.floor(start + i * wordDuration),
+          end: Math.floor(start + (i + 1) * wordDuration),
+          confidence: 1.0
+        });
+      }
+    }
 
     const payload = {
       video_id: videoId,
