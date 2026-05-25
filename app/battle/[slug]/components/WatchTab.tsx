@@ -1,10 +1,10 @@
 "use client";
 
-import { useRef, useEffect } from "react";
+import { useState, useMemo, Fragment, useEffect, useRef, useCallback } from "react";
 import Link from "next/link";
 import {
   Play, Pause, RotateCcw, RotateCw, VolumeX, Volume2,
-  Captions, AudioLines, Maximize, Youtube
+  Captions, AudioLines, Maximize, Youtube, List
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArchivePlayer } from "@/components/global/archive-player";
@@ -56,8 +56,6 @@ export function WatchTab({
   ytPlayerRef,
   playerState,
   handleTimeUpdate,
-  showFeedback,
-  setShowFeedback,
   isImmersionMode,
   setIsImmersionMode,
   isWordSyncEnabled,
@@ -67,9 +65,7 @@ export function WatchTab({
   feedRef,
   volumeSliderRef,
   progressSliderRef,
-  isDraggingVolume,
   setIsDraggingVolume,
-  isDraggingProgress,
   setIsDraggingProgress,
   handleVolumeChange,
   handleProgressChange,
@@ -77,6 +73,134 @@ export function WatchTab({
   setIsSwitching,
 }: WatchTabProps) {
   const ms = playerState.currentTime * 1000;
+  const [watchPanelTab, setWatchPanelTab] = useState<"transcript" | "chapters">("transcript");
+  const [isSynced, setIsSynced] = useState(true);
+  const isProgrammaticScrollRef = useRef(false);
+  const scrollTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+
+  // Helper to parse "HH:MM:SS" or "MM:SS" time strings to seconds
+  const parseTimeToSeconds = useCallback((timeStr: string | null | undefined): number => {
+    if (!timeStr) return 0;
+    const parts = timeStr.split(":").map(Number);
+    if (parts.some(isNaN)) return 0;
+    if (parts.length === 3) {
+      return parts[0] * 3600 + parts[1] * 60 + parts[2];
+    } else if (parts.length === 2) {
+      return parts[0] * 60 + parts[1];
+    }
+    return parts[0] || 0;
+  }, []);
+
+  const scrollToActiveLine = useCallback((behavior: ScrollBehavior = 'smooth') => {
+    if (!feedRef.current || activeLineIndex === -1) return;
+    const activeEl = feedRef.current.querySelector(`[data-line-index="${activeLineIndex}"]`) as HTMLElement;
+    if (activeEl) {
+      isProgrammaticScrollRef.current = true;
+      activeEl.scrollIntoView({ behavior, block: 'center' });
+      
+      if (scrollTimeoutRef.current) clearTimeout(scrollTimeoutRef.current);
+      scrollTimeoutRef.current = setTimeout(() => {
+        isProgrammaticScrollRef.current = false;
+      }, 800);
+    }
+  }, [activeLineIndex, feedRef]);
+
+  // Scroll when active line changes if synced
+  useEffect(() => {
+    if (isSynced && activeLineIndex !== -1) {
+      scrollToActiveLine('smooth');
+    }
+  }, [activeLineIndex, isSynced, scrollToActiveLine]);
+
+  // Scroll on tab change to lyrics if synced
+  useEffect(() => {
+    if (watchPanelTab === "transcript" && isSynced) {
+      const t = setTimeout(() => scrollToActiveLine('auto'), 100);
+      return () => clearTimeout(t);
+    }
+  }, [watchPanelTab, isSynced, scrollToActiveLine]);
+
+  const handleScroll = useCallback(() => {
+    if (isProgrammaticScrollRef.current || activeLineIndex === -1) return;
+    
+    const container = feedRef.current;
+    if (!container) return;
+    const activeEl = container.querySelector(`[data-line-index="${activeLineIndex}"]`) as HTMLElement;
+    if (!activeEl) return;
+
+    const containerRect = container.getBoundingClientRect();
+    const activeRect = activeEl.getBoundingClientRect();
+
+    // Check if in view with a 20px tolerance
+    const inView = (
+      activeRect.top >= containerRect.top - 20 &&
+      activeRect.bottom <= containerRect.bottom + 20
+    );
+
+    setIsSynced(inView);
+  }, [activeLineIndex, feedRef]);
+
+  // Memoize and sort chapters by start time
+  const chapters = useMemo(() => {
+    const rawChapters = activeVideo?.video_chapters || [];
+    return [...rawChapters].sort((a: any, b: any) => {
+      return parseTimeToSeconds(a.timestamp_start) - parseTimeToSeconds(b.timestamp_start);
+    });
+  }, [activeVideo?.video_chapters]);
+
+  // Find active chapter based on the playhead time
+  const activeChapterIndex = useMemo(() => {
+    const time = playerState.currentTime;
+    return chapters.findIndex((ch: any, idx: number) => {
+      const start = parseTimeToSeconds(ch.timestamp_start);
+      const nextCh = chapters[idx + 1];
+      const end = nextCh ? parseTimeToSeconds(nextCh.timestamp_start) : Infinity;
+      return time >= start && time < end;
+    });
+  }, [chapters, playerState.currentTime]);
+
+  // Group lines into sections by chapter to allow native sticky scroll push-out animations (max 1 sticky header)
+  const transcriptSections = useMemo(() => {
+    if (chapters.length === 0) {
+      return [{
+        chapter: null,
+        lines: currentProcessedLines.map((line, idx) => ({ ...line, originalIdx: idx }))
+      }];
+    }
+
+    const sections: Array<{ chapter: any; lines: any[] }> = [];
+    const firstChapterStartMs = parseTimeToSeconds(chapters[0].timestamp_start) * 1000;
+    
+    // Lines before the first chapter
+    const preLines = currentProcessedLines
+      .map((line, idx) => ({ ...line, originalIdx: idx }))
+      .filter(line => line.start < firstChapterStartMs);
+      
+    if (preLines.length > 0) {
+      sections.push({
+        chapter: null,
+        lines: preLines
+      });
+    }
+
+    // Lines for each chapter
+    chapters.forEach((chapter, index) => {
+      const startMs = parseTimeToSeconds(chapter.timestamp_start) * 1000;
+      const nextChapter = chapters[index + 1];
+      const endMs = nextChapter ? parseTimeToSeconds(nextChapter.timestamp_start) * 1000 : Infinity;
+      
+      const chapterLines = currentProcessedLines
+        .map((line, idx) => ({ ...line, originalIdx: idx }))
+        .filter(line => line.start >= startMs && line.start < endMs);
+      
+      sections.push({
+        chapter,
+        lines: chapterLines
+      });
+    });
+
+    return sections;
+  }, [chapters, currentProcessedLines]);
 
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
@@ -363,77 +487,239 @@ export function WatchTab({
         {!isImmersionMode && (
           <div className="lg:col-span-4 relative min-h-[500px] lg:min-h-0">
             <div className="lg:absolute lg:inset-0 bg-zinc-950 rounded-xl border border-zinc-900 flex flex-col shadow-2xl overflow-hidden">
-              <div className="flex-1 overflow-y-auto p-0 scrollbar-hide overflow-x-hidden mask-fade-edges" ref={feedRef}>
-                {currentProcessedLines.length > 0 && <div className="h-1/2 flex-shrink-0" />}
-                {currentProcessedLines.length > 0 ? (
-                  currentProcessedLines.map((line: any, idx: number) => {
-                    const isActive = activeLineIndex === idx;
-                    return (
-                      <div
-                        key={idx}
-                        onClick={() => {
-                          const time = line.start / 1000;
-                          if (useNativeEmbed && ytPlayerRef.current?.seekTo) {
-                            ytPlayerRef.current.seekTo(time, true);
-                          } else if (playerRef.current) {
-                            playerRef.current.currentTime = time;
-                            playerRef.current.play();
-                          }
-                        }}
-                        className={cn(
-                          "group cursor-pointer transition-all duration-200 ease-out py-3 px-6 border-l-4",
-                          isActive
-                            ? "bg-zinc-900/60 border-l-red-600 opacity-100 translate-x-1"
-                            : "bg-transparent border-l-transparent opacity-60 hover:opacity-100 hover:bg-zinc-900/20"
-                        )}
-                      >
-                        <div className="flex items-center justify-between gap-4 mb-2">
-                          <span className={cn(
-                            "text-[9px] font-mono font-black tracking-widest transition-colors",
-                            isActive ? "text-red-600" : "text-zinc-600"
-                          )}>
-                            {formatTime(line.start / 1000)}
-                          </span>
-                          {line.isFirstInUtterance && (
-                            <span className={cn(
-                              "text-[9px] font-black uppercase tracking-[0.2em]",
-                              isActive
-                                ? (line.speaker === 'A' ? "text-red-400" : "text-blue-400")
-                                : "text-zinc-800"
-                            )}>
-                              Speaker {line.speaker}
-                            </span>
-                          )}
-                        </div>
-                        <div className={cn(
-                          "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
-                          isActive ? "text-zinc-100" : "text-zinc-400"
-                        )}>
-                          {line.words.map((word: any, i: number) => (
-                            <span
-                              key={i}
-                              className={cn(
-                                "transition-all duration-100 ease-out",
-                                isWordSyncEnabled
-                                  ? (isActive && ms >= word.start ? "text-red-500" : "text-inherit")
-                                  : "text-inherit"
-                              )}
-                            >
-                              {word.text}
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="h-full flex flex-col items-center justify-center text-center p-12 opacity-20">
-                    <Captions className="w-12 h-12 mb-4" />
-                    <p className="text-[10px] font-black uppercase tracking-widest">Awaiting Transcription</p>
-                  </div>
-                )}
-                {currentProcessedLines.length > 0 && <div className="h-1/2 flex-shrink-0" />}
+              {/* Tabs Header */}
+              <div className="flex items-center justify-between border-b border-zinc-900 bg-zinc-950/80 backdrop-blur px-4 py-3 shrink-0">
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setWatchPanelTab("transcript")}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+                      watchPanelTab === "transcript"
+                        ? "bg-zinc-900 text-white"
+                        : "text-zinc-500 hover:text-zinc-300"
+                    )}
+                  >
+                    <AudioLines className="w-3.5 h-3.5" />
+                    Lyrics
+                  </button>
+                  <button
+                    onClick={() => setWatchPanelTab("chapters")}
+                    className={cn(
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+                      watchPanelTab === "chapters"
+                        ? "bg-zinc-900 text-white"
+                        : "text-zinc-500 hover:text-zinc-300"
+                    )}
+                  >
+                    <List className="w-3.5 h-3.5" />
+                    Chapters
+                    {chapters.length > 0 && (
+                      <span className="text-[10px] font-black bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded-full leading-none">
+                        {chapters.length}
+                      </span>
+                    )}
+                  </button>
+                </div>
               </div>
+
+              {watchPanelTab === "transcript" ? (
+                <div className="flex-1 relative flex flex-col min-h-0 overflow-hidden">
+                  <div 
+                    className="flex-1 overflow-y-auto p-0 scrollbar-hide overflow-x-hidden mask-fade-edges" 
+                    ref={feedRef}
+                    onScroll={handleScroll}
+                  >
+                    {currentProcessedLines.length > 0 && <div className="h-1/2 flex-shrink-0" />}
+                    {currentProcessedLines.length > 0 ? (
+                      transcriptSections.map((section: any, sectionIdx: number) => {
+                        const isChActive = section.chapter && activeChapterIndex !== -1 && chapters[activeChapterIndex]?.id === section.chapter.id;
+                        
+                        return (
+                          <div key={section.chapter?.id || `section-${sectionIdx}`} className="relative">
+                            {section.chapter && (
+                              <div
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  const startSec = parseTimeToSeconds(section.chapter.timestamp_start);
+                                  if (useNativeEmbed && ytPlayerRef.current?.seekTo) {
+                                    ytPlayerRef.current.seekTo(startSec, true);
+                                  } else if (playerRef.current) {
+                                    playerRef.current.currentTime = startSec;
+                                    playerRef.current.play();
+                                  }
+                                }}
+                                className={cn(
+                                  "sticky top-0 z-20 flex items-center gap-3 px-6 py-3 border-y cursor-pointer transition-all duration-300 shrink-0 backdrop-blur-md",
+                                  isChActive
+                                    ? "bg-zinc-950/90 border-red-900/30 text-red-500 hover:bg-zinc-900/90"
+                                    : "bg-zinc-950/90 border-zinc-900/40 text-zinc-500 hover:bg-zinc-900/90 hover:text-zinc-400"
+                                )}
+                              >
+                                <List className={cn("w-3.5 h-3.5 shrink-0", isChActive ? "text-red-500" : "text-zinc-700")} />
+                                <div className="flex items-center justify-between flex-1 gap-4 min-w-0">
+                                  <span className={cn(
+                                    "text-[9px] font-black uppercase tracking-[0.2em] truncate",
+                                    isChActive ? "text-red-500" : "text-zinc-400"
+                                  )}>
+                                    {section.chapter.chapter_title}
+                                  </span>
+                                  <span className="text-[9px] font-mono shrink-0 tabular-nums opacity-60">
+                                    {section.chapter.timestamp_start}
+                                  </span>
+                                </div>
+                              </div>
+                            )}
+
+                            {section.lines.map((line: any) => {
+                              const isActive = activeLineIndex === line.originalIdx;
+                              return (
+                                <div
+                                  key={line.originalIdx}
+                                  data-line-index={line.originalIdx}
+                                  onClick={() => {
+                                    const time = line.start / 1000;
+                                    if (useNativeEmbed && ytPlayerRef.current?.seekTo) {
+                                      ytPlayerRef.current.seekTo(time, true);
+                                    } else if (playerRef.current) {
+                                      playerRef.current.currentTime = time;
+                                      playerRef.current.play();
+                                    }
+                                  }}
+                                  className={cn(
+                                    "group cursor-pointer transition-all duration-200 ease-out py-3 px-6 border-l-4",
+                                    isActive
+                                      ? "bg-zinc-900/60 border-l-red-600 opacity-100 translate-x-1"
+                                      : "bg-transparent border-l-transparent opacity-60 hover:opacity-100 hover:bg-zinc-900/20"
+                                  )}
+                                >
+                                  <div className="flex items-center justify-between gap-4 mb-2">
+                                    <span className={cn(
+                                      "text-[9px] font-mono font-black tracking-widest transition-colors",
+                                      isActive ? "text-red-600" : "text-zinc-600"
+                                    )}>
+                                      {formatTime(line.start / 1000)}
+                                    </span>
+                                    {line.isFirstInUtterance && (
+                                      <span className={cn(
+                                        "text-[9px] font-black uppercase tracking-[0.2em]",
+                                        isActive
+                                          ? (line.speaker === 'A' ? "text-red-400" : "text-blue-400")
+                                          : "text-zinc-800"
+                                      )}>
+                                        Speaker {line.speaker}
+                                      </span>
+                                    )}
+                                  </div>
+                                  <div className={cn(
+                                    "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
+                                    isActive ? "text-zinc-100" : "text-zinc-400"
+                                  )}>
+                                    {line.words.map((word: any, i: number) => (
+                                      <span
+                                        key={i}
+                                        className={cn(
+                                          "transition-all duration-100 ease-out",
+                                          isWordSyncEnabled
+                                            ? (isActive && ms >= word.start ? "text-red-500" : "text-inherit")
+                                            : "text-inherit"
+                                        )}
+                                      >
+                                        {word.text}
+                                      </span>
+                                    ))}
+                                  </div>
+                                </div>
+                              );
+                            })}
+                          </div>
+                        );
+                      })
+                    ) : (
+                      <div className="h-full flex flex-col items-center justify-center text-center p-12 opacity-20">
+                        <Captions className="w-12 h-12 mb-4" />
+                        <p className="text-[10px] font-black uppercase tracking-widest">Awaiting Transcription</p>
+                      </div>
+                    )}
+                    {currentProcessedLines.length > 0 && <div className="h-1/2 flex-shrink-0" />}
+                  </div>
+
+                  {/* Floating Sync Button */}
+                  {!isSynced && activeLineIndex !== -1 && (
+                    <button
+                      onClick={() => {
+                        setIsSynced(true);
+                        scrollToActiveLine('smooth');
+                      }}
+                      className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-[0.15em] shadow-lg shadow-red-950/50 hover:shadow-red-600/20 border border-red-500/30 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300 z-30 transition-all hover:scale-105 active:scale-95"
+                    >
+                      <AudioLines className="w-3.5 h-3.5 animate-pulse" />
+                      Sync with Video
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="flex-1 overflow-y-auto p-4 space-y-2 scrollbar-hide mask-fade-edges">
+                  {chapters.length > 0 ? (
+                    chapters.map((chapter: any, idx: number) => {
+                      const isActive = activeChapterIndex === idx;
+                      const startSec = parseTimeToSeconds(chapter.timestamp_start);
+                      
+                      return (
+                        <button
+                          key={chapter.id || idx}
+                          onClick={() => {
+                            if (useNativeEmbed && ytPlayerRef.current?.seekTo) {
+                              ytPlayerRef.current.seekTo(startSec, true);
+                            } else if (playerRef.current) {
+                              playerRef.current.currentTime = startSec;
+                              playerRef.current.play();
+                            }
+                          }}
+                          className={cn(
+                            "w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-4 group/chapter",
+                            isActive
+                              ? "bg-red-500/10 border-red-500/30 text-white animate-in fade-in duration-300"
+                              : "bg-zinc-900/40 border-zinc-900 hover:border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                          )}
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className={cn(
+                              "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs font-mono font-bold uppercase",
+                              isActive 
+                                ? "bg-red-500/20 text-red-400" 
+                                : "bg-zinc-950 text-zinc-500 group-hover/chapter:text-zinc-300"
+                            )}>
+                              {chapter.chapter_type === "round" ? "RD" :
+                               chapter.chapter_type === "coin_toss" ? "CT" :
+                               chapter.chapter_type === "judging" ? "JD" :
+                               chapter.chapter_type === "interview" ? "INT" : "PR"}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-xs font-semibold truncate leading-tight">
+                                {chapter.chapter_title}
+                              </p>
+                              <p className="text-[10px] font-mono text-zinc-500 mt-1 capitalize">
+                                {chapter.chapter_type?.replace(/_/g, " ")}
+                              </p>
+                            </div>
+                          </div>
+                          <span className={cn(
+                            "text-[10px] font-mono shrink-0 tabular-nums font-bold px-2 py-1 rounded bg-zinc-950/50 border border-zinc-900/50",
+                            isActive ? "text-red-400 border-red-500/20" : "text-zinc-500"
+                          )}>
+                            {chapter.timestamp_start}
+                          </span>
+                        </button>
+                      );
+                    })
+                  ) : (
+                    <div className="h-full flex flex-col items-center justify-center text-center p-12 opacity-20 my-auto">
+                      <List className="w-12 h-12 mb-4" />
+                      <p className="text-[10px] font-black uppercase tracking-widest">No Chapters Identified</p>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         )}

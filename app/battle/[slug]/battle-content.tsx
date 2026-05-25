@@ -61,7 +61,8 @@ export function BattleContent({
             view_count, 
             duration_seconds,
             published_at,
-            youtube_video_transcriptions(full_text, utterances, words)
+            youtube_video_transcriptions(full_text, utterances, words),
+            video_chapters(*)
           )
         ),
         battle_judgments(
@@ -474,14 +475,6 @@ export function BattleContent({
   }, [currentProcessedLines, playerState.currentTime]);
 
   const feedRef = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (activeLineIndex !== -1 && feedRef.current) {
-      const activeEl = feedRef.current.children[activeLineIndex + 1] as HTMLElement;
-      if (activeEl) {
-        activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
-    }
-  }, [activeLineIndex]);
 
   useEffect(() => {
     if (activeTab === "watch" && playerRef.current) {
