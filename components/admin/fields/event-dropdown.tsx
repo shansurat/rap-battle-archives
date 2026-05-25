@@ -319,7 +319,7 @@ export default function EventDropdown({
 }
 
 export function useEventOptions() {
-  return useSWR(
+  const { data, error, isLoading, mutate } = useSWR(
     "dropdown-event-options",
     async () => {
       const supabase = createClient();
@@ -386,4 +386,38 @@ export function useEventOptions() {
     },
     { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
+
+  useEffect(() => {
+    const supabase = createClient();
+    console.log("Realtime: Initializing dropdown-event-options subscription...");
+    
+    const channel = supabase
+      .channel("dropdown-event-options-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "events" },
+        (payload) => {
+          console.log("Realtime: Event table change received in dropdown:", payload);
+          mutate();
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "battles" },
+        (payload) => {
+          console.log("Realtime: Battle table change received in dropdown:", payload);
+          mutate();
+        }
+      )
+      .subscribe((status, err) => {
+        console.log(`Realtime: Dropdown subscription status: ${status}`, err || "");
+      });
+
+    return () => {
+      console.log("Realtime: Cleaning up dropdown-event-options subscription...");
+      supabase.removeChannel(channel);
+    };
+  }, [mutate]);
+
+  return { data: data || [], error, isLoading };
 }

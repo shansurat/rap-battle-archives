@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
@@ -159,12 +159,145 @@ export default function AdminEventsPage() {
     }));
   };
 
-  const { data: events = [], error, isLoading } = useSWR<EventRow[]>("admin-events", fetchEvents, {
+  const { data: events = [], error, isLoading, mutate } = useSWR<EventRow[]>("admin-events", fetchEvents, {
     dedupingInterval: 30_000,
     revalidateOnFocus: false,
     revalidateOnReconnect: true,
     keepPreviousData: true,
   });
+
+  const { mutate: globalMutate } = useSWRConfig();
+
+  const fetchSingleEvent = async (eventId: string): Promise<EventRow | null> => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("events")
+      .select(`
+          id,
+          event_name,
+          slug,
+          status,
+          organization_id,
+          series_id,
+          venue_name,
+          address,
+          google_maps_url,
+          city,
+          country,
+          date,
+          edition_number,
+          parent_event_id,
+          logo_id,
+          poster_id,
+          created_at,
+          updated_at,
+          organization:organizations!events_organization_id_fkey(
+            id,
+            name,
+            slug,
+            logo_image:logo_id(id, public_url, alt_text)
+          ),
+          series:event_series!events_series_id_fkey(
+            id, 
+            name,
+            organization:organizations!event_series_organization_id_fkey(
+              logo_image:logo_id(public_url)
+            )
+          ),
+          logo_image:images!events_logo_id_fkey(id, public_url, alt_text),
+          poster_image:images!events_poster_id_fkey(id, public_url, alt_text)
+        `)
+      .eq("id", eventId)
+      .single();
+
+    if (error || !data) return null;
+
+    const row = data as any;
+    return {
+      ...row,
+      organization: (() => {
+        const leagueRow = Array.isArray(row.organization) ? row.organization[0] : row.organization;
+        if (!leagueRow) return null;
+        return {
+          id: leagueRow.id,
+          name: leagueRow.name,
+          slug: leagueRow.slug,
+          logo: leagueRow.logo_image ? { id: leagueRow.logo_image.id, public_url: leagueRow.logo_image.public_url, alt_text: leagueRow.logo_image.alt_text || undefined } : null,
+        };
+      })(),
+      series: (() => {
+        const seriesRow = Array.isArray(row.series) ? row.series[0] : row.series;
+        if (!seriesRow) return null;
+        const seriesOrg = Array.isArray(seriesRow.organization) ? seriesRow.organization[0] : seriesRow.organization;
+        const seriesLogo = seriesOrg?.logo_image ? (Array.isArray(seriesOrg.logo_image) ? seriesOrg.logo_image[0] : seriesOrg.logo_image) : null;
+        return {
+          id: seriesRow.id,
+          name: seriesRow.name,
+          logo: seriesLogo ? { public_url: seriesLogo.public_url } : null,
+        };
+      })(),
+      logo: row.logo_image ? { id: row.logo_image.id, public_url: row.logo_image.public_url, alt_text: row.logo_image.alt_text || undefined } : null,
+      poster: row.poster_image ? { id: row.poster_image.id, public_url: row.poster_image.public_url, alt_text: row.poster_image.alt_text || undefined } : null,
+    };
+  };
+
+  useEffect(() => {
+    const supabase = createClient();
+    console.log("Realtime: Initializing events subscription...");
+
+    const handleRealtimeChange = async (eventId: string, isDelete: boolean) => {
+      console.log(`Realtime: Processing update for event ${eventId} (isDelete: ${isDelete})`);
+      if (isDelete) {
+        mutate((current) => {
+          if (!current) return [];
+          return current.filter((e) => e.id !== eventId);
+        }, false);
+      } else {
+        const updatedEvent = await fetchSingleEvent(eventId);
+        if (updatedEvent) {
+          mutate((current) => {
+            if (!current) return [updatedEvent];
+            const exists = current.some((e) => e.id === eventId);
+            if (exists) {
+              return current.map((e) => (e.id === eventId ? updatedEvent : e));
+            } else {
+              return [updatedEvent, ...current];
+            }
+          }, false);
+        } else {
+          mutate((current) => {
+            if (!current) return [];
+            return current.filter((e) => e.id !== eventId);
+          }, false);
+        }
+      }
+      
+      // Also invalidate dropdowns so they re-fetch fresh options
+      globalMutate("dropdown-event-options");
+    };
+
+    const channel = supabase
+      .channel("admin-events-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "events" },
+        (payload) => {
+          console.log("Realtime: Change received on events table:", payload);
+          const eventId = payload.eventType === "DELETE" ? payload.old?.id : payload.new?.id;
+          if (eventId) {
+            handleRealtimeChange(eventId, payload.eventType === "DELETE");
+          }
+        }
+      )
+      .subscribe((status, err) => {
+        console.log(`Realtime: Subscription status is ${status}`, err || "");
+      });
+
+    return () => {
+      console.log("Realtime: Cleaning up events subscription...");
+      supabase.removeChannel(channel);
+    };
+  }, [mutate, globalMutate]);
 
   useEffect(() => {
     setHeaderActionsRoot(document.getElementById("admin-header-actions"));
