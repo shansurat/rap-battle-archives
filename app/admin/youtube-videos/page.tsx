@@ -53,6 +53,7 @@ type VideoRow = {
   published_at: string | null;
   audio_storage_path: string | null;
   youtube_video_transcriptions?: Array<{ id: string }>;
+  battle_youtube_parts?: Array<{ id: string }>;
   created_at?: string;
   updated_at?: string;
 };
@@ -107,6 +108,7 @@ export default function YoutubeVideosAdminPage() {
     { label: "Added At", value: "created_at" },
     { label: "Last Updated At", value: "updated_at" },
     { label: "Transcribed", value: "youtube_video_transcriptions" as any },
+    { label: "Battles", value: "battles" as any },
   ];
 
   const [sortBy, setSortBy] = useState<keyof VideoRow>("published_at");
@@ -132,7 +134,7 @@ export default function YoutubeVideosAdminPage() {
     while (hasMore) {
       const { data, error } = await supabase
         .from("youtube_videos")
-        .select("*, youtube_video_transcriptions(id)")
+        .select("*, youtube_video_transcriptions(id), battle_youtube_parts(id)")
         .order("published_at", { ascending: false })
         .range(from, to);
 
@@ -176,7 +178,19 @@ export default function YoutubeVideosAdminPage() {
           table: 'youtube_videos'
         },
         () => {
-          console.log("Realtime update detected, mutating videos...");
+          console.log("Realtime update detected (youtube_videos), mutating videos...");
+          mutate();
+        }
+      )
+      .on(
+        'postgres_changes',
+        {
+          event: '*',
+          schema: 'public',
+          table: 'battle_youtube_parts'
+        },
+        () => {
+          console.log("Realtime update detected (battle_youtube_parts), mutating videos...");
           mutate();
         }
       )
@@ -244,6 +258,9 @@ export default function YoutubeVideosAdminPage() {
       const bHas = b.youtube_video_transcriptions && (Array.isArray(b.youtube_video_transcriptions) ? b.youtube_video_transcriptions.length > 0 : true);
       aVal = aHas ? 1 : 0;
       bVal = bHas ? 1 : 0;
+    } else if (sortBy === ("battles" as any)) {
+      aVal = a.battle_youtube_parts?.length || 0;
+      bVal = b.battle_youtube_parts?.length || 0;
     } else {
       aVal = aVal ?? "";
       bVal = bVal ?? "";
@@ -379,6 +396,15 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th 
+                  className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                  onClick={() => handleHeaderSort("battles" as any)}
+                >
+                  <div className="flex w-full items-center justify-between gap-2 uppercase">
+                    <span className={renderColumnLabelColor("battles" as any)}>Battles</span>
+                    {renderSortIndicator("battles" as any)}
+                  </div>
+                </th>
+                <th 
                   className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("view_count")}
                 >
@@ -429,6 +455,7 @@ export default function YoutubeVideosAdminPage() {
                         </div>
                       </div>
                     </td>
+                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
                     <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
@@ -516,6 +543,11 @@ export default function YoutubeVideosAdminPage() {
                       </button>
                     </div>
                   </td>
+                  <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
+                      {video.battle_youtube_parts?.length || 0}
+                    </div>
+                  </td>
                   <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
                     {video.updated_at ? (
                       <Tooltip>
@@ -560,7 +592,7 @@ export default function YoutubeVideosAdminPage() {
           totalPages={totalPages}
           pageSize={pageSize}
           pageSizeOptions={pageSizeOptions}
-          totalItems={totalRecords || filteredVideos.length}
+          totalItems={!isLoading ? filteredVideos.length : (totalRecords || filteredVideos.length)}
           onPageChange={setPage}
           onPageSizeChange={(nextSize) => {
             setPageSize(nextSize);
@@ -616,7 +648,7 @@ export default function YoutubeVideosAdminPage() {
                     const supabase = createClient();
                     const { data } = await supabase
                       .from("youtube_videos")
-                      .select("*, youtube_video_transcriptions(id)")
+                      .select("*, youtube_video_transcriptions(id), battle_youtube_parts(id)")
                       .eq("id", existingId)
                       .single();
                     if (data) {
@@ -634,7 +666,7 @@ export default function YoutubeVideosAdminPage() {
                     const supabase = createClient();
                     const { data } = await supabase
                       .from("youtube_videos")
-                      .select("*, youtube_video_transcriptions(id)")
+                      .select("*, youtube_video_transcriptions(id), battle_youtube_parts(id)")
                       .eq("id", res.id)
                       .single();
                     if (data) {
