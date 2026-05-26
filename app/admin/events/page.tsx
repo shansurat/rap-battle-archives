@@ -31,7 +31,7 @@ type EventRow = {
   city: string | null;
   country: string | null;
   date: string | null;
-  edition_number: number | null;
+
   parent_event_id: string | null;
   logo_id: string | null;
   poster_id: string | null;
@@ -105,7 +105,7 @@ export default function AdminEventsPage() {
           city,
           country,
           date,
-          edition_number,
+
           parent_event_id,
           logo_id,
           poster_id,
@@ -185,7 +185,7 @@ export default function AdminEventsPage() {
           city,
           country,
           date,
-          edition_number,
+
           parent_event_id,
           logo_id,
           poster_id,

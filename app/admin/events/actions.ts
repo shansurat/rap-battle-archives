@@ -58,34 +58,7 @@ function sanitizeForStorageFileName(value: string) {
   return sanitized;
 }
 
-async function hasEditionConflict(
-  supabase: any,
-  seriesId: string | null,
-  editionNumber: number | null,
-  excludeEventId?: string,
-) {
-  if (!seriesId || !editionNumber) {
-    return false;
-  }
 
-  let query = supabase
-    .from("events")
-    .select("id")
-    .eq("series_id", seriesId)
-    .eq("edition_number", editionNumber)
-    .limit(1);
-
-  if (excludeEventId) {
-    query = query.neq("id", excludeEventId);
-  }
-
-  const { data, error } = await query;
-  if (error) {
-    return false;
-  }
-
-  return (data?.length || 0) > 0;
-}
 
 export async function createEventAction(formData: FormData): Promise<EventActionResult> {
   const supabase = await createClient();
@@ -100,7 +73,8 @@ export async function createEventAction(formData: FormData): Promise<EventAction
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
   const date = stringOrNull(formData.get("date"));
-  const edition_number = intOrNull(formData.get("edition_number"));
+
+
   const status = String(formData.get("status") || "published").trim().toLowerCase();
   const parent_event_id = stringOrNull(formData.get("parent_event_id"));
 
@@ -119,19 +93,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
     };
   }
 
-  if (edition_number !== null && (!Number.isInteger(edition_number) || edition_number < 1)) {
-    return {
-      ok: false,
-      error: "Edition number must be a positive whole number.",
-    };
-  }
 
-  if (await hasEditionConflict(supabase, series_id, edition_number)) {
-    return {
-      ok: false,
-      error: "Edition number already exists for the selected event series.",
-    };
-  }
 
   const imageFile = formData.get("image") as File | null;
   const metadata = metadataFromForm(formData);
@@ -166,7 +128,6 @@ export async function createEventAction(formData: FormData): Promise<EventAction
         city,
         country,
         date,
-        edition_number,
         status,
         parent_event_id,
       },
@@ -311,7 +272,6 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
   const date = stringOrNull(formData.get("date"));
-  const edition_number = intOrNull(formData.get("edition_number"));
   const status = String(formData.get("status") || "published").trim().toLowerCase();
   const parent_event_id = stringOrNull(formData.get("parent_event_id"));
 
@@ -330,19 +290,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
     };
   }
 
-  if (edition_number !== null && (!Number.isInteger(edition_number) || edition_number < 1)) {
-    return {
-      ok: false,
-      error: "Edition number must be a positive whole number.",
-    };
-  }
 
-  if (await hasEditionConflict(supabase, series_id, edition_number, event_id)) {
-    return {
-      ok: false,
-      error: "Edition number already exists for the selected event series.",
-    };
-  }
 
   const { data: existingEvent, error: existingEventError } = await supabase
     .from("events")
@@ -628,7 +576,6 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       city,
       country,
       date,
-      edition_number,
       status,
       parent_event_id,
       ...(removeLogo && existingEvent.logo_id ? { logo_id: null } : {}),

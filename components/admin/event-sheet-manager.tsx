@@ -37,7 +37,7 @@ type EventRow = {
   city: string | null;
   country: string | null;
   date: string | null;
-  edition_number: number | null;
+
   parent_event_id: string | null;
   logo_id: string | null;
   poster_id: string | null;
@@ -417,7 +417,7 @@ export function EventSheetManager() {
                     city: initialData.city || "",
                     country: initialData.country || "Philippines",
                     date: initialData.date || "",
-                    edition_number: initialData.edition_number || "",
+
                     parent_event_id: initialData.parent_event_id || "",
                     status: initialData.status,
                     logo: initialData.logo,

@@ -23,14 +23,13 @@ export default function EventSeriesEventsTab({ seriesId }: EventSeriesEventsTabP
         date,
         venue_name,
         city,
-        edition_number,
+
         slug,
         status,
         logo:logo_id(public_url, alt_text),
         battles:battles(count)
       `)
       .eq("series_id", seriesId)
-      .order("edition_number", { ascending: false, nullsFirst: false })
       .order("date", { ascending: false });
 
     if (error) throw error;
@@ -110,11 +109,7 @@ export default function EventSeriesEventsTab({ seriesId }: EventSeriesEventsTabP
                     <h4 className="text-sm font-bold text-zinc-100 group-hover:text-white transition-colors">
                       {event.event_name}
                     </h4>
-                    {event.edition_number && (
-                      <span className="text-[10px] font-black uppercase tracking-tighter text-red-500 bg-red-500/10 px-1.5 py-0.5 rounded border border-red-500/20">
-                        Ed. {event.edition_number}
-                      </span>
-                    )}
+
                   </div>
                   <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mt-1">
                     <div className="flex items-center gap-1.5 text-[11px] text-zinc-500">

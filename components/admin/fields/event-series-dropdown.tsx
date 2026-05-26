@@ -25,8 +25,8 @@ type EventSeriesOption = {
   name: string;
   organization_id: string | null;
   organization_name?: string | null;
-  edition_count: number;
-  first_edition_year: number | null;
+  event_count: number;
+  first_event_year: number | null;
 };
 
 type EventSeriesDropdownProps = {
@@ -165,9 +165,9 @@ export default function EventSeriesDropdown({
               </span>
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">{selectedSeries.name}</span>
-                {selectedSeries.first_edition_year && (
+                {selectedSeries.first_event_year && (
                   <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
-                    Est. {selectedSeries.first_edition_year}
+                    Est. {selectedSeries.first_event_year}
                   </span>
                 )}
               </span>
@@ -255,9 +255,9 @@ export default function EventSeriesDropdown({
                           <span className="truncate text-sm font-medium">
                             {series.name}
                           </span>
-                          {series.first_edition_year && (
+                          {series.first_event_year && (
                             <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
-                              Est. {series.first_edition_year}
+                              Est. {series.first_event_year}
                             </span>
                           )}
                         </span>
@@ -269,7 +269,7 @@ export default function EventSeriesDropdown({
                           )}
                           {series.organization_name && <span>·</span>}
                           <span>
-                            {series.edition_count} {series.edition_count === 1 ? "edition" : "editions"}
+                            {series.event_count} {series.event_count === 1 ? "event" : "events"}
                           </span>
                         </span>
                       </span>
@@ -308,7 +308,7 @@ export function useSeriesOptions() {
         return [];
       }
 
-      const editionsBySeries = new Map<string, { count: number; firstYear: number | null }>();
+      const eventsBySeries = new Map<string, { count: number; firstYear: number | null }>();
 
       if (!eventsRes.error && eventsRes.data) {
         for (const row of eventsRes.data as Array<{ series_id?: string | null; date?: string | null }>) {
@@ -317,7 +317,7 @@ export function useSeriesOptions() {
             continue;
           }
 
-          const current = editionsBySeries.get(seriesId) || { count: 0, firstYear: null };
+          const current = eventsBySeries.get(seriesId) || { count: 0, firstYear: null };
           current.count += 1;
 
           if (row.date) {
@@ -330,7 +330,7 @@ export function useSeriesOptions() {
             }
           }
 
-          editionsBySeries.set(seriesId, current);
+          eventsBySeries.set(seriesId, current);
         }
       }
 
@@ -339,8 +339,8 @@ export function useSeriesOptions() {
         name: row.name || row.id,
         organization_id: row.organization_id || null,
         organization_name: row.organization?.name || null,
-        edition_count: editionsBySeries.get(row.id)?.count || 0,
-        first_edition_year: editionsBySeries.get(row.id)?.firstYear || null,
+        event_count: eventsBySeries.get(row.id)?.count || 0,
+        first_event_year: eventsBySeries.get(row.id)?.firstYear || null,
       })) as EventSeriesOption[];
     },
     { revalidateOnFocus: false, dedupingInterval: 300000 }

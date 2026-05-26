@@ -44,7 +44,7 @@ export interface EventFormInitialValues {
   country?: string;
   description?: string;
   date?: string;
-  edition_number?: number | string;
+
   status?: string;
   logo?: {
     id: string;
@@ -113,7 +113,7 @@ export default function EventForm({
     country: string;
     description: string;
     date: string;
-    edition_number: string;
+
     status: string;
     logo: {
       alt_text: string;
@@ -142,9 +142,7 @@ export default function EventForm({
       country: initialValues.country || "Philippines",
       description: initialValues.description || "",
       date: initialValues.date || "",
-      edition_number: initialValues.edition_number
-        ? String(initialValues.edition_number)
-        : "",
+
       status: initialValues.status || "published",
       logo: {
         alt_text: initialValues.logo?.alt_text || "",
@@ -181,12 +179,6 @@ export default function EventForm({
   const [logoChanged, setLogoChanged] = useState(false);
   const [posterChanged, setPosterChanged] = useState(false);
 
-  const [editionCheckLoading, setEditionCheckLoading] = useState(false);
-  const [editionExists, setEditionExists] = useState(false);
-  const [isParentDropdownDisabled, setIsParentDropdownDisabled] =
-    useState(false);
-  const editionCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const editionCheckRequestIdRef = useRef(0);
 
 
   const originalSlug = initialValues.slug || "";
@@ -203,7 +195,7 @@ export default function EventForm({
   const watchedName = watch("event_name");
   const selectedSeriesId = watch("series_id");
   const selectedLeagueId = watch("organization_id");
-  const watchedEditionNumber = watch("edition_number");
+
 
   const logoMetadataComplete =
     !logoPreviewUrl ||
@@ -237,8 +229,7 @@ export default function EventForm({
     watchedStatus?.trim() &&
     logoMetadataComplete &&
     posterMetadataComplete &&
-    !editionExists &&
-    !editionCheckLoading &&
+
     !(mode === "edit" && !isDirty && !logoChanged && !posterChanged && !logoRemoved && !posterRemoved);
 
   const isSubmitDisabled = !finalCanSubmit || isSubmitting;
@@ -299,95 +290,10 @@ export default function EventForm({
     };
   }, [logoPreviewUrl, posterPreviewUrl]);
 
-  useEffect(() => {
-    if (!selectedSeriesId) {
-      setValue("edition_number", "");
-      clearErrors("edition_number");
-      setEditionExists(false);
-      setEditionCheckLoading(false);
-    }
-  }, [selectedSeriesId, setValue, clearErrors]);
+  const [isParentDropdownDisabled, setIsParentDropdownDisabled] =
+    useState(false);
 
-  const checkEditionExists = useCallback(
-    async (seriesId: string, editionValue: string) => {
-      const parsed = Number(editionValue);
-      if (!seriesId || !editionValue || !Number.isInteger(parsed) || parsed < 1) {
-        setEditionExists(false);
-        setEditionCheckLoading(false);
-        return;
-      }
 
-      const requestId = editionCheckRequestIdRef.current + 1;
-      editionCheckRequestIdRef.current = requestId;
-      setEditionCheckLoading(true);
-
-      const supabase = createClient();
-      let query = supabase
-        .from("events")
-        .select("id")
-        .eq("series_id", seriesId)
-        .eq("edition_number", parsed)
-        .limit(1);
-
-      if (mode === "edit" && initialValues.id) {
-        query = query.neq("id", initialValues.id);
-      }
-
-      const { data, error } = await query;
-
-      if (editionCheckRequestIdRef.current !== requestId) {
-        return;
-      }
-
-      setEditionCheckLoading(false);
-
-      if (error) {
-        setEditionExists(false);
-        return;
-      }
-
-      setEditionExists((data?.length || 0) > 0);
-    },
-    [mode, initialValues.id],
-  );
-
-  useEffect(() => {
-    if (editionCheckTimeoutRef.current) {
-      clearTimeout(editionCheckTimeoutRef.current);
-    }
-
-    const trimmedEdition = (watchedEditionNumber || "").trim();
-    if (!selectedSeriesId || !trimmedEdition) {
-      setEditionExists(false);
-      setEditionCheckLoading(false);
-      return;
-    }
-
-    if (
-      mode === "edit" &&
-      selectedSeriesId === initialValues.series_id &&
-      trimmedEdition === String(initialValues.edition_number || "")
-    ) {
-      setEditionExists(false);
-      setEditionCheckLoading(false);
-      return;
-    }
-
-    editionCheckTimeoutRef.current = setTimeout(() => {
-      checkEditionExists(selectedSeriesId, trimmedEdition);
-    }, 400);
-
-    return () => {
-      if (editionCheckTimeoutRef.current) {
-        clearTimeout(editionCheckTimeoutRef.current);
-      }
-    };
-  }, [selectedSeriesId, watchedEditionNumber, checkEditionExists]);
-
-  const shouldShowEditionCheck =
-    !!selectedSeriesId &&
-    !!(watchedEditionNumber || "").trim() &&
-    Number(watchedEditionNumber) > 0;
 
 
 
@@ -554,9 +460,7 @@ export default function EventForm({
   return (
     <form
       onSubmit={handleSubmit(async (data, event) => {
-        if (editionCheckLoading || editionExists) {
-          return;
-        }
+
 
         const formElement = event?.target as HTMLFormElement;
         const formData = new FormData(formElement);
@@ -579,9 +483,7 @@ export default function EventForm({
           formData.set("remove_poster", "true");
         }
 
-        if (!data.series_id) {
-          formData.set("edition_number", "");
-        }
+
 
         formData.set("parent_event_id", data.parent_event_id || "");
 
@@ -703,86 +605,28 @@ export default function EventForm({
               )}
             </div>
 
-            <div className="relative space-y-1.5">
+            <div className="space-y-1.5">
               <Label htmlFor="series_id" className="text-zinc-300 text-sm">
-                Series & Edition
+                Series
               </Label>
-              <div className="space-y-1.5">
-                <input type="hidden" {...register("series_id")} />
-                <div className="relative">
-                  <InputGroup className="h-11 overflow-hidden border-zinc-800 bg-zinc-900">
-                    <EventSeriesDropdown
-                      id="series_id"
-                      value={watch("series_id") || ""}
-                      leagueId={selectedLeagueId || ""}
-                      ariaInvalid={!!errors.series_id}
-                      triggerClassName="!w-auto flex-[2.2] min-w-0 rounded-none border-0 border-r border-zinc-800 bg-transparent hover:bg-zinc-800/70"
-                      onValueChange={(seriesId) => {
-                        setValue("series_id", seriesId, {
-                          shouldDirty: true,
-                          shouldValidate: true,
-                        });
-                      }}
-                    />
-                    <InputGroupInput
-                      id="edition_number"
-                      type="number"
-                      inputMode="numeric"
-                      min={1}
-                      step={1}
-                      placeholder={
-                        selectedSeriesId ? "e.g. 7" : "Select series first"
-                      }
-                      disabled={!selectedSeriesId}
-                      aria-invalid={editionExists ? true : undefined}
-                      className={cn(
-                        "!flex-[0.8] !w-auto min-w-[100px] pr-10 text-base text-white placeholder:text-zinc-500",
-                        !selectedSeriesId ? "opacity-70" : "",
-                      )}
-                      {...register("edition_number", {
-                        validate: (value) => {
-                          if (!value || !value.trim()) {
-                            return true;
-                          }
-
-                          const parsed = Number(value);
-                          if (!Number.isInteger(parsed) || parsed < 1) {
-                            return "Edition number must be a positive whole number.";
-                          }
-
-                          return true;
-                        },
-                      })}
-                    />
-                  </InputGroup>
-                  {shouldShowEditionCheck && (
-                    <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center">
-                      {editionCheckLoading ? (
-                        <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
-                      ) : editionExists ? (
-                        <X className="h-4 w-4 text-red-500" />
-                      ) : (
-                        <Check className="h-4 w-4 text-green-500" />
-                      )}
-                    </div>
-                  )}
-                </div>
-                {shouldShowEditionCheck && !editionCheckLoading && editionExists && (
-                  <p className="text-xs text-red-500">
-                    This edition already exists for the selected series.
-                  </p>
-                )}
-                {errors.series_id && (
-                  <p className="text-xs text-red-500">
-                    {errors.series_id.message}
-                  </p>
-                )}
-                {errors.edition_number && (
-                  <p className="text-xs text-red-500">
-                    {errors.edition_number.message as string}
-                  </p>
-                )}
-              </div>
+              <input type="hidden" {...register("series_id")} />
+              <EventSeriesDropdown
+                id="series_id"
+                value={watch("series_id") || ""}
+                leagueId={selectedLeagueId || ""}
+                ariaInvalid={!!errors.series_id}
+                onValueChange={(seriesId) => {
+                  setValue("series_id", seriesId, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                }}
+              />
+              {errors.series_id && (
+                <p className="text-xs text-red-500">
+                  {errors.series_id.message}
+                </p>
+              )}
             </div>
 
             <div className="space-y-1.5">
