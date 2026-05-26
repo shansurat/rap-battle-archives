@@ -80,7 +80,7 @@ export function EmceeSheetManager() {
   const [initialData, setInitialData] = useState<any>(null);
   const [isEmceeLoading, setIsEmceeLoading] = useState(false);
   const { isLoading: loadingCrews } = useCrewOptions();
-  const isLoading = isEmceeLoading || loadingCrews;
+  const isLoading = isEmceeLoading || loadingCrews || (!!editId && !initialData);
   const [editAvatarPreview, setEditAvatarPreview] = useState<string | null>(null);
   const [editStageName, setEditStageName] = useState<string>("");
   const [editSlug, setEditSlug] = useState<string>("");

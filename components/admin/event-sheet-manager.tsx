@@ -121,7 +121,7 @@ export function EventSheetManager() {
     }
   );
 
-  const isLoading = isEventLoading || loadingLeagues || loadingSeries || loadingEvents;
+  const isLoading = isEventLoading || loadingLeagues || loadingSeries || loadingEvents || (!!editId && !initialData);
   const [editName, setEditName] = useState("");
   const [editSlug, setEditSlug] = useState("");
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
