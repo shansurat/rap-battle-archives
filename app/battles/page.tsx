@@ -379,7 +379,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
         </div>
       </div>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+      <div className="columns-1 sm:columns-2 lg:columns-3 gap-8 space-y-8">
         {battles.map((battle) => {
           // Assign participant labels: a, b, c, ...
           const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
@@ -388,8 +388,8 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
           }));
 
           return (
-            <Link key={battle.id} href={`/battle/${battle.slug}`} className="block h-full">
-              <article className="group relative flex flex-col h-full bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu">
+            <Link key={battle.id} href={`/battle/${battle.slug}`} className="block break-inside-avoid">
+              <article className="group relative flex flex-col bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu">
                 <figure className="relative aspect-[3/1] w-full overflow-hidden m-0">
                   {battle.thumbnailUrl ? (
                     <img
