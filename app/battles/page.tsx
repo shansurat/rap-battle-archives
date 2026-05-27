@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube } from "lucide-react";
+import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel } from "lucide-react";
 import { BattleSearch } from "./battle-search";
 
 export const metadata: Metadata = {
@@ -45,6 +45,7 @@ const BATTLES_SELECT = `
     emcee:emcee_id(id, stage_name, slug),
     organization:representing_organization_id(id, name, slug)
   ),
+  battle_judgments(id),
   host:host_id(id, stage_name, slug),
   event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug)),
   tournament:tournament_id(id, name, slug, year, organization:organization_id(id, name, slug)),
@@ -143,10 +144,11 @@ const getCachedBattles = unstable_cache(
             organizationName: organization?.name || null,
           };
         }),
+        judgeCount: row.battle_judgments ? row.battle_judgments.length : 0,
       };
     });
   },
-  ["battles-archive-list-v2"],
+  ["battles-archive-list-v3"],
   { revalidate: 3600, tags: ["battles"] }
 );
 
@@ -480,6 +482,13 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                       <div className="flex items-center gap-3 text-zinc-400">
                         <Youtube className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
                         <span className="truncate text-xs font-semibold leading-none">{formatDate(battle.youtubePublishedAt)}</span>
+                      </div>
+                    )}
+
+                    {battle.judgeCount > 0 && (
+                      <div className="flex items-center gap-3 text-zinc-400">
+                        <Gavel className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
+                        <span className="truncate text-xs font-semibold leading-none">{battle.judgeCount} Judges</span>
                       </div>
                     )}
                   </div>
