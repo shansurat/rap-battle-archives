@@ -395,7 +395,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                   <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent" />
                 </figure>
 
-                <div className="flex flex-col flex-1 p-5 pt-2 gap-5">
+                <div className="flex flex-col flex-1 p-5 gap-5 pt-0 -mt-8 z-10">
                   <div className="space-y-2">
                     <h2 className="text-xl font-black tracking-normal text-white leading-tight transition-colors group-hover:text-red-500 line-clamp-2">
                       {(() => {
@@ -446,31 +446,24 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                       </div>
                     )}
 
-                    {(battle.eventName || battle.tournamentName) && (
+                    {battle.tournamentName && (
                       <div className="flex items-center gap-3 text-zinc-400">
-                        {battle.tournamentName ? (
-                          <Trophy className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                        ) : (
-                          <Calendar className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                        )}
+                        <Trophy className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
                         <div className="flex items-center gap-2 overflow-hidden text-xs font-semibold leading-none">
-                          {battle.tournamentName && (
-                            <div className="flex items-center gap-2 overflow-hidden">
-                              <span className="truncate">{battle.tournamentName}</span>
-                              {battle.tournamentStage && (
-                                <span className="text-[8px] font-black text-zinc-100 bg-zinc-800 px-1.5 py-0.5 rounded uppercase tracking-[0.1em] whitespace-nowrap">
-                                  {battle.tournamentStage}
-                                </span>
-                              )}
-                            </div>
-                          )}
-                          {battle.tournamentName && battle.eventName && (
-                            <div className="h-1 w-1 rounded-full bg-zinc-800 flex-shrink-0" />
-                          )}
-                          {battle.eventName && (
-                            <span className="truncate">{battle.eventName}</span>
+                          <span className="truncate">{battle.tournamentName}</span>
+                          {battle.tournamentStage && (
+                            <span className="text-[8px] font-black text-zinc-100 bg-zinc-800 px-1.5 py-0.5 rounded uppercase tracking-[0.1em] whitespace-nowrap">
+                              {battle.tournamentStage}
+                            </span>
                           )}
                         </div>
+                      </div>
+                    )}
+                    
+                    {battle.eventName && (
+                      <div className="flex items-center gap-3 text-zinc-400">
+                        <Calendar className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
+                        <span className="truncate text-xs font-semibold leading-none">{battle.eventName}</span>
                       </div>
                     )}
                   </div>
