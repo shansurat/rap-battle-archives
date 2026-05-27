@@ -654,8 +654,7 @@ export default function BattlesManagementPage() {
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Battle Date</th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Broadcast Date</th>
                   <th className="sticky top-0 z-40 min-w-[300px] w-[300px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Tournament (Stage)</th>
-                  <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Class</th>
-                  <th className="sticky top-0 z-40 min-w-[160px] w-[160px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Matchup Setup</th>
+                  <th className="sticky top-0 z-40 min-w-[240px] w-[240px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Type & Format</th>
                   <th className="sticky top-0 z-40 min-w-[220px] w-[220px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">Score Tally</th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase text-left">Language</th>
                   <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase text-left">Created At</th>
@@ -707,11 +706,11 @@ export default function BattlesManagementPage() {
                         </div>
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                      <Skeleton className="h-4 w-20 bg-zinc-800" />
-                    </td>
-                    <td className="relative z-0 min-w-[160px] w-[160px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                      <Skeleton className="h-4 w-16 bg-zinc-800" />
+                    <td className="relative z-0 min-w-[240px] w-[240px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
+                      <div className="flex items-center gap-2">
+                        <Skeleton className="h-5 w-20 rounded bg-zinc-800" />
+                        <Skeleton className="h-5 w-24 rounded-full bg-zinc-800" />
+                      </div>
                     </td>
                     <td className="relative z-0 min-w-[220px] w-[220px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
                       <Skeleton className="h-4 w-28 bg-zinc-800" />
@@ -805,21 +804,24 @@ export default function BattlesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
-                    onClick={() => handleHeaderSort("match_type")}
+                    className="sticky top-0 z-40 min-w-[240px] w-[240px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 text-left"
                   >
-                    <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span className={renderColumnLabelColor("match_type")}>Type</span>
-                      {renderSortIndicator("match_type")}
-                    </div>
-                  </th>
-                  <th
-                    className="sticky top-0 z-40 min-w-[160px] w-[160px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
-                    onClick={() => handleHeaderSort("match_format")}
-                  >
-                    <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span className={renderColumnLabelColor("match_format")}>Format</span>
-                      {renderSortIndicator("match_format")}
+                    <div className="flex w-full items-center gap-3 uppercase text-left">
+                      <div
+                        className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
+                        onClick={() => handleHeaderSort("match_type")}
+                      >
+                        <span className={renderColumnLabelColor("match_type")}>Type</span>
+                        {renderSortIndicator("match_type")}
+                      </div>
+                      <div className="text-zinc-600">•</div>
+                      <div
+                        className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
+                        onClick={() => handleHeaderSort("match_format")}
+                      >
+                        <span className={renderColumnLabelColor("match_format")}>Format</span>
+                        {renderSortIndicator("match_format")}
+                      </div>
                     </div>
                   </th>
                   <th
@@ -1069,17 +1071,19 @@ export default function BattlesManagementPage() {
                         <div className="text-zinc-500">—</div>
                       )}
                     </td>
-                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
-                      {battle.match_type ? (
-                        battle.match_type === "non_tournament_judged"
-                          ? "Non-Tournament Judged"
-                          : battle.match_type.charAt(0).toUpperCase() + battle.match_type.slice(1).replace(/_/g, " ")
-                      ) : (
-                        <span className="text-zinc-500">—</span>
-                      )}
-                    </td>
-                    <td className="min-w-[160px] w-[160px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
-                       {formatMatchFormat(battle.match_format)}
+                    <td className="min-w-[240px] w-[240px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
+                      <div className="flex items-center gap-2">
+                        {battle.match_type ? (
+                          <span className="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-widest border bg-zinc-900/50 text-zinc-400 border-zinc-800">
+                            {battle.match_type === "non_tournament_judged"
+                              ? "Non-Tourney"
+                              : battle.match_type.replace(/_/g, " ")}
+                          </span>
+                        ) : null}
+                        <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest bg-zinc-800/80 text-zinc-200 border border-zinc-700/50 whitespace-nowrap">
+                          {formatMatchFormat(battle.match_format)}
+                        </span>
+                      </div>
                     </td>
                     <td className="min-w-[220px] w-[220px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                       <div className="flex items-center gap-1.5 flex-wrap">
