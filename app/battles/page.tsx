@@ -103,6 +103,7 @@ const getCachedBattles = unstable_cache(
       const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
       const youtubeId = primaryVideo?.youtube_id || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].youtube_id : null);
       const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null;
+      const youtubePublishedAt = primaryVideo?.published_at || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].published_at : null);
 
       return {
         id: row.id,
@@ -127,6 +128,7 @@ const getCachedBattles = unstable_cache(
         title: battleTitle,
         youtubeId: youtubeId,
         thumbnailUrl: thumbnailUrl,
+        youtubePublishedAt: youtubePublishedAt ? (typeof youtubePublishedAt === 'string' ? youtubePublishedAt.replace(" ", "T") : youtubePublishedAt) : null,
         participants: participants.map((participant: any) => {
           const emcee = participant.emcee && Array.isArray(participant.emcee) ? participant.emcee[0] : participant.emcee;
           const organization = participant.organization && Array.isArray(participant.organization)
@@ -249,6 +251,13 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       const safeB = typeof b.eventDate === 'string' ? b.eventDate.replace(" ", "T") : b.eventDate;
       const dateA = new Date(safeA).getTime();
       const dateB = new Date(safeB).getTime();
+      
+      if (dateA === dateB) {
+        const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
+        const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
+        return dir * (pubB - pubA);
+      }
+      
       return dir * (dateB - dateA);
     });
   }
