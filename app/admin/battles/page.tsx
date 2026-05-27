@@ -1109,16 +1109,16 @@ export default function BattlesManagementPage() {
                     <td className="min-w-[220px] w-[220px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {battle.tally_str ? (
-                          <span className="inline-flex items-center rounded bg-zinc-900 px-1.5 py-0.5 text-[10px] font-bold font-mono text-zinc-400 border border-zinc-800 shrink-0">
+                          <span className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-zinc-900/50 text-zinc-400 border-zinc-800 shrink-0">
                             {battle.tally_str}
                           </span>
                         ) : null}
                         {battle.winner_name ? (
                           <span 
-                            className="inline-flex items-center rounded bg-amber-500/10 px-2 py-0.5 text-[10px] font-medium text-amber-500 border border-amber-500/20 max-w-full animate-fade-in" 
+                            className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold tracking-widest border bg-emerald-950/30 text-emerald-400 border-emerald-900/50 shadow-[0_0_10px_rgba(16,185,129,0.1)] max-w-full animate-fade-in" 
                             title={`Winner: ${battle.winner_name}`}
                           >
-                            <Trophy size={11} className="mr-1 shrink-0 text-amber-500" />
+                            <Trophy size={11} className="mr-1.5 shrink-0 text-emerald-400" />
                             <span className="truncate">{battle.winner_name}</span>
                           </span>
                         ) : !battle.tally_str ? (
