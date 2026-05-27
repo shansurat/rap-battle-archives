@@ -41,6 +41,7 @@ type EventRow = {
   parent_event_id: string | null;
   logo_id: string | null;
   poster_id: string | null;
+  description?: string | null;
   created_at?: string;
   updated_at?: string;
   logo?: {
@@ -423,6 +424,7 @@ export function EventSheetManager() {
                     logo: initialData.logo,
                     poster: initialData.poster,
                     updated_at: initialData.updated_at,
+                    description: initialData.description || "",
                   } : {}}
                   action={handleAction}
                   onNameChange={setEditName}
