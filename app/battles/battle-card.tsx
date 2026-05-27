@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+
 import { cn } from "@/lib/utils";
 import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel, AlignLeft, LayoutGrid } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -84,12 +85,12 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
           </button>
         </div>
 
-        <figure className="relative aspect-[3/1] w-full overflow-hidden m-0">
+        <figure className="relative aspect-video w-full overflow-hidden m-0">
           {battle.thumbnailUrl ? (
             <img
               src={battle.thumbnailUrl}
               alt={battle.title}
-              className="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105 group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0"
+              className="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out scale-[1.4] group-hover:scale-[1.50] group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0"
               loading="lazy"
             />
           ) : (
@@ -97,7 +98,7 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
               <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-700">No Signal</span>
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent pointer-events-none" />
         </figure>
 
         <div className="flex flex-col flex-1 p-5 gap-5 pt-0 -mt-8 z-10">
