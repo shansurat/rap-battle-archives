@@ -386,7 +386,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       </div>
 
       <BattleViewProvider>
-        <div className="columns-1 sm:columns-2 lg:columns-3 gap-8 space-y-8">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
           {battles.map((battle) => {
             // Assign participant labels: a, b, c, ...
             const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
