@@ -48,7 +48,7 @@ const BATTLES_SELECT = `
   ),
   battle_judgments(id),
   host:host_id(id, stage_name, slug),
-  event:event_id(id, event_name, slug, city, country, date, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
+  event:event_id(id, event_name, slug, city, country, date, logo_id, logo:logo_id(public_url, storage_path), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
   tournament:tournament_id(id, name, slug, year, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
   division:division_id(id, name, slug)
 `;
@@ -128,7 +128,7 @@ const getCachedBattles = unstable_cache(
         divisionName: division?.name || null,
         organizationName: org?.name || null,
         organizationLogo: org?.logo?.public_url || null,
-        eventLogo: event?.logo?.public_url || null,
+        eventLogo: event?.logo?.public_url || event?.parent_event?.logo?.public_url || null,
         tournamentLogo: tournament?.logo?.public_url || null,
         title: battleTitle,
         youtubeId: youtubeId,
@@ -152,7 +152,7 @@ const getCachedBattles = unstable_cache(
       };
     });
   },
-  ["battles-archive-list-v4"],
+  ["battles-archive-list-v6"],
   { revalidate: 3600, tags: ["battles"] }
 );
 
