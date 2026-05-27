@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Calendar, Trophy, Eye, Shield, ArrowRight } from "lucide-react";
+import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube } from "lucide-react";
 import { BattleSearch } from "./battle-search";
 
 export const metadata: Metadata = {
@@ -473,6 +473,13 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                       <div className="flex items-center gap-3 text-zinc-400">
                         <Calendar className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
                         <span className="truncate text-xs font-semibold leading-none">{battle.eventName}</span>
+                      </div>
+                    )}
+
+                    {battle.youtubePublishedAt && (
+                      <div className="flex items-center gap-3 text-zinc-400">
+                        <Youtube className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
+                        <span className="truncate text-xs font-semibold leading-none">{formatDate(battle.youtubePublishedAt)}</span>
                       </div>
                     )}
                   </div>
