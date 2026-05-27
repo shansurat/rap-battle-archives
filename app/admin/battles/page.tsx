@@ -1080,7 +1080,7 @@ export default function BattlesManagementPage() {
                               : battle.match_type.replace(/_/g, " ")}
                           </span>
                         ) : null}
-                        <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest bg-zinc-800/80 text-zinc-200 border border-zinc-700/50 whitespace-nowrap">
+                        <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-widest bg-zinc-800/80 text-zinc-200 border border-zinc-700/50 whitespace-nowrap">
                           {formatMatchFormat(battle.match_format)}
                         </span>
                       </div>
@@ -1114,11 +1114,11 @@ export default function BattlesManagementPage() {
                     <td className="sticky right-0 z-30 min-w-[140px] w-[140px] px-3 py-2 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       <div className="flex justify-start items-center gap-1.5">
                         <span
-                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase ${battle.status === "published"
-                            ? "bg-green-500/10 text-green-500 border border-green-500/20"
-                            : battle.status === "draft"
-                              ? "bg-zinc-500/10 text-zinc-500 border border-zinc-500/20"
-                              : "bg-yellow-500/10 text-yellow-500 border border-yellow-500/20"
+                          className={`px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest ${battle.status === "published"
+                            ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]"
+                            : battle.status === "unlisted"
+                              ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
+                              : "bg-zinc-900 text-zinc-500 border border-zinc-800"
                             }`}
                         >
                           {battle.status}

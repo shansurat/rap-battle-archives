@@ -621,12 +621,12 @@ export default function AdminDivisionsPage() {
                     <td className="relative z-0 min-w-[140px] w-[140px] p-0">
                       <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                         <span
-                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider ${
+                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
                             division.status === "active"
-                              ? "border border-green-500/30 bg-green-500/20 text-green-400"
+                              ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]"
                               : division.status === "inactive"
-                                ? "border border-yellow-500/30 bg-yellow-500/20 text-yellow-400"
-                                : "border border-zinc-600/30 bg-zinc-700/30 text-zinc-400"
+                                ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
+                                : "bg-zinc-900 text-zinc-500 border border-zinc-800"
                           }`}
                         >
                           {division.status === "active"

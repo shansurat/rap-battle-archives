@@ -778,7 +778,7 @@ export default function CrewsManagementPage() {
                     <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.is_active ? "bg-green-500/20 text-green-400 border border-green-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest ${crew.is_active ? "bg-blue-950/20 text-blue-400 border-blue-900/50 shadow-[0_0_10px_rgba(59,130,246,0.1)]" : "bg-zinc-900 text-zinc-500 border-zinc-800"}`}
                         >
                           {crew.is_active ? "Active" : "Inactive"}
                         </span>
@@ -797,7 +797,7 @@ export default function CrewsManagementPage() {
                     <td className="sticky right-0 z-30 min-w-[140px] w-[140px] p-0">
                       <div className="absolute inset-0 flex items-center px-3 py-2 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-semibold uppercase tracking-wider ${crew.status === "published" ? "bg-green-500/20 text-green-400 border border-green-500/30" : crew.status === "unlisted" ? "bg-yellow-500/20 text-yellow-400 border border-yellow-500/30" : "bg-zinc-700/30 text-zinc-400 border border-zinc-600/30"}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest ${crew.status === "published" ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]" : crew.status === "unlisted" ? "bg-amber-950/30 text-amber-500 border border-amber-900/50" : "bg-zinc-900 text-zinc-500 border border-zinc-800"}`}
                         >
                           {crew.status}
                         </span>
@@ -1035,7 +1035,7 @@ export default function CrewsManagementPage() {
                         </div>
                         <div className="shrink-0 flex items-center">
                           {member.is_active_member ? (
-                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold bg-green-500/20 text-green-400 border border-green-500/30">
+                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]">
                               ACTIVE
                             </span>
                           ) : (

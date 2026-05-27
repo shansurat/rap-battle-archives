@@ -533,7 +533,7 @@ export default function AdminLeaguesPage() {
                           {league.operating_status}
                         </span>
                         <span
-                          className={`text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-widest ${league.status === "published"
+                          className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-widest ${league.status === "published"
                             ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]"
                             : league.status === "unlisted"
                               ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
