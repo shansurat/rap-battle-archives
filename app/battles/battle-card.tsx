@@ -4,8 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel, AlignLeft, LayoutGrid } from "lucide-react";
+import { motion, AnimatePresence } from "framer-motion";
 
-export function FallbackAvatar({ name }: { name: string }) {
+export function FallbackAvatar({ name, className = "w-12 h-12 text-base" }: { name: string, className?: string }) {
   if (!name) return null;
   const initial = name.charAt(0).toUpperCase();
   const hash = name.split("").reduce((acc, char) => char.charCodeAt(0) + ((acc << 5) - acc), 0);
@@ -21,7 +22,7 @@ export function FallbackAvatar({ name }: { name: string }) {
   const color = colors[Math.abs(hash) % colors.length];
 
   return (
-    <div className={cn("flex items-center justify-center w-12 h-12 rounded-full border text-base font-black shrink-0 shadow-sm", color)}>
+    <div className={cn("flex items-center justify-center rounded-full border font-black shrink-0 shadow-sm", color, className)}>
       {initial}
     </div>
   );
@@ -60,8 +61,9 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
   const [view, setView] = useState<"detailed" | "logo">("logo");
 
   return (
-    <Link key={battle.id} href={`/battle/${battle.slug}`} className="block break-inside-avoid">
-      <article className="group relative flex flex-col bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu">
+    <div key={battle.id} className="block break-inside-avoid">
+      <Link href={`/battle/${battle.slug}`} className="block group h-full">
+        <article className="group relative h-full flex flex-col bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu">
         
         <div 
           className="absolute top-3 right-3 z-20 flex items-center p-0.5 bg-black/60 backdrop-blur-md rounded-lg border border-zinc-800 opacity-0 group-hover:opacity-100 transition-opacity" 
@@ -133,65 +135,110 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
             </div>
           </div>
 
-          <div className="flex flex-col gap-3">
-            {view === "logo" ? (
-              <div className="flex items-center gap-2 mb-1">
-                {battle.organizationName && (
-                  <div title={battle.organizationName}>
-                    {battle.organizationLogo ? <img src={battle.organizationLogo} alt={battle.organizationName} className="w-12 h-12 rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" /> : <FallbackAvatar name={battle.organizationName} />}
-                  </div>
-                )}
-                {battle.tournamentName && (
-                  <div title={battle.tournamentName}>
-                    {battle.tournamentLogo ? <img src={battle.tournamentLogo} alt={battle.tournamentName} className="w-12 h-12 rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" /> : <FallbackAvatar name={battle.tournamentName} />}
-                  </div>
-                )}
-                {battle.eventName && (
-                  <div title={battle.eventName}>
-                    {battle.eventLogo ? <img src={battle.eventLogo} alt={battle.eventName} className="w-12 h-12 rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" /> : <FallbackAvatar name={battle.eventName} />}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <>
-                {battle.organizationName && (
-                  <div className="flex items-center gap-3 text-zinc-400">
-                    <Shield className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
+          <motion.div 
+            initial={false}
+            animate={{ height: view === "logo" ? 52 : "auto" }}
+            className="overflow-hidden"
+          >
+            <motion.div layout className={cn("flex", view === "logo" ? "flex-row items-center gap-2 mb-1" : "flex-col items-start gap-3")}>
+              {battle.organizationName && (
+                <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-zinc-400")} title={view === "logo" ? battle.organizationName : undefined}>
+                  <motion.div layout="position" className="shrink-0 w-12 h-12">
+                    {battle.organizationLogo ? (
+                      <img src={battle.organizationLogo} alt={battle.organizationName} className="w-full h-full rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" />
+                    ) : (
+                      <FallbackAvatar name={battle.organizationName} className="w-full h-full text-base" />
+                    )}
+                  </motion.div>
+                  <motion.div
+                    layout="position"
+                    initial={false}
+                    animate={{ 
+                      width: view === "logo" ? 0 : "auto",
+                      opacity: view === "logo" ? 0 : 1
+                    }}
+                    className="overflow-hidden whitespace-nowrap"
+                  >
                     <span className="text-xs font-semibold truncate leading-none">{battle.organizationName}</span>
-                  </div>
-                )}
+                  </motion.div>
+                </motion.div>
+              )}
 
-                {battle.tournamentName && (
-                  <div className="flex items-center gap-3 text-zinc-400">
-                    <Trophy className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                    <div className="flex items-center gap-2 overflow-hidden text-xs font-semibold leading-none">
-                      <span className="truncate">{battle.tournamentName}</span>
-                      {battle.tournamentStage && (
-                        <span className="text-[8px] font-black text-zinc-100 bg-zinc-800 px-1.5 py-0.5 rounded uppercase tracking-[0.1em] whitespace-nowrap">
-                          {battle.tournamentStage}
+              {battle.tournamentName && (
+                <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-zinc-400")} title={view === "logo" ? battle.tournamentName : undefined}>
+                  <motion.div layout="position" className="shrink-0 w-12 h-12">
+                    {battle.tournamentLogo ? (
+                      <img src={battle.tournamentLogo} alt={battle.tournamentName} className="w-full h-full rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" />
+                    ) : (
+                      <FallbackAvatar name={battle.tournamentName} className="w-full h-full text-base" />
+                    )}
+                  </motion.div>
+                  <motion.div
+                    layout="position"
+                    initial={false}
+                    animate={{ 
+                      width: view === "logo" ? 0 : "auto",
+                      opacity: view === "logo" ? 0 : 1
+                    }}
+                    className="overflow-hidden whitespace-nowrap"
+                  >
+                    <div className="flex flex-col gap-1 justify-center">
+                      <span className="text-xs font-semibold truncate leading-none">{battle.tournamentName}</span>
+                      <span className="text-[10px] font-medium text-zinc-500 truncate leading-none uppercase tracking-wide">
+                        {battle.tournamentStage || "Pending"}
+                      </span>
+                    </div>
+                  </motion.div>
+                </motion.div>
+              )}
+              
+              {battle.eventName && (
+                <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-zinc-400")} title={view === "logo" ? battle.eventName : undefined}>
+                  <motion.div layout="position" className="shrink-0 w-12 h-12">
+                    {battle.eventLogo ? (
+                      <img src={battle.eventLogo} alt={battle.eventName} className="w-full h-full rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" />
+                    ) : (
+                      <FallbackAvatar name={battle.eventName} className="w-full h-full text-base" />
+                    )}
+                  </motion.div>
+                  <motion.div
+                    layout="position"
+                    initial={false}
+                    animate={{ 
+                      width: view === "logo" ? 0 : "auto",
+                      opacity: view === "logo" ? 0 : 1
+                    }}
+                    className="overflow-hidden whitespace-nowrap"
+                  >
+                    <div className="flex flex-col gap-1 justify-center">
+                      <span className="text-xs font-semibold truncate leading-none">{battle.eventName}</span>
+                      {(battle.eventVenue || battle.eventCity) && (
+                        <span className="text-[10px] font-medium text-zinc-500 truncate leading-none uppercase tracking-wide">
+                          {battle.eventVenue ? battle.eventVenue : battle.eventCity}
                         </span>
                       )}
                     </div>
-                  </div>
-                )}
-                
-                {battle.eventName && (
-                  <div className="flex items-center gap-3 text-zinc-400">
-                    <Calendar className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                    <span className="truncate text-xs font-semibold leading-none">{battle.eventName}</span>
-                  </div>
-                )}
+                  </motion.div>
+                </motion.div>
+              )}
 
-                {battle.youtubePublishedAt && (
-                  <div className="flex items-center gap-3 text-zinc-400">
-                    <Youtube className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                    <span className="truncate text-xs font-semibold leading-none">Published at {formatDate(battle.youtubePublishedAt)}</span>
-                  </div>
-                )}
-              </>
-            )}
-
-          </div>
+              <motion.div
+                layout="position"
+                initial={false}
+                animate={{ 
+                  height: (!battle.youtubePublishedAt || view === "logo") ? 0 : "auto",
+                  opacity: view === "logo" ? 0 : 1,
+                  marginTop: view === "logo" ? 0 : 4
+                }}
+                className="overflow-hidden whitespace-nowrap"
+              >
+                <div className="flex items-center gap-3 text-zinc-400">
+                  <Youtube className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
+                  <span className="truncate text-xs font-semibold leading-none">Published at {battle.youtubePublishedAt ? formatDate(battle.youtubePublishedAt) : ""}</span>
+                </div>
+              </motion.div>
+            </motion.div>
+          </motion.div>
 
           <div className="mt-auto flex items-center gap-2">
             <div
@@ -237,7 +284,8 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
 
         {/* Decorative corner element on hover */}
         <div className="absolute top-0 right-0 w-24 h-24 bg-red-600/5 blur-[40px] opacity-0 group-hover:opacity-100 transition-opacity" />
-      </article>
-    </Link>
+        </article>
+      </Link>
+    </div>
   );
 }
