@@ -1199,6 +1199,8 @@ export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: 
             id, 
             youtube_id, 
             youtube_title,
+            published_at,
+            view_count,
             youtube_video_transcriptions!inner(id),
             video_chapters!video_chapters_video_id_fkey(id)
           `)

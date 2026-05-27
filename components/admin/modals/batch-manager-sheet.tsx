@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { 
   Loader2, 
   CheckCircle2, 
@@ -49,6 +49,8 @@ type TranscriptionTask = {
   assemblyId?: string;
   source?: "supabase" | "rapidapi";
   hasTranscription?: boolean;
+  published_at?: string;
+  view_count?: number;
 };
 
 type Props = {
@@ -65,6 +67,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
   const [isHalted, setIsHalted] = useState(false);
   const stopRef = useRef(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const [chapterSortBy, setChapterSortBy] = useState<"date_desc" | "date_asc" | "views_desc" | "views_asc">("date_desc");
 
   const fetchData = useCallback(async () => {
     setIsLoading(true);
@@ -109,7 +112,9 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
               status,
               error: v.chapter_error || undefined,
               subStatus: v.chapter_status === "processing" ? "AI is analyzing transcript..." : undefined,
-              hasTranscription: v.youtube_video_transcriptions && v.youtube_video_transcriptions.length > 0
+              hasTranscription: v.youtube_video_transcriptions && v.youtube_video_transcriptions.length > 0,
+              published_at: v.published_at,
+              view_count: v.view_count
             };
           }));
         }
@@ -143,6 +148,25 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
       if (pollRef.current) clearInterval(pollRef.current);
     }
   }, [open, isProcessing]);
+
+  const sortedTasks = useMemo(() => {
+    if (mode !== "chapters") return tasks;
+    return [...tasks].sort((a, b) => {
+      if (chapterSortBy === "date_desc") {
+        return new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
+      }
+      if (chapterSortBy === "date_asc") {
+        return new Date(a.published_at || 0).getTime() - new Date(b.published_at || 0).getTime();
+      }
+      if (chapterSortBy === "views_desc") {
+        return (Number(b.view_count) || 0) - (Number(a.view_count) || 0);
+      }
+      if (chapterSortBy === "views_asc") {
+        return (Number(a.view_count) || 0) - (Number(b.view_count) || 0);
+      }
+      return 0;
+    });
+  }, [tasks, mode, chapterSortBy]);
 
   useEffect(() => {
     setIsHalted(false);
@@ -212,7 +236,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
     setIsHalted(false);
     setIsProcessing(true);
 
-    const activeTasks = tasks.filter(t => t.status === "pending" || t.status === "processing");
+    const activeTasks = sortedTasks.filter((t: TranscriptionTask) => t.status === "pending" || t.status === "processing");
     
     const worker = async () => {
       while (activeTasks.length > 0 && !stopRef.current) {
@@ -293,7 +317,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
     
     setIsProcessing(false);
     if (!stopRef.current) onComplete?.();
-  }, [tasks, updateTask, onComplete, mode]);
+  }, [tasks, sortedTasks, updateTask, onComplete, mode]);
 
   const runSyncBatch = useCallback(async () => {
     stopRef.current = false;
@@ -411,7 +435,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
     if (pollRef.current) { clearInterval(pollRef.current); pollRef.current = null; }
     setIsProcessing(false);
     if (!stopRef.current) onComplete?.();
-  }, [mode, tasks, updateTask, onComplete, pollActiveJobs, runCleanupMode, runSyncBatch]);
+  }, [mode, tasks, updateTask, onComplete, pollActiveJobs, runCleanupMode, runSyncBatch, runChapterBatch]);
 
   const handleStop = () => { 
     stopRef.current = true; 
@@ -535,6 +559,24 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
              <p className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest">
                Targeting {tasks.length} items for {mode}
              </p>
+
+             {mode === "chapters" && (
+                <div className="flex items-center gap-2">
+                   <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest">Sort By:</span>
+                   <select 
+                     className="bg-zinc-900 border border-zinc-800 text-[9px] font-mono font-bold text-zinc-400 py-1 px-2 rounded outline-none focus:ring-1 focus:ring-red-500/50"
+                     value={chapterSortBy}
+                     onChange={(e) => setChapterSortBy(e.target.value as any)}
+                     disabled={isProcessing}
+                   >
+                     <option value="date_desc">Newest First</option>
+                     <option value="date_asc">Oldest First</option>
+                     <option value="views_desc">Most Views</option>
+                     <option value="views_asc">Least Views</option>
+                   </select>
+                </div>
+             )}
+
              <p className="text-[9px] font-mono text-zinc-400 tabular-nums uppercase">
                Mode: {mode}
              </p>
@@ -568,7 +610,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                 </div>
               </div>
             ) : (
-              tasks.map((task) => (
+              sortedTasks.map((task: TranscriptionTask) => (
                 <div
                   key={task.id}
                   className={cn(
