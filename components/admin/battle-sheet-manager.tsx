@@ -380,8 +380,11 @@ export function BattleSheetManager() {
                     if (res.ok) {
                       mutate("admin-battles-v3");
                       mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
-                      if (isAdding) {
-                        closeSheet();
+                      if (isAdding && res.id) {
+                        const params = new URLSearchParams(searchParams.toString());
+                        params.delete("add-battle");
+                        params.set("edit-battle", res.id as string);
+                        router.push(`${pathname}?${params.toString()}`, { scroll: false });
                       } else if (editId) {
                         await fetchBattle(editId);
                       }
