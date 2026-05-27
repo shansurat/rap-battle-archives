@@ -84,9 +84,67 @@ const getCachedBattles = unstable_cache(
       from += SUPABASE_PAGE_SIZE;
     }
 
-    return allData;
+    // Map data BEFORE caching to drastically reduce the payload size (fixes Next.js 2MB cache limit)
+    return allData.map((row: any) => {
+      const host = Array.isArray(row.host) ? row.host[0] : row.host;
+      const event = Array.isArray(row.event) ? row.event[0] : row.event;
+      const tournament = row.tournament && Array.isArray(row.tournament) ? row.tournament[0] : row.tournament;
+      const division = row.division && Array.isArray(row.division) ? row.division[0] : row.division;
+
+      const org = (event?.organization && (Array.isArray(event.organization) ? event.organization[0] : event.organization)) ||
+        (tournament?.organization && (Array.isArray(tournament.organization) ? tournament.organization[0] : tournament.organization));
+
+      const participants = row.battle_participants && Array.isArray(row.battle_participants) ? row.battle_participants : [];
+      const battleTitle = row.name || (row.slug ? formatBattleTitle(row.slug) : "Untitled Battle");
+      const videoParts = Array.isArray(row.battle_youtube_parts)
+        ? [...row.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
+        : [];
+      const primaryPart = videoParts[0] || null;
+      const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
+      const youtubeId = primaryVideo?.youtube_id || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].youtube_id : null);
+      const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null;
+
+      return {
+        id: row.id,
+        slug: row.slug || null,
+        battleFormat: row.match_format || "1v1",
+        vocalFormat: row.vocal_format || "a_cappella",
+        language: row.primary_language || "Unknown",
+        tournamentStage: row.tournament_stage || null,
+        viewCount: row.view_count || 0,
+        battleClass: row.match_type || "non_tournament_judged",
+        isPromo: !!row.is_promo,
+        guestHostName: row.guest_host_name || null,
+        hostName: host?.stage_name || null,
+        eventName: event?.event_name || null,
+        eventCity: event?.city || null,
+        eventCountry: event?.country || null,
+        eventDate: event?.date ? (typeof event.date === 'string' ? event.date.replace(" ", "T") : event.date) : null,
+        tournamentName: tournament?.name || null,
+        tournamentYear: tournament?.year || null,
+        divisionName: division?.name || null,
+        organizationName: org?.name || null,
+        title: battleTitle,
+        youtubeId: youtubeId,
+        thumbnailUrl: thumbnailUrl,
+        participants: participants.map((participant: any) => {
+          const emcee = participant.emcee && Array.isArray(participant.emcee) ? participant.emcee[0] : participant.emcee;
+          const organization = participant.organization && Array.isArray(participant.organization)
+            ? participant.organization[0]
+            : participant.organization;
+          return {
+            teamSide: participant.team_side || null,
+            billedAs: participant.billed_as || null,
+            isWinner: !!participant.is_winner,
+            emceeName: emcee?.stage_name || null,
+            emceeSlug: emcee?.slug || null,
+            organizationName: organization?.name || null,
+          };
+        }),
+      };
+    });
   },
-  ["battles-archive-list-v1"],
+  ["battles-archive-list-v2"],
   { revalidate: 3600, tags: ["battles"] }
 );
 
@@ -116,6 +174,7 @@ function formatDate(dateString: string) {
     month: "long",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 
@@ -145,9 +204,9 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 
-  let allBattles: any[] = [];
+  let mappedBattles: any[] = [];
   try {
-    allBattles = await getCachedBattles();
+    mappedBattles = await getCachedBattles();
   } catch (error: any) {
     return (
       <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
@@ -155,70 +214,6 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       </div>
     );
   }
-
-  const mappedBattles = allBattles.map((row: any) => {
-    const host = Array.isArray(row.host) ? row.host[0] : row.host;
-    const event = Array.isArray(row.event) ? row.event[0] : row.event;
-    const tournament = row.tournament && Array.isArray(row.tournament) ? row.tournament[0] : row.tournament;
-    const division = row.division && Array.isArray(row.division) ? row.division[0] : row.division;
-
-    const org = (event?.organization && (Array.isArray(event.organization) ? event.organization[0] : event.organization)) ||
-      (tournament?.organization && (Array.isArray(tournament.organization) ? tournament.organization[0] : tournament.organization));
-
-    const participants = row.battle_participants && Array.isArray(row.battle_participants) ? row.battle_participants : [];
-    const battleTitle = row.name || (row.slug ? formatBattleTitle(row.slug) : "Untitled Battle");
-    const videoParts = Array.isArray(row.battle_youtube_parts)
-      ? [...row.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
-      : [];
-    const primaryPart = videoParts[0] || null;
-    const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
-    const youtubeId = primaryVideo?.youtube_id || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].youtube_id : null);
-    const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null;
-    const youtubePublishedAt = primaryVideo?.published_at || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].published_at : null);
-    const effectiveDate = event?.date || youtubePublishedAt || row.created_at;
-
-    return {
-      id: row.id,
-      slug: row.slug || null,
-      battleFormat: row.match_format || "1v1",
-      vocalFormat: row.vocal_format || "a_cappella",
-      language: row.primary_language || "Unknown",
-      tournamentStage: row.tournament_stage || null,
-      viewCount: row.view_count || 0,
-      battleClass: row.match_type || "non_tournament_judged",
-      isPromo: !!row.is_promo,
-      guestHostName: row.guest_host_name || null,
-      hostName: host?.stage_name || null,
-      eventName: event?.event_name || null,
-      eventCity: event?.city || null,
-      eventCountry: event?.country || null,
-      eventDate: effectiveDate || null,
-      tournamentName: tournament?.name || null,
-      tournamentYear: tournament?.year || null,
-      divisionName: division?.name || null,
-      organizationName: org?.name || null,
-      title: battleTitle,
-      youtubeId: youtubeId,
-      thumbnailUrl: thumbnailUrl,
-      videoParts,
-      participants: participants.map((participant: any) => {
-        const emcee = participant.emcee && Array.isArray(participant.emcee) ? participant.emcee[0] : participant.emcee;
-        const organization = participant.organization && Array.isArray(participant.organization)
-          ? participant.organization[0]
-          : participant.organization;
-        return {
-          teamSide: participant.team_side || null,
-          billedAs: participant.billed_as || null,
-          isWinner: !!participant.is_winner,
-          emceeName: emcee?.stage_name || null,
-          emceeSlug: emcee?.slug || null,
-          organizationName: organization?.name || null,
-        };
-      }),
-      updatedAt: row.updated_at || null,
-      createdAt: row.created_at || null,
-    };
-  });
 
   // Filter based on search query
   let filtered = mappedBattles;
@@ -246,8 +241,14 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
     filtered.sort((a, b) => dir * ((b.viewCount || 0) - (a.viewCount || 0)));
   } else {
     filtered.sort((a, b) => {
-      const dateA = a.eventDate ? new Date(a.eventDate).getTime() : 0;
-      const dateB = b.eventDate ? new Date(b.eventDate).getTime() : 0;
+      if (!a.eventDate && b.eventDate) return 1;
+      if (a.eventDate && !b.eventDate) return -1;
+      if (!a.eventDate && !b.eventDate) return 0;
+      
+      const safeA = typeof a.eventDate === 'string' ? a.eventDate.replace(" ", "T") : a.eventDate;
+      const safeB = typeof b.eventDate === 'string' ? b.eventDate.replace(" ", "T") : b.eventDate;
+      const dateA = new Date(safeA).getTime();
+      const dateB = new Date(safeB).getTime();
       return dir * (dateB - dateA);
     });
   }
@@ -422,7 +423,9 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
                       })()}
                     </h2>
                     <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
-                      <span>{battle.eventDate ? formatDate(battle.eventDate) : "Unknown Date"}</span>
+                      {battle.eventDate && (
+                        <span>{formatDate(battle.eventDate)}</span>
+                      )}
                       {battle.viewCount > 0 && (
                         <>
                           <div className="h-1 w-1 rounded-full bg-zinc-800" />
