@@ -103,30 +103,32 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
 
         <div className="flex flex-col flex-1 p-5 gap-5 pt-0 -mt-8 z-10">
           <div className="space-y-2">
-            <h2 className="text-xl font-black tracking-normal text-white leading-tight transition-colors group-hover:text-red-500 line-clamp-2">
-              {(() => {
-                const teamMap = groupParticipantsByTeam(participantsWithLabels);
-                const teams = Object.values(teamMap);
-                if (teams.length < 2) {
-                  return battle.title;
-                }
-                return teams.map((team: any[], tIdx: number) => (
-                  <span key={tIdx}>
-                    {tIdx > 0 && (
-                      <span className="text-[12px] font-black uppercase tracking-normal text-zinc-500 px-1.5 italic opacity-60">vs</span>
-                    )}
-                    {team.map((p: any, pIdx: number) => (
-                      <span key={pIdx}>
-                        {pIdx > 0 && (
-                          <span className="inline-block w-1.5 h-1.5 rounded-full bg-zinc-800 mx-1.5 align-middle" />
-                        )}
-                        {p.billedAs || p.emceeName || "TBD"}
-                      </span>
-                    ))}
-                  </span>
-                ));
-              })()}
-            </h2>
+            <div className="flex items-end h-[50px]">
+              <h2 className="text-xl font-black tracking-normal text-white leading-[25px] transition-colors group-hover:text-red-500 line-clamp-2">
+                {(() => {
+                  const teamMap = groupParticipantsByTeam(participantsWithLabels);
+                  const teams = Object.values(teamMap);
+                  if (teams.length < 2) {
+                    return battle.title;
+                  }
+                  return teams.map((team: any[], tIdx: number) => (
+                    <span key={tIdx}>
+                      {tIdx > 0 && (
+                        <span className="text-[12px] font-black uppercase tracking-normal text-zinc-500 px-1.5 italic opacity-60">vs</span>
+                      )}
+                      {team.map((p: any, pIdx: number) => (
+                        <span key={pIdx}>
+                          {pIdx > 0 && (
+                            <span className="inline-block w-1.5 h-1.5 rounded-full bg-zinc-800 mx-1.5 align-middle" />
+                          )}
+                          {p.billedAs || p.emceeName || "TBD"}
+                        </span>
+                      ))}
+                    </span>
+                  ));
+                })()}
+              </h2>
+            </div>
             <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
               {battle.eventDate && (
                 <span>{formatDate(battle.eventDate)}</span>
