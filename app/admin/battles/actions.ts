@@ -466,3 +466,12 @@ export async function updateBattleParticipantsAction(formData: FormData): Promis
 
   return { ok: true, id: battle_id };
 }
+
+export async function deleteBattleAction(id: string): Promise<BattleActionResult> {
+  const supabase = await createClient();
+  const { error } = await supabase.from("battles").delete().eq("id", id);
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+  return { ok: true, id };
+}

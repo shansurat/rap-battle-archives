@@ -12,8 +12,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import BattleForm from "@/components/admin/forms/battle-form";
-import { createBattleAction, updateBattleAction } from "@/app/admin/battles/actions";
-import { Loader2, FileText, Users, Youtube, ExternalLink, ListChecks } from "lucide-react";
+import { createBattleAction, updateBattleAction, deleteBattleAction } from "@/app/admin/battles/actions";
+import { Loader2, FileText, Users, Youtube, ExternalLink, ListChecks, Trash2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
@@ -70,6 +70,8 @@ export function BattleSheetManager() {
   const [editName, setEditName] = useState<string>("");
   const [editSlug, setEditSlug] = useState<string>("");
 
+  const [isDeleting, setIsDeleting] = useState(false);
+
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
@@ -78,6 +80,27 @@ export function BattleSheetManager() {
     const query = params.toString();
     router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
+
+  const handleDelete = useCallback(async () => {
+    if (!editId) return;
+    if (!confirm("Are you sure you want to delete this battle? This action is permanent and cannot be undone.")) return;
+
+    setIsDeleting(true);
+    try {
+      const res = await deleteBattleAction(editId);
+      if (res.ok) {
+        mutate("admin-battles-v3");
+        mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
+        closeSheet();
+      } else {
+        alert(res.error || "Failed to delete battle.");
+      }
+    } catch (err: any) {
+      alert(err?.message || "An error occurred while deleting the battle.");
+    } finally {
+      setIsDeleting(false);
+    }
+  }, [editId, closeSheet, mutate]);
 
   useEffect(() => {
     if (!isOpen) {
@@ -213,16 +236,35 @@ export function BattleSheetManager() {
         <div className="flex h-full flex-col overflow-hidden">
           <SheetHeader
             className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
-            right={!isAdding && initialData?.slug && (
-              <Link
-                href={`/battle/${initialData.slug}`}
-                target="_blank"
-                rel="noreferrer noopener"
-                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
-                title="Open public battle page"
-              >
-                <ExternalLink size={16} />
-              </Link>
+            right={!isAdding && (
+              <div className="flex items-center gap-1">
+                {initialData?.slug && (
+                  <Link
+                    href={`/battle/${initialData.slug}`}
+                    target="_blank"
+                    rel="noreferrer noopener"
+                    className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                    title="Open public battle page"
+                  >
+                    <ExternalLink size={16} />
+                  </Link>
+                )}
+                {editId && (
+                  <button
+                    type="button"
+                    disabled={isDeleting}
+                    onClick={handleDelete}
+                    className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-red-400 hover:text-red-500 hover:bg-red-500/10 shrink-0 disabled:opacity-20"
+                    title="Delete Battle"
+                  >
+                    {isDeleting ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Trash2 size={16} />
+                    )}
+                  </button>
+                )}
+              </div>
             )}
           >
             <div className="flex flex-row items-center gap-4 text-left">
@@ -336,6 +378,7 @@ export function BattleSheetManager() {
                   action={async (formData) => {
                     const res = isAdding ? await createBattleAction(formData) : await updateBattleAction(formData);
                     if (res.ok) {
+                      mutate("admin-battles-v3");
                       mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
                       if (isAdding) {
                         closeSheet();
