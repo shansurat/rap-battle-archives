@@ -95,6 +95,27 @@ type BattleRow = {
 
 type SortKey = keyof BattleRow | "event_name" | "tournament_name" | "league_name";
 
+const getMatchTypeColor = (type: string | null) => {
+  if (!type) return "bg-zinc-900/50 text-zinc-400 border-zinc-800";
+  switch (type) {
+    case "tournament": return "bg-purple-950/30 text-purple-400 border-purple-900/50 shadow-[0_0_10px_rgba(168,85,247,0.1)]";
+    case "promo": return "bg-pink-950/30 text-pink-400 border-pink-900/50 shadow-[0_0_10px_rgba(236,72,153,0.1)]";
+    case "tryout": return "bg-teal-950/30 text-teal-400 border-teal-900/50 shadow-[0_0_10px_rgba(20,184,166,0.1)]";
+    case "non_tournament_judged": return "bg-amber-950/30 text-amber-400 border-amber-900/50 shadow-[0_0_10px_rgba(245,158,11,0.1)]";
+    case "title_match": return "bg-yellow-950/30 text-yellow-400 border-yellow-900/50 shadow-[0_0_10px_rgba(234,179,8,0.1)]";
+    default: return "bg-zinc-900/50 text-zinc-400 border-zinc-800";
+  }
+};
+
+const getMatchFormatColor = (format: string | null) => {
+  if (!format) return "bg-zinc-800/80 text-zinc-300 border-zinc-700/50";
+  const f = format.toLowerCase();
+  if (f.includes("1v1")) return "bg-blue-950/30 text-blue-400 border-blue-900/50 shadow-[0_0_10px_rgba(59,130,246,0.1)]";
+  if (f.includes("2v2")) return "bg-orange-950/30 text-orange-400 border-orange-900/50 shadow-[0_0_10px_rgba(249,115,22,0.1)]";
+  if (f.includes("3v3") || f.includes("cypher") || f.includes("royal_rumble")) return "bg-red-950/30 text-red-400 border-red-900/50 shadow-[0_0_10px_rgba(239,68,68,0.1)]";
+  return "bg-zinc-800/80 text-zinc-300 border-zinc-700/50";
+};
+
 const formatHumanReadableDate = (value: string | null | undefined) => {
   if (!value) return "-";
 
@@ -1074,13 +1095,13 @@ export default function BattlesManagementPage() {
                     <td className="min-w-[240px] w-[240px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                       <div className="flex items-center gap-2">
                         {battle.match_type ? (
-                          <span className="text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-widest border bg-zinc-900/50 text-zinc-400 border-zinc-800">
+                          <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-widest border ${getMatchTypeColor(battle.match_type)}`}>
                             {battle.match_type === "non_tournament_judged"
-                              ? "Non-Tourney"
+                              ? "Judged"
                               : battle.match_type.replace(/_/g, " ")}
                           </span>
                         ) : null}
-                        <span className="text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-widest bg-zinc-800/80 text-zinc-200 border border-zinc-700/50 whitespace-nowrap">
+                        <span className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-widest border whitespace-nowrap ${getMatchFormatColor(battle.match_format)}`}>
                           {formatMatchFormat(battle.match_format)}
                         </span>
                       </div>
