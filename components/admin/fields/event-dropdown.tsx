@@ -323,11 +323,11 @@ export function useEventOptions() {
     "dropdown-event-options",
     async () => {
       const supabase = createClient();
-      const [eventsRes, battlesRes] = await Promise.all([
-        supabase
+      
+      const fetchEvents = async () => {
+        const { data, error } = await supabase
           .from("events")
-          .select(
-            `
+          .select(`
             id, 
             event_name, 
             date, 
@@ -335,10 +335,44 @@ export function useEventOptions() {
             parent_event_id,
             logo:images!events_logo_id_fkey(public_url, alt_text),
             organization:organizations!events_organization_id_fkey(name)
-            `,
-          )
-          .order("date", { ascending: false, nullsFirst: false }),
-        supabase.from("battles").select("id, event_id"),
+          `)
+          .order("date", { ascending: false, nullsFirst: false })
+          .limit(10000);
+        return { data, error };
+      };
+
+      const fetchAllBattles = async () => {
+        const allBattles: any[] = [];
+        let battlePage = 0;
+        const pageSize = 1000;
+        let hasMore = true;
+        let hasError = false;
+
+        while (hasMore) {
+          const { data, error } = await supabase
+            .from("battles")
+            .select("id, event_id")
+            .range(battlePage * pageSize, (battlePage + 1) * pageSize - 1);
+            
+          if (error) {
+            hasError = true;
+            break;
+          }
+          if (data) {
+            allBattles.push(...data);
+            if (data.length < pageSize) {
+              hasMore = false;
+            } else {
+              battlePage++;
+            }
+          }
+        }
+        return { data: allBattles, error: hasError };
+      };
+
+      const [eventsRes, battlesRes] = await Promise.all([
+        fetchEvents(),
+        fetchAllBattles()
       ]);
 
       if (eventsRes.error || !eventsRes.data) {
@@ -347,7 +381,7 @@ export function useEventOptions() {
 
       const battleCounts = new Map<string, number>();
       if (!battlesRes.error && battlesRes.data) {
-        for (const battle of battlesRes.data as Array<{ event_id?: string | null }>) {
+        for (const battle of battlesRes.data) {
           if (battle.event_id) {
             battleCounts.set(
               battle.event_id,
@@ -364,6 +398,14 @@ export function useEventOptions() {
             event.parent_event_id,
             (childrenCounts.get(event.parent_event_id) || 0) + 1,
           );
+          
+          const childBattleCount = battleCounts.get(event.id) || 0;
+          if (childBattleCount > 0) {
+            battleCounts.set(
+              event.parent_event_id,
+              (battleCounts.get(event.parent_event_id) || 0) + childBattleCount
+            );
+          }
         }
       }
 
