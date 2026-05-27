@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel, AlignLeft, LayoutGrid } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
+import { useBattleView } from "./battle-view-context";
 
 export function FallbackAvatar({ name, className = "w-12 h-12 text-base" }: { name: string, className?: string }) {
   if (!name) return null;
@@ -58,7 +59,13 @@ function groupParticipantsByTeam(participants: any[]) {
 }
 
 export function BattleCard({ battle, participantsWithLabels }: { battle: any, participantsWithLabels: any }) {
-  const [view, setView] = useState<"detailed" | "logo">("logo");
+  const { expandedId, setExpandedId } = useBattleView();
+  const view = expandedId === battle.id ? "detailed" : "logo";
+
+  const handleToggle = (newView: "detailed" | "logo") => {
+    if (newView === "detailed") setExpandedId(battle.id);
+    else setExpandedId(null);
+  };
 
   return (
     <div key={battle.id} className="block break-inside-avoid">
@@ -69,10 +76,10 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
           className="absolute top-3 right-3 z-20 flex items-center p-0.5 bg-black/60 backdrop-blur-md rounded-lg border border-zinc-800 opacity-0 group-hover:opacity-100 transition-opacity" 
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
         >
-          <button type="button" onClick={() => setView("detailed")} className={cn("p-1.5 rounded-md transition-colors", view === "detailed" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Detailed View">
+          <button type="button" onClick={() => handleToggle("detailed")} className={cn("p-1.5 rounded-md transition-colors", view === "detailed" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Detailed View">
             <AlignLeft className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={() => setView("logo")} className={cn("p-1.5 rounded-md transition-colors", view === "logo" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Logos View">
+          <button type="button" onClick={() => handleToggle("logo")} className={cn("p-1.5 rounded-md transition-colors", view === "logo" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Logos View">
             <LayoutGrid className="w-3.5 h-3.5" />
           </button>
         </div>

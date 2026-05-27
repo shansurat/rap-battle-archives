@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils";
 import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel, AlignLeft, LayoutGrid } from "lucide-react";
 import { BattleSearch } from "./battle-search";
 import { BattleCard } from "./battle-card";
+import { BattleViewProvider } from "./battle-view-context";
 
 export const metadata: Metadata = {
   title: "Battles | Rap Battle Archives",
@@ -383,19 +384,21 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
         </div>
       </div>
 
-      <div className="columns-1 sm:columns-2 lg:columns-3 gap-8 space-y-8">
-        {battles.map((battle) => {
-          // Assign participant labels: a, b, c, ...
-          const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
-            ...p,
-            label: getParticipantLetter(idx),
-          }));
+      <BattleViewProvider>
+        <div className="columns-1 sm:columns-2 lg:columns-3 gap-8 space-y-8">
+          {battles.map((battle) => {
+            // Assign participant labels: a, b, c, ...
+            const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+              ...p,
+              label: getParticipantLetter(idx),
+            }));
 
-          return (
-            <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
-          );
-        })}
-      </div>
+            return (
+              <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
+            );
+          })}
+        </div>
+      </BattleViewProvider>
 
       {/* Pagination Controls */}
       {totalPages > 1 && (
