@@ -386,19 +386,45 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       </div>
 
       <BattleViewProvider>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8 items-start">
-          {battles.map((battle) => {
-            // Assign participant labels: a, b, c, ...
+        {(() => {
+          const cards = battles.map((battle) => {
             const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
               ...p,
               label: getParticipantLetter(idx),
             }));
+            return <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />;
+          });
 
+          const renderCols = (numCols: number) => {
+            const columns = Array.from({ length: numCols }, () => [] as React.ReactNode[]);
+            cards.forEach((child, i) => {
+              columns[i % numCols].push(child);
+            });
             return (
-              <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
+              <div className={cn("grid gap-8 items-start", numCols === 1 ? "grid-cols-1" : numCols === 2 ? "grid-cols-2" : "grid-cols-3")}>
+                {columns.map((col, i) => (
+                  <div key={i} className="flex flex-col gap-8">
+                    {col}
+                  </div>
+                ))}
+              </div>
             );
-          })}
-        </div>
+          };
+
+          return (
+            <>
+              <div className="block sm:hidden">
+                {renderCols(1)}
+              </div>
+              <div className="hidden sm:block lg:hidden">
+                {renderCols(2)}
+              </div>
+              <div className="hidden lg:block">
+                {renderCols(3)}
+              </div>
+            </>
+          );
+        })()}
       </BattleViewProvider>
 
       {/* Pagination Controls */}
