@@ -9,7 +9,7 @@ import { Shield, Trophy, Languages } from "lucide-react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleContent } from "./battle-content";
-import { processTranscriptionWords } from "@/lib/transcription-utils";
+import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/transcription-utils";
 
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -162,7 +162,10 @@ export default async function BattlePage({
     rawTranscription = Array.isArray(ytTrans) ? ytTrans[0] : ytTrans;
     
     if (rawTranscription?.words) {
-      processedLines = processTranscriptionWords(rawTranscription.words);
+      const isYoutube = rawTranscription.words.some((w: any) => w.isLineBreak !== undefined);
+      processedLines = isYoutube
+        ? processYoutubeTranscriptionWords(rawTranscription.words)
+        : processTranscriptionWords(rawTranscription.words);
     }
   } else if (transcriptions.length > 0) {
     processedLines = transcriptions;

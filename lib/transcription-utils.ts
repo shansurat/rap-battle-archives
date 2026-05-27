@@ -4,6 +4,7 @@ export interface TranscriptionWord {
   end: number;
   speaker: string;
   confidence?: number;
+  isLineBreak?: boolean;
 }
 
 export interface ProcessedLine {
@@ -15,6 +16,7 @@ export interface ProcessedLine {
   words: TranscriptionWord[];
   wordsCount: number;
   isFirstInUtterance: boolean;
+  hasLineBreakHint?: boolean;
 }
 
 export const getPhoneticSuffix = (str: string) => {
@@ -100,6 +102,7 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
       isEagerSplit ||
       (isTooLong && !isLinker && !isOrphanImpending) ||
       isWayTooLong ||
+      word.isLineBreak ||
       i === words.length - 1;
 
     // Prevent creating tiny lines (under 3 words) UNLESS there's punctuation or speaker change
@@ -136,7 +139,8 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
         speaker: formattedWords[0].speaker,
         words: formattedWords,
         wordsCount: formattedWords.length,
-        isFirstInUtterance: allLines.length === 0 || allLines[allLines.length - 1].speaker !== formattedWords[0].speaker
+        isFirstInUtterance: allLines.length === 0 || allLines[allLines.length - 1].speaker !== formattedWords[0].speaker,
+        hasLineBreakHint: formattedWords[formattedWords.length - 1].isLineBreak
       });
       currentLine = [];
     }
@@ -152,6 +156,7 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
       next &&
       current.speaker === next.speaker &&
       !/[.!?]$/.test(current.text) && // NEVER merge if current line ends in terminal punctuation
+      !current.hasLineBreakHint && // NEVER merge if current line was explicitly broken by a hint
       (current.wordsCount + next.wordsCount) <= 12 &&
       (next.start - current.end) < 250
     ) {
@@ -169,4 +174,44 @@ export const processTranscriptionWords = (words: TranscriptionWord[]): Processed
   }
 
   return mergedLines;
+};
+
+export const processYoutubeTranscriptionWords = (words: TranscriptionWord[]): ProcessedLine[] => {
+  if (!words || !Array.isArray(words)) return [];
+
+  const allLines: ProcessedLine[] = [];
+  let currentLine: TranscriptionWord[] = [];
+
+  for (let i = 0; i < words.length; i++) {
+    const word = words[i];
+    currentLine.push(word);
+
+    // Split explicitly on the line break flags we added during YouTube transcription
+    // Fallback to splitting if the line gets absurdly long just in case
+    if (word.isLineBreak || i === words.length - 1 || currentLine.length >= 24) {
+      const formattedWords = currentLine.map((w, idx) => {
+        if (idx === 0) {
+          return { ...w, text: w.text.charAt(0).toUpperCase() + w.text.slice(1) };
+        }
+        return w;
+      });
+
+      allLines.push({
+        id: `line-${allLines.length}`,
+        start: formattedWords[0].start,
+        end: formattedWords[formattedWords.length - 1].end,
+        text: formattedWords.map(w => w.text).join(" "),
+        speaker: formattedWords[0].speaker || "A",
+        words: formattedWords,
+        wordsCount: formattedWords.length,
+        isFirstInUtterance: true, 
+        hasLineBreakHint: true
+      });
+      currentLine = [];
+    }
+  }
+
+  // We explicitly bypass Pass 2 (merging) for YouTube transcripts
+  // because YouTube captions already have the ideal visual chunks.
+  return allLines;
 };

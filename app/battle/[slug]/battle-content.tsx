@@ -6,7 +6,7 @@ import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
 import useSWR from "swr";
 import { createClient } from "@/lib/supabase/client";
-import { processTranscriptionWords } from "@/lib/transcription-utils";
+import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/transcription-utils";
 
 // Sub-components
 import { BattleHero } from "./components/BattleHero";
@@ -238,9 +238,12 @@ export function BattleContent({
     const rawYT = activeVideo?.youtube_video_transcriptions;
     const raw = Array.isArray(rawYT) ? rawYT[0] : rawYT;
 
-    if (raw?.words && Array.isArray(raw.words) && raw.words.length > 0) {
+    if (raw?.words && lines.length === 0) {
       try {
-        const dynamicLines = processTranscriptionWords(raw.words);
+        const isYoutube = raw.words.some((w: any) => w.isLineBreak !== undefined);
+        const dynamicLines = isYoutube 
+          ? processYoutubeTranscriptionWords(raw.words) 
+          : processTranscriptionWords(raw.words);
         if (dynamicLines.length > 0) {
           lines = dynamicLines;
         }
@@ -249,7 +252,7 @@ export function BattleContent({
       }
     }
     return lines;
-  }, [activeVideo, activeVideoIndex, processedLines]);
+  }, [activeVideoIndex, processedLines, activeVideo]);
 
   const handleTimeUpdate = useCallback((time: number) => {
     currentTimeRef.current = time;

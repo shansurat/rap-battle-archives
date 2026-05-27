@@ -535,15 +535,30 @@ export async function transcribeWithYoutubeTranscriptAction(videoId: string, you
 
       const start = t.offset;
       const duration = t.duration;
-      const wordDuration = duration / segmentWords.length;
+      const totalChars = segmentWords.reduce((acc, w) => acc + w.length, 0);
+      
+      // Heuristic: Cap the effective duration for word timing to prevent 
+      // slow-motion highlighting when YouTube captions linger on screen.
+      // 75ms per character is roughly a moderate speaking rate.
+      const maxSpeechDuration = totalChars * 75; 
+      const speechDuration = Math.min(duration, maxSpeechDuration);
+
+      let currentOffset = start;
 
       for (let i = 0; i < segmentWords.length; i++) {
+        const wordText = segmentWords[i];
+        const wordDuration = (wordText.length / Math.max(1, totalChars)) * speechDuration;
+        
         words.push({
-          text: segmentWords[i],
-          start: Math.floor(start + i * wordDuration),
-          end: Math.floor(start + (i + 1) * wordDuration),
-          confidence: 1.0
+          text: wordText,
+          start: Math.floor(currentOffset),
+          end: Math.floor(currentOffset + wordDuration),
+          confidence: 1.0,
+          speaker: "A",
+          isLineBreak: i === segmentWords.length - 1
         });
+        
+        currentOffset += wordDuration;
       }
     }
 
