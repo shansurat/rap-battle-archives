@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { memo } from "react";
 import Link from "next/link";
 
 import { cn } from "@/lib/utils";
@@ -59,14 +59,18 @@ function groupParticipantsByTeam(participants: any[]) {
   return teamMap;
 }
 
-export function BattleCard({ battle, participantsWithLabels }: { battle: any, participantsWithLabels: any }) {
-  const { expandedId, setExpandedId } = useBattleView();
-  const view = expandedId === battle.id ? "detailed" : "logo";
-
-  const handleToggle = (newView: "detailed" | "logo") => {
-    if (newView === "detailed") setExpandedId(battle.id);
-    else setExpandedId(null);
-  };
+const BattleCardInner = memo(function BattleCardInner({ 
+  battle, 
+  participantsWithLabels,
+  isExpanded,
+  onToggle
+}: { 
+  battle: any; 
+  participantsWithLabels: any;
+  isExpanded: boolean;
+  onToggle: (view: "detailed" | "logo") => void;
+}) {
+  const view = isExpanded ? "detailed" : "logo";
 
   return (
     <div key={battle.id} className="block break-inside-avoid">
@@ -77,10 +81,10 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
           className="absolute top-3 right-3 z-20 flex items-center p-0.5 bg-black/60 backdrop-blur-md rounded-lg border border-zinc-800 opacity-0 group-hover:opacity-100 transition-opacity" 
           onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
         >
-          <button type="button" onClick={() => handleToggle("detailed")} className={cn("p-1.5 rounded-md transition-colors", view === "detailed" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Detailed View">
+          <button type="button" onClick={() => onToggle("detailed")} className={cn("p-1.5 rounded-md transition-colors", view === "detailed" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Detailed View">
             <AlignLeft className="w-3.5 h-3.5" />
           </button>
-          <button type="button" onClick={() => handleToggle("logo")} className={cn("p-1.5 rounded-md transition-colors", view === "logo" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Logos View">
+          <button type="button" onClick={() => onToggle("logo")} className={cn("p-1.5 rounded-md transition-colors", view === "logo" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Logos View">
             <LayoutGrid className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -145,12 +149,22 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
             </div>
           </div>
 
-          <motion.div 
-            initial={false}
-            animate={{ height: view === "logo" ? 52 : "auto" }}
-            className="overflow-hidden"
-          >
-            <motion.div layout className={cn("flex", view === "logo" ? "flex-row items-center gap-2 mb-1" : "flex-col items-start gap-3")}>
+          {(() => {
+            let detailedHeight = 0;
+            let itemsCount = 0;
+            if (battle.organizationName) { detailedHeight += 48; itemsCount++; }
+            if (battle.tournamentName) { detailedHeight += 48; itemsCount++; }
+            if (battle.eventName) { detailedHeight += 48; itemsCount++; }
+            if (battle.youtubePublishedAt) { detailedHeight += 18; itemsCount++; }
+            if (itemsCount > 1) { detailedHeight += (itemsCount - 1) * 12; }
+
+            return (
+              <div 
+                className="grid transition-all duration-500 ease-in-out"
+                style={{ gridTemplateRows: view === "logo" ? "52px" : `${detailedHeight}px` }}
+              >
+                <div className="overflow-hidden min-h-0">
+              <motion.div layout className={cn("flex", view === "logo" ? "flex-row items-center gap-2 mb-1" : "flex-col items-start gap-3")}>
               {battle.organizationName && (
                 <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-zinc-400")} title={view === "logo" ? battle.organizationName : undefined}>
                   <motion.div layout="position" className="shrink-0 w-12 h-12">
@@ -248,8 +262,10 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
                 </div>
               </motion.div>
             </motion.div>
-          </motion.div>
-
+          </div>
+        </div>
+      );
+    })()}
           <div className="mt-auto flex items-center gap-2">
             <div
               className={cn(
@@ -297,5 +313,27 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
         </article>
       </Link>
     </div>
+  );
+}, (prev, next) => {
+  // Only re-render if THIS card's expansion state changed, avoiding accidental layout animations when other cards resize
+  return prev.isExpanded === next.isExpanded && prev.battle.id === next.battle.id;
+});
+
+export function BattleCard({ battle, participantsWithLabels }: { battle: any, participantsWithLabels: any }) {
+  const { expandedId, setExpandedId } = useBattleView();
+  const isExpanded = expandedId === battle.id;
+
+  const handleToggle = (newView: "detailed" | "logo") => {
+    if (newView === "detailed") setExpandedId(battle.id);
+    else setExpandedId(null);
+  };
+
+  return (
+    <BattleCardInner 
+      battle={battle} 
+      participantsWithLabels={participantsWithLabels}
+      isExpanded={isExpanded}
+      onToggle={handleToggle}
+    />
   );
 }
