@@ -243,10 +243,9 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
     });
   }
 
-  // Sort
   const dir = sortOrder === "asc" ? 1 : -1;
   if (sortBy === "views") {
-    filtered.sort((a, b) => dir * ((b.viewCount || 0) - (a.viewCount || 0)));
+    filtered.sort((a, b) => dir * ((a.viewCount || 0) - (b.viewCount || 0)));
   } else {
     filtered.sort((a, b) => {
       if (!a.eventDate && b.eventDate) return 1;
@@ -261,10 +260,10 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       if (dateA === dateB) {
         const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
         const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
-        return dir * (pubB - pubA);
+        return dir * (pubA - pubB);
       }
       
-      return dir * (dateB - dateA);
+      return dir * (dateA - dateB);
     });
   }
 
