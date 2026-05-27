@@ -6,8 +6,9 @@ import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel } from "lucide-react";
+import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel, AlignLeft, LayoutGrid } from "lucide-react";
 import { BattleSearch } from "./battle-search";
+import { BattleCard } from "./battle-card";
 
 export const metadata: Metadata = {
   title: "Battles | Rap Battle Archives",
@@ -47,8 +48,8 @@ const BATTLES_SELECT = `
   ),
   battle_judgments(id),
   host:host_id(id, stage_name, slug),
-  event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug)),
-  tournament:tournament_id(id, name, slug, year, organization:organization_id(id, name, slug)),
+  event:event_id(id, event_name, slug, city, country, date, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
+  tournament:tournament_id(id, name, slug, year, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
   division:division_id(id, name, slug)
 `;
 
@@ -126,6 +127,9 @@ const getCachedBattles = unstable_cache(
         tournamentYear: tournament?.year || null,
         divisionName: division?.name || null,
         organizationName: org?.name || null,
+        organizationLogo: org?.logo?.public_url || null,
+        eventLogo: event?.logo?.public_url || null,
+        tournamentLogo: tournament?.logo?.public_url || null,
         title: battleTitle,
         youtubeId: youtubeId,
         thumbnailUrl: thumbnailUrl,
@@ -148,7 +152,7 @@ const getCachedBattles = unstable_cache(
       };
     });
   },
-  ["battles-archive-list-v3"],
+  ["battles-archive-list-v4"],
   { revalidate: 3600, tags: ["battles"] }
 );
 
@@ -388,148 +392,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
           }));
 
           return (
-            <Link key={battle.id} href={`/battle/${battle.slug}`} className="block break-inside-avoid">
-              <article className="group relative flex flex-col bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu">
-                <figure className="relative aspect-[3/1] w-full overflow-hidden m-0">
-                  {battle.thumbnailUrl ? (
-                    <img
-                      src={battle.thumbnailUrl}
-                      alt={battle.title}
-                      className="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out group-hover:scale-105 group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0"
-                      loading="lazy"
-                    />
-                  ) : (
-                    <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
-                      <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-zinc-700">No Signal</span>
-                    </div>
-                  )}
-                  <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/60 to-transparent" />
-                </figure>
-
-                <div className="flex flex-col flex-1 p-5 gap-5 pt-0 -mt-8 z-10">
-                  <div className="space-y-2">
-                    <h2 className="text-xl font-black tracking-normal text-white leading-tight transition-colors group-hover:text-red-500 line-clamp-2">
-                      {(() => {
-                        const teamMap = groupParticipantsByTeam(participantsWithLabels);
-                        const teams = Object.values(teamMap);
-                        if (teams.length < 2) {
-                          // Fallback to plain title
-                          return battle.title;
-                        }
-                        return teams.map((team: any[], tIdx: number) => (
-                          <span key={tIdx}>
-                            {tIdx > 0 && (
-                              <span className="text-[12px] font-black uppercase tracking-normal text-zinc-500 px-1.5 italic opacity-60">vs</span>
-                            )}
-                            {team.map((p: any, pIdx: number) => (
-                              <span key={pIdx}>
-                                {pIdx > 0 && (
-                                  <span className="inline-block w-1.5 h-1.5 rounded-full bg-zinc-800 mx-1.5 align-middle" />
-                                )}
-                                {p.billedAs || p.emceeName || "TBD"}
-                              </span>
-                            ))}
-                          </span>
-                        ));
-                      })()}
-                    </h2>
-                    <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
-                      {battle.eventDate && (
-                        <span>{formatDate(battle.eventDate)}</span>
-                      )}
-                      {battle.viewCount > 0 && (
-                        <>
-                          <div className="h-1 w-1 rounded-full bg-zinc-800" />
-                          <div className="flex items-center gap-1">
-                            <Eye className="w-3 h-3 text-zinc-700" />
-                            <span>{formatViews(battle.viewCount)}</span>
-                          </div>
-                        </>
-                      )}
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-3">
-                    {battle.organizationName && (
-                      <div className="flex items-center gap-3 text-zinc-400">
-                        <Shield className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                        <span className="text-xs font-semibold truncate leading-none">{battle.organizationName}</span>
-                      </div>
-                    )}
-
-                    {battle.tournamentName && (
-                      <div className="flex items-center gap-3 text-zinc-400">
-                        <Trophy className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                        <div className="flex items-center gap-2 overflow-hidden text-xs font-semibold leading-none">
-                          <span className="truncate">{battle.tournamentName}</span>
-                          {battle.tournamentStage && (
-                            <span className="text-[8px] font-black text-zinc-100 bg-zinc-800 px-1.5 py-0.5 rounded uppercase tracking-[0.1em] whitespace-nowrap">
-                              {battle.tournamentStage}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-                    )}
-                    
-                    {battle.eventName && (
-                      <div className="flex items-center gap-3 text-zinc-400">
-                        <Calendar className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                        <span className="truncate text-xs font-semibold leading-none">{battle.eventName}</span>
-                      </div>
-                    )}
-
-                    {battle.youtubePublishedAt && (
-                      <div className="flex items-center gap-3 text-zinc-400">
-                        <Youtube className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                        <span className="truncate text-xs font-semibold leading-none">{formatDate(battle.youtubePublishedAt)}</span>
-                      </div>
-                    )}
-
-                    {battle.judgeCount > 0 && (
-                      <div className="flex items-center gap-3 text-zinc-400">
-                        <Gavel className="w-3.5 h-3.5 text-zinc-700 flex-shrink-0" />
-                        <span className="truncate text-xs font-semibold leading-none">{battle.judgeCount} Judges</span>
-                      </div>
-                    )}
-                  </div>
-
-                  <div className="mt-auto flex items-center gap-2">
-                    <span
-                      className={cn(
-                        "rounded-md border px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none",
-                        battle.battleClass === "tournament"
-                          ? "bg-red-500/10 text-red-400 border-red-500/20"
-                          : battle.battleClass === "promo"
-                            ? "bg-violet-500/10 text-violet-300 border-violet-500/20"
-                            : battle.battleClass === "tryout"
-                              ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                              : "bg-emerald-500/10 text-emerald-300 border-emerald-500/20"
-                      )}
-                    >
-                      {battle.battleClass === "non_tournament_judged" ? "Judged" : battle.battleClass ? battle.battleClass.replace(/_/g, " ") : "Judged"}
-                    </span>
-                    {battle.battleFormat && (
-                      <span className="rounded-md border border-zinc-800 bg-zinc-900/50 px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none text-zinc-500">
-                        {battle.battleFormat}
-                      </span>
-                    )}
-                    {battle.language && battle.language !== "Unknown" && (
-                      <span className="rounded-md border border-zinc-800 bg-zinc-900/50 px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none text-zinc-500">
-                        {battle.language}
-                      </span>
-                    )}
-                  </div>
-                </div>
-
-                <div className="px-5 py-3.5 bg-zinc-900/30 border-t border-zinc-900 flex items-center justify-between group-hover:bg-red-950/10 transition-colors">
-                  <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 group-hover:text-red-500 transition-colors">View Battle</span>
-                  <ArrowRight className="size-4 text-zinc-700 group-hover:text-red-500 group-hover:translate-x-1 transition-all" />
-                </div>
-
-                {/* Decorative corner element on hover */}
-                <div className="absolute top-0 right-0 w-24 h-24 bg-red-600/5 blur-[40px] opacity-0 group-hover:opacity-100 transition-opacity" />
-              </article>
-            </Link>
+            <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
           );
         })}
       </div>
