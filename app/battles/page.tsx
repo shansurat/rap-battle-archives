@@ -10,6 +10,7 @@ import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel, AlignLeft, L
 import { BattleSearch } from "./battle-search";
 import { BattleCard } from "./battle-card";
 import { BattleViewProvider } from "./battle-view-context";
+import { RealtimeBattles } from "./realtime-battles";
 
 export const metadata: Metadata = {
   title: "Battles | Rap Battle Archives",
@@ -448,6 +449,7 @@ async function BattlesSection({
 
   return (
     <div className="flex flex-col gap-12">
+      <RealtimeBattles />
       <BattleSearch defaultValue={searchQuery} />
       <BattlesGrid page={currentPage} searchQuery={searchQuery} sortBy={sortBy} sortOrder={sortOrder} />
     </div>
