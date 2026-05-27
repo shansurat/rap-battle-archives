@@ -39,6 +39,7 @@ type EventSeriesRow = {
     public_url: string;
     alt_text?: string;
   } | null;
+  events_count?: number;
 };
 
 const formatHumanReadableDate = (value: string | null | undefined) => {
@@ -88,7 +89,8 @@ export default function AdminEventSeriesPage() {
             name,
             slug,
             logo_image:logo_id(public_url, alt_text)
-          )
+          ),
+          events:events(count)
         `)
       .order("name", { ascending: true });
 
@@ -103,10 +105,13 @@ export default function AdminEventSeriesPage() {
         logo: leagueRow.logo_image ? { public_url: leagueRow.logo_image.public_url, alt_text: leagueRow.logo_image.alt_text || undefined } : null,
       } : null;
 
+      const eventsCount = row.events?.[0]?.count ?? 0;
+
       return {
         ...row,
         organization,
         logo: organization?.logo || null,
+        events_count: eventsCount,
       };
     });
   };
@@ -153,6 +158,7 @@ export default function AdminEventSeriesPage() {
     { label: "Updated At", value: "updated_at" },
     { label: "Name", value: "name" },
     { label: "Organization", value: "league_name" },
+    { label: "Events", value: "events_count" },
     { label: "Status", value: "status" },
     { label: "Slug", value: "slug" },
   ];
@@ -288,6 +294,12 @@ export default function AdminEventSeriesPage() {
                   {renderSortIndicator("league_name")}
                 </div>
               </th>
+              <th className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("events_count")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("events_count")}>Events</span>
+                  {renderSortIndicator("events_count")}
+                </div>
+              </th>
               <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("created_at")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("created_at")}>Created</span>
@@ -313,7 +325,7 @@ export default function AdminEventSeriesPage() {
               ? Array.from({ length: skeletonRowCount }).map((_, idx) => (
                   <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
                     <td className="sticky left-0 z-30 p-0"><div className="absolute inset-0 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 flex items-center gap-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-40 bg-zinc-800" /></div></td>
-                    <td colSpan={5} className="group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800"><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
+                    <td colSpan={6} className="group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800"><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
                   </tr>
                 ))
               : paginatedEventSeries.map((s) => (
@@ -412,6 +424,7 @@ export default function AdminEventSeriesPage() {
                         ) : null}
                       </div>
                     </td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 font-mono border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{s.events_count || 0}</td>
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.created_at)}</td>
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{formatHumanReadableDate(s.updated_at)}</td>
                     <td className="sticky right-0 z-30 p-0 px-3 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
