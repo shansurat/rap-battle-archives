@@ -42,6 +42,7 @@ export interface BattleData {
   battle_judgments: any[];
   transcriptions: any[];
   effective_date?: string;
+  youtube_published_at?: string | null;
   view_count?: number;
   vocal_format?: string;
   match_format?: string;

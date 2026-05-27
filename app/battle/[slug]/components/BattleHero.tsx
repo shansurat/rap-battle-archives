@@ -30,6 +30,7 @@ export function BattleHero({
   rawTranscription
 }: BattleHeroProps) {
   const [showWinner, setShowWinner] = useState(false);
+  const [showPublished, setShowPublished] = useState(false);
 
   const winners = useMemo(() => {
     const participants = battle.battle_participants || [];
@@ -284,12 +285,23 @@ export function BattleHero({
 
           {/* Streamlined Metadata Bar */}
           <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 md:gap-12 w-full max-w-4xl p-8 rounded-t-lg border-x border-t border-zinc-800 bg-zinc-900/30 backdrop-blur-md">
-            <div className="flex flex-col gap-2 items-center">
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Broadcast Date</span>
-              <span className="text-sm font-bold text-zinc-200">
-                {battle.effective_date ? formatDate(battle.effective_date) : (battle.event?.date ? formatDate(battle.event.date) : "TBA")}
+            <button
+              onClick={() => setShowPublished(prev => !prev)}
+              className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all hover:scale-105 active:scale-95"
+              aria-label="Toggle between event date and published date"
+            >
+              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600 group-hover:text-zinc-400 transition-colors">
+                {showPublished ? "Published Date" : "Event Date"}
               </span>
-            </div>
+              <span className={cn(
+                "text-sm font-bold transition-all duration-300 tracking-tight",
+                showPublished ? "text-violet-400 font-extrabold" : "text-zinc-200"
+              )}>
+                {showPublished 
+                  ? (battle.youtube_published_at ? formatDate(battle.youtube_published_at) : "Unknown") 
+                  : (battle.event?.date ? formatDate(battle.event.date) : "Unknown")}
+              </span>
+            </button>
             <TooltipProvider delayDuration={200}>
               <Tooltip>
                 <TooltipTrigger asChild>

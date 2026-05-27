@@ -91,6 +91,17 @@ export function BattleContent({
       `)
       .eq("slug", initialBattle.slug)
       .single();
+
+    if (data) {
+      const videoParts = (data.battle_youtube_parts || []).sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
+      const primaryPart = videoParts[0] || null;
+      const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
+      const youtubePublishedAt = primaryVideo?.published_at || null;
+      const rawDate = data.event?.date || youtubePublishedAt || data.created_at;
+      data.effective_date = typeof rawDate === 'string' ? rawDate.replace(" ", "T") : rawDate;
+      data.youtube_published_at = typeof youtubePublishedAt === 'string' ? youtubePublishedAt.replace(" ", "T") : youtubePublishedAt;
+    }
+
     return data || initialBattle;
   }, { fallbackData: initialBattle, refreshInterval: 300000 });
 

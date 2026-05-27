@@ -1,9 +1,11 @@
 export function formatDate(dateString: string) {
-  if (!dateString) return "TBA";
-  return new Date(dateString).toLocaleDateString("en-US", {
+  if (!dateString) return "Unknown";
+  const safeDateString = typeof dateString === 'string' ? dateString.replace(" ", "T") : dateString;
+  return new Date(safeDateString).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
     year: "numeric",
+    timeZone: "UTC",
   });
 }
 

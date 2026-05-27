@@ -148,7 +148,15 @@ export default async function BattlePage({
 
   const videoParts = (battle.battle_youtube_parts || [])
     .sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
-  const primaryVideo = videoParts[0]?.youtube_video;
+  const primaryPart = videoParts[0] || null;
+  const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
+
+  // Calculate fallback date exactly like the list page
+  const youtubePublishedAt = primaryVideo?.published_at || null;
+  const rawDate = battle.event?.date || youtubePublishedAt || battle.created_at;
+  battle.effective_date = typeof rawDate === 'string' ? rawDate.replace(" ", "T") : rawDate;
+  battle.youtube_published_at = typeof youtubePublishedAt === 'string' ? youtubePublishedAt.replace(" ", "T") : youtubePublishedAt;
+
   const participants = battle.battle_participants || [];
   const judgments = battle.battle_judgments || [];
   const transcriptions = battle.transcriptions || [];
