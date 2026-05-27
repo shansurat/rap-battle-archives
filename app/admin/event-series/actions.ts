@@ -125,3 +125,22 @@ export async function updateEventSeriesAction(
 
   return { ok: true };
 }
+
+export async function deleteEventSeriesAction(id: string): Promise<EventSeriesActionResult> {
+  const supabase = await createClient();
+
+  if (!id) {
+    return { ok: false, error: "Event series ID is required." };
+  }
+
+  const { error } = await supabase
+    .from("event_series")
+    .delete()
+    .eq("id", id);
+
+  if (error) {
+    return { ok: false, error: error.message || "Failed to delete event series." };
+  }
+
+  return { ok: true };
+}

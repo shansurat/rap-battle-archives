@@ -12,8 +12,9 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import EventSeriesForm from "@/components/admin/forms/event-series-form";
-import { createEventSeriesAction, updateEventSeriesAction } from "@/app/admin/event-series/actions";
-import { Loader2, FileText, Calendar, ExternalLink } from "lucide-react";
+import { createEventSeriesAction, updateEventSeriesAction, deleteEventSeriesAction } from "@/app/admin/event-series/actions";
+import { Loader2, FileText, Calendar, ExternalLink, Trash2 } from "lucide-react";
+import { toast } from "sonner";
 import Link from "next/link";
 import Image from "next/image";
 import EventSeriesEventsTab from "@/components/admin/sections/event-series-events-tab";
@@ -58,7 +59,7 @@ export function EventSeriesSheetManager() {
   const { mutate } = useSWRConfig();
 
   const viewId = searchParams.get("view");
-  const editId = (viewId?.startsWith("esr-") ? viewId : null) || searchParams.get("edit-series");
+  const editId = ((viewId?.startsWith("esr-") || viewId?.startsWith("es-")) ? viewId : null) || searchParams.get("edit-series");
   const isAdding = searchParams.get("add-event-series") === "true";
   const isOpen = !!editId || isAdding;
 
@@ -121,16 +122,38 @@ export function EventSeriesSheetManager() {
           <SheetHeader 
             className="px-6 py-4 border-none items-center"
             right={
-              !isAdding && initialData?.slug && (
-                <Link
-                  href={`/event-series/${initialData.slug}`}
-                  target="_blank"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-400"
-                  title="View public series page"
-                >
-                  <ExternalLink size={18} />
-                </Link>
-              )
+              <div className="flex items-center gap-2">
+                {!isAdding && initialData?.slug && (
+                  <Link
+                    href={`/event-series/${initialData.slug}`}
+                    target="_blank"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-400"
+                    title="View public series page"
+                  >
+                    <ExternalLink size={18} />
+                  </Link>
+                )}
+                {!isAdding && editId && (
+                  <button
+                    onClick={async () => {
+                      if (window.confirm("Are you sure you want to delete this event series? This action cannot be undone.")) {
+                        const res = await deleteEventSeriesAction(editId);
+                        if (res.ok) {
+                          toast.success("Event series deleted");
+                          mutate("admin-event-series");
+                          closeSheet();
+                        } else {
+                          toast.error(res.error || "Failed to delete event series");
+                        }
+                      }
+                    }}
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-500"
+                    title="Delete event series"
+                  >
+                    <Trash2 size={18} />
+                  </button>
+                )}
+              </div>
             }
           >
             <div className="flex flex-row items-center gap-4">
