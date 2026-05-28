@@ -138,10 +138,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       )}
 
       {/* Infinite Grid */}
-      <section>
-        <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-4 pb-2 border-b border-zinc-900">
-          All Battles
-        </h2>
+      <section className="mt-8">
         <BattleViewProvider>
           <InfiniteBattlesGrid 
             initialBattles={battles} 

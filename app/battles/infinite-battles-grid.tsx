@@ -138,75 +138,75 @@ export function InfiniteBattlesGrid({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="sticky top-20 z-40 flex flex-wrap items-center justify-between gap-4 px-2 py-4 border-b border-zinc-900/50 bg-zinc-950/95 backdrop-blur-sm">
-        <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em]">
-          <span className="text-zinc-100 font-mono">{battles.length.toLocaleString()}</span>
-          <span className="text-zinc-600">/</span>
-          <span className="text-zinc-400 font-mono">{totalCount.toLocaleString()}</span>
-          <span className="text-zinc-500">battles</span>
-        </div>
+      <div className="sticky top-16 z-40 flex flex-col gap-3 bg-zinc-950/95 backdrop-blur-xl py-4 -mx-6 px-6 border-b border-zinc-900 mb-4">
+        <div className="flex flex-wrap items-center justify-between gap-4 px-2">
+          <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-zinc-400">
+            {totalCount.toLocaleString()} Battles
+          </h2>
 
-        <div className="flex items-center gap-6">
-          {/* View toggle */}
-          <div className="flex items-center gap-1 bg-zinc-900/50 p-1 rounded-md border border-zinc-800">
-            <button
-              type="button"
-              onClick={() => setViewMode("standard")}
-              className={cn(
-                "p-1.5 rounded-sm transition-colors",
-                viewMode === "standard" ? "bg-zinc-800 text-zinc-100 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
-              )}
-              title="Standard View"
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-            </button>
-            <button
-              type="button"
-              onClick={() => setViewMode("compact")}
-              className={cn(
-                "p-1.5 rounded-sm transition-colors",
-                viewMode === "compact" ? "bg-zinc-800 text-zinc-100 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
-              )}
-              title="Compact View"
-            >
-              <Grid3x3 className="w-3.5 h-3.5" />
-            </button>
-          </div>
+          <div className="flex items-center gap-6">
+            {/* Sort toggle */}
+            <div className="flex items-center gap-1">
+              <span className="text-[10px] uppercase tracking-widest text-zinc-600 mr-2 hidden sm:inline-block">Sort by</span>
+              <Link
+                href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), ...(sortBy === "date" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
+                scroll={false}
+                className={cn(
+                  "flex items-center gap-1 px-2 py-1.5 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
+                  sortBy === "date" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-500 hover:text-zinc-300"
+                )}
+              >
+                Date
+                {sortBy === "date" && (
+                  <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
+                  </svg>
+                )}
+              </Link>
+              <Link
+                href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", ...(sortBy === "views" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
+                scroll={false}
+                className={cn(
+                  "flex items-center gap-1 px-2 py-1.5 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
+                  sortBy === "views" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-500 hover:text-zinc-300"
+                )}
+              >
+                Views
+                {sortBy === "views" && (
+                  <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                    <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
+                  </svg>
+                )}
+              </Link>
+            </div>
 
-          <div className="h-4 w-px bg-zinc-800" />
+            <div className="h-4 w-px bg-zinc-800" />
 
-          {/* Sort toggle */}
-          <div className="flex items-center gap-1">
-            <Link
-              href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), ...(sortBy === "date" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
-              scroll={false}
-              className={cn(
-                "flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
-                sortBy === "date" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-600 hover:text-zinc-400"
-              )}
-            >
-              Date
-              {sortBy === "date" && (
-                <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
-                </svg>
-              )}
-            </Link>
-            <Link
-              href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", ...(sortBy === "views" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
-              scroll={false}
-              className={cn(
-                "flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
-                sortBy === "views" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-600 hover:text-zinc-400"
-              )}
-            >
-              Views
-              {sortBy === "views" && (
-                <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
-                </svg>
-              )}
-            </Link>
+            {/* View toggle */}
+            <div className="flex items-center gap-0.5">
+              <button
+                type="button"
+                onClick={() => setViewMode("standard")}
+                className={cn(
+                  "p-1.5 rounded-sm transition-colors",
+                  viewMode === "standard" ? "bg-zinc-700/80 text-zinc-100 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
+                )}
+                title="Standard View"
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode("compact")}
+                className={cn(
+                  "p-1.5 rounded-sm transition-colors",
+                  viewMode === "compact" ? "bg-zinc-700/80 text-zinc-100 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
+                )}
+                title="Compact View"
+              >
+                <Grid3x3 className="w-3.5 h-3.5" />
+              </button>
+            </div>
           </div>
         </div>
       </div>
