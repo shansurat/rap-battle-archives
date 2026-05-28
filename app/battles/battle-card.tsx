@@ -1,6 +1,6 @@
 "use client";
 
-import { memo } from "react";
+import { memo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -71,25 +71,18 @@ const BattleCardInner = memo(function BattleCardInner({
   isExpanded: boolean;
   onToggle: (view: "detailed" | "logo") => void;
 }) {
-  const view = isExpanded ? "detailed" : "logo";
+  const [isHovered, setIsHovered] = useState(false);
+  const view = (isExpanded || isHovered) ? "detailed" : "logo";
 
   return (
     <div key={battle.id} className="block break-inside-avoid">
       <Link href={`/battle/${battle.slug}`} className="block group h-full">
-        <article className="group relative h-full flex flex-col bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu">
-        
-        <div 
-          className="absolute top-3 right-3 z-20 flex items-center p-0.5 bg-black/60 backdrop-blur-md rounded-lg border border-zinc-800 opacity-0 group-hover:opacity-100 transition-opacity" 
-          onClick={(e) => { e.preventDefault(); e.stopPropagation(); }}
+        <article 
+          className="group relative h-full flex flex-col bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu"
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
         >
-          <button type="button" onClick={() => onToggle("detailed")} className={cn("p-1.5 rounded-md transition-colors", view === "detailed" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Detailed View">
-            <AlignLeft className="w-3.5 h-3.5" />
-          </button>
-          <button type="button" onClick={() => onToggle("logo")} className={cn("p-1.5 rounded-md transition-colors", view === "logo" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:text-white")} title="Logos View">
-            <LayoutGrid className="w-3.5 h-3.5" />
-          </button>
-        </div>
-
+        
         <figure className="relative aspect-video w-full overflow-hidden m-0">
           {battle.thumbnailUrl ? (
             <Image
