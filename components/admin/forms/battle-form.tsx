@@ -423,6 +423,45 @@ export default function BattleForm({
     });
   }, [watchedParticipantsForSides, emceeNames]);
 
+  const visualTitle = useMemo(() => {
+    const battleName = watch("name");
+    if (battleName) return battleName;
+    
+    const participantsList = watchedParticipantsForSides || [];
+    const sides = Array.from(new Set(participantsList.map((p) => p.team_side))).filter(Boolean).sort();
+    
+    if (sides.length === 0) return "";
+    
+    const sideStrings = sides.map(side =>
+      participantsList
+        .filter((p) => p.team_side === side)
+        .map((p) => p.billed_as || (p.emcee_id ? emceeNames[p.emcee_id] : null) || "")
+        .filter(Boolean)
+        .join(" / ")
+    );
+
+    if (sideStrings.length > 1) {
+      return sideStrings.join(" vs ");
+    } else if (sideStrings.length === 1 && sideStrings[0]) {
+      return `${sideStrings[0]} Exhibition`;
+    }
+    return "";
+  }, [watch("name"), watchedParticipantsForSides, emceeNames]);
+
+  const [hasManuallyEditedSlug, setHasManuallyEditedSlug] = useState(false);
+
+  useEffect(() => {
+    if (mode === "add" && visualTitle && !hasManuallyEditedSlug) {
+      const generatedSlug = visualTitle
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      if (generatedSlug && generatedSlug !== watchedSlug) {
+        setValue("slug", generatedSlug, { shouldValidate: true, shouldDirty: true });
+      }
+    }
+  }, [visualTitle, mode, hasManuallyEditedSlug, setValue, watchedSlug]);
+
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -513,200 +552,7 @@ export default function BattleForm({
       noValidate
     >
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
-        {(!activeTab || activeTab === "details") && (
-          <>
-            <section id="battle-form-details-section" className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Event Details</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Event</Label>
-              <EventDropdown
-                value={watch("event_id") || ""}
-                onValueChange={(val) => setValue("event_id", val, { shouldDirty: true })}
-                placeholder="Select an Event..."
-              />
-              <input type="hidden" {...register("event_id")} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Division</Label>
-              <DivisionDropdown
-                value={watch("division_id") || ""}
-                onValueChange={(val) => setValue("division_id", val, { shouldDirty: true })}
-                placeholder="Select a Division..."
-              />
-              <input type="hidden" {...register("division_id")} />
-            </div>
-          </div>
-        </section>
-
-        <section id="battle-form-tournament-section" className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Tournament Details</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Tournament</Label>
-              <TournamentDropdown
-                value={watch("tournament_id") || ""}
-                onValueChange={(val) => {
-                  setValue("tournament_id", val, { shouldDirty: true });
-                  if (!val) setValue("tournament_stage", "");
-                }}
-                placeholder="Select a Tournament..."
-              />
-              <input type="hidden" {...register("tournament_id")} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label
-                htmlFor="tournament_stage"
-                className={cn(
-                  "text-zinc-300 text-sm transition-opacity",
-                  !watch("tournament_id") && "opacity-50"
-                )}
-              >
-                Tournament Stage
-              </Label>
-              <Input
-                id="tournament_stage"
-                placeholder={watch("tournament_id") ? "e.g. Quarterfinals" : "Select tournament first..."}
-                disabled={!watch("tournament_id")}
-                className="h-11 border-zinc-800 bg-zinc-900 text-white disabled:opacity-50 disabled:cursor-not-allowed"
-                {...register("tournament_stage")}
-              />
-            </div>
-          </div>
-        </section>
-
-        <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Format & Settings</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="name" className="text-zinc-300 text-sm">Battle Name (Optional Override)</Label>
-              <Input
-                id="name"
-                placeholder="e.g. Special Match: Emcee A vs Emcee B"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white focus:border-red-500/50 transition-colors"
-                {...register("name")}
-              />
-              <p className="text-[10px] text-zinc-500 italic px-1">If left blank, the title will be automatically generated from participants (e.g. &quot;Emcee A vs Emcee B&quot;).</p>
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Match Format</Label>
-              <Select
-                value={watch("match_format") || "1v1"}
-                onValueChange={(value) => {
-                  setValue("match_format", value, { shouldValidate: true, shouldDirty: true });
-                }}
-              >
-                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
-                  <SelectValue placeholder="Format" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="1v1">1v1</SelectItem>
-                  <SelectItem value="2v2">2v2</SelectItem>
-                  <SelectItem value="3v3">3v3</SelectItem>
-                  <SelectItem value="5v5">5v5</SelectItem>
-                  <SelectItem value="3way">3-Way</SelectItem>
-                  <SelectItem value="royal_rumble">Royal Rumble</SelectItem>
-                  <SelectItem value="handicap">Handicap</SelectItem>
-                </SelectContent>
-              </Select>
-              <input type="hidden" {...register("match_format")} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Vocal Format</Label>
-              <Select
-                value={watch("vocal_format") || "a_cappella"}
-                onValueChange={(value) => setValue("vocal_format", value, { shouldValidate: true, shouldDirty: true })}
-              >
-                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
-                  <SelectValue placeholder="Vocal Format" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="a_cappella">A Cappella</SelectItem>
-                  <SelectItem value="on_beat">On Beat</SelectItem>
-                  <SelectItem value="written">Written</SelectItem>
-                  <SelectItem value="freestyle">Freestyle</SelectItem>
-                </SelectContent>
-              </Select>
-              <input type="hidden" {...register("vocal_format")} />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label htmlFor="primary_language" className="text-zinc-300 text-sm">Primary Language</Label>
-              <Input
-                id="primary_language"
-                placeholder="e.g. Tagalog"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                {...register("primary_language")}
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Match Type</Label>
-              <Select
-                value={watch("match_type") || "non_tournament_judged"}
-                onValueChange={(value) => {
-                  setValue("match_type", value, { shouldValidate: true, shouldDirty: true });
-                }}
-              >
-                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
-                  <SelectValue placeholder="Select Type" />
-                </SelectTrigger>
-                <SelectContent className="z-[130]">
-                  <SelectItem value="tournament">Tournament</SelectItem>
-                  <SelectItem value="promo">Promo</SelectItem>
-                  <SelectItem value="non_tournament_judged">Non-Tournament Judged</SelectItem>
-                  <SelectItem value="tryout">Tryout</SelectItem>
-                </SelectContent>
-              </Select>
-              <input type="hidden" {...register("match_type")} />
-            </div>
-          </div>
-        </section>
-
-        <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Host</h2>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Emcee Host</Label>
-              <EmceeDropdown
-                value={watch("host_id") || ""}
-                onValueChange={(val) => setValue("host_id", val, { shouldDirty: true })}
-                onSelectOption={(emcee) => {
-                  if (emcee) {
-                    setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
-                  }
-                }}
-                placeholder="Select Host Emcee..."
-              />
-              <input type="hidden" {...register("host_id")} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="guest_host_name" className="text-zinc-300 text-sm">Guest Host Name</Label>
-              <Input
-                id="guest_host_name"
-                placeholder="Guest Host (if not emcee)"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                {...register("guest_host_name")}
-              />
-            </div>
-          </div>
-        </section>
-        </>
-      )}
-
-      {(activeTab === "participants" || (!activeTab && showParticipantsSection)) && (
+        {(activeTab === "participants" || (!activeTab && showParticipantsSection) || (mode === "add" && showParticipantsSection)) && (
         <section id="battle-form-participants-section" className="space-y-6">
             <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
               <div className="space-y-0.5">
@@ -915,7 +761,200 @@ export default function BattleForm({
           </section>
         )}
 
-        {activeTab === "videos" && (
+        {(!activeTab || activeTab === "details") && (
+          <>
+            <section id="battle-form-details-section" className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Event Details</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Event</Label>
+              <EventDropdown
+                value={watch("event_id") || ""}
+                onValueChange={(val) => setValue("event_id", val, { shouldDirty: true })}
+                placeholder="Select an Event..."
+              />
+              <input type="hidden" {...register("event_id")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Division</Label>
+              <DivisionDropdown
+                value={watch("division_id") || ""}
+                onValueChange={(val) => setValue("division_id", val, { shouldDirty: true })}
+                placeholder="Select a Division..."
+              />
+              <input type="hidden" {...register("division_id")} />
+            </div>
+          </div>
+        </section>
+
+        <section id="battle-form-tournament-section" className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Tournament Details</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Tournament</Label>
+              <TournamentDropdown
+                value={watch("tournament_id") || ""}
+                onValueChange={(val) => {
+                  setValue("tournament_id", val, { shouldDirty: true });
+                  if (!val) setValue("tournament_stage", "");
+                }}
+                placeholder="Select a Tournament..."
+              />
+              <input type="hidden" {...register("tournament_id")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="tournament_stage"
+                className={cn(
+                  "text-zinc-300 text-sm transition-opacity",
+                  !watch("tournament_id") && "opacity-50"
+                )}
+              >
+                Tournament Stage
+              </Label>
+              <Input
+                id="tournament_stage"
+                placeholder={watch("tournament_id") ? "e.g. Quarterfinals" : "Select tournament first..."}
+                disabled={!watch("tournament_id")}
+                className="h-11 border-zinc-800 bg-zinc-900 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                {...register("tournament_stage")}
+              />
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Format & Settings</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5 md:col-span-2">
+              <Label htmlFor="name" className="text-zinc-300 text-sm">Battle Name (Optional Override)</Label>
+              <Input
+                id="name"
+                placeholder="e.g. Special Match: Emcee A vs Emcee B"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white focus:border-red-500/50 transition-colors"
+                {...register("name")}
+              />
+              <p className="text-[10px] text-zinc-500 italic px-1">If left blank, the title will be automatically generated from participants (e.g. &quot;Emcee A vs Emcee B&quot;).</p>
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Match Format</Label>
+              <Select
+                value={watch("match_format") || "1v1"}
+                onValueChange={(value) => {
+                  setValue("match_format", value, { shouldValidate: true, shouldDirty: true });
+                }}
+              >
+                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
+                  <SelectValue placeholder="Format" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="1v1">1v1</SelectItem>
+                  <SelectItem value="2v2">2v2</SelectItem>
+                  <SelectItem value="3v3">3v3</SelectItem>
+                  <SelectItem value="5v5">5v5</SelectItem>
+                  <SelectItem value="3way">3-Way</SelectItem>
+                  <SelectItem value="royal_rumble">Royal Rumble</SelectItem>
+                  <SelectItem value="handicap">Handicap</SelectItem>
+                </SelectContent>
+              </Select>
+              <input type="hidden" {...register("match_format")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Vocal Format</Label>
+              <Select
+                value={watch("vocal_format") || "a_cappella"}
+                onValueChange={(value) => setValue("vocal_format", value, { shouldValidate: true, shouldDirty: true })}
+              >
+                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
+                  <SelectValue placeholder="Vocal Format" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="a_cappella">A Cappella</SelectItem>
+                  <SelectItem value="on_beat">On Beat</SelectItem>
+                  <SelectItem value="written">Written</SelectItem>
+                  <SelectItem value="freestyle">Freestyle</SelectItem>
+                </SelectContent>
+              </Select>
+              <input type="hidden" {...register("vocal_format")} />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label htmlFor="primary_language" className="text-zinc-300 text-sm">Primary Language</Label>
+              <Input
+                id="primary_language"
+                placeholder="e.g. Tagalog"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                {...register("primary_language")}
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Match Type</Label>
+              <Select
+                value={watch("match_type") || "non_tournament_judged"}
+                onValueChange={(value) => {
+                  setValue("match_type", value, { shouldValidate: true, shouldDirty: true });
+                }}
+              >
+                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
+                  <SelectValue placeholder="Select Type" />
+                </SelectTrigger>
+                <SelectContent className="z-[130]">
+                  <SelectItem value="tournament">Tournament</SelectItem>
+                  <SelectItem value="promo">Promo</SelectItem>
+                  <SelectItem value="non_tournament_judged">Non-Tournament Judged</SelectItem>
+                  <SelectItem value="tryout">Tryout</SelectItem>
+                </SelectContent>
+              </Select>
+              <input type="hidden" {...register("match_type")} />
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Host</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <Label className="text-zinc-300 text-sm">Emcee Host</Label>
+              <EmceeDropdown
+                value={watch("host_id") || ""}
+                onValueChange={(val) => setValue("host_id", val, { shouldDirty: true })}
+                onSelectOption={(emcee) => {
+                  if (emcee) {
+                    setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
+                  }
+                }}
+                placeholder="Select Host Emcee..."
+              />
+              <input type="hidden" {...register("host_id")} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="guest_host_name" className="text-zinc-300 text-sm">Guest Host Name</Label>
+              <Input
+                id="guest_host_name"
+                placeholder="Guest Host (if not emcee)"
+                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                {...register("guest_host_name")}
+              />
+            </div>
+          </div>
+        </section>
+        </>
+      )}
+
+      {activeTab === "videos" && (
           <section id="battle-form-videos-section" className="space-y-6">
             {/* <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
               <h2 className="text-base font-semibold text-zinc-100 flex items-center gap-2">
@@ -1105,7 +1144,16 @@ export default function BattleForm({
             <SlugField
               id="slug"
               label="Slug"
-              register={register}
+              register={(name: any, options?: any) => {
+                const registered = register(name, options);
+                return {
+                  ...registered,
+                  onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
+                    setHasManuallyEditedSlug(true);
+                    registered.onChange(e);
+                  }
+                };
+              }}
               errors={errors.slug}
               watchValue={watchedSlug || undefined}
               table="battles"

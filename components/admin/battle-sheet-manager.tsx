@@ -394,6 +394,7 @@ export function BattleSheetManager() {
                   onClose={closeSheet}
                   onSlugChange={setEditSlug}
                   activeTab={activeTab}
+                  showParticipantsSection={isAdding}
                 />
               )}
             </div>
