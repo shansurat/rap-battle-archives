@@ -1,12 +1,48 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Swords, Search, User } from "lucide-react";
+import { Swords, Search, User, LogOut, Settings, LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { createClient } from "@/lib/supabase/client";
 
 export function SiteHeader() {
   const pathname = usePathname();
+  const [userEmail, setUserEmail] = useState<string | null>(null);
+  const [authLoaded, setAuthLoaded] = useState(false);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      if (session?.user) {
+        setUserEmail(session.user.email ?? null);
+      }
+      setAuthLoaded(true);
+    });
+
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setUserEmail(session?.user?.email ?? null);
+      setAuthLoaded(true);
+    });
+
+    return () => subscription.unsubscribe();
+  }, []);
+
+  const handleLogout = async () => {
+    const supabase = createClient();
+    await supabase.auth.signOut();
+    window.location.reload();
+  };
 
   const navItems = [
     { name: "Roster", href: "/emcees" },
@@ -68,18 +104,58 @@ export function SiteHeader() {
 
           <div className="h-4 w-[1px] bg-zinc-800 hidden md:block" />
 
-          <Link
-            href="/admin/emcees"
-            className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-widest transition-all",
-              pathname.startsWith('/admin')
-                ? "bg-red-600 text-white shadow-lg shadow-red-900/20"
-                : "bg-zinc-900 text-zinc-500 hover:text-white hover:bg-zinc-800 border border-zinc-800"
-            )}
-          >
-            <User className="w-3 h-3" />
-            Admin
-          </Link>
+          {authLoaded ? (
+            userEmail ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button className="flex items-center justify-center rounded-full outline-none ring-offset-zinc-950 focus-visible:ring-2 focus-visible:ring-red-500 transition-all hover:ring-2 hover:ring-zinc-800">
+                    <Avatar className="h-8 w-8 border border-zinc-800">
+                      <AvatarImage src="" alt="User avatar" />
+                      <AvatarFallback className="bg-zinc-900 text-zinc-400">
+                        <User className="h-4 w-4" />
+                      </AvatarFallback>
+                    </Avatar>
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent className="w-56 bg-zinc-950/95 border-zinc-800 backdrop-blur-xl" align="end" sideOffset={8}>
+                  <DropdownMenuLabel className="font-normal">
+                    <div className="flex flex-col space-y-1">
+                      <p className="text-sm font-medium leading-none text-zinc-100">Admin</p>
+                      <p className="text-xs leading-none text-zinc-500">
+                        {userEmail}
+                      </p>
+                    </div>
+                  </DropdownMenuLabel>
+                  <DropdownMenuSeparator className="bg-zinc-800" />
+                  <DropdownMenuItem asChild className="cursor-pointer text-zinc-300 focus:text-zinc-100 focus:bg-zinc-900">
+                    <Link href="/admin/emcees">
+                      <LayoutDashboard className="mr-2 h-4 w-4" />
+                      <span>Admin Dashboard</span>
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="cursor-pointer text-zinc-300 focus:text-zinc-100 focus:bg-zinc-900">
+                    <Settings className="mr-2 h-4 w-4" />
+                    <span>Settings</span>
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator className="bg-zinc-800" />
+                  <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-400 focus:text-red-300 focus:bg-red-950/50">
+                    <LogOut className="mr-2 h-4 w-4" />
+                    <span>Log out</span>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : (
+              <Link href="/auth/login" className="flex items-center justify-center rounded-full outline-none ring-offset-zinc-950 focus-visible:ring-2 focus-visible:ring-red-500 transition-all hover:ring-2 hover:ring-zinc-800">
+                <Avatar className="h-8 w-8 border border-zinc-800">
+                  <AvatarFallback className="bg-zinc-900 text-zinc-400">
+                    <User className="h-4 w-4" />
+                  </AvatarFallback>
+                </Avatar>
+              </Link>
+            )
+          ) : (
+            <div className="h-8 w-8 rounded-full bg-zinc-900/50 animate-pulse border border-zinc-800" />
+          )}
         </div>
       </div>
     </header>
