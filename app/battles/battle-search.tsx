@@ -4,7 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "lucide-react";
 import { useTransition, useState, useEffect } from "react";
 import { useDebouncedCallback } from "use-debounce";
-export function BattleSearch({ defaultValue, redirectPath, searchOnChange = true }: { defaultValue: string, redirectPath?: string, searchOnChange?: boolean }) {
+export function BattleSearch({ defaultValue, redirectPath, searchOnChange = true, size = "default" }: { defaultValue: string, redirectPath?: string, searchOnChange?: boolean, size?: "default" | "large" }) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -46,12 +46,19 @@ export function BattleSearch({ defaultValue, redirectPath, searchOnChange = true
     setInputValue(defaultValue);
   }, [defaultValue]);
 
+  const inputSizeClass = size === "large" ? "pl-3 pr-8 py-[9px] text-xs rounded-sm" : "pl-8 pr-8 py-1.5 text-[11px] rounded-sm";
+  const bgClass = size === "large" ? "bg-zinc-800/50 border-transparent hover:bg-zinc-800/70 text-zinc-200" : "bg-zinc-900/80 border-zinc-800 text-zinc-200";
+  const iconSizeClass = size === "large" ? "h-4 w-4" : "h-3.5 w-3.5";
+  const iconRightPos = size === "large" ? "right-3" : "right-2";
+
   return (
     <div className="relative w-full">
-      <div className="relative group">
-        <div className={`absolute inset-y-0 left-2.5 flex items-center pointer-events-none transition-colors ${isPending ? 'text-red-500 animate-pulse' : 'text-zinc-500 group-focus-within:text-red-500'}`}>
-          <Search className="h-3.5 w-3.5" />
-        </div>
+      <div className="relative group flex items-center">
+        {size !== "large" && (
+          <div className={`absolute inset-y-0 left-2.5 flex items-center pointer-events-none transition-colors ${isPending ? 'text-red-500 animate-pulse' : 'text-zinc-500 group-focus-within:text-red-500'}`}>
+            <Search className={iconSizeClass} />
+          </div>
+        )}
         <input
           type="text"
           value={inputValue}
@@ -62,16 +69,16 @@ export function BattleSearch({ defaultValue, redirectPath, searchOnChange = true
               doSearch(e.currentTarget.value);
             }
           }}
-          placeholder="Search battles..."
-          className="w-full bg-zinc-900/80 border border-zinc-800 text-zinc-200 pl-8 pr-8 py-1.5 text-[11px] rounded-sm focus:outline-none focus:border-red-900/50 focus:ring-1 focus:ring-red-900/50 transition-all placeholder:text-zinc-600"
+          placeholder={size === "large" ? "" : "Search battles..."}
+          className={`w-full border focus:outline-none focus:border-red-900/50 focus:ring-1 focus:ring-red-900/50 transition-all placeholder:text-zinc-600 ${inputSizeClass} ${bgClass}`}
         />
         {inputValue && (
           <button
             type="button"
             onClick={handleClear}
-            className="absolute inset-y-0 right-2 flex items-center text-zinc-500 hover:text-red-400 transition-colors"
+            className={`absolute inset-y-0 ${iconRightPos} flex items-center text-zinc-500 hover:text-red-400 transition-colors`}
           >
-            <X className="h-3.5 w-3.5" />
+            <X className={iconSizeClass} />
           </button>
         )}
       </div>
