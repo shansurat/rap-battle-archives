@@ -187,10 +187,27 @@ export default function EmceeForm({
     initialValues.avatar?.public_url || null,
   );
   const hasAvatarRef = useRef(!!initialValues.avatar?.public_url);
+  const [hasManuallyEditedSlug, setHasManuallyEditedSlug] = useState(false);
 
   const watchedStageName = watch("stage_name");
   const watchedCrews = watch("crews");
   const watchedSlug = watch("slug"); // Used by SlugField
+
+  useEffect(() => {
+    if (mode === "add" && watchedStageName && !hasManuallyEditedSlug) {
+      const generatedSlug = watchedStageName
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, "-")
+        .replace(/^-+|-+$/g, "");
+      setValue("slug", generatedSlug, { shouldValidate: true, shouldDirty: true });
+    }
+  }, [watchedStageName, mode, hasManuallyEditedSlug, setValue]);
+
+  useEffect(() => {
+    if (watchedSlug && typeof document !== "undefined" && document.activeElement?.id === "slug") {
+      setHasManuallyEditedSlug(true);
+    }
+  }, [watchedSlug]);
 
   useEffect(() => {
     if (onStageNameChange) {
