@@ -111,7 +111,7 @@ export function InfiniteBattlesGrid({
     });
     
     // In compact mode, we want smaller gaps
-    const gapClass = viewMode === "compact" ? "gap-4" : "gap-8";
+    const gapClass = viewMode === "compact" ? "gap-3" : "gap-5";
     
     return (
       <div 
@@ -313,7 +313,7 @@ export function InfiniteBattlesGrid({
       </div>
 
       {viewMode === "compact" ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 items-start">
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 items-start">
           {cards}
         </div>
       ) : (
@@ -321,11 +321,14 @@ export function InfiniteBattlesGrid({
           <div className="block sm:hidden">
             {renderCols(1)}
           </div>
-          <div className="hidden sm:block lg:hidden">
+          <div className="hidden sm:block md:hidden">
             {renderCols(2)}
           </div>
-          <div className="hidden lg:block">
+          <div className="hidden md:block lg:hidden">
             {renderCols(3)}
+          </div>
+          <div className="hidden lg:block">
+            {renderCols(4)}
           </div>
         </>
       )}
