@@ -864,7 +864,7 @@ export default function BattlesManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky right-[140px] top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-l border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky right-[140px] top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-l border-zinc-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("score_tally")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -1112,7 +1112,7 @@ export default function BattlesManagementPage() {
                     <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                       {battle.created_at ? formatHumanReadableDate(battle.created_at) : <span className="text-zinc-500">—</span>}
                     </td>
-                    <td className="sticky right-[140px] z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-r border-zinc-600/50 bg-zinc-950 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
+                    <td className="sticky right-[140px] z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-zinc-600/50 bg-zinc-950 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {battle.tally_str ? (
                           <span className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-zinc-900/50 text-zinc-400 border-zinc-800 shrink-0">
