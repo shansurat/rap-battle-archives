@@ -13,11 +13,13 @@ export async function loadMoreBattles({
   searchQuery = "",
   sortBy = "date",
   sortOrder = "desc",
+  year = "any",
 }: {
   page?: number;
   searchQuery?: string;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
+  year?: string;
 }) {
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
@@ -59,9 +61,42 @@ export async function loadMoreBattles({
     });
   }
 
+  if (year && year !== "any") {
+    if (year === "upcoming") {
+      const now = new Date();
+      filtered = filtered.filter((b) => {
+        if (!b.eventDate) return false;
+        return new Date(b.eventDate) > now;
+      });
+    } else {
+      const targetYear = parseInt(year);
+      if (!isNaN(targetYear)) {
+        filtered = filtered.filter((b) => {
+          if (!b.eventDate) return false;
+          return new Date(b.eventDate).getFullYear() === targetYear;
+        });
+      }
+    }
+  }
+
   const dir = sortOrder === "asc" ? 1 : -1;
   if (sortBy === "views") {
     filtered.sort((a, b) => dir * ((a.viewCount || 0) - (b.viewCount || 0)));
+  } else if (sortBy === "published") {
+    filtered.sort((a, b) => {
+      const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
+      const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
+
+      if (pubA === pubB) {
+        const safeA = a.eventDate && typeof a.eventDate === "string" ? a.eventDate.replace(" ", "T") : a.eventDate;
+        const safeB = b.eventDate && typeof b.eventDate === "string" ? b.eventDate.replace(" ", "T") : b.eventDate;
+        const dateA = safeA ? new Date(safeA).getTime() : 0;
+        const dateB = safeB ? new Date(safeB).getTime() : 0;
+        return dir * (dateA - dateB);
+      }
+
+      return dir * (pubA - pubB);
+    });
   } else {
     filtered.sort((a, b) => {
       if (!a.eventDate && b.eventDate) return 1;

@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   description: "Explore the archive of all battle rap matchups.",
 };
 
-async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOrder = "desc" }: { page?: number, searchQuery?: string, sortBy?: string, sortOrder?: "asc" | "desc" }) {
+async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOrder = "desc", year = "any" }: { page?: number, searchQuery?: string, sortBy?: string, sortOrder?: "asc" | "desc", year?: string }) {
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
@@ -27,6 +27,19 @@ async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sor
       </div>
     );
   }
+
+  let minYear = new Date().getFullYear();
+  let maxYear = minYear;
+  mappedBattles.forEach(b => {
+    if (b.eventDate) {
+      const y = new Date(b.eventDate).getFullYear();
+      if (!isNaN(y) && y > 1980 && y <= new Date().getFullYear() + 5) {
+        if (y < minYear) minYear = y;
+        if (y > maxYear) maxYear = y;
+      }
+    }
+  });
+  const availableYears = Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(maxYear - i));
 
   let filtered = mappedBattles;
   if (searchQuery) {
@@ -47,9 +60,42 @@ async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sor
     });
   }
 
+  if (year && year !== "any") {
+    if (year === "upcoming") {
+      const now = new Date();
+      filtered = filtered.filter(b => {
+        if (!b.eventDate) return false;
+        return new Date(b.eventDate) > now;
+      });
+    } else {
+      const targetYear = parseInt(year);
+      if (!isNaN(targetYear)) {
+        filtered = filtered.filter(b => {
+          if (!b.eventDate) return false;
+          return new Date(b.eventDate).getFullYear() === targetYear;
+        });
+      }
+    }
+  }
+
   const dir = sortOrder === "asc" ? 1 : -1;
   if (sortBy === "views") {
     filtered.sort((a, b) => dir * ((a.viewCount || 0) - (b.viewCount || 0)));
+  } else if (sortBy === "published") {
+    filtered.sort((a, b) => {
+      const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
+      const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
+      
+      if (pubA === pubB) {
+        const safeA = a.eventDate && typeof a.eventDate === "string" ? a.eventDate.replace(" ", "T") : a.eventDate;
+        const safeB = b.eventDate && typeof b.eventDate === "string" ? b.eventDate.replace(" ", "T") : b.eventDate;
+        const dateA = safeA ? new Date(safeA).getTime() : 0;
+        const dateB = safeB ? new Date(safeB).getTime() : 0;
+        return dir * (dateA - dateB);
+      }
+      
+      return dir * (pubA - pubB);
+    });
   } else {
     filtered.sort((a, b) => {
       if (!a.eventDate && b.eventDate) return 1;
@@ -82,7 +128,9 @@ async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sor
           totalCount={count} 
           searchQuery={searchQuery} 
           sortBy={sortBy} 
-          sortOrder={sortOrder} 
+          sortOrder={sortOrder}
+          year={year}
+          availableYears={availableYears}
         />
       </BattleViewProvider>
     </div>
@@ -92,12 +140,12 @@ async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sor
 export default async function AllBattlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string }>;
 }) {
-  const { page, q, sort, order } = await searchParams;
+  const { page, q, sort, order, year } = await searchParams;
   const currentPage = Number(page) || 1;
   const searchQuery = q || "";
-  const sortBy = sort === "views" ? "views" : "date";
+  const sortBy = sort === "views" ? "views" : sort === "published" ? "published" : "date";
   const sortOrder = order === "asc" ? "asc" : "desc";
 
   return (
@@ -121,7 +169,7 @@ export default async function AllBattlesPage({
             </div>
           }
         >
-          <AllBattlesGrid page={currentPage} searchQuery={searchQuery} sortBy={sortBy} sortOrder={sortOrder} />
+          <AllBattlesGrid page={currentPage} searchQuery={searchQuery} sortBy={sortBy} sortOrder={sortOrder} year={year || "any"} />
         </Suspense>
       </main>
       <SiteFooter />
