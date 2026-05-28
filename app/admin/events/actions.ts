@@ -1,6 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { updateTag } from "next/cache";
 
 type EventActionResult =
   | { ok: true; id?: string }
@@ -168,7 +169,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
           {
             file_name: `${baseFileName}.${fileExt}`,
             storage_path: filePath,
-            public_url: publicUrlData.publicUrl,
+            public_url: `${publicUrlData.publicUrl}?v=${Date.now()}`,
             file_size_bytes: imageFile.size || null,
             alt_text: metadata.alt_text || null,
             caption: metadata.caption || null,
@@ -224,7 +225,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
           {
             file_name: `${baseFileName}.${fileExt}`,
             storage_path: filePath,
-            public_url: publicUrlData.publicUrl,
+            public_url: `${publicUrlData.publicUrl}?v=${Date.now()}`,
             file_size_bytes: posterFile.size || null,
             alt_text: posterMetadata.alt_text || null,
             caption: posterMetadata.caption || null,
@@ -250,6 +251,9 @@ export async function createEventAction(formData: FormData): Promise<EventAction
       return { ok: false, error: posterUpdateError.message || "Unable to link event poster." };
     }
   }
+
+  updateTag("battles");
+  updateTag("events");
 
   return { ok: true, id: createdEvent.id };
 }
@@ -392,7 +396,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
         .update({
           file_name: `${baseFileName}.${fileExt}`,
           storage_path: filePath,
-          public_url: publicUrlData.publicUrl,
+          public_url: `${publicUrlData.publicUrl}?v=${Date.now()}`,
           file_size_bytes: imageFile.size || null,
           alt_text: metadata.alt_text || null,
           caption: metadata.caption || null,
@@ -416,7 +420,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
             {
               file_name: `${baseFileName}.${fileExt}`,
               storage_path: filePath,
-              public_url: publicUrlData.publicUrl,
+              public_url: `${publicUrlData.publicUrl}?v=${Date.now()}`,
               file_size_bytes: imageFile.size || null,
               alt_text: metadata.alt_text || null,
               caption: metadata.caption || null,
@@ -518,7 +522,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
         .update({
           file_name: `${baseFileName}.${fileExt}`,
           storage_path: filePath,
-          public_url: publicUrlData.publicUrl,
+          public_url: `${publicUrlData.publicUrl}?v=${Date.now()}`,
           file_size_bytes: posterFile.size || null,
           alt_text: posterMetadata.alt_text || null,
           caption: posterMetadata.caption || null,
@@ -542,7 +546,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
             {
               file_name: `${baseFileName}.${fileExt}`,
               storage_path: filePath,
-              public_url: publicUrlData.publicUrl,
+              public_url: `${publicUrlData.publicUrl}?v=${Date.now()}`,
               file_size_bytes: posterFile.size || null,
               alt_text: posterMetadata.alt_text || null,
               caption: posterMetadata.caption || null,
@@ -589,6 +593,9 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
   if (error) {
     return { ok: false, error: error.message || "Unable to update event." };
   }
+
+  updateTag("battles");
+  updateTag("events");
 
   return { ok: true };
 }
