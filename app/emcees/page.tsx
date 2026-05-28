@@ -234,7 +234,7 @@ export default function EmceesRosterPage({
   searchParams: Promise<{ page?: string }>;
 }) {
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">

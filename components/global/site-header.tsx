@@ -76,17 +76,18 @@ export function SiteHeader() {
     <>
       <header 
         className={cn(
-          "sticky top-0 z-50 w-full transition-all duration-300",
+          "sticky top-0 left-0 right-0 z-50 w-full transition-all duration-300",
           isMobileMenuOpen 
             ? "border-transparent bg-transparent"
             : "border-b border-zinc-900 bg-zinc-950/70 backdrop-blur-xl supports-[backdrop-filter]:bg-zinc-950/40"
         )}
       >
-        <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-20 flex items-center justify-between">
+        <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-14 sm:h-20 flex items-center justify-between">
         <div className="flex items-center gap-12">
           <Link href="/" className="flex items-center space-x-3 group transition-transform active:scale-95">
             <span className="inline-block font-black uppercase tracking-tighter text-xl text-white group-hover:text-red-500 transition-colors">
-              RAP BATTLE ARCHIVES
+              <span className="sm:hidden">RBA</span>
+              <span className="hidden sm:inline-block">RAP BATTLE ARCHIVES</span>
             </span>
           </Link>
 
@@ -220,7 +221,7 @@ export function SiteHeader() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="fixed inset-0 z-40 bg-zinc-950/95 backdrop-blur-3xl flex flex-col pt-24 px-6 pb-8 overflow-y-auto lg:hidden"
+            className="fixed inset-0 z-40 bg-zinc-950/95 backdrop-blur-3xl flex flex-col pt-20 px-6 pb-8 overflow-y-auto lg:hidden"
           >
             <div className="flex-1 flex flex-col gap-6">
               {/* Mobile Search */}

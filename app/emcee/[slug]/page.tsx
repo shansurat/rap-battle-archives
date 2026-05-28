@@ -331,7 +331,7 @@ export async function generateMetadata(
 
 export default function EmceePage({ params }: EmceePageProps) {
   return (
-    <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <Suspense fallback={<div className="h-20 border-b border-zinc-900 bg-zinc-950/70" />}>
         <SiteHeader />
       </Suspense>

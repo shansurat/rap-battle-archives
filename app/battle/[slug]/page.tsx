@@ -206,7 +206,7 @@ export default async function BattlePage({
   const heroThumbnailFallback = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null;
 
   return (
-    <div className="min-h-screen bg-zinc-950 text-white selection:bg-red-500/30 font-sans">
+    <div className="min-h-[100dvh] bg-zinc-950 text-white selection:bg-red-500/30 font-sans">
       <Suspense fallback={<div className="h-20 border-b border-zinc-900 bg-zinc-950/70" />}>
         <SiteHeader />
       </Suspense>

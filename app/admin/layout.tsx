@@ -35,7 +35,7 @@ async function AdminLayoutContent({
 
 function AdminLayoutFallback() {
   return (
-    <main className="min-h-screen w-full bg-zinc-950 text-zinc-100">
+    <main className="min-h-[100dvh] w-full bg-zinc-950 text-zinc-100">
       <div className="p-4 text-sm text-zinc-400">Loading admin...</div>
     </main>
   );

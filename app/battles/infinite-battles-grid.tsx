@@ -183,7 +183,7 @@ export function InfiniteBattlesGrid({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="sticky top-20 z-40 backdrop-blur-xl py-3 sm:py-1.5 border-b border-zinc-900 bg-zinc-950/80 -mx-6 px-6">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] z-40 backdrop-blur-xl py-3 sm:py-1.5 border-b border-zinc-900 bg-zinc-950/80 -mx-6 px-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-3">
           {/* Top Row: Title + Mobile Icons */}
           <div className="flex items-center justify-between w-full sm:w-auto">
