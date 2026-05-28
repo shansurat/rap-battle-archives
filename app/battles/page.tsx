@@ -8,6 +8,7 @@ import { BattleSearch } from "./battle-search";
 import { RealtimeBattles } from "./realtime-battles";
 import { getCachedBattles } from "./data";
 import { BattleCard } from "./battle-card";
+import { BattleCardCompact } from "./battle-card-compact";
 import { BrowseDropdowns } from "./browse-dropdowns";
 
 export const metadata: Metadata = {
@@ -142,14 +143,29 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
             More
           </Link>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
-          {featured.map(battle => {
-            const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
-              ...p,
-              label: String.fromCharCode(97 + idx),
-            }));
-            return <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
-          })}
+        <div className="w-full">
+          <div className="block sm:hidden">
+            <div className="grid grid-cols-2 gap-3 items-start">
+              {featured.map(battle => {
+                const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+                  ...p,
+                  label: String.fromCharCode(97 + idx),
+                }));
+                return <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
+              })}
+            </div>
+          </div>
+          <div className="hidden sm:block">
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+              {featured.map(battle => {
+                const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+                  ...p,
+                  label: String.fromCharCode(97 + idx),
+                }));
+                return <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
+              })}
+            </div>
+          </div>
         </div>
       </section>
     </div>

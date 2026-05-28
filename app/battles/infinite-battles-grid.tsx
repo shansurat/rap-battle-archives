@@ -5,7 +5,7 @@ import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
 import { loadMoreBattles } from "./actions";
 import { cn } from "@/lib/utils";
-import { LayoutGrid, RectangleVertical, Check, ChevronDown, X } from "lucide-react";
+import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -59,6 +59,7 @@ export function InfiniteBattlesGrid({
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
   const [viewMode, setViewMode] = useState<"standard" | "compact">("standard");
+  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
 
   // When search/sort parameters change, we need to reset the state.
   // Next.js passes down the new initialBattles, so we update state.
@@ -182,212 +183,54 @@ export function InfiniteBattlesGrid({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="sticky top-20 z-40 backdrop-blur-xl py-1.5 border-b border-zinc-900 bg-zinc-950/80 -mx-6 px-6">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
-            {battles.length.toLocaleString()} OF {totalCount.toLocaleString()} BATTLES
-          </h2>
+      <div className="sticky top-20 z-40 backdrop-blur-xl py-3 sm:py-1.5 border-b border-zinc-900 bg-zinc-950/80 -mx-6 px-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-3">
+          {/* Top Row: Title + Mobile Icons */}
+          <div className="flex items-center justify-between w-full sm:w-auto">
+            <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
+              {battles.length.toLocaleString()} OF {totalCount.toLocaleString()} BATTLES
+            </h2>
+            
+            {/* Mobile Only: Filter Toggle */}
+            <div className="flex items-center gap-3 sm:hidden">
+              <button
+                type="button"
+                className={cn("flex items-center justify-center transition-colors outline-none", isMobileFiltersOpen ? "text-white" : "text-zinc-500 hover:text-white")}
+                onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
 
-          <div className="flex items-center gap-1.5">
-            <div className="w-full sm:w-40 shrink-0">
+          {/* Desktop Filters Row AND Mobile Collapsible Filters */}
+          <div className={cn(
+            "flex-col sm:flex-row sm:items-center sm:gap-1.5 w-full sm:w-auto",
+            isMobileFiltersOpen ? "flex mt-2" : "hidden sm:flex"
+          )}>
+            <div className="w-full sm:w-40 shrink-0 mb-3 sm:mb-0">
               <BattleSearch defaultValue={searchQuery} />
             </div>
 
-            {/* Year Dropdown */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-start gap-1 w-fit px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors outline-none cursor-pointer">
-                  <span>
-                    {year === "any" ? "Year" : year === "upcoming" ? "Upcoming" : year}
-                  </span>
-                  {year !== "any" && (
-                    <div 
-                      role="button"
-                      tabIndex={0}
-                      className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                      }}
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
-                      }}
-                    >
-                      <X className="w-3 h-3" />
-                    </div>
-                  )}
-                  <ChevronDown className="w-3 h-3 opacity-50" />
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
-                <div className="grid grid-cols-2 gap-px bg-zinc-700/50 border-b border-zinc-700/50">
-                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-center relative transition-colors text-xs", year === "upcoming" ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
-                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: "upcoming", sort: sortBy, order: sortOrder })}`} scroll={false}>
-                      Upcoming
-                    </Link>
-                  </DropdownMenuItem>
-
-                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-center relative transition-colors text-xs", year === latestYear ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
-                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: latestYear, sort: sortBy, order: sortOrder })}`} scroll={false}>
-                      {latestYear}
-                    </Link>
-                  </DropdownMenuItem>
-                </div>
-                
-                <div className="grid grid-cols-4 gap-px bg-zinc-700/50">
-                  {remainingYears.map((y) => (
-                    <DropdownMenuItem key={y} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 flex items-center justify-center relative transition-colors text-xs", year === y ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
-                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: y, sort: sortBy, order: sortOrder })}`} scroll={false}>
-                        {y}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* League Dropdown */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-start gap-1 w-fit px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors outline-none cursor-pointer">
-                  <span>
-                    {league === "any" ? "League" : league}
-                  </span>
-                  {league !== "any" && (
-                    <div 
-                      role="button"
-                      tabIndex={0}
-                      className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                      }}
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, league: league, format: format, type: type, sort: sortBy, order: sortOrder })}`, { scroll: false });
-                      }}
-                    >
-                      <X className="w-3 h-3" />
-                    </div>
-                  )}
-                  <ChevronDown className="w-3 h-3 opacity-50" />
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
-                <div className="flex flex-col bg-zinc-700/50">
-                  {availableLeagues.map((l) => (
-                    <DropdownMenuItem key={l} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", league === l ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
-                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, league: l, format: format, type: type, sort: sortBy, order: sortOrder })}`} scroll={false}>
-                        {l}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Format Dropdown */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-start gap-1 w-fit px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors outline-none cursor-pointer">
-                  <span>
-                    {format === "any" ? "Format" : formatLabel(format)}
-                  </span>
-                  {format !== "any" && (
-                    <div 
-                      role="button"
-                      tabIndex={0}
-                      className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                      }}
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, type: type, format: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
-                      }}
-                    >
-                      <X className="w-3 h-3" />
-                    </div>
-                  )}
-                  <ChevronDown className="w-3 h-3 opacity-50" />
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
-                <div className="flex flex-col bg-zinc-700/50">
-                  {availableFormats.map((f) => (
-                    <DropdownMenuItem key={f} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", format === f ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
-                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, type: type, format: f, sort: sortBy, order: sortOrder })}`} scroll={false}>
-                        {formatLabel(f)}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Type Dropdown */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-start gap-1 w-fit px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors outline-none cursor-pointer">
-                  <span>
-                    {type === "any" ? "Type" : formatLabel(type)}
-                  </span>
-                  {type !== "any" && (
-                    <div 
-                      role="button"
-                      tabIndex={0}
-                      className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                      }}
-                      onPointerDown={(e) => {
-                        e.stopPropagation();
-                        e.preventDefault();
-                        router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, format: format, type: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
-                      }}
-                    >
-                      <X className="w-3 h-3" />
-                    </div>
-                  )}
-                  <ChevronDown className="w-3 h-3 opacity-50" />
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
-                <div className="flex flex-col bg-zinc-700/50">
-                  {availableTypes.map((t) => (
-                    <DropdownMenuItem key={t} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", type === t ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
-                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, format: format, type: t, sort: sortBy, order: sortOrder })}`} scroll={false}>
-                        {formatLabel(t)}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
             {/* Sort Dropdown */}
-            <div className="flex items-center gap-0.5">
-              <span className="text-[11px] text-zinc-500 normal-case ml-2">Sort by</span>
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                  <button className="flex items-center justify-start gap-1 w-fit px-2 py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors outline-none">
-                    <span>
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Sort by</span>
+                    <span className="hidden sm:inline-block text-[11px] text-zinc-500 normal-case mr-1">Sort by</span>
+                    <span className="text-white sm:text-zinc-400 group-hover:text-white sm:data-[state=open]:text-white">
                       {sortBy === "date" 
                         ? (sortOrder === "desc" ? "Newest First" : "Oldest First") 
                         : sortBy === "published"
                         ? (sortOrder === "desc" ? "Recently Uploaded" : "Oldest Uploaded")
                         : (sortOrder === "desc" ? "Most Viewed" : "Least Viewed")}
                     </span>
-                    <ChevronDown className="w-3 h-3 opacity-50" />
-                  </button>
-                </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-auto min-w-[130px] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md shadow-2xl py-1 px-0 z-50">
+                  </div>
+                  <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md shadow-2xl py-1 px-0 z-50">
                 <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
                   Battle Date
                 </DropdownMenuLabel>
@@ -435,10 +278,183 @@ export function InfiniteBattlesGrid({
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-            </div>
 
-            {/* View toggle */}
-            <div className="flex items-center gap-2 ml-2">
+            {/* League Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-zinc-500 normal-case sm:hidden">League</span>
+                    <span className={cn(league !== "any" ? "text-white" : "sm:inline-block hidden")}>{league === "any" ? "League" : league}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {league !== "any" && (
+                      <div 
+                        role="button"
+                        tabIndex={0}
+                        className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, league: "any", format: format, type: type, sort: sortBy, order: sortOrder })}`, { scroll: false });
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                      </div>
+                    )}
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+                <div className="flex flex-col bg-zinc-700/50">
+                  {availableLeagues.map((l) => (
+                    <DropdownMenuItem key={l} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", league === l ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, league: l, format: format, type: type, sort: sortBy, order: sortOrder })}`} scroll={false}>
+                        {l}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Format Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Format</span>
+                    <span className={cn(format !== "any" ? "text-white" : "sm:inline-block hidden")}>{format === "any" ? "Format" : formatLabel(format)}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {format !== "any" && (
+                      <div 
+                        role="button"
+                        tabIndex={0}
+                        className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, type: type, format: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                      </div>
+                    )}
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+                <div className="flex flex-col bg-zinc-700/50">
+                  {availableFormats.map((f) => (
+                    <DropdownMenuItem key={f} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", format === f ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, type: type, format: f, sort: sortBy, order: sortOrder })}`} scroll={false}>
+                        {formatLabel(f)}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Type Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Type</span>
+                    <span className={cn(type !== "any" ? "text-white" : "sm:inline-block hidden")}>{type === "any" ? "Type" : formatLabel(type)}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {type !== "any" && (
+                      <div 
+                        role="button"
+                        tabIndex={0}
+                        className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, format: format, type: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                      </div>
+                    )}
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+                <div className="flex flex-col bg-zinc-700/50">
+                  {availableTypes.map((t) => (
+                    <DropdownMenuItem key={t} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", type === t ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, format: format, type: t, sort: sortBy, order: sortOrder })}`} scroll={false}>
+                        {formatLabel(t)}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Year Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Decade/Year</span>
+                    <span className={cn(year !== "any" ? "text-white" : "sm:inline-block hidden")}>{year === "any" ? "Year" : year === "upcoming" ? "Upcoming" : year}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {year !== "any" && (
+                      <div 
+                        role="button"
+                        tabIndex={0}
+                        className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                      </div>
+                    )}
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+                <div className="grid grid-cols-2 gap-px bg-zinc-700/50 border-b border-zinc-700/50">
+                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-center relative transition-colors text-xs", year === "upcoming" ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
+                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: "upcoming", sort: sortBy, order: sortOrder })}`} scroll={false}>
+                      Upcoming
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-center relative transition-colors text-xs", year === latestYear ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
+                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: latestYear, sort: sortBy, order: sortOrder })}`} scroll={false}>
+                      {latestYear}
+                    </Link>
+                  </DropdownMenuItem>
+                </div>
+                
+                <div className="grid grid-cols-4 gap-px bg-zinc-700/50">
+                  {remainingYears.map((y) => (
+                    <DropdownMenuItem key={y} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 flex items-center justify-center relative transition-colors text-xs", year === y ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: y, sort: sortBy, order: sortOrder })}`} scroll={false}>
+                        {y}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Desktop View Toggles */}
+            <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
               <button
                 type="button"
                 className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "compact" ? "text-white" : "text-zinc-500 hover:text-white")}
@@ -457,8 +473,7 @@ export function InfiniteBattlesGrid({
           </div>
         </div>
       </div>
-
-      {!battles.length ? (
+{!battles.length ? (
         <div className="flex flex-col items-center justify-center py-24 mt-4">
           <div className="relative w-80 sm:w-[480px] aspect-video rounded-md overflow-hidden opacity-90 mb-6 pointer-events-none">
             <Image 
@@ -477,7 +492,15 @@ export function InfiniteBattlesGrid({
       ) : (
         <>
           <div className="block sm:hidden">
-            {renderCols(1)}
+            <div className="grid grid-cols-2 gap-3 items-start">
+              {battles.map(battle => {
+                const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+                  ...p,
+                  label: getParticipantLetter(idx),
+                }));
+                return <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />;
+              })}
+            </div>
           </div>
           <div className="hidden sm:block md:hidden">
             {renderCols(2)}
