@@ -2,6 +2,7 @@
 
 import { memo } from "react";
 import Link from "next/link";
+import Image from "next/image";
 
 import { cn } from "@/lib/utils";
 import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel, AlignLeft, LayoutGrid } from "lucide-react";
@@ -91,16 +92,16 @@ const BattleCardInner = memo(function BattleCardInner({
 
         <figure className="relative aspect-video w-full overflow-hidden m-0">
           {battle.thumbnailUrl ? (
-            <img
+            <Image
               src={battle.thumbnailUrl}
               alt={battle.title}
+              fill
               className={cn(
                 "absolute inset-0 w-full h-full transition-all duration-700 ease-out group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0",
                 battle.isPoster 
                   ? "object-cover scale-100 group-hover:scale-105" 
                   : "object-cover scale-[1.4] group-hover:scale-[1.50]"
               )}
-              loading="lazy"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
@@ -176,9 +177,9 @@ const BattleCardInner = memo(function BattleCardInner({
               <motion.div layout className={cn("flex", view === "logo" ? "flex-row items-center gap-2 mb-1" : "flex-col items-start gap-3")}>
               {battle.organizationName && (
                 <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-zinc-400")} title={view === "logo" ? battle.organizationName : undefined}>
-                  <motion.div layout="position" className="shrink-0 w-12 h-12">
+                  <motion.div layout="position" className="shrink-0 w-12 h-12 relative overflow-hidden rounded-full">
                     {battle.organizationLogo ? (
-                      <img src={battle.organizationLogo} alt={battle.organizationName} className="w-full h-full rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" />
+                      <Image src={battle.organizationLogo} alt={battle.organizationName} fill className="w-full h-full rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" />
                     ) : (
                       <FallbackAvatar name={battle.organizationName} className="w-full h-full text-base" />
                     )}
@@ -199,9 +200,9 @@ const BattleCardInner = memo(function BattleCardInner({
 
               {battle.tournamentName && (
                 <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-zinc-400")} title={view === "logo" ? battle.tournamentName : undefined}>
-                  <motion.div layout="position" className="shrink-0 w-12 h-12">
+                  <motion.div layout="position" className="shrink-0 w-12 h-12 relative overflow-hidden rounded-full">
                     {battle.tournamentLogo ? (
-                      <img src={battle.tournamentLogo} alt={battle.tournamentName} className="w-full h-full rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" />
+                      <Image src={battle.tournamentLogo} alt={battle.tournamentName} fill className="w-full h-full rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" />
                     ) : (
                       <FallbackAvatar name={battle.tournamentName} className="w-full h-full text-base" />
                     )}
@@ -227,9 +228,9 @@ const BattleCardInner = memo(function BattleCardInner({
               
               {battle.eventName && (
                 <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-zinc-400")} title={view === "logo" ? battle.eventName : undefined}>
-                  <motion.div layout="position" className="shrink-0 w-12 h-12">
+                  <motion.div layout="position" className="shrink-0 w-12 h-12 relative overflow-hidden rounded-full">
                     {battle.eventLogo ? (
-                      <img src={battle.eventLogo} alt={battle.eventName} className="w-full h-full rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" />
+                      <Image src={battle.eventLogo} alt={battle.eventName} fill className="w-full h-full rounded-full object-cover shadow-sm bg-zinc-900 border border-zinc-800" />
                     ) : (
                       <FallbackAvatar name={battle.eventName} className="w-full h-full text-base" />
                     )}

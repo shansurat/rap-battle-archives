@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Eye, Clock, Trophy, Flame, Activity, Gavel } from "lucide-react";
 
@@ -42,14 +43,16 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
         {/* Thumbnail */}
         <figure className="relative aspect-video w-full overflow-hidden bg-zinc-900">
           {battle.thumbnailUrl ? (
-            <img
+            <Image
               src={battle.thumbnailUrl}
               alt={battle.title}
+              fill
               className={cn(
-                "absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out",
-                battle.isPoster ? "scale-100 group-hover:scale-105" : "scale-[1.4] group-hover:scale-[1.5]"
+                "absolute inset-0 w-full h-full transition-all duration-700 ease-out group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0",
+                battle.isPoster 
+                  ? "object-cover scale-100 group-hover:scale-105" 
+                  : "object-cover scale-[1.4] group-hover:scale-[1.50]"
               )}
-              loading="lazy"
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">
