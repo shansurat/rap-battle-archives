@@ -7,6 +7,7 @@ import { loadMoreBattles } from "./actions";
 import { cn } from "@/lib/utils";
 import { LayoutGrid, RectangleVertical, Check, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
+import Image from "next/image";
 import { useRouter } from "next/navigation";
 import {
   DropdownMenu,
@@ -143,13 +144,7 @@ export function InfiniteBattlesGrid({
     );
   };
 
-  if (!battles.length) {
-    return (
-      <div className="flex h-64 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950/20 text-zinc-400">
-        <p>No battles found.</p>
-      </div>
-    );
-  }
+
 
   // Build query string helper for links
   const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string }) => {
@@ -410,7 +405,19 @@ export function InfiniteBattlesGrid({
         </div>
       </div>
 
-      {viewMode === "compact" ? (
+      {!battles.length ? (
+        <div className="flex flex-col items-center justify-center py-24 mt-4">
+          <div className="relative w-80 sm:w-[480px] aspect-video rounded-md overflow-hidden opacity-90 mb-6 pointer-events-none">
+            <Image 
+              src="/images/placeholders/zero-results.jpeg" 
+              alt="No results" 
+              fill
+              className="object-cover"
+            />
+          </div>
+          <p className="text-base text-zinc-500 tracking-wide font-medium">0 battles found :(</p>
+        </div>
+      ) : viewMode === "compact" ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 items-start">
           {cards}
         </div>
