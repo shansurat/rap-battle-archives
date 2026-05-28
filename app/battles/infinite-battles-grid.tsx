@@ -34,8 +34,10 @@ export function InfiniteBattlesGrid({
   availableYears = [],
   format = "any",
   type = "any",
+  league = "any",
   availableFormats = [],
   availableTypes = [],
+  availableLeagues = [],
 }: {
   initialBattles: any[];
   totalCount: number;
@@ -46,8 +48,10 @@ export function InfiniteBattlesGrid({
   availableYears?: string[];
   format?: string;
   type?: string;
+  league?: string;
   availableFormats?: string[];
   availableTypes?: string[];
+  availableLeagues?: string[];
 }) {
   const router = useRouter();
   const [battles, setBattles] = useState<any[]>(initialBattles);
@@ -62,7 +66,7 @@ export function InfiniteBattlesGrid({
     setBattles(initialBattles);
     setPage(1);
     setHasMore(initialBattles.length < totalCount);
-  }, [initialBattles, totalCount, searchQuery, sortBy, sortOrder, year, format, type]);
+  }, [initialBattles, totalCount, searchQuery, sortBy, sortOrder, year, format, type, league]);
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -71,7 +75,7 @@ export function InfiniteBattlesGrid({
     setLoading(true);
     try {
       const nextPage = page + 1;
-      const res = await loadMoreBattles({ page: nextPage, searchQuery, sortBy, sortOrder, year, format, type });
+      const res = await loadMoreBattles({ page: nextPage, searchQuery, sortBy, sortOrder, year, format, type, league });
       if (res.battles.length === 0) {
         setHasMore(false);
       } else {
@@ -84,7 +88,7 @@ export function InfiniteBattlesGrid({
     } finally {
       setLoading(false);
     }
-  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, year, format, type, battles.length, totalCount]);
+  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, year, format, type, league, battles.length, totalCount]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -147,14 +151,22 @@ export function InfiniteBattlesGrid({
 
 
   // Build query string helper for links
-  const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string }) => {
+  const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string }) => {
     const search = new URLSearchParams();
     if (params.q) search.set("q", params.q);
     if (params.sort) search.set("sort", params.sort);
     if (params.order) search.set("order", params.order);
-    if (params.year && params.year !== "any") search.set("year", params.year);
-    if (params.format && params.format !== "any") search.set("format", params.format);
-    if (params.type && params.type !== "any") search.set("type", params.type);
+    
+    const y = 'year' in params ? params.year : year;
+    const f = 'format' in params ? params.format : format;
+    const t = 'type' in params ? params.type : type;
+    const l = 'league' in params ? params.league : league;
+
+    if (y && y !== "any") search.set("year", y);
+    if (f && f !== "any") search.set("format", f);
+    if (t && t !== "any") search.set("type", t);
+    if (l && l !== "any") search.set("league", l);
+    
     return `?${search.toString()}`;
   };
 
@@ -229,6 +241,47 @@ export function InfiniteBattlesGrid({
                     <DropdownMenuItem key={y} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 flex items-center justify-center relative transition-colors text-xs", year === y ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
                       <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: y, sort: sortBy, order: sortOrder })}`} scroll={false}>
                         {y}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* League Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-start gap-1 w-fit px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors outline-none cursor-pointer">
+                  <span>
+                    {league === "any" ? "League" : league}
+                  </span>
+                  {league !== "any" && (
+                    <div 
+                      role="button"
+                      tabIndex={0}
+                      className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, league: league, format: format, type: type, sort: sortBy, order: sortOrder })}`, { scroll: false });
+                      }}
+                    >
+                      <X className="w-3 h-3" />
+                    </div>
+                  )}
+                  <ChevronDown className="w-3 h-3 opacity-50" />
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+                <div className="flex flex-col bg-zinc-700/50">
+                  {availableLeagues.map((l) => (
+                    <DropdownMenuItem key={l} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", league === l ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, league: l, format: format, type: type, sort: sortBy, order: sortOrder })}`} scroll={false}>
+                        {l}
                       </Link>
                     </DropdownMenuItem>
                   ))}

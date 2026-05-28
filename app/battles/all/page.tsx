@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   description: "Explore the archive of all battle rap matchups.",
 };
 
-async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string }> }) {
-  const { page: pageParam, q, sort, order, year: yearParam, format: formatParam, type: typeParam } = await searchParams;
+async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string }> }) {
+  const { page: pageParam, q, sort, order, year: yearParam, format: formatParam, type: typeParam, league: leagueParam } = await searchParams;
   const page = Number(pageParam) || 1;
   const searchQuery = q || "";
   const sortBy = sort === "views" ? "views" : sort === "published" ? "published" : "date";
@@ -21,6 +21,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
   const year = yearParam || "any";
   const format = formatParam || "any";
   const type = typeParam || "any";
+  const league = leagueParam || "any";
 
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
@@ -93,6 +94,10 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
     filtered = filtered.filter(b => b.battleClass === type);
   }
 
+  if (league && league !== "any") {
+    filtered = filtered.filter(b => b.organizationName === league);
+  }
+
   if (sortBy === "views" || sortBy === "published") {
     filtered = filtered.filter(b => !!b.youtubeId);
   }
@@ -141,9 +146,11 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
 
   const availableFormats = Array.from(new Set(mappedBattles.map(b => b.battleFormat).filter(Boolean))) as string[];
   const availableTypes = Array.from(new Set(mappedBattles.map(b => b.battleClass).filter(Boolean))) as string[];
+  const availableLeagues = Array.from(new Set(mappedBattles.map(b => b.organizationName).filter(Boolean))) as string[];
   // Sort them
   availableFormats.sort();
   availableTypes.sort();
+  availableLeagues.sort();
 
   return (
     <div className="flex flex-col gap-10 mt-8">
@@ -158,8 +165,10 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
           availableYears={availableYears}
           format={format}
           type={type}
+          league={league}
           availableFormats={availableFormats}
           availableTypes={availableTypes}
+          availableLeagues={availableLeagues}
         />
       </BattleViewProvider>
     </div>
@@ -169,7 +178,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
 export default function AllBattlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string }>;
 }) {
 
   return (

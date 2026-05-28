@@ -8,6 +8,7 @@ import { BattleSearch } from "./battle-search";
 import { RealtimeBattles } from "./realtime-battles";
 import { getCachedBattles } from "./data";
 import { BattleCard } from "./battle-card";
+import { BrowseDropdowns } from "./browse-dropdowns";
 
 export const metadata: Metadata = {
   title: "Battles | Rap Battle Archives",
@@ -93,19 +94,36 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
     })
     .slice(0, 4);
 
+  let minYear = new Date().getFullYear();
+  let maxYear = minYear;
+  mappedBattles.forEach(b => {
+    const y = b.eventYear || (b.eventDate ? new Date(b.eventDate).getFullYear() : null);
+    if (y && !isNaN(y) && y > 1980 && y <= new Date().getFullYear() + 5) {
+      if (y < minYear) minYear = y;
+      if (y > maxYear) maxYear = y;
+    }
+  });
+  const availableYears = Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(maxYear - i));
+  const availableFormats = Array.from(new Set(mappedBattles.map(b => b.battleFormat).filter(Boolean))) as string[];
+  const availableTypes = Array.from(new Set(mappedBattles.map(b => b.battleClass).filter(Boolean))) as string[];
+  const availableLeagues = Array.from(new Set(mappedBattles.map(b => b.organizationName).filter(Boolean))) as string[];
+
+  availableFormats.sort();
+  availableTypes.sort();
+  availableLeagues.sort();
+
   return (
     <div className="flex flex-col gap-10">
       <RealtimeBattles />
 
       {/* Filter / Search Bar */}
       <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-zinc-900 pb-4 mt-2">
-        <div className="flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-zinc-500 w-full sm:w-auto overflow-x-auto no-scrollbar">
-          <span className="shrink-0">Browse by</span>
-          <span className="text-zinc-300 cursor-pointer hover:text-white transition-colors shrink-0">Year</span>
-          <span className="text-zinc-300 cursor-pointer hover:text-white transition-colors shrink-0">League</span>
-          <span className="text-zinc-300 cursor-pointer hover:text-white transition-colors shrink-0">Format</span>
-          <span className="text-zinc-300 cursor-pointer hover:text-white transition-colors shrink-0">Other</span>
-        </div>
+        <BrowseDropdowns 
+          availableYears={availableYears}
+          availableFormats={availableFormats}
+          availableTypes={availableTypes}
+          availableLeagues={availableLeagues}
+        />
         <div className="flex items-center gap-3 w-full sm:w-auto">
           <div className="w-full sm:w-56 shrink-0">
             <BattleSearch defaultValue={searchQuery} redirectPath="/battles/all" searchOnChange={false} />

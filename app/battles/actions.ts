@@ -16,6 +16,7 @@ export async function loadMoreBattles({
   year = "any",
   format = "any",
   type = "any",
+  league = "any",
 }: {
   page?: number;
   searchQuery?: string;
@@ -24,6 +25,7 @@ export async function loadMoreBattles({
   year?: string;
   format?: string;
   type?: string;
+  league?: string;
 }) {
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
@@ -89,6 +91,10 @@ export async function loadMoreBattles({
 
   if (type && type !== "any") {
     filtered = filtered.filter(b => b.battleClass === type);
+  }
+
+  if (league && league !== "any") {
+    filtered = filtered.filter(b => b.organizationName === league);
   }
 
   if (sortBy === "views" || sortBy === "published") {
