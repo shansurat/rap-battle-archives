@@ -52,7 +52,8 @@ const BATTLES_SELECT = `
   host:host_id(id, stage_name, slug),
   event:event_id(id, event_name, slug, city, country, venue_name, date, logo_id, logo:logo_id(public_url, storage_path), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
   tournament:tournament_id(id, name, slug, year, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
-  division:division_id(id, name, slug)
+  division:division_id(id, name, slug),
+  poster:poster_id(public_url)
 `;
 
 const getCachedBattles = unstable_cache(
@@ -106,7 +107,9 @@ const getCachedBattles = unstable_cache(
       const primaryPart = videoParts[0] || null;
       const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
       const youtubeId = primaryVideo?.youtube_id || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].youtube_id : null);
-      const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : null;
+      const poster = Array.isArray(row.poster) ? row.poster[0] : row.poster;
+      const isPoster = !youtubeId && !!poster?.public_url;
+      const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : (poster?.public_url || null);
       const youtubePublishedAt = primaryVideo?.published_at || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].published_at : null);
 
       return {
@@ -136,6 +139,7 @@ const getCachedBattles = unstable_cache(
         title: battleTitle,
         youtubeId: youtubeId,
         thumbnailUrl: thumbnailUrl,
+        isPoster: isPoster,
         youtubePublishedAt: youtubePublishedAt ? (typeof youtubePublishedAt === 'string' ? youtubePublishedAt.replace(" ", "T") : youtubePublishedAt) : null,
         participants: participants.map((participant: any) => {
           const emcee = participant.emcee && Array.isArray(participant.emcee) ? participant.emcee[0] : participant.emcee;

@@ -94,7 +94,12 @@ const BattleCardInner = memo(function BattleCardInner({
             <img
               src={battle.thumbnailUrl}
               alt={battle.title}
-              className="absolute inset-0 w-full h-full object-cover transition-all duration-700 ease-out scale-[1.4] group-hover:scale-[1.50] group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0"
+              className={cn(
+                "absolute inset-0 w-full h-full transition-all duration-700 ease-out group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0",
+                battle.isPoster 
+                  ? "object-cover scale-100 group-hover:scale-105" 
+                  : "object-cover scale-[1.4] group-hover:scale-[1.50]"
+              )}
               loading="lazy"
             />
           ) : (
