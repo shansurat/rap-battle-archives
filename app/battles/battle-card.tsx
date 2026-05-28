@@ -298,11 +298,7 @@ const BattleCardInner = memo(function BattleCardInner({
                 {battle.battleFormat}
               </span>
             )}
-            {battle.language && battle.language !== "Unknown" && (
-              <span className="rounded-md border border-zinc-800 bg-zinc-900/50 px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none text-zinc-500">
-                {battle.language}
-              </span>
-            )}
+
           </div>
         </div>
 
