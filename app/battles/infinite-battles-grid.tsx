@@ -2,8 +2,10 @@
 
 import { useState, useEffect, useRef, useCallback } from "react";
 import { BattleCard } from "./battle-card";
+import { BattleCardCompact } from "./battle-card-compact";
 import { loadMoreBattles } from "./actions";
 import { cn } from "@/lib/utils";
+import { LayoutGrid, Grid3x3 } from "lucide-react";
 import Link from "next/link";
 
 // Assign participant letters: a, b, c, ...
@@ -28,6 +30,7 @@ export function InfiniteBattlesGrid({
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
+  const [viewMode, setViewMode] = useState<"standard" | "compact">("standard");
 
   // When search/sort parameters change, we need to reset the state.
   // Next.js passes down the new initialBattles, so we update state.
@@ -83,7 +86,9 @@ export function InfiniteBattlesGrid({
       ...p,
       label: getParticipantLetter(idx),
     }));
-    return <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />;
+    return viewMode === "compact" 
+      ? <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
+      : <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />;
   });
 
   const renderCols = (numCols: number) => {
@@ -91,10 +96,25 @@ export function InfiniteBattlesGrid({
     cards.forEach((child, i) => {
       columns[i % numCols].push(child);
     });
+    
+    // In compact mode, we want smaller gaps
+    const gapClass = viewMode === "compact" ? "gap-4" : "gap-8";
+    
     return (
-      <div className={cn("grid gap-8 items-start", numCols === 1 ? "grid-cols-1" : numCols === 2 ? "grid-cols-2" : "grid-cols-3")}>
+      <div 
+        className={cn(
+          "grid items-start", 
+          gapClass,
+          numCols === 1 ? "grid-cols-1" : 
+          numCols === 2 ? "grid-cols-2" : 
+          numCols === 3 ? "grid-cols-3" : 
+          numCols === 4 ? "grid-cols-4" : 
+          numCols === 5 ? "grid-cols-5" : 
+          numCols === 6 ? "grid-cols-6" : "grid-cols-1"
+        )}
+      >
         {columns.map((col, i) => (
-          <div key={i} className="flex flex-col gap-8">
+          <div key={i} className={cn("flex flex-col", gapClass)}>
             {col}
           </div>
         ))}
@@ -127,6 +147,34 @@ export function InfiniteBattlesGrid({
         </div>
 
         <div className="flex items-center gap-6">
+          {/* View toggle */}
+          <div className="flex items-center gap-1 bg-zinc-900/50 p-1 rounded-md border border-zinc-800">
+            <button
+              type="button"
+              onClick={() => setViewMode("standard")}
+              className={cn(
+                "p-1.5 rounded-sm transition-colors",
+                viewMode === "standard" ? "bg-zinc-800 text-zinc-100 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
+              )}
+              title="Standard View"
+            >
+              <LayoutGrid className="w-3.5 h-3.5" />
+            </button>
+            <button
+              type="button"
+              onClick={() => setViewMode("compact")}
+              className={cn(
+                "p-1.5 rounded-sm transition-colors",
+                viewMode === "compact" ? "bg-zinc-800 text-zinc-100 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
+              )}
+              title="Compact View"
+            >
+              <Grid3x3 className="w-3.5 h-3.5" />
+            </button>
+          </div>
+
+          <div className="h-4 w-px bg-zinc-800" />
+
           {/* Sort toggle */}
           <div className="flex items-center gap-1">
             <Link
@@ -163,15 +211,23 @@ export function InfiniteBattlesGrid({
         </div>
       </div>
 
-      <div className="block sm:hidden">
-        {renderCols(1)}
-      </div>
-      <div className="hidden sm:block lg:hidden">
-        {renderCols(2)}
-      </div>
-      <div className="hidden lg:block">
-        {renderCols(3)}
-      </div>
+      {viewMode === "compact" ? (
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-4 items-start">
+          {cards}
+        </div>
+      ) : (
+        <>
+          <div className="block sm:hidden">
+            {renderCols(1)}
+          </div>
+          <div className="hidden sm:block lg:hidden">
+            {renderCols(2)}
+          </div>
+          <div className="hidden lg:block">
+            {renderCols(3)}
+          </div>
+        </>
+      )}
 
       {hasMore && (
         <div ref={observerTarget} className="flex items-center justify-center py-12">

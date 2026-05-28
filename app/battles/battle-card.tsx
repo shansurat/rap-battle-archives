@@ -123,7 +123,11 @@ const BattleCardInner = memo(function BattleCardInner({
                   return teams.map((team: any[], tIdx: number) => (
                     <span key={tIdx}>
                       {tIdx > 0 && (
-                        <span className="text-[12px] font-black uppercase tracking-normal text-zinc-500 px-1.5 italic opacity-60">vs</span>
+                        <>
+                          {" "}
+                          <span className="text-[12px] font-black uppercase tracking-normal text-zinc-500 px-1.5 italic opacity-60">vs</span>
+                          {" "}
+                        </>
                       )}
                       {team.map((p: any, pIdx: number) => (
                         <span key={pIdx}>
