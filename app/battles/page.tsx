@@ -118,7 +118,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
         <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-4">
           Newest Battles
         </h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
           {featured.map(battle => {
             const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
               ...p,
