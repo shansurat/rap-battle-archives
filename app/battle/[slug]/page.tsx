@@ -31,6 +31,7 @@ export default async function BattlePage({
     .from("battles")
     .select(`
       *,
+      tournament_stage,
       event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
       tournament:tournament_id(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug)),
       division:division_id(id, name, slug),
@@ -201,7 +202,8 @@ export default async function BattlePage({
   const scoreDisplay = teamList.length === 2 
     ? `${score[Object.keys(teams).sort()[0]] || 0} - ${score[Object.keys(teams).sort()[1]] || 0}`
     : null;
-  const heroThumbnail = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null;
+  const heroThumbnail = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/maxresdefault.jpg` : null;
+  const heroThumbnailFallback = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null;
 
   return (
     <div className="min-h-screen bg-zinc-950 text-white selection:bg-red-500/30 font-sans">
@@ -221,6 +223,7 @@ export default async function BattlePage({
         videoParts={videoParts}
         primaryVideo={primaryVideo}
         heroThumbnail={heroThumbnail}
+        heroThumbnailFallback={heroThumbnailFallback}
         orgStats={orgStats}
       />
 

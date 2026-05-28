@@ -16,6 +16,7 @@ interface BattleHeroProps {
   battle: BattleData;
   teamList: any[][];
   heroThumbnail: string | null;
+  heroThumbnailFallback?: string | null;
   scoreDisplay: string | null;
   transcriptions: any[];
   rawTranscription: any;
@@ -25,6 +26,7 @@ export function BattleHero({
   battle,
   teamList,
   heroThumbnail,
+  heroThumbnailFallback,
   scoreDisplay,
   transcriptions,
   rawTranscription
@@ -133,54 +135,60 @@ export function BattleHero({
   }, [totalEmceeChars, is1v1]);
 
   return (
-    <header className="relative w-full overflow-hidden bg-zinc-950 pt-10 pb-0 md:pt-16 border-b border-zinc-900">
+    <header className="relative w-full overflow-hidden bg-zinc-950 pt-20 pb-0 md:pt-28 lg:pt-36 border-b border-zinc-900">
       {/* Background Atmosphere */}
       {heroThumbnail && (
-        <div className="absolute inset-0 z-0 overflow-hidden bg-zinc-950">
-          <img
-            src={heroThumbnail}
-            alt=""
-            className="w-full h-full object-cover opacity-40 blur-3xl scale-110 transition-opacity duration-1000"
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/50 to-transparent opacity-80" />
-          <div className="absolute inset-0 bg-zinc-950/20" />
+        <div className="absolute inset-0 z-0 bg-zinc-950 flex justify-center">
+          <div className="relative w-full h-full max-w-6xl overflow-hidden">
+            <img
+              src={heroThumbnail}
+              alt=""
+              className="w-full h-full object-cover opacity-60 transition-opacity duration-1000 scale-[1.2]"
+              onError={(e) => {
+                if (heroThumbnailFallback && e.currentTarget.src !== heroThumbnailFallback) {
+                  e.currentTarget.src = heroThumbnailFallback;
+                }
+              }}
+            />
+            {/* Vignette gradients for edge fading */}
+            <div className="absolute inset-y-0 left-0 w-1/4 lg:w-1/3 bg-gradient-to-r from-zinc-950 via-zinc-950/80 to-transparent" />
+            <div className="absolute inset-y-0 right-0 w-1/4 lg:w-1/3 bg-gradient-to-l from-zinc-950 via-zinc-950/80 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-zinc-950 via-zinc-950/50 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-zinc-950 via-zinc-950/90 to-transparent" />
+          </div>
         </div>
       )}
 
       <div className="container relative z-10 mx-auto max-w-7xl px-6 sm:px-8">
-        <nav className="mb-6 md:mb-8">
-          <Link
-            href="/battles"
-            className="group inline-flex items-center gap-2 text-[9px] font-black uppercase tracking-[0.3em] text-zinc-600 hover:text-white transition-all"
-          >
-            <span className="text-sm group-hover:-translate-x-1 transition-transform">←</span>
-            <span>Archive</span>
-          </Link>
-        </nav>
+
 
         <div className="flex flex-col items-center text-center">
 
           {/* Battle Class & Matchup Setup Badge Row */}
           {(battle.match_type || battle.match_format) && (
-            <div className="mb-6 md:mb-8 flex flex-wrap justify-center items-center gap-3">
+            <div className="mb-3 md:mb-4 flex flex-wrap justify-center items-center gap-3">
               {battle.match_type && (
                 <span
                   className={cn(
-                    "rounded-full px-3.5 py-1 text-[9px] md:text-[10px] font-black tracking-[0.2em] border leading-none uppercase shadow-lg backdrop-blur-sm",
+                    "px-2 py-0.5 rounded text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm shadow-sm",
                     battle.match_type === "tournament"
                       ? "bg-red-500/10 text-red-400 border-red-500/20"
                       : battle.match_type === "promo"
                         ? "bg-violet-500/10 text-violet-300 border-violet-500/20"
                         : battle.match_type === "tryout"
                           ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                          : "bg-emerald-500/10 text-emerald-300 border-emerald-500/20"
+                          : "bg-zinc-800/60 text-zinc-300 border-zinc-700/50"
                   )}
                 >
-                  {battle.match_type.replace(/_/g, " ")}
+                  {battle.match_type === "tournament" && battle.tournament?.name
+                    ? `${battle.tournament.name}${battle.tournament_stage ? ` • ${battle.tournament_stage.replace(/_/g, " ")}` : ""}`
+                    : battle.match_type === "non_tournament_judged"
+                      ? "Judged"
+                      : battle.match_type.replace(/_/g, " ")}
                 </span>
               )}
               {battle.match_format && (
-                <span className="rounded-full px-3.5 py-1 text-[9px] md:text-[10px] font-black tracking-[0.2em] border leading-none uppercase shadow-lg backdrop-blur-sm bg-zinc-900/50 text-zinc-300 border-zinc-800/80">
+                <span className="px-2 py-0.5 rounded text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm shadow-sm bg-zinc-800/60 text-zinc-300 border-zinc-700/50">
                   {battle.match_format.replace(/_/g, " ")}
                 </span>
               )}
@@ -188,7 +196,7 @@ export function BattleHero({
           )}
 
           {/* Dynamic Matchup Title */}
-          <div className="relative mb-6 md:mb-8 w-full">
+          <div className="relative mb-5 md:mb-7 w-full">
             <h1 className={cn(
               "text-white max-w-7xl mx-auto drop-shadow-2xl flex justify-center items-center gap-y-6 md:gap-y-10 gap-x-4 md:gap-x-6",
               is1v1 ? "flex-col md:flex-row md:flex-nowrap" : "flex-col",
@@ -256,18 +264,6 @@ export function BattleHero({
               >
                 {battle.event.organization.name}
               </Link>
-            )}
-
-            {battle.tournament && (
-              <>
-                <span className="text-zinc-800 select-none">•</span>
-                <Link
-                  href={`/tournament/${battle.tournament.slug}`}
-                  className="hover:text-white transition-colors"
-                >
-                  {battle.tournament.name}
-                </Link>
-              </>
             )}
 
             {battle.event && (

@@ -29,6 +29,7 @@ export function BattleContent({
   videoParts: initialVideoParts,
   primaryVideo,
   heroThumbnail,
+  heroThumbnailFallback,
   orgStats: initialOrgStats = { battles: 0, events: 0, tournaments: 0 }
 }: any) {
   const supabase = createClient();
@@ -543,6 +544,7 @@ export function BattleContent({
         battle={battle}
         teamList={teamList}
         heroThumbnail={heroThumbnail}
+        heroThumbnailFallback={heroThumbnailFallback}
         scoreDisplay={scoreDisplay}
         transcriptions={transcriptions}
         rawTranscription={rawTranscription}
