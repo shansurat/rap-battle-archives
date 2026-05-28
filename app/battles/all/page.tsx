@@ -12,7 +12,14 @@ export const metadata: Metadata = {
   description: "Explore the archive of all battle rap matchups.",
 };
 
-async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOrder = "desc", year = "any" }: { page?: number, searchQuery?: string, sortBy?: string, sortOrder?: "asc" | "desc", year?: string }) {
+async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string }> }) {
+  const { page: pageParam, q, sort, order, year: yearParam } = await searchParams;
+  const page = Number(pageParam) || 1;
+  const searchQuery = q || "";
+  const sortBy = sort === "views" ? "views" : sort === "published" ? "published" : "date";
+  const sortOrder = order === "asc" ? "asc" : "desc";
+  const year = yearParam || "any";
+
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
@@ -139,16 +146,11 @@ async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sor
   );
 }
 
-export default async function AllBattlesPage({
+export default function AllBattlesPage({
   searchParams,
 }: {
   searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string }>;
 }) {
-  const { page, q, sort, order, year } = await searchParams;
-  const currentPage = Number(page) || 1;
-  const searchQuery = q || "";
-  const sortBy = sort === "views" ? "views" : sort === "published" ? "published" : "date";
-  const sortOrder = order === "asc" ? "asc" : "desc";
 
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
@@ -171,7 +173,7 @@ export default async function AllBattlesPage({
             </div>
           }
         >
-          <AllBattlesGrid page={currentPage} searchQuery={searchQuery} sortBy={sortBy} sortOrder={sortOrder} year={year || "any"} />
+          <AllBattlesGrid searchParams={searchParams} />
         </Suspense>
       </main>
       <SiteFooter />
