@@ -1,0 +1,207 @@
+"use client";
+
+import { useState, useEffect, useRef, useCallback } from "react";
+import { BattleCard } from "./battle-card";
+import { loadMoreBattles } from "./actions";
+import { cn } from "@/lib/utils";
+import Link from "next/link";
+
+// Assign participant letters: a, b, c, ...
+function getParticipantLetter(idx: number) {
+  return String.fromCharCode(97 + idx); // 97 = 'a'
+}
+
+export function InfiniteBattlesGrid({
+  initialBattles,
+  totalCount,
+  tournamentCount,
+  promoCount,
+  searchQuery = "",
+  sortBy = "date",
+  sortOrder = "desc",
+}: {
+  initialBattles: any[];
+  totalCount: number;
+  tournamentCount: number;
+  promoCount: number;
+  searchQuery?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+}) {
+  const [battles, setBattles] = useState<any[]>(initialBattles);
+  const [page, setPage] = useState(1);
+  const [loading, setLoading] = useState(false);
+  const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
+
+  // When search/sort parameters change, we need to reset the state.
+  // Next.js passes down the new initialBattles, so we update state.
+  useEffect(() => {
+    setBattles(initialBattles);
+    setPage(1);
+    setHasMore(initialBattles.length < totalCount);
+  }, [initialBattles, totalCount, searchQuery, sortBy, sortOrder]);
+
+  const observerTarget = useRef<HTMLDivElement>(null);
+
+  const fetchMore = useCallback(async () => {
+    if (loading || !hasMore) return;
+    setLoading(true);
+    try {
+      const nextPage = page + 1;
+      const res = await loadMoreBattles({ page: nextPage, searchQuery, sortBy, sortOrder });
+      if (res.battles.length === 0) {
+        setHasMore(false);
+      } else {
+        setBattles((prev) => [...prev, ...res.battles]);
+        setPage(nextPage);
+        if (battles.length + res.battles.length >= res.count) {
+          setHasMore(false);
+        }
+      }
+    } catch (error) {
+      console.error("Failed to load more battles:", error);
+    } finally {
+      setLoading(false);
+    }
+  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, battles.length]);
+
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0].isIntersecting) {
+          fetchMore();
+        }
+      },
+      { threshold: 0.1, rootMargin: "200px" } // Load a bit before it comes into view
+    );
+
+    if (observerTarget.current) {
+      observer.observe(observerTarget.current);
+    }
+
+    return () => observer.disconnect();
+  }, [fetchMore]);
+
+  const cards = battles.map((battle) => {
+    const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+      ...p,
+      label: getParticipantLetter(idx),
+    }));
+    return <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />;
+  });
+
+  const renderCols = (numCols: number) => {
+    const columns = Array.from({ length: numCols }, () => [] as React.ReactNode[]);
+    cards.forEach((child, i) => {
+      columns[i % numCols].push(child);
+    });
+    return (
+      <div className={cn("grid gap-8 items-start", numCols === 1 ? "grid-cols-1" : numCols === 2 ? "grid-cols-2" : "grid-cols-3")}>
+        {columns.map((col, i) => (
+          <div key={i} className="flex flex-col gap-8">
+            {col}
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  if (!battles.length) {
+    return (
+      <div className="flex h-64 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950/20 text-zinc-400">
+        <p>No battles found.</p>
+      </div>
+    );
+  }
+
+  // Build query string helper for links
+  const buildQuery = (params: Record<string, string | number>) => {
+    const parts = Object.entries(params).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`);
+    return parts.length ? `?${parts.join("&")}` : "";
+  };
+
+  return (
+    <div className="flex flex-col gap-8">
+      <div className="sticky top-20 z-40 flex flex-wrap items-center justify-between gap-4 px-2 py-4 border-b border-zinc-900/50 bg-zinc-950/95 backdrop-blur-sm">
+        <div className="flex items-center gap-3 text-[10px] font-bold uppercase tracking-[0.2em]">
+          <span className="text-zinc-100 font-mono">{battles.length.toLocaleString()}</span>
+          <span className="text-zinc-600">/</span>
+          <span className="text-zinc-400 font-mono">{totalCount.toLocaleString()}</span>
+          <span className="text-zinc-500">battles</span>
+        </div>
+
+        <div className="flex items-center gap-6">
+          <div className="flex items-center gap-2">
+            <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Tournament</span>
+            <span className="text-xs font-black text-red-500 font-mono bg-red-500/10 px-2 py-0.5 rounded-md border border-red-500/20">{tournamentCount.toLocaleString()}</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Promo</span>
+            <span className="text-xs font-black text-zinc-400 font-mono bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-700">{promoCount.toLocaleString()}</span>
+          </div>
+
+          <div className="h-4 w-px bg-zinc-800" />
+
+          {/* Sort toggle */}
+          <div className="flex items-center gap-1">
+            <Link
+              href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), ...(sortBy === "date" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
+              scroll={false}
+              className={cn(
+                "flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
+                sortBy === "date" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-600 hover:text-zinc-400"
+              )}
+            >
+              Date
+              {sortBy === "date" && (
+                <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
+                </svg>
+              )}
+            </Link>
+            <Link
+              href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", ...(sortBy === "views" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
+              scroll={false}
+              className={cn(
+                "flex items-center gap-1 px-2 py-1 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
+                sortBy === "views" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-600 hover:text-zinc-400"
+              )}
+            >
+              Views
+              {sortBy === "views" && (
+                <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
+                  <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
+                </svg>
+              )}
+            </Link>
+          </div>
+        </div>
+      </div>
+
+      <div className="block sm:hidden">
+        {renderCols(1)}
+      </div>
+      <div className="hidden sm:block lg:hidden">
+        {renderCols(2)}
+      </div>
+      <div className="hidden lg:block">
+        {renderCols(3)}
+      </div>
+
+      {hasMore && (
+        <div ref={observerTarget} className="flex items-center justify-center py-12">
+          <div className="flex flex-col items-center gap-4 text-zinc-500">
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-red-600 border-t-transparent" />
+            <span className="text-[10px] font-bold uppercase tracking-widest">Loading Archives...</span>
+          </div>
+        </div>
+      )}
+
+      {!hasMore && battles.length > 0 && (
+        <div className="flex items-center justify-center py-12 border-t border-zinc-900 mt-4">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600">End of Archives</span>
+        </div>
+      )}
+    </div>
+  );
+}
