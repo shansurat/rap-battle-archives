@@ -32,14 +32,14 @@ export function BrowseDropdowns({
   const remainingYears = availableYears.filter(y => y !== currentYear);
 
   return (
-    <div className="flex items-center gap-2 text-sm font-bold uppercase tracking-widest text-zinc-500 w-full sm:w-auto overflow-x-auto no-scrollbar">
-      <span className="shrink-0 mr-1">Browse by</span>
+    <div className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-bold uppercase tracking-widest text-zinc-500 w-full sm:w-auto">
+      <span className="hidden sm:inline-block shrink-0 mr-1">Browse by</span>
 
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <div role="button" tabIndex={0} className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold uppercase tracking-widest text-zinc-300 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors shrink-0 outline-none cursor-pointer">
+          <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-1 sm:gap-1.5 px-2 py-2 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-bold uppercase tracking-widest text-zinc-300 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-md sm:rounded-t-md sm:rounded-b-none transition-colors shrink-0 outline-none cursor-pointer bg-zinc-900/50 sm:bg-transparent">
             Year
-            <ChevronDown className="w-3.5 h-3.5 opacity-50" />
+            <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </div>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={0} className="w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
@@ -69,9 +69,9 @@ export function BrowseDropdowns({
 
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <div role="button" tabIndex={0} className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold uppercase tracking-widest text-zinc-300 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors shrink-0 outline-none cursor-pointer">
+          <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-1 sm:gap-1.5 px-2 py-2 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-bold uppercase tracking-widest text-zinc-300 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-md sm:rounded-t-md sm:rounded-b-none transition-colors shrink-0 outline-none cursor-pointer bg-zinc-900/50 sm:bg-transparent">
             League
-            <ChevronDown className="w-3.5 h-3.5 opacity-50" />
+            <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </div>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
@@ -89,9 +89,9 @@ export function BrowseDropdowns({
 
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <div role="button" tabIndex={0} className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold uppercase tracking-widest text-zinc-300 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors shrink-0 outline-none cursor-pointer">
+          <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-1 sm:gap-1.5 px-2 py-2 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-bold uppercase tracking-widest text-zinc-300 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-md sm:rounded-t-md sm:rounded-b-none transition-colors shrink-0 outline-none cursor-pointer bg-zinc-900/50 sm:bg-transparent">
             Format
-            <ChevronDown className="w-3.5 h-3.5 opacity-50" />
+            <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </div>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
@@ -109,9 +109,9 @@ export function BrowseDropdowns({
 
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <div role="button" tabIndex={0} className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-bold uppercase tracking-widest text-zinc-300 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors shrink-0 outline-none cursor-pointer">
+          <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start w-full sm:w-auto gap-1 sm:gap-1.5 px-2 py-2 sm:px-3 sm:py-1.5 text-xs sm:text-sm font-bold uppercase tracking-widest text-zinc-300 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-md sm:rounded-t-md sm:rounded-b-none transition-colors shrink-0 outline-none cursor-pointer bg-zinc-900/50 sm:bg-transparent">
             Type
-            <ChevronDown className="w-3.5 h-3.5 opacity-50" />
+            <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </div>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">

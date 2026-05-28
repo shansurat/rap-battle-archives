@@ -184,7 +184,7 @@ export default function AllBattlesPage({
   return (
     <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-6 md:py-8">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
         
         <Suspense
           fallback={

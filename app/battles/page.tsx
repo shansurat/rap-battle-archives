@@ -117,7 +117,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       <RealtimeBattles />
 
       {/* Filter / Search Bar */}
-      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-zinc-900 pb-4 mt-2">
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-4 border-b border-zinc-900 pb-4 mt-2">
         <BrowseDropdowns 
           availableYears={availableYears}
           availableFormats={availableFormats}
@@ -175,7 +175,7 @@ export default async function BattlesPage({
     <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-6 md:py-8">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
 
         <Suspense
           fallback={
