@@ -88,17 +88,12 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
   const count = filtered.length;
   const battles = filtered.slice(from, to + 1);
 
-  const tournamentCount = filtered.filter(b => b.battleClass === "tournament").length;
-  const promoCount = filtered.filter(b => b.battleClass === "promo").length;
-
   return (
     <div className="flex flex-col gap-8">
       <BattleViewProvider>
         <InfiniteBattlesGrid 
           initialBattles={battles} 
           totalCount={count} 
-          tournamentCount={tournamentCount}
-          promoCount={promoCount}
           searchQuery={searchQuery} 
           sortBy={sortBy} 
           sortOrder={sortOrder} 

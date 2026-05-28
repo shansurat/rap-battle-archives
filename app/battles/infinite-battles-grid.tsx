@@ -14,16 +14,12 @@ function getParticipantLetter(idx: number) {
 export function InfiniteBattlesGrid({
   initialBattles,
   totalCount,
-  tournamentCount,
-  promoCount,
   searchQuery = "",
   sortBy = "date",
   sortOrder = "desc",
 }: {
   initialBattles: any[];
   totalCount: number;
-  tournamentCount: number;
-  promoCount: number;
   searchQuery?: string;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
@@ -131,17 +127,6 @@ export function InfiniteBattlesGrid({
         </div>
 
         <div className="flex items-center gap-6">
-          <div className="flex items-center gap-2">
-            <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Tournament</span>
-            <span className="text-xs font-black text-red-500 font-mono bg-red-500/10 px-2 py-0.5 rounded-md border border-red-500/20">{tournamentCount.toLocaleString()}</span>
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-zinc-600 text-[10px] font-bold uppercase tracking-widest">Promo</span>
-            <span className="text-xs font-black text-zinc-400 font-mono bg-zinc-800 px-2 py-0.5 rounded-md border border-zinc-700">{promoCount.toLocaleString()}</span>
-          </div>
-
-          <div className="h-4 w-px bg-zinc-800" />
-
           {/* Sort toggle */}
           <div className="flex items-center gap-1">
             <Link
