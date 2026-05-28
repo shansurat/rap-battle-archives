@@ -12,13 +12,15 @@ export const metadata: Metadata = {
   description: "Explore the archive of all battle rap matchups.",
 };
 
-async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string }> }) {
-  const { page: pageParam, q, sort, order, year: yearParam } = await searchParams;
+async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string }> }) {
+  const { page: pageParam, q, sort, order, year: yearParam, format: formatParam, type: typeParam } = await searchParams;
   const page = Number(pageParam) || 1;
   const searchQuery = q || "";
   const sortBy = sort === "views" ? "views" : sort === "published" ? "published" : "date";
   const sortOrder = order === "asc" ? "asc" : "desc";
   const year = yearParam || "any";
+  const format = formatParam || "any";
+  const type = typeParam || "any";
 
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
@@ -83,6 +85,14 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
     }
   }
 
+  if (format && format !== "any") {
+    filtered = filtered.filter(b => b.battleFormat === format);
+  }
+
+  if (type && type !== "any") {
+    filtered = filtered.filter(b => b.battleClass === type);
+  }
+
   if (sortBy === "views" || sortBy === "published") {
     filtered = filtered.filter(b => !!b.youtubeId);
   }
@@ -129,6 +139,12 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
   const count = filtered.length;
   const battles = filtered.slice(from, to + 1);
 
+  const availableFormats = Array.from(new Set(mappedBattles.map(b => b.battleFormat).filter(Boolean))) as string[];
+  const availableTypes = Array.from(new Set(mappedBattles.map(b => b.battleClass).filter(Boolean))) as string[];
+  // Sort them
+  availableFormats.sort();
+  availableTypes.sort();
+
   return (
     <div className="flex flex-col gap-10 mt-8">
       <BattleViewProvider>
@@ -140,6 +156,10 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
           sortOrder={sortOrder}
           year={year}
           availableYears={availableYears}
+          format={format}
+          type={type}
+          availableFormats={availableFormats}
+          availableTypes={availableTypes}
         />
       </BattleViewProvider>
     </div>
@@ -149,7 +169,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
 export default function AllBattlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string }>;
 }) {
 
   return (

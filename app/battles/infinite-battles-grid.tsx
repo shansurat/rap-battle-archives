@@ -31,6 +31,10 @@ export function InfiniteBattlesGrid({
   sortOrder = "desc",
   year = "any",
   availableYears = [],
+  format = "any",
+  type = "any",
+  availableFormats = [],
+  availableTypes = [],
 }: {
   initialBattles: any[];
   totalCount: number;
@@ -39,6 +43,10 @@ export function InfiniteBattlesGrid({
   sortOrder?: "asc" | "desc";
   year?: string;
   availableYears?: string[];
+  format?: string;
+  type?: string;
+  availableFormats?: string[];
+  availableTypes?: string[];
 }) {
   const router = useRouter();
   const [battles, setBattles] = useState<any[]>(initialBattles);
@@ -53,7 +61,7 @@ export function InfiniteBattlesGrid({
     setBattles(initialBattles);
     setPage(1);
     setHasMore(initialBattles.length < totalCount);
-  }, [initialBattles, totalCount, searchQuery, sortBy, sortOrder, year]);
+  }, [initialBattles, totalCount, searchQuery, sortBy, sortOrder, year, format, type]);
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -62,7 +70,7 @@ export function InfiniteBattlesGrid({
     setLoading(true);
     try {
       const nextPage = page + 1;
-      const res = await loadMoreBattles({ page: nextPage, searchQuery, sortBy, sortOrder, year });
+      const res = await loadMoreBattles({ page: nextPage, searchQuery, sortBy, sortOrder, year, format, type });
       if (res.battles.length === 0) {
         setHasMore(false);
       } else {
@@ -75,7 +83,7 @@ export function InfiniteBattlesGrid({
     } finally {
       setLoading(false);
     }
-  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, year, battles.length]);
+  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, year, format, type, battles.length, totalCount]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -144,13 +152,21 @@ export function InfiniteBattlesGrid({
   }
 
   // Build query string helper for links
-  const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string }) => {
+  const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string }) => {
     const search = new URLSearchParams();
     if (params.q) search.set("q", params.q);
     if (params.sort) search.set("sort", params.sort);
     if (params.order) search.set("order", params.order);
     if (params.year && params.year !== "any") search.set("year", params.year);
+    if (params.format && params.format !== "any") search.set("format", params.format);
+    if (params.type && params.type !== "any") search.set("type", params.type);
     return `?${search.toString()}`;
+  };
+
+  const formatLabel = (value: string) => {
+    if (!value) return "—";
+    if (/^\d+v\d+$/i.test(value)) return value.toLowerCase();
+    return value.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(" ");
   };
 
   const currentYear = new Date().getFullYear();
@@ -225,6 +241,88 @@ export function InfiniteBattlesGrid({
               </DropdownMenuContent>
             </DropdownMenu>
 
+            {/* Format Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-start gap-1 w-fit px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors outline-none cursor-pointer">
+                  <span>
+                    {format === "any" ? "Format" : formatLabel(format)}
+                  </span>
+                  {format !== "any" && (
+                    <div 
+                      role="button"
+                      tabIndex={0}
+                      className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, type: type, format: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                      }}
+                    >
+                      <X className="w-3 h-3" />
+                    </div>
+                  )}
+                  <ChevronDown className="w-3 h-3 opacity-50" />
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+                <div className="flex flex-col bg-zinc-700/50">
+                  {availableFormats.map((f) => (
+                    <DropdownMenuItem key={f} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", format === f ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, type: type, format: f, sort: sortBy, order: sortOrder })}`} scroll={false}>
+                        {formatLabel(f)}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Type Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-start gap-1 w-fit px-3 py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white rounded-t-md transition-colors outline-none cursor-pointer">
+                  <span>
+                    {type === "any" ? "Type" : formatLabel(type)}
+                  </span>
+                  {type !== "any" && (
+                    <div 
+                      role="button"
+                      tabIndex={0}
+                      className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                      }}
+                      onPointerDown={(e) => {
+                        e.stopPropagation();
+                        e.preventDefault();
+                        router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, format: format, type: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                      }}
+                    >
+                      <X className="w-3 h-3" />
+                    </div>
+                  )}
+                  <ChevronDown className="w-3 h-3 opacity-50" />
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+                <div className="flex flex-col bg-zinc-700/50">
+                  {availableTypes.map((t) => (
+                    <DropdownMenuItem key={t} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", type === t ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, format: format, type: t, sort: sortBy, order: sortOrder })}`} scroll={false}>
+                        {formatLabel(t)}
+                      </Link>
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
             {/* Sort Dropdown */}
             <div className="flex items-center gap-0.5">
               <span className="text-[11px] text-zinc-500 normal-case ml-2">Sort by</span>
@@ -246,12 +344,12 @@ export function InfiniteBattlesGrid({
                   Battle Date
                 </DropdownMenuLabel>
                 <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "date" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year !== "any" ? year : undefined })}`} scroll={false}>
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
                     Newest First
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "date" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), order: "asc", year: year !== "any" ? year : undefined })}`} scroll={false}>
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
                     Earliest First
                   </Link>
                 </DropdownMenuItem>
@@ -262,12 +360,12 @@ export function InfiniteBattlesGrid({
                   YouTube Upload
                 </DropdownMenuLabel>
                 <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "published", order: "desc", year: year !== "any" ? year : undefined })}`} scroll={false}>
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "published", order: "desc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
                     Recently Uploaded
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "published", order: "asc", year: year !== "any" ? year : undefined })}`} scroll={false}>
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "published", order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
                     Oldest Uploaded
                   </Link>
                 </DropdownMenuItem>
@@ -278,12 +376,12 @@ export function InfiniteBattlesGrid({
                   Battle Views
                 </DropdownMenuLabel>
                 <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", year: year !== "any" ? year : undefined })}`} scroll={false}>
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
                     Most Viewed
                   </Link>
                 </DropdownMenuItem>
                 <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", order: "asc", year: year !== "any" ? year : undefined })}`} scroll={false}>
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
                     Least Viewed
                   </Link>
                 </DropdownMenuItem>

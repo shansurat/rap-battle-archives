@@ -14,12 +14,16 @@ export async function loadMoreBattles({
   sortBy = "date",
   sortOrder = "desc",
   year = "any",
+  format = "any",
+  type = "any",
 }: {
   page?: number;
   searchQuery?: string;
   sortBy?: string;
   sortOrder?: "asc" | "desc";
   year?: string;
+  format?: string;
+  type?: string;
 }) {
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
@@ -77,6 +81,14 @@ export async function loadMoreBattles({
         });
       }
     }
+  }
+
+  if (format && format !== "any") {
+    filtered = filtered.filter(b => b.battleFormat === format);
+  }
+
+  if (type && type !== "any") {
+    filtered = filtered.filter(b => b.battleClass === type);
   }
 
   if (sortBy === "views" || sortBy === "published") {
