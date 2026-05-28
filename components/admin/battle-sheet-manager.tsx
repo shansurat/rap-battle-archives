@@ -23,7 +23,7 @@ import { useDivisionOptions } from "@/components/admin/fields/division-dropdown"
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 
 const battleSelectQuery = `
-  id, slug, event_id, tournament_id, division_id, tournament_stage, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
+  id, slug, event_id, tournament_id, division_id, tournament_stage, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at, poster_id,
   event:events(
     id, 
     event_name, 
@@ -40,7 +40,8 @@ const battleSelectQuery = `
   host:emcees(id, stage_name),
   battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
   battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds)),
-  battle_judgments(id, voted_for_team, judge_id, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name)))
+  battle_judgments(id, voted_for_team, judge_id, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name))),
+  poster:images!poster_id(id, public_url, alt_text, caption, credit, source_url)
 `;
 
 export function BattleSheetManager() {
@@ -177,6 +178,9 @@ export function BattleSheetManager() {
       const logoRowRaw = leagueRow?.logo_image;
       const logoRow = Array.isArray(logoRowRaw) ? logoRowRaw[0] : logoRowRaw;
 
+      const posterRowRaw = data.poster;
+      const posterRow = Array.isArray(posterRowRaw) ? posterRowRaw[0] : posterRowRaw;
+
       setInitialData({
         ...data,
         event: eventRow ? {
@@ -205,6 +209,13 @@ export function BattleSheetManager() {
         participants,
         visual_title,
         youtube_parts,
+        poster: posterRow ? {
+          public_url: posterRow.public_url,
+          alt_text: posterRow.alt_text,
+          caption: posterRow.caption,
+          credit: posterRow.credit,
+          source_url: posterRow.source_url,
+        } : null,
         battle_judgments: (data.battle_judgments || []).map((j: any) => ({
           id: j.id,
           judge_type: j.judge?.emcee_id ? "emcee" : "guest",

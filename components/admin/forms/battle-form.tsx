@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useRef } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { X, Plus, Loader2, Youtube, GripVertical, ListChecks } from "lucide-react";
+import Image from "next/image";
+import Compressor from "compressorjs";
 import { 
   DndContext, 
   closestCenter, 
@@ -73,6 +75,13 @@ export interface BattleFormInitialValues {
   } | null;
   guest_host_name?: string | null;
   status?: string;
+  poster?: {
+    alt_text?: string | null;
+    caption?: string | null;
+    credit?: string | null;
+    source_url?: string | null;
+    public_url?: string | null;
+  } | null;
   participants?: {
     id?: string;
     emcee_id: string;
@@ -337,11 +346,21 @@ export default function BattleForm({
       host_id: initialValues.host_id || "",
       guest_host_name: initialValues.guest_host_name || "",
       status: initialValues.status || "draft",
+      poster: initialValues.poster || { alt_text: "", caption: "", credit: "", source_url: "", public_url: "" },
       participants: initialValues.participants || [],
       youtube_parts: [...(initialValues.youtube_parts || [])].sort((a, b) => (a.part_index || 0) - (b.part_index || 0)),
       battle_judgments: initialValues.battle_judgments || [],
     },
   });
+
+  const posterInputRef = useRef<HTMLInputElement | null>(null);
+  const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(
+    initialValues.poster?.public_url || null,
+  );
+  const hasPosterRef = useRef(!!initialValues.poster?.public_url);
+  const [posterRemoved, setPosterRemoved] = useState(false);
+  const [isPosterDragging, setIsPosterDragging] = useState(false);
+  const [posterChanged, setPosterChanged] = useState(false);
 
   const {
     fields: participantFields,
@@ -462,6 +481,74 @@ export default function BattleForm({
     }
   }, [visualTitle, mode, hasManuallyEditedSlug, setValue, watchedSlug]);
 
+  const posterMetadataComplete =
+    !posterPreviewUrl ||
+    (!!watch("poster.alt_text")?.trim() &&
+      !!watch("poster.caption")?.trim() &&
+      !!watch("poster.credit")?.trim() &&
+      !!watch("poster.source_url")?.trim());
+
+  function removePoster() {
+    if (posterPreviewUrl && !initialValues.poster?.public_url) {
+      URL.revokeObjectURL(posterPreviewUrl);
+    }
+
+    hasPosterRef.current = false;
+    setPosterPreviewUrl(null);
+    if (initialValues.poster?.public_url) {
+      setPosterRemoved(true);
+    } else {
+      setPosterRemoved(false);
+    }
+
+    if (posterInputRef.current) {
+      posterInputRef.current.value = "";
+    }
+
+    setValue("poster.alt_text", "");
+    setValue("poster.caption", "");
+    setValue("poster.credit", "");
+    setValue("poster.source_url", "");
+    setPosterChanged(false);
+  }
+
+  function updatePosterPreview(file: File) {
+    if (!file.type.startsWith("image/")) return;
+
+    new Compressor(file, {
+      quality: 0.84,
+      width: 1800,
+      height: 2400,
+      resize: "contain",
+      mimeType: "image/webp",
+      success(result) {
+        if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(posterPreviewUrl);
+        }
+
+        const url = URL.createObjectURL(result);
+        setPosterPreviewUrl(url);
+        hasPosterRef.current = true;
+        setPosterRemoved(false);
+
+        const dataTransfer = new DataTransfer();
+        const compressedFile = new File([result], file.name.replace(/\.[^/.]+$/, ".webp"), {
+          type: "image/webp",
+          lastModified: Date.now(),
+        });
+        dataTransfer.items.add(compressedFile);
+
+        if (posterInputRef.current) {
+          posterInputRef.current.files = dataTransfer.files;
+          setPosterChanged(true);
+        }
+      },
+      error(err) {
+        console.error("Poster compression error:", err.message);
+      },
+    });
+  }
+
   const sensors = useSensors(
     useSensor(PointerSensor, {
       activationConstraint: {
@@ -496,11 +583,20 @@ export default function BattleForm({
     }
   };
 
-  const finalCanSubmit = isValid && (mode === "add" || isDirty);
+  const finalCanSubmit = isValid && posterMetadataComplete && (mode === "add" || isDirty || posterChanged || posterRemoved);
   const isSubmitDisabled = !finalCanSubmit || isSubmitting;
 
   const handleResetForm = () => {
     reset();
+    if (initialValues.poster?.public_url) {
+      setPosterPreviewUrl(initialValues.poster.public_url);
+      hasPosterRef.current = true;
+    } else {
+      setPosterPreviewUrl(null);
+      hasPosterRef.current = false;
+    }
+    setPosterChanged(false);
+    setPosterRemoved(false);
   };
 
   return (
@@ -529,6 +625,15 @@ export default function BattleForm({
         formData.set("participants_json", JSON.stringify(data.participants || []));
         formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
         formData.set("battle_judgments_json", JSON.stringify(data.battle_judgments || []));
+        formData.set("poster_alt_text", data.poster?.alt_text || "");
+        formData.set("poster_caption", data.poster?.caption || "");
+        formData.set("poster_credit", data.poster?.credit || "");
+        formData.set("poster_source_url", data.poster?.source_url || "");
+        
+        if (posterRemoved) {
+          formData.set("remove_poster", "true");
+        }
+        
         if (mode === "edit" && initialValues.id) {
           formData.set("battle_id", initialValues.id);
         }
@@ -949,6 +1054,167 @@ export default function BattleForm({
                 className="h-11 border-zinc-800 bg-zinc-900 text-white"
                 {...register("guest_host_name")}
               />
+            </div>
+          </div>
+        </section>
+
+        <section className="space-y-6">
+          <div className="border-b border-zinc-800 pb-2">
+            <h2 className="text-base font-semibold text-zinc-100">Poster</h2>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <div className="space-y-1.5">
+              <div
+                onClick={() => posterInputRef.current?.click()}
+                onDragOver={(event) => {
+                  event.preventDefault();
+                  setIsPosterDragging(true);
+                }}
+                onDragLeave={(event) => {
+                  event.preventDefault();
+                  setIsPosterDragging(false);
+                }}
+                onDrop={(event) => {
+                  event.preventDefault();
+                  setIsPosterDragging(false);
+                  const file = event.dataTransfer.files?.[0];
+                  if (file) {
+                    updatePosterPreview(file);
+                  }
+                }}
+                className={`relative w-full aspect-[3/4] border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
+                  isPosterDragging
+                    ? "border-red-500 bg-zinc-800"
+                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                }`}
+              >
+                {posterPreviewUrl ? (
+                  <>
+                    <Image
+                      src={posterPreviewUrl}
+                      alt="Poster preview"
+                      fill
+                      unoptimized
+                      className="object-cover"
+                    />
+                    <div className="absolute inset-0 bg-black/70 opacity-0 hover:opacity-100 transition-opacity flex items-center justify-center text-sm text-white text-center p-4">
+                      Drag and drop poster here, or click to browse.
+                    </div>
+                  </>
+                ) : (
+                  <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
+                    <p className="text-sm text-zinc-400">
+                      Drag and drop poster here, or click to browse.
+                    </p>
+                  </div>
+                )}
+              </div>
+              <p className="text-xs text-zinc-500">
+                Use a 3:4 ratio poster for best presentation.
+              </p>
+
+              <input
+                id="poster_image"
+                name="poster_image"
+                type="file"
+                accept="image/*"
+                className="hidden"
+                ref={posterInputRef}
+                onChange={(event) => {
+                  const file = event.target.files?.[0];
+                  if (file) {
+                    updatePosterPreview(file);
+                  }
+                }}
+              />
+              <input
+                type="hidden"
+                name="remove_poster"
+                value={posterRemoved ? "true" : "false"}
+              />
+
+              {posterPreviewUrl ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={removePoster}
+                  className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+                >
+                  Remove Poster
+                </Button>
+              ) : null}
+            </div>
+
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="poster.alt_text"
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                >
+                  Alt Text {posterPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="poster.alt_text"
+                  placeholder="Description of the poster"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  disabled={!posterPreviewUrl}
+                  aria-required={!!posterPreviewUrl}
+                  {...register("poster.alt_text")}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="poster.caption"
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                >
+                  Caption {posterPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="poster.caption"
+                  placeholder="e.g. Official poster"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  disabled={!posterPreviewUrl}
+                  aria-required={!!posterPreviewUrl}
+                  {...register("poster.caption")}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="poster.credit"
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                >
+                  Credit {posterPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="poster.credit"
+                  placeholder="Designer or source credit"
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  disabled={!posterPreviewUrl}
+                  aria-required={!!posterPreviewUrl}
+                  {...register("poster.credit")}
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label
+                  htmlFor="poster.source_url"
+                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                >
+                  Source URL {posterPreviewUrl && <span className="text-red-500">*</span>}
+                </Label>
+                <Input
+                  id="poster.source_url"
+                  type="url"
+                  placeholder="https://..."
+                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  disabled={!posterPreviewUrl}
+                  aria-required={!!posterPreviewUrl}
+                  {...register("poster.source_url")}
+                />
+              </div>
             </div>
           </div>
         </section>
