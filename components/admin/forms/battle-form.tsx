@@ -660,6 +660,7 @@ export default function BattleForm({
                                 onSelectOption={(emcee) => {
                                   if (emcee) {
                                     setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
+                                    setValue(`participants.${sp.index}.billed_as`, emcee.stage_name || "", { shouldDirty: true });
                                   }
                                 }}
                                 triggerClassName="h-9 bg-zinc-950 border-zinc-800"
