@@ -9,6 +9,7 @@ import { BattleViewProvider } from "./battle-view-context";
 import { RealtimeBattles } from "./realtime-battles";
 import { InfiniteBattlesGrid } from "./infinite-battles-grid";
 import { getCachedBattles } from "./data";
+import { BattleCard } from "./battle-card";
 
 export const metadata: Metadata = {
   title: "Battles | Rap Battle Archives",
@@ -88,17 +89,69 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
   const count = filtered.length;
   const battles = filtered.slice(from, to + 1);
 
+  // Top 4 newest published for the featured section
+  const featured = [...mappedBattles]
+    .sort((a, b) => {
+      const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
+      const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
+      return pubB - pubA;
+    })
+    .slice(0, 4);
+
   return (
-    <div className="flex flex-col gap-8">
-      <BattleViewProvider>
-        <InfiniteBattlesGrid 
-          initialBattles={battles} 
-          totalCount={count} 
-          searchQuery={searchQuery} 
-          sortBy={sortBy} 
-          sortOrder={sortOrder} 
-        />
-      </BattleViewProvider>
+    <div className="flex flex-col gap-10">
+      <RealtimeBattles />
+
+      {/* Filter / Search Bar */}
+      <div className="flex flex-col sm:flex-row items-center justify-between gap-4 border-b border-zinc-900 pb-4 mt-2">
+        <div className="flex items-center gap-4 text-xs font-bold uppercase tracking-widest text-zinc-500 w-full sm:w-auto overflow-x-auto no-scrollbar">
+          <span className="shrink-0">Browse by</span>
+          <span className="text-zinc-300 cursor-pointer hover:text-white transition-colors shrink-0">Year</span>
+          <span className="text-zinc-300 cursor-pointer hover:text-white transition-colors shrink-0">League</span>
+          <span className="text-zinc-300 cursor-pointer hover:text-white transition-colors shrink-0">Format</span>
+          <span className="text-zinc-300 cursor-pointer hover:text-white transition-colors shrink-0">Other</span>
+        </div>
+        <div className="flex items-center gap-3 w-full sm:w-auto">
+          <span className="text-xs font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap hidden md:inline-block">Find a battle</span>
+          <div className="w-full sm:w-64 shrink-0">
+            <BattleSearch defaultValue={searchQuery} />
+          </div>
+        </div>
+      </div>
+
+      {/* Featured Section */}
+      {!searchQuery && page === 1 && (
+        <section>
+          <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-4">
+            Newest Battles
+          </h2>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            {featured.map(battle => {
+              const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+                ...p,
+                label: String.fromCharCode(97 + idx),
+              }));
+              return <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
+            })}
+          </div>
+        </section>
+      )}
+
+      {/* Infinite Grid */}
+      <section>
+        <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-4 pb-2 border-b border-zinc-900">
+          All Battles
+        </h2>
+        <BattleViewProvider>
+          <InfiniteBattlesGrid 
+            initialBattles={battles} 
+            totalCount={count} 
+            searchQuery={searchQuery} 
+            sortBy={sortBy} 
+            sortOrder={sortOrder} 
+          />
+        </BattleViewProvider>
+      </section>
     </div>
   );
 }
@@ -115,11 +168,7 @@ async function BattlesSection({
   const sortOrder = order === "asc" ? "asc" : "desc";
 
   return (
-    <div className="flex flex-col gap-12">
-      <RealtimeBattles />
-      <BattleSearch defaultValue={searchQuery} />
-      <BattlesGrid page={currentPage} searchQuery={searchQuery} sortBy={sortBy} sortOrder={sortOrder} />
-    </div>
+    <BattlesGrid page={currentPage} searchQuery={searchQuery} sortBy={sortBy} sortOrder={sortOrder} />
   );
 }
 
@@ -132,15 +181,7 @@ export default async function BattlesPage({
     <div className="min-h-screen flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">
-        <header className="mb-16 md:mb-24 flex flex-col items-center text-center">
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-white mb-6">
-            The <span className="text-red-600 block sm:inline">Battles</span>
-          </h1>
-          <p className="max-w-2xl text-lg md:text-xl text-zinc-400">
-            The archive of matchups, classics, and landmark moments.
-          </p>
-        </header>
+      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-6 md:py-8">
 
         <Suspense
           fallback={

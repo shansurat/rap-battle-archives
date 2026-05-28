@@ -43,24 +43,24 @@ export function BattleSearch({ defaultValue }: { defaultValue: string }) {
   }, [defaultValue]);
 
   return (
-    <div className="relative w-full max-w-xl mx-auto">
+    <div className="relative w-full">
       <div className="relative group">
-        <div className={`absolute inset-y-0 left-4 flex items-center pointer-events-none transition-colors ${isPending ? 'text-red-500 animate-pulse' : 'text-zinc-500 group-focus-within:text-red-500'}`}>
-          <Search className="h-5 w-5" />
+        <div className={`absolute inset-y-0 left-3 flex items-center pointer-events-none transition-colors ${isPending ? 'text-red-500 animate-pulse' : 'text-zinc-500 group-focus-within:text-red-500'}`}>
+          <Search className="h-4 w-4" />
         </div>
         <input
           type="text"
           value={inputValue}
           onChange={handleChange}
           placeholder="Search emcees, events, or battles..."
-          className="w-full bg-zinc-900/50 border border-zinc-800 text-white pl-12 pr-12 py-4 rounded-lg focus:outline-none focus:border-red-900 focus:ring-1 focus:ring-red-900 transition-all placeholder:text-zinc-600"
+          className="w-full bg-zinc-900/50 border border-zinc-800 text-white pl-9 pr-9 py-2 text-sm rounded focus:outline-none focus:border-red-900 focus:ring-1 focus:ring-red-900 transition-all placeholder:text-zinc-600"
         />
         {inputValue && (
           <button
             onClick={handleClear}
-            className="absolute inset-y-0 right-4 flex items-center text-zinc-500 hover:text-white transition-colors"
+            className="absolute inset-y-0 right-3 flex items-center text-zinc-500 hover:text-white transition-colors"
           >
-            <X className="h-5 w-5" />
+            <X className="h-4 w-4" />
           </button>
         )}
       </div>
