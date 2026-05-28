@@ -5,8 +5,16 @@ import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
 import { loadMoreBattles } from "./actions";
 import { cn } from "@/lib/utils";
-import { LayoutGrid, Grid3x3 } from "lucide-react";
+import { LayoutGrid, Grid3x3, Check, ChevronDown } from "lucide-react";
 import Link from "next/link";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { BattleSearch } from "./battle-search";
 
 // Assign participant letters: a, b, c, ...
 function getParticipantLetter(idx: number) {
@@ -138,47 +146,64 @@ export function InfiniteBattlesGrid({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="sticky top-16 z-40 flex flex-col gap-3 bg-zinc-950/95 backdrop-blur-xl py-4 -mx-6 px-6 border-b border-zinc-900 mb-4">
+      <div className="sticky top-20 z-40 flex flex-col gap-3 backdrop-blur-xl py-4 border-b border-zinc-900 bg-zinc-950/80 -mx-6 px-6">
         <div className="flex flex-wrap items-center justify-between gap-4 px-2">
           <h2 className="text-xs font-bold uppercase tracking-[0.15em] text-zinc-400">
-            {totalCount.toLocaleString()} Battles
+            {battles.length.toLocaleString()} OF {totalCount.toLocaleString()} BATTLES
           </h2>
 
           <div className="flex items-center gap-6">
-            {/* Sort toggle */}
-            <div className="flex items-center gap-1">
-              <span className="text-[10px] uppercase tracking-widest text-zinc-600 mr-2 hidden sm:inline-block">Sort by</span>
-              <Link
-                href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), ...(sortBy === "date" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
-                scroll={false}
-                className={cn(
-                  "flex items-center gap-1 px-2 py-1.5 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
-                  sortBy === "date" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-500 hover:text-zinc-300"
-                )}
-              >
-                Date
-                {sortBy === "date" && (
-                  <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
-                  </svg>
-                )}
-              </Link>
-              <Link
-                href={`/battles${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", ...(sortBy === "views" ? { order: sortOrder === "desc" ? "asc" : "desc" } : {}) })}`}
-                scroll={false}
-                className={cn(
-                  "flex items-center gap-1 px-2 py-1.5 rounded text-[10px] font-bold uppercase tracking-widest transition-colors",
-                  sortBy === "views" ? "text-zinc-200 bg-zinc-800/60" : "text-zinc-500 hover:text-zinc-300"
-                )}
-              >
-                Views
-                {sortBy === "views" && (
-                  <svg className="w-2.5 h-2.5 opacity-60" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d={sortOrder === "desc" ? "M19 9l-7 7-7-7" : "M5 15l7-7 7 7"} />
-                  </svg>
-                )}
-              </Link>
+            <div className="w-full sm:w-48 shrink-0">
+              <BattleSearch defaultValue={searchQuery} />
             </div>
+
+            <div className="h-4 w-px bg-zinc-800" />
+
+            {/* Sort Dropdown */}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button className="flex items-center gap-1 text-[10px] font-bold uppercase tracking-widest text-zinc-400 hover:text-zinc-200 transition-colors focus:outline-none focus-visible:ring-1 focus-visible:ring-zinc-600 rounded">
+                  <span className="text-zinc-600 font-normal mr-1 hidden sm:inline-block">Sort by</span>
+                  {sortBy === "views" ? "BATTLE VIEWS" : "BATTLE DATE"}
+                  <ChevronDown className="w-3.5 h-3.5 ml-1 opacity-50" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent className="w-48 bg-zinc-800/95 border-zinc-700/50 backdrop-blur-xl text-zinc-300 shadow-2xl p-0 overflow-hidden" align="end" sideOffset={8}>
+                
+                <DropdownMenuLabel className="text-[11px] font-normal text-zinc-400 pt-3 pb-1 px-3 uppercase tracking-widest border-b border-zinc-700/50 mb-1 mx-2">
+                  Battle Date
+                </DropdownMenuLabel>
+                <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700/50 focus:text-white rounded-md mx-1 py-1.5 px-2 pl-8 relative transition-colors text-sm">
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}) })}`} scroll={false}>
+                    {sortBy === "date" && sortOrder === "desc" && <Check className="w-3.5 h-3.5 absolute left-2 text-green-500 font-bold" />}
+                    Newest First
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700/50 focus:text-white rounded-md mx-1 py-1.5 px-2 pl-8 relative transition-colors text-sm">
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), order: "asc" })}`} scroll={false}>
+                    {sortBy === "date" && sortOrder === "asc" && <Check className="w-3.5 h-3.5 absolute left-2 text-green-500 font-bold" />}
+                    Earliest First
+                  </Link>
+                </DropdownMenuItem>
+
+                <DropdownMenuLabel className="text-[11px] font-normal text-zinc-400 pt-4 pb-1 px-3 uppercase tracking-widest border-b border-zinc-700/50 mb-1 mx-2 mt-1">
+                  Battle Views
+                </DropdownMenuLabel>
+                <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700/50 focus:text-white rounded-md mx-1 py-1.5 px-2 pl-8 relative transition-colors text-sm">
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views" })}`} scroll={false}>
+                    {sortBy === "views" && sortOrder === "desc" && <Check className="w-3.5 h-3.5 absolute left-2 text-green-500 font-bold" />}
+                    Most Viewed First
+                  </Link>
+                </DropdownMenuItem>
+                <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700/50 focus:text-white rounded-md mx-1 py-1.5 px-2 pl-8 relative mb-2 transition-colors text-sm">
+                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", order: "asc" })}`} scroll={false}>
+                    {sortBy === "views" && sortOrder === "asc" && <Check className="w-3.5 h-3.5 absolute left-2 text-green-500 font-bold" />}
+                    Least Viewed First
+                  </Link>
+                </DropdownMenuItem>
+
+              </DropdownMenuContent>
+            </DropdownMenu>
 
             <div className="h-4 w-px bg-zinc-800" />
 

@@ -5,9 +5,7 @@ import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleSearch } from "./battle-search";
-import { BattleViewProvider } from "./battle-view-context";
 import { RealtimeBattles } from "./realtime-battles";
-import { InfiniteBattlesGrid } from "./infinite-battles-grid";
 import { getCachedBattles } from "./data";
 import { BattleCard } from "./battle-card";
 
@@ -86,9 +84,6 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
     ...(sortOrder !== "desc" ? { order: sortOrder } : {}),
   };
 
-  const count = filtered.length;
-  const battles = filtered.slice(from, to + 1);
-
   // Top 4 newest published for the featured section
   const featured = [...mappedBattles]
     .sort((a, b) => {
@@ -112,42 +107,26 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
           <span className="text-zinc-300 cursor-pointer hover:text-white transition-colors shrink-0">Other</span>
         </div>
         <div className="flex items-center gap-3 w-full sm:w-auto">
-          <span className="text-xs font-bold uppercase tracking-widest text-zinc-500 whitespace-nowrap hidden md:inline-block">Find a battle</span>
-          <div className="w-full sm:w-64 shrink-0">
-            <BattleSearch defaultValue={searchQuery} />
+          <div className="w-full sm:w-56 shrink-0">
+            <BattleSearch defaultValue={searchQuery} redirectPath="/battles/all" searchOnChange={false} />
           </div>
         </div>
       </div>
 
       {/* Featured Section */}
-      {!searchQuery && page === 1 && (
-        <section>
-          <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-4">
-            Newest Battles
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            {featured.map(battle => {
-              const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
-                ...p,
-                label: String.fromCharCode(97 + idx),
-              }));
-              return <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
-            })}
-          </div>
-        </section>
-      )}
-
-      {/* Infinite Grid */}
-      <section className="mt-8">
-        <BattleViewProvider>
-          <InfiniteBattlesGrid 
-            initialBattles={battles} 
-            totalCount={count} 
-            searchQuery={searchQuery} 
-            sortBy={sortBy} 
-            sortOrder={sortOrder} 
-          />
-        </BattleViewProvider>
+      <section>
+        <h2 className="text-xs font-bold uppercase tracking-widest text-zinc-400 mb-4">
+          Newest Battles
+        </h2>
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          {featured.map(battle => {
+            const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+              ...p,
+              label: String.fromCharCode(97 + idx),
+            }));
+            return <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
+          })}
+        </div>
       </section>
     </div>
   );
