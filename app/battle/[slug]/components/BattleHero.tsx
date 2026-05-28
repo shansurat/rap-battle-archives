@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, Fragment, useCallback, useState } from "react";
+import { useMemo, Fragment, useCallback, useState, useEffect } from "react";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleData } from "./types";
@@ -33,6 +33,11 @@ export function BattleHero({
 }: BattleHeroProps) {
   const [showWinner, setShowWinner] = useState(false);
   const [showPublished, setShowPublished] = useState(false);
+  const [imgSrc, setImgSrc] = useState<string | null>(heroThumbnail);
+
+  useEffect(() => {
+    setImgSrc(heroThumbnail);
+  }, [heroThumbnail]);
 
   const winners = useMemo(() => {
     const participants = battle.battle_participants || [];
@@ -141,12 +146,17 @@ export function BattleHero({
         <div className="absolute inset-0 z-0 bg-zinc-950 flex justify-center">
           <div className="relative w-full h-full max-w-6xl overflow-hidden">
             <img
-              src={heroThumbnail}
+              src={imgSrc || undefined}
               alt=""
               className="w-full h-full object-cover opacity-60 transition-opacity duration-1000 scale-[1.2]"
-              onError={(e) => {
-                if (heroThumbnailFallback && e.currentTarget.src !== heroThumbnailFallback) {
-                  e.currentTarget.src = heroThumbnailFallback;
+              onError={() => {
+                if (imgSrc === heroThumbnail && heroThumbnailFallback) {
+                  setImgSrc(heroThumbnailFallback);
+                } else if (heroThumbnailFallback && imgSrc === heroThumbnailFallback && heroThumbnailFallback.includes("hqdefault")) {
+                  setImgSrc(heroThumbnailFallback.replace("hqdefault.jpg", "mqdefault.jpg"));
+                } else if (imgSrc?.includes("mqdefault")) {
+                  // Final fallback to 0.jpg which is guaranteed to exist for all videos
+                  setImgSrc(imgSrc.replace("mqdefault.jpg", "0.jpg"));
                 }
               }}
             />
