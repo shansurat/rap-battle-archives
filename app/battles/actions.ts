@@ -79,6 +79,10 @@ export async function loadMoreBattles({
     }
   }
 
+  if (sortBy === "views" || sortBy === "published") {
+    filtered = filtered.filter(b => !!b.youtubeId);
+  }
+
   const dir = sortOrder === "asc" ? 1 : -1;
   if (sortBy === "views") {
     filtered.sort((a, b) => dir * ((a.viewCount || 0) - (b.viewCount || 0)));
