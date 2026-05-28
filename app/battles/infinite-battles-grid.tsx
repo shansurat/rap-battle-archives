@@ -5,7 +5,7 @@ import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
 import { loadMoreBattles } from "./actions";
 import { cn } from "@/lib/utils";
-import { LayoutGrid, Grid3x3, Check, ChevronDown, X } from "lucide-react";
+import { LayoutGrid, RectangleVertical, Check, ChevronDown, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -292,20 +292,20 @@ export function InfiniteBattlesGrid({
             </div>
 
             {/* View toggle */}
-            <div className="flex items-center gap-0.5 ml-1">
+            <div className="flex items-center gap-2 ml-2">
               <button
                 type="button"
-                className={cn("flex items-center justify-center h-7 w-7 rounded-sm transition-colors", viewMode === "standard" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:bg-zinc-900 hover:text-zinc-300")}
-                onClick={() => setViewMode("standard")}
+                className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "compact" ? "text-white" : "text-zinc-500 hover:text-white")}
+                onClick={() => setViewMode("compact")}
               >
-                <LayoutGrid className="w-3.5 h-3.5" />
+                <LayoutGrid className={cn("w-4 h-4 transition-colors", viewMode === "compact" ? "fill-current" : "")} />
               </button>
               <button
                 type="button"
-                className={cn("flex items-center justify-center h-7 w-7 rounded-sm transition-colors", viewMode === "compact" ? "bg-zinc-800 text-white" : "text-zinc-500 hover:bg-zinc-900 hover:text-zinc-300")}
-                onClick={() => setViewMode("compact")}
+                className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "standard" ? "text-white" : "text-zinc-500 hover:text-white")}
+                onClick={() => setViewMode("standard")}
               >
-                <Grid3x3 className="w-3.5 h-3.5" />
+                <RectangleVertical className={cn("w-4 h-4 transition-colors", viewMode === "standard" ? "fill-current" : "")} />
               </button>
             </div>
           </div>
