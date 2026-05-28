@@ -72,8 +72,8 @@ export async function loadMoreBattles({
       const targetYear = parseInt(year);
       if (!isNaN(targetYear)) {
         filtered = filtered.filter((b) => {
-          if (!b.eventDate) return false;
-          return new Date(b.eventDate).getFullYear() === targetYear;
+          const y = b.eventYear || (b.eventDate ? new Date(b.eventDate).getFullYear() : null);
+          return y === targetYear;
         });
       }
     }

@@ -34,7 +34,7 @@ export const BATTLES_SELECT = `
   ),
   battle_judgments(id),
   host:host_id(id, stage_name, slug),
-  event:event_id(id, event_name, slug, city, country, venue_name, date, logo_id, logo:logo_id(public_url, storage_path), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
+  event:event_id(id, event_name, slug, city, country, venue_name, date, year, logo_id, logo:logo_id(public_url, storage_path), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
   tournament:tournament_id(id, name, slug, year, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
   division:division_id(id, name, slug),
   poster:poster_id(public_url)
@@ -127,6 +127,7 @@ export const getCachedBattles = unstable_cache(
         eventCountry: event?.country || null,
         eventVenue: event?.venue_name || null,
         eventDate: event?.date ? (typeof event.date === 'string' ? event.date.replace(" ", "T") : event.date) : null,
+        eventYear: event?.year || null,
         tournamentName: tournament?.name || null,
         tournamentYear: tournament?.year || null,
         divisionName: division?.name || null,

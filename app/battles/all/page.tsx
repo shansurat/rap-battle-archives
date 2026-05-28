@@ -31,12 +31,10 @@ async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sor
   let minYear = new Date().getFullYear();
   let maxYear = minYear;
   mappedBattles.forEach(b => {
-    if (b.eventDate) {
-      const y = new Date(b.eventDate).getFullYear();
-      if (!isNaN(y) && y > 1980 && y <= new Date().getFullYear() + 5) {
-        if (y < minYear) minYear = y;
-        if (y > maxYear) maxYear = y;
-      }
+    const y = b.eventYear || (b.eventDate ? new Date(b.eventDate).getFullYear() : null);
+    if (y && !isNaN(y) && y > 1980 && y <= new Date().getFullYear() + 5) {
+      if (y < minYear) minYear = y;
+      if (y > maxYear) maxYear = y;
     }
   });
   const availableYears = Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(maxYear - i));
@@ -71,8 +69,8 @@ async function AllBattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sor
       const targetYear = parseInt(year);
       if (!isNaN(targetYear)) {
         filtered = filtered.filter(b => {
-          if (!b.eventDate) return false;
-          return new Date(b.eventDate).getFullYear() === targetYear;
+          const y = b.eventYear || (b.eventDate ? new Date(b.eventDate).getFullYear() : null);
+          return y === targetYear;
         });
       }
     }
