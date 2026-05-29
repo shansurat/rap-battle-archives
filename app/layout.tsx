@@ -15,6 +15,37 @@ export const metadata: Metadata = {
     template: "%s | Rap Battle Archives",
   },
   description: "An archive of battle rap matches, emcees, and events.",
+  keywords: [
+    "Rap Battle",
+    "Battle Rap",
+    "Emcees",
+    "Hip Hop",
+    "Rap Archive",
+    "Rap League",
+    "Rap Event",
+    "Acapella Rap",
+  ],
+  authors: [{ name: "Rap Battle Archives" }],
+  creator: "Rap Battle Archives",
+  publisher: "Rap Battle Archives",
+  openGraph: {
+    type: "website",
+    locale: "en_US",
+    url: defaultUrl,
+    title: "Rap Battle Archives",
+    description: "An archive of battle rap matches, emcees, and events.",
+    siteName: "Rap Battle Archives",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Rap Battle Archives",
+    description: "An archive of battle rap matches, emcees, and events.",
+  },
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
 };
 
 export const viewport: Viewport = {

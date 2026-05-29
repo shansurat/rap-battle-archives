@@ -205,8 +205,47 @@ export default async function BattlePage({
   const heroThumbnail = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/maxresdefault.jpg` : null;
   const heroThumbnailFallback = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null;
 
+  // Calculate matchup text for JSON-LD
+  const matchupText = teamList.map(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ")).join(" vs ");
+  const orgName = battle.event?.organization?.name || "Rap Battle Archives";
+  const eventName = battle.event?.event_name || "Rap Battle";
+  const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
+  const battleUrl = `${defaultUrl}/battle/${slug}`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "VideoObject",
+    name: `${matchupText} | ${orgName} ${eventName}`,
+    description: `Watch the full video, official judge decision, and synced lyrics for ${matchupText}.`,
+    thumbnailUrl: heroThumbnail ? [heroThumbnail, heroThumbnailFallback] : [],
+    uploadDate: battle.youtube_published_at || battle.effective_date || battle.created_at,
+    embedUrl: primaryVideo ? `https://www.youtube.com/embed/${primaryVideo.youtube_id}` : undefined,
+    duration: primaryVideo?.duration_seconds ? `PT${primaryVideo.duration_seconds}S` : undefined,
+    publisher: {
+      "@type": "Organization",
+      name: orgName,
+      logo: {
+        "@type": "ImageObject",
+        url: `${defaultUrl}/favicon.ico`,
+      }
+    },
+    ...(battle.event?.date ? {
+      "publication": {
+        "@type": "BroadcastEvent",
+        "name": eventName,
+        "isLiveBroadcast": false,
+        "startDate": battle.event.date,
+      }
+    } : {})
+  };
+
   return (
     <div className="min-h-[100dvh] bg-zinc-950 text-white selection:bg-red-500/30 font-sans">
+      {/* JSON-LD Structured Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       <Suspense fallback={<div className="h-20 border-b border-zinc-900 bg-zinc-950/70" />}>
         <SiteHeader />
       </Suspense>
