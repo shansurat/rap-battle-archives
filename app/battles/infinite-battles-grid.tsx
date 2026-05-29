@@ -113,7 +113,7 @@ export function InfiniteBattlesGrid({
       ...p,
       label: getParticipantLetter(idx),
     }));
-    return viewMode === "compact" 
+    return viewMode === "compact"
       ? <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
       : <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />;
   });
@@ -123,21 +123,21 @@ export function InfiniteBattlesGrid({
     cards.forEach((child, i) => {
       columns[i % numCols].push(child);
     });
-    
+
     // In compact mode, we want smaller gaps
     const gapClass = viewMode === "compact" ? "gap-3" : "gap-5";
-    
+
     return (
-      <div 
+      <div
         className={cn(
-          "grid items-start", 
+          "grid items-start",
           gapClass,
-          numCols === 1 ? "grid-cols-1" : 
-          numCols === 2 ? "grid-cols-2" : 
-          numCols === 3 ? "grid-cols-3" : 
-          numCols === 4 ? "grid-cols-4" : 
-          numCols === 5 ? "grid-cols-5" : 
-          numCols === 6 ? "grid-cols-6" : "grid-cols-1"
+          numCols === 1 ? "grid-cols-1" :
+            numCols === 2 ? "grid-cols-2" :
+              numCols === 3 ? "grid-cols-3" :
+                numCols === 4 ? "grid-cols-4" :
+                  numCols === 5 ? "grid-cols-5" :
+                    numCols === 6 ? "grid-cols-6" : "grid-cols-1"
         )}
       >
         {columns.map((col, i) => (
@@ -157,7 +157,7 @@ export function InfiniteBattlesGrid({
     if (params.q) search.set("q", params.q);
     if (params.sort) search.set("sort", params.sort);
     if (params.order) search.set("order", params.order);
-    
+
     const y = 'year' in params ? params.year : year;
     const f = 'format' in params ? params.format : format;
     const t = 'type' in params ? params.type : type;
@@ -167,7 +167,7 @@ export function InfiniteBattlesGrid({
     if (f && f !== "any") search.set("format", f);
     if (t && t !== "any") search.set("type", t);
     if (l && l !== "any") search.set("league", l);
-    
+
     return `?${search.toString()}`;
   };
 
@@ -190,7 +190,7 @@ export function InfiniteBattlesGrid({
             <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
               {battles.length.toLocaleString()} OF {totalCount.toLocaleString()} BATTLES
             </h2>
-            
+
             {/* Mobile Only: Filter Toggle */}
             <div className="flex items-center gap-3 sm:hidden">
               <button
@@ -205,91 +205,25 @@ export function InfiniteBattlesGrid({
 
           {/* Desktop Filters Row AND Mobile Collapsible Filters */}
           <div className={cn(
-            "flex-col sm:flex-row sm:items-center sm:gap-1.5 w-full sm:w-auto",
+            "flex-col sm:flex-row sm:items-center sm:gap-0 w-full sm:w-auto",
             isMobileFiltersOpen ? "flex mt-2" : "hidden sm:flex"
           )}>
-            <div className="w-full sm:w-40 shrink-0 mb-3 sm:mb-0">
+            <div className="w-full sm:w-40 shrink-0 mb-3 sm:mb-0 mx-4">
               <BattleSearch defaultValue={searchQuery} />
             </div>
 
-            {/* Sort Dropdown */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Sort by</span>
-                    <span className="hidden sm:inline-block text-[11px] text-zinc-500 normal-case mr-1">Sort by</span>
-                    <span className="text-white sm:text-zinc-400 group-hover:text-white sm:data-[state=open]:text-white">
-                      {sortBy === "date" 
-                        ? (sortOrder === "desc" ? "Newest First" : "Oldest First") 
-                        : sortBy === "published"
-                        ? (sortOrder === "desc" ? "Recently Uploaded" : "Oldest Uploaded")
-                        : (sortOrder === "desc" ? "Most Viewed" : "Least Viewed")}
-                    </span>
-                  </div>
-                  <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md shadow-2xl py-1 px-0 z-50">
-                <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
-                  Battle Date
-                </DropdownMenuLabel>
-                <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "date" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
-                    Newest First
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "date" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
-                    Earliest First
-                  </Link>
-                </DropdownMenuItem>
-                
-                <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
-
-                <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
-                  YouTube Upload
-                </DropdownMenuLabel>
-                <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "published", order: "desc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
-                    Recently Uploaded
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "published", order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
-                    Oldest Uploaded
-                  </Link>
-                </DropdownMenuItem>
-
-                <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
-                
-                <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
-                  Battle Views
-                </DropdownMenuLabel>
-                <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
-                    Most Viewed
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}>
-                  <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
-                    Least Viewed
-                  </Link>
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
 
             {/* League Dropdown */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] text-zinc-500 normal-case sm:hidden">League</span>
                     <span className={cn(league !== "any" ? "text-white" : "sm:inline-block hidden")}>{league === "any" ? "League" : league}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {league !== "any" && (
-                      <div 
+                      <div
                         role="button"
                         tabIndex={0}
                         className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
@@ -322,14 +256,14 @@ export function InfiniteBattlesGrid({
             {/* Format Dropdown */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Format</span>
                     <span className={cn(format !== "any" ? "text-white" : "sm:inline-block hidden")}>{format === "any" ? "Format" : formatLabel(format)}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {format !== "any" && (
-                      <div 
+                      <div
                         role="button"
                         tabIndex={0}
                         className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
@@ -362,14 +296,14 @@ export function InfiniteBattlesGrid({
             {/* Type Dropdown */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Type</span>
                     <span className={cn(type !== "any" ? "text-white" : "sm:inline-block hidden")}>{type === "any" ? "Type" : formatLabel(type)}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {type !== "any" && (
-                      <div 
+                      <div
                         role="button"
                         tabIndex={0}
                         className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
@@ -402,14 +336,14 @@ export function InfiniteBattlesGrid({
             {/* Year Dropdown */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-3 sm:px-3 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white sm:data-[state=open]:bg-zinc-800 data-[state=open]:text-white sm:rounded-t-md transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none">
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
                   <div className="flex items-center gap-1.5">
                     <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Decade/Year</span>
                     <span className={cn(year !== "any" ? "text-white" : "sm:inline-block hidden")}>{year === "any" ? "Year" : year === "upcoming" ? "Upcoming" : year}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
                     {year !== "any" && (
-                      <div 
+                      <div
                         role="button"
                         tabIndex={0}
                         className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
@@ -440,7 +374,7 @@ export function InfiniteBattlesGrid({
                     </Link>
                   </DropdownMenuItem>
                 </div>
-                
+
                 <div className="grid grid-cols-4 gap-px bg-zinc-700/50">
                   {remainingYears.map((y) => (
                     <DropdownMenuItem key={y} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 flex items-center justify-center relative transition-colors text-xs", year === y ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
@@ -452,6 +386,76 @@ export function InfiniteBattlesGrid({
                 </div>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Sort Dropdown */}
+            <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
+              <span className="hidden sm:inline-block text-[11px] text-zinc-500 capitalize shrink-0 sm:-mr-1">Sort By</span>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Sort By</span>
+                      <span className="text-white sm:text-zinc-400 group-hover:text-white sm:data-[state=open]:text-white">
+                        {sortBy === "date"
+                          ? (sortOrder === "desc" ? "Newest First" : "Oldest First")
+                          : sortBy === "published"
+                            ? (sortOrder === "desc" ? "Recently Uploaded" : "Oldest Uploaded")
+                            : (sortOrder === "desc" ? "Most Viewed" : "Least Viewed")}
+                      </span>
+                    </div>
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md shadow-2xl py-1 px-0 z-50">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Battle Date
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "date" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}>
+                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
+                      Newest First
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "date" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}>
+                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
+                      Earliest First
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    YouTube Upload
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}>
+                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "published", order: "desc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
+                      Recently Uploaded
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}>
+                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "published", order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
+                      Oldest Uploaded
+                    </Link>
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Battle Views
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}>
+                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
+                      Most Viewed
+                    </Link>
+                  </DropdownMenuItem>
+                  <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}>
+                    <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
+                      Least Viewed
+                    </Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
 
             {/* Desktop View Toggles */}
             <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
@@ -473,12 +477,12 @@ export function InfiniteBattlesGrid({
           </div>
         </div>
       </div>
-{!battles.length ? (
+      {!battles.length ? (
         <div className="flex flex-col items-center justify-center py-24 mt-4">
           <div className="relative w-80 sm:w-[480px] aspect-video rounded-md overflow-hidden opacity-90 mb-6 pointer-events-none">
-            <Image 
-              src="/images/placeholders/zero-results.jpeg" 
-              alt="No results" 
+            <Image
+              src="/images/placeholders/zero-results.jpeg"
+              alt="No results"
               fill
               className="object-cover"
             />
