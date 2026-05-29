@@ -198,6 +198,11 @@ export default async function BattlesPage({
       <SiteHeader />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
+        <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
+          <h1 className="text-xl md:text-[26px] font-normal text-zinc-300 tracking-wide font-sans">
+            Until the end of time — <span className="text-zinc-400">the Philippine battle rap archive.</span>
+          </h1>
+        </div>
 
         <Suspense
           fallback={

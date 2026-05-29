@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useTransition } from "react";
 import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
 import { loadMoreBattles } from "./actions";
@@ -60,6 +60,7 @@ export function InfiniteBattlesGrid({
   const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
   const [viewMode, setViewMode] = useState<"standard" | "compact">("standard");
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
+  const [isPending, startTransition] = useTransition();
 
   // When search/sort parameters change, we need to reset the state.
   // Next.js passes down the new initialBattles, so we update state.
@@ -187,8 +188,9 @@ export function InfiniteBattlesGrid({
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-3">
           {/* Top Row: Title + Mobile Icons */}
           <div className="flex items-center justify-between w-full sm:w-auto">
-            <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500">
+            <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500 flex items-center gap-2">
               {battles.length.toLocaleString()} OF {totalCount.toLocaleString()} BATTLES
+              {isPending && <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />}
             </h2>
 
             {/* Mobile Only: Filter Toggle */}
@@ -230,7 +232,9 @@ export function InfiniteBattlesGrid({
                         onClick={(e) => {
                           e.stopPropagation();
                           e.preventDefault();
-                          router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, league: "any", format: format, type: type, sort: sortBy, order: sortOrder })}`, { scroll: false });
+                          startTransition(() => {
+                            router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, league: "any", format: format, type: type, sort: sortBy, order: sortOrder })}`, { scroll: false });
+                          });
                         }}
                       >
                         <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
@@ -270,7 +274,9 @@ export function InfiniteBattlesGrid({
                         onClick={(e) => {
                           e.stopPropagation();
                           e.preventDefault();
-                          router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, type: type, format: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                          startTransition(() => {
+                            router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, type: type, format: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                          });
                         }}
                       >
                         <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
@@ -310,7 +316,9 @@ export function InfiniteBattlesGrid({
                         onClick={(e) => {
                           e.stopPropagation();
                           e.preventDefault();
-                          router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, format: format, type: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                          startTransition(() => {
+                            router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year, format: format, type: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                          });
                         }}
                       >
                         <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
@@ -350,7 +358,9 @@ export function InfiniteBattlesGrid({
                         onClick={(e) => {
                           e.stopPropagation();
                           e.preventDefault();
-                          router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                          startTransition(() => {
+                            router.push(`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: "any", sort: sortBy, order: sortOrder })}`, { scroll: false });
+                          });
                         }}
                       >
                         <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />

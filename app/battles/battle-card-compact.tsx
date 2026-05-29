@@ -86,7 +86,7 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
                       {pIdx > 0 && (
                         <span className="inline-block w-1 h-1 rounded-full bg-zinc-800 mx-1 align-middle" />
                       )}
-                      {p.billedAs || p.emceeName || "TBD"}
+                      {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
                     </span>
                   ))}
                 </span>

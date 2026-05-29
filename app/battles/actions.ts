@@ -38,49 +38,20 @@ export async function loadMoreBattles({
     throw new Error(error.message || "Failed to load battles.");
   }
 
-  // Filter based on search query
   let filtered = mappedBattles;
   if (searchQuery) {
     const q = searchQuery.toLowerCase().trim();
-    filtered = mappedBattles.filter((b) => {
-      const nameMatch = b.title?.toLowerCase().includes(q) || b.slug?.toLowerCase().includes(q);
-      const eventMatch = b.eventName?.toLowerCase().includes(q);
-      const tournamentMatch = b.tournamentName?.toLowerCase().includes(q);
-      const hostMatch = b.hostName?.toLowerCase().includes(q);
-      const guestHostMatch = b.guestHostName?.toLowerCase().includes(q);
-      const organizationMatch = b.organizationName?.toLowerCase().includes(q);
-      const participantMatch = b.participants?.some(
-        (p: any) =>
-          p.emceeName?.toLowerCase().includes(q) ||
-          p.billedAs?.toLowerCase().includes(q) ||
-          p.organizationName?.toLowerCase().includes(q)
-      );
-      return (
-        nameMatch ||
-        eventMatch ||
-        tournamentMatch ||
-        hostMatch ||
-        guestHostMatch ||
-        organizationMatch ||
-        participantMatch
-      );
-    });
+    filtered = mappedBattles.filter(b => b.searchIndex?.includes(q));
   }
 
   if (year && year !== "any") {
     if (year === "upcoming") {
-      const now = new Date();
-      filtered = filtered.filter((b) => {
-        if (!b.eventDate) return false;
-        return new Date(b.eventDate) > now;
-      });
+      const nowMs = Date.now();
+      filtered = filtered.filter(b => b.dateMs && b.dateMs > nowMs);
     } else {
       const targetYear = parseInt(year);
       if (!isNaN(targetYear)) {
-        filtered = filtered.filter((b) => {
-          const y = b.eventYear || (b.eventDate ? new Date(b.eventDate).getFullYear() : null);
-          return y === targetYear;
-        });
+        filtered = filtered.filter(b => b.yearInt === targetYear);
       }
     }
   }
@@ -106,37 +77,21 @@ export async function loadMoreBattles({
     filtered.sort((a, b) => dir * ((a.viewCount || 0) - (b.viewCount || 0)));
   } else if (sortBy === "published") {
     filtered.sort((a, b) => {
-      const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
-      const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
-
-      if (pubA === pubB) {
-        const safeA = a.eventDate && typeof a.eventDate === "string" ? a.eventDate.replace(" ", "T") : a.eventDate;
-        const safeB = b.eventDate && typeof b.eventDate === "string" ? b.eventDate.replace(" ", "T") : b.eventDate;
-        const dateA = safeA ? new Date(safeA).getTime() : 0;
-        const dateB = safeB ? new Date(safeB).getTime() : 0;
-        return dir * (dateA - dateB);
+      if (a.publishedMs === b.publishedMs) {
+        return dir * (a.dateMs - b.dateMs);
       }
-
-      return dir * (pubA - pubB);
+      return dir * (a.publishedMs - b.publishedMs);
     });
   } else {
     filtered.sort((a, b) => {
-      if (!a.eventDate && b.eventDate) return 1;
-      if (a.eventDate && !b.eventDate) return -1;
-      if (!a.eventDate && !b.eventDate) return 0;
-
-      const safeA = typeof a.eventDate === "string" ? a.eventDate.replace(" ", "T") : a.eventDate;
-      const safeB = typeof b.eventDate === "string" ? b.eventDate.replace(" ", "T") : b.eventDate;
-      const dateA = new Date(safeA).getTime();
-      const dateB = new Date(safeB).getTime();
-
-      if (dateA === dateB) {
-        const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
-        const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
-        return dir * (pubA - pubB);
+      if (!a.dateMs && b.dateMs) return 1;
+      if (a.dateMs && !b.dateMs) return -1;
+      if (!a.dateMs && !b.dateMs) return 0;
+      
+      if (a.dateMs === b.dateMs) {
+        return dir * (a.publishedMs - b.publishedMs);
       }
-
-      return dir * (dateA - dateB);
+      return dir * (a.dateMs - b.dateMs);
     });
   }
 

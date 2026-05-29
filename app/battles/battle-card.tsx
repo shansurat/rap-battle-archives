@@ -128,7 +128,7 @@ const BattleCardInner = memo(function BattleCardInner({
                           {pIdx > 0 && (
                             <span className="inline-block w-1.5 h-1.5 rounded-full bg-zinc-800 mx-1.5 align-middle" />
                           )}
-                          {p.billedAs || p.emceeName || "TBD"}
+                          {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
                         </span>
                       ))}
                     </span>

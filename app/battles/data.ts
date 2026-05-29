@@ -109,28 +109,58 @@ export const getCachedBattles = unstable_cache(
       const isPoster = !youtubeId && !!poster?.public_url;
       const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : (poster?.public_url || null);
       const youtubePublishedAt = primaryVideo?.published_at || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].published_at : null);
+      const safeEventDate = event?.date ? (typeof event.date === 'string' ? event.date.replace(" ", "T") : event.date) : null;
+      const safeYoutubeDate = youtubePublishedAt ? (typeof youtubePublishedAt === 'string' ? youtubePublishedAt.replace(" ", "T") : youtubePublishedAt) : null;
+      
+      const mappedParticipants = participants.map((participant: any) => {
+        const emcee = participant.emcee && Array.isArray(participant.emcee) ? participant.emcee[0] : participant.emcee;
+        const organization = participant.organization && Array.isArray(participant.organization)
+          ? participant.organization[0]
+          : participant.organization;
+          
+        const pObj: any = {
+          teamSide: participant.team_side || null,
+          billedAs: participant.billed_as || null,
+          isWinner: !!participant.is_winner,
+          emceeName: emcee?.stage_name || null,
+          emceeSlug: emcee?.slug || null,
+          organizationName: organization?.name || null,
+        };
+        
+        Object.keys(pObj).forEach(key => {
+          if (pObj[key] === null || pObj[key] === false) {
+            delete pObj[key];
+          }
+        });
+        
+        return pObj;
+      });
 
-      return {
+      const searchIndex = [
+        battleTitle,
+        row.slug,
+        event?.event_name,
+        tournament?.name,
+        host?.stage_name,
+        row.guest_host_name,
+        org?.name,
+        ...mappedParticipants.map((p: any) => p.emceeName),
+        ...mappedParticipants.map((p: any) => p.billedAs),
+        ...mappedParticipants.map((p: any) => p.organizationName)
+      ].filter(Boolean).join(" ").toLowerCase();
+
+      const battleObj: any = {
         id: row.id,
         slug: row.slug || null,
         battleFormat: row.match_format || "1v1",
-        vocalFormat: row.vocal_format || "a_cappella",
-        language: row.primary_language || "Unknown",
         tournamentStage: row.tournament_stage || null,
         viewCount: row.view_count || 0,
         battleClass: row.match_type || "non_tournament_judged",
-        isPromo: !!row.is_promo,
-        guestHostName: row.guest_host_name || null,
-        hostName: host?.stage_name || null,
         eventName: event?.event_name || null,
         eventCity: event?.city || null,
-        eventCountry: event?.country || null,
         eventVenue: event?.venue_name || null,
-        eventDate: event?.date ? (typeof event.date === 'string' ? event.date.replace(" ", "T") : event.date) : null,
-        eventYear: event?.year || null,
+        eventDate: safeEventDate,
         tournamentName: tournament?.name || null,
-        tournamentYear: tournament?.year || null,
-        divisionName: division?.name || null,
         organizationName: org?.name || null,
         organizationLogo: org?.logo?.public_url || null,
         eventLogo: event?.logo?.public_url || event?.parent_event?.logo?.public_url || null,
@@ -139,23 +169,22 @@ export const getCachedBattles = unstable_cache(
         youtubeId: youtubeId,
         thumbnailUrl: thumbnailUrl,
         isPoster: isPoster,
-        youtubePublishedAt: youtubePublishedAt ? (typeof youtubePublishedAt === 'string' ? youtubePublishedAt.replace(" ", "T") : youtubePublishedAt) : null,
-        participants: participants.map((participant: any) => {
-          const emcee = participant.emcee && Array.isArray(participant.emcee) ? participant.emcee[0] : participant.emcee;
-          const organization = participant.organization && Array.isArray(participant.organization)
-            ? participant.organization[0]
-            : participant.organization;
-          return {
-            teamSide: participant.team_side || null,
-            billedAs: participant.billed_as || null,
-            isWinner: !!participant.is_winner,
-            emceeName: emcee?.stage_name || null,
-            emceeSlug: emcee?.slug || null,
-            organizationName: organization?.name || null,
-          };
-        }),
+        youtubePublishedAt: safeYoutubeDate,
+        participants: mappedParticipants,
         judgeCount: row.battle_judgments ? row.battle_judgments.length : 0,
+        searchIndex,
+        dateMs: safeEventDate ? new Date(safeEventDate).getTime() : 0,
+        publishedMs: safeYoutubeDate ? new Date(safeYoutubeDate).getTime() : 0,
+        yearInt: event?.year || (safeEventDate ? new Date(safeEventDate).getFullYear() : null)
       };
+
+      Object.keys(battleObj).forEach(key => {
+        if (battleObj[key] === null || battleObj[key] === 0 || battleObj[key] === false) {
+          delete battleObj[key];
+        }
+      });
+
+      return battleObj;
     });
   },
   ["battles-archive-list-v6"],
