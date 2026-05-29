@@ -43,7 +43,7 @@ export function BrowseDropdowns({
             <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </div>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" sideOffset={0} className="w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+        <DropdownMenuContent align="start" sideOffset={0} className="w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
           <div className="grid grid-cols-2 gap-px bg-zinc-700/50 border-b border-zinc-700/50">
             <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white text-zinc-300 bg-zinc-800 rounded-none outline-none border-none py-3 px-4 flex items-center justify-center relative transition-colors text-sm">
               <Link href={`/battles/all?year=upcoming`} scroll={false}>
@@ -75,7 +75,7 @@ export function BrowseDropdowns({
             <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </div>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+        <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
           <div className="flex flex-col bg-zinc-700/50">
             {availableLeagues.map((l) => (
               <DropdownMenuItem key={l} asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white text-zinc-300 bg-zinc-800 rounded-none outline-none border-b border-zinc-700/50 last:border-none py-3 px-4 flex items-center justify-start relative transition-colors text-sm">
@@ -95,7 +95,7 @@ export function BrowseDropdowns({
             <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </div>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+        <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
           <div className="flex flex-col bg-zinc-700/50">
             {availableFormats.map((f) => (
               <DropdownMenuItem key={f} asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white text-zinc-300 bg-zinc-800 rounded-none outline-none border-b border-zinc-700/50 last:border-none py-3 px-4 flex items-center justify-start relative transition-colors text-sm">
@@ -115,7 +115,7 @@ export function BrowseDropdowns({
             <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </div>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+        <DropdownMenuContent align="start" sideOffset={0} className="w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
           <div className="flex flex-col bg-zinc-700/50">
             {availableTypes.map((t) => (
               <DropdownMenuItem key={t} asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white text-zinc-300 bg-zinc-800 rounded-none outline-none border-b border-zinc-700/50 last:border-none py-3 px-4 flex items-center justify-start relative transition-colors text-sm">

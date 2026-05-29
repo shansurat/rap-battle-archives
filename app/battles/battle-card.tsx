@@ -78,7 +78,7 @@ const BattleCardInner = memo(function BattleCardInner({
     <div key={battle.id} className="block break-inside-avoid">
       <Link href={`/battle/${battle.slug}`} className="block group h-full">
         <article 
-          className="group relative h-full flex flex-col bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu"
+          className="group relative h-full flex flex-col bg-zinc-950 border border-zinc-900 rounded-sm overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu"
           onMouseEnter={() => setIsHovered(true)}
           onMouseLeave={() => setIsHovered(false)}
         >
@@ -272,7 +272,7 @@ const BattleCardInner = memo(function BattleCardInner({
           <div className="mt-auto flex items-center gap-2">
             <div
               className={cn(
-                "flex items-center gap-1.5 rounded-md border px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none",
+                "flex items-center gap-1.5 rounded-sm border px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none",
                 battle.battleClass === "tournament"
                   ? "bg-red-500/10 text-red-400 border-red-500/20"
                   : battle.battleClass === "promo"
@@ -294,7 +294,7 @@ const BattleCardInner = memo(function BattleCardInner({
               )}
             </div>
             {battle.battleFormat && (
-              <span className="rounded-md border border-zinc-800 bg-zinc-900/50 px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none text-zinc-500">
+              <span className="rounded-sm border border-zinc-800 bg-zinc-900/50 px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none text-zinc-500">
                 {battle.battleFormat}
               </span>
             )}

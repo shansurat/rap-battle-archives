@@ -240,7 +240,7 @@ export function InfiniteBattlesGrid({
                   </div>
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
                 <div className="flex flex-col bg-zinc-700/50">
                   {availableLeagues.map((l) => (
                     <DropdownMenuItem key={l} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", league === l ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
@@ -280,7 +280,7 @@ export function InfiniteBattlesGrid({
                   </div>
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
                 <div className="flex flex-col bg-zinc-700/50">
                   {availableFormats.map((f) => (
                     <DropdownMenuItem key={f} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", format === f ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
@@ -320,7 +320,7 @@ export function InfiniteBattlesGrid({
                   </div>
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
                 <div className="flex flex-col bg-zinc-700/50">
                   {availableTypes.map((t) => (
                     <DropdownMenuItem key={t} asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", type === t ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
@@ -360,7 +360,7 @@ export function InfiniteBattlesGrid({
                   </div>
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md rounded-tr-md shadow-2xl p-0 z-50">
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
                 <div className="grid grid-cols-2 gap-px bg-zinc-700/50 border-b border-zinc-700/50">
                   <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-center relative transition-colors text-xs", year === "upcoming" ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}>
                     <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: "upcoming", sort: sortBy, order: sortOrder })}`} scroll={false}>
@@ -406,7 +406,7 @@ export function InfiniteBattlesGrid({
                     <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
                   </div>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-md shadow-2xl py-1 px-0 z-50">
+                <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm shadow-2xl py-1 px-0 z-50">
                   <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
                     Battle Date
                   </DropdownMenuLabel>
@@ -479,7 +479,7 @@ export function InfiniteBattlesGrid({
       </div>
       {!battles.length ? (
         <div className="flex flex-col items-center justify-center py-24 mt-4">
-          <div className="relative w-80 sm:w-[480px] aspect-video rounded-md overflow-hidden opacity-90 mb-6 pointer-events-none">
+          <div className="relative w-80 sm:w-[480px] aspect-video rounded-sm overflow-hidden opacity-90 mb-6 pointer-events-none">
             <Image
               src="/images/placeholders/zero-results.jpeg"
               alt="No results"
