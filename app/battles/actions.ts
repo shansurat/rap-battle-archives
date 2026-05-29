@@ -1,9 +1,10 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 
 export async function revalidateBattlesCache() {
-  revalidatePath("/battles");
+  revalidateTag("battles", {});
+  revalidatePath("/battles", "layout");
 }
 
 import { getCachedBattles } from "./data";
@@ -87,7 +88,7 @@ export async function loadMoreBattles({
       if (!a.dateMs && b.dateMs) return 1;
       if (a.dateMs && !b.dateMs) return -1;
       if (!a.dateMs && !b.dateMs) return 0;
-      
+
       if (a.dateMs === b.dateMs) {
         return dir * (a.publishedMs - b.publishedMs);
       }
