@@ -42,9 +42,24 @@ type EmceeRow = {
   gender_identity: string | null;
   birthdate: string | null;
   death_date: string | null;
-  debut_year: number | null;
   bio_markdown: string | null;
   hometown: string | null;
+  leagues?: {
+    organization_id: string;
+    division_id: string | null;
+    debut_year: number | null;
+    is_active: boolean | null;
+    organization?: {
+      id: string;
+      name: string | null;
+      slug: string | null;
+    } | null;
+    division?: {
+      id: string;
+      name: string | null;
+      slug: string | null;
+    } | null;
+  }[];
   crews?: {
     crew_id: string;
     is_active_member: boolean;
@@ -59,8 +74,16 @@ type EmceeRow = {
 };
 
 const emceeSelectQuery = `
-      id, slug, avatar_id, stage_name, real_name, aliases, gender_identity, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
+      id, slug, avatar_id, stage_name, real_name, aliases, gender_identity, birthdate, death_date, bio_markdown, hometown, status, created_at, updated_at,
       avatar_image:avatar_id (id, public_url, alt_text, caption, credit, source_url),
+      emcee_leagues (
+        organization_id,
+        division_id,
+        debut_year,
+        is_active,
+        organization:organization_id (id, name, slug),
+        division:division_id (id, name, slug)
+      ),
       emcee_crews (
         crew_id,
         is_active_member,
@@ -98,6 +121,14 @@ function mapEmceeRow(row: any): EmceeRow {
       crew_slug: crewLink.crew?.slug || null,
       crew_logo_url: crewLink.crew?.logo_image?.public_url || null,
     })),
+    leagues: (row.emcee_leagues || []).map((leagueLink: any) => ({
+      organization_id: leagueLink.organization_id,
+      division_id: leagueLink.division_id || null,
+      debut_year: leagueLink.debut_year ?? null,
+      is_active: leagueLink.is_active ?? null,
+      organization: leagueLink.organization || null,
+      division: leagueLink.division || null,
+    })),
     socials: row.emcee_socials || [],
   };
 }
@@ -132,7 +163,6 @@ export default function EmceesManagementPage() {
     { label: "Has Avatar", value: "has_avatar" },
     { label: "Birthdate", value: "birthdate" },
     { label: "Death Date", value: "death_date" },
-    { label: "Debut Year", value: "debut_year" },
     { label: "Gender Identity", value: "gender_identity" },
     { label: "Hometown", value: "hometown" },
     { label: "Status", value: "status" },
@@ -673,22 +703,8 @@ export default function EmceesManagementPage() {
                       {renderSortIndicator("death_date")}
                     </div>
                   </th>
-                  <th
-                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
-                    onClick={() => handleHeaderSort("debut_year")}
-                    onKeyDown={(event) =>
-                      handleHeaderSortKeyDown(event, "debut_year")
-                    }
-                    role="button"
-                    tabIndex={0}
-                    aria-label="Sort by Debut Year"
-                  >
-                    <div className="flex w-full items-center justify-between gap-2 uppercase">
-                      <span className={renderColumnLabelColor("debut_year")}>
-                        Debut Year
-                      </span>
-                      {renderSortIndicator("debut_year")}
-                    </div>
+                  <th className="sticky top-0 z-40 min-w-[220px] w-[220px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">
+                    Leagues
                   </th>
                   <th
                     className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
@@ -802,7 +818,7 @@ export default function EmceesManagementPage() {
                         </div>
                         {emcee.slug && (
                           <Link
-                            href={`/emcees/${emcee.slug}`}
+                            href={`/emcee/${emcee.slug}`}
                             target="_blank"
                             className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
                             aria-label={`Open public profile for ${emcee.stage_name || "emcee"}`}
@@ -869,9 +885,32 @@ export default function EmceesManagementPage() {
                           : <span className="text-zinc-500">—</span>}
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
+                    <td className="z-0 p-0 relative min-w-[220px] w-[220px]">
                       <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {emcee.debut_year || <span className="text-zinc-500">—</span>}
+                        {emcee.leagues && emcee.leagues.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5 max-w-full">
+                            {emcee.leagues.slice(0, 3).map((league, index) => {
+                              const organizationName = league.organization?.name || league.organization_id;
+                              const divisionName = league.division?.name;
+                              const label = divisionName ? `${organizationName} / ${divisionName}` : organizationName;
+                              return (
+                                <span
+                                  key={`${league.organization_id}:${league.division_id || index}`}
+                                  className={`inline-flex items-center rounded px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest ${league.is_active ? "bg-green-500/10 text-green-400" : "bg-zinc-800 text-zinc-500"}`}
+                                >
+                                  {label}
+                                </span>
+                              );
+                            })}
+                            {emcee.leagues.length > 3 && (
+                              <span className="inline-flex items-center rounded px-2 py-0.5 text-[9px] font-bold uppercase tracking-widest bg-zinc-800 text-zinc-500">
+                                +{emcee.leagues.length - 3} more
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-zinc-500">—</span>
+                        )}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[200px] w-[200px]">

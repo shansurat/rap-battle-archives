@@ -29,7 +29,6 @@ async function EmceeDetail({ slug }: { slug: string }) {
       birthdate,
       death_date,
       gender_identity,
-      debut_year,
       bio_markdown,
       status,
       updated_at,
@@ -53,6 +52,22 @@ async function EmceeDetail({ slug }: { slug: string }) {
           logo_image:logo_id (public_url)
         )
       ),
+      emcee_leagues (
+        organization_id,
+        division_id,
+        debut_year,
+        is_active,
+        organization:organization_id (
+          id,
+          name,
+          slug
+        ),
+        division:division_id (
+          id,
+          name,
+          slug
+        )
+      ),
       emcee_socials (platform_name, url)
     `)
     .eq("slug", slug)
@@ -65,6 +80,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
 
   const emcee = data;
   const crews = emcee.emcee_crews || [];
+  const leagues = emcee.emcee_leagues || [];
   const socials = emcee.emcee_socials || [];
   const aliases = typeof emcee.aliases === "string"
     ? emcee.aliases.split(",").map((a: string) => a.trim()).filter(Boolean)
@@ -142,17 +158,6 @@ async function EmceeDetail({ slug }: { slug: string }) {
 
               {/* Key Metadata Grid */}
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-8">
-                {emcee.debut_year && (
-                  <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">
-                      Debut Year
-                    </p>
-                    <p className="text-2xl md:text-3xl font-black text-white">
-                      {emcee.debut_year}
-                    </p>
-                  </div>
-                )}
-
                 {emcee.hometown && (
                   <div>
                     <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-2">
@@ -241,6 +246,47 @@ async function EmceeDetail({ slug }: { slug: string }) {
                           {crew.crew?.name}
                         </Link>
                       )})}
+                  </div>
+                </div>
+              )}
+
+              {leagues.length > 0 && (
+                <div className="mt-8">
+                  <p className="text-xs font-bold uppercase tracking-widest text-zinc-500 mb-3">
+                    League Affiliations
+                  </p>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {leagues.map((league: any, index: number) => {
+                      const organization = Array.isArray(league.organization) ? league.organization[0] : league.organization;
+                      const division = Array.isArray(league.division) ? league.division[0] : league.division;
+                      return (
+                        <div
+                          key={`${league.organization_id}:${league.division_id || index}`}
+                          className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4"
+                        >
+                          <div className="flex items-start justify-between gap-3">
+                            <div>
+                              <p className="text-sm font-semibold text-zinc-100">
+                                {organization?.name || "Unknown League"}
+                              </p>
+                              <p className="text-xs text-zinc-400 mt-1">
+                                {division?.name ? `Division: ${division.name}` : "No division set"}
+                              </p>
+                            </div>
+                            <span
+                              className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${league.is_active ? "bg-green-500/10 text-green-400" : "bg-zinc-800 text-zinc-500"}`}
+                            >
+                              {league.is_active ? "Active" : "Inactive"}
+                            </span>
+                          </div>
+                          <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                            {league.debut_year ? <span>Debut year: {league.debut_year}</span> : null}
+                            {organization?.slug ? <span>League slug: {organization.slug}</span> : null}
+                            {division?.slug ? <span>Division slug: {division.slug}</span> : null}
+                          </div>
+                        </div>
+                      );
+                    })}
                   </div>
                 </div>
               )}

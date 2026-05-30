@@ -87,8 +87,6 @@ export async function createEmceeAction(formData: FormData): Promise<EmceeAction
   const death_date = String(formData.get("death_date") || "").trim();
   const gender_identity = String(formData.get("gender_identity") || "").trim() || "male";
   const status = String(formData.get("status") || "").trim().toLowerCase();
-  const debutYearRaw = String(formData.get("debut_year") || "").trim();
-  const debut_year = debutYearRaw ? Number(debutYearRaw) : null;
 
   if (!stage_name || !slug) {
     return { ok: false, error: "Stage name and slug are required." };
@@ -112,7 +110,6 @@ export async function createEmceeAction(formData: FormData): Promise<EmceeAction
     death_date: death_date || null,
     gender_identity: gender_identity || null,
     status,
-    debut_year,
   };
 
   const { data: createdEmcee, error: emceeInsertError } = await supabase
@@ -230,8 +227,6 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
   const death_date = String(formData.get("death_date") || "").trim();
   const gender_identity = String(formData.get("gender_identity") || "").trim() || "male";
   const status = String(formData.get("status") || "").trim().toLowerCase();
-  const debutYearRaw = String(formData.get("debut_year") || "").trim();
-  const debut_year = debutYearRaw ? Number(debutYearRaw) : null;
 
   if (!stage_name || !slug) {
     return { ok: false, error: "Stage name and slug are required." };
@@ -395,7 +390,6 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
     death_date: death_date || null,
     gender_identity: gender_identity || null,
     status,
-    debut_year,
   };
 
   if (removeAvatar && existingEmcee.avatar_id) {

@@ -161,14 +161,14 @@ export default function BattleParticipantsTab({
                         <div className="flex items-center gap-2">
                             {participant.emcee?.slug && (
                                 <Link
-                                    href={`/emcees/${participant.emcee.slug}`}
+                              href={`/emcee/${participant.emcee.slug}`}
                                     target="_blank"
                                     className="rounded-full p-2 text-zinc-500 opacity-0 transition-all hover:bg-zinc-800 hover:text-white group-hover:opacity-100"
                                     title="View public profile"
                                 >
                                     <ExternalLink size={14} />
                                 </Link>
-                            )}
+                          )}
                         </div>
                     </div>
                 ))}

@@ -22,8 +22,16 @@ import CrewDropdown, { useCrewOptions } from "@/components/admin/fields/crew-dro
 import { Skeleton } from "@/components/ui/skeleton";
 
 const emceeSelectQuery = `
-      id, slug, avatar_id, stage_name, real_name, aliases, gender_identity, birthdate, death_date, debut_year, bio_markdown, hometown, status, created_at, updated_at,
+      id, slug, avatar_id, stage_name, real_name, aliases, gender_identity, birthdate, death_date, bio_markdown, hometown, status, created_at, updated_at,
       avatar_image:avatar_id (id, public_url, alt_text, caption, credit, source_url),
+      emcee_leagues (
+        organization_id,
+        division_id,
+        debut_year,
+        is_active,
+        organization:organization_id (id, name, slug),
+        division:division_id (id, name, slug)
+      ),
       emcee_crews (
         crew_id,
         is_active_member,
@@ -60,6 +68,14 @@ function mapEmceeRow(row: any) {
       crew_name: crewLink.crew?.name || null,
       crew_slug: crewLink.crew?.slug || null,
       crew_logo_url: crewLink.crew?.logo_image?.public_url || null,
+    })),
+    leagues: (row.emcee_leagues || []).map((leagueLink: any) => ({
+      organization_id: leagueLink.organization_id,
+      division_id: leagueLink.division_id || null,
+      debut_year: leagueLink.debut_year ?? null,
+      is_active: leagueLink.is_active ?? null,
+      organization: leagueLink.organization || null,
+      division: leagueLink.division || null,
     })),
     socials: row.emcee_socials || [],
   };
@@ -362,7 +378,7 @@ export function EmceeSheetManager() {
                   )}
                   {initialData?.slug && (
                     <Link
-                      href={`/emcees/${initialData.slug}`}
+                      href={`/emcee/${initialData.slug}`}
                       target="_blank"
                       rel="noreferrer noopener"
                       className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
@@ -454,41 +470,85 @@ export function EmceeSheetManager() {
                 </div>
               ) : activeTab === "details" ? (
                 initialData && (
-                  <EmceeForm
-                    key={initialData.id}
-                    action={async (formData) => {
-                      const res = await updateEmceeAction(formData);
-                      if (res.ok) mutate("admin-emcees");
-                      return res;
-                    }}
-                    mode="edit"
-                    onAvatarChange={setEditAvatarPreview}
-                    onStageNameChange={setEditStageName}
-                    onSlugChange={setEditSlug}
-                    onClose={closeSheet}
-                    showCrewsSection={false}
-                    initialValues={{
-                      id: initialData.id,
-                      stage_name: initialData.stage_name || "",
-                      full_name: initialData.real_name || "",
-                      aliases: initialData.aliases || "",
-                      hometown: initialData.hometown || "",
-                      birthdate: initialData.birthdate || "",
-                      death_date: initialData.death_date || "",
-                      gender_identity: initialData.gender_identity || "",
-                      debut_year: initialData.debut_year || "",
-                      bio: initialData.bio_markdown || "",
-                      slug: initialData.slug || "",
-                      avatar: initialData.avatar,
-                      crews: (editCrewLinks || []).map((crew) => ({
-                        crew_id: crew.crew_id,
-                        is_active_member: crew.is_active_member,
-                      })),
-                      socials: initialData.socials,
-                      status: initialData.status,
-                      updated_at: initialData.updated_at,
-                    }}
-                  />
+                  <div className="flex flex-col">
+                    <EmceeForm
+                      key={initialData.id}
+                      action={async (formData) => {
+                        const res = await updateEmceeAction(formData);
+                        if (res.ok) mutate("admin-emcees");
+                        return res;
+                      }}
+                      mode="edit"
+                      onAvatarChange={setEditAvatarPreview}
+                      onStageNameChange={setEditStageName}
+                      onSlugChange={setEditSlug}
+                      onClose={closeSheet}
+                      showCrewsSection={false}
+                      initialValues={{
+                        id: initialData.id,
+                        stage_name: initialData.stage_name || "",
+                        full_name: initialData.real_name || "",
+                        aliases: initialData.aliases || "",
+                        hometown: initialData.hometown || "",
+                        birthdate: initialData.birthdate || "",
+                        death_date: initialData.death_date || "",
+                        gender_identity: initialData.gender_identity || "",
+                        bio: initialData.bio_markdown || "",
+                        slug: initialData.slug || "",
+                        avatar: initialData.avatar,
+                        crews: (editCrewLinks || []).map((crew) => ({
+                          crew_id: crew.crew_id,
+                          is_active_member: crew.is_active_member,
+                        })),
+                        socials: initialData.socials,
+                        status: initialData.status,
+                        updated_at: initialData.updated_at,
+                      }}
+                    />
+                    {initialData.leagues && initialData.leagues.length > 0 && (
+                      <div className="border-t border-zinc-800 px-6 py-5">
+                        <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2">
+                          <h3 className="text-sm font-semibold text-zinc-100">League affiliations</h3>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                            {initialData.leagues.length} total
+                          </span>
+                        </div>
+                        <div className="mt-4 space-y-3">
+                          {initialData.leagues.map((league: any, index: number) => {
+                            const organizationName = league.organization?.name || league.organization_id;
+                            const divisionName = league.division?.name || null;
+                            return (
+                              <div
+                                key={`${league.organization_id}:${league.division_id || index}`}
+                                className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <div>
+                                    <p className="text-sm font-semibold text-zinc-100">
+                                      {organizationName}
+                                    </p>
+                                    <p className="text-xs text-zinc-400">
+                                      {divisionName ? `Division: ${divisionName}` : "No division set"}
+                                    </p>
+                                  </div>
+                                  <span
+                                    className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${league.is_active ? "bg-green-500/10 text-green-400" : "bg-zinc-800 text-zinc-500"}`}
+                                  >
+                                    {league.is_active ? "Active" : "Inactive"}
+                                  </span>
+                                </div>
+                                <div className="mt-2 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                                  {league.debut_year ? <span>Debut year: {league.debut_year}</span> : null}
+                                  {league.organization?.slug ? <span>League slug: {league.organization.slug}</span> : null}
+                                  {league.division?.slug ? <span>Division slug: {league.division.slug}</span> : null}
+                                </div>
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )
               ) : activeTab === "crews" ? (
                 <div className="space-y-4 px-6 py-5">

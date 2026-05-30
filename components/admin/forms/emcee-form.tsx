@@ -47,7 +47,6 @@ export interface EmceeFormInitialValues {
   birthdate?: Date | string | null;
   death_date?: Date | string | null;
   gender_identity?: string;
-  debut_year?: number | string;
   bio?: string;
   slug?: string;
   status?: string;
@@ -111,7 +110,6 @@ export default function EmceeForm({
     birthdate: string;
     death_date: string;
     gender_identity: string;
-    debut_year: string;
     bio: string;
     slug: string;
     status: string;
@@ -146,9 +144,6 @@ export default function EmceeForm({
             : ""
         : "",
       gender_identity: initialValues.gender_identity || "male",
-      debut_year: initialValues.debut_year
-        ? String(initialValues.debut_year)
-        : "",
       bio: initialValues.bio || "",
       slug: initialValues.slug || "",
       status: initialValues.status || "draft",
@@ -549,28 +544,6 @@ export default function EmceeForm({
               )}
               <p className="text-xs text-zinc-500">
                 Demographic field for archive metadata.
-              </p>
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="debut_year" className="text-zinc-300 text-sm">Debut Year</Label>
-              <Input
-                id="debut_year"
-                type="number"
-                inputMode="numeric"
-                min={1900}
-                max={2100}
-                placeholder="e.g. 2012"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
-                aria-invalid={!!errors.debut_year}
-                {...register("debut_year")}
-              />
-              {errors.debut_year && (
-                <p className="text-xs text-red-500">
-                  {errors.debut_year.message as string}
-                </p>
-              )}
-              <p className="text-xs text-zinc-500">
-                Year they first appeared in notable battles.
               </p>
             </div>
           </div>
