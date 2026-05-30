@@ -49,12 +49,13 @@ export const getCachedEmcees = unstable_cache(
     }
 
     const battleCounts = new Map<string, Set<string>>();
+    const tournamentCounts = new Map<string, Set<string>>();
     let battleFrom = 0;
 
     while (true) {
       const { data, error } = await supabase
         .from("battle_participants")
-        .select("emcee_id, battle_id")
+        .select("emcee_id, battle:battle_id(id, tournament_id)")
         .range(battleFrom, battleFrom + SUPABASE_PAGE_SIZE - 1);
 
       if (error) {
@@ -64,13 +65,27 @@ export const getCachedEmcees = unstable_cache(
       if (!data || data.length === 0) break;
 
       for (const row of data) {
-        if (!row.emcee_id || !row.battle_id) continue;
+        if (!row.emcee_id) continue;
 
         if (!battleCounts.has(row.emcee_id)) {
           battleCounts.set(row.emcee_id, new Set<string>());
         }
 
-        battleCounts.get(row.emcee_id)!.add(row.battle_id);
+        const battleRows = Array.isArray(row.battle) ? row.battle : row.battle ? [row.battle] : [];
+
+        for (const battle of battleRows) {
+          if (battle?.id) {
+            battleCounts.get(row.emcee_id)!.add(battle.id);
+          }
+
+          if (!battle?.tournament_id) continue;
+
+          if (!tournamentCounts.has(row.emcee_id)) {
+            tournamentCounts.set(row.emcee_id, new Set<string>());
+          }
+
+          tournamentCounts.get(row.emcee_id)!.add(battle.tournament_id);
+        }
       }
 
       if (data.length < SUPABASE_PAGE_SIZE) break;
@@ -125,13 +140,13 @@ export const getCachedEmcees = unstable_cache(
         avatarAlt,
         searchIndex,
         battlesCount: battleCounts.get(row.id)?.size || 0,
+        tournamentsCount: tournamentCounts.get(row.id)?.size || 0,
         eventsCount: 0,
-        tournamentsCount: 0,
       };
 
       return emceeObj;
     });
   },
-  ["emcees-archive-list-v2"],
+  ["emcees-archive-list-v3"],
   { revalidate: 3600, tags: ["emcees"] }
 );

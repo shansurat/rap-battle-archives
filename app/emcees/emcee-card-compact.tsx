@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Swords, MapPin, Users } from "lucide-react";
+import { Swords, Trophy, Users } from "lucide-react";
 
 export function EmceeCardCompact({ emcee }: { emcee: any }) {
   const crewNames = emcee.crews ? emcee.crews.map((c: any) => c.name) : [];
@@ -32,9 +32,19 @@ export function EmceeCardCompact({ emcee }: { emcee: any }) {
             <h2 className="text-base font-bold tracking-tight text-white transition-colors group-hover:text-red-500 line-clamp-2 leading-tight">
               {emcee.stageName}
             </h2>
-            <div className="flex shrink-0 items-center gap-1 text-zinc-500 pt-0.5" title="Battles">
-              <Swords className="h-3 w-3" />
-              <span className="text-[10px] font-bold font-mono">{emcee.battlesCount || 0}</span>
+            <div className="flex shrink-0 items-center gap-3 text-zinc-500 pt-0.5">
+              {(emcee.battlesCount || 0) > 0 && (
+                <div className="flex items-center gap-1" title="Battles">
+                  <Swords className="h-3 w-3" />
+                  <span className="text-[10px] font-bold font-mono">{emcee.battlesCount}</span>
+                </div>
+              )}
+              {(emcee.tournamentsCount || 0) > 0 && (
+                <div className="flex items-center gap-1" title="Tournaments joined">
+                  <Trophy className="h-3 w-3" />
+                  <span className="text-[10px] font-bold font-mono">{emcee.tournamentsCount}</span>
+                </div>
+              )}
             </div>
           </div>
 
@@ -44,15 +54,6 @@ export function EmceeCardCompact({ emcee }: { emcee: any }) {
                 <Users className="h-3 w-3 text-red-900 shrink-0" />
                 <p className="text-[10px] font-bold uppercase tracking-wider text-red-600 truncate">
                   {crewNames.join(" • ")}
-                </p>
-              </div>
-            )}
-            
-            {emcee.hometown && (
-              <div className="flex max-h-0 items-center gap-1.5 min-w-0 overflow-hidden opacity-0 translate-y-1 transition-all duration-300 ease-out group-hover:max-h-6 group-hover:opacity-100 group-hover:translate-y-0">
-                <MapPin className="h-3 w-3 text-zinc-700 shrink-0" />
-                <p className="text-[10px] font-medium text-zinc-400 truncate">
-                  {emcee.hometown}
                 </p>
               </div>
             )}

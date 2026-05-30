@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Swords } from "lucide-react";
+import { Swords, Trophy } from "lucide-react";
 
 export function EmceeCard({ emcee }: { emcee: any }) {
   const crewNames = emcee.crews ? emcee.crews.map((c: any) => c.name) : [];
@@ -42,17 +42,19 @@ export function EmceeCard({ emcee }: { emcee: any }) {
               )}
             </div>
 
-            <div className="flex flex-col gap-1">
-              <div className="flex items-center gap-1.5 text-zinc-400" title="Battles">
-                <Swords className="h-4 w-4" />
-                <span className="text-sm font-bold font-mono">{emcee.battlesCount || 0}</span>
-              </div>
+            <div className="flex items-center gap-4 text-zinc-400">
+              {(emcee.battlesCount || 0) > 0 && (
+                <div className="flex items-center gap-1.5" title="Battles">
+                  <Swords className="h-4 w-4" />
+                  <span className="text-sm font-bold font-mono">{emcee.battlesCount}</span>
+                </div>
+              )}
 
-              {emcee.hometown && (
-                <p className="max-h-0 overflow-hidden text-sm text-zinc-300 opacity-0 translate-y-1 transition-all duration-300 ease-out group-hover:max-h-8 group-hover:opacity-100 group-hover:translate-y-0">
-                  <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">FROM</span>
-                  {emcee.hometown}
-                </p>
+              {(emcee.tournamentsCount || 0) > 0 && (
+                <div className="flex items-center gap-1.5" title="Tournaments joined">
+                  <Trophy className="h-4 w-4" />
+                  <span className="text-sm font-bold font-mono">{emcee.tournamentsCount}</span>
+                </div>
               )}
 
               {emcee.aliases && emcee.aliases.length > 0 && (
