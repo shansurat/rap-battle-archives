@@ -11,7 +11,7 @@ export function EmceeCard({ emcee }: { emcee: any }) {
       className="group block h-full outline-none"
     >
       <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-red-900 group-hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)] group-focus-visible:ring-2 group-focus-visible:ring-red-500 transform-gpu">
-        <figure className="relative aspect-square w-full overflow-hidden rounded-t-md bg-zinc-900 m-0 transform-gpu">
+        <figure className="relative aspect-[2/3] w-full overflow-hidden rounded-t-md bg-zinc-900 m-0 transform-gpu">
           {emcee.avatarUrl ? (
             <Image
               src={emcee.avatarUrl}
@@ -28,7 +28,7 @@ export function EmceeCard({ emcee }: { emcee: any }) {
           <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
         </figure>
 
-        <div className="relative z-10 -mt-20 flex flex-1 flex-col p-6 pt-0">
+        <div className="relative z-10 -mt-24 flex flex-1 flex-col p-6 pt-0">
           <div className="mt-auto flex flex-col gap-2 opacity-80 transition-opacity group-hover:opacity-100">
             <div className="space-y-0.5">
               <h2 className="text-3xl font-black tracking-tighter text-white drop-shadow-md transition-colors group-hover:text-red-500 line-clamp-2">
