@@ -1,0 +1,67 @@
+"use client";
+
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { cn } from "@/lib/utils";
+
+export function BrowseDropdowns({
+  availableCrews,
+  availableRegions,
+}: {
+  availableCrews: string[];
+  availableRegions: string[];
+}) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
+      <span className="hidden sm:inline-block text-[11px] font-bold uppercase tracking-widest text-zinc-400 shrink-0">Browse by</span>
+
+      <div className="grid grid-cols-2 sm:flex sm:items-center w-full sm:w-auto gap-px bg-zinc-800 border border-zinc-800 rounded sm:overflow-hidden">
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex items-center justify-between sm:justify-center gap-1 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 bg-zinc-950 hover:bg-zinc-900 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors shrink-0 outline-none cursor-pointer border-none">
+            Crew
+            <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" sideOffset={4} className="w-56 max-h-[400px] overflow-y-auto bg-zinc-900 border-zinc-800 shadow-2xl p-1 z-50">
+            {availableCrews.length > 0 ? (
+              availableCrews.map((c) => (
+                <DropdownMenuItem key={c} asChild className="cursor-pointer focus:bg-zinc-800 focus:text-white text-zinc-300 transition-colors text-sm py-2.5">
+                  <Link href={`/emcees/all?crew=${encodeURIComponent(c)}`} scroll={false}>
+                    {c}
+                  </Link>
+                </DropdownMenuItem>
+              ))
+            ) : (
+              <div className="p-4 text-xs text-zinc-500 text-center font-bold uppercase tracking-widest">No crews found</div>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger className="flex items-center justify-between sm:justify-center gap-1 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 bg-zinc-950 hover:bg-zinc-900 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors shrink-0 outline-none cursor-pointer border-none">
+            Region
+            <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" sideOffset={4} className="w-56 max-h-[400px] overflow-y-auto bg-zinc-900 border-zinc-800 shadow-2xl p-1 z-50">
+            {availableRegions.length > 0 ? (
+              availableRegions.map((r) => (
+                <DropdownMenuItem key={r} asChild className="cursor-pointer focus:bg-zinc-800 focus:text-white text-zinc-300 transition-colors text-sm py-2.5">
+                  <Link href={`/emcees/all?region=${encodeURIComponent(r)}`} scroll={false}>
+                    {r}
+                  </Link>
+                </DropdownMenuItem>
+              ))
+            ) : (
+              <div className="p-4 text-xs text-zinc-500 text-center font-bold uppercase tracking-widest">No regions found</div>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+    </div>
+  );
+}

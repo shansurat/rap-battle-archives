@@ -1,251 +1,96 @@
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { createClient } from "@/lib/supabase/server";
-import Image from "next/image";
-import Link from "next/link";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
-import { Swords, Calendar, Trophy } from "lucide-react";
+import Link from "next/link";
 import { cn } from "@/lib/utils";
-
-import { unstable_cache } from "next/cache";
+import { getCachedEmcees } from "./data";
+import { BrowseDropdowns } from "./browse-dropdowns";
+import { EmceeSearch } from "./emcee-search";
+import { EmceeCard } from "./emcee-card";
 
 export const metadata: Metadata = {
   title: "Roster | Rap Battle Archives",
   description: "A comprehensive archive of battle rappers — the roster.",
 };
 
-import { createClient as createSupabaseClient } from "@supabase/supabase-js";
-
-const getCachedEmcees = unstable_cache(
-  async (page: number) => {
-    // Use a static client (no cookies) for cached public data
-    const supabase = createSupabaseClient(
-      process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
-    );
-    const from = (page - 1) * PAGE_SIZE;
-    // Fetch one extra to check if there's a next page without doing a slow count(*)
-    const to = from + PAGE_SIZE;
-
-    return await supabase
-      .from("emcees")
-      .select(`
-        id,
-        slug,
-        stage_name,
-        hometown,
-        aliases,
-        avatar: images (
-          public_url,
-          alt_text
-        ),
-        emcee_crews ( crews ( name ) ),
-        emcee_tags ( tags ( name ) )
-      `)
-      .eq("status", "published")
-      .order("stage_name", { ascending: true })
-      .range(from, to);
-  },
-  ["emcees-roster-v2"],
-  { revalidate: 3600, tags: ["emcees"] }
-);
-
-const PAGE_SIZE = 24;
-
-async function EmceeGrid({ page }: { page: number }) {
-  // Optimized fetch: removed deep joins and ALL counts
-  const { data, error } = await getCachedEmcees(page);
-
-  if (error) {
+async function EmceeGrid() {
+  let mappedEmcees: any[] = [];
+  try {
+    mappedEmcees = await getCachedEmcees();
+  } catch (error: any) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-md border border-red-900 bg-red-950/20 text-red-500">
-        <p>Database Error: {error.message}</p>
+      <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
+        <p>Database Error: {error.message || "Failed to load the roster."}</p>
       </div>
     );
   }
 
-  const rawData = data || [];
-  const hasNextPage = rawData.length > PAGE_SIZE;
-  const emcees = rawData.slice(0, PAGE_SIZE).map((row: any) => {
-    const crews = row.emcee_crews
-      ? row.emcee_crews.map((c: any) => c.crews?.name).filter(Boolean)
-      : [];
-    const tags = row.emcee_tags
-      ? row.emcee_tags.map((t: any) => t.tags?.name).filter(Boolean)
-      : [];
+  // Extract unique crews and regions for dropdowns
+  const availableCrews = Array.from(
+    new Set(mappedEmcees.flatMap((e: any) => (e.crews || []).map((c: any) => c.name)))
+  )
+    .filter(Boolean)
+    .sort() as string[];
 
-    let avatarUrl = null;
-    let avatarAlt = null;
+  const availableRegions = Array.from(
+    new Set(mappedEmcees.map((e: any) => e.hometown).filter(Boolean))
+  ).sort() as string[];
 
-    if (row.avatar) {
-      const avatarObj = Array.isArray(row.avatar) ? row.avatar[0] : row.avatar;
-      if (avatarObj) {
-        avatarUrl = avatarObj.public_url || null;
-        avatarAlt = avatarObj.alt_text || row.stage_name;
-      }
-    }
-
-    return {
-      id: row.id,
-      slug: row.slug,
-      stageName: row.stage_name || "Unknown Emcee",
-      aliases: row.aliases || [],
-      hometown: row.hometown,
-      crews,
-      tags,
-      avatarUrl,
-      avatarAlt,
-      battlesCount: 0,
-      eventsCount: 0,
-      tournamentsCount: 0,
-    };
-  });
-
-  if (emcees.length === 0) {
-    return (
-      <div className="flex h-64 w-full flex-col items-center justify-center rounded-md border border-zinc-800 bg-zinc-900/40 text-zinc-500">
-        <p className="text-xl font-bold uppercase tracking-wider text-zinc-400">The roster is empty</p>
-        <p className="mt-2 text-sm">No emcees have been published yet.</p>
-      </div>
-    );
-  }
+  // Featured: Newest 4 additions to the roster
+  const featured = [...mappedEmcees]
+    .sort((a, b) => b.id - a.id) // Assuming higher ID is newer
+    .slice(0, 4);
 
   return (
-    <div className="flex flex-col gap-12">
-      <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-        {emcees.map((emcee) => (
-          <Link
-            href={emcee.slug ? `/emcee/${emcee.slug}` : `#`}
-            key={emcee.id}
-            className="group block h-full outline-none"
-          >
-            <article className="flex h-full flex-col overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 transition-all duration-300 group-hover:-translate-y-1 group-hover:border-red-900 group-hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)] group-focus-visible:ring-2 group-focus-visible:ring-red-500 transform-gpu">
-              <figure className="relative aspect-square w-full overflow-hidden rounded-t-md bg-zinc-900 m-0 transform-gpu">
-                {emcee.avatarUrl ? (
-                  <Image
-                    src={emcee.avatarUrl}
-                    alt={emcee.avatarAlt}
-                    fill
-                    className="object-cover transition-all duration-700 ease-in-out group-hover:scale-105 group-hover:opacity-90 grayscale group-hover:grayscale-0"
-                    sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
-                  />
-                ) : (
-                  <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
-                    <span className="font-mono text-xs uppercase tracking-widest text-zinc-700">No Image</span>
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
-              </figure>
-
-              <div className="relative z-10 -mt-20 flex flex-1 flex-col p-6 pt-0">
-                <h2 className="mb-1 text-3xl font-black tracking-tighter text-white drop-shadow-md transition-colors group-hover:text-red-500 line-clamp-2">
-                  {emcee.stageName}
-                </h2>
-
-                {emcee.crews.length > 0 && (
-                  <p className="mb-4 text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
-                    {emcee.crews.join(" • ")}
-                  </p>
-                )}
-
-                <div className="mt-auto flex flex-col gap-4 opacity-80 transition-opacity group-hover:opacity-100">
-                  <div className="flex flex-wrap items-center gap-4 text-zinc-400">
-                    <div className="flex items-center gap-1.5" title="Battles">
-                      <Swords className="h-4 w-4" />
-                      <span className="text-sm font-bold font-mono">{emcee.battlesCount}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5" title="Events">
-                      <Calendar className="h-4 w-4" />
-                      <span className="text-sm font-bold font-mono">{emcee.eventsCount}</span>
-                    </div>
-                    <div className="flex items-center gap-1.5" title="Tournaments">
-                      <Trophy className="h-4 w-4" />
-                      <span className="text-sm font-bold font-mono">{emcee.tournamentsCount}</span>
-                    </div>
-                  </div>
-
-                  <div className="flex flex-col gap-1.5">
-                    {emcee.hometown && (
-                      <p className="text-sm text-zinc-300">
-                        <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">FROM</span>
-                        {emcee.hometown}
-                      </p>
-                    )}
-                    {emcee.aliases.length > 0 && (
-                      <p className="line-clamp-1 text-sm text-zinc-300">
-                        <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">AKA</span>
-                        {emcee.aliases.join(", ")}
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </div>
-            </article>
-          </Link>
-        ))}
+    <div className="flex flex-col gap-10">
+      {/* Filter / Search Bar */}
+      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mt-2">
+        <BrowseDropdowns 
+          availableCrews={availableCrews}
+          availableRegions={availableRegions}
+        />
+        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full lg:w-auto mt-2 lg:mt-0">
+          <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400 whitespace-nowrap px-1">Find an emcee</span>
+          <div className="w-full sm:w-80 shrink-0">
+            <EmceeSearch defaultValue="" redirectPath="/emcees/all" searchOnChange={false} size="large" />
+          </div>
+        </div>
       </div>
 
-      {/* Pagination Controls - Simplified to avoid COUNT(*) */}
-      <nav className="flex items-center justify-center gap-2 py-8 border-t border-zinc-900 mt-8">
-        <Link
-          href={`/emcees?page=${Math.max(1, page - 1)}`}
-          className={cn(
-            "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
-            page <= 1 && "pointer-events-none opacity-20"
-          )}
-        >
-          Prev
-        </Link>
-        
-        <div className="flex items-center gap-1 px-4">
-          <span className="text-zinc-600 text-[10px] uppercase font-bold tracking-widest mr-2">Page</span>
-          <span className="text-sm font-black text-red-600 font-mono">{page}</span>
+      {/* Featured Section */}
+      <section>
+        <div className="flex items-end justify-between border-b border-zinc-800 pb-2 mb-4">
+          <h2 className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">
+            Recently Added
+          </h2>
+          <Link href="/emcees/all" className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 transition-colors">
+            Full Roster
+          </Link>
         </div>
-
-        <Link
-          href={`/emcees?page=${page + 1}`}
-          className={cn(
-            "flex h-10 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950 px-4 text-sm font-bold uppercase tracking-widest text-zinc-400 transition-all hover:bg-zinc-900 hover:text-white active:scale-95",
-            !hasNextPage && "pointer-events-none opacity-20"
-          )}
-        >
-          Next
-        </Link>
-      </nav>
+        <div className="w-full">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-start">
+            {featured.map(emcee => (
+              <EmceeCard key={emcee.id} emcee={emcee} />
+            ))}
+          </div>
+        </div>
+      </section>
     </div>
   );
 }
 
-async function RosterSection({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string }>;
-}) {
-  const { page } = await searchParams;
-  const currentPage = Number(page) || 1;
-
-  return <EmceeGrid page={currentPage} />;
-}
-
-export default function EmceesRosterPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string }>;
-}) {
+export default function EmceesRosterPage() {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">
-        <header className="mb-16 md:mb-24 flex flex-col items-center text-center">
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-white mb-6">
-            The <span className="text-red-600 block sm:inline">Roster</span>
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
+        <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
+          <h1 className="text-xl md:text-[26px] font-normal text-zinc-300 tracking-wide font-sans">
+            The heavyweight legends — <span className="text-zinc-400">and the next generation of emcees.</span>
           </h1>
-          <p className="max-w-2xl text-lg md:text-xl text-zinc-400">
-            A comprehensive archive of the greatest battle rap legends, heavyweights, and rising prospects.
-          </p>
-        </header>
+        </div>
 
         <Suspense
           fallback={
@@ -263,7 +108,7 @@ export default function EmceesRosterPage({
             </div>
           }
         >
-          <RosterSection searchParams={searchParams} />
+          <EmceeGrid />
         </Suspense>
       </main>
 
