@@ -48,6 +48,36 @@ export const getCachedEmcees = unstable_cache(
       from += SUPABASE_PAGE_SIZE;
     }
 
+    const battleCounts = new Map<string, Set<string>>();
+    let battleFrom = 0;
+
+    while (true) {
+      const { data, error } = await supabase
+        .from("battle_participants")
+        .select("emcee_id, battle_id")
+        .range(battleFrom, battleFrom + SUPABASE_PAGE_SIZE - 1);
+
+      if (error) {
+        throw error;
+      }
+
+      if (!data || data.length === 0) break;
+
+      for (const row of data) {
+        if (!row.emcee_id || !row.battle_id) continue;
+
+        if (!battleCounts.has(row.emcee_id)) {
+          battleCounts.set(row.emcee_id, new Set<string>());
+        }
+
+        battleCounts.get(row.emcee_id)!.add(row.battle_id);
+      }
+
+      if (data.length < SUPABASE_PAGE_SIZE) break;
+
+      battleFrom += SUPABASE_PAGE_SIZE;
+    }
+
     return allData.map((row: any) => {
       const crews = row.emcee_crews
         ? row.emcee_crews.map((c: any) => ({
@@ -94,8 +124,7 @@ export const getCachedEmcees = unstable_cache(
         avatarUrl,
         avatarAlt,
         searchIndex,
-        // Placeholder counts for now to match UI expectations
-        battlesCount: 0,
+        battlesCount: battleCounts.get(row.id)?.size || 0,
         eventsCount: 0,
         tournamentsCount: 0,
       };
@@ -103,6 +132,6 @@ export const getCachedEmcees = unstable_cache(
       return emceeObj;
     });
   },
-  ["emcees-archive-list-v1"],
+  ["emcees-archive-list-v2"],
   { revalidate: 3600, tags: ["emcees"] }
 );

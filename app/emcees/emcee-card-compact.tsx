@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Swords, MapPin, Users } from "lucide-react";
-import { cn } from "@/lib/utils";
 
 export function EmceeCardCompact({ emcee }: { emcee: any }) {
   const crewNames = emcee.crews ? emcee.crews.map((c: any) => c.name) : [];
@@ -28,18 +27,18 @@ export function EmceeCardCompact({ emcee }: { emcee: any }) {
           )}
         </figure>
 
-        <div className="flex flex-1 flex-col min-w-0">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-base font-bold tracking-tight text-white transition-colors group-hover:text-red-500 line-clamp-1">
+        <div className="flex flex-1 flex-col min-w-0 justify-center gap-0.5">
+          <div className="flex items-start justify-between gap-2">
+            <h2 className="text-base font-bold tracking-tight text-white transition-colors group-hover:text-red-500 line-clamp-2 leading-tight">
               {emcee.stageName}
             </h2>
-            <div className="flex items-center gap-1 text-zinc-500" title="Battles">
+            <div className="flex shrink-0 items-center gap-1 text-zinc-500 pt-0.5" title="Battles">
               <Swords className="h-3 w-3" />
               <span className="text-[10px] font-bold font-mono">{emcee.battlesCount || 0}</span>
             </div>
           </div>
 
-          <div className="flex flex-col gap-0.5 mt-0.5">
+          <div className="flex flex-col gap-0.5 -mt-0.5">
             {crewNames.length > 0 && (
               <div className="flex items-center gap-1.5 min-w-0">
                 <Users className="h-3 w-3 text-red-900 shrink-0" />
@@ -50,7 +49,7 @@ export function EmceeCardCompact({ emcee }: { emcee: any }) {
             )}
             
             {emcee.hometown && (
-              <div className="flex items-center gap-1.5 min-w-0">
+              <div className="flex max-h-0 items-center gap-1.5 min-w-0 overflow-hidden opacity-0 translate-y-1 transition-all duration-300 ease-out group-hover:max-h-6 group-hover:opacity-100 group-hover:translate-y-0">
                 <MapPin className="h-3 w-3 text-zinc-700 shrink-0" />
                 <p className="text-[10px] font-medium text-zinc-400 truncate">
                   {emcee.hometown}

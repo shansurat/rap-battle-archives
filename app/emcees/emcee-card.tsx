@@ -1,7 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Swords, Calendar, Trophy } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { Swords } from "lucide-react";
 
 export function EmceeCard({ emcee }: { emcee: any }) {
   const crewNames = emcee.crews ? emcee.crews.map((c: any) => c.name) : [];
@@ -30,39 +29,32 @@ export function EmceeCard({ emcee }: { emcee: any }) {
         </figure>
 
         <div className="relative z-10 -mt-20 flex flex-1 flex-col p-6 pt-0">
-          <h2 className="mb-1 text-3xl font-black tracking-tighter text-white drop-shadow-md transition-colors group-hover:text-red-500 line-clamp-2">
-            {emcee.stageName}
-          </h2>
+          <div className="mt-auto flex flex-col gap-2 opacity-80 transition-opacity group-hover:opacity-100">
+            <div className="space-y-0.5">
+              <h2 className="text-3xl font-black tracking-tighter text-white drop-shadow-md transition-colors group-hover:text-red-500 line-clamp-2">
+                {emcee.stageName}
+              </h2>
 
-          {crewNames.length > 0 && (
-            <p className="mb-4 text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
-              {crewNames.join(" • ")}
-            </p>
-          )}
+              {crewNames.length > 0 && (
+                <p className="text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
+                  {crewNames.join(" • ")}
+                </p>
+              )}
+            </div>
 
-          <div className="mt-auto flex flex-col gap-4 opacity-80 transition-opacity group-hover:opacity-100">
-            <div className="flex flex-wrap items-center gap-4 text-zinc-400">
-              <div className="flex items-center gap-1.5" title="Battles">
+            <div className="flex flex-col gap-1">
+              <div className="flex items-center gap-1.5 text-zinc-400" title="Battles">
                 <Swords className="h-4 w-4" />
                 <span className="text-sm font-bold font-mono">{emcee.battlesCount || 0}</span>
               </div>
-              <div className="flex items-center gap-1.5" title="Events">
-                <Calendar className="h-4 w-4" />
-                <span className="text-sm font-bold font-mono">{emcee.eventsCount || 0}</span>
-              </div>
-              <div className="flex items-center gap-1.5" title="Tournaments">
-                <Trophy className="h-4 w-4" />
-                <span className="text-sm font-bold font-mono">{emcee.tournamentsCount || 0}</span>
-              </div>
-            </div>
 
-            <div className="flex flex-col gap-1.5">
               {emcee.hometown && (
-                <p className="text-sm text-zinc-300">
+                <p className="max-h-0 overflow-hidden text-sm text-zinc-300 opacity-0 translate-y-1 transition-all duration-300 ease-out group-hover:max-h-8 group-hover:opacity-100 group-hover:translate-y-0">
                   <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">FROM</span>
                   {emcee.hometown}
                 </p>
               )}
+
               {emcee.aliases && emcee.aliases.length > 0 && (
                 <p className="line-clamp-1 text-sm text-zinc-300">
                   <span className="font-bold text-zinc-600 mr-2 text-xs tracking-wider">AKA</span>
