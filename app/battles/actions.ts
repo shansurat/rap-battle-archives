@@ -18,6 +18,11 @@ export async function loadMoreBattles({
   format = "any",
   type = "any",
   league = "any",
+  promo = "show",
+  judged = "show",
+  tournament = "show",
+  unreleased = "show",
+  upcoming = "show",
 }: {
   page?: number;
   searchQuery?: string;
@@ -27,6 +32,11 @@ export async function loadMoreBattles({
   format?: string;
   type?: string;
   league?: string;
+  promo?: string;
+  judged?: string;
+  tournament?: string;
+  unreleased?: string;
+  upcoming?: string;
 }) {
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
@@ -67,6 +77,27 @@ export async function loadMoreBattles({
 
   if (league && league !== "any") {
     filtered = filtered.filter(b => b.organizationName === league);
+  }
+
+  if (promo === "hide") {
+    filtered = filtered.filter(b => !b.isPromo);
+  }
+  
+  if (judged === "hide") {
+    filtered = filtered.filter(b => !b.judgeCount || b.judgeCount === 0);
+  }
+
+  if (tournament === "hide") {
+    filtered = filtered.filter(b => !b.tournamentName && !b.tournamentStage);
+  }
+
+  if (unreleased === "hide") {
+    filtered = filtered.filter(b => !!b.youtubeId);
+  }
+
+  if (upcoming === "hide") {
+    const nowMs = Date.now();
+    filtered = filtered.filter(b => !(b.dateMs && b.dateMs > nowMs));
   }
 
   if (sortBy === "views" || sortBy === "published") {

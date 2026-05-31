@@ -12,8 +12,8 @@ export const metadata: Metadata = {
   description: "Explore the archive of all battle rap matchups.",
 };
 
-async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string }> }) {
-  const { page: pageParam, q, sort, order, year: yearParam, format: formatParam, type: typeParam, league: leagueParam } = await searchParams;
+async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: string }> }) {
+  const { page: pageParam, q, sort, order, year: yearParam, format: formatParam, type: typeParam, league: leagueParam, promo: promoParam, judged: judgedParam, tournament: tournamentParam, unreleased: unreleasedParam, upcoming: upcomingParam, fadeUnreleased: fadeUnreleasedParam } = await searchParams;
   const page = Number(pageParam) || 1;
   const searchQuery = q || "";
   const sortBy = sort === "views" ? "views" : sort === "published" ? "published" : "date";
@@ -22,6 +22,12 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
   const format = formatParam || "any";
   const type = typeParam || "any";
   const league = leagueParam || "any";
+  const promo = promoParam || "show";
+  const judged = judgedParam || "show";
+  const tournament = tournamentParam || "show";
+  const unreleased = unreleasedParam || "show";
+  const upcoming = upcomingParam || "show";
+  const fadeUnreleased = fadeUnreleasedParam === "true";
 
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
@@ -79,6 +85,27 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
     filtered = filtered.filter(b => b.organizationName === league);
   }
 
+  if (promo === "hide") {
+    filtered = filtered.filter(b => !b.isPromo);
+  }
+  
+  if (judged === "hide") {
+    filtered = filtered.filter(b => !b.judgeCount || b.judgeCount === 0);
+  }
+
+  if (tournament === "hide") {
+    filtered = filtered.filter(b => !b.tournamentName && !b.tournamentStage);
+  }
+
+  if (unreleased === "hide") {
+    filtered = filtered.filter(b => !!b.youtubeId);
+  }
+
+  if (upcoming === "hide") {
+    const nowMs = Date.now();
+    filtered = filtered.filter(b => !(b.dateMs && b.dateMs > nowMs));
+  }
+
   if (sortBy === "views" || sortBy === "published") {
     filtered = filtered.filter(b => !!b.youtubeId);
   }
@@ -134,6 +161,12 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
           availableFormats={availableFormats}
           availableTypes={availableTypes}
           availableLeagues={availableLeagues}
+          promo={promo}
+          judged={judged}
+          tournament={tournament}
+          unreleased={unreleased}
+          upcoming={upcoming}
+          fadeUnreleased={fadeUnreleased}
         />
       </BattleViewProvider>
     </div>

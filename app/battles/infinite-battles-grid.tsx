@@ -5,7 +5,7 @@ import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
 import { loadMoreBattles } from "./actions";
 import { cn } from "@/lib/utils";
-import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal } from "lucide-react";
+import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Eye } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
 import { BattleSearch } from "./battle-search";
 
 // Assign participant letters: a, b, c, ...
@@ -38,6 +39,12 @@ export function InfiniteBattlesGrid({
   availableFormats = [],
   availableTypes = [],
   availableLeagues = [],
+  promo = "show",
+  judged = "show",
+  tournament = "show",
+  unreleased = "show",
+  upcoming = "show",
+  fadeUnreleased = false,
 }: {
   initialBattles: any[];
   totalCount: number;
@@ -52,6 +59,12 @@ export function InfiniteBattlesGrid({
   availableFormats?: string[];
   availableTypes?: string[];
   availableLeagues?: string[];
+  promo?: string;
+  judged?: string;
+  tournament?: string;
+  unreleased?: string;
+  upcoming?: string;
+  fadeUnreleased?: boolean;
 }) {
   const router = useRouter();
   const [battles, setBattles] = useState<any[]>(initialBattles);
@@ -68,7 +81,7 @@ export function InfiniteBattlesGrid({
     setBattles(initialBattles);
     setPage(1);
     setHasMore(initialBattles.length < totalCount);
-  }, [initialBattles, totalCount, searchQuery, sortBy, sortOrder, year, format, type, league]);
+  }, [initialBattles, totalCount, searchQuery, sortBy, sortOrder, year, format, type, league, promo, judged, tournament, unreleased, upcoming]);
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -77,7 +90,7 @@ export function InfiniteBattlesGrid({
     setLoading(true);
     try {
       const nextPage = page + 1;
-      const res = await loadMoreBattles({ page: nextPage, searchQuery, sortBy, sortOrder, year, format, type, league });
+      const res = await loadMoreBattles({ page: nextPage, searchQuery, sortBy, sortOrder, year, format, type, league, promo, judged, tournament, unreleased, upcoming });
       if (res.battles.length === 0) {
         setHasMore(false);
       } else {
@@ -90,7 +103,7 @@ export function InfiniteBattlesGrid({
     } finally {
       setLoading(false);
     }
-  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, year, format, type, league, battles.length, totalCount]);
+  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, year, format, type, league, promo, judged, tournament, unreleased, upcoming, battles.length, totalCount]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -114,9 +127,17 @@ export function InfiniteBattlesGrid({
       ...p,
       label: getParticipantLetter(idx),
     }));
-    return viewMode === "compact"
-      ? <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
-      : <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />;
+    
+    const isUnreleased = !battle.youtubeId;
+    const fadeClass = fadeUnreleased && isUnreleased ? "opacity-30 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300" : "";
+
+    return (
+      <div key={battle.id} className={fadeClass}>
+        {viewMode === "compact"
+          ? <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
+          : <BattleCard battle={battle} participantsWithLabels={participantsWithLabels} />}
+      </div>
+    );
   });
 
   const renderCols = (numCols: number) => {
@@ -153,7 +174,7 @@ export function InfiniteBattlesGrid({
 
 
   // Build query string helper for links
-  const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string }) => {
+  const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: boolean }) => {
     const search = new URLSearchParams();
     if (params.q) search.set("q", params.q);
     if (params.sort) search.set("sort", params.sort);
@@ -163,11 +184,23 @@ export function InfiniteBattlesGrid({
     const f = 'format' in params ? params.format : format;
     const t = 'type' in params ? params.type : type;
     const l = 'league' in params ? params.league : league;
+    const p = 'promo' in params ? params.promo : promo;
+    const j = 'judged' in params ? params.judged : judged;
+    const tm = 'tournament' in params ? params.tournament : tournament;
+    const ur = 'unreleased' in params ? params.unreleased : unreleased;
+    const uc = 'upcoming' in params ? params.upcoming : upcoming;
+    const fu = 'fadeUnreleased' in params ? params.fadeUnreleased : fadeUnreleased;
 
     if (y && y !== "any") search.set("year", y);
     if (f && f !== "any") search.set("format", f);
     if (t && t !== "any") search.set("type", t);
     if (l && l !== "any") search.set("league", l);
+    if (p && p !== "show") search.set("promo", p);
+    if (j && j !== "show") search.set("judged", j);
+    if (tm && tm !== "show") search.set("tournament", tm);
+    if (ur && ur !== "show") search.set("unreleased", ur);
+    if (uc && uc !== "show") search.set("upcoming", uc);
+    if (fu) search.set("fadeUnreleased", "true");
 
     return `?${search.toString()}`;
   };
@@ -471,6 +504,72 @@ export function InfiniteBattlesGrid({
             </div>
 
 
+            {/* View Filters Dropdown */}
+            <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Filters</span>
+                      <Eye className="w-4 h-4 transition-colors hidden sm:block" />
+                    </div>
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={0} className="w-full sm:w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm shadow-2xl p-0 z-50">
+                  <div className="flex items-center justify-between px-3 py-2.5 border-b border-zinc-700/50">
+                    <span className="text-xs font-semibold text-white">Fade not yet uploaded</span>
+                    <Switch
+                      checked={fadeUnreleased}
+                      onCheckedChange={(checked) => {
+                        startTransition(() => {
+                          router.push(`/battles/all${buildQuery({ page: 1, fadeUnreleased: checked })}`, { scroll: false });
+                        });
+                      }}
+                      className="data-[state=checked]:bg-zinc-600"
+                    />
+                  </div>
+                  
+                  <div className="flex flex-col bg-zinc-700/50 pb-1 pt-1">
+                    <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                      Content Filters
+                    </DropdownMenuLabel>
+                    
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-zinc-300">
+                      <Link href={`/battles/all${buildQuery({ page: 1, promo: promo === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
+                        {promo === "show" ? "Hide promo battles" : "Show promo battles"}
+                      </Link>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-zinc-300">
+                      <Link href={`/battles/all${buildQuery({ page: 1, judged: judged === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
+                        {judged === "show" ? "Hide judged battles" : "Show judged battles"}
+                      </Link>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-zinc-300">
+                      <Link href={`/battles/all${buildQuery({ page: 1, tournament: tournament === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
+                        {tournament === "show" ? "Hide tournament battles" : "Show tournament battles"}
+                      </Link>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-zinc-300">
+                      <Link href={`/battles/all${buildQuery({ page: 1, unreleased: unreleased === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
+                        {unreleased === "show" ? "Hide unreleased battles" : "Show unreleased battles"}
+                      </Link>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-zinc-300">
+                      <Link href={`/battles/all${buildQuery({ page: 1, upcoming: upcoming === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
+                        {upcoming === "show" ? "Hide upcoming battles" : "Show upcoming battles"}
+                      </Link>
+                    </DropdownMenuItem>
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+
             {/* Desktop View Toggles */}
             <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
               <button
@@ -516,7 +615,14 @@ export function InfiniteBattlesGrid({
                   ...p,
                   label: getParticipantLetter(idx),
                 }));
-                return <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />;
+                const isUnreleased = !battle.youtubeId;
+                const fadeClass = fadeUnreleased && isUnreleased ? "opacity-30 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300" : "";
+                
+                return (
+                  <div key={battle.id} className={fadeClass}>
+                    <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
+                  </div>
+                );
               })}
             </div>
           </div>
