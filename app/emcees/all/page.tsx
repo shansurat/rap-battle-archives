@@ -117,7 +117,7 @@ export default function AllEmceesPage({
     <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-12">
+      <main className="flex-1 w-full max-w-7xl mx-auto p-6">
         <EmceeViewProvider>
           <Suspense fallback={
             <div className="flex items-center justify-center h-64">

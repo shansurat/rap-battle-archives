@@ -98,7 +98,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
       if (!a.dateMs && b.dateMs) return 1;
       if (a.dateMs && !b.dateMs) return -1;
       if (!a.dateMs && !b.dateMs) return 0;
-      
+
       if (a.dateMs === b.dateMs) {
         return dir * (a.publishedMs - b.publishedMs);
       }
@@ -118,13 +118,13 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
   availableLeagues.sort();
 
   return (
-    <div className="flex flex-col gap-10 mt-8">
+    <div className="flex flex-col gap-10">
       <BattleViewProvider>
-        <InfiniteBattlesGrid 
-          initialBattles={battles} 
-          totalCount={count} 
-          searchQuery={searchQuery} 
-          sortBy={sortBy} 
+        <InfiniteBattlesGrid
+          initialBattles={battles}
+          totalCount={count}
+          searchQuery={searchQuery}
+          sortBy={sortBy}
           sortOrder={sortOrder}
           year={year}
           availableYears={availableYears}
@@ -149,8 +149,8 @@ export default function AllBattlesPage({
   return (
     <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
-      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
-        
+      <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-8">
+
         <Suspense
           fallback={
             <div className="flex flex-col items-center justify-center py-32 opacity-50">
