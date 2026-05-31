@@ -71,7 +71,7 @@ export function BattleLinkPopover({ entityId, mode, onLink }: BattleLinkPopoverP
           .select(`
             id,
             slug,
-            ${foreignField},
+            ${mode === "event" ? "event_id," : "tournament_battles(tournament_id),"}
             battle_participants (
               billed_as,
               emcee:emcees (stage_name)
@@ -85,7 +85,7 @@ export function BattleLinkPopover({ entityId, mode, onLink }: BattleLinkPopoverP
             battle:battle_id (
               id,
               slug,
-              ${foreignField},
+              ${mode === "event" ? "event_id," : "tournament_battles(tournament_id),"}
               battle_participants (
                 billed_as,
                 emcee:emcees (stage_name)
@@ -119,11 +119,20 @@ export function BattleLinkPopover({ entityId, mode, onLink }: BattleLinkPopoverP
         if (participants.length > 0) {
           displayTitle = participants.map((p: any) => p.billedAs).join(" vs ");
         }
+        
+        let linkedEntityId = null;
+        if (mode === "event") {
+          linkedEntityId = battle.event_id || null;
+        } else {
+          const tb = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
+          linkedEntityId = tb?.tournament_id || null;
+        }
+
         return {
           id: battle.id,
           title: displayTitle,
           slug: battle.slug,
-          linkedEntityId: battle[foreignField] || null,
+          linkedEntityId,
         };
       });
     }
