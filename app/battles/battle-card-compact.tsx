@@ -2,6 +2,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { Eye, Clock, Trophy, Flame, Activity, Gavel } from "lucide-react";
+import { MarqueeText } from "@/components/ui/marquee-text";
 
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -64,34 +65,39 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
         </figure>
 
         <div className="flex flex-col flex-1 p-2 pt-0 -mt-12 z-10 gap-1">
-          <div className="flex items-end justify-between gap-2 h-[40px]">
-            <h2 className="text-sm font-bold leading-tight text-white group-hover:text-red-500 transition-colors line-clamp-2 drop-shadow-sm flex-1">
-            {(() => {
-              const teamMap = groupParticipantsByTeam(participantsWithLabels);
-              const teams = Object.values(teamMap);
-              if (teams.length < 2) {
-                return battle.title;
-              }
-              return teams.map((team: any[], tIdx: number) => (
-                <span key={tIdx}>
-                  {tIdx > 0 && (
-                    <>
-                      {" "}
-                      <span className="text-[10px] font-black uppercase text-zinc-500 px-1 italic opacity-60">vs</span>
-                      {" "}
-                    </>
-                  )}
-                  {team.map((p: any, pIdx: number) => (
-                    <span key={pIdx}>
-                      {pIdx > 0 && (
-                        <span className="inline-block w-1 h-1 rounded-full bg-zinc-800 mx-1 align-middle" />
+          <div className="flex items-end justify-between gap-2 h-[40px] overflow-hidden">
+            <h2 className="text-sm font-bold leading-tight text-white group-hover:text-red-500 transition-colors drop-shadow-sm flex-1 overflow-hidden w-full flex">
+              <MarqueeText 
+                className="w-full"
+                separator={<span className="text-[10px] font-black uppercase text-zinc-500 italic opacity-60">vs</span>}
+              >
+                {(() => {
+                  const teamMap = groupParticipantsByTeam(participantsWithLabels);
+                  const teams = Object.values(teamMap);
+                  if (teams.length < 2) {
+                    return battle.title;
+                  }
+                  return teams.map((team: any[], tIdx: number) => (
+                    <span key={tIdx}>
+                      {tIdx > 0 && (
+                        <>
+                          {" "}
+                          <span className="text-[10px] font-black uppercase text-zinc-500 px-1 italic opacity-60">vs</span>
+                          {" "}
+                        </>
                       )}
-                      {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
+                      {team.map((p: any, pIdx: number) => (
+                        <span key={pIdx}>
+                          {pIdx > 0 && (
+                            <span className="text-[10px] font-black uppercase text-zinc-500 px-1 italic opacity-60">/</span>
+                          )}
+                          {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
+                        </span>
+                      ))}
                     </span>
-                  ))}
-                </span>
-              ));
-            })()}
+                  ));
+                })()}
+              </MarqueeText>
             </h2>
             <div 
               className={cn(

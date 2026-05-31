@@ -60,18 +60,18 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       if (!a.eventDate && b.eventDate) return 1;
       if (a.eventDate && !b.eventDate) return -1;
       if (!a.eventDate && !b.eventDate) return 0;
-      
+
       const safeA = typeof a.eventDate === 'string' ? a.eventDate.replace(" ", "T") : a.eventDate;
       const safeB = typeof b.eventDate === 'string' ? b.eventDate.replace(" ", "T") : b.eventDate;
       const dateA = new Date(safeA).getTime();
       const dateB = new Date(safeB).getTime();
-      
+
       if (dateA === dateB) {
         const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
         const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
         return dir * (pubA - pubB);
       }
-      
+
       return dir * (dateA - dateB);
     });
   }
@@ -119,7 +119,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
 
       {/* Filter / Search Bar */}
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mt-2">
-        <BrowseDropdowns 
+        <BrowseDropdowns
           availableYears={availableYears}
           availableFormats={availableFormats}
           availableTypes={availableTypes}
@@ -137,7 +137,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       <section>
         <div className="flex items-end justify-between border-b border-zinc-800 pb-2 mb-4">
           <h2 className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">
-            Newest Battles
+            Recently Uploaded
           </h2>
           <Link href="/battles/all" className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 transition-colors">
             More
