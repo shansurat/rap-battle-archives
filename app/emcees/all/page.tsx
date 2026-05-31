@@ -15,13 +15,15 @@ export const metadata: Metadata = {
 async function EmceeBrowser({
   searchParams,
 }: {
-  searchParams: any;
+  searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const q = searchParams.q || "";
-  const sortBy = searchParams.sortBy || "name";
-  const sortOrder = (searchParams.sortOrder as "asc" | "desc") || "asc";
-  const crew = searchParams.crew || "any";
-  const region = searchParams.region || "any";
+  const resolvedParams = await searchParams;
+  const q = (resolvedParams.q as string) || "";
+  const sortBy = (resolvedParams.sortBy as string) || "name";
+  const sortOrder = (resolvedParams.sortOrder as "asc" | "desc") || "asc";
+  const crew = (resolvedParams.crew as string) || "any";
+  const region = (resolvedParams.region as string) || "any";
+  const battleRange = (resolvedParams.battleRange as string) || "any";
 
   const allEmcees = await getCachedEmcees();
 
@@ -44,7 +46,7 @@ async function EmceeBrowser({
   }
 
   if (crew !== "any") {
-    filtered = filtered.filter((e: any) => 
+    filtered = filtered.filter((e: any) =>
       e.crews?.some((c: any) => c.name === crew || c.slug === crew)
     );
   }
@@ -53,11 +55,36 @@ async function EmceeBrowser({
     filtered = filtered.filter((e: any) => e.hometown === region);
   }
 
+  if (battleRange && battleRange !== "any") {
+    const [minStr, maxStr] = String(battleRange).split("-");
+    const min = Number.parseInt(minStr, 10);
+    const max = Number.parseInt(maxStr, 10);
+
+    if (!Number.isNaN(min) && !Number.isNaN(max)) {
+      filtered = filtered.filter((e: any) => {
+        const count = e.battlesCount || 0;
+        const lowerBound = min === 0 ? count >= min : count > min;
+        return lowerBound && count <= max;
+      });
+    }
+  }
+
   const dir = sortOrder === "asc" ? 1 : -1;
   if (sortBy === "name") {
     filtered.sort((a, b) => dir * a.stageName.localeCompare(b.stageName));
   } else if (sortBy === "battles") {
     filtered.sort((a, b) => dir * ((a.battlesCount || 0) - (b.battlesCount || 0)));
+  } else if (sortBy === "published") {
+    filtered.sort((a, b) => {
+      const aTs = a.latestBattlePublishedMs ?? null;
+      const bTs = b.latestBattlePublishedMs ?? null;
+
+      if (aTs === null && bTs === null) return 0;
+      if (aTs === null) return 1;
+      if (bTs === null) return -1;
+
+      return dir * (aTs - bTs);
+    });
   }
 
   const PAGE_SIZE = 12;
@@ -65,22 +92,6 @@ async function EmceeBrowser({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-6">
-        <div>
-          <h1 className="text-3xl font-black uppercase tracking-tight text-white flex items-center gap-3">
-            The <span className="text-red-600">Roster</span>
-            <span className="text-xs font-mono font-bold bg-zinc-900 px-2 py-1 rounded text-zinc-500 uppercase tracking-widest border border-zinc-800">
-              {filtered.length} Total
-            </span>
-          </h1>
-        </div>
-        
-        <BrowseDropdowns 
-          availableCrews={availableCrews}
-          availableRegions={availableRegions}
-        />
-      </div>
-
       <InfiniteEmceesGrid
         initialEmcees={initialEmcees}
         totalCount={filtered.length}
@@ -89,6 +100,7 @@ async function EmceeBrowser({
         sortOrder={sortOrder}
         crew={crew}
         region={region}
+        battleRange={battleRange}
         availableCrews={availableCrews}
         availableRegions={availableRegions}
       />
@@ -96,13 +108,11 @@ async function EmceeBrowser({
   );
 }
 
-export default async function AllEmceesPage({
+export default function AllEmceesPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const resolvedParams = await searchParams;
-
   return (
     <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
       <SiteHeader />
@@ -114,7 +124,7 @@ export default async function AllEmceesPage({
               <div className="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
             </div>
           }>
-            <EmceeBrowser searchParams={resolvedParams} />
+            <EmceeBrowser searchParams={searchParams} />
           </Suspense>
         </EmceeViewProvider>
       </main>

@@ -229,6 +229,7 @@ export function InfiniteBattlesGrid({
                         role="button"
                         tabIndex={0}
                         className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           e.preventDefault();
@@ -271,6 +272,7 @@ export function InfiniteBattlesGrid({
                         role="button"
                         tabIndex={0}
                         className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           e.preventDefault();
@@ -313,6 +315,7 @@ export function InfiniteBattlesGrid({
                         role="button"
                         tabIndex={0}
                         className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           e.preventDefault();
@@ -355,6 +358,7 @@ export function InfiniteBattlesGrid({
                         role="button"
                         tabIndex={0}
                         className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
                           e.preventDefault();

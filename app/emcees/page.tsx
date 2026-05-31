@@ -26,16 +26,12 @@ async function EmceeGrid() {
     );
   }
 
-  // Extract unique crews and regions for dropdowns
+  // Extract unique crews for dropdowns
   const availableCrews = Array.from(
     new Set(mappedEmcees.flatMap((e: any) => (e.crews || []).map((c: any) => c.name)))
   )
     .filter(Boolean)
     .sort() as string[];
-
-  const availableRegions = Array.from(
-    new Set(mappedEmcees.map((e: any) => e.hometown).filter(Boolean))
-  ).sort() as string[];
 
   // Featured: Newest 4 additions to the roster
   const featured = [...mappedEmcees]
@@ -48,7 +44,6 @@ async function EmceeGrid() {
       <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mt-2">
         <BrowseDropdowns 
           availableCrews={availableCrews}
-          availableRegions={availableRegions}
         />
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full lg:w-auto mt-2 lg:mt-0">
           <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400 whitespace-nowrap px-1">Find an emcee</span>

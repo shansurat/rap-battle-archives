@@ -50,12 +50,13 @@ export const getCachedEmcees = unstable_cache(
 
     const battleCounts = new Map<string, Set<string>>();
     const tournamentCounts = new Map<string, Set<string>>();
+    const latestBattlePublishedMs = new Map<string, number>();
     let battleFrom = 0;
 
     while (true) {
       const { data, error } = await supabase
         .from("battle_participants")
-        .select("emcee_id, battle:battle_id(id, tournament_id)")
+        .select("emcee_id, battle:battle_id(id, tournament_id, battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at)))")
         .range(battleFrom, battleFrom + SUPABASE_PAGE_SIZE - 1);
 
       if (error) {
@@ -76,6 +77,21 @@ export const getCachedEmcees = unstable_cache(
         for (const battle of battleRows) {
           if (battle?.id) {
             battleCounts.get(row.emcee_id)!.add(battle.id);
+          }
+
+          const parts = Array.isArray(battle?.battle_youtube_parts) ? battle.battle_youtube_parts : [];
+          for (const part of parts) {
+            const video = Array.isArray(part?.youtube_video) ? part.youtube_video[0] : part?.youtube_video;
+            const publishedAtRaw = video?.published_at || video?.created_at;
+            if (!publishedAtRaw) continue;
+
+            const publishedMs = new Date(String(publishedAtRaw).replace(" ", "T")).getTime();
+            if (Number.isNaN(publishedMs)) continue;
+
+            const currentLatest = latestBattlePublishedMs.get(row.emcee_id) ?? 0;
+            if (publishedMs > currentLatest) {
+              latestBattlePublishedMs.set(row.emcee_id, publishedMs);
+            }
           }
 
           if (!battle?.tournament_id) continue;
@@ -141,12 +157,13 @@ export const getCachedEmcees = unstable_cache(
         searchIndex,
         battlesCount: battleCounts.get(row.id)?.size || 0,
         tournamentsCount: tournamentCounts.get(row.id)?.size || 0,
+        latestBattlePublishedMs: latestBattlePublishedMs.get(row.id) || null,
         eventsCount: 0,
       };
 
       return emceeObj;
     });
   },
-  ["emcees-archive-list-v3"],
+  ["emcees-archive-list-v4"],
   { revalidate: 3600, tags: ["emcees"] }
 );

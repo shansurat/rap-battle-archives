@@ -12,10 +12,8 @@ import { cn } from "@/lib/utils";
 
 export function BrowseDropdowns({
   availableCrews,
-  availableRegions,
 }: {
   availableCrews: string[];
-  availableRegions: string[];
 }) {
   return (
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
@@ -44,21 +42,30 @@ export function BrowseDropdowns({
 
         <DropdownMenu>
           <DropdownMenuTrigger className="flex items-center justify-between sm:justify-center gap-1 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-zinc-400 bg-zinc-950 hover:bg-zinc-900 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors shrink-0 outline-none cursor-pointer border-none">
-            Region
+            Battles
             <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" sideOffset={4} className="w-56 max-h-[400px] overflow-y-auto bg-zinc-900 border-zinc-800 shadow-2xl p-1 z-50">
-            {availableRegions.length > 0 ? (
-              availableRegions.map((r) => (
-                <DropdownMenuItem key={r} asChild className="cursor-pointer focus:bg-zinc-800 focus:text-white text-zinc-300 transition-colors text-sm py-2.5">
-                  <Link href={`/emcees/all?region=${encodeURIComponent(r)}`} scroll={false}>
-                    {r}
-                  </Link>
-                </DropdownMenuItem>
-              ))
-            ) : (
-              <div className="p-4 text-xs text-zinc-500 text-center font-bold uppercase tracking-widest">No regions found</div>
-            )}
+          <DropdownMenuContent align="start" sideOffset={4} className="w-56 bg-zinc-900 border-zinc-800 shadow-2xl p-1 z-50">
+            <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-800 focus:text-white text-zinc-300 transition-colors text-sm py-2.5">
+              <Link href="/emcees/all?battleRange=0-10" scroll={false}>
+                0-10
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-800 focus:text-white text-zinc-300 transition-colors text-sm py-2.5">
+              <Link href="/emcees/all?battleRange=10-20" scroll={false}>
+                10-20
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-800 focus:text-white text-zinc-300 transition-colors text-sm py-2.5">
+              <Link href="/emcees/all?battleRange=20-30" scroll={false}>
+                20-30
+              </Link>
+            </DropdownMenuItem>
+            <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-800 focus:text-white text-zinc-300 transition-colors text-sm py-2.5">
+              <Link href="/emcees/all?battleRange=30-40" scroll={false}>
+                30-40
+              </Link>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       </div>

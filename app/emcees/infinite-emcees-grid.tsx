@@ -27,6 +27,7 @@ export function InfiniteEmceesGrid({
   sortOrder = "asc",
   crew = "any",
   region = "any",
+  battleRange = "any",
   availableCrews = [],
   availableRegions = [],
 }: {
@@ -37,6 +38,7 @@ export function InfiniteEmceesGrid({
   sortOrder?: "asc" | "desc";
   crew?: string;
   region?: string;
+  battleRange?: string;
   availableCrews?: string[];
   availableRegions?: string[];
 }) {
@@ -53,7 +55,7 @@ export function InfiniteEmceesGrid({
     setEmcees(initialEmcees);
     setPage(1);
     setHasMore(initialEmcees.length < totalCount);
-  }, [initialEmcees, totalCount, searchQuery, sortBy, sortOrder, crew, region]);
+  }, [initialEmcees, totalCount, searchQuery, sortBy, sortOrder, crew, region, battleRange]);
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -62,7 +64,7 @@ export function InfiniteEmceesGrid({
     setLoading(true);
     try {
       const nextPage = page + 1;
-      const res = await loadMoreEmcees({ page: nextPage, searchQuery, sortBy, sortOrder, crew, region });
+      const res = await loadMoreEmcees({ page: nextPage, searchQuery, sortBy, sortOrder, crew, region, battleRange });
       if (res.emcees.length === 0) {
         setHasMore(false);
       } else {
@@ -78,7 +80,7 @@ export function InfiniteEmceesGrid({
     } finally {
       setLoading(false);
     }
-  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, crew, region, totalCount]);
+  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, crew, region, battleRange, totalCount]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -97,115 +99,318 @@ export function InfiniteEmceesGrid({
     return () => observer.disconnect();
   }, [fetchMore]);
 
-  const clearFilters = () => {
-    router.push("/emcees/all");
+  const buildQuery = (params: { page?: number; q?: string; sortBy?: string; sortOrder?: string; crew?: string; region?: string; battleRange?: string; }) => {
+    const search = new URLSearchParams();
+    if (params.q) search.set("q", params.q);
+    if (params.sortBy) search.set("sortBy", params.sortBy);
+    if (params.sortOrder) search.set("sortOrder", params.sortOrder);
+
+    const c = 'crew' in params ? params.crew : crew;
+    const r = 'region' in params ? params.region : region;
+    const b = 'battleRange' in params ? params.battleRange : battleRange;
+
+    if (c && c !== "any") search.set("crew", c);
+    if (r && r !== "any") search.set("region", r);
+    if (b && b !== "any") search.set("battleRange", b);
+
+    return `?${search.toString()}`;
   };
 
-  const hasActiveFilters = searchQuery || crew !== "any" || region !== "any";
-
-  const SortTrigger = ({ label, value }: { label: string, value: string }) => (
-    <DropdownMenuItem
-      className={cn(
-        "flex items-center justify-between cursor-pointer focus:bg-zinc-800 text-xs font-bold uppercase tracking-widest py-2.5 px-3",
-        sortBy === value ? "text-red-500" : "text-zinc-400"
-      )}
-      onClick={() => {
-        const params = new URLSearchParams(window.location.search);
-        params.set("sortBy", value);
-        params.set("page", "1");
-        router.push(`/emcees/all?${params.toString()}`, { scroll: false });
-      }}
-    >
-      {label}
-      {sortBy === value && <Check className="w-3.5 h-3.5" />}
-    </DropdownMenuItem>
-  );
+  const battleRangeOptions = [
+    { label: "1 to 5", value: "0-5" },
+    { label: "5 to 10", value: "5-10" },
+    { label: "10 to 15", value: "10-15" },
+    { label: "15 to 20", value: "15-20" },
+    { label: "20+", value: "20-999" }
+  ];
 
   return (
-    <div className="flex flex-col gap-6">
-      {/* Search and Filters Header */}
-      <div className="sticky top-[57px] z-30 flex flex-col gap-4 bg-zinc-950/80 backdrop-blur-xl py-4 border-b border-zinc-900/50 -mx-6 px-6">
-        <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
-          <div className="flex items-center gap-2 lg:w-1/3">
-            <EmceeSearch defaultValue={searchQuery} />
-            <button
-              onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
-              className="lg:hidden p-2 bg-zinc-900 border border-zinc-800 rounded-sm text-zinc-400 hover:text-white"
-            >
-              <SlidersHorizontal className="w-4 h-4" />
-            </button>
-          </div>
+    <div className="flex flex-col gap-8">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] z-40 backdrop-blur-xl py-3 sm:py-1.5 border-b border-zinc-900 bg-zinc-950/80 -mx-6 px-6">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-3">
+          {/* Top Row: Title + Mobile Icons */}
+          <div className="flex items-center justify-between w-full sm:w-auto">
+            <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-zinc-500 flex items-center gap-2">
+              {emcees.length.toLocaleString()} OF {totalCount.toLocaleString()} EMCEES
+              {(isPending || loading) && <div className="w-2 h-2 rounded-full bg-red-600 animate-pulse" />}
+            </h2>
 
-          <div className="hidden lg:flex items-center gap-6">
-            <div className="flex items-center gap-1 bg-zinc-900/50 border border-zinc-800 p-0.5 rounded-sm">
+            {/* Mobile Only: Filter Toggle */}
+            <div className="flex items-center gap-3 sm:hidden">
               <button
-                onClick={() => setViewMode("standard")}
-                className={cn(
-                  "p-1.5 rounded-sm transition-all",
-                  viewMode === "standard" ? "bg-zinc-800 text-red-500 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
-                )}
-                title="Standard View"
+                type="button"
+                className={cn("flex items-center justify-center transition-colors outline-none", isMobileFiltersOpen ? "text-white" : "text-zinc-500 hover:text-white")}
+                onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
               >
-                <RectangleVertical className="w-4 h-4" />
-              </button>
-              <button
-                onClick={() => setViewMode("compact")}
-                className={cn(
-                  "p-1.5 rounded-sm transition-all",
-                  viewMode === "compact" ? "bg-zinc-800 text-red-500 shadow-sm" : "text-zinc-500 hover:text-zinc-300"
-                )}
-                title="Compact View"
-              >
-                <LayoutGrid className="w-4 h-4" />
+                <SlidersHorizontal className="w-4 h-4" />
               </button>
             </div>
+          </div>
 
-            <DropdownMenu>
-              <DropdownMenuTrigger className="flex items-center gap-2 px-3 py-1.5 bg-zinc-900 border border-zinc-800 rounded-sm text-[10px] font-black uppercase tracking-widest text-zinc-400 hover:text-white transition-colors outline-none">
-                Sort: {sortBy}
-                <ChevronDown className="w-3.5 h-3.5" />
+          {/* Desktop Filters Row AND Mobile Collapsible Filters */}
+          <div className={cn(
+            "flex-col sm:flex-row sm:items-center sm:gap-0 w-full sm:w-auto",
+            isMobileFiltersOpen ? "flex mt-2" : "hidden sm:flex"
+          )}>
+            <div className="w-full sm:w-40 shrink-0 mb-3 sm:mb-0 mx-4">
+              <EmceeSearch defaultValue={searchQuery} />
+            </div>
+
+            {/* Crew Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Crew</span>
+                    <span className={cn(crew !== "any" ? "text-white" : "sm:inline-block hidden")}>{crew === "any" ? "Crew" : crew}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {crew !== "any" && (
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          startTransition(() => {
+                            router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: "any", region: region, battleRange: battleRange, sortBy: sortBy, sortOrder: sortOrder })}`, { scroll: false });
+                          });
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                      </div>
+                    )}
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="w-48 bg-zinc-900 border-zinc-800 p-1">
-                <SortTrigger label="Name" value="name" />
-                <SortTrigger label="Battles" value="battles" />
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
+                <div className="flex flex-col bg-zinc-700/50">
+                  {availableCrews.map((c) => (
+                    <DropdownMenuItem 
+                      key={c} 
+                      className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", crew === c ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}
+                      onSelect={() => {
+                        startTransition(() => {
+                          router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: c, region: region, battleRange: battleRange, sortBy: sortBy, sortOrder: sortOrder })}`, { scroll: false });
+                        });
+                      }}
+                    >
+                      {c}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
               </DropdownMenuContent>
             </DropdownMenu>
+
+            {/* Region Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Region</span>
+                    <span className={cn(region !== "any" ? "text-white" : "sm:inline-block hidden")}>{region === "any" ? "Region" : region}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {region !== "any" && (
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          startTransition(() => {
+                            router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: crew, region: "any", battleRange: battleRange, sortBy: sortBy, sortOrder: sortOrder })}`, { scroll: false });
+                          });
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                      </div>
+                    )}
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
+                <div className="flex flex-col bg-zinc-700/50">
+                  {availableRegions.map((r) => (
+                    <DropdownMenuItem 
+                      key={r} 
+                      className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", region === r ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}
+                      onSelect={() => {
+                        startTransition(() => {
+                          router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: crew, region: r, battleRange: battleRange, sortBy: sortBy, sortOrder: sortOrder })}`, { scroll: false });
+                        });
+                      }}
+                    >
+                      {r}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* BattleRange Dropdown */}
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Battles</span>
+                    <span className={cn(battleRange !== "any" ? "text-white" : "sm:inline-block hidden")}>{battleRange === "any" ? "Battles" : battleRangeOptions.find(b => b.value === battleRange)?.label || battleRange}</span>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    {battleRange !== "any" && (
+                      <div
+                        role="button"
+                        tabIndex={0}
+                        className="text-zinc-400 hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-sm pointer-events-auto"
+                        onPointerDown={(e) => e.stopPropagation()}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          e.preventDefault();
+                          startTransition(() => {
+                            router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: crew, region: region, battleRange: "any", sortBy: sortBy, sortOrder: sortOrder })}`, { scroll: false });
+                          });
+                        }}
+                      >
+                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                      </div>
+                    )}
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </div>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm rounded-tr-sm shadow-2xl p-0 z-50">
+                <div className="flex flex-col bg-zinc-700/50">
+                  {battleRangeOptions.map((b) => (
+                    <DropdownMenuItem 
+                      key={b.value} 
+                      className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", battleRange === b.value ? "text-white font-bold bg-zinc-700" : "text-zinc-300 bg-zinc-800")}
+                      onSelect={() => {
+                        startTransition(() => {
+                          router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: crew, region: region, battleRange: b.value, sortBy: sortBy, sortOrder: sortOrder })}`, { scroll: false });
+                        });
+                      }}
+                    >
+                      {b.label}
+                    </DropdownMenuItem>
+                  ))}
+                </div>
+              </DropdownMenuContent>
+            </DropdownMenu>
+
+            {/* Sort Dropdown */}
+            <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
+              <span className="hidden sm:inline-block text-[11px] text-zinc-500 capitalize shrink-0 sm:-mr-1">Sort By</span>
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Sort By</span>
+                      <span className="text-white sm:text-zinc-400 group-hover:text-white sm:data-[state=open]:text-white">
+                        {sortBy === "name" 
+                          ? (sortOrder === "asc" ? "Name (A-Z)" : "Name (Z-A)") 
+                          : sortBy === "battles" 
+                            ? (sortOrder === "desc" ? "Battles (Highest)" : "Battles (Lowest)") 
+                            : sortBy === "published"
+                              ? (sortOrder === "desc" ? "Most Recent" : "Oldest") 
+                              : sortBy}
+                      </span>
+                    </div>
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm shadow-2xl py-1 px-0 z-50">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Name
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "name" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "name", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    A-Z
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "name" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "name", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Z-A
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Battles
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "battles" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "battles", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Highest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "battles" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "battles", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Lowest First
+                  </DropdownMenuItem>
+                  
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Recently Published
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "published", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Most Recent
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "published", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Oldest
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
+            {/* Desktop View Toggles */}
+            <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
+              <button
+                type="button"
+                className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "compact" ? "text-white" : "text-zinc-500 hover:text-white")}
+                onClick={() => setViewMode("compact")}
+              >
+                <LayoutGrid className={cn("w-4 h-4 transition-colors", viewMode === "compact" ? "fill-current" : "")} />
+              </button>
+              <button
+                type="button"
+                className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "standard" ? "text-white" : "text-zinc-500 hover:text-white")}
+                onClick={() => setViewMode("standard")}
+              >
+                <RectangleVertical className={cn("w-4 h-4 transition-colors", viewMode === "standard" ? "fill-current" : "")} />
+              </button>
+            </div>
           </div>
         </div>
-
-        {/* Active Filters Display */}
-        {hasActiveFilters && (
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-600 mr-1">Active:</span>
-            {searchQuery && (
-              <FilterTag label={`"${searchQuery}"`} onClear={() => {
-                const p = new URLSearchParams(window.location.search);
-                p.delete("q");
-                router.push(`/emcees/all?${p.toString()}`);
-              }} />
-            )}
-            {crew !== "any" && (
-              <FilterTag label={crew} icon={<Users className="w-3 h-3" />} onClear={() => {
-                const p = new URLSearchParams(window.location.search);
-                p.delete("crew");
-                router.push(`/emcees/all?${p.toString()}`);
-              }} />
-            )}
-            {region !== "any" && (
-              <FilterTag label={region} icon={<MapPin className="w-3 h-3" />} onClear={() => {
-                const p = new URLSearchParams(window.location.search);
-                p.delete("region");
-                router.push(`/emcees/all?${p.toString()}`);
-              }} />
-            )}
-            <button
-              onClick={clearFilters}
-              className="text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-400 transition-colors ml-2"
-            >
-              Clear All
-            </button>
-          </div>
-        )}
       </div>
 
       {/* Grid */}
@@ -237,7 +442,7 @@ export function InfiniteEmceesGrid({
             Try adjusting your filters or search query to find who you're looking for.
           </p>
           <button
-            onClick={clearFilters}
+            onClick={() => router.push("/emcees/all")}
             className="mt-6 px-6 py-2 bg-red-600 text-white text-xs font-bold uppercase tracking-widest rounded-sm hover:bg-red-700 transition-colors"
           >
             Reset All Filters
@@ -253,18 +458,6 @@ export function InfiniteEmceesGrid({
           </div>
         )}
       </div>
-    </div>
-  );
-}
-
-function FilterTag({ label, onClear, icon }: { label: string, onClear: () => void, icon?: React.ReactNode }) {
-  return (
-    <div className="flex items-center gap-1.5 px-2 py-1 bg-zinc-900 border border-zinc-800 rounded text-[10px] font-medium text-zinc-300">
-      {icon}
-      {label}
-      <button onClick={onClear} className="hover:text-red-500 transition-colors">
-        <X className="w-3 h-3" />
-      </button>
     </div>
   );
 }
