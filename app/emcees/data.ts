@@ -50,13 +50,15 @@ export const getCachedEmcees = unstable_cache(
 
     const battleCounts = new Map<string, Set<string>>();
     const tournamentCounts = new Map<string, Set<string>>();
+    const tournamentWins = new Map<string, Set<string>>();
     const latestBattlePublishedMs = new Map<string, number>();
+    const totalViews = new Map<string, number>();
     let battleFrom = 0;
 
     while (true) {
       const { data, error } = await supabase
         .from("battle_participants")
-        .select("emcee_id, battle:battle_id(id, tournament_id, battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at)))")
+        .select("emcee_id, is_winner, battle:battle_id(id, view_count, tournament_id, tournament_stage, battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at)))")
         .range(battleFrom, battleFrom + SUPABASE_PAGE_SIZE - 1);
 
       if (error) {
@@ -76,7 +78,12 @@ export const getCachedEmcees = unstable_cache(
 
         for (const battle of battleRows) {
           if (battle?.id) {
-            battleCounts.get(row.emcee_id)!.add(battle.id);
+            if (!battleCounts.get(row.emcee_id)!.has(battle.id)) {
+              battleCounts.get(row.emcee_id)!.add(battle.id);
+              if (battle.view_count) {
+                totalViews.set(row.emcee_id, (totalViews.get(row.emcee_id) || 0) + battle.view_count);
+              }
+            }
           }
 
           const parts = Array.isArray(battle?.battle_youtube_parts) ? battle.battle_youtube_parts : [];
@@ -101,6 +108,13 @@ export const getCachedEmcees = unstable_cache(
           }
 
           tournamentCounts.get(row.emcee_id)!.add(battle.tournament_id);
+          
+          if (row.is_winner && battle.tournament_stage && battle.tournament_stage.match(/^finals?$/i)) {
+            if (!tournamentWins.has(row.emcee_id)) {
+              tournamentWins.set(row.emcee_id, new Set<string>());
+            }
+            tournamentWins.get(row.emcee_id)!.add(battle.tournament_id);
+          }
         }
       }
 
@@ -157,7 +171,9 @@ export const getCachedEmcees = unstable_cache(
         searchIndex,
         battlesCount: battleCounts.get(row.id)?.size || 0,
         tournamentsCount: tournamentCounts.get(row.id)?.size || 0,
+        tournamentsWon: tournamentWins.get(row.id)?.size || 0,
         latestBattlePublishedMs: latestBattlePublishedMs.get(row.id) || null,
+        totalViews: totalViews.get(row.id) || 0,
         eventsCount: 0,
       };
 

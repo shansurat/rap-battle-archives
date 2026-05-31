@@ -1,6 +1,16 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Swords, Trophy } from "lucide-react";
+import { Swords, Trophy, Eye, Crown } from "lucide-react";
+
+function formatViews(count: number) {
+  if (count >= 1000000) {
+    return (count / 1000000).toFixed(1) + 'M';
+  }
+  if (count >= 1000) {
+    return (count / 1000).toFixed(1) + 'K';
+  }
+  return count.toString();
+}
 
 export function EmceeCardCompact({ emcee }: { emcee: any }) {
   const crewNames = emcee.crews ? emcee.crews.map((c: any) => c.name) : [];
@@ -50,6 +60,18 @@ export function EmceeCardCompact({ emcee }: { emcee: any }) {
               <div className="flex items-center gap-1" title="Tournaments joined">
                 <Trophy className="h-3 w-3" />
                 <span className="text-[10px] font-bold font-mono">{emcee.tournamentsCount}</span>
+              </div>
+            )}
+            {(emcee.tournamentsWon || 0) > 0 && (
+              <div className="flex items-center gap-1 text-yellow-500" title="Tournaments won">
+                <Crown className="h-3 w-3" />
+                <span className="text-[10px] font-bold font-mono">{emcee.tournamentsWon}</span>
+              </div>
+            )}
+            {(emcee.totalViews || 0) > 0 && (
+              <div className="flex items-center gap-1" title="Total Views">
+                <Eye className="h-3 w-3" />
+                <span className="text-[10px] font-bold font-mono">{formatViews(emcee.totalViews)}</span>
               </div>
             )}
           </div>

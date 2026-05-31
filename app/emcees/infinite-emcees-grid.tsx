@@ -316,9 +316,11 @@ export function InfiniteEmceesGrid({
                           ? (sortOrder === "asc" ? "Name (A-Z)" : "Name (Z-A)") 
                           : sortBy === "battles" 
                             ? (sortOrder === "desc" ? "Battles (Highest)" : "Battles (Lowest)") 
-                            : sortBy === "published"
-                              ? (sortOrder === "desc" ? "Most Recent" : "Oldest") 
-                              : sortBy}
+                            : sortBy === "views"
+                              ? (sortOrder === "desc" ? "Total Views (Highest)" : "Total Views (Lowest)")
+                              : sortBy === "published"
+                                ? (sortOrder === "desc" ? "Most Recent" : "Oldest") 
+                                : sortBy}
                       </span>
                     </div>
                     <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
@@ -367,6 +369,28 @@ export function InfiniteEmceesGrid({
                     Lowest First
                   </DropdownMenuItem>
                   
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Total Views
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "views", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Highest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "views", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Lowest First
+                  </DropdownMenuItem>
+
                   <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
 
                   <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">

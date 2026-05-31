@@ -69,6 +69,8 @@ export async function loadMoreEmcees({
     filtered.sort((a, b) => dir * a.stageName.localeCompare(b.stageName));
   } else if (sortBy === "battles") {
     filtered.sort((a, b) => dir * ((a.battlesCount || 0) - (b.battlesCount || 0)));
+  } else if (sortBy === "views") {
+    filtered.sort((a, b) => dir * ((a.totalViews || 0) - (b.totalViews || 0)));
   } else if (sortBy === "published") {
     filtered.sort((a, b) => {
       const aTs = a.latestBattlePublishedMs ?? null;
