@@ -169,6 +169,7 @@ export const getCachedBattles = unstable_cache(
         youtubeId: youtubeId,
         thumbnailUrl: thumbnailUrl,
         isPoster: isPoster,
+        posterUrl: poster?.public_url || null,
         isPromo: !!row.is_promo,
         youtubePublishedAt: safeYoutubeDate,
         participants: mappedParticipants,

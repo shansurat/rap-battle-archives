@@ -3,9 +3,10 @@
 import { useState, useEffect, useRef, useCallback, useTransition } from "react";
 import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
+import { BattleCardPoster } from "./battle-card-poster";
 import { loadMoreBattles } from "./actions";
 import { cn } from "@/lib/utils";
-import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Eye } from "lucide-react";
+import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Eye, Grid3x3 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -71,7 +72,7 @@ export function InfiniteBattlesGrid({
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
-  const [viewMode, setViewMode] = useState<"standard" | "compact">("standard");
+  const [viewMode, setViewMode] = useState<"standard" | "compact" | "poster">("standard");
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -133,9 +134,11 @@ export function InfiniteBattlesGrid({
 
     return (
       <div key={battle.id} className={fadeClass}>
-        {viewMode === "compact"
-          ? <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
-          : <BattleCard battle={battle} participantsWithLabels={participantsWithLabels} />}
+        {viewMode === "poster"
+          ? <BattleCardPoster battle={battle} participantsWithLabels={participantsWithLabels} />
+          : viewMode === "compact"
+            ? <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
+            : <BattleCard battle={battle} participantsWithLabels={participantsWithLabels} />}
       </div>
     );
   });
@@ -574,6 +577,13 @@ export function InfiniteBattlesGrid({
             <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
               <button
                 type="button"
+                className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "poster" ? "text-white" : "text-zinc-500 hover:text-white")}
+                onClick={() => setViewMode("poster")}
+              >
+                <Grid3x3 className={cn("w-4 h-4 transition-colors", viewMode === "poster" ? "fill-current" : "")} />
+              </button>
+              <button
+                type="button"
                 className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "compact" ? "text-white" : "text-zinc-500 hover:text-white")}
                 onClick={() => setViewMode("compact")}
               >
@@ -601,6 +611,10 @@ export function InfiniteBattlesGrid({
             />
           </div>
           <p className="text-base text-zinc-500 tracking-wide font-medium">0 battles found :(</p>
+        </div>
+      ) : viewMode === "poster" ? (
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start">
+          {cards}
         </div>
       ) : viewMode === "compact" ? (
         <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 items-start">
