@@ -26,9 +26,10 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import { TournamentBracket } from "@/components/admin/tournament-bracket";
 import TournamentForm from "@/components/admin/forms/tournament-form";
 import { createTournamentAction, updateTournamentAction } from "@/app/admin/tournaments/actions";
-import { Loader2, FileText, Swords, ExternalLink, Link2Off, Plus } from "lucide-react";
+import { Loader2, FileText, Swords, ExternalLink, Plus, Layout } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -163,7 +164,7 @@ export function TournamentSheetManager() {
   const isAdding = searchParams.get("add-tournament") === "true";
   const isOpen = !!editId || isAdding;
 
-  const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
+  const [activeTab, setActiveTab] = useState<"details" | "battles" | "bracket">("details");
   const [initialData, setInitialData] = useState<any>(null);
   const [isTournamentLoading, setIsTournamentLoading] = useState(!!editId);
   const [editName, setEditName] = useState("");
@@ -233,37 +234,55 @@ export function TournamentSheetManager() {
   }, [editId]);
 
   const { data: tournamentBattles, isLoading: loadingBattles } = useSWR(
-    editId && activeTab === "battles"
+    editId && (activeTab === "battles" || activeTab === "bracket")
       ? ["tournament_battles", editId]
       : null,
     async ([, id]) => {
       const supabase = createClient();
       const { data, error } = await supabase
-        .from("battles")
+        .from("tournament_battles")
         .select(`
           id,
-          slug,
-          status,
-          match_format,
-          battle_participants(
-            billed_as,
-            team_side,
-            is_winner,
-            emcee:emcees(stage_name, real_name)
-          ),
-          battle_tags(
-            tag:tags(name)
-          ),
-          battle_youtube_parts(
-            part_index,
-            youtube_video:youtube_videos(youtube_id)
+          stage,
+          match_number,
+          battle:battle_id(
+            id,
+            slug,
+            status,
+            match_format,
+            battle_participants(
+              billed_as,
+              team_side,
+              is_winner,
+              emcee:emcees(stage_name, real_name)
+            ),
+            battle_tags(
+              tag:tags(name)
+            ),
+            battle_youtube_parts(
+              part_index,
+              youtube_video:youtube_videos(youtube_id)
+            )
           )
         `)
-        .eq("tournament_id", id);
+        .eq("tournament_id", id)
+        .order("stage", { ascending: true })
+        .order("match_number", { ascending: true });
 
       if (error) throw error;
 
-      return (data || []).map((battle: any) => {
+      return (data || []).map((tb: any) => {
+        const battle = tb.battle;
+        if (!battle) {
+           return {
+             tb_id: tb.id,
+             stage: tb.stage,
+             match_number: tb.match_number,
+             participants: [],
+             isEmpty: true,
+           };
+        }
+        
         const videoParts = Array.isArray(battle.battle_youtube_parts)
           ? [...battle.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
           : [];
@@ -273,6 +292,9 @@ export function TournamentSheetManager() {
           : null;
 
         return {
+          tb_id: tb.id,
+          stage: tb.stage,
+          match_number: tb.match_number,
           id: battle.id,
           title: battle.slug
             ? battle.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
@@ -285,7 +307,9 @@ export function TournamentSheetManager() {
             billedAs: p.billed_as,
             teamSide: p.team_side,
             isWinner: p.is_winner,
+            emceeName: p.emcee?.stage_name || p.emcee?.real_name
           })),
+          isEmpty: false,
         };
       });
     },
@@ -303,7 +327,7 @@ export function TournamentSheetManager() {
           .select(`
             id,
             slug,
-            tournament_id,
+            tournament_battles (tournament_id),
             battle_participants (
               billed_as,
               emcee:emcees (stage_name)
@@ -317,7 +341,7 @@ export function TournamentSheetManager() {
             battle:battle_id (
               id,
               slug,
-              tournament_id,
+              tournament_battles (tournament_id),
               battle_participants (
                 billed_as,
                 emcee:emcees (stage_name)
@@ -351,11 +375,12 @@ export function TournamentSheetManager() {
         if (participants.length > 0) {
           displayTitle = participants.map((p: any) => p.billedAs).join(" vs ");
         }
+        const tbRow = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
         return {
           id: battle.id,
           title: displayTitle,
           slug: battle.slug,
-          tournament_id: battle.tournament_id,
+          tournament_id: tbRow?.tournament_id || null,
         };
       });
     }
@@ -364,38 +389,54 @@ export function TournamentSheetManager() {
   const handleAddBattle = async (battleId: string) => {
     if (!editId) return;
     const supabase = createClient();
-    const { error } = await supabase
-      .from("battles")
-      .update({ tournament_id: editId })
-      .eq("id", battleId);
-
-    if (!error) {
-      mutate(["tournament_battles", editId]);
-      mutate("admin-tournaments");
+    
+    const { data: existing } = await supabase.from("tournament_battles").select("id").eq("battle_id", battleId).single();
+    
+    if (existing) {
+       await supabase.from("tournament_battles").update({ tournament_id: editId }).eq("battle_id", battleId);
+    } else {
+       await supabase.from("tournament_battles").insert({ tournament_id: editId, battle_id: battleId });
     }
+    
+    mutate(["tournament_battles", editId]);
+    mutate("admin-tournaments");
   };
 
-  const handleRemoveBattle = async (battleId: string) => {
+  const handleRemoveBattle = async (tbId: string) => {
     if (!editId) return;
     const supabase = createClient();
-    const { error } = await supabase
-      .from("battles")
-      .update({ tournament_id: null })
-      .eq("id", battleId);
+    
+    await supabase.from("tournament_battles").delete().eq("id", tbId);
+    
+    mutate(["tournament_battles", editId]);
+    mutate("admin-tournaments");
+  };
 
-    if (!error) {
-      mutate(["tournament_battles", editId]);
-      mutate("admin-tournaments");
-    }
+  const handleCreateEmptySlot = async () => {
+    if (!editId) return;
+    const supabase = createClient();
+    await supabase.from("tournament_battles").insert({ tournament_id: editId, stage: "Group Stage" });
+    mutate(["tournament_battles", editId]);
+  };
+
+  const handleEditSlot = async (tbId: string, stage: string, matchNumber: number | null) => {
+    if (!editId) return;
+    const supabase = createClient();
+    await supabase
+      .from("tournament_battles")
+      .update({ stage, match_number: matchNumber })
+      .eq("id", tbId);
+    mutate(["tournament_battles", editId]);
   };
 
   const paginatedBattles = useMemo(() => {
     if (!tournamentBattles) return [];
+    const battlesOnly = tournamentBattles.filter((b: any) => !b.isEmpty);
     const start = (battlePage - 1) * battlePageSize;
-    return tournamentBattles.slice(start, start + battlePageSize);
+    return battlesOnly.slice(start, start + battlePageSize);
   }, [tournamentBattles, battlePage, battlePageSize]);
 
-  const totalBattlePages = tournamentBattles ? Math.ceil(tournamentBattles.length / battlePageSize) : 1;
+  const totalBattlePages = tournamentBattles ? Math.ceil(tournamentBattles.filter((b: any) => !b.isEmpty).length / battlePageSize) : 1;
 
   return (
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
@@ -479,13 +520,23 @@ export function TournamentSheetManager() {
                 <Swords size={14} className={activeTab === "battles" ? "text-red-500" : "text-zinc-600"} />
                 Battles
               </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab("bracket")}
+                onMouseDown={(e) => e.preventDefault()}
+                style={{ outline: 'none', boxShadow: 'none' }}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 border-l border-zinc-800 transition-all ${activeTab === "bracket" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+              >
+                <Layout size={14} className={activeTab === "bracket" ? "text-red-500" : "text-zinc-600"} />
+                Visual Bracket
+              </button>
             </div>
           )}
         </div>
 
         <div className="flex-1 overflow-hidden">
           {activeTab === "details" && (
-            <div className="h-full overflow-y-auto">
+            <div className="flex-1 overflow-y-auto px-6 py-6">
               {isLoading ? (
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
@@ -603,12 +654,12 @@ export function TournamentSheetManager() {
                     <Skeleton className="h-16 w-full bg-zinc-900" />
                     <Skeleton className="h-16 w-full bg-zinc-900" />
                   </div>
-                ) : tournamentBattles && tournamentBattles.length > 0 ? (
-                  paginatedBattles.map((battle: any) => (
+                ) : tournamentBattles && tournamentBattles.filter((b: any) => !b.isEmpty).length > 0 ? (
+                  paginatedBattles.filter((b: any) => !b.isEmpty).map((battle: any) => (
                     <BattleListCard
-                      key={battle.id}
+                      key={battle.tb_id || battle.id}
                       battle={battle}
-                      onUnlink={() => handleRemoveBattle(battle.id)}
+                      onUnlink={() => handleRemoveBattle(battle.tb_id)}
                       viewHref={`/admin/battles?view=${battle.id}`}
                     />
                   ))
@@ -623,7 +674,7 @@ export function TournamentSheetManager() {
                     totalPages={totalBattlePages}
                     pageSize={battlePageSize}
                     pageSizeOptions={[50, 100, 200]}
-                    totalItems={tournamentBattles.length}
+                    totalItems={tournamentBattles.filter((b: any) => !b.isEmpty).length}
                     onPageChange={setBattlePage}
                     onPageSizeChange={(nextSize) => {
                       setBattlePageSize(nextSize);
@@ -632,6 +683,26 @@ export function TournamentSheetManager() {
                   />
                 </div>
               )}
+            </div>
+          )}
+
+          {activeTab === "bracket" && !isAdding && (
+            <div className="flex flex-col h-full overflow-hidden">
+              <div className="flex items-center justify-between p-6 pb-4 border-b border-zinc-900 shrink-0">
+                 <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400">Visual Tournament Bracket</h3>
+                 <button type="button" onClick={handleCreateEmptySlot} className="rounded bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md shadow-red-950/20">
+                   <Plus className="w-3.5 h-3.5" />
+                   Add Slot
+                 </button>
+              </div>
+              <div className="flex-1 overflow-hidden flex">
+                <TournamentBracket
+                  tournamentBattles={tournamentBattles || []}
+                  onRemoveBattle={handleRemoveBattle}
+                  onAddSlot={handleCreateEmptySlot}
+                  onEditSlot={handleEditSlot}
+                />
+              </div>
             </div>
           )}
         </div>

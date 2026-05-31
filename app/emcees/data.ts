@@ -58,7 +58,7 @@ export const getCachedEmcees = unstable_cache(
     while (true) {
       const { data, error } = await supabase
         .from("battle_participants")
-        .select("emcee_id, is_winner, battle:battle_id(id, view_count, tournament_id, tournament_stage, battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at)))")
+        .select("emcee_id, is_winner, battle:battle_id(id, view_count, tournament_battles(tournament_id, stage), battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at)))")
         .range(battleFrom, battleFrom + SUPABASE_PAGE_SIZE - 1);
 
       if (error) {
@@ -101,19 +101,23 @@ export const getCachedEmcees = unstable_cache(
             }
           }
 
-          if (!battle?.tournament_id) continue;
+          const tbRow = Array.isArray(battle?.tournament_battles) ? battle.tournament_battles[0] : battle?.tournament_battles;
+          const tournamentId = tbRow?.tournament_id;
+          const tournamentStage = tbRow?.stage;
+
+          if (!tournamentId) continue;
 
           if (!tournamentCounts.has(row.emcee_id)) {
             tournamentCounts.set(row.emcee_id, new Set<string>());
           }
 
-          tournamentCounts.get(row.emcee_id)!.add(battle.tournament_id);
+          tournamentCounts.get(row.emcee_id)!.add(tournamentId);
           
-          if (row.is_winner && battle.tournament_stage && battle.tournament_stage.match(/^finals?$/i)) {
+          if (row.is_winner && tournamentStage && tournamentStage.match(/^finals?$/i)) {
             if (!tournamentWins.has(row.emcee_id)) {
               tournamentWins.set(row.emcee_id, new Set<string>());
             }
-            tournamentWins.get(row.emcee_id)!.add(battle.tournament_id);
+            tournamentWins.get(row.emcee_id)!.add(tournamentId);
           }
         }
       }

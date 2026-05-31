@@ -146,7 +146,7 @@ const formatMatchFormat = (value: string | null | undefined): string => {
 };
 
 const battleSelectQuery = `
-  id, slug, event_id, tournament_id, division_id, tournament_stage, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
+  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
   event:events(
     id, 
     event_name, 
@@ -159,7 +159,7 @@ const battleSelectQuery = `
       logo_image:logo_id(public_url)
     )
   ),
-  tournament:tournaments(id, name, slug, year),
+  tournament_battles(stage, tournament:tournaments(id, name, slug, year)),
   division:divisions(id, name),
   host:emcees(id, stage_name),
   battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
@@ -170,7 +170,9 @@ const battleSelectQuery = `
 function mapBattleRow(row: any): BattleRow {
   // Defensive check for nested relationships that might come as arrays
   const eventRow = Array.isArray(row.event) ? row.event[0] : row.event;
-  const tournamentRow = Array.isArray(row.tournament) ? row.tournament[0] : row.tournament;
+  const tournamentBattlesRow = Array.isArray(row.tournament_battles) ? row.tournament_battles[0] : row.tournament_battles;
+  const tournamentRow = tournamentBattlesRow?.tournament;
+  const tournamentStage = tournamentBattlesRow?.stage || null;
   const divisionRow = Array.isArray(row.division) ? row.division[0] : row.division;
   const hostRow = Array.isArray(row.host) ? row.host[0] : row.host;
 
@@ -270,6 +272,8 @@ function mapBattleRow(row: any): BattleRow {
 
   return {
     ...row,
+    tournament_id: tournamentRow?.id || null,
+    tournament_stage: tournamentStage,
     event: eventRow ? {
       id: eventRow.id,
       event_name: eventRow.event_name,

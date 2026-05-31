@@ -221,9 +221,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
   const payload: Record<string, unknown> = {
     slug,
     event_id,
-    tournament_id,
     division_id,
-    tournament_stage,
     match_format,
     vocal_format,
     primary_language,
@@ -243,6 +241,17 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
 
   if (insertError || !createdBattle) {
     return { ok: false, error: insertError?.message || "Unable to create battle." };
+  }
+
+  if (tournament_id) {
+    const { error: tbError } = await supabase.from("tournament_battles").insert({
+      tournament_id,
+      battle_id: createdBattle.id,
+      stage: tournament_stage,
+    });
+    if (tbError) {
+      return { ok: false, error: tbError.message || "Unable to link to tournament." };
+    }
   }
 
   const participants = parseParticipants(formData.get("participants_json"));
@@ -532,9 +541,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
   const payload: Record<string, unknown> = {
     slug,
     event_id,
-    tournament_id,
     division_id,
-    tournament_stage,
     match_format,
     vocal_format,
     primary_language,
@@ -555,6 +562,20 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
 
   if (updateError) {
     return { ok: false, error: updateError.message || "Unable to update battle." };
+  }
+
+  // Update tournament_battles link
+  // First, delete existing
+  await supabase.from("tournament_battles").delete().eq("battle_id", battle_id);
+  if (tournament_id) {
+    const { error: tbError } = await supabase.from("tournament_battles").insert({
+      tournament_id,
+      battle_id,
+      stage: tournament_stage,
+    });
+    if (tbError) {
+      return { ok: false, error: tbError.message || "Unable to link to tournament." };
+    }
   }
 
   const participants = parseParticipants(formData.get("participants_json"));

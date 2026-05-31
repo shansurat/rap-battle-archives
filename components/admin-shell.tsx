@@ -20,16 +20,21 @@ type AdminShellProps = {
 
 export function AdminShell({ userEmail, role, children }: AdminShellProps) {
   const pathname = usePathname();
-  const [collapsed, setCollapsed] = useState(() => {
-    if (typeof window === "undefined") {
-      return false;
-    }
-
-    return window.localStorage.getItem("admin.sidebar.collapsed") === "true";
-  });
+  const [collapsed, setCollapsed] = useState(false);
 
   useEffect(() => {
-    window.localStorage.setItem("admin.sidebar.collapsed", String(collapsed));
+    if (typeof window !== "undefined") {
+      const saved = window.localStorage.getItem("admin.sidebar.collapsed");
+      if (saved === "true") {
+        setCollapsed(true);
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      window.localStorage.setItem("admin.sidebar.collapsed", String(collapsed));
+    }
   }, [collapsed]);
 
   const getAdminHeaderContent = (path: string) => {

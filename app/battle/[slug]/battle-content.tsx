@@ -39,7 +39,7 @@ export function BattleContent({
       .select(`
         *,
         event:event_id(id, event_name, slug, city, country, date, organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
-        tournament:tournament_id(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug)),
+        tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug))),
         division:division_id(id, name, slug),
         host:host_id(id, stage_name, slug),
         battle_participants(
@@ -94,6 +94,10 @@ export function BattleContent({
       .single();
 
     if (data) {
+      const tournamentBattlesRow = Array.isArray(data.tournament_battles) ? data.tournament_battles[0] : data.tournament_battles;
+      data.tournament = tournamentBattlesRow?.tournament;
+      data.tournament_stage = tournamentBattlesRow?.stage || null;
+
       const videoParts = (data.battle_youtube_parts || []).sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
       const primaryPart = videoParts[0] || null;
       const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;

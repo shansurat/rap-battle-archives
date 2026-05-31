@@ -11,7 +11,7 @@ export const BATTLES_SELECT = `
   view_count,
   vocal_format,
   primary_language,
-  tournament_stage,
+  primary_language,
   match_type,
   is_promo,
   guest_host_name,
@@ -35,7 +35,7 @@ export const BATTLES_SELECT = `
   battle_judgments(id),
   host:host_id(id, stage_name, slug),
   event:event_id(id, event_name, slug, city, country, venue_name, date, year, logo_id, logo:logo_id(public_url, storage_path), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
-  tournament:tournament_id(id, name, slug, year, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
+  tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path)))),
   division:division_id(id, name, slug),
   poster:poster_id(public_url)
 `;
@@ -91,7 +91,11 @@ export const getCachedBattles = unstable_cache(
     return allData.map((row: any) => {
       const host = Array.isArray(row.host) ? row.host[0] : row.host;
       const event = Array.isArray(row.event) ? row.event[0] : row.event;
-      const tournament = row.tournament && Array.isArray(row.tournament) ? row.tournament[0] : row.tournament;
+      
+      const tournamentBattlesRow = Array.isArray(row.tournament_battles) ? row.tournament_battles[0] : row.tournament_battles;
+      const tournament = tournamentBattlesRow?.tournament;
+      const tournamentStage = tournamentBattlesRow?.stage || null;
+      
       const division = row.division && Array.isArray(row.division) ? row.division[0] : row.division;
 
       const org = (event?.organization && (Array.isArray(event.organization) ? event.organization[0] : event.organization)) ||
@@ -153,7 +157,7 @@ export const getCachedBattles = unstable_cache(
         id: row.id,
         slug: row.slug || null,
         battleFormat: row.match_format || "1v1",
-        tournamentStage: row.tournament_stage || null,
+        tournamentStage: tournamentStage || null,
         viewCount: row.view_count || 0,
         battleClass: row.match_type || "non_tournament_judged",
         eventName: event?.event_name || null,
