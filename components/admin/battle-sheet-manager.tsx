@@ -23,7 +23,7 @@ import { useDivisionOptions } from "@/components/admin/fields/division-dropdown"
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 
 const battleSelectQuery = `
-  id, slug, event_id, tournament_id, division_id, tournament_stage, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at, poster_id,
+  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at, poster_id,
   event:events(
     id, 
     event_name, 
@@ -35,7 +35,7 @@ const battleSelectQuery = `
       logo_image:logo_id(public_url)
     )
   ),
-  tournament:tournaments(id, name, slug, year),
+  tournament_battles(stage, tournament_id, tournament:tournaments(id, name, slug, year)),
   division:divisions(id, name),
   host:emcees(id, stage_name),
   battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
@@ -122,10 +122,15 @@ export function BattleSheetManager() {
       .eq("id", id)
       .single();
 
+    if (error) {
+      console.error("fetchBattle error:", error);
+    }
+    
     if (data && !error) {
       // Map data using mapBattleRow logic from page.tsx
       const eventRow = Array.isArray(data.event) ? data.event[0] : data.event;
-      const tournamentRow = Array.isArray(data.tournament) ? data.tournament[0] : data.tournament;
+      const tournamentBattle = Array.isArray(data.tournament_battles) ? data.tournament_battles[0] : data.tournament_battles;
+      const tournamentRow = tournamentBattle?.tournament ? (Array.isArray(tournamentBattle.tournament) ? tournamentBattle.tournament[0] : tournamentBattle.tournament) : null;
       const divisionRow = Array.isArray(data.division) ? data.division[0] : data.division;
       const hostRow = Array.isArray(data.host) ? data.host[0] : data.host;
 
@@ -183,6 +188,8 @@ export function BattleSheetManager() {
 
       setInitialData({
         ...data,
+        tournament_id: tournamentRow?.id || null,
+        tournament_stage: tournamentBattle?.stage || null,
         event: eventRow ? {
           id: eventRow.id,
           event_name: eventRow.event_name,

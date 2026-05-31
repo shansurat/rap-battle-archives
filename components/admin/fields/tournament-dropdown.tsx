@@ -309,7 +309,7 @@ export function useTournamentOptions() {
             logo:images!tournaments_logo_id_fkey(public_url, alt_text)
           `)
           .order("year", { ascending: false, nullsFirst: false }),
-        supabase.from("battles").select("id, tournament_id"),
+        supabase.from("tournament_battles").select("battle_id, tournament_id"),
       ]);
 
       if (tournamentsRes.error || !tournamentsRes.data) {
