@@ -179,9 +179,14 @@ export function InfiniteBattlesGrid({
   // Build query string helper for links
   const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: boolean }) => {
     const search = new URLSearchParams();
-    if (params.q) search.set("q", params.q);
-    if (params.sort) search.set("sort", params.sort);
-    if (params.order) search.set("order", params.order);
+    
+    const q = 'q' in params ? params.q : searchQuery;
+    const sBy = 'sort' in params ? params.sort : sortBy;
+    const sOrder = 'order' in params ? params.order : sortOrder;
+
+    if (q) search.set("q", q);
+    if (sBy && sBy !== "date") search.set("sort", sBy);
+    if (sOrder && sOrder !== "desc") search.set("order", sOrder);
 
     const y = 'year' in params ? params.year : year;
     const f = 'format' in params ? params.format : format;

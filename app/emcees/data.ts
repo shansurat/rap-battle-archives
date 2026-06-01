@@ -51,6 +51,8 @@ export const getCachedEmcees = unstable_cache(
     const battleCounts = new Map<string, Set<string>>();
     const tournamentCounts = new Map<string, Set<string>>();
     const tournamentWins = new Map<string, Set<string>>();
+    const winCounts = new Map<string, number>();
+    const lossCounts = new Map<string, number>();
     const latestBattlePublishedMs = new Map<string, number>();
     const totalViews = new Map<string, number>();
     let battleFrom = 0;
@@ -58,7 +60,7 @@ export const getCachedEmcees = unstable_cache(
     while (true) {
       const { data, error } = await supabase
         .from("battle_participants")
-        .select("emcee_id, is_winner, battle:battle_id(id, view_count, tournament_battles(tournament_id, stage), battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at)))")
+        .select("emcee_id, is_winner, battle:battle_id(id, view_count, tournament_battles(tournament_id, stage), battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at)), battle_participants(is_winner))")
         .range(battleFrom, battleFrom + SUPABASE_PAGE_SIZE - 1);
 
       if (error) {
@@ -82,6 +84,16 @@ export const getCachedEmcees = unstable_cache(
               battleCounts.get(row.emcee_id)!.add(battle.id);
               if (battle.view_count) {
                 totalViews.set(row.emcee_id, (totalViews.get(row.emcee_id) || 0) + battle.view_count);
+              }
+              
+              if (row.is_winner) {
+                winCounts.set(row.emcee_id, (winCounts.get(row.emcee_id) || 0) + 1);
+              } else {
+                const allParticipants = Array.isArray(battle.battle_participants) ? battle.battle_participants : [];
+                const hasWinner = allParticipants.some((p: any) => p.is_winner);
+                if (hasWinner) {
+                  lossCounts.set(row.emcee_id, (lossCounts.get(row.emcee_id) || 0) + 1);
+                }
               }
             }
           }
@@ -174,6 +186,8 @@ export const getCachedEmcees = unstable_cache(
         avatarAlt,
         searchIndex,
         battlesCount: battleCounts.get(row.id)?.size || 0,
+        wins: winCounts.get(row.id) || 0,
+        losses: lossCounts.get(row.id) || 0,
         tournamentsCount: tournamentCounts.get(row.id)?.size || 0,
         tournamentsWon: tournamentWins.get(row.id)?.size || 0,
         latestBattlePublishedMs: latestBattlePublishedMs.get(row.id) || null,

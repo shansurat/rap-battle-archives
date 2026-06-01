@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Swords, Trophy, Eye, Crown } from "lucide-react";
+import { Swords, Trophy, Eye, Crown, Check, X } from "lucide-react";
 
 function formatViews(count: number) {
   if (count >= 1000000) {
@@ -12,7 +12,7 @@ function formatViews(count: number) {
   return count.toString();
 }
 
-export function EmceeCardCompact({ emcee }: { emcee: any }) {
+export function EmceeCardCompact({ emcee, showWinLoss = false }: { emcee: any; showWinLoss?: boolean }) {
   const crewNames = emcee.crews ? emcee.crews.map((c: any) => c.name) : [];
 
   return (
@@ -50,23 +50,42 @@ export function EmceeCardCompact({ emcee }: { emcee: any }) {
           )}
 
           <div className="flex items-center gap-2 text-zinc-300">
-            {(emcee.battlesCount || 0) > 0 && (
-              <div className="flex items-center gap-1" title="Battles">
-                <Swords className="h-3 w-3" />
-                <span className="text-[10px] font-bold font-mono">{emcee.battlesCount}</span>
-              </div>
-            )}
-            {(emcee.tournamentsCount || 0) > 0 && (
-              <div className="flex items-center gap-1" title="Tournaments joined">
-                <Trophy className="h-3 w-3" />
-                <span className="text-[10px] font-bold font-mono">{emcee.tournamentsCount}</span>
-              </div>
-            )}
-            {(emcee.tournamentsWon || 0) > 0 && (
-              <div className="flex items-center gap-1 text-yellow-500" title="Tournaments won">
-                <Crown className="h-3 w-3" />
-                <span className="text-[10px] font-bold font-mono">{emcee.tournamentsWon}</span>
-              </div>
+            {showWinLoss ? (
+              <>
+                {(emcee.wins || 0) > 0 && (
+                  <div className="flex items-center gap-1 text-green-500" title="Wins">
+                    <Check className="h-3 w-3" />
+                    <span className="text-[10px] font-bold font-mono">{emcee.wins}</span>
+                  </div>
+                )}
+                {(emcee.losses || 0) > 0 && (
+                  <div className="flex items-center gap-1 text-red-500" title="Losses">
+                    <X className="h-3 w-3" />
+                    <span className="text-[10px] font-bold font-mono">{emcee.losses}</span>
+                  </div>
+                )}
+              </>
+            ) : (
+              <>
+                {(emcee.battlesCount || 0) > 0 && (
+                  <div className="flex items-center gap-1" title="Battles">
+                    <Swords className="h-3 w-3" />
+                    <span className="text-[10px] font-bold font-mono">{emcee.battlesCount}</span>
+                  </div>
+                )}
+                {(emcee.tournamentsCount || 0) > 0 && (
+                  <div className="flex items-center gap-1" title="Tournaments joined">
+                    <Trophy className="h-3 w-3" />
+                    <span className="text-[10px] font-bold font-mono">{emcee.tournamentsCount}</span>
+                  </div>
+                )}
+                {(emcee.tournamentsWon || 0) > 0 && (
+                  <div className="flex items-center gap-1 text-yellow-500" title="Tournaments won">
+                    <Crown className="h-3 w-3" />
+                    <span className="text-[10px] font-bold font-mono">{emcee.tournamentsWon}</span>
+                  </div>
+                )}
+              </>
             )}
             {(emcee.totalViews || 0) > 0 && (
               <div className="flex items-center gap-1" title="Total Views">

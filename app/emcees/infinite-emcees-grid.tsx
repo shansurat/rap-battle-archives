@@ -5,7 +5,7 @@ import { EmceeCard } from "./emcee-card";
 import { EmceeCardCompact } from "./emcee-card-compact";
 import { loadMoreEmcees } from "./actions";
 import { cn } from "@/lib/utils";
-import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Activity, Users, MapPin } from "lucide-react";
+import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Activity, Users, MapPin, Eye, Info } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Switch } from "@/components/ui/switch";
 import { EmceeSearch } from "./emcee-search";
 
 export function InfiniteEmceesGrid({
@@ -30,6 +31,12 @@ export function InfiniteEmceesGrid({
   battleRange = "any",
   availableCrews = [],
   availableRegions = [],
+  avatarless = "show",
+  zeroBattles = "show",
+  nonTournament = "show",
+  nonWinners = "show",
+  showWinLoss = false,
+  winLossAccuracy,
 }: {
   initialEmcees: any[];
   totalCount: number;
@@ -41,6 +48,12 @@ export function InfiniteEmceesGrid({
   battleRange?: string;
   availableCrews?: string[];
   availableRegions?: string[];
+  avatarless?: string;
+  zeroBattles?: string;
+  nonTournament?: string;
+  nonWinners?: string;
+  showWinLoss?: boolean;
+  winLossAccuracy?: string;
 }) {
   const router = useRouter();
   const [emcees, setEmcees] = useState<any[]>(initialEmcees);
@@ -99,19 +112,34 @@ export function InfiniteEmceesGrid({
     return () => observer.disconnect();
   }, [fetchMore]);
 
-  const buildQuery = (params: { page?: number; q?: string; sortBy?: string; sortOrder?: string; crew?: string; region?: string; battleRange?: string; }) => {
+  const buildQuery = (params: { page?: number; q?: string; sortBy?: string; sortOrder?: string; crew?: string; region?: string; battleRange?: string; avatarless?: string; zeroBattles?: string; nonTournament?: string; nonWinners?: string; showWinLoss?: boolean; }) => {
     const search = new URLSearchParams();
-    if (params.q) search.set("q", params.q);
-    if (params.sortBy) search.set("sortBy", params.sortBy);
-    if (params.sortOrder) search.set("sortOrder", params.sortOrder);
+    
+    const q = 'q' in params ? params.q : searchQuery;
+    const sBy = 'sortBy' in params ? params.sortBy : sortBy;
+    const sOrder = 'sortOrder' in params ? params.sortOrder : sortOrder;
+
+    if (q) search.set("q", q);
+    if (sBy && sBy !== "name") search.set("sortBy", sBy);
+    if (sOrder && sOrder !== "asc") search.set("sortOrder", sOrder);
 
     const c = 'crew' in params ? params.crew : crew;
     const r = 'region' in params ? params.region : region;
     const b = 'battleRange' in params ? params.battleRange : battleRange;
+    const a = 'avatarless' in params ? params.avatarless : avatarless;
+    const z = 'zeroBattles' in params ? params.zeroBattles : zeroBattles;
+    const nt = 'nonTournament' in params ? params.nonTournament : nonTournament;
+    const nw = 'nonWinners' in params ? params.nonWinners : nonWinners;
+    const wl = 'showWinLoss' in params ? params.showWinLoss : showWinLoss;
 
     if (c && c !== "any") search.set("crew", c);
     if (r && r !== "any") search.set("region", r);
     if (b && b !== "any") search.set("battleRange", b);
+    if (a && a !== "show") search.set("avatarless", a);
+    if (z && z !== "show") search.set("zeroBattles", z);
+    if (nt && nt !== "show") search.set("nonTournament", nt);
+    if (nw && nw !== "show") search.set("nonWinners", nw);
+    if (wl) search.set("showWinLoss", "true");
 
     return `?${search.toString()}`;
   };
@@ -312,21 +340,22 @@ export function InfiniteEmceesGrid({
                     <div className="flex items-center gap-1.5">
                       <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Sort By</span>
                       <span className="text-white sm:text-zinc-400 group-hover:text-white sm:data-[state=open]:text-white">
-                        {sortBy === "name" 
-                          ? (sortOrder === "asc" ? "Name (A-Z)" : "Name (Z-A)") 
-                          : sortBy === "battles" 
-                            ? (sortOrder === "desc" ? "Battles (Highest)" : "Battles (Lowest)") 
-                            : sortBy === "views"
-                              ? (sortOrder === "desc" ? "Total Views (Highest)" : "Total Views (Lowest)")
-                              : sortBy === "published"
-                                ? (sortOrder === "desc" ? "Most Recent" : "Oldest") 
-                                : sortBy}
+                        {sortBy === "name" ? (sortOrder === "asc" ? "Name (A-Z)" : "Name (Z-A)") 
+                          : sortBy === "battles" ? (sortOrder === "desc" ? "Battles (Highest)" : "Battles (Lowest)") 
+                          : sortBy === "tournaments" ? (sortOrder === "desc" ? "Tournaments Joined (Highest)" : "Tournaments Joined (Lowest)")
+                          : sortBy === "views" ? (sortOrder === "desc" ? "Total Views (Highest)" : "Total Views (Lowest)")
+                          : sortBy === "published" ? (sortOrder === "desc" ? "Most Recent" : "Oldest")
+                          : sortBy === "win-loss" ? (sortOrder === "desc" ? "Win-Loss (Highest)" : "Win-Loss (Lowest)")
+                          : sortBy === "wins" ? (sortOrder === "desc" ? "Total Wins (Highest)" : "Total Wins (Lowest)")
+                          : sortBy === "losses" ? (sortOrder === "desc" ? "Total Losses (Highest)" : "Total Losses (Lowest)")
+                          : sortBy === "win-rate" ? (sortOrder === "desc" ? "Win Rate (Highest)" : "Win Rate (Lowest)")
+                          : sortBy}
                       </span>
                     </div>
                     <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
                   </div>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-zinc-800 border-none rounded-none rounded-b-sm shadow-2xl py-1 px-0 z-50">
+                <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[450px] overflow-y-auto bg-zinc-800 border-none rounded-none rounded-b-sm shadow-2xl py-1 px-0 z-50">
                   <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
                     Name
                   </DropdownMenuLabel>
@@ -372,6 +401,115 @@ export function InfiniteEmceesGrid({
                   <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
 
                   <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Tournaments
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "tournaments", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Highest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "tournaments", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Lowest First
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Win Rate
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-rate" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "win-rate", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Highest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-rate" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "win-rate", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Lowest First
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Win-Loss Record
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-loss" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "win-loss", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Highest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-loss" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "win-loss", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Lowest First
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Total Wins
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "wins" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "wins", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Highest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "wins" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "wins", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Lowest First
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Total Losses
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "losses" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "losses", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Highest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "losses" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "losses", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Lowest First
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
                     Total Views
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
@@ -416,6 +554,65 @@ export function InfiniteEmceesGrid({
               </DropdownMenu>
             </div>
 
+            {/* View Filters Dropdown */}
+            <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
+              <DropdownMenu modal={false}>
+                <DropdownMenuTrigger asChild>
+                  <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-zinc-400 hover:text-white data-[state=open]:bg-zinc-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-zinc-800/50 sm:border-none bg-transparent">
+                    <div className="flex items-center gap-1.5">
+                      <span className="text-[11px] text-zinc-500 normal-case sm:hidden">Filters</span>
+                      <Eye className="w-4 h-4 transition-colors hidden sm:block" />
+                    </div>
+                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
+                  </div>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end" sideOffset={0} className="w-full sm:w-64 max-h-[500px] overflow-y-auto bg-zinc-800 border-none rounded-none rounded-b-sm shadow-2xl p-0 z-50">
+                  <div className="flex items-center justify-between px-3 py-2.5 border-b border-zinc-700/50">
+                    <span className="text-xs font-semibold text-white">Show win/loss record</span>
+                    <Switch
+                      checked={showWinLoss}
+                      onCheckedChange={(checked) => {
+                        startTransition(() => {
+                          router.push(`/emcees/all${buildQuery({ page: 1, showWinLoss: checked })}`, { scroll: false });
+                        });
+                      }}
+                      className="data-[state=checked]:bg-zinc-600"
+                    />
+                  </div>
+                  
+                  <div className="flex flex-col bg-zinc-700/50 pb-1 pt-1">
+                    <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                      Content Filters
+                    </DropdownMenuLabel>
+                    
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-zinc-300">
+                      <Link href={`/emcees/all${buildQuery({ page: 1, avatarless: avatarless === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
+                        {avatarless === "show" ? "Hide avatarless emcees" : "Show avatarless emcees"}
+                      </Link>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-zinc-300">
+                      <Link href={`/emcees/all${buildQuery({ page: 1, zeroBattles: zeroBattles === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
+                        {zeroBattles === "show" ? "Hide zero battle emcees" : "Show zero battle emcees"}
+                      </Link>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-zinc-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-zinc-300">
+                      <Link href={`/emcees/all${buildQuery({ page: 1, nonTournament: nonTournament === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
+                        {nonTournament === "show" ? "Hide non-tournament emcees" : "Show non-tournament emcees"}
+                      </Link>
+                    </DropdownMenuItem>
+
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-zinc-300">
+                      <Link href={`/emcees/all${buildQuery({ page: 1, nonWinners: nonWinners === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
+                        {nonWinners === "show" ? "Hide non-winners" : "Show non-winners"}
+                      </Link>
+                    </DropdownMenuItem>
+                  </div>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+
             {/* Desktop View Toggles */}
             <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
               <button
@@ -437,6 +634,20 @@ export function InfiniteEmceesGrid({
         </div>
       </div>
 
+      {(showWinLoss || ["win-loss", "wins", "losses", "win-rate"].includes(sortBy)) && winLossAccuracy && (
+        <div className="bg-blue-950/40 border border-blue-900/50 text-blue-400 px-4 py-3 rounded-md text-xs mb-[-1rem] flex gap-2">
+          <Info className="w-4 h-4 mt-0.5 shrink-0 text-blue-400" />
+          <div className="flex-1">
+            <strong>Note:</strong> Win/Loss records are based on available judging data. Currently, <strong>{winLossAccuracy}%</strong> of judged (non-promo) battles have results recorded.
+            {["win-loss", "wins", "losses", "win-rate"].includes(sortBy) && (
+              <span className="block mt-1 opacity-80 text-[11px]">
+                Emcees with 0 wins and 0 losses are hidden when sorting by win/loss metrics.
+              </span>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* Grid */}
       <div 
         className={cn(
@@ -448,9 +659,9 @@ export function InfiniteEmceesGrid({
       >
         {emcees.map((emcee) => (
           viewMode === "standard" ? (
-            <EmceeCard key={emcee.id} emcee={emcee} />
+            <EmceeCard key={emcee.id} emcee={emcee} showWinLoss={showWinLoss} />
           ) : (
-            <EmceeCardCompact key={emcee.id} emcee={emcee} />
+            <EmceeCardCompact key={emcee.id} emcee={emcee} showWinLoss={showWinLoss} />
           )
         ))}
       </div>

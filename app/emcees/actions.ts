@@ -16,6 +16,10 @@ export async function loadMoreEmcees({
   crew = "any",
   region = "any",
   battleRange = "any",
+  avatarless = "show",
+  zeroBattles = "show",
+  nonTournament = "show",
+  nonWinners = "show",
 }: {
   page?: number;
   searchQuery?: string;
@@ -24,6 +28,10 @@ export async function loadMoreEmcees({
   crew?: string;
   region?: string;
   battleRange?: string;
+  avatarless?: string;
+  zeroBattles?: string;
+  nonTournament?: string;
+  nonWinners?: string;
 }) {
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
@@ -64,11 +72,33 @@ export async function loadMoreEmcees({
     }
   }
 
+  if (avatarless === "hide") {
+    filtered = filtered.filter(e => e.avatarUrl);
+  }
+
+  if (zeroBattles === "hide") {
+    filtered = filtered.filter(e => (e.battlesCount || 0) > 0);
+  }
+
+  if (nonTournament === "hide") {
+    filtered = filtered.filter(e => (e.tournamentsCount || 0) > 0);
+  }
+
+  if (nonWinners === "hide") {
+    filtered = filtered.filter(e => (e.tournamentsWon || 0) > 0);
+  }
+
+  if (["win-loss", "wins", "losses", "win-rate"].includes(sortBy)) {
+    filtered = filtered.filter((e) => (e.wins || 0) > 0 || (e.losses || 0) > 0);
+  }
+
   const dir = sortOrder === "asc" ? 1 : -1;
   if (sortBy === "name") {
     filtered.sort((a, b) => dir * a.stageName.localeCompare(b.stageName));
   } else if (sortBy === "battles") {
     filtered.sort((a, b) => dir * ((a.battlesCount || 0) - (b.battlesCount || 0)));
+  } else if (sortBy === "tournaments") {
+    filtered.sort((a, b) => dir * ((a.tournamentsCount || 0) - (b.tournamentsCount || 0)));
   } else if (sortBy === "views") {
     filtered.sort((a, b) => dir * ((a.totalViews || 0) - (b.totalViews || 0)));
   } else if (sortBy === "published") {
@@ -81,6 +111,42 @@ export async function loadMoreEmcees({
       if (bTs === null) return -1;
 
       return dir * (aTs - bTs);
+    });
+  } else if (sortBy === "win-loss") {
+    filtered.sort((a, b) => {
+      const aDiff = (a.wins || 0) - (a.losses || 0);
+      const bDiff = (b.wins || 0) - (b.losses || 0);
+      if (aDiff !== bDiff) return dir * (aDiff - bDiff);
+      return dir * ((a.wins || 0) - (b.wins || 0));
+    });
+  } else if (sortBy === "win-rate") {
+    filtered.sort((a, b) => {
+      const aWins = a.wins || 0;
+      const aLosses = a.losses || 0;
+      const aTotal = aWins + aLosses;
+      const aRate = aTotal > 0 ? aWins / aTotal : 0;
+
+      const bWins = b.wins || 0;
+      const bLosses = b.losses || 0;
+      const bTotal = bWins + bLosses;
+      const bRate = bTotal > 0 ? bWins / bTotal : 0;
+
+      if (aRate !== bRate) return dir * (aRate - bRate);
+      return dir * (aWins - bWins);
+    });
+  } else if (sortBy === "wins") {
+    filtered.sort((a, b) => {
+      const aWins = a.wins || 0;
+      const bWins = b.wins || 0;
+      if (aWins !== bWins) return dir * (aWins - bWins);
+      return -dir * ((a.losses || 0) - (b.losses || 0));
+    });
+  } else if (sortBy === "losses") {
+    filtered.sort((a, b) => {
+      const aLosses = a.losses || 0;
+      const bLosses = b.losses || 0;
+      if (aLosses !== bLosses) return dir * (aLosses - bLosses);
+      return -dir * ((a.wins || 0) - (b.wins || 0));
     });
   }
 

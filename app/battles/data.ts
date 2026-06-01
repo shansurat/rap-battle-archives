@@ -13,7 +13,6 @@ export const BATTLES_SELECT = `
   primary_language,
   primary_language,
   match_type,
-  is_promo,
   guest_host_name,
   created_at,
   updated_at,
@@ -174,7 +173,7 @@ export const getCachedBattles = unstable_cache(
         thumbnailUrl: thumbnailUrl,
         isPoster: isPoster,
         posterUrl: poster?.public_url || null,
-        isPromo: !!row.is_promo,
+        isPromo: row.match_type === 'promo',
         youtubePublishedAt: safeYoutubeDate,
         participants: mappedParticipants,
         judgeCount: row.battle_judgments ? row.battle_judgments.length : 0,
@@ -194,5 +193,51 @@ export const getCachedBattles = unstable_cache(
     });
   },
   ["battles-archive-list-v6"],
+  { revalidate: 3600, tags: ["battles"] }
+);
+
+export const getWinLossAccuracy = unstable_cache(
+  async () => {
+    const supabase = createSupabaseClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+    );
+
+    let totalJudgedBattles = 0;
+    let battlesWithResults = 0;
+    let from = 0;
+
+    while (true) {
+      const { data, error } = await supabase
+        .from("battles")
+        .select("id, match_type, battle_participants(is_winner)")
+        .eq("status", "published")
+        .range(from, from + SUPABASE_PAGE_SIZE - 1);
+
+      if (error) {
+        throw error;
+      }
+
+      if (!data || data.length === 0) break;
+
+      for (const row of data) {
+        if (row.match_type !== 'promo') {
+          totalJudgedBattles++;
+          const participants = Array.isArray(row.battle_participants) ? row.battle_participants : [];
+          if (participants.some((p: any) => p.is_winner)) {
+            battlesWithResults++;
+          }
+        }
+      }
+
+      if (data.length < SUPABASE_PAGE_SIZE) break;
+
+      from += SUPABASE_PAGE_SIZE;
+    }
+
+    if (totalJudgedBattles === 0) return "0.0";
+    return ((battlesWithResults / totalJudgedBattles) * 100).toFixed(1);
+  },
+  ["win-loss-accuracy-v1"],
   { revalidate: 3600, tags: ["battles"] }
 );

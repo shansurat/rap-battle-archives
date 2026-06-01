@@ -42,7 +42,6 @@ type BattleRow = {
   vocal_format: string | null;
   primary_language: string | null;
   match_type: string | null;
-  is_promo: boolean;
   name: string | null;
   status: string;
   created_at?: string;
@@ -146,7 +145,7 @@ const formatMatchFormat = (value: string | null | undefined): string => {
 };
 
 const battleSelectQuery = `
-  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at,
+  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, host_id, guest_host_name, name, status, created_at, updated_at,
   event:events(
     id, 
     event_name, 

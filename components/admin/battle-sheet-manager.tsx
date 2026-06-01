@@ -23,7 +23,7 @@ import { useDivisionOptions } from "@/components/admin/fields/division-dropdown"
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 
 const battleSelectQuery = `
-  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, is_promo, host_id, guest_host_name, name, status, created_at, updated_at, poster_id,
+  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, host_id, guest_host_name, name, status, created_at, updated_at, poster_id,
   event:events(
     id, 
     event_name, 
