@@ -99,6 +99,8 @@ export async function loadMoreEmcees({
     filtered.sort((a, b) => dir * ((a.battlesCount || 0) - (b.battlesCount || 0)));
   } else if (sortBy === "tournaments") {
     filtered.sort((a, b) => dir * ((a.tournamentsCount || 0) - (b.tournamentsCount || 0)));
+  } else if (sortBy === "tournaments-won") {
+    filtered.sort((a, b) => dir * ((a.tournamentsWon || 0) - (b.tournamentsWon || 0)));
   } else if (sortBy === "views") {
     filtered.sort((a, b) => dir * ((a.totalViews || 0) - (b.totalViews || 0)));
   } else if (sortBy === "published") {

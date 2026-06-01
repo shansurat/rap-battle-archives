@@ -343,6 +343,7 @@ export function InfiniteEmceesGrid({
                         {sortBy === "name" ? (sortOrder === "asc" ? "Name (A-Z)" : "Name (Z-A)") 
                           : sortBy === "battles" ? (sortOrder === "desc" ? "Battles (Highest)" : "Battles (Lowest)") 
                           : sortBy === "tournaments" ? (sortOrder === "desc" ? "Tournaments Joined (Highest)" : "Tournaments Joined (Lowest)")
+                          : sortBy === "tournaments-won" ? (sortOrder === "desc" ? "Tournaments Won (Highest)" : "Tournaments Won (Lowest)")
                           : sortBy === "views" ? (sortOrder === "desc" ? "Total Views (Highest)" : "Total Views (Lowest)")
                           : sortBy === "published" ? (sortOrder === "desc" ? "Most Recent" : "Oldest")
                           : sortBy === "win-loss" ? (sortOrder === "desc" ? "Win-Loss (Highest)" : "Win-Loss (Lowest)")
@@ -401,7 +402,7 @@ export function InfiniteEmceesGrid({
                   <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
 
                   <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
-                    Tournaments
+                    Tournaments Joined
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
                     className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
@@ -415,6 +416,28 @@ export function InfiniteEmceesGrid({
                     className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "tournaments", sortOrder: "asc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Lowest First
+                  </DropdownMenuItem>
+
+                  <DropdownMenuSeparator className="bg-zinc-700/50 my-1" />
+
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-zinc-500">
+                    Tournaments Won
+                  </DropdownMenuLabel>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments-won" && sortOrder === "desc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "tournaments-won", sortOrder: "desc" })}`, { scroll: false }));
+                    }}
+                  >
+                    Highest First
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    className={cn("cursor-pointer focus:bg-zinc-700 focus:text-white data-[highlighted]:bg-zinc-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments-won" && sortOrder === "asc" ? "text-white font-bold" : "text-zinc-300")}
+                    onSelect={() => {
+                      startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "tournaments-won", sortOrder: "asc" })}`, { scroll: false }));
                     }}
                   >
                     Lowest First
