@@ -46,8 +46,7 @@ const tournamentSelectQuery = `
       slug,
       organization_id,
       year,
-      champion_id,
-      runner_up_id,
+
       series_id,
       poster_id,
       status,
@@ -68,17 +67,9 @@ const tournamentSelectQuery = `
         name,
         logo:images!leagues_logo_id_fkey(public_url, alt_text)
       ),
-      champion:emcees!tournaments_champion_id_fkey(
-        id,
-        stage_name,
-        real_name,
-        avatar:images!emcees_avatar_id_fkey(public_url, alt_text)
-      ),
-      runner_up:emcees!tournaments_runner_up_id_fkey(
-        id,
-        stage_name,
-        real_name,
-        avatar:images!emcees_avatar_id_fkey(public_url, alt_text)
+      placements:tournament_placements(
+        placement,
+        emcee_id
       ),
       logo:images!tournaments_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
       poster:images!tournaments_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
@@ -114,25 +105,18 @@ function mapTournamentRow(row: any) {
         logo: leagueRow.logo ? { public_url: leagueRow.logo.public_url, alt_text: leagueRow.logo.alt_text || undefined } : null,
       };
     })(),
-    champion: (() => {
-      const championRow = Array.isArray(row.champion) ? row.champion[0] : row.champion;
-      if (!championRow) return null;
-      return {
-        id: championRow.id,
-        stage_name: championRow.stage_name,
-        real_name: championRow.real_name,
-        avatar: championRow.avatar ? { public_url: championRow.avatar.public_url, alt_text: championRow.avatar.alt_text || undefined } : null,
-      };
-    })(),
-    runner_up: (() => {
-      const runnerUpRow = Array.isArray(row.runner_up) ? row.runner_up[0] : row.runner_up;
-      if (!runnerUpRow) return null;
-      return {
-        id: runnerUpRow.id,
-        stage_name: runnerUpRow.stage_name,
-        real_name: runnerUpRow.real_name,
-        avatar: runnerUpRow.avatar ? { public_url: runnerUpRow.avatar.public_url, alt_text: runnerUpRow.avatar.alt_text || undefined } : null,
-      };
+    placements: (() => {
+      if (!row.placements || !Array.isArray(row.placements)) return [];
+      
+      const grouped = row.placements.reduce((acc: any, curr: any) => {
+        if (!acc[curr.placement]) {
+          acc[curr.placement] = { placement: curr.placement, emcee_ids: [] };
+        }
+        acc[curr.placement].emcee_ids.push(curr.emcee_id);
+        return acc;
+      }, {});
+      
+      return Object.values(grouped).sort((a: any, b: any) => a.placement - b.placement);
     })(),
     poster: row.poster ? {
       id: row.poster.id,
@@ -274,15 +258,15 @@ export function TournamentSheetManager() {
       return (data || []).map((tb: any) => {
         const battle = tb.battle;
         if (!battle) {
-           return {
-             tb_id: tb.id,
-             stage: tb.stage,
-             match_number: tb.match_number,
-             participants: [],
-             isEmpty: true,
-           };
+          return {
+            tb_id: tb.id,
+            stage: tb.stage,
+            match_number: tb.match_number,
+            participants: [],
+            isEmpty: true,
+          };
         }
-        
+
         const videoParts = Array.isArray(battle.battle_youtube_parts)
           ? [...battle.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
           : [];
@@ -389,15 +373,15 @@ export function TournamentSheetManager() {
   const handleAddBattle = async (battleId: string) => {
     if (!editId) return;
     const supabase = createClient();
-    
+
     const { data: existing } = await supabase.from("tournament_battles").select("id").eq("battle_id", battleId).single();
-    
+
     if (existing) {
-       await supabase.from("tournament_battles").update({ tournament_id: editId }).eq("battle_id", battleId);
+      await supabase.from("tournament_battles").update({ tournament_id: editId }).eq("battle_id", battleId);
     } else {
-       await supabase.from("tournament_battles").insert({ tournament_id: editId, battle_id: battleId });
+      await supabase.from("tournament_battles").insert({ tournament_id: editId, battle_id: battleId });
     }
-    
+
     mutate(["tournament_battles", editId]);
     mutate("admin-tournaments");
   };
@@ -405,9 +389,9 @@ export function TournamentSheetManager() {
   const handleRemoveBattle = async (tbId: string) => {
     if (!editId) return;
     const supabase = createClient();
-    
+
     await supabase.from("tournament_battles").delete().eq("id", tbId);
-    
+
     mutate(["tournament_battles", editId]);
     mutate("admin-tournaments");
   };
@@ -536,7 +520,7 @@ export function TournamentSheetManager() {
 
         <div className="flex-1 overflow-hidden">
           {activeTab === "details" && (
-            <div className="flex-1 overflow-y-auto px-6 py-6">
+            <div className="h-full overflow-y-auto">
               {isLoading ? (
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
@@ -689,11 +673,11 @@ export function TournamentSheetManager() {
           {activeTab === "bracket" && !isAdding && (
             <div className="flex flex-col h-full overflow-hidden">
               <div className="flex items-center justify-between p-6 pb-4 border-b border-zinc-900 shrink-0">
-                 <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400">Visual Tournament Bracket</h3>
-                 <button type="button" onClick={handleCreateEmptySlot} className="rounded bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md shadow-red-950/20">
-                   <Plus className="w-3.5 h-3.5" />
-                   Add Slot
-                 </button>
+                <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400">Visual Tournament Bracket</h3>
+                <button type="button" onClick={handleCreateEmptySlot} className="rounded bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md shadow-red-950/20">
+                  <Plus className="w-3.5 h-3.5" />
+                  Add Slot
+                </button>
               </div>
               <div className="flex-1 overflow-hidden flex">
                 <TournamentBracket

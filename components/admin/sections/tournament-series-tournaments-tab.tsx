@@ -25,15 +25,30 @@ export default function TournamentSeriesTournamentsTab({
         year,
         status,
         logo:logo_id(public_url, alt_text),
-        champion:emcees!tournaments_champion_id_fkey(stage_name),
-        runner_up:emcees!tournaments_runner_up_id_fkey(stage_name),
+        placements:tournament_placements(
+          placement,
+          emcee:emcees(stage_name)
+        ),
         battles:battles(count)
       `)
       .eq("series_id", seriesId)
       .order("year", { ascending: false });
 
     if (error) throw error;
-    return data;
+    
+    return data?.map((t: any) => ({
+      ...t,
+      champion: (() => {
+        const p = t.placements?.find((p: any) => p.placement === 1);
+        if (!p || !p.emcee) return null;
+        return Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+      })(),
+      runner_up: (() => {
+        const p = t.placements?.find((p: any) => p.placement === 2);
+        if (!p || !p.emcee) return null;
+        return Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+      })(),
+    }));
   };
 
   const {
@@ -125,16 +140,16 @@ export default function TournamentSeriesTournamentsTab({
                     )}
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1">
-                    {tournament.champion && (
+                    {tournament.champion && tournament.champion.length > 0 && (
                       <div className="flex items-center gap-1.5 text-[11px] text-zinc-400">
                         <Trophy size={12} className="shrink-0 text-yellow-500" />
-                        <span className="font-semibold">{tournament.champion.stage_name}</span>
+                        <span className="font-semibold">{tournament.champion.map((c: any) => c.stage_name).join(" & ")}</span>
                       </div>
                     )}
-                    {tournament.runner_up && (
+                    {tournament.runner_up && tournament.runner_up.length > 0 && (
                       <div className="flex items-center gap-1.5 text-[11px] text-zinc-500 font-medium">
                         <span className="text-zinc-600 italic">Runner up:</span>
-                        <span>{tournament.runner_up.stage_name}</span>
+                        <span>{tournament.runner_up.map((r: any) => r.stage_name).join(" & ")}</span>
                       </div>
                     )}
                   </div>

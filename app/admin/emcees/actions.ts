@@ -586,16 +586,11 @@ export async function mergeEmceesAction(formData: FormData): Promise<MergeEmcees
     mergedJudges = judges.length;
   }
 
-  // 4. Update tournaments: champion_id and runner_up_id
+  // 4. Update tournament placements
   await supabase
-    .from("tournaments")
-    .update({ champion_id: targetId })
-    .eq("champion_id", sourceId);
-
-  await supabase
-    .from("tournaments")
-    .update({ runner_up_id: targetId })
-    .eq("runner_up_id", sourceId);
+    .from("tournament_placements")
+    .update({ emcee_id: targetId })
+    .eq("emcee_id", sourceId);
 
   // 5. Merge crew memberships (transfer, skip duplicates)
   const { data: targetCrews } = await supabase
@@ -687,9 +682,9 @@ export async function deleteEmceeAction(emceeId: string): Promise<EmceeActionRes
 
   // Safety check: ensure not referenced in tournaments
   const { count: tournamentCount } = await supabase
-    .from("tournaments")
-    .select("id", { count: "exact", head: true })
-    .or(`champion_id.eq.${emceeId},runner_up_id.eq.${emceeId}`);
+    .from("tournament_placements")
+    .select("tournament_id", { count: "exact", head: true })
+    .eq("emcee_id", emceeId);
 
   if (tournamentCount && tournamentCount > 0) {
     return { ok: false, error: "Cannot delete an emcee referenced in tournaments." };

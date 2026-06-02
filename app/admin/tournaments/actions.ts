@@ -44,13 +44,6 @@ function validateSlug(slug: string): string | null {
   return null;
 }
 
-function validateChampionPair(championId: string | null, runnerUpId: string | null): string | null {
-  if (championId && runnerUpId && championId === runnerUpId) {
-    return "Champion and runner-up must be different emcees.";
-  }
-
-  return null;
-}
 
 function metadataFromForm(formData: FormData) {
   return {
@@ -124,8 +117,13 @@ export async function createTournamentAction(
   const organization_id = stringOrNull(formData.get("organization_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
-  const champion_id = stringOrNull(formData.get("champion_id"));
-  const runner_up_id = stringOrNull(formData.get("runner_up_id"));
+  const placementsRaw = stringOrNull(formData.get("placements"));
+  let placements: any[] = [];
+  try {
+    if (placementsRaw) placements = JSON.parse(placementsRaw);
+  } catch (e) {
+    return { ok: false, error: "Invalid placements data." };
+  }
   const imageFile = formData.get("image") as File | null;
   const metadata = metadataFromForm(formData);
   const posterFile = formData.get("poster_image") as File | null;
@@ -149,10 +147,6 @@ export async function createTournamentAction(
     return { ok: false, error: "Year must be a positive whole number." };
   }
 
-  const championError = validateChampionPair(champion_id, runner_up_id);
-  if (championError) {
-    return { ok: false, error: championError };
-  }
 
   if (await hasTournamentConflict(supabase, series_id, year)) {
     return { ok: false, error: "This tournament series already has an entry for that year." };
@@ -178,8 +172,6 @@ export async function createTournamentAction(
     organization_id,
     series_id,
     year,
-    champion_id,
-    runner_up_id,
     status,
   };
 
@@ -308,6 +300,23 @@ export async function createTournamentAction(
     }
   }
 
+  if (placements && placements.length > 0) {
+    const recordsToInsert = [];
+    for (const p of placements) {
+       const placementRank = p.placement;
+       if (p.emcee_ids && Array.isArray(p.emcee_ids)) {
+         for (const emceeId of p.emcee_ids) {
+           if (emceeId) {
+             recordsToInsert.push({ tournament_id: createdTournament.id, emcee_id: emceeId, placement: placementRank });
+           }
+         }
+       }
+    }
+    if (recordsToInsert.length > 0) {
+      await supabase.from("tournament_placements").insert(recordsToInsert);
+    }
+  }
+
   return { ok: true };
 }
 
@@ -326,8 +335,13 @@ export async function updateTournamentAction(
   const organization_id = stringOrNull(formData.get("organization_id"));
   const series_id = stringOrNull(formData.get("series_id"));
   const year = intOrNull(formData.get("year"));
-  const champion_id = stringOrNull(formData.get("champion_id"));
-  const runner_up_id = stringOrNull(formData.get("runner_up_id"));
+  const placementsRaw = stringOrNull(formData.get("placements"));
+  let placements: any[] = [];
+  try {
+    if (placementsRaw) placements = JSON.parse(placementsRaw);
+  } catch (e) {
+    return { ok: false, error: "Invalid placements data." };
+  }
   const imageFile = formData.get("image") as File | null;
   const removeLogo = formData.get("remove_logo") === "true";
   const metadata = metadataFromForm(formData);
@@ -353,10 +367,6 @@ export async function updateTournamentAction(
     return { ok: false, error: "Year must be a positive whole number." };
   }
 
-  const championError = validateChampionPair(champion_id, runner_up_id);
-  if (championError) {
-    return { ok: false, error: championError };
-  }
 
   if (await hasTournamentConflict(supabase, series_id, year, tournament_id)) {
     return { ok: false, error: "This tournament series already has an entry for that year." };
@@ -633,8 +643,6 @@ export async function updateTournamentAction(
     organization_id,
     series_id,
     year,
-    champion_id,
-    runner_up_id,
     status,
     ...(removeLogo && existingTournament.logo_id ? { logo_id: null } : {}),
     ...(logoImageId ? { logo_id: logoImageId } : {}),
@@ -652,6 +660,25 @@ export async function updateTournamentAction(
       ok: false,
       error: error.message || "Unable to update tournament.",
     };
+  }
+
+  await supabase.from("tournament_placements").delete().eq("tournament_id", tournament_id);
+  
+  if (placements && placements.length > 0) {
+    const recordsToInsert = [];
+    for (const p of placements) {
+       const placementRank = p.placement;
+       if (p.emcee_ids && Array.isArray(p.emcee_ids)) {
+         for (const emceeId of p.emcee_ids) {
+           if (emceeId) {
+             recordsToInsert.push({ tournament_id: tournament_id, emcee_id: emceeId, placement: placementRank });
+           }
+         }
+       }
+    }
+    if (recordsToInsert.length > 0) {
+      await supabase.from("tournament_placements").insert(recordsToInsert);
+    }
   }
 
   return { ok: true };

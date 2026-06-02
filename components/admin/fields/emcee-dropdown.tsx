@@ -551,3 +551,93 @@ export function useSelectedEmcee(emceeId: string | null, shouldFetch: boolean = 
     { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
 }
+
+export function useSelectedEmcees(emceeIds: string[], shouldFetch: boolean = true) {
+  const key = emceeIds.length > 0 ? emceeIds.sort().join(",") : null;
+  return useSWR(
+    shouldFetch && key ? `selected-emcees-${key}` : null,
+    async () => {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("emcees")
+        .select(`
+          id,
+          stage_name,
+          real_name,
+          status,
+          images:avatar_id (
+            public_url,
+            alt_text
+          ),
+          battle_participants (
+            battle:battle_id (
+              event:event_id (organization_id),
+              tournament_battles (
+                tournament:tournament_id (organization_id)
+              ),
+              division:division_id (organization_id)
+            )
+          ),
+          emcee_crews (
+            count
+          )
+        `)
+        .in("id", emceeIds);
+
+      if (error || !data) return [];
+
+      interface EmceeSingleResult {
+        id: string;
+        stage_name: string | null;
+        real_name: string | null;
+        status: string | null;
+        images: {
+          public_url: string | null;
+          alt_text: string | null;
+        } | null;
+        battle_participants: Array<{
+          battle: {
+            event: { organization_id: string | null } | null;
+            tournament_battles: Array<{ tournament: { organization_id: string | null } | null }> | null;
+            division: { organization_id: string | null } | null;
+          } | null;
+        }> | null;
+        emcee_crews: Array<{ count: number }> | null;
+      }
+
+      return (data as unknown as EmceeSingleResult[]).map(emcee => {
+        // Calculate counts for selected emcee
+        const battle_count = emcee.battle_participants?.length || 0;
+        const crew_count = emcee.emcee_crews?.[0]?.count || 0;
+
+        const orgIds = new Set<string>();
+        emcee.battle_participants?.forEach((bp) => {
+          const b = bp.battle;
+          if (!b) return;
+          const eventOrg = b.event?.organization_id;
+          const divOrg = b.division?.organization_id;
+          if (eventOrg) orgIds.add(eventOrg);
+          if (divOrg) orgIds.add(divOrg);
+          b.tournament_battles?.forEach((tb: any) => {
+             if (tb.tournament?.organization_id) {
+                orgIds.add(tb.tournament.organization_id);
+             }
+          });
+        });
+        const organization_count = orgIds.size;
+
+        return {
+          id: emcee.id,
+          stage_name: emcee.stage_name || null,
+          real_name: emcee.real_name || null,
+          avatar_url: emcee.images?.public_url || null,
+          avatar_alt_text: emcee.images?.alt_text || null,
+          battle_count,
+          organization_count,
+          crew_count,
+        } as EmceeOption;
+      });
+    },
+    { revalidateOnFocus: false, dedupingInterval: 300000 }
+  );
+}

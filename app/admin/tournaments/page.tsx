@@ -57,7 +57,7 @@ type TournamentRow = {
       alt_text?: string;
     } | null;
   } | null;
-  champion?: {
+  champion?: Array<{
     id: string;
     stage_name: string | null;
     real_name: string | null;
@@ -65,8 +65,8 @@ type TournamentRow = {
       public_url: string;
       alt_text?: string;
     } | null;
-  } | null;
-  runner_up?: {
+  }> | null;
+  runner_up?: Array<{
     id: string;
     stage_name: string | null;
     real_name: string | null;
@@ -74,7 +74,7 @@ type TournamentRow = {
       public_url: string;
       alt_text?: string;
     } | null;
-  } | null;
+  }> | null;
   poster?: {
     id: string;
     public_url: string;
@@ -112,9 +112,15 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
 };
 
 const emceeDisplayName = (
-  emcee?: { stage_name: string | null; real_name: string | null } | null,
+  emcee?: { stage_name: string | null; real_name: string | null } | Array<{ stage_name: string | null; real_name: string | null }> | null,
 ) => {
   if (!emcee) return "-";
+  if (Array.isArray(emcee)) {
+     return emcee.map((e) => {
+       if (e.stage_name && e.real_name) return `${e.stage_name} (${e.real_name})`;
+       return e.stage_name || e.real_name || "-";
+     }).join(" & ");
+  }
   if (emcee.stage_name && emcee.real_name) return `${emcee.stage_name} (${emcee.real_name})`;
   return emcee.stage_name || emcee.real_name || "-";
 };
@@ -172,8 +178,6 @@ export default function AdminTournamentsPage() {
           slug,
           organization_id,
           year,
-          champion_id,
-          runner_up_id,
           series_id,
           poster_id,
           status,
@@ -196,17 +200,14 @@ export default function AdminTournamentsPage() {
             slug,
             logo:images!leagues_logo_id_fkey(public_url, alt_text)
           ),
-          champion:emcees!tournaments_champion_id_fkey(
-            id,
-            stage_name,
-            real_name,
-            avatar:images!emcees_avatar_id_fkey(public_url, alt_text)
-          ),
-          runner_up:emcees!tournaments_runner_up_id_fkey(
-            id,
-            stage_name,
-            real_name,
-            avatar:images!emcees_avatar_id_fkey(public_url, alt_text)
+          placements:tournament_placements(
+            placement,
+            emcee:emcees(
+              id,
+              stage_name,
+              real_name,
+              avatar:images!emcees_avatar_id_fkey(public_url, alt_text)
+            )
           ),
           logo:images!tournaments_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
           poster:images!tournaments_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
@@ -247,24 +248,26 @@ export default function AdminTournamentsPage() {
         };
       })(),
       champion: (() => {
-        const championRow = Array.isArray(row.champion) ? row.champion[0] : row.champion;
-        if (!championRow) return null;
-        return {
-          id: championRow.id,
-          stage_name: championRow.stage_name,
-          real_name: championRow.real_name,
-          avatar: championRow.avatar ? { public_url: championRow.avatar.public_url, alt_text: championRow.avatar.alt_text || undefined } : null,
-        };
+        const p = row.placements?.find((p: any) => p.placement === 1);
+        if (!p || !p.emcee) return null;
+        const emcees = Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+        return emcees.map((e: any) => ({
+          id: e.id,
+          stage_name: e.stage_name,
+          real_name: e.real_name,
+          avatar: e.avatar ? { public_url: e.avatar.public_url, alt_text: e.avatar.alt_text || undefined } : null,
+        }));
       })(),
       runner_up: (() => {
-        const runnerUpRow = Array.isArray(row.runner_up) ? row.runner_up[0] : row.runner_up;
-        if (!runnerUpRow) return null;
-        return {
-          id: runnerUpRow.id,
-          stage_name: runnerUpRow.stage_name,
-          real_name: runnerUpRow.real_name,
-          avatar: runnerUpRow.avatar ? { public_url: runnerUpRow.avatar.public_url, alt_text: runnerUpRow.avatar.alt_text || undefined } : null,
-        };
+        const p = row.placements?.find((p: any) => p.placement === 2);
+        if (!p || !p.emcee) return null;
+        const emcees = Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+        return emcees.map((e: any) => ({
+          id: e.id,
+          stage_name: e.stage_name,
+          real_name: e.real_name,
+          avatar: e.avatar ? { public_url: e.avatar.public_url, alt_text: e.avatar.alt_text || undefined } : null,
+        }));
       })(),
       poster: row.poster ? {
         id: row.poster.id,
@@ -661,22 +664,30 @@ export default function AdminTournamentsPage() {
                     </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 font-semibold">{t.year || <span className="text-zinc-500 font-sans">—</span>}</td>
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                       {t.champion ? (
-                        <div className="flex items-center gap-2">
-                           {t.champion.avatar?.public_url && (
-                             <div className="h-6 w-6 rounded-full overflow-hidden border border-zinc-700"><Image src={t.champion.avatar.public_url} alt="" width={24} height={24} className="object-cover" /></div>
-                           )}
-                           <Link href={`?edit-emcee=${t.champion.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(t.champion)}</Link>
+                       {t.champion && t.champion.length > 0 ? (
+                        <div className="flex flex-col gap-1.5 py-1">
+                          {t.champion.map((c) => (
+                            <div key={c.id} className="flex items-center gap-2">
+                              {c.avatar?.public_url && (
+                                <div className="h-6 w-6 rounded-full overflow-hidden border border-zinc-700 shrink-0"><Image src={c.avatar.public_url} alt="" width={24} height={24} className="object-cover" /></div>
+                              )}
+                              <Link href={`?edit-emcee=${c.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(c)}</Link>
+                            </div>
+                          ))}
                         </div>
                        ) : <span className="text-zinc-500">—</span>}
                     </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                       {t.runner_up ? (
-                        <div className="flex items-center gap-2">
-                           {t.runner_up.avatar?.public_url && (
-                             <div className="h-6 w-6 rounded-full overflow-hidden border border-zinc-700"><Image src={t.runner_up.avatar.public_url} alt="" width={24} height={24} className="object-cover" /></div>
-                           )}
-                           <Link href={`?edit-emcee=${t.runner_up.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(t.runner_up)}</Link>
+                       {t.runner_up && t.runner_up.length > 0 ? (
+                        <div className="flex flex-col gap-1.5 py-1">
+                          {t.runner_up.map((r) => (
+                            <div key={r.id} className="flex items-center gap-2">
+                              {r.avatar?.public_url && (
+                                <div className="h-6 w-6 rounded-full overflow-hidden border border-zinc-700 shrink-0"><Image src={r.avatar.public_url} alt="" width={24} height={24} className="object-cover" /></div>
+                              )}
+                              <Link href={`?edit-emcee=${r.id}`} className="hover:text-red-500 hover:underline truncate">{emceeDisplayName(r)}</Link>
+                            </div>
+                          ))}
                         </div>
                        ) : <span className="text-zinc-500">—</span>}
                     </td>
