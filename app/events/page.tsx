@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -39,7 +40,7 @@ async function EventsGrid() {
 
   if (error) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
+      <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900 text-neutral-300">
         <p>Database Error: {error.message}</p>
       </div>
     );
@@ -47,7 +48,7 @@ async function EventsGrid() {
 
   if (!events || events.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950/20 text-zinc-400">
+      <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-black/20 text-neutral-400">
         <p>No events found.</p>
       </div>
     );
@@ -61,40 +62,40 @@ async function EventsGrid() {
 
         return (
           <Link key={event.id} href={`/event/${event.slug}`} className="block h-full group">
-            <article className="relative h-full bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-zinc-700 hover:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.8)] flex flex-col">
+            <article className="relative h-full bg-black border border-neutral-900 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700 flex flex-col">
               <div className="p-8 flex flex-col gap-6 flex-1">
                 <div className="flex justify-between items-start">
-                  <div className="size-14 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center shadow-inner overflow-hidden relative">
+                  <div className="size-14 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center overflow-hidden relative">
                     {logo?.public_url ? (
-                      <img src={logo.public_url} alt={org.name} className="size-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500" />
+                      <img src={logo.public_url} alt={org.name} className="size-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300" />
                     ) : (
-                      <Calendar className="size-6 text-zinc-700 group-hover:text-white transition-colors" />
+                      <Calendar className="size-6 text-neutral-700 group-hover:text-white transition-colors" />
                     )}
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="text-[10px] font-black font-mono text-zinc-600 uppercase tracking-widest leading-none">Status</span>
-                    <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/20 uppercase tracking-widest leading-none">Archived</span>
+                    <span className="text-[10px] font-black font-mono text-neutral-600 uppercase tracking-widest leading-none">Status</span>
+                    <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-none border border-emerald-500/20 uppercase tracking-widest leading-none">Archived</span>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-black tracking-tighter text-white group-hover:text-red-500 transition-colors leading-tight line-clamp-2">
+                  <h2 className="text-2xl font-black tracking-tighter text-white group-hover:text-neutral-300 transition-colors leading-tight line-clamp-2">
                     {event.event_name}
                   </h2>
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">
-                    <Shield className="size-3 text-zinc-700" />
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+                    <Shield className="size-3 text-neutral-700" />
                     <span className="truncate">{org?.name || "Independent"}</span>
                   </div>
                 </div>
 
-                <div className="space-y-3 pt-6 border-t border-zinc-900/50 mt-auto">
-                  <div className="flex items-center gap-3 text-zinc-400">
-                    <Calendar className="size-3.5 text-zinc-700 shrink-0" />
+                <div className="space-y-3 pt-6 border-t border-neutral-900/50 mt-auto">
+                  <div className="flex items-center gap-3 text-neutral-400">
+                    <Calendar className="size-3.5 text-neutral-700 shrink-0" />
                     <span className="text-xs font-semibold tabular-nums">{event.date ? formatDate(event.date) : "Unknown Date"}</span>
                   </div>
                   {(event.city || event.country) && (
-                    <div className="flex items-center gap-3 text-zinc-400">
-                      <MapPin className="size-3.5 text-zinc-700 shrink-0" />
+                    <div className="flex items-center gap-3 text-neutral-400">
+                      <MapPin className="size-3.5 text-neutral-700 shrink-0" />
                       <span className="text-xs font-semibold truncate">
                         {event.city}{event.city && event.country ? ", " : ""}{event.country}
                       </span>
@@ -103,9 +104,9 @@ async function EventsGrid() {
                 </div>
               </div>
 
-              <div className="px-8 py-4 bg-zinc-900/30 border-t border-zinc-900 flex items-center justify-between group-hover:bg-zinc-900 transition-colors">
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 group-hover:text-zinc-200 transition-colors">Event Details</span>
-                <ArrowRight className="size-4 text-zinc-700 group-hover:text-red-500 group-hover:translate-x-1 transition-all" />
+              <div className="px-8 py-4 bg-neutral-900/30 border-t border-neutral-900 flex items-center justify-between group-hover:bg-neutral-900 transition-colors">
+                <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500 group-hover:text-neutral-200 transition-colors">Event Details</span>
+                <ArrowRight className="size-4 text-neutral-700 group-hover:text-neutral-300 transition-all" />
               </div>
             </article>
           </Link>
@@ -117,24 +118,17 @@ async function EventsGrid() {
 
 export default function EventsPage() {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
       <SiteHeader />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">
-        <header className="mb-20 flex flex-col items-center text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900 border border-zinc-800 text-zinc-400 text-[10px] font-black uppercase tracking-[0.2em] mb-6">
-            <Calendar className="size-3" />
-            Battle Night Cards
-          </div>
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-white mb-6">
-            The <span className="text-red-600">Events</span>
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
+        <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
+          <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
+            The Events — <span className="text-neutral-400">from regional showcases to stadium-sized landmark cards.</span>
           </h1>
-          <p className="max-w-2xl text-lg text-zinc-400">
-            From regional showcases to stadium-sized landmark cards. The live history of the culture.
-          </p>
-        </header>
+        </div>
 
-        <Suspense fallback={<div className="py-20 text-center text-zinc-600 font-mono text-[10px] uppercase tracking-[0.2em]">Gathering Event Records...</div>}>
+        <Suspense fallback={<LoadingState message="Loading..." />}>
           <EventsGrid />
         </Suspense>
       </main>

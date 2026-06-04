@@ -47,7 +47,7 @@ type EmceeMultiSelectProps = {
 const getSideColor = (side: string) => {
   const colors: Record<string, { text: string; bg: string; selected: string; check: string }> = {
     A: { text: "text-blue-400", bg: "bg-blue-500/5", selected: "bg-blue-500/10", check: "text-blue-500" },
-    B: { text: "text-red-400", bg: "bg-red-500/5", selected: "bg-red-500/10", check: "text-red-500" },
+    B: { text: "text-neutral-400", bg: "bg-white text-black/5", selected: "bg-white text-black/10", check: "text-neutral-300" },
     C: { text: "text-emerald-400", bg: "bg-emerald-500/5", selected: "bg-emerald-500/10", check: "text-emerald-500" },
     D: { text: "text-amber-400", bg: "bg-amber-500/5", selected: "bg-amber-500/10", check: "text-amber-500" },
     E: { text: "text-violet-400", bg: "bg-violet-500/5", selected: "bg-violet-500/10", check: "text-violet-500" },
@@ -55,7 +55,7 @@ const getSideColor = (side: string) => {
     G: { text: "text-pink-400", bg: "bg-pink-500/5", selected: "bg-pink-500/10", check: "text-pink-500" },
   };
 
-  return colors[side] || { text: "text-zinc-400", bg: "bg-zinc-500/5", selected: "bg-zinc-500/10", check: "text-zinc-500" };
+  return colors[side] || { text: "text-neutral-400", bg: "bg-neutral-500/5", selected: "bg-neutral-500/10", check: "text-neutral-500" };
 };
 
 const formatCount = (count: number, singular: string, plural: string) => {
@@ -67,7 +67,7 @@ const emceeDisplayName = (emcee: { stage_name: string | null; real_name: string 
 };
 
 const avatarColors = [
-  "bg-red-600/25 text-red-100",
+  "bg-white text-black/25 text-purple-100",
   "bg-orange-600/25 text-orange-100",
   "bg-amber-600/25 text-amber-100",
   "bg-emerald-600/25 text-emerald-100",
@@ -148,14 +148,14 @@ export default function EmceeMultiSelect({
           role="combobox"
           aria-expanded={open}
           className={cn(
-            "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-md border border-zinc-800 bg-zinc-950 px-3 py-2 text-sm transition-all hover:bg-zinc-900/50 cursor-pointer",
+            "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-none border border-neutral-800 bg-black px-3 py-2 text-sm transition-all hover:bg-neutral-900/50 cursor-pointer",
             disabled && "opacity-50 cursor-not-allowed",
             triggerClassName
           )}
         >
           <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
             {selectedEmcees.length === 0 ? (
-              <span className="text-zinc-500 font-medium">{loading ? "Loading emcees..." : placeholder}</span>
+              <span className="text-neutral-500 font-medium">{loading ? "Loading emcees..." : placeholder}</span>
             ) : (
               selectedEmcees.map((emcee) => (
                 <EmceeChip
@@ -163,30 +163,30 @@ export default function EmceeMultiSelect({
                   stageName={emcee.stage_name || "Unknown"}
                   avatarUrl={emcee.avatar_url}
                   onRemove={() => toggleEmcee(emcee.id)}
-                  className="bg-zinc-900 border-zinc-800 h-6 pl-0.5"
+                  className="bg-neutral-900 border-neutral-800 h-6 pl-0.5"
                 />
               ))
             )}
           </div>
-          <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500 opacity-50" />
+          <ChevronDown className="h-4 w-4 shrink-0 text-neutral-500 opacity-50" />
         </div>
       </PopoverTrigger>
       <PopoverContent
         align="start"
-        className="z-[130] w-[var(--radix-popper-anchor-width)] p-0 bg-zinc-950 border-zinc-800 shadow-2xl"
+        className="z-[130] w-[var(--radix-popper-anchor-width)] p-0 bg-black border-neutral-800"
       >
         <Command shouldFilter={false} className="bg-transparent">
           <CommandInput
             placeholder="Search emcees..."
             value={search}
             onValueChange={setSearch}
-            className="h-11 border-0 shadow-none ring-0 focus:ring-0 focus-visible:ring-0 focus:outline-none focus-visible:outline-none"
+            className="h-11 border-0 ring-0 focus:outline-none focus-visible:outline-none"
           />
           <CommandList
             className="max-h-[240px] overflow-y-auto"
             onWheel={(e) => e.stopPropagation()}
           >
-            <CommandEmpty className="py-8 text-center text-xs text-zinc-500 uppercase tracking-widest font-bold">
+            <CommandEmpty className="py-8 text-center text-xs text-neutral-500 uppercase tracking-widest font-bold">
               {loading ? "Loading database..." : "No emcees found"}
             </CommandEmpty>
             <CommandGroup className="[&_[cmdk-group-items]]:space-y-2 p-1">
@@ -198,22 +198,22 @@ export default function EmceeMultiSelect({
                     key={emcee.id}
                     onSelect={() => toggleEmcee(emcee.id)}
                     className={cn(
-                      "group flex items-start gap-3 p-3 rounded-md cursor-pointer transition-all duration-200",
+                      "group flex items-start gap-3 p-3 rounded-none cursor-pointer transition-all duration-200",
                       isSelected
                         ? cn(sideColors.selected, "text-white data-[selected=true]:opacity-100",
                           sideColors.selected.replace('bg-', 'data-[selected=true]:bg-'))
-                        : "data-[selected=true]:bg-zinc-900 data-[selected=true]:text-white text-zinc-400"
+                        : "data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white text-neutral-400"
                     )}
                   >
                     <div className="flex flex-1 min-w-0 items-start gap-3">
                       <div className="relative shrink-0">
                         {emcee.avatar_url ? (
-                          <div className="relative h-10 w-10 overflow-hidden rounded-full ring-1 ring-zinc-800">
+                          <div className="relative h-10 w-10 overflow-hidden rounded-none ring-1 ring-neutral-800">
                             <Image src={emcee.avatar_url} alt="" fill className="object-cover" />
                           </div>
                         ) : (
                           <div className={cn(
-                            "h-10 w-10 flex items-center justify-center rounded-full text-[10px] font-bold ring-1 ring-zinc-800",
+                            "h-10 w-10 flex items-center justify-center rounded-none text-[10px] font-bold ring-1 ring-neutral-800",
                             getFallbackClasses(emcee.stage_name || emcee.id)
                           )}>
                             {getInitial(emcee.stage_name || "E")}
@@ -225,14 +225,14 @@ export default function EmceeMultiSelect({
                         <div className="flex items-center gap-2">
                           <span className={cn(
                             "text-sm font-bold tracking-tight truncate",
-                            isSelected ? "text-white" : "group-data-[selected=true]:text-white text-zinc-100"
+                            isSelected ? "text-white" : "group-data-[selected=true]:text-white text-neutral-100"
                           )}>
                             {emcee.stage_name}
                           </span>
                           {emcee.real_name && (
                             <span className={cn(
                               "text-[10px] truncate font-medium opacity-60",
-                              isSelected ? "text-zinc-300" : "group-data-[selected=true]:text-zinc-300 text-zinc-500"
+                              isSelected ? "text-neutral-300" : "group-data-[selected=true]:text-neutral-300 text-neutral-500"
                             )}>
                               {emcee.real_name}
                             </span>
@@ -240,7 +240,7 @@ export default function EmceeMultiSelect({
                         </div>
                         <div className={cn(
                           "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-medium mt-1",
-                          isSelected ? "text-zinc-400" : "group-data-[selected=true]:text-zinc-400 text-zinc-500"
+                          isSelected ? "text-neutral-400" : "group-data-[selected=true]:text-neutral-400 text-neutral-500"
                         )}>
                           {[
                             emcee.battle_count > 0 && formatCount(emcee.battle_count, "battle", "battles"),
@@ -254,7 +254,7 @@ export default function EmceeMultiSelect({
                                 {i < arr.length - 1 && (
                                   <span className={cn(
                                     "font-black opacity-30",
-                                    isSelected ? "text-zinc-500" : "group-data-[selected=true]:text-zinc-500 text-zinc-600"
+                                    isSelected ? "text-neutral-500" : "group-data-[selected=true]:text-neutral-500 text-neutral-600"
                                   )}>·</span>
                                 )}
                               </div>

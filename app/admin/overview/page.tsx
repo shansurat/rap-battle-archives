@@ -61,10 +61,10 @@ export default function AdminOverviewPage() {
           <Link
             key={section.href}
             href={section.href}
-            className="rounded-lg border border-zinc-800 bg-zinc-900 p-4 hover:bg-zinc-800 hover:border-red-700 transition-colors"
+            className="rounded-none border border-neutral-800 bg-neutral-900 p-4 hover:bg-neutral-800 hover:border-neutral-700 transition-colors"
           >
             <h2 className="text-base font-semibold text-white">{section.title}</h2>
-            <p className="text-sm text-zinc-400 mt-1">{section.description}</p>
+            <p className="text-sm text-neutral-400 mt-1">{section.description}</p>
           </Link>
         ))}
       </section>

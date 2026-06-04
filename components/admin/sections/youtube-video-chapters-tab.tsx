@@ -50,11 +50,11 @@ interface ChaptersTabProps {
 }
 
 const CHAPTER_TYPES = [
-  { value: "round", label: "Battle Round", icon: Mic2, color: "text-red-500", bg: "bg-red-500/10" },
+  { value: "round", label: "Battle Round", icon: Mic2, color: "text-neutral-300", bg: "bg-white text-black/10" },
   { value: "coin_toss", label: "Coin Toss", icon: Flag, color: "text-blue-500", bg: "bg-blue-500/10" },
-  { value: "judging", label: "Judging / Decision", icon: Users, color: "text-purple-500", bg: "bg-purple-500/10" },
+  { value: "judging", label: "Judging / Decision", icon: Users, color: "text-neutral-300", bg: "bg-white text-black/10" },
   { value: "interview", label: "Post-Battle Interview", icon: Tv2, color: "text-green-500", bg: "bg-green-500/10" },
-  { value: "promo", label: "Promo / Intro", icon: Play, color: "text-zinc-500", bg: "bg-zinc-500/10" },
+  { value: "promo", label: "Promo / Intro", icon: Play, color: "text-neutral-500", bg: "bg-neutral-500/10" },
 ];
 
 const formatSecondsToTimestamp = (seconds: number) => {
@@ -97,14 +97,14 @@ const ChapterRow = memo(({
       className={cn(
         "group flex items-center gap-4 py-2 transition-all duration-150 px-6 cursor-pointer border-l-2",
         isActive
-          ? "opacity-100 bg-white/[0.06] border-l-red-500 shadow-sm"
+          ? "opacity-100 bg-white/[0.06] border-l-purple-500 "
           : "opacity-60 hover:opacity-100 hover:bg-white/[0.03] border-l-transparent"
       )}
       onClick={() => onSeek?.(startSeconds)}
     >
       <span className={cn(
         "text-[10px] font-mono tabular-nums w-10 shrink-0 transition-colors text-center",
-        isActive ? "text-red-500 font-bold" : "text-zinc-500"
+        isActive ? "text-neutral-300 font-bold" : "text-neutral-500"
       )}>
         {chapter.timestamp_start}
       </span>
@@ -113,17 +113,17 @@ const ChapterRow = memo(({
         <div className="flex items-center gap-2">
           <span className={cn(
             "text-sm font-medium truncate transition-colors",
-            isActive ? "text-white" : "text-zinc-300"
+            isActive ? "text-white" : "text-neutral-300"
           )}>
             {chapter.chapter_title}
           </span>
           <div className={cn(
-            "h-1 w-1 rounded-full shrink-0",
-            isActive ? "bg-red-500" : "bg-zinc-800"
+            "h-1 w-1 rounded-none shrink-0",
+            isActive ? "bg-white text-black" : "bg-neutral-800"
           )} />
           <span className={cn(
             "text-[9px] font-bold uppercase tracking-widest transition-colors",
-            isActive ? typeInfo.color : "text-zinc-600"
+            isActive ? typeInfo.color : "text-neutral-600"
           )}>
             {typeInfo.label}
           </span>
@@ -133,14 +133,14 @@ const ChapterRow = memo(({
       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0">
         <button
           onClick={(e) => { e.stopPropagation(); onEdit(chapter); }}
-          className="p-1.5 hover:bg-zinc-800 text-zinc-500 hover:text-white rounded-md transition-colors"
+          className="p-1.5 hover:bg-neutral-800 text-neutral-500 hover:text-white rounded-none transition-colors"
           title="Edit"
         >
           <Edit2 size={12} />
         </button>
         <button
           onClick={(e) => { e.stopPropagation(); onDelete(chapter.id); }}
-          className="p-1.5 hover:bg-zinc-800 text-zinc-500 hover:text-red-500 rounded-md transition-colors"
+          className="p-1.5 hover:bg-neutral-800 text-neutral-500 hover:text-neutral-300 rounded-none transition-colors"
           title="Delete"
         >
           <Trash2 size={12} />
@@ -367,26 +367,26 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
   };
 
   return (
-    <div className="flex flex-col h-full bg-zinc-950">
+    <div className="flex flex-col h-full bg-black">
       {/* Transcription Bar Style Guideline (Strict) */}
-      <div className="flex shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-950/90 px-6 py-3 backdrop-blur-md sticky top-0 z-50">
-        <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-100">Chapters</h3>
+      <div className="flex shrink-0 items-center justify-between border-b border-neutral-900 bg-black/90 px-6 py-3 backdrop-blur-md sticky top-0 z-50">
+        <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-neutral-100">Chapters</h3>
 
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">
             {!isAdding ? (
               <>
-                <div className="h-4 w-[1px] bg-zinc-800/50 mx-1" />
+                <div className="h-4 w-[1px] bg-neutral-800/50 mx-1" />
                 <button
                   onClick={handleMagicLoad}
                   disabled={isMagicLoading}
                   className={cn(
-                    "flex items-center gap-1.5 rounded-full h-8 transition-all shrink-0",
+                    "flex items-center gap-1.5 rounded-none h-8 transition-all shrink-0",
                     isMagicLoading 
-                      ? "px-4 bg-purple-500/20 text-purple-400 border border-purple-500/30" 
+                      ? "px-4 bg-white text-black/20 text-neutral-400 border border-purple-500/30" 
                       : confirmMagic
-                        ? "px-4 bg-purple-600 text-white shadow-[0_0_20px_rgba(147,51,234,0.4)]"
-                        : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-purple-900/30 text-purple-400 hover:text-purple-300"
+                        ? "px-4 bg-white text-black text-white -[0_0_20px_rgba(147,51,234,0.4)]"
+                        : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-purple-900/30 text-neutral-400 hover:text-purple-300"
                   )}
                   title={isMagicLoading ? "Analyzing..." : confirmMagic ? "Click again to confirm AI Generation" : "Generate AI Chapters via Transcript"}
                 >
@@ -402,10 +402,10 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                     </>
                   )}
                 </button>
-                <div className="h-4 w-[1px] bg-zinc-800/50 mx-1" />
+                <div className="h-4 w-[1px] bg-neutral-800/50 mx-1" />
                 <button
                   onClick={() => mutate()}
-                  className="rounded-full h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                  className="rounded-none h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white shrink-0"
                   title="Refresh Timeline"
                 >
                   <RefreshCw size={14} />
@@ -415,10 +415,10 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                     onClick={handleDeleteAll}
                     disabled={isDeletingAll}
                     className={cn(
-                      "flex items-center gap-1.5 rounded-full h-8 transition-all shrink-0 disabled:opacity-20",
+                      "flex items-center gap-1.5 rounded-none h-8 transition-all shrink-0 disabled:opacity-20",
                       confirmDeleteAll
-                        ? "px-3 bg-red-600 text-white text-[9px] font-black uppercase tracking-widest"
-                        : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-red-950/50 text-zinc-400 hover:text-red-500"
+                        ? "px-3 bg-white text-black text-white text-[9px] font-black uppercase tracking-widest"
+                        : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-300"
                     )}
                     title={confirmDeleteAll ? "Click again to confirm" : "Delete All Chapters"}
                   >
@@ -435,7 +435,7 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                     setEditingId(null);
                     setFormData({ chapter_title: "", chapter_type: "round", timestamp_start: formatSecondsToTimestamp(currentTime), timestamp_end: "" });
                   }}
-                  className="flex items-center gap-2 px-5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-[0_0_20px_rgba(220,38,38,0.2)] active:scale-95"
+                  className="flex items-center gap-2 px-5 py-2 rounded-none bg-white text-black hover:bg-white text-[10px] font-black uppercase tracking-widest text-white transition-all -[0_0_20px_rgba(220,38,38,0.2)]"
                 >
                   <Plus size={14} />
                   Add
@@ -445,7 +445,7 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setIsAdding(false)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-zinc-900 text-[10px] font-black uppercase tracking-widest text-zinc-500 transition-all active:scale-95"
+                  className="flex items-center gap-2 px-4 py-2 rounded-none hover:bg-neutral-900 text-[10px] font-black uppercase tracking-widest text-neutral-500 transition-all"
                 >
                   <X size={12} />
                   Cancel
@@ -453,7 +453,7 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                 <button
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="flex items-center gap-2 px-5 py-2 rounded-lg bg-white text-black hover:bg-zinc-200 text-[10px] font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-50"
+                  className="flex items-center gap-2 px-5 py-2 rounded-none bg-white text-black hover:bg-neutral-200 text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50"
                 >
                   {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                   Save
@@ -465,32 +465,32 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 overflow-y-auto overflow-x-hidden bg-zinc-950/50 custom-scrollbar">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden bg-black/50 custom-scrollbar">
         {isAdding && (
-          <div className="p-8 border-b border-zinc-900 bg-zinc-900/20 animate-in fade-in slide-in-from-top-2 duration-300">
+          <div className="p-8 border-b border-neutral-900 bg-neutral-900/20 animate-in fade-in slide-in-from-top-2 duration-300">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <div className="space-y-6">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest ml-1">Segment Title</Label>
+                  <Label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest ml-1">Segment Title</Label>
                   <Input
                     value={formData.chapter_title}
                     onChange={(e) => setFormData(prev => ({ ...prev, chapter_title: e.target.value }))}
                     placeholder="e.g. Round 1"
-                    className="bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-all rounded-lg h-10 text-xs"
+                    className="bg-black border-neutral-800 focus:border-purple-500/50 transition-all rounded-none h-10 text-xs"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest ml-1">Category</Label>
+                  <Label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest ml-1">Category</Label>
                   <Select
                     value={formData.chapter_type}
                     onValueChange={(val) => setFormData(prev => ({ ...prev, chapter_type: val }))}
                   >
-                    <SelectTrigger className="bg-zinc-950 border-zinc-800 rounded-lg h-10 text-xs">
+                    <SelectTrigger className="bg-black border-neutral-800 rounded-none h-10 text-xs">
                       <SelectValue placeholder="Type" />
                     </SelectTrigger>
-                    <SelectContent className="bg-zinc-900 border-zinc-800">
+                    <SelectContent className="bg-neutral-900 border-neutral-800">
                       {CHAPTER_TYPES.map(type => (
-                        <SelectItem key={type.value} value={type.value} className="focus:bg-zinc-800 text-xs">
+                        <SelectItem key={type.value} value={type.value} className="focus:bg-neutral-800 text-xs">
                           <div className="flex items-center gap-2">
                             <type.icon size={12} className={type.color} />
                             <span>{type.label}</span>
@@ -504,30 +504,30 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest ml-1 flex items-center justify-between">
+                  <Label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest ml-1 flex items-center justify-between">
                     Start
-                    <button onClick={handleCaptureStart} className="text-[8px] text-red-500 font-bold hover:underline tracking-tight">SYNC PLAYHEAD</button>
+                    <button onClick={handleCaptureStart} className="text-[8px] text-neutral-300 font-bold hover:underline tracking-tight">SYNC PLAYHEAD</button>
                   </Label>
                   <Input
                     value={formData.timestamp_start}
                     onChange={(e) => setFormData(prev => ({ ...prev, timestamp_start: e.target.value }))}
-                    className="bg-zinc-950 border-zinc-800 font-mono text-center rounded-lg h-10 text-xs"
+                    className="bg-black border-neutral-800 font-mono text-center rounded-none h-10 text-xs"
                   />
                 </div>
                 <div className="space-y-2">
-                  <Label className="text-[10px] font-black text-zinc-500 uppercase tracking-widest ml-1 flex items-center justify-between">
+                  <Label className="text-[10px] font-black text-neutral-500 uppercase tracking-widest ml-1 flex items-center justify-between">
                     End
-                    <button onClick={handleCaptureEnd} className="text-[8px] text-red-500 font-bold hover:underline tracking-tight">SYNC PLAYHEAD</button>
+                    <button onClick={handleCaptureEnd} className="text-[8px] text-neutral-300 font-bold hover:underline tracking-tight">SYNC PLAYHEAD</button>
                   </Label>
                   <Input
                     value={formData.timestamp_end}
                     onChange={(e) => setFormData(prev => ({ ...prev, timestamp_end: e.target.value }))}
-                    className="bg-zinc-950 border-zinc-800 font-mono text-center rounded-lg h-10 text-xs"
+                    className="bg-black border-neutral-800 font-mono text-center rounded-none h-10 text-xs"
                     placeholder="Auto"
                   />
                 </div>
                 <div className="col-span-2 pt-4">
-                  <p className="text-[9px] text-zinc-600 font-medium mb-4 italic">
+                  <p className="text-[9px] text-neutral-600 font-medium mb-4 italic">
                     Note: Leaving 'End' empty will automatically set it to the start of the next segment.
                   </p>
                 </div>
@@ -539,11 +539,11 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
         <div className="py-2">
           {chapters.length === 0 ? (
             <div className="h-full flex flex-col items-center justify-center text-center py-32 opacity-20">
-              <div className="h-12 w-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-700 mb-4">
+              <div className="h-12 w-12 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-700 mb-4">
                 <ListTree size={24} />
               </div>
-              <h4 className="text-sm font-bold text-zinc-400 mb-1">No Chapters</h4>
-              <p className="text-xs text-zinc-600 max-w-[240px]">
+              <h4 className="text-sm font-bold text-neutral-400 mb-1">No Chapters</h4>
+              <p className="text-xs text-neutral-600 max-w-[240px]">
                 Define rounds, decisions, and interviews to help users navigate the battle.
               </p>
             </div>

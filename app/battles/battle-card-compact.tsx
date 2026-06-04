@@ -36,40 +36,39 @@ function groupParticipantsByTeam(participants: any[]) {
 export function BattleCardCompact({ battle, participantsWithLabels }: { battle: any, participantsWithLabels: any }) {
   return (
     <Link href={`/battle/${battle.slug}`} className="block group h-full">
-      <article className="group relative h-full flex flex-col gap-2 bg-zinc-950 border border-zinc-900 rounded-sm overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] transform-gpu">
+      <article className="group relative h-full flex flex-col gap-2 bg-black border border-neutral-900 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700/50 transform-gpu">
         
-        {/* Decorative corner element on hover */}
-        <div className="absolute top-0 right-0 w-20 h-20 bg-red-600/10 blur-[30px] opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
+        
         
         {/* Thumbnail */}
-        <figure className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+        <figure className="relative aspect-video w-full overflow-hidden bg-neutral-900">
           {battle.thumbnailUrl ? (
             <Image
               src={battle.thumbnailUrl}
               alt={battle.title}
               fill
               className={cn(
-                "absolute inset-0 w-full h-full transition-all duration-700 ease-out group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0",
+                "absolute inset-0 w-full h-full transition-all duration-300 ease-out group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0",
                 battle.isPoster 
-                  ? "object-cover scale-100 group-hover:scale-105" 
+                  ? "object-cover scale-100 " 
                   : "object-cover scale-[1.4] group-hover:scale-[1.50]"
               )}
             />
           ) : (
             <div className="absolute inset-0 flex items-center justify-center">
-              <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-zinc-700">No Signal</span>
+              <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-neutral-700">No Signal</span>
             </div>
           )}
           
-          <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent pointer-events-none" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none" />
         </figure>
 
         <div className="flex flex-col flex-1 p-2 pt-0 -mt-12 z-10 gap-1">
           <div className="flex items-end justify-between gap-2 h-[40px] overflow-hidden">
-            <h2 className="text-sm font-bold leading-tight text-white group-hover:text-red-500 transition-colors drop-shadow-sm flex-1 overflow-hidden w-full flex">
+            <h2 className="text-sm font-bold leading-tight text-white group-hover:text-neutral-300 transition-colors flex-1 overflow-hidden w-full flex">
               <MarqueeText 
                 className="w-full"
-                separator={<span className="text-[10px] font-black uppercase text-zinc-500 italic opacity-60">vs</span>}
+                separator={<span className="text-[10px] font-black uppercase text-neutral-500 italic opacity-60">vs</span>}
               >
                 {(() => {
                   const teamMap = groupParticipantsByTeam(participantsWithLabels);
@@ -82,14 +81,14 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
                       {tIdx > 0 && (
                         <>
                           {" "}
-                          <span className="text-[10px] font-black uppercase text-zinc-500 px-1 italic opacity-60">vs</span>
+                          <span className="text-[10px] font-black uppercase text-neutral-500 px-1 italic opacity-60">vs</span>
                           {" "}
                         </>
                       )}
                       {team.map((p: any, pIdx: number) => (
                         <span key={pIdx}>
                           {pIdx > 0 && (
-                            <span className="text-[10px] font-black uppercase text-zinc-500 px-1 italic opacity-60">/</span>
+                            <span className="text-[10px] font-black uppercase text-neutral-500 px-1 italic opacity-60">/</span>
                           )}
                           {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
                         </span>
@@ -101,9 +100,9 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
             </h2>
             <div 
               className={cn(
-                "p-1 -mb-[2px] rounded-full bg-black/40 backdrop-blur-md shadow-sm transition-opacity opacity-80 group-hover:opacity-100 shrink-0",
+                "p-1 -mb-[2px] rounded-none bg-black/40 backdrop-blur-md  transition-opacity opacity-80 group-hover:opacity-100 shrink-0",
                 battle.battleClass === "tournament"
-                  ? "text-red-400"
+                  ? "text-neutral-400"
                   : battle.battleClass === "promo"
                     ? "text-violet-400"
                     : battle.battleClass === "tryout"
@@ -119,17 +118,17 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
             </div>
           </div>
 
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium text-zinc-500">
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium text-neutral-500">
             {battle.viewCount > 0 && (
               <div className="flex items-center gap-1 shrink-0">
-                <Eye className="w-3 h-3 text-zinc-600" />
+                <Eye className="w-3 h-3 text-neutral-600" />
                 <span>{formatViews(battle.viewCount)}</span>
               </div>
             )}
             
             {battle.youtubePublishedAt && (
               <div className="flex items-center gap-1 shrink-0">
-                <Clock className="w-3 h-3 text-zinc-600" />
+                <Clock className="w-3 h-3 text-neutral-600" />
                 <span>{formatDate(battle.youtubePublishedAt)}</span>
               </div>
             )}

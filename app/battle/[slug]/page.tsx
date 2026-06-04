@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -247,13 +248,13 @@ export default async function BattlePage({
   };
 
   return (
-    <div className="min-h-[100dvh] bg-zinc-950 text-white selection:bg-red-500/30 font-sans">
+    <div className="min-h-[100dvh] bg-black text-white selection:bg-white text-black/30 font-sans">
       {/* JSON-LD Structured Data */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Suspense fallback={<div className="h-20 border-b border-zinc-900 bg-zinc-950/70" />}>
+      <Suspense fallback={<div className="h-20 border-b border-neutral-900 bg-black/70" />}>
         <SiteHeader />
       </Suspense>
 

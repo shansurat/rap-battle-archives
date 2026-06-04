@@ -140,15 +140,15 @@ export function BattleHero({
   }, [totalEmceeChars, is1v1]);
 
   return (
-    <header className="relative w-full overflow-hidden bg-zinc-950 pt-20 pb-0 md:pt-28 lg:pt-36 border-b border-zinc-900">
+    <header className="relative w-full overflow-hidden bg-black pt-20 pb-0 md:pt-28 lg:pt-36 border-b border-neutral-900">
       {/* Background Atmosphere */}
       {heroThumbnail && (
-        <div className="absolute inset-0 z-0 bg-zinc-950 flex justify-center">
+        <div className="absolute inset-0 z-0 bg-black flex justify-center">
           <div className="relative w-full h-full max-w-6xl overflow-hidden">
             <img
               src={imgSrc || undefined}
               alt=""
-              className="w-full h-full object-cover opacity-60 transition-opacity duration-1000 scale-[1.2]"
+              className="w-full h-full object-cover opacity-60 transition-opacity duration-300 scale-[1.2]"
               onError={() => {
                 if (imgSrc === heroThumbnail && heroThumbnailFallback) {
                   setImgSrc(heroThumbnailFallback);
@@ -161,10 +161,10 @@ export function BattleHero({
               }}
             />
             {/* Vignette gradients for edge fading */}
-            <div className="absolute inset-y-0 left-0 w-1/4 lg:w-1/3 bg-gradient-to-r from-zinc-950 via-zinc-950/80 to-transparent" />
-            <div className="absolute inset-y-0 right-0 w-1/4 lg:w-1/3 bg-gradient-to-l from-zinc-950 via-zinc-950/80 to-transparent" />
-            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-zinc-950 via-zinc-950/50 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-zinc-950 via-zinc-950/90 to-transparent" />
+            <div className="absolute inset-y-0 left-0 w-1/4 lg:w-1/3 bg-gradient-to-r from-neutral-950 via-neutral-950/80 to-transparent" />
+            <div className="absolute inset-y-0 right-0 w-1/4 lg:w-1/3 bg-gradient-to-l from-neutral-950 via-neutral-950/80 to-transparent" />
+            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-neutral-950 via-neutral-950/50 to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-neutral-950 via-neutral-950/90 to-transparent" />
           </div>
         </div>
       )}
@@ -180,14 +180,14 @@ export function BattleHero({
               {battle.match_type && (
                 <span
                   className={cn(
-                    "px-2 py-0.5 rounded text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm shadow-sm",
+                    "px-2 py-0.5 rounded-none text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm ",
                     battle.match_type === "tournament"
-                      ? "bg-red-500/10 text-red-400 border-red-500/20"
+                      ? "bg-white text-black/10 text-neutral-400 border-purple-500/20"
                       : battle.match_type === "promo"
                         ? "bg-violet-500/10 text-violet-300 border-violet-500/20"
                         : battle.match_type === "tryout"
                           ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                          : "bg-zinc-800/60 text-zinc-300 border-zinc-700/50"
+                          : "bg-neutral-800/60 text-neutral-300 border-neutral-700/50"
                   )}
                 >
                   {battle.match_type === "tournament" && battle.tournament?.name
@@ -198,7 +198,7 @@ export function BattleHero({
                 </span>
               )}
               {battle.match_format && (
-                <span className="px-2 py-0.5 rounded text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm shadow-sm bg-zinc-800/60 text-zinc-300 border-zinc-700/50">
+                <span className="px-2 py-0.5 rounded-none text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm bg-neutral-800/60 text-neutral-300 border-neutral-700/50">
                   {battle.match_format.replace(/_/g, " ")}
                 </span>
               )}
@@ -208,7 +208,7 @@ export function BattleHero({
           {/* Dynamic Matchup Title */}
           <div className="relative mb-5 md:mb-7 w-full">
             <h1 className={cn(
-              "text-white max-w-7xl mx-auto drop-shadow-2xl flex justify-center items-center gap-y-6 md:gap-y-10 gap-x-4 md:gap-x-6",
+              "text-white max-w-7xl mx-auto  flex justify-center items-center gap-y-6 md:gap-y-10 gap-x-4 md:gap-x-6",
               is1v1 ? "flex-col md:flex-row md:flex-nowrap" : "flex-col",
               fontStyles.title
             )}>
@@ -216,13 +216,13 @@ export function BattleHero({
                 <Fragment key={idx}>
                   {idx > 0 && (
                     <span className={cn(
-                      "text-white/40 font-black uppercase tracking-tight italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none",
+                      "text-white/40 font-black uppercase tracking-tight italic -[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none",
                       fontStyles.separator
                     )}>
                       vs
                     </span>
                   )}
-                  <span className="inline-flex flex-wrap items-center justify-center gap-x-4 md:gap-x-5 transition-transform hover:scale-105 duration-500 cursor-default">
+                  <span className="inline-flex flex-wrap items-center justify-center gap-x-4 md:gap-x-5 transition-transform duration-300 cursor-default">
                     {team.map((p: any, pIdx: number) => {
                       const displayName = p.emcee?.stage_name || p.billed_as || "Unknown";
                       const is1v1Team = team.length === 1;
@@ -230,7 +230,7 @@ export function BattleHero({
                       return (
                         <Fragment key={pIdx}>
                           {pIdx > 0 && (
-                            <span className="text-white/30 font-black italic drop-shadow-[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none leading-none text-[0.6em] md:text-[0.7em]">
+                            <span className="text-white/30 font-black italic -[0_0_15px_rgba(255,255,255,0.1)] shrink-0 select-none leading-none text-[0.6em] md:text-[0.7em]">
                               /
                             </span>
                           )}
@@ -266,7 +266,7 @@ export function BattleHero({
           </div>
 
           {/* Context Subheader */}
-          <div className="flex flex-wrap justify-center items-center gap-4 text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-zinc-500 mb-16 md:mb-24">
+          <div className="flex flex-wrap justify-center items-center gap-4 text-[10px] md:text-[11px] font-black uppercase tracking-[0.3em] text-neutral-500 mb-16 md:mb-24">
             {battle.event?.organization && (
               <Link
                 href={`/leagues/${battle.event.organization.slug}`}
@@ -278,7 +278,7 @@ export function BattleHero({
 
             {battle.event && (
               <>
-                <span className="text-zinc-800 select-none">•</span>
+                <span className="text-neutral-800 select-none">•</span>
                 <Link
                   href={`/events/${battle.event.slug}`}
                   className="hover:text-white transition-colors"
@@ -290,18 +290,18 @@ export function BattleHero({
           </div>
 
           {/* Streamlined Metadata Bar */}
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 md:gap-12 w-full max-w-4xl p-8 rounded-t-lg border-x border-t border-zinc-800 bg-zinc-900/30 backdrop-blur-md">
+          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 md:gap-12 w-full max-w-4xl p-8 rounded-none-t-lg border-x border-t border-neutral-800 bg-neutral-900/30 backdrop-blur-md">
             <button
               onClick={() => setShowPublished(prev => !prev)}
-              className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all hover:scale-105 active:scale-95"
+              className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all"
               aria-label="Toggle between event date and published date"
             >
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600 group-hover:text-zinc-400 transition-colors">
+              <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600 group-hover:text-neutral-400 transition-colors">
                 {showPublished ? "Published Date" : "Event Date"}
               </span>
               <span className={cn(
                 "text-sm font-bold transition-all duration-300 tracking-tight",
-                showPublished ? "text-violet-400 font-extrabold" : "text-zinc-200"
+                showPublished ? "text-violet-400 font-extrabold" : "text-neutral-200"
               )}>
                 {showPublished 
                   ? (battle.youtube_published_at ? formatDate(battle.youtube_published_at) : "Unknown") 
@@ -312,43 +312,43 @@ export function BattleHero({
               <Tooltip>
                 <TooltipTrigger asChild>
                   <div className="flex flex-col gap-2 items-center cursor-default select-none group">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600 group-hover:text-zinc-400 transition-colors">Total Views</span>
-                    <span className="text-sm font-bold text-zinc-200 group-hover:text-white transition-colors">{(battle.view_count || 0).toLocaleString()}</span>
+                    <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600 group-hover:text-neutral-400 transition-colors">Total Views</span>
+                    <span className="text-sm font-bold text-neutral-200 group-hover:text-white transition-colors">{(battle.view_count || 0).toLocaleString()}</span>
                   </div>
                 </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={8} className="bg-zinc-950 border border-zinc-800 text-zinc-400 text-[10px] py-1 px-2.5 font-bold tracking-wider rounded-md shadow-2xl">
+                <TooltipContent side="bottom" sideOffset={8} className="bg-black border border-neutral-800 text-neutral-400 text-[10px] py-1 px-2.5 font-bold tracking-wider rounded-none">
                   {lastUpdatedText}
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
             <button
               onClick={() => setShowWinner(prev => !prev)}
-              className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all hover:scale-105 active:scale-95"
+              className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all"
               aria-label="Toggle between judgment score and winner"
             >
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600 group-hover:text-zinc-400 transition-colors">
+              <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600 group-hover:text-neutral-400 transition-colors">
                 {showWinner ? "Winner" : "Judgement"}
               </span>
               <span className={cn(
                 "text-sm font-bold transition-all duration-300 tracking-tight",
                 !showWinner && "uppercase",
-                showWinner ? "text-yellow-500 font-extrabold" : (scoreDisplay ? "text-yellow-500" : "text-zinc-500")
+                showWinner ? "text-yellow-500 font-extrabold" : (scoreDisplay ? "text-yellow-500" : "text-neutral-500")
               )}>
                 {showWinner ? winnerDisplay : (scoreDisplay || "Unjudged")}
               </span>
             </button>
             <div className="flex flex-col gap-2 items-center">
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Transcription</span>
+              <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600">Transcription</span>
               <div className="flex items-center gap-2">
-                <div className={cn("w-1.5 h-1.5 rounded-full", (transcriptions.length > 0 || rawTranscription) ? "bg-green-500 animate-pulse" : "bg-zinc-800")} />
-                <span className={cn("text-sm font-bold", (transcriptions.length > 0 || rawTranscription) ? "text-zinc-200" : "text-zinc-500")}>
+                <div className={cn("w-1.5 h-1.5 rounded-none", (transcriptions.length > 0 || rawTranscription) ? "bg-green-500 animate-pulse" : "bg-neutral-800")} />
+                <span className={cn("text-sm font-bold", (transcriptions.length > 0 || rawTranscription) ? "text-neutral-200" : "text-neutral-500")}>
                   {(transcriptions.length > 0 || rawTranscription) ? (transcriptions.length > 0 ? "Transcribed" : "AI Raw") : "Pending"}
                 </span>
               </div>
             </div>
             <div className="hidden lg:flex flex-col gap-2 items-center">
-              <span className="text-[9px] font-black uppercase tracking-widest text-zinc-600">Vocal Style</span>
-              <span className="text-sm font-bold text-zinc-200 truncate">{battle.vocal_format?.replace('_', ' ') || "A Cappella"}</span>
+              <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600">Vocal Style</span>
+              <span className="text-sm font-bold text-neutral-200 truncate">{battle.vocal_format?.replace('_', ' ') || "A Cappella"}</span>
             </div>
           </div>
         </div>

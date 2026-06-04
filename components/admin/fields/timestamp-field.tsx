@@ -53,14 +53,14 @@ export function TimestampField({
   return (
     <div className={cn("space-y-1.5", containerClassName)}>
       {label && (
-        <label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">
+        <label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">
           {label}
         </label>
       )}
       <div className="relative group/time">
         <Clock
           size={12}
-          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-zinc-600 group-focus-within/time:text-red-500 transition-colors z-10"
+          className="absolute left-2.5 top-1/2 -translate-y-1/2 text-neutral-600 group-focus-within/time:text-neutral-300 transition-colors z-10"
         />
         <Input
           {...props}
@@ -70,13 +70,13 @@ export function TimestampField({
           placeholder="00:00:00"
           maxLength={8}
           className={cn(
-            "h-9 pl-8 font-mono text-[11px] bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-all shadow-inner",
-            error && "border-red-500/50 focus:border-red-500",
+            "h-9 pl-8 font-mono text-[11px] bg-black border-neutral-800 focus:border-purple-500/50 transition-all ",
+            error && "border-purple-500/50 focus:border-purple-500",
             className
           )}
         />
       </div>
-      {error && <p className="text-[10px] text-red-500 px-1">{error}</p>}
+      {error && <p className="text-[10px] text-neutral-300 px-1">{error}</p>}
     </div>
   );
 }

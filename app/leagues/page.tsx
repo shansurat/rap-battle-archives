@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
@@ -23,7 +24,7 @@ async function LeaguesGrid() {
 
   if (error) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-md border border-red-900 bg-red-950/20 text-red-500">
+      <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900 text-neutral-300">
         <p>Database Error: {error.message}</p>
       </div>
     );
@@ -45,8 +46,8 @@ async function LeaguesGrid() {
 
   if (leagues.length === 0) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center rounded-md border border-zinc-800 bg-zinc-900/40 text-zinc-500">
-        <p className="text-xl font-bold uppercase tracking-wider text-zinc-400">No leagues yet</p>
+      <div className="flex h-64 w-full flex-col items-center justify-center rounded-none border border-neutral-800 bg-neutral-900/40 text-neutral-500">
+        <p className="text-xl font-bold uppercase tracking-wider text-neutral-400">No leagues yet</p>
         <p className="mt-2 text-sm">No leagues have been published yet.</p>
       </div>
     );
@@ -57,45 +58,45 @@ async function LeaguesGrid() {
       {leagues.map((league) => (
         <article
           key={league.id}
-          className="group flex h-full flex-col overflow-hidden rounded-md border border-zinc-800 bg-zinc-950 transition-all duration-300 hover:-translate-y-1 hover:border-red-900 hover:shadow-[0_10px_40px_-15px_rgba(220,38,38,0.5)]"
+          className="group flex h-full flex-col overflow-hidden rounded-none border border-neutral-800 bg-black transition-all duration-300 hover:border-neutral-700"
         >
-          <figure className="relative aspect-square w-full overflow-hidden bg-zinc-900 m-0">
+          <figure className="relative aspect-square w-full overflow-hidden bg-neutral-900 m-0">
             {league.logoUrl ? (
               <Image
                 src={league.logoUrl}
                 alt={league.logoAlt}
                 fill
-                className="object-cover transition-all duration-700 ease-in-out group-hover:scale-105 group-hover:opacity-90 grayscale group-hover:grayscale-0"
+                className="object-cover transition-all duration-300 ease-in-out group-hover:opacity-90 grayscale group-hover:grayscale-0"
                 sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
               />
             ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
-                <span className="font-mono text-xs uppercase tracking-widest text-zinc-700">No Logo</span>
+              <div className="absolute inset-0 flex items-center justify-center bg-neutral-900">
+                <span className="font-mono text-xs uppercase tracking-widest text-neutral-700">No Logo</span>
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent" />
+            <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
           </figure>
 
           <div className="relative z-10 -mt-20 flex flex-1 flex-col p-6 pt-0">
-            <h2 className="mb-1 line-clamp-2 text-3xl font-black tracking-tighter text-white drop-shadow-md transition-colors group-hover:text-red-500">
+            <h2 className="mb-1 line-clamp-2 text-3xl font-black tracking-tighter text-white transition-colors group-hover:text-neutral-300">
               {league.name}
             </h2>
 
-            <p className="mb-5 text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
+            <p className="mb-5 text-xs font-bold uppercase tracking-widest text-neutral-300 line-clamp-1">
               {league.country || "Unknown country"}
               {league.yearEstablished ? ` • est. ${league.yearEstablished}` : ""}
             </p>
 
             <div className="mt-auto flex flex-col gap-1.5 opacity-80 transition-opacity group-hover:opacity-100">
               {league.founder ? (
-                <p className="text-sm text-zinc-300">
-                  <span className="mr-2 text-xs font-bold tracking-wider text-zinc-600">FOUNDER</span>
+                <p className="text-sm text-neutral-300">
+                  <span className="mr-2 text-xs font-bold tracking-wider text-neutral-600">FOUNDER</span>
                   {league.founder}
                 </p>
               ) : null}
               {league.slug ? (
-                <p className="line-clamp-1 text-sm text-zinc-300 font-mono">
-                  <span className="mr-2 text-xs font-bold tracking-wider text-zinc-600">PATH</span>
+                <p className="line-clamp-1 text-sm text-neutral-300 font-mono">
+                  <span className="mr-2 text-xs font-bold tracking-wider text-neutral-600">PATH</span>
                   /leagues/{league.slug}
                 </p>
               ) : null}
@@ -109,35 +110,17 @@ async function LeaguesGrid() {
 
 export default function LeaguesPage() {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
       <SiteHeader />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">
-        <header className="mb-16 md:mb-24 flex flex-col items-center text-center">
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-white mb-6">
-            The <span className="text-red-600 block sm:inline">Leagues</span>
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
+        <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
+          <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
+            The Leagues — <span className="text-neutral-400">explore the organizations shaping the battle rap ecosystem.</span>
           </h1>
-          <p className="max-w-2xl text-lg md:text-xl text-zinc-400">
-            Explore the organizations and leagues shaping the battle rap ecosystem.
-          </p>
-        </header>
+        </div>
 
-        <Suspense
-          fallback={
-            <div className="flex flex-col items-center justify-center py-32 opacity-50">
-              <div className="h-1 w-64 overflow-hidden rounded-full bg-zinc-800">
-                <div className="h-full w-1/2 animate-[loading-bar_1.5s_infinite_linear] bg-red-600 origin-left" />
-              </div>
-              <style>{`
-                @keyframes loading-bar {
-                  0% { transform: translateX(-100%); }
-                  100% { transform: translateX(200%); }
-                }
-              `}</style>
-              <p className="mt-6 text-xs font-bold uppercase tracking-widest text-zinc-600">Connecting to Database...</p>
-            </div>
-          }
-        >
+        <Suspense fallback={<LoadingState message="Loading..." />}>
           <LeaguesGrid />
         </Suspense>
       </main>

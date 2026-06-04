@@ -311,14 +311,14 @@ export default function CrewsManagementPage() {
     }
 
     return sortAsc ? (
-      <ArrowUp size={14} className="text-red-500" />
+      <ArrowUp size={14} className="text-neutral-300" />
     ) : (
-      <ArrowDown size={14} className="text-red-500" />
+      <ArrowDown size={14} className="text-neutral-300" />
     );
   };
 
   const renderColumnLabelColor = (column: keyof CrewRow) => {
-    if (sortBy === column) return "text-red-400";
+    if (sortBy === column) return "text-neutral-400";
     return "";
   };
 
@@ -386,7 +386,7 @@ export default function CrewsManagementPage() {
   if (error) {
     return (
       <div className="w-full p-4">
-        <p className="text-red-400">Error loading crews: {error.message}</p>
+        <p className="text-neutral-400">Error loading crews: {error.message}</p>
       </div>
     );
   }
@@ -396,7 +396,7 @@ export default function CrewsManagementPage() {
       <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
-          className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800"
+          className="rounded-none border border-neutral-700 bg-neutral-900 text-neutral-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-neutral-800"
           onClick={() => setSortDropdownOpen((o) => !o)}
           aria-haspopup="listbox"
           aria-expanded={sortDropdownOpen}
@@ -406,7 +406,7 @@ export default function CrewsManagementPage() {
           </span>
           <span className="ml-4 flex items-center gap-2">
             <span
-              className={`px-2 py-0.5 rounded text-xs border ${sortAsc ? "bg-zinc-800 text-zinc-200 border-zinc-700" : "bg-zinc-900 text-zinc-400 border-zinc-700"}`}
+              className={`px-2 py-0.5 rounded-none text-xs border ${sortAsc ? "bg-neutral-800 text-neutral-200 border-neutral-700" : "bg-neutral-900 text-neutral-400 border-neutral-700"}`}
             >
               {sortAsc ? "Asc" : "Desc"}
             </span>
@@ -414,11 +414,11 @@ export default function CrewsManagementPage() {
           </span>
         </button>
         {sortDropdownOpen && (
-          <div className="absolute right-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50">
+          <div className="absolute right-0 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded-none z-50">
             {sortColumns.map((opt) => (
               <button
                 key={opt.value}
-                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 ${sortBy === opt.value ? "bg-zinc-800 text-red-500 font-semibold" : "text-zinc-200"}`}
+                className={`w-full text-left px-3 py-2 text-sm hover:bg-neutral-800 ${sortBy === opt.value ? "bg-neutral-800 text-neutral-300 font-semibold" : "text-neutral-200"}`}
                 onClick={() => {
                   setSortBy(opt.value);
                   setSortDropdownOpen(false);
@@ -429,10 +429,10 @@ export default function CrewsManagementPage() {
                 {opt.label}
               </button>
             ))}
-            <div className="border-t border-zinc-800 mt-1 flex items-center justify-between px-3 py-2">
-              <span className="text-xs text-zinc-400">Sort direction</span>
+            <div className="border-t border-neutral-800 mt-1 flex items-center justify-between px-3 py-2">
+              <span className="text-xs text-neutral-400">Sort direction</span>
               <button
-                className={`rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2 ${sortAsc ? "bg-zinc-800 text-zinc-200" : "bg-zinc-900 text-zinc-400"}`}
+                className={`rounded-none border border-neutral-700 px-2 py-0.5 text-xs ml-2 ${sortAsc ? "bg-neutral-800 text-neutral-200" : "bg-neutral-900 text-neutral-400"}`}
                 onClick={() => {
                   setSortAsc((a) => !a);
                   setPage(1);
@@ -454,13 +454,13 @@ export default function CrewsManagementPage() {
           setPage(1);
         }}
         placeholder="Filter crews..."
-        className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
+        className="rounded-none border border-neutral-700 bg-neutral-900 text-neutral-200 text-sm px-3 py-1.5 focus:outline-none min-w-[180px]"
         aria-label="Filter crews"
       />
       <button
         type="button"
         onClick={() => setAddSheetOpen(true)}
-        className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
+        className="bg-white text-black text-white px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-white transition-colors"
       >
         Add New Crew
       </button>
@@ -475,101 +475,101 @@ export default function CrewsManagementPage() {
 
       {isLoading ? (
         <div className="flex flex-col flex-1 min-h-0">
-          <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
+          <div className="bg-neutral-900 border border-neutral-800 overflow-auto flex-1 min-h-0 relative">
             <table className="w-full min-w-[1800px] border-separate border-spacing-0 text-left text-xs table-fixed">
-              <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
+              <thead className="bg-neutral-800 text-neutral-400 text-xs uppercase font-bold">
                 <tr>
-                   <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 text-zinc-400 min-w-[320px] w-[320px] border-r border-zinc-600/50 text-xs uppercase font-bold">
+                   <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-neutral-800 text-neutral-400 min-w-[320px] w-[320px] border-r border-neutral-600/50 text-xs uppercase font-bold">
                     Crew
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[180px] w-[180px] border-r border-neutral-600/50">
                     Slug
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[200px] w-[200px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[200px] w-[200px] border-r border-neutral-600/50">
                     Aliases
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[150px] w-[150px] border-r border-neutral-600/50">
                     Region
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[150px] w-[150px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[150px] w-[150px] border-r border-neutral-600/50">
                     Country
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[120px] w-[120px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[120px] w-[120px] border-r border-neutral-600/50">
                     Founded
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[100px] w-[100px] border-r border-zinc-600/50">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[100px] w-[100px] border-r border-neutral-600/50">
                     Active
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] border-r border-zinc-600/50 text-center">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[180px] w-[180px] border-r border-neutral-600/50 text-center">
                     Created At
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-zinc-800 min-w-[180px] w-[180px] text-center">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[180px] w-[180px] text-center">
                     Updated At
                   </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-zinc-800 border-l border-zinc-600/50 min-w-[140px] w-[140px]">
+                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-neutral-800 border-l border-neutral-600/50 min-w-[140px] w-[140px]">
                     Status
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800">
+              <tbody className="divide-y divide-neutral-800">
                 {Array.from({ length: skeletonRowCount }).map((_, index) => (
                   <tr
                     key={index}
-                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10"
                     style={{ opacity: Math.max(0.35, 1 - index * 0.04) }}
                   >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800 shrink-0" />
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
+                        <Skeleton className="h-8 w-8 rounded-none bg-neutral-800 shrink-0" />
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
-                          <Skeleton className="h-4 w-32 bg-zinc-800" />
-                          <Skeleton className="h-3 w-20 bg-zinc-800" />
+                          <Skeleton className="h-4 w-32 bg-neutral-800" />
+                          <Skeleton className="h-3 w-20 bg-neutral-800" />
                         </div>
                       </div>
                     </td>
                     <td className="min-w-[150px] w-[150px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
+                        <Skeleton className="h-4 w-24 bg-neutral-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-32 bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
+                        <Skeleton className="h-4 w-32 bg-neutral-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
+                        <Skeleton className="h-4 w-24 bg-neutral-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-24 bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
+                        <Skeleton className="h-4 w-24 bg-neutral-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-16 bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
+                        <Skeleton className="h-4 w-16 bg-neutral-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-5 w-20 rounded-full bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
+                        <Skeleton className="h-5 w-20 rounded-none bg-neutral-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-4 w-28 bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
+                        <Skeleton className="h-4 w-28 bg-neutral-800" />
                       </div>
                     </td>
                     <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                        <Skeleton className="h-4 w-28 bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black">
+                        <Skeleton className="h-4 w-28 bg-neutral-800" />
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 min-w-[140px] w-[140px] p-0">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-l border-zinc-600/50">
-                        <Skeleton className="h-5 w-24 rounded bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-l border-neutral-600/50">
+                        <Skeleton className="h-5 w-24 rounded-none bg-neutral-800" />
                       </div>
                     </td>
                   </tr>
@@ -579,17 +579,17 @@ export default function CrewsManagementPage() {
           </div>
         </div>
       ) : !crews || crews.length === 0 ? (
-        <div className="bg-zinc-900 border border-zinc-800 p-6 text-zinc-400">
+        <div className="bg-neutral-900 border border-neutral-800 p-6 text-neutral-400">
           No crews found yet. Add your first crew to populate the roster.
         </div>
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
-          <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
+          <div className="bg-neutral-900 border border-neutral-800 overflow-auto flex-1 min-h-0 relative">
             <table className="w-full min-w-[1800px] border-separate border-spacing-0 text-left text-xs table-fixed">
-              <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
+              <thead className="bg-neutral-800 text-neutral-400 text-xs uppercase font-bold">
                 <tr>
                   <th
-                    className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 text-xs hover:text-white transition-colors uppercase font-bold text-zinc-400"
+                    className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-xs hover:text-white transition-colors uppercase font-bold text-neutral-400"
                     onClick={() => handleHeaderSort("name")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "name")
@@ -603,14 +603,14 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("name")}
                     </div>
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">
+                  <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 uppercase">
                     Slug
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[200px] w-[200px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">
+                  <th className="sticky top-0 z-40 min-w-[200px] w-[200px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 uppercase">
                     Aliases
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("region")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "region")
@@ -625,7 +625,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("country")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "country")
@@ -640,7 +640,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("founded_year")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "founded_year")
@@ -654,11 +654,11 @@ export default function CrewsManagementPage() {
                       {renderSortIndicator("founded_year")}
                     </div>
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[100px] w-[100px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 uppercase">
+                  <th className="sticky top-0 z-40 min-w-[100px] w-[100px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 uppercase">
                     Active
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("created_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "created_at")
@@ -673,7 +673,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("updated_at")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "updated_at")
@@ -688,7 +688,7 @@ export default function CrewsManagementPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky right-0 top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
+                    className="sticky right-0 top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("status")}
                     onKeyDown={(event) =>
                       handleHeaderSortKeyDown(event, "status")
@@ -704,16 +704,16 @@ export default function CrewsManagementPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800">
+              <tbody className="divide-y divide-neutral-800">
                 {paginatedCrews.map((crew) => (
                   <tr
                     key={crew.id}
-                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                    className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50"
                   >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                         {crew.logo?.public_url ? (
-                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800 shadow-sm">
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-neutral-800">
                             <Image
                               src={crew.logo.public_url}
                               alt=""
@@ -722,20 +722,20 @@ export default function CrewsManagementPage() {
                             />
                           </div>
                         ) : (
-                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500 uppercase shadow-sm">
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900 text-[10px] font-semibold text-neutral-500 uppercase">
                             {(crew.name || "C").charAt(0)}
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
                           <button
                             type="button"
-                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
                             onClick={() => openEditSheet(crew)}
                             title={crew.name || "Crew"}
                           >
                             {crew.name || "—"}
                           </button>
-                          <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                          <div className="truncate text-[9px] font-mono font-light text-neutral-500">
                             {crew.id}
                           </div>
                         </div>
@@ -743,7 +743,7 @@ export default function CrewsManagementPage() {
                           <Link
                             href={`/crews/${crew.slug}`}
                             target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100"
                             aria-label={`Open public page for ${crew.name || "crew"}`}
                             title="Open public crew page"
                           >
@@ -752,52 +752,52 @@ export default function CrewsManagementPage() {
                         )}
                       </div>
                     </td>
-                    <td className="min-w-[180px] w-[180px] px-3 border-r border-zinc-600/50 text-xs text-zinc-300 font-mono text-[10px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {crew.slug || <span className="text-zinc-500 font-sans">—</span>}
+                    <td className="min-w-[180px] w-[180px] px-3 border-r border-neutral-600/50 text-xs text-neutral-300 font-mono text-[10px] group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {crew.slug || <span className="text-neutral-500 font-sans">—</span>}
                     </td>
                     <td className="min-w-[200px] w-[200px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.aliases || <span className="text-zinc-500">—</span>}
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 whitespace-nowrap group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50">
+                        {crew.aliases || <span className="text-neutral-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.region || <span className="text-zinc-500">—</span>}
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 whitespace-nowrap group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50">
+                        {crew.region || <span className="text-neutral-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[150px] w-[150px]">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.country || <span className="text-zinc-500">—</span>}
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 whitespace-nowrap group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50">
+                        {crew.country || <span className="text-neutral-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.founded_year || <span className="text-zinc-500">—</span>}
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 whitespace-nowrap group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50">
+                        {crew.founded_year || <span className="text-neutral-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 whitespace-nowrap group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest ${crew.is_active ? "bg-blue-950/20 text-blue-400 border-blue-900/50 shadow-[0_0_10px_rgba(59,130,246,0.1)]" : "bg-zinc-900 text-zinc-500 border-zinc-800"}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-widest ${crew.is_active ? "bg-blue-950/20 text-blue-400 border-blue-900/50 -[0_0_10px_rgba(59,130,246,0.1)]" : "bg-neutral-900 text-neutral-500 border-neutral-800"}`}
                         >
                           {crew.is_active ? "Active" : "Inactive"}
                         </span>
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
-                      <div className="absolute inset-0 flex items-center justify-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
-                        {crew.created_at ? formatHumanReadableDate(crew.created_at) : <span className="text-zinc-500">—</span>}
+                      <div className="absolute inset-0 flex items-center justify-center px-3 py-2 text-xs text-neutral-300 whitespace-nowrap group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50">
+                        {crew.created_at ? formatHumanReadableDate(crew.created_at) : <span className="text-neutral-500">—</span>}
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
-                      <div className="absolute inset-0 flex items-center justify-center px-3 py-2 text-xs text-zinc-300 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        {crew.updated_at ? formatHumanReadableDate(crew.updated_at) : <span className="text-zinc-500">—</span>}
+                      <div className="absolute inset-0 flex items-center justify-center px-3 py-2 text-xs text-neutral-300 whitespace-nowrap group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                        {crew.updated_at ? formatHumanReadableDate(crew.updated_at) : <span className="text-neutral-500">—</span>}
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 min-w-[140px] w-[140px] p-0">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 whitespace-nowrap group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-l border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 whitespace-nowrap group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-l border-neutral-600/50">
                         <span
-                          className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest ${crew.status === "published" ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]" : crew.status === "unlisted" ? "bg-amber-950/30 text-amber-500 border border-amber-900/50" : "bg-zinc-900 text-zinc-500 border border-zinc-800"}`}
+                          className={`inline-flex items-center px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-widest ${crew.status === "published" ? "bg-green-950/30 text-green-500 border border-green-900/50 -[0_0_10px_rgba(34,197,94,0.1)]" : crew.status === "unlisted" ? "bg-amber-950/30 text-amber-500 border border-amber-900/50" : "bg-neutral-900 text-neutral-500 border border-neutral-800"}`}
                         >
                           {crew.status}
                         </span>
@@ -827,17 +827,17 @@ export default function CrewsManagementPage() {
       <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
         <SheetContent
           side="right"
-          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
+          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 gap-0"
         >
           <SheetHeader
-            className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4"
+            className="border-b border-neutral-800 px-6 py-4 flex flex-row items-center gap-4"
             right={
               editCrew?.slug ? (
                 <a
                   href={`/crews/${editCrew.slug}`}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                  className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white shrink-0"
                   title="Open public crew page"
                 >
                   <ExternalLink size={16} />
@@ -845,7 +845,7 @@ export default function CrewsManagementPage() {
               ) : null
             }
           >
-            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+            <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0">
               {addLogoPreview ? (
                 <Image
                   src={addLogoPreview}
@@ -855,31 +855,31 @@ export default function CrewsManagementPage() {
                   className="object-cover"
                 />
               ) : (
-                <Users size={24} className="text-zinc-500" />
+                <Users size={24} className="text-neutral-500" />
               )}
             </div>
             <div>
-              <SheetTitle className="text-zinc-100 mt-0">
+              <SheetTitle className="text-neutral-100 mt-0">
                 Add{" "}
                 {addName ? (
-                  <span className="text-red-500">{addName}</span>
+                  <span className="text-neutral-300">{addName}</span>
                 ) : (
                   "New Crew"
                 )}
               </SheetTitle>
-              <SheetDescription className="text-zinc-400">
+              <SheetDescription className="text-neutral-400">
                 Create a crew without leaving the roster table.
               </SheetDescription>
             </div>
           </SheetHeader>
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {createError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+              <p className="mb-4 rounded-none border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-purple-300">
                 {createError}
               </p>
             ) : null}
             {isCreating ? (
-              <p className="mb-4 text-sm text-zinc-400">Creating crew...</p>
+              <p className="mb-4 text-sm text-neutral-400">Creating crew...</p>
             ) : null}
             <CrewForm
               action={createCrew}
@@ -900,10 +900,10 @@ export default function CrewsManagementPage() {
       >
         <SheetContent
           side="right"
-          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0"
+          className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 gap-0"
         >
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+          <SheetHeader className="border-b border-neutral-800 px-6 py-4 flex flex-row items-center gap-4">
+            <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0">
               {editLogoPreview ? (
                 <Image
                   src={editLogoPreview}
@@ -913,28 +913,28 @@ export default function CrewsManagementPage() {
                   className="object-cover"
                 />
               ) : (
-                <Users size={24} className="text-zinc-500" />
+                <Users size={24} className="text-neutral-500" />
               )}
             </div>
             <div>
-              <SheetTitle className="text-zinc-100 mt-0">
+              <SheetTitle className="text-neutral-100 mt-0">
                 Edit{" "}
                 {editName ? (
-                  <span className="text-red-500">{editName}</span>
+                  <span className="text-neutral-300">{editName}</span>
                 ) : (
                   "Crew"
                 )}
               </SheetTitle>
-              <SheetDescription className="text-zinc-400">
+              <SheetDescription className="text-neutral-400">
                 Edit crew details without leaving the roster table.
               </SheetDescription>
             </div>
 
-            <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-zinc-700 bg-zinc-900 rounded-md shadow-sm">
+            <div className="ml-auto mr-[calc(48px+1rem)] z-50 flex overflow-hidden border border-neutral-700 bg-neutral-900 rounded-none">
               <button
                 type="button"
                 onClick={() => setActiveTab("details")}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none transition-colors ${activeTab === "details" ? "bg-neutral-800 text-neutral-300" : "text-neutral-400 hover:text-white hover:bg-neutral-800"}`}
               >
                 <FileText size={14} />
                 Details
@@ -942,7 +942,7 @@ export default function CrewsManagementPage() {
               <button
                 type="button"
                 onClick={() => setActiveTab("members")}
-                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-zinc-700 transition-colors ${activeTab === "members" ? "bg-zinc-800 text-red-500" : "text-zinc-400 hover:text-white hover:bg-zinc-800"}`}
+                className={`flex items-center gap-1.5 px-3 py-1 text-xs font-semibold focus:outline-none border-l border-neutral-700 transition-colors ${activeTab === "members" ? "bg-neutral-800 text-neutral-300" : "text-neutral-400 hover:text-white hover:bg-neutral-800"}`}
               >
                 <Users size={14} />
                 Members
@@ -951,11 +951,11 @@ export default function CrewsManagementPage() {
           </SheetHeader>
           <div className="flex-1 flex flex-col min-h-0 overflow-hidden">
             {editCrew ? (
-              <div className="border-b border-zinc-800 px-6 py-3 flex items-center justify-end">
+              <div className="border-b border-neutral-800 px-6 py-3 flex items-center justify-end">
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-red-500/40 text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                  className="border-purple-500/40 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300"
                   onClick={() => setDeleteConfirmOpen(true)}
                   disabled={isDeleting}
                 >
@@ -966,12 +966,12 @@ export default function CrewsManagementPage() {
             {activeTab === "details" ? (
               <>
                 {editError ? (
-                  <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                  <p className="mb-4 rounded-none border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-purple-300">
                     {editError}
                   </p>
                 ) : null}
                 {isEditing ? (
-                  <p className="mb-4 text-sm text-zinc-400">Updating crew...</p>
+                  <p className="mb-4 text-sm text-neutral-400">Updating crew...</p>
                 ) : null}
                 {editCrew && (
                   <CrewForm
@@ -1002,16 +1002,16 @@ export default function CrewsManagementPage() {
               <div className="space-y-4 px-6 py-5">
                 <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
                   {!editCrew?.members || editCrew.members.length === 0 ? (
-                    <div className="col-span-full py-8 text-center bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-400 text-sm">
+                    <div className="col-span-full py-8 text-center bg-neutral-900 border border-neutral-800 rounded-none text-neutral-400 text-sm">
                       No members assigned to this crew yet.
                     </div>
                   ) : (
                     editCrew.members.map((member) => (
                       <div
                         key={member.id}
-                        className="flex items-center gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
+                        className="flex items-center gap-3 p-3 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/50 transition-colors"
                       >
-                        <div className="relative w-10 h-10 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 shrink-0">
+                        <div className="relative w-10 h-10 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 shrink-0">
                           {member.avatar_url ? (
                             <Image
                               src={member.avatar_url}
@@ -1021,25 +1021,25 @@ export default function CrewsManagementPage() {
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
-                              <User size={18} className="text-zinc-500" />
+                              <User size={18} className="text-neutral-500" />
                             </div>
                           )}
                         </div>
                         <div className="flex-1 min-w-0">
-                          <p className="font-semibold text-sm text-zinc-200 truncate">
+                          <p className="font-semibold text-sm text-neutral-200 truncate">
                             {member.stage_name}
                           </p>
-                          <p className="text-xs text-zinc-500 truncate">
+                          <p className="text-xs text-neutral-500 truncate">
                             {member.slug}
                           </p>
                         </div>
                         <div className="shrink-0 flex items-center">
                           {member.is_active_member ? (
-                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]">
+                            <span className="inline-flex px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-widest bg-green-950/30 text-green-500 border border-green-900/50 -[0_0_10px_rgba(34,197,94,0.1)]">
                               ACTIVE
                             </span>
                           ) : (
-                            <span className="inline-flex px-2 py-0.5 rounded text-[10px] font-semibold bg-zinc-700/30 text-zinc-400 border border-zinc-600/30">
+                            <span className="inline-flex px-2 py-0.5 rounded-none text-[10px] font-semibold bg-neutral-700/30 text-neutral-400 border border-neutral-600/30">
                               INACTIVE
                             </span>
                           )}
@@ -1063,11 +1063,11 @@ export default function CrewsManagementPage() {
             </AlertDialogTitle>
             <AlertDialogDescription>
               This action cannot be undone. It will permanently delete the crew{" "}
-              <span className="font-semibold text-zinc-100">
+              <span className="font-semibold text-neutral-100">
                 {expectedDeleteName || "(unnamed crew)"}
               </span>{" "}
               and remove{" "}
-              <span className="font-semibold text-zinc-100">
+              <span className="font-semibold text-neutral-100">
                 {connectedMembersCount}
               </span>{" "}
               member connection{connectedMembersCount === 1 ? "" : "s"} from
@@ -1075,9 +1075,9 @@ export default function CrewsManagementPage() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <div className="space-y-2">
-            <p className="text-sm text-zinc-300">
+            <p className="text-sm text-neutral-300">
               Type{" "}
-              <span className="font-semibold text-zinc-100">
+              <span className="font-semibold text-neutral-100">
                 {expectedDeleteName || "the crew name"}
               </span>{" "}
               below to confirm.
@@ -1088,14 +1088,14 @@ export default function CrewsManagementPage() {
               placeholder={expectedDeleteName || "Crew name"}
               autoComplete="off"
               spellCheck={false}
-              className="border-zinc-700 bg-zinc-900 text-zinc-100"
+              className="border-neutral-700 bg-neutral-900 text-neutral-100"
             />
           </div>
           <AlertDialogFooter>
             <AlertDialogCancel disabled={isDeleting}>Cancel</AlertDialogCancel>
             <AlertDialogAction
               variant="destructive"
-              className="bg-red-600 text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:bg-zinc-900 disabled:text-zinc-500 disabled:opacity-60"
+              className="bg-white text-black text-white hover:bg-white disabled:cursor-not-allowed disabled:bg-neutral-900 disabled:text-neutral-500 disabled:opacity-60"
               onClick={(event) => {
                 event.preventDefault();
                 deleteCrew();

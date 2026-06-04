@@ -20,36 +20,36 @@ export function EmceeCardCompact({ emcee, showWinLoss = false }: { emcee: any; s
       href={emcee.slug ? `/emcee/${emcee.slug}` : `#`}
       className="group block h-full outline-none"
     >
-      <article className="relative aspect-square overflow-hidden rounded-md border border-zinc-900 bg-zinc-950 transition-all duration-300 hover:border-red-900/50 group-hover:-translate-y-0.5 group-focus-visible:ring-2 group-focus-visible:ring-red-500 transform-gpu">
-        <figure className="absolute inset-0 m-0 bg-zinc-900">
+      <article className="relative aspect-square overflow-hidden rounded-none border border-neutral-900 bg-black transition-all duration-300 hover:border-neutral-700/50 group- transform-gpu">
+        <figure className="absolute inset-0 m-0 bg-neutral-900">
           {emcee.avatarUrl ? (
             <Image
               src={emcee.avatarUrl}
               alt={emcee.avatarAlt || emcee.stageName}
               fill
-              className="object-cover grayscale transition-all duration-500 group-hover:grayscale-0 group-hover:scale-105"
+              className="object-cover grayscale transition-all duration-300 group-hover:grayscale-0"
               sizes="(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1536px) 20vw, 16vw"
             />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-zinc-900">
-              <span className="font-mono text-[8px] uppercase tracking-widest text-zinc-700">No IMG</span>
+            <div className="absolute inset-0 flex items-center justify-center bg-neutral-900">
+              <span className="font-mono text-[8px] uppercase tracking-widest text-neutral-700">No IMG</span>
             </div>
           )}
         </figure>
-        <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/55 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/55 to-transparent" />
 
         <div className="absolute inset-x-0 bottom-0 z-10 flex flex-col gap-1 p-2.5">
-          <h2 className="text-sm font-bold tracking-tight text-white transition-colors group-hover:text-red-500 line-clamp-2 leading-tight">
+          <h2 className="text-sm font-bold tracking-tight text-white transition-colors group-hover:text-neutral-300 line-clamp-2 leading-tight">
             {emcee.stageName}
           </h2>
 
           {crewNames.length > 0 && (
-            <p className="text-[9px] font-bold uppercase tracking-wider text-red-500 line-clamp-1">
+            <p className="text-[9px] font-bold uppercase tracking-wider text-neutral-300 line-clamp-1">
               {crewNames.join(" • ")}
             </p>
           )}
 
-          <div className="flex items-center gap-2 text-zinc-300">
+          <div className="flex items-center gap-2 text-neutral-300">
             {showWinLoss ? (
               <>
                 {(emcee.wins || 0) > 0 && (
@@ -59,7 +59,7 @@ export function EmceeCardCompact({ emcee, showWinLoss = false }: { emcee: any; s
                   </div>
                 )}
                 {(emcee.losses || 0) > 0 && (
-                  <div className="flex items-center gap-1 text-red-500" title="Losses">
+                  <div className="flex items-center gap-1 text-neutral-300" title="Losses">
                     <X className="h-3 w-3" />
                     <span className="text-[10px] font-bold font-mono">{emcee.losses}</span>
                   </div>

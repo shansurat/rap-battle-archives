@@ -77,26 +77,26 @@ export function SignUpForm({
   return (
     <div className={cn("flex flex-col gap-6 w-full text-white", className)} {...props}>
       <div className="flex flex-col space-y-1">
-        <h1 className="text-lg font-bold tracking-widest uppercase text-white/90">
-          Join Rap Battle Archives
+        <h1 className="text-2xl font-black uppercase tracking-tighter text-white">
+          Join The Archives
         </h1>
       </div>
       <form onSubmit={handleSignUp}>
         <div className="flex flex-col gap-5">
           <div className="grid gap-2">
-            <Label htmlFor="email" className="font-bold text-sm text-white/90">Email address</Label>
+            <Label htmlFor="email" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Email address</Label>
             <Input
               id="email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="bg-[#dce3ec] border-none text-black rounded-sm h-10 px-3 focus-visible:ring-2 focus-visible:ring-red-500"
+              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
             />
           </div>
           <div className="grid gap-2">
             <div className="flex items-center">
-              <Label htmlFor="password" className="font-bold text-sm text-white/90">Password</Label>
+              <Label htmlFor="password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Password</Label>
             </div>
             <Input
               id="password"
@@ -104,12 +104,12 @@ export function SignUpForm({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-[#dce3ec] border-none text-black rounded-sm h-10 px-3 focus-visible:ring-2 focus-visible:ring-red-500"
+              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
             />
           </div>
           <div className="grid gap-2">
             <div className="flex items-center">
-              <Label htmlFor="repeat-password" className="font-bold text-sm text-white/90">Repeat Password</Label>
+              <Label htmlFor="repeat-password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Repeat Password</Label>
             </div>
             <Input
               id="repeat-password"
@@ -117,7 +117,7 @@ export function SignUpForm({
               required
               value={repeatPassword}
               onChange={(e) => setRepeatPassword(e.target.value)}
-              className="bg-[#dce3ec] border-none text-black rounded-sm h-10 px-3 focus-visible:ring-2 focus-visible:ring-red-500"
+              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
             />
           </div>
           
@@ -127,13 +127,13 @@ export function SignUpForm({
                 id="terms" 
                 checked={acceptedTerms}
                 onCheckedChange={(checked) => setAcceptedTerms(checked as boolean)}
-                className="mt-1 border-white/50 data-[state=checked]:bg-red-600 data-[state=checked]:border-red-600"
+                className="mt-1 rounded-none border-neutral-700 bg-black data-[state=checked]:bg-white data-[state=checked]:text-black data-[state=checked]:border-white"
               />
               <Label 
                 htmlFor="terms" 
-                className="text-sm text-white/80 leading-snug font-normal cursor-pointer"
+                className="text-xs text-neutral-400 leading-snug font-normal cursor-pointer"
               >
-                I&apos;m at least 16 years old and accept the <span className="font-bold text-white">Terms of Use</span>.
+                <span>I&apos;m at least 16 years old and accept the <span className="font-bold text-white">Terms of Use</span>.</span>
               </Label>
             </div>
             <div className="flex items-start space-x-3">
@@ -141,24 +141,24 @@ export function SignUpForm({
                 id="privacy" 
                 checked={acceptedPrivacy}
                 onCheckedChange={(checked) => setAcceptedPrivacy(checked as boolean)}
-                className="mt-1 border-white/50 data-[state=checked]:bg-red-600 data-[state=checked]:border-red-600"
+                className="mt-1 rounded-none border-neutral-700 bg-black data-[state=checked]:bg-white data-[state=checked]:text-black data-[state=checked]:border-white"
               />
               <Label 
                 htmlFor="privacy" 
-                className="text-sm text-white/80 leading-snug font-normal cursor-pointer"
+                className="text-xs text-neutral-400 leading-snug font-normal cursor-pointer"
               >
-                I accept the <span className="font-bold text-white">Privacy Policy</span> and consent to the processing of my personal information in accordance with it.
+                <span>I accept the <span className="font-bold text-white">Privacy Policy</span> and consent to the processing of my personal information in accordance with it.</span>
               </Label>
             </div>
           </div>
 
-          {error && <p className="text-sm text-red-400 font-medium">{error}</p>}
+          {error && <p className="text-sm text-neutral-400 font-medium">{error}</p>}
           
           <div className="flex items-center gap-4 mt-2">
             <Button 
               type="submit" 
               disabled={isLoading}
-              className="bg-red-600 hover:bg-red-700 text-white font-bold tracking-widest uppercase rounded-sm px-6"
+              className="bg-white text-black hover:bg-neutral-200 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
             >
               {isLoading ? "Wait..." : "Sign Up"}
             </Button>
@@ -166,7 +166,7 @@ export function SignUpForm({
               <button 
                 type="button" 
                 onClick={onSwitch}
-                className="text-sm text-white/60 hover:text-white transition-colors underline-offset-4 hover:underline"
+                className="text-xs text-neutral-500 hover:text-white transition-colors underline-offset-4 hover:underline"
               >
                 Already have an account? Sign in
               </button>

@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -30,7 +31,7 @@ async function TournamentsGrid() {
 
   if (error) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
+      <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900 text-neutral-300">
         <p>Database Error: {error.message}</p>
       </div>
     );
@@ -38,7 +39,7 @@ async function TournamentsGrid() {
 
   if (!tournaments || tournaments.length === 0) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-md border border-zinc-800 bg-zinc-950/20 text-zinc-400">
+      <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-black/20 text-neutral-400">
         <p>No tournaments found.</p>
       </div>
     );
@@ -53,35 +54,35 @@ async function TournamentsGrid() {
 
         return (
           <Link key={tournament.id} href={`/tournament/${tournament.slug}`} className="block h-full group">
-            <article className="relative h-full bg-zinc-950 border border-zinc-900 rounded-xl overflow-hidden transition-all duration-500 hover:border-red-900/50 hover:shadow-[0_20px_50px_-20px_rgba(220,38,38,0.15)] flex flex-col">
+            <article className="relative h-full bg-black border border-neutral-900 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700/50 flex flex-col">
               <div className="p-8 flex flex-col gap-6 flex-1">
                 <div className="flex justify-between items-start">
-                  <div className="size-14 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center shadow-inner overflow-hidden relative">
+                  <div className="size-14 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center overflow-hidden relative">
                     {logo?.public_url ? (
-                      <img src={logo.public_url} alt={org.name} className="size-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-500" />
+                      <img src={logo.public_url} alt={org.name} className="size-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300" />
                     ) : (
-                      <Trophy className="size-6 text-zinc-700 group-hover:text-red-500 transition-colors" />
+                      <Trophy className="size-6 text-neutral-700 group-hover:text-neutral-300 transition-colors" />
                     )}
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="text-[10px] font-black font-mono text-zinc-600 uppercase tracking-widest leading-none">Established</span>
+                    <span className="text-[10px] font-black font-mono text-neutral-600 uppercase tracking-widest leading-none">Established</span>
                     <span className="text-xl font-black text-white leading-none tabular-nums">{tournament.year}</span>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-black tracking-tighter text-white group-hover:text-red-500 transition-colors leading-tight">
+                  <h2 className="text-2xl font-black tracking-tighter text-white group-hover:text-neutral-300 transition-colors leading-tight">
                     {tournament.name}
                   </h2>
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-500">
-                    <Shield className="size-3 text-zinc-700" />
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-500">
+                    <Shield className="size-3 text-neutral-700" />
                     <span className="truncate">{org?.name || "Independent"}</span>
                   </div>
                 </div>
 
                 {series && (
-                  <div className="pt-4 border-t border-zinc-900 mt-auto">
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-zinc-600">
+                  <div className="pt-4 border-t border-neutral-900 mt-auto">
+                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600">
                       <LayoutGrid className="size-3" />
                       <span>Series: {series.name}</span>
                     </div>
@@ -89,9 +90,9 @@ async function TournamentsGrid() {
                 )}
               </div>
 
-              <div className="px-8 py-4 bg-zinc-900/30 border-t border-zinc-900 flex items-center justify-between group-hover:bg-red-950/10 transition-colors">
-                <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500 group-hover:text-red-500 transition-colors">View Tournament</span>
-                <ArrowRight className="size-4 text-zinc-700 group-hover:text-red-500 group-hover:translate-x-1 transition-all" />
+              <div className="px-8 py-4 bg-neutral-900/30 border-t border-neutral-900 flex items-center justify-between group-hover:bg-neutral-900/50 transition-colors">
+                <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500 group-hover:text-neutral-300 transition-colors">View Tournament</span>
+                <ArrowRight className="size-4 text-neutral-700 group-hover:text-neutral-300 transition-all" />
               </div>
             </article>
           </Link>
@@ -103,24 +104,17 @@ async function TournamentsGrid() {
 
 export default function TournamentsPage() {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
       <SiteHeader />
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-6 py-16 md:py-24">
-        <header className="mb-20 flex flex-col items-center text-center">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-950/30 border border-red-900/30 text-red-500 text-[10px] font-black uppercase tracking-[0.2em] mb-6">
-            <Trophy className="size-3" />
-            Hall of Fame
-          </div>
-          <h1 className="text-5xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-white mb-6">
-            The <span className="text-red-600">Tournaments</span>
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
+        <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
+          <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
+            The Tournaments — <span className="text-neutral-400">historic brackets, grand prix series, and the legendary climb to the top.</span>
           </h1>
-          <p className="max-w-2xl text-lg text-zinc-400">
-            Historic brackets, grand prix series, and the legendary climb to the top of the league.
-          </p>
-        </header>
+        </div>
 
-        <Suspense fallback={<div className="py-20 text-center text-zinc-600 font-mono text-[10px] uppercase tracking-[0.2em]">Loading Tournaments Archive...</div>}>
+        <Suspense fallback={<LoadingState message="Loading..." />}>
           <TournamentsGrid />
         </Suspense>
       </main>

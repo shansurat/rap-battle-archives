@@ -126,14 +126,14 @@ export function SlugField({
     <Field className="space-y-1.5 gap-0">
       <FieldLabel htmlFor={id} className={className}>
         {label}
-        {required && <span className="text-red-500">*</span>}
+        {required && <span className="text-neutral-300">*</span>}
       </FieldLabel>
       <FieldContent className="gap-1.5">
         <div className="relative">
-          <InputGroup className="h-11 overflow-hidden border-zinc-800 bg-zinc-900">
+          <InputGroup className="h-11 overflow-hidden border-neutral-800 bg-neutral-900">
             <InputGroupAddon
               align="inline-start"
-              className="pl-3 pr-0 font-normal text-sm text-zinc-600"
+              className="pl-3 pr-0 font-normal text-sm text-neutral-600"
             >
               {pathname}/
             </InputGroupAddon>
@@ -142,7 +142,7 @@ export function SlugField({
               placeholder={placeholder}
               aria-invalid={errors ? true : undefined}
               aria-busy={slugCheckLoading}
-              className="pl-0 pr-10 text-white placeholder:text-zinc-500"
+              className="pl-0 pr-10 text-white placeholder:text-neutral-500"
               {...(register
                 ? register(id, {
                   required: required ? `${label} is required` : false,
@@ -160,7 +160,7 @@ export function SlugField({
               {slugCheckLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
               ) : slugExists ? (
-                <X className="h-4 w-4 text-red-500" />
+                <X className="h-4 w-4 text-neutral-300" />
               ) : (
                 <Check className="h-4 w-4 text-green-500" />
               )}
@@ -174,7 +174,7 @@ export function SlugField({
               ? "Already taken. Please choose another."
               : null}
         </FieldError>
-        <p className="text-xs text-zinc-500">
+        <p className="text-xs text-neutral-500">
           {description ||
             `Unique URL slug.`}
         </p>

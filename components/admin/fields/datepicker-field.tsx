@@ -39,7 +39,7 @@ export default function DatepickerField({
   onChange,
   placeholder = "March 17, 2026",
   className = "text-white",
-  containerClassName = "h-11 border-zinc-800 bg-zinc-900 text-zinc-100",
+  containerClassName = "h-11 border-neutral-800 bg-neutral-900 text-neutral-100",
   ariaInvalid,
 }: DatepickerFieldProps) {
   const [open, setOpen] = useState(false);
@@ -107,7 +107,7 @@ export default function DatepickerField({
               role="button"
               tabIndex={0}
               aria-label="Clear date"
-              className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
+              className="inline-flex h-6 w-6 items-center justify-center rounded-none text-neutral-500 opacity-70 transition-colors hover:text-neutral-400"
               onClick={() => {
                 setLocalDate(undefined);
                 setLocalMonth(undefined);
@@ -135,7 +135,7 @@ export default function DatepickerField({
                 role="button"
                 tabIndex={0}
                 aria-label="Select date"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-none text-neutral-500 opacity-70 transition-colors hover:text-neutral-400"
                 onClick={() => setOpen(true)}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" || e.key === " ") {

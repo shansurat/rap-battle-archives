@@ -41,7 +41,7 @@ export default function PublishedStatusDropdown({
       <SelectTrigger
         id={id}
         aria-invalid={ariaInvalid}
-        className="!h-11 min-h-11 w-full border-zinc-800 bg-zinc-900 text-white"
+        className="!h-11 min-h-11 w-full border-neutral-800 bg-neutral-900 text-white"
       >
         <SelectValue placeholder={placeholder} />
       </SelectTrigger>

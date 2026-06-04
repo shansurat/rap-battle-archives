@@ -218,14 +218,14 @@ export default function YoutubeVideosAdminPage() {
     }
 
     return sortAsc ? (
-      <ArrowUp size={14} className="text-red-500" />
+      <ArrowUp size={14} className="text-neutral-300" />
     ) : (
-      <ArrowDown size={14} className="text-red-500" />
+      <ArrowDown size={14} className="text-neutral-300" />
     );
   };
 
   const renderColumnLabelColor = (column: keyof VideoRow) => {
-    if (sortBy === column) return "text-red-400";
+    if (sortBy === column) return "text-neutral-400";
     return "";
   };
 
@@ -280,14 +280,14 @@ export default function YoutubeVideosAdminPage() {
       <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
-          className="rounded border border-zinc-700 bg-zinc-900 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800 transition-colors"
+          className="rounded-none border border-neutral-700 bg-neutral-900 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-neutral-800 transition-colors"
           onClick={() => setSortDropdownOpen(!sortDropdownOpen)}
         >
           <span className="truncate">{sortColumns.find(opt => opt.value === sortBy)?.label}</span>
           <span className="ml-4 flex items-center gap-2">
             <span className={cn(
-              "px-2 py-0.5 rounded text-xs border border-zinc-700",
-              sortAsc ? "bg-zinc-800 text-zinc-200" : "bg-zinc-900 text-zinc-400"
+              "px-2 py-0.5 rounded-none text-xs border border-neutral-700",
+              sortAsc ? "bg-neutral-800 text-neutral-200" : "bg-neutral-900 text-neutral-400"
             )}>
               {sortAsc ? "Asc" : "Desc"}
             </span>
@@ -295,13 +295,13 @@ export default function YoutubeVideosAdminPage() {
           </span>
         </button>
         {sortDropdownOpen && (
-          <div className="absolute right-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50 overflow-hidden">
+          <div className="absolute right-0 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded-none z-50 overflow-hidden">
             {sortColumns.map(opt => (
               <button
                 key={opt.value}
                 className={cn(
-                  "w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 transition-colors",
-                  sortBy === opt.value ? "bg-zinc-800 text-red-500 font-semibold" : "text-zinc-200"
+                  "w-full text-left px-3 py-2 text-sm hover:bg-neutral-800 transition-colors",
+                  sortBy === opt.value ? "bg-neutral-800 text-neutral-300 font-semibold" : "text-neutral-200"
                 )}
                 onClick={() => {
                   setSortBy(opt.value);
@@ -312,12 +312,12 @@ export default function YoutubeVideosAdminPage() {
                 {opt.label}
               </button>
             ))}
-            <div className="border-t border-zinc-800 mt-1 flex items-center justify-between px-3 py-2">
-              <span className="text-xs text-zinc-400">Sort direction</span>
+            <div className="border-t border-neutral-800 mt-1 flex items-center justify-between px-3 py-2">
+              <span className="text-xs text-neutral-400">Sort direction</span>
               <button
                 className={cn(
-                  "rounded border border-zinc-700 px-2 py-0.5 text-xs ml-2",
-                  sortAsc ? "bg-zinc-800 text-zinc-200" : "bg-zinc-900 text-zinc-400"
+                  "rounded-none border border-neutral-700 px-2 py-0.5 text-xs ml-2",
+                  sortAsc ? "bg-neutral-800 text-neutral-200" : "bg-neutral-900 text-neutral-400"
                 )}
                 onClick={() => {
                   setSortAsc(!sortAsc);
@@ -338,12 +338,12 @@ export default function YoutubeVideosAdminPage() {
           setPage(1);
         }}
         placeholder="Filter videos..."
-        className="rounded border border-zinc-700 bg-zinc-900 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px] text-zinc-100"
+        className="rounded-none border border-neutral-700 bg-neutral-900 text-sm px-3 py-1.5 focus:outline-none min-w-[180px] text-neutral-100"
       />
       <button
         type="button"
         onClick={() => setIsBatchOpen(true)}
-        className="bg-zinc-800 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-zinc-700 transition-colors border border-zinc-700"
+        className="bg-neutral-800 text-white px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-neutral-700 transition-colors border border-neutral-700"
       >
         Batch Pipeline
       </button>
@@ -351,7 +351,7 @@ export default function YoutubeVideosAdminPage() {
       <button
         type="button"
         onClick={() => setIsAddOpen(true)}
-        className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
+        className="bg-white text-black text-white px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-white transition-colors"
       >
         Add New Video
       </button>
@@ -364,12 +364,12 @@ export default function YoutubeVideosAdminPage() {
       {headerActionsRoot && createPortal(headerActions, headerActionsRoot)}
 
       <div className="flex flex-col flex-1 min-h-0">
-        <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
+        <div className="bg-neutral-900 border border-neutral-800 overflow-auto flex-1 min-h-0 relative">
           <table className="w-full min-w-[1580px] border-separate border-spacing-0 text-left text-xs table-fixed">
-            <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold sticky top-0 z-50 shadow-sm">
+            <thead className="bg-neutral-800 text-neutral-400 text-xs uppercase font-bold sticky top-0 z-50">
               <tr>
                 <th 
-                  className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors uppercase font-bold text-xs text-zinc-400"
+                  className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors uppercase font-bold text-xs text-neutral-400"
                   onClick={() => handleHeaderSort("youtube_title")}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -378,7 +378,7 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th 
-                  className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                  className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("duration_seconds")}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -387,7 +387,7 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th 
-                  className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                  className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("youtube_video_transcriptions" as any)}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -396,7 +396,7 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th 
-                  className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                  className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("battles" as any)}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -405,7 +405,7 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th 
-                  className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                  className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("view_count")}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -414,7 +414,7 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th 
-                  className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                  className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("published_at")}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -423,7 +423,7 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th 
-                  className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                  className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("created_at")}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -432,7 +432,7 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th 
-                  className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 hover:text-white transition-colors"
+                  className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("updated_at")}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -442,36 +442,36 @@ export default function YoutubeVideosAdminPage() {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-800">
+            <tbody className="divide-y divide-neutral-800">
               {isLoading ? (
                 Array.from({ length: Math.max(pageSize, 16) }).map((_, i) => (
-                  <tr key={i} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10" style={{ opacity: Math.max(0.35, 1 - i * 0.08) }}>
+                  <tr key={i} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10" style={{ opacity: Math.max(0.35, 1 - i * 0.08) }}>
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50 transition-colors">
-                        <Skeleton className="h-8 aspect-video shrink-0 rounded bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50 transition-colors">
+                        <Skeleton className="h-8 aspect-video shrink-0 rounded-none bg-neutral-800" />
                         <div className="flex min-w-0 flex-col gap-1">
-                          <Skeleton className="h-3 w-40 bg-zinc-800" />
-                          <Skeleton className="h-2 w-24 bg-zinc-800" />
+                          <Skeleton className="h-3 w-40 bg-neutral-800" />
+                          <Skeleton className="h-2 w-24 bg-neutral-800" />
                         </div>
                       </div>
                     </td>
-                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
-                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
-                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
-                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
-                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
-                    <td className="p-0 relative border-r border-zinc-600/50"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
-                    <td className="p-0 relative"><div className="absolute inset-0 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950" /></td>
+                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
+                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
+                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
+                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
+                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
+                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
+                    <td className="p-0 relative"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
                   </tr>
                 ))
               ) : paginatedVideos.map((video) => (
                 <tr 
                   key={video.id} 
-                  className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50 transition-colors"
+                  className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50 transition-colors"
                 >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="relative aspect-video h-8 shrink-0 rounded overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shadow-sm">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      <div className="relative aspect-video h-8 shrink-0 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center">
                         <Image
                           src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
                           alt=""
@@ -483,18 +483,18 @@ export default function YoutubeVideosAdminPage() {
                       <div className="min-w-0 flex-1">
                         <button
                           type="button"
-                          className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                          className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
                           onClick={() => {
                             setInitialTab("details");
                             setEditingVideo(video);
                           }}
                           title={video.youtube_title || "Video"}
                         >
-                          {video.youtube_title || <span className="text-zinc-500">—</span>}
+                          {video.youtube_title || <span className="text-neutral-500">—</span>}
                         </button>
-                        <div className="flex items-center gap-1.5 truncate text-[9px] font-mono font-light text-zinc-500">
+                        <div className="flex items-center gap-1.5 truncate text-[9px] font-mono font-light text-neutral-500">
                           <span title={video.id}>{video.id}</span>
-                          <span className="text-zinc-700">•</span>
+                          <span className="text-neutral-700">•</span>
                           <span title={video.youtube_id}>{video.youtube_id}</span>
                         </div>
                       </div>
@@ -504,7 +504,7 @@ export default function YoutubeVideosAdminPage() {
                           e.stopPropagation();
                           window.open(`https://youtube.com/watch?v=${video.youtube_id}`, "_blank");
                         }}
-                        className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                        className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100"
                         aria-label={`Open YouTube video ${video.youtube_id}`}
                         title="Open in YouTube"
                       >
@@ -513,20 +513,20 @@ export default function YoutubeVideosAdminPage() {
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums">
                       {formatDuration(video.duration_seconds)}
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors">
                       <div className="flex-1 flex items-center gap-2">
                         {video.youtube_video_transcriptions && (Array.isArray(video.youtube_video_transcriptions) ? video.youtube_video_transcriptions.length > 0 : true) ? (
                           <span className="inline-flex items-center gap-1 text-[10px] font-black text-green-500 uppercase tracking-widest">
-                            <span className="h-1 w-1 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.4)]" />
+                            <span className="h-1 w-1 rounded-none bg-green-500 -[0_0_8px_rgba(34,197,94,0.4)]" />
                             Yes
                           </span>
                         ) : (
-                          <span className="text-[10px] font-black text-zinc-700 uppercase tracking-widest">No</span>
+                          <span className="text-[10px] font-black text-neutral-700 uppercase tracking-widest">No</span>
                         )}
                       </div>
                       
@@ -536,7 +536,7 @@ export default function YoutubeVideosAdminPage() {
                           setInitialTab("transcription");
                           setEditingVideo(video);
                         }}
-                        className="opacity-0 group-hover:opacity-100 transition-all p-1.5 hover:bg-zinc-700 rounded-md text-zinc-400 hover:text-white"
+                        className="opacity-0 group-hover:opacity-100 transition-all p-1.5 hover:bg-neutral-700 rounded-none text-neutral-400 hover:text-white"
                         title="Open Transcription"
                       >
                         <FileText size={14} />
@@ -544,7 +544,7 @@ export default function YoutubeVideosAdminPage() {
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums">
                       {video.battle_youtube_parts?.length || 0}
                     </div>
                   </td>
@@ -552,33 +552,33 @@ export default function YoutubeVideosAdminPage() {
                     {video.updated_at ? (
                       <Tooltip>
                         <TooltipTrigger asChild>
-                          <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums cursor-default">
+                          <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums cursor-default">
                             {formatViews(video.view_count)}
                           </div>
                         </TooltipTrigger>
-                        <TooltipContent side="left" align="center" sideOffset={10} className="bg-zinc-950 border border-zinc-800 text-zinc-400 text-[10px] py-1 px-2">
+                        <TooltipContent side="left" align="center" sideOffset={10} className="bg-black border border-neutral-800 text-neutral-400 text-[10px] py-1 px-2">
                           {format(new Date(video.updated_at), "MMM d, yyyy h:mm a")}
                         </TooltipContent>
                       </Tooltip>
                     ) : (
-                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
+                      <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums">
                         {formatViews(video.view_count)}
                       </div>
                     )}
                   </td>
                   <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
-                      {video.published_at ? format(new Date(video.published_at), "MMM d, yyyy h:mm a") : <span className="text-zinc-500">—</span>}
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums">
+                      {video.published_at ? format(new Date(video.published_at), "MMM d, yyyy h:mm a") : <span className="text-neutral-500">—</span>}
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50 transition-colors font-medium tabular-nums">
-                      {video.created_at ? format(new Date(video.created_at), "MMM d, yyyy h:mm a") : <span className="text-zinc-500">—</span>}
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums">
+                      {video.created_at ? format(new Date(video.created_at), "MMM d, yyyy h:mm a") : <span className="text-neutral-500">—</span>}
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 transition-colors font-medium tabular-nums">
-                      {video.updated_at ? format(new Date(video.updated_at), "MMM d, yyyy h:mm a") : <span className="text-zinc-500">—</span>}
+                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 transition-colors font-medium tabular-nums">
+                      {video.updated_at ? format(new Date(video.updated_at), "MMM d, yyyy h:mm a") : <span className="text-neutral-500">—</span>}
                     </div>
                   </td>
                 </tr>
@@ -602,11 +602,11 @@ export default function YoutubeVideosAdminPage() {
       </div>
 
       <Sheet open={isAddOpen} onOpenChange={setIsAddOpen}>
-        <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none">
+        <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none">
           <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader className="px-6 py-4 border-b border-zinc-800 items-center shrink-0">
+            <SheetHeader className="px-6 py-4 border-b border-neutral-800 items-center shrink-0">
               <div className="flex flex-row items-center gap-4 text-left w-full">
-                <div className="relative w-16 aspect-video rounded-md overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 shadow-inner">
+                <div className="relative w-16 aspect-video rounded-none overflow-hidden bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">
                   {loadedVideoDetails ? (
                     <Image
                       src={`https://img.youtube.com/vi/${loadedVideoDetails.youtube_id}/mqdefault.jpg`}
@@ -616,19 +616,19 @@ export default function YoutubeVideosAdminPage() {
                       unoptimized
                     />
                   ) : (
-                    <Youtube className="h-5 w-5 text-zinc-700" />
+                    <Youtube className="h-5 w-5 text-neutral-700" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <SheetTitle className="text-zinc-100 mt-0 text-xl font-bold tracking-tight truncate">
+                  <SheetTitle className="text-neutral-100 mt-0 text-xl font-bold tracking-tight truncate">
                     {loadedVideoDetails ? loadedVideoDetails.title : "Add New Video"}
                   </SheetTitle>
                   <div className="flex items-center gap-2 mt-0.5 min-w-0">
-                    <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest flex items-center gap-2">
+                    <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest flex items-center gap-2">
                       {loadedVideoDetails ? (
                         <span>{loadedVideoDetails.youtube_id}</span>
                       ) : (
-                        <span className="font-sans tracking-normal text-zinc-500">Link a new YouTube video to the archive</span>
+                        <span className="font-sans tracking-normal text-neutral-500">Link a new YouTube video to the archive</span>
                       )}
                     </SheetDescription>
                   </div>
@@ -692,7 +692,7 @@ export default function YoutubeVideosAdminPage() {
           }
         }}
       >
-        <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none">
+        <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none">
           {editingVideo && (
             <VideoManagementSheet 
               video={editingVideo} 

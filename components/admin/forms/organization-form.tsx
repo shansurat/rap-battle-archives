@@ -353,71 +353,71 @@ export default function LeagueForm({
         <section className="space-y-6">
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label htmlFor="name" className="text-zinc-300 text-sm">
-                Organization Name <span className="text-red-500">*</span>
+              <Label htmlFor="name" className="text-neutral-300 text-sm">
+                Organization Name <span className="text-neutral-300">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. FlipTop"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", { required: "Organization name is required" })}
               />
               {errors.name && (
-                <p className="text-xs text-red-500">{errors.name.message as string}</p>
+                <p className="text-xs text-neutral-300">{errors.name.message as string}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="founder" className="text-zinc-300 text-sm">Founder</Label>
+              <Label htmlFor="founder" className="text-neutral-300 text-sm">Founder</Label>
               <Input
                 id="founder"
                 placeholder="Founder"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 {...register("founder")}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="aliases" className="text-zinc-300 text-sm">Aliases</Label>
+              <Label htmlFor="aliases" className="text-neutral-300 text-sm">Aliases</Label>
               <Input
                 id="aliases"
                 placeholder="Comma-separated aliases"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.aliases}
                 {...register("aliases")}
               />
               {errors.aliases && (
-                <p className="text-xs text-red-500">{errors.aliases.message as string}</p>
+                <p className="text-xs text-neutral-300">{errors.aliases.message as string}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="country" className="text-zinc-300 text-sm">Country</Label>
+              <Label htmlFor="country" className="text-neutral-300 text-sm">Country</Label>
               <Input
                 id="country"
                 placeholder="e.g. Philippines"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 {...register("country")}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="year_established" className="text-zinc-300 text-sm">Year Established</Label>
+              <Label htmlFor="year_established" className="text-neutral-300 text-sm">Year Established</Label>
               <Input
                 id="year_established"
                 type="number"
                 min={1900}
                 max={2100}
                 placeholder="e.g. 2010"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 {...register("year_established")}
               />
             </div>
             
             <div className="space-y-1.5">
-              <Label htmlFor="organization_type" className="text-zinc-300 text-sm">
-                Organization Type <span className="text-red-500">*</span>
+              <Label htmlFor="organization_type" className="text-neutral-300 text-sm">
+                Organization Type <span className="text-neutral-300">*</span>
               </Label>
               <OrganizationTypeDropdown
                 id="organization_type"
@@ -432,13 +432,13 @@ export default function LeagueForm({
               />
               <input type="hidden" {...register("organization_type", { required: "Organization type is required" })} />
               {errors.organization_type && (
-                <p className="text-xs text-red-500">{errors.organization_type.message as string}</p>
+                <p className="text-xs text-neutral-300">{errors.organization_type.message as string}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="operating_status" className="text-zinc-300 text-sm">
-                Operating Status <span className="text-red-500">*</span>
+              <Label htmlFor="operating_status" className="text-neutral-300 text-sm">
+                Operating Status <span className="text-neutral-300">*</span>
               </Label>
               <OperatingStatusDropdown
                 id="operating_status"
@@ -453,9 +453,9 @@ export default function LeagueForm({
               />
               <input type="hidden" {...register("operating_status", { required: "Operating status is required" })} />
               {errors.operating_status && (
-                <p className="text-xs text-red-500">{errors.operating_status.message as string}</p>
+                <p className="text-xs text-neutral-300">{errors.operating_status.message as string}</p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Operational status of the organization (Active, Hiatus, Defunct, or Unknown).
               </p>
             </div>
@@ -463,15 +463,15 @@ export default function LeagueForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+          <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-neutral-100">Logo</h2>
             {previewUrl && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={removeLogo}
-                className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+                className="border-purple-500/30 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300 text-xs"
               >
                 Remove Logo
               </Button>
@@ -498,9 +498,9 @@ export default function LeagueForm({
                     updatePreview(file);
                   }
                 }}
-                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                className={`relative w-full aspect-square border border-dashed rounded-none cursor-pointer transition-colors overflow-hidden ${isDragging
+                    ? "border-purple-500 bg-neutral-800"
+                    : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
                   }`}
               >
                 {previewUrl ? (
@@ -520,13 +520,13 @@ export default function LeagueForm({
                   </>
                 ) : (
                   <div className="h-full w-full p-4 flex items-center justify-center text-center">
-                    <p className="text-sm text-zinc-400">
+                    <p className="text-sm text-neutral-400">
                       Drag and drop logo here, or click to browse.
                     </p>
                   </div>
                 )}
               </div>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Square image works best for consistent organization thumbnails.
               </p>
               <input
@@ -553,13 +553,13 @@ export default function LeagueForm({
 
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label htmlFor="alt_text" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                  Alt Text {previewUrl && <span className="text-red-500">*</span>}
+                <Label htmlFor="alt_text" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                  Alt Text {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
@@ -573,21 +573,21 @@ export default function LeagueForm({
                   })}
                 />
                 {errors.logo?.alt_text && (
-                  <p className="text-xs text-red-500">{errors.logo.alt_text.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.logo.alt_text.message}</p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Descriptive text for accessibility.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="caption" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                  Caption {previewUrl && <span className="text-red-500">*</span>}
+                <Label htmlFor="caption" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                  Caption {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="caption"
                   placeholder="e.g. FlipTop official logo"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.caption}
@@ -601,21 +601,21 @@ export default function LeagueForm({
                   })}
                 />
                 {errors.logo?.caption && (
-                  <p className="text-xs text-red-500">{errors.logo.caption.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.logo.caption.message}</p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Caption to display with the image.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="credit" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                  Credit {previewUrl && <span className="text-red-500">*</span>}
+                <Label htmlFor="credit" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                  Credit {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="credit"
                   placeholder="Designer or source credit"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.credit}
@@ -629,22 +629,22 @@ export default function LeagueForm({
                   })}
                 />
                 {errors.logo?.credit && (
-                  <p className="text-xs text-red-500">{errors.logo.credit.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.logo.credit.message}</p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Design credit or source name.
                 </p>
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="source_url" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                  Source URL {previewUrl && <span className="text-red-500">*</span>}
+                <Label htmlFor="source_url" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                  Source URL {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="source_url"
                   type="url"
                   placeholder="https://..."
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.source_url}
@@ -658,9 +658,9 @@ export default function LeagueForm({
                   })}
                 />
                 {errors.logo?.source_url && (
-                  <p className="text-xs text-red-500">{errors.logo.source_url.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.logo.source_url.message}</p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Original source link to the image.
                 </p>
               </div>
@@ -669,33 +669,33 @@ export default function LeagueForm({
         </section>
 
         <section className="space-y-4">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Description</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Description</h2>
           </div>
           <Textarea
             id="description"
             rows={6}
             placeholder="Write a brief overview of the organization"
-            className="border-zinc-800 bg-zinc-900 text-white min-h-[120px]"
+            className="border-neutral-800 bg-neutral-900 text-white min-h-[120px]"
             {...register("description")}
           />
         </section>
 
         <section className="space-y-4">
-          <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-zinc-100">Socials</h2>
+          <div className="border-b border-neutral-800 pb-2 flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-neutral-100">Socials</h2>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => appendSocial({ platform: "", url: "" })}
-              className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+              className="h-8 border-neutral-700 bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
             >
               Add Social
             </Button>
           </div>
 
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-neutral-400">
             Add social profiles for this organization (e.g. YouTube, Facebook, Instagram).
           </p>
 
@@ -711,10 +711,10 @@ export default function LeagueForm({
                       required: "Platform required",
                     })}
                     placeholder="Platform"
-                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   />
                   {errors.socials?.[index]?.platform && (
-                    <p className="text-xs text-red-500">
+                    <p className="text-xs text-neutral-300">
                       {errors.socials[index]?.platform?.message}
                     </p>
                   )}
@@ -726,10 +726,10 @@ export default function LeagueForm({
                     })}
                     type="url"
                     placeholder="https://..."
-                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   />
                   {errors.socials?.[index]?.url && (
-                    <p className="text-xs text-red-500">
+                    <p className="text-xs text-neutral-300">
                       {errors.socials[index]?.url?.message}
                     </p>
                   )}
@@ -739,7 +739,7 @@ export default function LeagueForm({
                   variant="outline"
                   size="sm"
                   onClick={() => removeSocial(index)}
-                  className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                  className="h-11 border-neutral-700 bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
                 >
                   Remove
                 </Button>
@@ -749,8 +749,8 @@ export default function LeagueForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Publishing Details</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <SlugField
@@ -766,12 +766,12 @@ export default function LeagueForm({
               originalSlug={originalSlug}
               description="Unique URL slug for this organization."
               required
-              className="text-zinc-300 text-sm"
+              className="text-neutral-300 text-sm"
             />
 
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel className="text-zinc-300 text-sm">
-                Publishing Status <span className="text-red-500">*</span>
+              <FieldLabel className="text-neutral-300 text-sm">
+                Publishing Status <span className="text-neutral-300">*</span>
               </FieldLabel>
               <FieldContent className="gap-1.5">
                 <PublishedStatusDropdown
@@ -791,11 +791,11 @@ export default function LeagueForm({
                   {...register("status", { required: "Status is required" })}
                 />
                 {errors.status && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.status.message as string}
                   </p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Controls content visibility: published, unlisted, or draft.
                 </p>
               </FieldContent>
@@ -805,18 +805,18 @@ export default function LeagueForm({
       </div>
 
       <div
-        className={`flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${canSubmit
-          ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+        className={`flex-shrink-0 overflow-hidden border-t bg-black px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${canSubmit
+          ? "max-h-16 border-neutral-800 py-2.5 opacity-100 translate-y-0"
           : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
           }`}
         aria-hidden={!canSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
-          <div className="min-w-0 text-zinc-500">
+          <div className="min-w-0 text-neutral-500">
             {mode === "edit" && updatedAtLabel ? (
               <span>
                 Last updated at:{" "}
-                <span className="text-zinc-400">{updatedAtLabel}</span>
+                <span className="text-neutral-400">{updatedAtLabel}</span>
               </span>
             ) : null}
           </div>
@@ -825,14 +825,14 @@ export default function LeagueForm({
               type="button"
               variant="outline"
               onClick={handleResetForm}
-              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              className="h-8 border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
             >
               Reset
             </Button>
 
             <Button
               type="submit"
-              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              className="h-8 bg-white text-black px-3 text-xs font-semibold text-white hover:bg-white"
               disabled={isSubmitDisabled}
             >
               {isSubmitting && (

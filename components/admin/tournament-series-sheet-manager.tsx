@@ -131,17 +131,17 @@ export function TournamentSeriesSheetManager() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
-        className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0 flex flex-col"
+        className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 gap-0 flex flex-col"
       >
         <div className="flex h-full flex-col overflow-hidden">
           <SheetHeader
-            className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
+            className="px-6 py-4 border-b border-neutral-800 items-center shrink-0"
             right={!isAdding && initialData?.slug && (
               <Link
                 href={`/tournament-series/${initialData.slug}`}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white shrink-0"
                 title="Open public series page"
               >
                 <ExternalLink size={16} />
@@ -149,9 +149,9 @@ export function TournamentSeriesSheetManager() {
             )}
           >
             <div className="flex flex-row items-center gap-4">
-              <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+              <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0">
                 {isLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                  <Loader2 className="h-5 w-5 animate-spin text-neutral-500" />
                 ) : editLogoPreview ? (
                   <Image
                     src={editLogoPreview}
@@ -173,15 +173,15 @@ export function TournamentSeriesSheetManager() {
                 )}
               </div>
               <div className="min-w-0 flex-1 text-left">
-                <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
+                <SheetTitle className="text-neutral-100 mt-0 truncate text-xl font-bold tracking-tight">
                   {isAdding ? "New Tournament Series" : (editName || "Edit Tournament Series")}
                 </SheetTitle>
                 <div className="flex items-center gap-2 mt-0.5 min-w-0">
-                  <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
+                  <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new tournament series record." : (
                       <div className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
-                        <span className="text-zinc-700 font-bold">•</span>
+                        <span className="text-neutral-700 font-bold">•</span>
                         <span>{editId}</span>
                       </div>
                     )}
@@ -192,21 +192,21 @@ export function TournamentSeriesSheetManager() {
           </SheetHeader>
 
           {!isAdding && editId && (
-            <div className="flex border-b border-zinc-800 bg-zinc-950 overflow-hidden relative shrink-0">
+            <div className="flex border-b border-neutral-800 bg-black overflow-hidden relative shrink-0">
               <button
                 type="button"
                 onClick={() => setActiveTab("details")}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
-                <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+                <FileText size={14} className={activeTab === "details" ? "text-neutral-300" : "text-neutral-600"} />
                 Details
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("tournaments")}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "tournaments" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all ${activeTab === "tournaments" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
-                <Trophy size={14} className={activeTab === "tournaments" ? "text-red-500" : "text-zinc-600"} />
+                <Trophy size={14} className={activeTab === "tournaments" ? "text-neutral-300" : "text-neutral-600"} />
                 Tournaments
               </button>
             </div>
@@ -218,8 +218,8 @@ export function TournamentSeriesSheetManager() {
                 {isLoading ? (
                   <div className="p-8 flex items-center justify-center h-full">
                     <div className="flex flex-col items-center gap-3">
-                      <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
-                      <p className="text-sm text-zinc-500">Loading tournament series...</p>
+                      <Loader2 className="w-8 h-8 text-neutral-300 animate-spin" />
+                      <p className="text-sm text-neutral-500">Loading tournament series...</p>
                     </div>
                   </div>
                 ) : (

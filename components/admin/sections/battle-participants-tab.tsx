@@ -50,7 +50,7 @@ export default function BattleParticipantsTab({
         {[1, 2, 3].map((i) => (
           <Skeleton
             key={i}
-            className="h-20 w-full rounded-lg border border-zinc-800 bg-zinc-900/50"
+            className="h-20 w-full rounded-none border border-neutral-800 bg-neutral-900/50"
           />
         ))}
       </div>
@@ -59,7 +59,7 @@ export default function BattleParticipantsTab({
 
   if (error) {
     return (
-      <div className="p-6 text-center text-red-400">
+      <div className="p-6 text-center text-neutral-400">
         <p className="text-sm">Error loading participants: {error.message}</p>
       </div>
     );
@@ -68,11 +68,11 @@ export default function BattleParticipantsTab({
   if (!participants || participants.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900">
-          <Users className="text-zinc-600" size={24} />
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900">
+          <Users className="text-neutral-600" size={24} />
         </div>
-        <h3 className="font-medium text-zinc-300">No participants found</h3>
-        <p className="mt-1 text-sm text-zinc-500">
+        <h3 className="font-medium text-neutral-300">No participants found</h3>
+        <p className="mt-1 text-sm text-neutral-500">
           Add emcees to this battle in the Details tab or via the quick-add.
         </p>
       </div>
@@ -83,13 +83,13 @@ export default function BattleParticipantsTab({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-zinc-950/50 px-6 py-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-          <Users size={16} className="text-zinc-500" />
+      <div className="flex shrink-0 items-center justify-between border-b border-neutral-800 bg-black/50 px-6 py-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-neutral-100">
+          <Users size={16} className="text-neutral-500" />
           {participants.length} {participants.length === 1 ? "Participant" : "Participants"}
         </h3>
         <div className="flex items-center gap-2">
-            <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest">
+            <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">
                 {sides.length} Sides
             </span>
         </div>
@@ -99,11 +99,11 @@ export default function BattleParticipantsTab({
         {sides.map((side) => (
           <div key={side} className="space-y-3">
             <div className="flex items-center gap-2">
-                <div className="h-px flex-1 bg-zinc-800/50" />
-                <span className="font-mono text-[10px] font-black text-zinc-600 uppercase tracking-widest px-2">
+                <div className="h-px flex-1 bg-neutral-800/50" />
+                <span className="font-mono text-[10px] font-black text-neutral-600 uppercase tracking-widest px-2">
                     Side {side}
                 </span>
-                <div className="h-px flex-1 bg-zinc-800/50" />
+                <div className="h-px flex-1 bg-neutral-800/50" />
             </div>
 
             <div className="grid gap-3">
@@ -112,20 +112,20 @@ export default function BattleParticipantsTab({
                     .map((participant: any) => (
                     <div
                         key={participant.id}
-                        className="group flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/30 p-3 transition-all duration-300 hover:bg-zinc-800/40"
+                        className="group flex items-center justify-between gap-4 rounded-none border border-neutral-800 bg-neutral-900/30 p-3 transition-all duration-300 hover:bg-neutral-800/40"
                     >
                         <div className="flex items-center gap-4">
-                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-full border border-zinc-800 bg-zinc-950 shadow-inner">
+                            <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-none border border-neutral-800 bg-black">
                                 {participant.emcee?.avatar?.public_url ? (
                                     <Image
                                         src={participant.emcee.avatar.public_url}
                                         alt={participant.emcee.stage_name}
                                         fill
-                                        className="object-cover transition-transform duration-500 group-hover:scale-110"
+                                        className="object-cover transition-transform duration-300"
                                     />
                                 ) : (
                                     <div 
-                                        className="flex h-full w-full items-center justify-center text-sm font-bold text-zinc-600"
+                                        className="flex h-full w-full items-center justify-center text-sm font-bold text-neutral-600"
                                         style={{
                                             backgroundColor: `hsl(${Math.abs((participant.emcee?.stage_name || "??").split("").reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0)) % 360}, 40%, 20%)`,
                                             color: `hsl(${Math.abs((participant.emcee?.stage_name || "??").split("").reduce((acc: number, char: string) => acc + char.charCodeAt(0), 0)) % 360}, 70%, 80%)`
@@ -137,7 +137,7 @@ export default function BattleParticipantsTab({
                             </div>
                             <div className="min-w-0">
                                 <div className="flex items-center gap-2">
-                                    <h4 className="text-sm font-bold text-zinc-100 transition-colors group-hover:text-white">
+                                    <h4 className="text-sm font-bold text-neutral-100 transition-colors group-hover:text-white">
                                         {participant.billed_as || participant.emcee?.stage_name || "Unknown Emcee"}
                                     </h4>
                                     {participant.is_winner && (
@@ -146,12 +146,12 @@ export default function BattleParticipantsTab({
                                 </div>
                                 <div className="mt-0.5 flex items-center gap-3">
                                     {participant.representing_organization && (
-                                        <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
-                                            <Shield size={10} className="text-zinc-600" />
+                                        <div className="flex items-center gap-1.5 text-[10px] text-neutral-500">
+                                            <Shield size={10} className="text-neutral-600" />
                                             <span>{participant.representing_organization.name}</span>
                                         </div>
                                     )}
-                                    <span className="font-mono text-[9px] text-zinc-600 uppercase">
+                                    <span className="font-mono text-[9px] text-neutral-600 uppercase">
                                         {participant.emcee?.id || "—"}
                                     </span>
                                 </div>
@@ -163,7 +163,7 @@ export default function BattleParticipantsTab({
                                 <Link
                               href={`/emcee/${participant.emcee.slug}`}
                                     target="_blank"
-                                    className="rounded-full p-2 text-zinc-500 opacity-0 transition-all hover:bg-zinc-800 hover:text-white group-hover:opacity-100"
+                                    className="rounded-none p-2 text-neutral-500 opacity-0 transition-all hover:bg-neutral-800 hover:text-white group-hover:opacity-100"
                                     title="View public profile"
                                 >
                                     <ExternalLink size={14} />

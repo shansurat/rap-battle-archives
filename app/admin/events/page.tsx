@@ -387,7 +387,7 @@ export default function AdminEventsPage() {
 
   if (error) {
     return (
-      <div className="w-full p-4 text-red-400">
+      <div className="w-full p-4 text-neutral-400">
         Error loading events: {error.message}
       </div>
     );
@@ -398,23 +398,23 @@ export default function AdminEventsPage() {
       <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
-          className="flex min-w-[220px] items-center justify-between rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800"
+          className="flex min-w-[220px] items-center justify-between rounded-none border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-200 hover:bg-neutral-800"
           onClick={() => setSortDropdownOpen((open) => !open)}
         >
           <span className="truncate">{sortColumns.find((opt) => opt.value === sortBy)?.label}</span>
           <span className="ml-4 flex items-center gap-2">
-             <span className={`rounded border px-2 py-0.5 text-xs ${sortAsc ? "border-zinc-700 bg-zinc-800 text-zinc-200" : "border-zinc-700 bg-zinc-900 text-zinc-400"}`}>
+             <span className={`rounded-none border px-2 py-0.5 text-xs ${sortAsc ? "border-neutral-700 bg-neutral-800 text-neutral-200" : "border-neutral-700 bg-neutral-900 text-neutral-400"}`}>
               {sortAsc ? "Asc" : "Desc"}
             </span>
             <ChevronDown size={16} />
           </span>
         </button>
         {sortDropdownOpen && (
-          <div className="absolute right-0 z-50 mt-1 w-full rounded border border-zinc-700 bg-zinc-900 shadow-lg">
+          <div className="absolute right-0 z-50 mt-1 w-full rounded-none border border-neutral-700 bg-neutral-900">
             {sortColumns.map((opt) => (
               <button
                 key={opt.value}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-zinc-800 ${sortBy === opt.value ? "bg-zinc-800 font-semibold text-red-500" : "text-zinc-200"}`}
+                className={`w-full px-3 py-2 text-left text-sm hover:bg-neutral-800 ${sortBy === opt.value ? "bg-neutral-800 font-semibold text-neutral-300" : "text-neutral-200"}`}
                 onClick={() => { setSortBy(opt.value); setSortDropdownOpen(false); setPage(1); }}
                 type="button"
               >
@@ -429,12 +429,12 @@ export default function AdminEventsPage() {
         value={filter}
         onChange={(e) => { setFilter(e.target.value); setPage(1); }}
         placeholder="Filter events..."
-        className="min-w-[180px] rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:ring-1 focus:ring-red-600"
+        className="min-w-[180px] rounded-none border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-200 focus:outline-none"
       />
       <button
         type="button"
         onClick={openAddSheet}
-        className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-red-500"
+        className="rounded-none bg-white text-black px-3 py-1.5 text-sm font-semibold text-white hover:bg-white"
       >
         Add Event
       </button>
@@ -444,14 +444,14 @@ export default function AdminEventsPage() {
   const renderSortIndicator = (column: SortKey) => {
     if (sortBy !== column) return <ArrowUpDown size={14} />;
     return sortAsc ? (
-      <ArrowUp size={14} className="text-red-500" />
+      <ArrowUp size={14} className="text-neutral-300" />
     ) : (
-      <ArrowDown size={14} className="text-red-500" />
+      <ArrowDown size={14} className="text-neutral-300" />
     );
   };
 
   const renderColumnLabelColor = (column: SortKey) => {
-    if (sortBy === column) return "text-red-400";
+    if (sortBy === column) return "text-neutral-400";
     return "";
   };
 
@@ -459,53 +459,53 @@ export default function AdminEventsPage() {
     <div className="flex h-full w-full flex-col">
       {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
 
-      <div className="relative min-h-0 flex-1 overflow-auto border border-zinc-800 bg-zinc-900">
+      <div className="relative min-h-0 flex-1 overflow-auto border border-neutral-800 bg-neutral-900">
         <table className="w-full min-w-[1600px] table-fixed border-separate border-spacing-0 text-left text-xs">
-          <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
+          <thead className="bg-neutral-800 text-xs font-bold uppercase text-neutral-400">
             <tr>
-              <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs hover:text-white transition-colors" onClick={() => handleHeaderSort("event_name")}>
+              <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 text-xs hover:text-white transition-colors" onClick={() => handleHeaderSort("event_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("event_name")}>Event</span>
                   {renderSortIndicator("event_name")}
                 </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs hover:text-white transition-colors" onClick={() => handleHeaderSort("slug")}>
+              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 text-xs hover:text-white transition-colors" onClick={() => handleHeaderSort("slug")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("slug")}>Slug</span>
                   {renderSortIndicator("slug")}
                 </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("league_name")}>Organization</span>
                   {renderSortIndicator("league_name")}
                 </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("series_name")}>
+              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("series_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("series_name")}>Event Series</span>
                   {renderSortIndicator("series_name")}
                 </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("venue_name")}>
+              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("venue_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("venue_name")}>Venue</span>
                   {renderSortIndicator("venue_name")}
                 </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[130px] w-[130px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("city")}>
+              <th className="sticky top-0 z-40 min-w-[130px] w-[130px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("city")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("city")}>City</span>
                   {renderSortIndicator("city")}
                 </div>
               </th>
-              <th className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("date")}>
+              <th className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("date")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("date")}>Date</span>
                   {renderSortIndicator("date")}
                 </div>
               </th>
-              <th className="sticky right-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("status")}>
+              <th className="sticky right-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer border-l border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("status")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("status")}>Status</span>
                   {renderSortIndicator("status")}
@@ -513,37 +513,37 @@ export default function AdminEventsPage() {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800">
+          <tbody className="divide-y divide-neutral-800">
             {isLoading
               ? Array.from({ length: 20 }).map((_, idx) => (
-                  <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
-                    <td className="sticky left-0 z-30 p-0"><div className="absolute inset-0 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 flex items-center gap-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800"><Skeleton className="h-8 w-8 rounded-full bg-zinc-800" /><Skeleton className="h-4 w-40 bg-zinc-800" /></div></td>
-                    <td colSpan={7} className="group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800"><Skeleton className="h-4 w-full bg-zinc-800/30" /></td>
+                  <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10">
+                    <td className="sticky left-0 z-30 p-0"><div className="absolute inset-0 border-r border-neutral-600/50 bg-neutral-900 px-3 py-2 flex items-center gap-2 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800"><Skeleton className="h-8 w-8 rounded-none bg-neutral-800" /><Skeleton className="h-4 w-40 bg-neutral-800" /></div></td>
+                    <td colSpan={7} className="group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800"><Skeleton className="h-4 w-full bg-neutral-800/30" /></td>
                   </tr>
                 ))
               : paginatedEvents.map((e) => (
-                  <tr key={e.id} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50">
+                  <tr key={e.id} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50">
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                         {e.logo?.public_url ? (
-                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-full border border-zinc-700 bg-zinc-800">
+                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-neutral-800">
                             <Image src={e.logo.public_url} alt="" fill className="object-cover" />
                           </div>
                         ) : (
-                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                            <span className="text-[10px] font-semibold text-zinc-500 uppercase">{(e.event_name || "E").charAt(0)}</span>
+                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900">
+                            <span className="text-[10px] font-semibold text-neutral-500 uppercase">{(e.event_name || "E").charAt(0)}</span>
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
                           <button
                             type="button"
-                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
                             onClick={() => openEditSheet(e)}
                             title={e.event_name || "Event"}
                           >
-                            {e.event_name || <span className="text-zinc-500">—</span>}
+                            {e.event_name || <span className="text-neutral-500">—</span>}
                           </button>
-                          <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                          <div className="truncate text-[9px] font-mono font-light text-neutral-500">
                             {e.id}
                           </div>
                         </div>
@@ -551,7 +551,7 @@ export default function AdminEventsPage() {
                           <Link
                             href={`/events/${e.slug}`}
                             target="_blank"
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100"
                             aria-label={`Open public page for ${e.event_name || "event"}`}
                             title="Open public event page in new tab"
                           >
@@ -560,15 +560,15 @@ export default function AdminEventsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 font-mono text-[10px] border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.slug || <span className="text-zinc-500 font-sans">—</span>}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 font-mono text-[10px] border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">{e.slug || <span className="text-neutral-500 font-sans">—</span>}</td>
                     <td className="relative z-0 p-0 min-w-[280px] w-[280px]">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                         {e.organization?.logo?.public_url ? (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
+                          <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-800">
                             <Image src={e.organization.logo.public_url} alt="" fill className="object-cover" />
                           </div>
                         ) : (
-                          <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                          <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-900 flex items-center justify-center text-[10px] font-semibold text-neutral-500 uppercase">
                             {(e.organization?.name || "O").charAt(0)}
                           </div>
                         )}
@@ -576,16 +576,16 @@ export default function AdminEventsPage() {
                           {e.organization ? (
                               <Link 
                                 href={`?edit-organization=${e.organization.id}&name=${encodeURIComponent(e.organization.name || "")}`}
-                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
                                 title={e.organization.name || "Organization"}
                               >
                                 {e.organization.name}
                               </Link>
                           ) : (
-                            <span className="text-zinc-500">—</span>
+                            <span className="text-neutral-500">—</span>
                           )}
                           {e.organization && (
-                            <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                            <div className="truncate text-[9px] font-mono font-light text-neutral-500">
                               {e.organization.id}
                             </div>
                           )}
@@ -595,7 +595,7 @@ export default function AdminEventsPage() {
                             <Link
                               href={`/leagues/${e.organization.slug}`}
                               target="_blank"
-                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100"
                               aria-label={`Open public page for ${e.organization.name || "organization"}`}
                               title="Open public organization page in new tab"
                             >
@@ -603,7 +603,7 @@ export default function AdminEventsPage() {
                             </Link>
                           ) : (
                             <span
-                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-700/50 opacity-0 group-hover:opacity-100 transition-all"
                               aria-hidden="true"
                             >
                               <ExternalLink size={13} />
@@ -612,44 +612,44 @@ export default function AdminEventsPage() {
                         ) : null}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                       {e.series ? (
                          <div className="flex items-center gap-2 group/series">
                            {e.series.logo?.public_url ? (
-                             <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-800">
+                             <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-800">
                                <Image src={e.series.logo.public_url} alt="" fill className="object-cover" />
                              </div>
                            ) : (
-                             <div className="relative h-8 w-8 rounded-full overflow-hidden shrink-0 border border-zinc-700 bg-zinc-900 flex items-center justify-center text-[10px] font-semibold text-zinc-500 uppercase">
+                             <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-900 flex items-center justify-center text-[10px] font-semibold text-neutral-500 uppercase">
                                {(e.series.name || "S").charAt(0)}
                              </div>
                            )}
                            <div className="min-w-0 flex-1">
                              <Link 
                                href={`?edit-series=${e.series.id}`} 
-                               className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-red-500 transition-colors"
+                               className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-neutral-300 transition-colors"
                              >
                                {e.series.name}
                              </Link>
-                             <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                             <div className="truncate text-[9px] font-mono font-light text-neutral-500">
                                {e.series.id}
                              </div>
                            </div>
                          </div>
                       ) : (
-                        <span className="text-zinc-500">—</span>
+                        <span className="text-neutral-500">—</span>
                       )}
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 truncate group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.venue_name || <span className="text-zinc-500">—</span>}</td>
-                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">{e.city || <span className="text-zinc-500">—</span>}</td>
-                    <td className="relative z-0 p-0 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {e.date ? formatHumanReadableDate(e.date) : <span className="text-zinc-500">—</span>}
+                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 truncate group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">{e.venue_name || <span className="text-neutral-500">—</span>}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">{e.city || <span className="text-neutral-500">—</span>}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {e.date ? formatHumanReadableDate(e.date) : <span className="text-neutral-500">—</span>}
                     </td>
                     <td className="sticky right-0 z-30 min-w-[120px] w-[120px] p-0">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-widest ${
-                          e.status === "published" ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]" :
-                          e.status === "draft" ? "bg-zinc-900 text-zinc-500 border border-zinc-800" :
+                      <div className="absolute inset-0 flex items-center px-3 py-2 border-l border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                        <span className={`inline-flex items-center px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-widest ${
+                          e.status === "published" ? "bg-green-950/30 text-green-500 border border-green-900/50 -[0_0_10px_rgba(34,197,94,0.1)]" :
+                          e.status === "draft" ? "bg-neutral-900 text-neutral-500 border border-neutral-800" :
                           "bg-amber-950/30 text-amber-500 border border-amber-900/50"
                         }`}>
                           {e.status}

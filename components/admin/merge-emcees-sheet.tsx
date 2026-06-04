@@ -106,16 +106,16 @@ export function MergeEmceesSheet() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
-        className="h-dvh !w-[min(96vw,640px)] !max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none gap-0"
+        className="h-dvh !w-[min(96vw,640px)] !max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none gap-0"
       >
         <div className="flex h-full flex-col overflow-hidden">
-          <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-            <div className="relative w-10 h-10 rounded-full overflow-hidden bg-gradient-to-br from-red-600/30 to-orange-500/30 border border-red-500/30 flex items-center justify-center shrink-0">
-              <Merge size={18} className="text-red-400" />
+          <SheetHeader className="border-b border-neutral-800 px-6 py-4 flex flex-row items-center gap-4">
+            <div className="relative w-10 h-10 rounded-none overflow-hidden bg-gradient-to-br from-purple-600/30 to-orange-500/30 border border-purple-500/30 flex items-center justify-center shrink-0">
+              <Merge size={18} className="text-neutral-400" />
             </div>
             <div>
-              <SheetTitle className="text-zinc-100 mt-0">Merge Emcees</SheetTitle>
-              <SheetDescription className="text-zinc-400">
+              <SheetTitle className="text-neutral-100 mt-0">Merge Emcees</SheetTitle>
+              <SheetDescription className="text-neutral-400">
                 Merge a duplicate emcee into the canonical record.
               </SheetDescription>
             </div>
@@ -125,22 +125,22 @@ export function MergeEmceesSheet() {
             {result ? (
               /* ───── Success state ───── */
               <div className="p-6 space-y-6">
-                <div className="rounded-lg border border-green-500/30 bg-green-500/5 p-6 text-center space-y-3">
+                <div className="rounded-none border border-green-500/30 bg-green-500/5 p-6 text-center space-y-3">
                   <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto" />
                   <h3 className="text-lg font-bold text-green-400">Merge Complete</h3>
-                  <p className="text-sm text-zinc-300">
-                    <span className="font-semibold text-zinc-100">{sourceEmcee ? emceeDisplayName(sourceEmcee) : "Source"}</span>
+                  <p className="text-sm text-neutral-300">
+                    <span className="font-semibold text-neutral-100">{sourceEmcee ? emceeDisplayName(sourceEmcee) : "Source"}</span>
                     {" "}has been merged into{" "}
-                    <span className="font-semibold text-zinc-100">{targetEmcee ? emceeDisplayName(targetEmcee) : "Target"}</span>.
+                    <span className="font-semibold text-neutral-100">{targetEmcee ? emceeDisplayName(targetEmcee) : "Target"}</span>.
                   </p>
-                  <div className="flex items-center justify-center gap-4 text-xs text-zinc-400 pt-2">
+                  <div className="flex items-center justify-center gap-4 text-xs text-neutral-400 pt-2">
                     <span className="flex items-center gap-1.5">
-                      <Swords size={12} className="text-zinc-500" />
+                      <Swords size={12} className="text-neutral-500" />
                       {result.mergedParticipants} battle{result.mergedParticipants !== 1 ? "s" : ""} updated
                     </span>
                     {result.mergedJudges > 0 && (
                       <span className="flex items-center gap-1.5">
-                        <User size={12} className="text-zinc-500" />
+                        <User size={12} className="text-neutral-500" />
                         {result.mergedJudges} judge record{result.mergedJudges !== 1 ? "s" : ""} updated
                       </span>
                     )}
@@ -150,7 +150,7 @@ export function MergeEmceesSheet() {
                   <button
                     type="button"
                     onClick={closeSheet}
-                    className="h-10 rounded-md bg-zinc-800 px-5 text-sm font-semibold text-zinc-200 hover:bg-zinc-700 transition-colors"
+                    className="h-10 rounded-none bg-neutral-800 px-5 text-sm font-semibold text-neutral-200 hover:bg-neutral-700 transition-colors"
                   >
                     Done
                   </button>
@@ -160,12 +160,12 @@ export function MergeEmceesSheet() {
               /* ───── Form state ───── */
               <div className="p-6 space-y-6">
                 {/* Explanation */}
-                <div className="rounded-lg border border-zinc-800 bg-zinc-900/50 p-4 text-sm text-zinc-400 space-y-2">
+                <div className="rounded-none border border-neutral-800 bg-neutral-900/50 p-4 text-sm text-neutral-400 space-y-2">
                   <p>
-                    Select the <strong className="text-zinc-200">source</strong> emcee (the old/duplicate name) and the{" "}
-                    <strong className="text-zinc-200">target</strong> emcee (the canonical name to keep).
+                    Select the <strong className="text-neutral-200">source</strong> emcee (the old/duplicate name) and the{" "}
+                    <strong className="text-neutral-200">target</strong> emcee (the canonical name to keep).
                   </p>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-neutral-500">
                     All battle records from the source will be transferred to the target.
                     The source emcee&apos;s name will be preserved in the &quot;billed as&quot; field.
                   </p>
@@ -173,8 +173,8 @@ export function MergeEmceesSheet() {
 
                 {/* Source Emcee */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
-                    Source Emcee <span className="text-zinc-600 font-normal normal-case">(old name — will be removed)</span>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400">
+                    Source Emcee <span className="text-neutral-600 font-normal normal-case">(old name — will be removed)</span>
                   </label>
                   <EmceeDropdown
                     id="merge-source-emcee"
@@ -188,12 +188,12 @@ export function MergeEmceesSheet() {
                     disabled={loadingEmcees}
                   />
                   {sourceEmcee && (
-                    <div className="flex items-center gap-2 text-xs text-zinc-500 pl-1">
+                    <div className="flex items-center gap-2 text-xs text-neutral-500 pl-1">
                       <Swords size={11} />
                       <span>{sourceEmcee.battle_count} battle{sourceEmcee.battle_count !== 1 ? "s" : ""}</span>
                       {sourceEmcee.crew_count > 0 && (
                         <>
-                          <span className="text-zinc-700">·</span>
+                          <span className="text-neutral-700">·</span>
                           <span>{sourceEmcee.crew_count} crew{sourceEmcee.crew_count !== 1 ? "s" : ""}</span>
                         </>
                       )}
@@ -203,17 +203,17 @@ export function MergeEmceesSheet() {
 
                 {/* Arrow indicator */}
                 <div className="flex items-center justify-center py-1">
-                  <div className="flex items-center gap-2 text-zinc-600">
-                    <div className="h-px w-8 bg-zinc-800" />
+                  <div className="flex items-center gap-2 text-neutral-600">
+                    <div className="h-px w-8 bg-neutral-800" />
                     <ArrowRight size={16} />
-                    <div className="h-px w-8 bg-zinc-800" />
+                    <div className="h-px w-8 bg-neutral-800" />
                   </div>
                 </div>
 
                 {/* Target Emcee */}
                 <div className="space-y-2">
-                  <label className="block text-xs font-bold uppercase tracking-wider text-zinc-400">
-                    Target Emcee <span className="text-zinc-600 font-normal normal-case">(canonical name — will be kept)</span>
+                  <label className="block text-xs font-bold uppercase tracking-wider text-neutral-400">
+                    Target Emcee <span className="text-neutral-600 font-normal normal-case">(canonical name — will be kept)</span>
                   </label>
                   <EmceeDropdown
                     id="merge-target-emcee"
@@ -227,12 +227,12 @@ export function MergeEmceesSheet() {
                     disabled={loadingEmcees}
                   />
                   {targetEmcee && (
-                    <div className="flex items-center gap-2 text-xs text-zinc-500 pl-1">
+                    <div className="flex items-center gap-2 text-xs text-neutral-500 pl-1">
                       <Swords size={11} />
                       <span>{targetEmcee.battle_count} battle{targetEmcee.battle_count !== 1 ? "s" : ""}</span>
                       {targetEmcee.crew_count > 0 && (
                         <>
-                          <span className="text-zinc-700">·</span>
+                          <span className="text-neutral-700">·</span>
                           <span>{targetEmcee.crew_count} crew{targetEmcee.crew_count !== 1 ? "s" : ""}</span>
                         </>
                       )}
@@ -242,7 +242,7 @@ export function MergeEmceesSheet() {
 
                 {/* Same emcee warning */}
                 {sourceId && targetId && sourceId === targetId && (
-                  <div className="rounded-lg border border-yellow-500/30 bg-yellow-500/5 px-4 py-3 flex items-center gap-3 text-sm text-yellow-400">
+                  <div className="rounded-none border border-yellow-500/30 bg-yellow-500/5 px-4 py-3 flex items-center gap-3 text-sm text-yellow-400">
                     <AlertTriangle size={16} className="shrink-0" />
                     Source and target emcees must be different.
                   </div>
@@ -250,7 +250,7 @@ export function MergeEmceesSheet() {
 
                 {/* Error */}
                 {error && (
-                  <div className="rounded-lg border border-red-500/30 bg-red-500/5 px-4 py-3 text-sm text-red-400">
+                  <div className="rounded-none border border-purple-500/30 bg-white text-black/5 px-4 py-3 text-sm text-neutral-400">
                     {error}
                   </div>
                 )}
@@ -259,22 +259,22 @@ export function MergeEmceesSheet() {
                 {canMerge && (
                   <div className="space-y-4 pt-2">
                     {/* Preview summary */}
-                    <div className="rounded-lg border border-zinc-800 bg-zinc-900/80 p-4 space-y-3">
-                      <h4 className="text-xs font-bold uppercase tracking-wider text-zinc-400">Merge Preview</h4>
+                    <div className="rounded-none border border-neutral-800 bg-neutral-900/80 p-4 space-y-3">
+                      <h4 className="text-xs font-bold uppercase tracking-wider text-neutral-400">Merge Preview</h4>
                       <div className="flex items-center gap-3">
-                        <div className="flex-1 rounded-md border border-red-500/20 bg-red-500/5 p-3 text-center">
-                          <p className="text-xs text-red-400 font-semibold uppercase tracking-wider mb-1">Remove</p>
-                          <p className="text-sm font-bold text-zinc-200 truncate">{sourceEmcee ? emceeDisplayName(sourceEmcee) : ""}</p>
-                          <p className="text-[10px] text-zinc-500 mt-0.5">{sourceEmcee?.battle_count || 0} battles</p>
+                        <div className="flex-1 rounded-none border border-purple-500/20 bg-white text-black/5 p-3 text-center">
+                          <p className="text-xs text-neutral-400 font-semibold uppercase tracking-wider mb-1">Remove</p>
+                          <p className="text-sm font-bold text-neutral-200 truncate">{sourceEmcee ? emceeDisplayName(sourceEmcee) : ""}</p>
+                          <p className="text-[10px] text-neutral-500 mt-0.5">{sourceEmcee?.battle_count || 0} battles</p>
                         </div>
-                        <ArrowRight size={18} className="shrink-0 text-zinc-600" />
-                        <div className="flex-1 rounded-md border border-green-500/20 bg-green-500/5 p-3 text-center">
+                        <ArrowRight size={18} className="shrink-0 text-neutral-600" />
+                        <div className="flex-1 rounded-none border border-green-500/20 bg-green-500/5 p-3 text-center">
                           <p className="text-xs text-green-400 font-semibold uppercase tracking-wider mb-1">Keep</p>
-                          <p className="text-sm font-bold text-zinc-200 truncate">{targetEmcee ? emceeDisplayName(targetEmcee) : ""}</p>
-                          <p className="text-[10px] text-zinc-500 mt-0.5">{targetEmcee?.battle_count || 0} battles</p>
+                          <p className="text-sm font-bold text-neutral-200 truncate">{targetEmcee ? emceeDisplayName(targetEmcee) : ""}</p>
+                          <p className="text-[10px] text-neutral-500 mt-0.5">{targetEmcee?.battle_count || 0} battles</p>
                         </div>
                       </div>
-                      <p className="text-xs text-zinc-500 text-center">
+                      <p className="text-xs text-neutral-500 text-center">
                         {sourceEmcee?.battle_count || 0} battle record{(sourceEmcee?.battle_count || 0) !== 1 ? "s" : ""} will be moved.
                         The name &quot;{sourceEmcee?.stage_name || "Unknown"}&quot; will be preserved as &quot;billed as&quot;.
                       </p>
@@ -282,7 +282,7 @@ export function MergeEmceesSheet() {
 
                     {/* Confirmation warning */}
                     {confirmStep && (
-                      <div className="rounded-lg border border-amber-500/30 bg-amber-500/5 px-4 py-3 flex items-start gap-3 text-sm text-amber-400 animate-fade-in">
+                      <div className="rounded-none border border-amber-500/30 bg-amber-500/5 px-4 py-3 flex items-start gap-3 text-sm text-amber-400 animate-fade-in">
                         <AlertTriangle size={16} className="shrink-0 mt-0.5" />
                         <div>
                           <p className="font-semibold">Are you sure?</p>
@@ -297,11 +297,11 @@ export function MergeEmceesSheet() {
                 )}
 
                 {/* Actions */}
-                <div className="flex items-center justify-end gap-3 pt-2 border-t border-zinc-800">
+                <div className="flex items-center justify-end gap-3 pt-2 border-t border-neutral-800">
                   <button
                     type="button"
                     onClick={closeSheet}
-                    className="h-10 rounded-md border border-zinc-700 bg-zinc-900 px-4 text-sm font-medium text-zinc-300 hover:bg-zinc-800 transition-colors"
+                    className="h-10 rounded-none border border-neutral-700 bg-neutral-900 px-4 text-sm font-medium text-neutral-300 hover:bg-neutral-800 transition-colors"
                   >
                     Cancel
                   </button>
@@ -309,10 +309,10 @@ export function MergeEmceesSheet() {
                     type="button"
                     onClick={handleMerge}
                     disabled={!canMerge}
-                    className={`h-10 rounded-md px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 flex items-center gap-2 ${
+                    className={`h-10 rounded-none px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 flex items-center gap-2 ${
                       confirmStep
-                        ? "bg-red-600 text-white hover:bg-red-500"
-                        : "bg-red-600 text-white hover:bg-red-500"
+                        ? "bg-white text-black text-white hover:bg-white text-black"
+                        : "bg-white text-black text-white hover:bg-white text-black"
                     }`}
                   >
                     {isMerging ? (

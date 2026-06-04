@@ -466,35 +466,35 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
-      <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none flex flex-col overflow-hidden">
+      <SheetContent side="right" className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none flex flex-col overflow-hidden">
         
         {/* Header - Matching Emcee Sheet Template */}
-        <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4 shrink-0">
-          {/* <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 text-zinc-600">
+        <SheetHeader className="border-b border-neutral-800 px-6 py-4 flex flex-row items-center gap-4 shrink-0">
+          {/* <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0 text-neutral-600">
             {isProcessing ? (
-              <Loader2 className="size-6 animate-spin text-red-500" />
+              <Loader2 className="size-6 animate-spin text-neutral-300" />
             ) : mode === "transcribe" ? (
-              <Activity className="size-6 text-zinc-400" />
+              <Activity className="size-6 text-neutral-400" />
             ) : mode === "sync" ? (
-              <RefreshCw className="size-6 text-zinc-400" />
+              <RefreshCw className="size-6 text-neutral-400" />
             ) : mode === "chapters" ? (
-              <Sparkles className="size-6 text-zinc-400" />
+              <Sparkles className="size-6 text-neutral-400" />
             ) : (
-              <Trash2 className="size-6 text-zinc-400" />
+              <Trash2 className="size-6 text-neutral-400" />
             )}
           </div> */}
           <div className="flex-1 min-w-0">
-            <SheetTitle className="text-zinc-100 mt-0 text-xl font-bold">
+            <SheetTitle className="text-neutral-100 mt-0 text-xl font-bold">
               Batch Manager
             </SheetTitle>
-            {/* <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-zinc-600 uppercase">
+            {/* <SheetDescription className="font-mono text-[10px] tracking-[0.14em] text-neutral-600 uppercase">
               {mode === "transcribe" ? "Automated Pipeline" : mode === "cleanup" ? "Storage Maintenance" : mode === "chapters" ? "AI Chapter Analysis" : "Metadata Sync"}
             </SheetDescription> */}
           </div>
         </SheetHeader>
 
         {/* Tab Navigation - Matching Standard Pattern */}
-        <div className="flex border-b border-zinc-800 bg-zinc-950 overflow-hidden relative shrink-0">
+        <div className="flex border-b border-neutral-800 bg-black overflow-hidden relative shrink-0">
           <button
             type="button"
             onClick={() => !isProcessing && setMode("transcribe")}
@@ -502,11 +502,11 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             className={cn(
               "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 transition-all",
               mode === "transcribe" 
-                ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" 
-                : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 disabled:opacity-30"
+                ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" 
+                : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900 disabled:opacity-30"
             )}
           >
-            <FileText size={14} className={mode === "transcribe" ? "text-red-500" : "text-zinc-600"} />
+            <FileText size={14} className={mode === "transcribe" ? "text-neutral-300" : "text-neutral-600"} />
             Transcribe
           </button>
           <button
@@ -514,13 +514,13 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             onClick={() => !isProcessing && setMode("chapters")}
             disabled={isProcessing}
             className={cn(
-              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 transition-all",
+              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 transition-all",
               mode === "chapters" 
-                ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" 
-                : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 disabled:opacity-30"
+                ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" 
+                : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900 disabled:opacity-30"
             )}
           >
-            <Sparkles size={14} className={mode === "chapters" ? "text-red-500" : "text-zinc-600"} />
+            <Sparkles size={14} className={mode === "chapters" ? "text-neutral-300" : "text-neutral-600"} />
             Chapters
           </button>
           <button
@@ -528,13 +528,13 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             onClick={() => !isProcessing && setMode("cleanup")}
             disabled={isProcessing}
             className={cn(
-              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 transition-all",
+              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 transition-all",
               mode === "cleanup" 
-                ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" 
-                : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 disabled:opacity-30"
+                ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" 
+                : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900 disabled:opacity-30"
             )}
           >
-            <Trash2 size={14} className={mode === "cleanup" ? "text-red-500" : "text-zinc-600"} />
+            <Trash2 size={14} className={mode === "cleanup" ? "text-neutral-300" : "text-neutral-600"} />
             Cleanup
           </button>
           <button
@@ -542,29 +542,29 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             onClick={() => !isProcessing && setMode("sync")}
             disabled={isProcessing}
             className={cn(
-              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 transition-all",
+              "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 transition-all",
               mode === "sync" 
-                ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" 
-                : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900 disabled:opacity-30"
+                ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" 
+                : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900 disabled:opacity-30"
             )}
           >
-            <RefreshCw size={14} className={mode === "sync" ? "text-red-500" : "text-zinc-600"} />
+            <RefreshCw size={14} className={mode === "sync" ? "text-neutral-300" : "text-neutral-600"} />
             Sync
           </button>
         </div>
 
         {/* Loading/Status Info - Subtle Bar */}
         {!isLoading && tasks.length > 0 && (
-          <div className="px-6 py-2 bg-zinc-900/30 border-b border-zinc-800/50 flex justify-between items-center shrink-0">
-             <p className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest">
+          <div className="px-6 py-2 bg-neutral-900/30 border-b border-neutral-800/50 flex justify-between items-center shrink-0">
+             <p className="text-[9px] font-mono text-neutral-500 uppercase tracking-widest">
                Targeting {tasks.length} items for {mode}
              </p>
 
              {mode === "chapters" && (
                 <div className="flex items-center gap-2">
-                   <span className="text-[9px] font-mono text-zinc-500 uppercase tracking-widest">Sort By:</span>
+                   <span className="text-[9px] font-mono text-neutral-500 uppercase tracking-widest">Sort By:</span>
                    <select 
-                     className="bg-zinc-900 border border-zinc-800 text-[9px] font-mono font-bold text-zinc-400 py-1 px-2 rounded outline-none focus:ring-1 focus:ring-red-500/50"
+                     className="bg-neutral-900 border border-neutral-800 text-[9px] font-mono font-bold text-neutral-400 py-1 px-2 rounded-none outline-none"
                      value={chapterSortBy}
                      onChange={(e) => setChapterSortBy(e.target.value as any)}
                      disabled={isProcessing}
@@ -577,28 +577,28 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                 </div>
              )}
 
-             <p className="text-[9px] font-mono text-zinc-400 tabular-nums uppercase">
+             <p className="text-[9px] font-mono text-neutral-400 tabular-nums uppercase">
                Mode: {mode}
              </p>
           </div>
         )}
 
         {/* Task List */}
-        <div className="flex-1 overflow-y-auto min-h-0 bg-zinc-950">
+        <div className="flex-1 overflow-y-auto min-h-0 bg-black">
           <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-3">
             {isLoading ? (
-              <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-zinc-500">
-                <Loader2 className="size-8 animate-spin text-zinc-700" />
-                <p className="text-xs uppercase tracking-[0.2em] font-black text-zinc-700">Syncing with Database</p>
+              <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-neutral-500">
+                <Loader2 className="size-8 animate-spin text-neutral-700" />
+                <p className="text-xs uppercase tracking-[0.2em] font-black text-neutral-700">Syncing with Database</p>
               </div>
             ) : tasks.length === 0 ? (
               <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-center">
-                <div className="size-16 rounded-full bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-center mb-2">
+                <div className="size-16 rounded-none bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-center mb-2">
                    <CheckCircle2 className="size-8 text-emerald-500/50" />
                 </div>
                 <div>
                   <p className="text-lg font-black text-white uppercase tracking-tighter">Everything Optimized</p>
-                  <p className="text-sm text-zinc-500 mt-1 max-w-[280px] mx-auto">
+                  <p className="text-sm text-neutral-500 mt-1 max-w-[280px] mx-auto">
                     {mode === "transcribe" 
                       ? "All videos in your archive have been successfully transcribed." 
                       : mode === "chapters"
@@ -614,17 +614,17 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                 <div
                   key={task.id}
                   className={cn(
-                    "flex items-center gap-4 px-4 py-4 rounded-xl border transition-all duration-300 group",
+                    "flex items-center gap-4 px-4 py-4 rounded-none border transition-all duration-300 group",
                     task.status === "processing" || task.status === "transcribing"
-                      ? "bg-zinc-900 border-zinc-700 ring-1 ring-zinc-700/50"
+                      ? "bg-neutral-900 border-neutral-700 ring-1 ring-neutral-700/50"
                       : task.status === "completed"
                       ? "bg-emerald-500/5 border-emerald-900/20"
                       : task.status === "error"
-                      ? "bg-red-950/10 border-red-900/30"
-                      : "bg-zinc-900/40 border-zinc-800/80 hover:border-zinc-700"
+                      ? "bg-neutral-900/50 border-neutral-800"
+                      : "bg-neutral-900/40 border-neutral-800/80 hover:border-neutral-700"
                   )}
                 >
-                  <div className="relative size-12 rounded-lg overflow-hidden bg-zinc-950 shrink-0 border border-zinc-800 shadow-inner">
+                  <div className="relative size-12 rounded-none overflow-hidden bg-black shrink-0 border border-neutral-800">
                     <img
                       src={`https://img.youtube.com/vi/${task.youtube_id}/default.jpg`}
                       alt=""
@@ -638,29 +638,29 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                   </div>
 
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-black truncate text-zinc-100 tracking-tight mb-1">{task.title}</p>
+                    <p className="text-xs font-black truncate text-neutral-100 tracking-tight mb-1">{task.title}</p>
                     <div className="flex items-center gap-2">
                       <span className={cn(
-                        "text-[9px] uppercase font-black tracking-widest px-1.5 py-0.5 rounded",
-                        task.status === "pending" && "bg-zinc-800 text-zinc-500",
+                        "text-[9px] uppercase font-black tracking-widest px-1.5 py-0.5 rounded-none",
+                        task.status === "pending" && "bg-neutral-800 text-neutral-500",
                         task.status === "processing" && "bg-amber-500/10 text-amber-500",
                         task.status === "transcribing" && "bg-amber-500/10 text-amber-400",
                         task.status === "completed" && "bg-emerald-500/10 text-emerald-500",
-                        task.status === "error" && "bg-red-500/10 text-red-500",
+                        task.status === "error" && "bg-white text-black/10 text-neutral-300",
                       )}>
                         {task.status === "processing" && mode === "cleanup" ? "deleting" : task.status}
                       </span>
                       {task.subStatus && (
-                        <span className="text-[9px] text-zinc-600 truncate font-mono">/ {task.subStatus}</span>
+                        <span className="text-[9px] text-neutral-600 truncate font-mono">/ {task.subStatus}</span>
                       )}
                     </div>
                   </div>
 
                   <div className="shrink-0">
                     {task.status === "completed" && <CheckCircle2 className="size-5 text-emerald-500" />}
-                    {task.status === "error" && <AlertCircle className="size-5 text-red-500" />}
+                    {task.status === "error" && <AlertCircle className="size-5 text-neutral-300" />}
                     {mode === 'chapters' && task.status === 'pending' && !task.hasTranscription && (
-                      <AlertCircle className="size-5 text-zinc-700" />
+                      <AlertCircle className="size-5 text-neutral-700" />
                     )}
                   </div>
                 </div>
@@ -670,33 +670,33 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
         </div>
 
         {/* Footer - Standard Action Bar */}
-        <div className="p-6 border-t border-zinc-800 bg-zinc-950/80 backdrop-blur-xl shrink-0">
+        <div className="p-6 border-t border-neutral-800 bg-black/80 backdrop-blur-xl shrink-0">
           <div className="flex items-center justify-between gap-8">
             <div className="flex-1 min-w-0">
               {tasks.length > 0 && (
                 <div className="space-y-3">
-                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.2em] text-zinc-500">
+                  <div className="flex items-center justify-between text-[10px] font-black uppercase tracking-[0.2em] text-neutral-500">
                     <span>Process Status</span>
-                    <span className="text-zinc-300 tabular-nums">{pct}%</span>
+                    <span className="text-neutral-300 tabular-nums">{pct}%</span>
                   </div>
-                  <div className="w-full h-1.5 bg-zinc-900 rounded-full overflow-hidden border border-zinc-800/50">
+                  <div className="w-full h-1.5 bg-neutral-900 rounded-none overflow-hidden border border-neutral-800/50">
                     <div
                       className={cn(
-                        "h-full transition-all duration-700 ease-out shadow-[0_0_10px_rgba(0,0,0,0.3)]",
-                        mode === "cleanup" ? "bg-emerald-500" : "bg-red-500"
+                        "h-full transition-all duration-300 ease-out -[0_0_10px_rgba(0,0,0,0.3)]",
+                        mode === "cleanup" ? "bg-emerald-500" : "bg-white text-black"
                       )}
                       style={{ width: `${pct}%` }}
                     />
                   </div>
                   <div className="flex gap-4 text-[9px] font-bold uppercase tracking-wider opacity-60">
                     <span className="flex items-center gap-1.5 text-emerald-500">
-                      <div className="size-1 rounded-full bg-emerald-500" /> {completed} DONE
+                      <div className="size-1 rounded-none bg-emerald-500" /> {completed} DONE
                     </span>
-                    <span className="flex items-center gap-1.5 text-red-500">
-                       <div className="size-1 rounded-full bg-red-500" /> {failed} FAIL
+                    <span className="flex items-center gap-1.5 text-neutral-300">
+                       <div className="size-1 rounded-none bg-white text-black" /> {failed} FAIL
                     </span>
-                    <span className="flex items-center gap-1.5 text-zinc-500">
-                       <div className="size-1 rounded-full bg-zinc-800" /> {pending} WAIT
+                    <span className="flex items-center gap-1.5 text-neutral-500">
+                       <div className="size-1 rounded-none bg-neutral-800" /> {pending} WAIT
                     </span>
                   </div>
                 </div>
@@ -707,7 +707,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
               {failed > 0 && !isProcessing && (
                 <button
                   onClick={handleRetry}
-                  className="flex items-center justify-center h-10 px-4 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-500 hover:text-white hover:bg-zinc-800 transition-all active:scale-95"
+                  className="flex items-center justify-center h-10 px-4 rounded-none bg-neutral-900 border border-neutral-800 text-neutral-500 hover:text-white hover:bg-neutral-800 transition-all"
                   title="Retry Failed"
                 >
                   <RotateCcw className="size-4" />
@@ -720,10 +720,10 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                 <button
                   onClick={runBatch}
                   className={cn(
-                    "flex items-center gap-2.5 h-10 px-6 rounded-xl text-[10px] font-black text-white transition-all shadow-xl active:scale-95 uppercase tracking-widest",
+                    "flex items-center gap-2.5 h-10 px-6 rounded-none text-[10px] font-black text-white transition-all   uppercase tracking-widest",
                     mode === "cleanup" 
-                      ? "bg-emerald-600 hover:bg-emerald-500 shadow-emerald-900/20" 
-                      : "bg-red-600 hover:bg-red-500 shadow-red-900/20"
+                      ? "bg-emerald-600 hover:bg-emerald-500 -emerald-900/20" 
+                      : "bg-white text-black hover:bg-white text-black -purple-900/20"
                   )}
                 >
                   <Play className="size-3 fill-current" />
@@ -734,7 +734,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
               {isProcessing && (
                 <button
                   onClick={handleStop}
-                  className="flex items-center gap-2.5 h-10 px-6 rounded-xl text-[10px] font-black text-red-400 bg-red-950/30 border border-red-900/20 hover:bg-red-900/40 transition-all active:scale-95 uppercase tracking-widest"
+                  className="flex items-center gap-2.5 h-10 px-6 rounded-none text-[10px] font-black text-neutral-400 bg-neutral-900 border border-neutral-800/20 hover:bg-purple-900/40 transition-all uppercase tracking-widest"
                 >
                   <Square className="size-3 fill-current" />
                   Halt

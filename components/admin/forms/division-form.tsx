@@ -146,35 +146,35 @@ export default function DivisionForm({
     >
       <div className="flex-1 space-y-10 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Division Details</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Division Details</h2>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name" className="text-zinc-300 text-sm">
-                Division Name <span className="text-red-500">*</span>
+              <Label htmlFor="name" className="text-neutral-300 text-sm">
+                Division Name <span className="text-neutral-300">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. Pro Division"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", {
                   required: "Division name is required",
                 })}
               />
               {errors.name && (
-                <p className="text-xs text-red-500">{errors.name.message as string}</p>
+                <p className="text-xs text-neutral-300">{errors.name.message as string}</p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 The public name used in event listings and records.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="organization_id" className="text-zinc-300 text-sm">
-                Organization <span className="text-red-500">*</span>
+              <Label htmlFor="organization_id" className="text-neutral-300 text-sm">
+                Organization <span className="text-neutral-300">*</span>
               </Label>
               <input
                 type="hidden"
@@ -192,9 +192,9 @@ export default function DivisionForm({
                 }}
               />
               {errors.organization_id && (
-                <p className="text-xs text-red-500">{errors.organization_id.message as string}</p>
+                <p className="text-xs text-neutral-300">{errors.organization_id.message as string}</p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Select which organization this division belongs to.
               </p>
             </div>
@@ -202,36 +202,36 @@ export default function DivisionForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Description</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Description</h2>
           </div>
 
           <div className="space-y-3">
             <Textarea
               rows={8}
               placeholder="Optional notes about this division's rules, format, or scope."
-              className="w-full min-h-[220px] border-zinc-800 bg-zinc-900 text-sm leading-6 text-zinc-100"
+              className="w-full min-h-[220px] border-neutral-800 bg-neutral-900 text-sm leading-6 text-neutral-100"
               {...register("description")}
             />
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-neutral-400">
               This appears in admin context and can be used for future public detail pages.
             </p>
           </div>
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Publishing Details</h2>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="slug" className="text-zinc-300 text-sm">Slug</Label>
+              <Label htmlFor="slug" className="text-neutral-300 text-sm">Slug</Label>
               <div className="relative">
                 <Input
                   id="slug"
                   placeholder="e.g. pro-division"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white pr-10"
                   aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
                   {...register("slug", {
                     pattern: {
@@ -246,7 +246,7 @@ export default function DivisionForm({
                     {slugCheckLoading ? (
                       <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
                     ) : slugExists ? (
-                      <X className="h-4 w-4 text-red-500" />
+                      <X className="h-4 w-4 text-neutral-300" />
                     ) : (
                       <Check className="h-4 w-4 text-green-500" />
                     )}
@@ -254,21 +254,21 @@ export default function DivisionForm({
                 )}
               </div>
               {errors.slug && (
-                <p className="text-xs text-red-500">{errors.slug.message as string}</p>
+                <p className="text-xs text-neutral-300">{errors.slug.message as string}</p>
               )}
               {watchedSlug && !errors.slug && slugExists && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   This slug already exists. Please choose a different one.
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Optional unique URL slug for cleaner links.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">
-                Published Status <span className="text-red-500">*</span>
+              <Label className="text-neutral-300 text-sm">
+                Published Status <span className="text-neutral-300">*</span>
               </Label>
               <input type="hidden" {...register("status", { required: true })} />
               <PublishedStatusDropdown
@@ -282,7 +282,7 @@ export default function DivisionForm({
                   })
                 }
               />
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Controls visibility state for this division.
               </p>
             </div>
@@ -290,13 +290,13 @@ export default function DivisionForm({
         </section>
       </div>
 
-      <div className="sticky bottom-0 z-20 mt-auto border-t border-zinc-800 bg-zinc-950/95 px-6 py-4">
+      <div className="sticky bottom-0 z-20 mt-auto border-t border-neutral-800 bg-black/95 px-6 py-4">
         <div className="flex justify-end gap-2">
           <Button
             type="button"
             variant="outline"
             onClick={onClose}
-            className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
+            className="h-11 border-neutral-700 bg-neutral-800 text-neutral-300 hover:bg-neutral-700 px-6"
             disabled={isSubmitting}
           >
             Cancel
@@ -304,7 +304,7 @@ export default function DivisionForm({
           <Button
             type="submit"
             disabled={isSubmitting || !isValid || !isDirty || slugExists}
-            className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
+            className="bg-white text-black text-white font-bold h-11 px-8 hover:bg-white -purple-900/20"
           >
             {isSubmitting
               ? mode === "edit"

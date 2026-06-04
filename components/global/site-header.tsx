@@ -82,13 +82,13 @@ export function SiteHeader() {
           "sticky top-0 left-0 right-0 z-50 w-full transition-all duration-300",
           isMobileMenuOpen 
             ? "border-transparent bg-transparent"
-            : "border-b border-zinc-900 bg-zinc-950/70 backdrop-blur-xl supports-[backdrop-filter]:bg-zinc-950/40"
+            : "border-b border-neutral-900 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40"
         )}
       >
         <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-14 sm:h-20 flex items-center justify-between">
         <div className="flex items-center gap-12">
-          <Link href="/" className="flex items-center space-x-3 group transition-transform active:scale-95">
-            <span className="inline-block font-black uppercase tracking-tighter text-xl text-white group-hover:text-red-500 transition-colors">
+          <Link href="/" className="flex items-center space-x-3 group transition-transform">
+            <span className="inline-block font-black uppercase tracking-tighter text-xl text-white group-hover:text-neutral-300 transition-colors">
               <span className="sm:hidden">RBA</span>
               <span className="hidden sm:inline-block">RAP BATTLE ARCHIVES</span>
             </span>
@@ -102,19 +102,19 @@ export function SiteHeader() {
                   key={item.href}
                   href={item.href}
                   className={cn(
-                    "relative px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] transition-all duration-300 rounded-lg group",
+                    "relative px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] transition-all duration-300 rounded-none group",
                     isActive
                       ? "text-white"
-                      : "text-zinc-500 hover:text-zinc-200"
+                      : "text-neutral-500 hover:text-neutral-200"
                   )}
                 >
                   {isActive && (
-                    <div className="absolute inset-0 bg-zinc-900/50 rounded-lg -z-10 animate-in fade-in zoom-in-95 duration-300" />
+                    <div className="absolute inset-0 bg-neutral-900/50 rounded-none -z-10 animate-in fade-in zoom-in-95 duration-300" />
                   )}
                   <span className="relative">
                     {item.name}
                     {isActive && (
-                      <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-red-600 rounded-full shadow-[0_0_8px_rgba(220,38,38,0.8)]" />
+                      <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-white text-black rounded-none -[0_0_8px_rgba(220,38,38,0.8)]" />
                     )}
                   </span>
                 </Link>
@@ -124,68 +124,68 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-zinc-900/50 border border-zinc-800 rounded-full group focus-within:border-zinc-700 transition-all">
-            <Search className="w-3.5 h-3.5 text-zinc-600 group-focus-within:text-red-500 transition-colors" />
+          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-neutral-900/50 border border-neutral-800 rounded-none group focus-within:border-neutral-700 transition-all">
+            <Search className="w-3.5 h-3.5 text-neutral-600 group-focus-within:text-neutral-300 transition-colors" />
             <input
               type="text"
               placeholder="Search..."
-              className="bg-transparent border-none focus:ring-0 text-[11px] font-bold uppercase tracking-widest text-zinc-400 placeholder:text-zinc-700 w-32 focus:w-48 transition-all"
+              className="bg-transparent border-none text-[11px] font-bold uppercase tracking-widest text-neutral-400 placeholder:text-neutral-700 w-32 focus:w-48 transition-all"
             />
           </div>
 
-          <div className="h-4 w-[1px] bg-zinc-800 hidden md:block" />
+          <div className="h-4 w-[1px] bg-neutral-800 hidden md:block" />
 
           {authLoaded ? (
             userEmail ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex items-center justify-center rounded-full outline-none ring-offset-zinc-950 focus-visible:ring-2 focus-visible:ring-red-500 transition-all hover:ring-2 hover:ring-zinc-800">
-                    <Avatar className="h-8 w-8 border border-zinc-800">
+                  <button className="flex items-center justify-center rounded-none outline-none transition-all hover:ring-2 hover:ring-neutral-800">
+                    <Avatar className="h-8 w-8 border border-neutral-800">
                       <AvatarImage src="" alt="User avatar" />
-                      <AvatarFallback className="bg-zinc-900 text-zinc-400">
+                      <AvatarFallback className="bg-neutral-900 text-neutral-400">
                         <User className="h-4 w-4" />
                       </AvatarFallback>
                     </Avatar>
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="w-56 bg-zinc-950/95 border-zinc-800 backdrop-blur-xl" align="end" sideOffset={8}>
+                <DropdownMenuContent className="w-56 bg-black/95 border-neutral-800 backdrop-blur-xl" align="end" sideOffset={8}>
                   <DropdownMenuLabel className="font-normal">
                     <div className="flex flex-col space-y-1">
-                      <p className="text-sm font-medium leading-none text-zinc-100">Admin</p>
-                      <p className="text-xs leading-none text-zinc-500">
+                      <p className="text-sm font-medium leading-none text-neutral-100">Admin</p>
+                      <p className="text-xs leading-none text-neutral-500">
                         {userEmail}
                       </p>
                     </div>
                   </DropdownMenuLabel>
-                  <DropdownMenuSeparator className="bg-zinc-800" />
-                  <DropdownMenuItem asChild className="cursor-pointer text-zinc-300 focus:text-zinc-100 focus:bg-zinc-900">
+                  <DropdownMenuSeparator className="bg-neutral-800" />
+                  <DropdownMenuItem asChild className="cursor-pointer text-neutral-300 focus:text-neutral-100 focus:bg-neutral-900">
                     <Link href="/admin/emcees">
                       <LayoutDashboard className="mr-2 h-4 w-4" />
                       <span>Admin Dashboard</span>
                     </Link>
                   </DropdownMenuItem>
-                  <DropdownMenuItem className="cursor-pointer text-zinc-300 focus:text-zinc-100 focus:bg-zinc-900">
+                  <DropdownMenuItem className="cursor-pointer text-neutral-300 focus:text-neutral-100 focus:bg-neutral-900">
                     <Settings className="mr-2 h-4 w-4" />
                     <span>Settings</span>
                   </DropdownMenuItem>
-                  <DropdownMenuSeparator className="bg-zinc-800" />
-                  <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-red-400 focus:text-red-300 focus:bg-red-950/50">
+                  <DropdownMenuSeparator className="bg-neutral-800" />
+                  <DropdownMenuItem onClick={handleLogout} className="cursor-pointer text-neutral-400 focus:text-purple-300 focus:bg-neutral-800">
                     <LogOut className="mr-2 h-4 w-4" />
                     <span>Log out</span>
                   </DropdownMenuItem>
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <button onClick={() => { setAuthModalTab("login"); setIsAuthModalOpen(true); }} className="flex items-center justify-center rounded-full outline-none ring-offset-zinc-950 focus-visible:ring-2 focus-visible:ring-red-500 transition-all hover:ring-2 hover:ring-zinc-800">
-                <Avatar className="h-8 w-8 border border-zinc-800">
-                  <AvatarFallback className="bg-zinc-900 text-zinc-400">
+              <button onClick={() => { setAuthModalTab("login"); setIsAuthModalOpen(true); }} className="flex items-center justify-center rounded-none outline-none transition-all hover:ring-2 hover:ring-neutral-800">
+                <Avatar className="h-8 w-8 border border-neutral-800">
+                  <AvatarFallback className="bg-neutral-900 text-neutral-400">
                     <User className="h-4 w-4" />
                   </AvatarFallback>
                 </Avatar>
               </button>
             )
           ) : (
-            <div className="h-8 w-8 rounded-full bg-zinc-900/50 animate-pulse border border-zinc-800" />
+            <div className="h-8 w-8 rounded-none bg-neutral-900/50 animate-pulse border border-neutral-800" />
           )}
 
           <button
@@ -224,16 +224,16 @@ export function SiteHeader() {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -20 }}
             transition={{ duration: 0.2, ease: "easeInOut" }}
-            className="fixed inset-0 z-40 bg-zinc-950/95 backdrop-blur-3xl flex flex-col pt-20 px-6 pb-8 overflow-y-auto lg:hidden"
+            className="fixed inset-0 z-40 bg-black/95 backdrop-blur-3xl flex flex-col pt-20 px-6 pb-8 overflow-y-auto lg:hidden"
           >
             <div className="flex-1 flex flex-col gap-6">
               {/* Mobile Search */}
-              <div className="flex items-center gap-3 px-4 py-3 bg-zinc-900/50 border border-zinc-800 rounded-xl focus-within:border-zinc-600 transition-all">
-                <Search className="w-5 h-5 text-zinc-500" />
+              <div className="flex items-center gap-3 px-4 py-3 bg-neutral-900/50 border border-neutral-800 rounded-none focus-within:border-neutral-600 transition-all">
+                <Search className="w-5 h-5 text-neutral-500" />
                 <input
                   type="text"
                   placeholder="Search archives..."
-                  className="bg-transparent border-none focus:ring-0 text-sm font-bold uppercase tracking-widest text-zinc-300 placeholder:text-zinc-600 w-full outline-none"
+                  className="bg-transparent border-none text-sm font-bold uppercase tracking-widest text-neutral-300 placeholder:text-neutral-600 w-full outline-none"
                 />
               </div>
 
@@ -246,15 +246,15 @@ export function SiteHeader() {
                       key={item.href}
                       href={item.href}
                       className={cn(
-                        "px-4 py-4 text-2xl font-black uppercase tracking-[0.15em] transition-colors rounded-xl flex items-center justify-between",
+                        "px-4 py-4 text-2xl font-black uppercase tracking-[0.15em] transition-colors rounded-none flex items-center justify-between",
                         isActive
-                          ? "bg-zinc-900/80 text-white"
-                          : "text-zinc-400 active:bg-zinc-900/50"
+                          ? "bg-neutral-900/80 text-white"
+                          : "text-neutral-400 active:bg-neutral-900/50"
                       )}
                     >
                       {item.name}
                       {isActive && (
-                        <div className="w-2 h-2 bg-red-600 rounded-full shadow-[0_0_8px_rgba(220,38,38,0.8)]" />
+                        <div className="w-2 h-2 bg-white text-black rounded-none -[0_0_8px_rgba(220,38,38,0.8)]" />
                       )}
                     </Link>
                   );
@@ -263,25 +263,25 @@ export function SiteHeader() {
             </div>
 
             {/* Mobile Footer / Auth */}
-            <div className="mt-8 border-t border-zinc-800 pt-6">
+            <div className="mt-8 border-t border-neutral-800 pt-6">
               {authLoaded ? (
                 userEmail ? (
                   <div className="flex flex-col gap-3">
-                    <div className="flex items-center gap-4 px-4 py-3 bg-zinc-900/30 rounded-xl">
-                      <Avatar className="h-10 w-10 border border-zinc-800">
-                        <AvatarFallback className="bg-zinc-900 text-zinc-400">
+                    <div className="flex items-center gap-4 px-4 py-3 bg-neutral-900/30 rounded-none">
+                      <Avatar className="h-10 w-10 border border-neutral-800">
+                        <AvatarFallback className="bg-neutral-900 text-neutral-400">
                           <User className="h-5 w-5" />
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col flex-1 min-w-0">
-                        <span className="text-sm font-bold text-zinc-200">Admin</span>
-                        <span className="text-xs text-zinc-500 truncate">{userEmail}</span>
+                        <span className="text-sm font-bold text-neutral-200">Admin</span>
+                        <span className="text-xs text-neutral-500 truncate">{userEmail}</span>
                       </div>
                     </div>
                     
                     <Link
                       href="/admin/emcees"
-                      className="flex items-center gap-3 px-4 py-4 rounded-xl text-sm font-bold uppercase tracking-widest text-zinc-300 active:bg-zinc-900/50 transition-colors"
+                      className="flex items-center gap-3 px-4 py-4 rounded-none text-sm font-bold uppercase tracking-widest text-neutral-300 active:bg-neutral-900/50 transition-colors"
                     >
                       <LayoutDashboard className="w-5 h-5" />
                       Admin Dashboard
@@ -289,7 +289,7 @@ export function SiteHeader() {
                     
                     <button
                       onClick={handleLogout}
-                      className="flex items-center gap-3 px-4 py-4 rounded-xl text-sm font-bold uppercase tracking-widest text-red-500 active:bg-red-950/30 transition-colors w-full text-left"
+                      className="flex items-center gap-3 px-4 py-4 rounded-none text-sm font-bold uppercase tracking-widest text-neutral-300 active:bg-neutral-900 transition-colors w-full text-left"
                     >
                       <LogOut className="w-5 h-5" />
                       Log out
@@ -298,14 +298,14 @@ export function SiteHeader() {
                 ) : (
                   <button
                     onClick={() => { setIsMobileMenuOpen(false); setAuthModalTab("login"); setIsAuthModalOpen(true); }}
-                    className="flex items-center justify-center gap-3 w-full py-4 rounded-xl bg-zinc-900 text-sm font-bold uppercase tracking-widest text-white active:bg-zinc-800 transition-colors"
+                    className="flex items-center justify-center gap-3 w-full py-4 rounded-none bg-neutral-900 text-sm font-bold uppercase tracking-widest text-white active:bg-neutral-800 transition-colors"
                   >
                     <User className="w-5 h-5" />
                     Sign In
                   </button>
                 )
               ) : (
-                <div className="h-14 rounded-xl bg-zinc-900/50 animate-pulse border border-zinc-800" />
+                <div className="h-14 rounded-none bg-neutral-900/50 animate-pulse border border-neutral-800" />
               )}
             </div>
           </motion.div>

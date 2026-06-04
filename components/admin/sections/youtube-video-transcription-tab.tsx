@@ -71,20 +71,20 @@ const TranscriptionLine = memo(({
       className={cn(
         "group flex items-center gap-4 py-1.5 transition-all duration-150 px-6 cursor-pointer",
         isActive
-          ? "opacity-100 bg-white/[0.06] border-l-2 border-l-red-500"
+          ? "opacity-100 bg-white/[0.06] border-l-2 border-l-purple-500"
           : "opacity-60 hover:opacity-100 hover:bg-white/[0.03] border-l-2 border-l-transparent"
       )}
     >
       <span className={cn(
         "text-[10px] font-mono tabular-nums w-10 shrink-0 transition-colors",
-        isActive ? "text-red-500 font-bold" : "text-zinc-500"
+        isActive ? "text-neutral-300 font-bold" : "text-neutral-500"
       )}>
         {formatTranscriptionTime(line.start)}
       </span>
       <div className="flex-1 min-w-0">
         <div className={cn(
           "text-sm leading-relaxed flex flex-wrap gap-x-[0.3em] transition-colors duration-300",
-          isActive ? "text-white" : "text-zinc-500"
+          isActive ? "text-white" : "text-neutral-500"
         )}>
           {line.words && wordHighlighting ? (
             line.words.map((word: any, i: number) => {
@@ -93,7 +93,7 @@ const TranscriptionLine = memo(({
                 <span
                   key={i}
                   className={cn(
-                    isWordActive ? "text-red-500" : "text-inherit"
+                    isWordActive ? "text-neutral-300" : "text-inherit"
                   )}
                 >
                   {word.text}
@@ -109,8 +109,8 @@ const TranscriptionLine = memo(({
         <span className={cn(
           "text-[10px] font-black uppercase tracking-widest shrink-0 transition-colors",
           isActive
-            ? (line.speaker === 'A' ? "text-red-400" : "text-blue-400")
-            : (line.speaker === 'A' ? "text-red-500/40" : "text-blue-500/40")
+            ? (line.speaker === 'A' ? "text-neutral-400" : "text-blue-400")
+            : (line.speaker === 'A' ? "text-neutral-300/40" : "text-blue-500/40")
         )}>
           {line.speaker}
         </span>
@@ -508,8 +508,8 @@ export default function YoutubeVideoTranscriptionTab({
   if (isLoading) {
     return (
       <div className="p-8 space-y-6">
-        <Skeleton className="h-8 w-48 bg-zinc-900" />
-        <Skeleton className="h-64 w-full bg-zinc-900 rounded-xl" />
+        <Skeleton className="h-8 w-48 bg-neutral-900" />
+        <Skeleton className="h-64 w-full bg-neutral-900 rounded-none" />
       </div>
     );
   }
@@ -517,26 +517,26 @@ export default function YoutubeVideoTranscriptionTab({
   if (error) {
     return (
       <div className="p-8 text-center">
-        <AlertCircle className="mx-auto h-8 w-8 text-red-500 mb-4" />
-        <p className="text-zinc-400">Error loading transcription data: {error.message}</p>
+        <AlertCircle className="mx-auto h-8 w-8 text-neutral-300 mb-4" />
+        <p className="text-neutral-400">Error loading transcription data: {error.message}</p>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col h-full bg-zinc-950">
-      <div className="flex shrink-0 items-center justify-between border-b border-zinc-900 bg-zinc-950/90 px-6 py-3 backdrop-blur-md sticky top-0 z-50">
-        <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-zinc-100">{processedLines.length} Lines</h3>
+    <div className="flex flex-col h-full bg-black">
+      <div className="flex shrink-0 items-center justify-between border-b border-neutral-900 bg-black/90 px-6 py-3 backdrop-blur-md sticky top-0 z-50">
+        <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-neutral-100">{processedLines.length} Lines</h3>
 
         <div className="flex items-center gap-3">
           {transcription && transcription.full_text && !isEditing && (
             <button
               onClick={() => setWordHighlighting(!wordHighlighting)}
               className={cn(
-                "rounded-full h-8 w-8 flex items-center justify-center transition-all shrink-0",
+                "rounded-none h-8 w-8 flex items-center justify-center transition-all shrink-0",
                 wordHighlighting
-                  ? "opacity-100 bg-red-500/15 text-red-500"
-                  : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+                  ? "opacity-100 bg-white text-black/15 text-neutral-300"
+                  : "opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white"
               )}
               title={wordHighlighting ? "Word Sync: On" : "Word Sync: Off"}
             >
@@ -544,7 +544,7 @@ export default function YoutubeVideoTranscriptionTab({
             </button>
           )}
 
-          <div className="h-4 w-[1px] bg-zinc-800/50 mx-1" />
+          <div className="h-4 w-[1px] bg-neutral-800/50 mx-1" />
 
           <div className="flex items-center gap-2">
             {!isEditing ? (
@@ -552,7 +552,7 @@ export default function YoutubeVideoTranscriptionTab({
                 <button
                   onClick={handleCheckStatus}
                   disabled={isChecking}
-                  className="rounded-full h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0 disabled:opacity-20"
+                  className="rounded-none h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white shrink-0 disabled:opacity-20"
                   title="Refresh Status"
                 >
                   <RefreshCw size={14} className={cn(isChecking && "animate-spin")} />
@@ -563,16 +563,16 @@ export default function YoutubeVideoTranscriptionTab({
                     <button
                       onClick={handleTranscribeYT}
                       disabled={isTranscribingYT}
-                      className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-black uppercase tracking-widest text-zinc-400 transition-all active:scale-95 disabled:opacity-50"
+                      className="flex items-center gap-2 px-4 py-2 rounded-none bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-[10px] font-black uppercase tracking-widest text-neutral-400 transition-all disabled:opacity-50"
                       title="Import from YouTube"
                     >
-                      {isTranscribingYT ? <Loader2 size={14} className="animate-spin" /> : <Youtube size={14} className="text-red-500" />}
+                      {isTranscribingYT ? <Loader2 size={14} className="animate-spin" /> : <Youtube size={14} className="text-neutral-300" />}
                       YouTube
                     </button>
                     <button
                       onClick={handleStartTranscription}
                       disabled={isStarting}
-                      className="flex items-center gap-2 px-5 py-2 rounded-lg bg-red-600 hover:bg-red-500 text-[10px] font-black uppercase tracking-widest text-white transition-all shadow-[0_0_20px_rgba(220,38,38,0.2)] active:scale-95 disabled:opacity-50"
+                      className="flex items-center gap-2 px-5 py-2 rounded-none bg-white text-black hover:bg-white text-[10px] font-black uppercase tracking-widest text-white transition-all -[0_0_20px_rgba(220,38,38,0.2)] disabled:opacity-50"
                     >
                       {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
                       Analyze
@@ -584,7 +584,7 @@ export default function YoutubeVideoTranscriptionTab({
                   <div className="flex items-center gap-1">
                     <button
                       onClick={handleEdit}
-                      className="rounded-full h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                      className="rounded-none h-8 w-8 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white shrink-0"
                       title="Edit Transcription"
                     >
                       <Edit2 size={14} />
@@ -593,10 +593,10 @@ export default function YoutubeVideoTranscriptionTab({
                       onClick={handleReset}
                       disabled={isDeleting}
                       className={cn(
-                        "flex items-center gap-1.5 rounded-full h-8 transition-all shrink-0 disabled:opacity-20",
+                        "flex items-center gap-1.5 rounded-none h-8 transition-all shrink-0 disabled:opacity-20",
                         confirmReset
-                          ? "px-3 bg-red-600 text-white text-[9px] font-black uppercase tracking-widest"
-                          : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-red-950/50 text-zinc-400 hover:text-red-500"
+                          ? "px-3 bg-white text-black text-white text-[9px] font-black uppercase tracking-widest"
+                          : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-300"
                       )}
                       title={confirmReset ? "Click again to confirm" : "Reset Transcription"}
                     >
@@ -614,7 +614,7 @@ export default function YoutubeVideoTranscriptionTab({
               <div className="flex items-center gap-2">
                 <button
                   onClick={() => setIsEditing(false)}
-                  className="flex items-center gap-2 px-4 py-2 rounded-lg hover:bg-zinc-900 text-[10px] font-black uppercase tracking-widest text-zinc-500 transition-all active:scale-95"
+                  className="flex items-center gap-2 px-4 py-2 rounded-none hover:bg-neutral-900 text-[10px] font-black uppercase tracking-widest text-neutral-500 transition-all"
                 >
                   <X size={12} />
                   Cancel
@@ -622,7 +622,7 @@ export default function YoutubeVideoTranscriptionTab({
                 <button
                   onClick={handleSave}
                   disabled={isSaving}
-                  className="flex items-center gap-2 px-5 py-2 rounded-lg bg-white text-black hover:bg-zinc-200 text-[10px] font-black uppercase tracking-widest transition-all shadow-lg active:scale-95 disabled:opacity-50"
+                  className="flex items-center gap-2 px-5 py-2 rounded-none bg-white text-black hover:bg-neutral-200 text-[10px] font-black uppercase tracking-widest transition-all disabled:opacity-50"
                 >
                   {isSaving ? <Loader2 size={14} className="animate-spin" /> : <Save size={14} />}
                   Save
@@ -633,34 +633,34 @@ export default function YoutubeVideoTranscriptionTab({
         </div>
       </div>
 
-      <div className="flex-1 overflow-y-auto overflow-x-hidden bg-zinc-950/50">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden bg-black/50">
         {!transcription ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-12">
-            <div className="h-12 w-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-zinc-700 mb-4">
+            <div className="h-12 w-12 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-700 mb-4">
               <FileText size={24} />
             </div>
-            <h4 className="text-sm font-bold text-zinc-400 mb-1">No Transcription</h4>
-            <p className="text-xs text-zinc-600 max-w-[240px]">
+            <h4 className="text-sm font-bold text-neutral-400 mb-1">No Transcription</h4>
+            <p className="text-xs text-neutral-600 max-w-[240px]">
               Ready to process. Click 'Start AI Transcription' to begin analysis via AssemblyAI.
             </p>
           </div>
         ) : !transcription.full_text ? (
           <div className="h-full flex flex-col items-center justify-center text-center p-12">
-            <div className="h-12 w-12 rounded-xl bg-zinc-900 border border-zinc-800 flex items-center justify-center text-yellow-500/50 mb-4">
+            <div className="h-12 w-12 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center text-yellow-500/50 mb-4">
               <RefreshCw size={24} className="animate-spin" />
             </div>
-            <h4 className="text-sm font-bold text-zinc-400 mb-1">Transcription in Progress</h4>
-            <p className="text-xs text-zinc-600 max-w-[240px] mb-6">
+            <h4 className="text-sm font-bold text-neutral-400 mb-1">Transcription in Progress</h4>
+            <p className="text-xs text-neutral-600 max-w-[240px] mb-6">
               AssemblyAI is currently processing your audio. This usually takes 1-2 minutes.
             </p>
             <button
               onClick={handleReset}
               disabled={isDeleting}
               className={cn(
-                "flex items-center gap-2 px-4 py-2 rounded-lg transition-all shadow-lg active:scale-95 disabled:opacity-50",
+                "flex items-center gap-2 px-4 py-2 rounded-none transition-all   disabled:opacity-50",
                 confirmReset
-                  ? "bg-red-600 text-white"
-                  : "bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-red-500/80"
+                  ? "bg-white text-black text-white"
+                  : "bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-neutral-300/80"
               )}
             >
               {isDeleting ? (
@@ -691,7 +691,7 @@ export default function YoutubeVideoTranscriptionTab({
                   ))
                 ) : (
                   <div className="prose prose-invert prose-sm max-w-none py-4">
-                    <p className="whitespace-pre-wrap leading-relaxed text-zinc-400 text-sm">
+                    <p className="whitespace-pre-wrap leading-relaxed text-neutral-400 text-sm">
                       {transcription.full_text}
                     </p>
                   </div>
@@ -699,35 +699,35 @@ export default function YoutubeVideoTranscriptionTab({
               </div>
             ) : (
               <div className="space-y-3 pt-4">
-                <div className="bg-zinc-900/50 rounded-lg p-4 mb-8 border border-zinc-800">
-                  <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-red-500 mb-2">Granular Bar Editor</h5>
-                  <p className="text-[10px] text-zinc-500 leading-relaxed">
+                <div className="bg-neutral-900/50 rounded-none p-4 mb-8 border border-neutral-800">
+                  <h5 className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-300 mb-2">Granular Bar Editor</h5>
+                  <p className="text-[10px] text-neutral-500 leading-relaxed">
                     You are editing the transcription line-by-line. Each line represents a rhythmic bar or phrase.
                     Changes to text and timestamps will be saved as new utterance blocks.
                   </p>
                 </div>
                 {editedLines.map((line: any, idx: number) => (
-                  <div key={idx} className="group flex flex-col gap-3 p-4 rounded-xl border border-zinc-900 bg-zinc-950 hover:border-zinc-700 transition-all">
+                  <div key={idx} className="group flex flex-col gap-3 p-4 rounded-none border border-neutral-900 bg-black hover:border-neutral-700 transition-all">
                     <div className="flex gap-4 items-center">
                       <div className="flex flex-col gap-2 w-20 shrink-0">
                         <div className="flex flex-col gap-1">
-                          <label className="text-[9px] font-black uppercase text-zinc-600 tracking-widest px-1">Bar Start</label>
+                          <label className="text-[9px] font-black uppercase text-neutral-600 tracking-widest px-1">Bar Start</label>
                           <input
                             type="number"
                             value={line.start}
                             onChange={(e) => handleLineChange(idx, 'start', parseInt(e.target.value))}
-                            className="w-full bg-zinc-900 border border-zinc-800 rounded-md p-1.5 text-[10px] font-mono text-red-500 focus:outline-none"
+                            className="w-full bg-neutral-900 border border-neutral-800 rounded-none p-1.5 text-[10px] font-mono text-neutral-300 focus:outline-none"
                           />
                         </div>
                       </div>
 
                       <div className="flex-1">
                         <div className="flex flex-col gap-1">
-                          <label className="text-[9px] font-black uppercase text-zinc-600 tracking-widest px-1">Full Bar Content</label>
+                          <label className="text-[9px] font-black uppercase text-neutral-600 tracking-widest px-1">Full Bar Content</label>
                           <textarea
                             value={line.text}
                             onChange={(e) => handleLineChange(idx, 'text', e.target.value)}
-                            className="w-full bg-zinc-900 border border-zinc-800 focus:border-zinc-600 rounded-lg p-2.5 text-sm text-white focus:outline-none resize-none leading-relaxed h-[42px]"
+                            className="w-full bg-neutral-900 border border-neutral-800 focus:border-neutral-600 rounded-none p-2.5 text-sm text-white focus:outline-none resize-none leading-relaxed h-[42px]"
                           />
                         </div>
                       </div>
@@ -735,7 +735,7 @@ export default function YoutubeVideoTranscriptionTab({
                       <div className="flex items-center gap-2 pt-4">
                         <button
                           onClick={() => onSeek?.(line.start / 1000)}
-                          className="flex h-10 w-10 items-center justify-center rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all shadow-sm"
+                          className="flex h-10 w-10 items-center justify-center rounded-none bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-all"
                           title="Play this bar"
                         >
                           <Music size={14} />
@@ -743,8 +743,8 @@ export default function YoutubeVideoTranscriptionTab({
                         <button
                           onClick={() => handleLineChange(idx, 'speaker', line.speaker === 'A' ? 'B' : 'A')}
                           className={cn(
-                            "h-10 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all active:scale-95 shadow-lg",
-                            line.speaker === 'A' ? "bg-red-600 border-red-500 text-white" : "bg-blue-600 border-blue-500 text-white"
+                            "h-10 px-4 rounded-none text-[10px] font-black uppercase tracking-widest border transition-all  ",
+                            line.speaker === 'A' ? "bg-white text-black border-purple-500 text-white" : "bg-blue-600 border-blue-500 text-white"
                           )}
                         >
                           SPKR {line.speaker}
@@ -752,8 +752,8 @@ export default function YoutubeVideoTranscriptionTab({
                         <button
                           onClick={() => toggleLineExpand(idx)}
                           className={cn(
-                            "flex items-center gap-2 h-10 px-4 rounded-lg text-[10px] font-black uppercase tracking-widest border transition-all shadow-lg",
-                            expandedLines.has(idx) ? "bg-white text-black border-white" : "bg-zinc-900 border-zinc-800 text-zinc-400 hover:text-white"
+                            "flex items-center gap-2 h-10 px-4 rounded-none text-[10px] font-black uppercase tracking-widest border transition-all ",
+                            expandedLines.has(idx) ? "bg-white text-black border-white" : "bg-neutral-900 border-neutral-800 text-neutral-400 hover:text-white"
                           )}
                         >
                           {expandedLines.has(idx) ? "Close Words" : "Word Details"}
@@ -762,38 +762,38 @@ export default function YoutubeVideoTranscriptionTab({
                     </div>
 
                     {expandedLines.has(idx) && (
-                      <div className="mt-4 p-4 rounded-lg bg-zinc-900/50 border border-zinc-800/50 animate-in fade-in slide-in-from-top-2 duration-200">
-                        <h6 className="text-[9px] font-black uppercase text-zinc-500 tracking-[0.2em] mb-4 border-b border-zinc-800 pb-2">Individual Word Data (AssemblyAI Granular)</h6>
+                      <div className="mt-4 p-4 rounded-none bg-neutral-900/50 border border-neutral-800/50 animate-in fade-in slide-in-from-top-2 duration-200">
+                        <h6 className="text-[9px] font-black uppercase text-neutral-500 tracking-[0.2em] mb-4 border-b border-neutral-800 pb-2">Individual Word Data (AssemblyAI Granular)</h6>
                         <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3">
                           {line.words.map((word: any, wIdx: number) => (
-                            <div key={wIdx} className="bg-zinc-900 border border-zinc-800 rounded-lg p-2 space-y-2 group/word hover:border-zinc-600 transition-colors">
+                            <div key={wIdx} className="bg-neutral-900 border border-neutral-800 rounded-none p-2 space-y-2 group/word hover:border-neutral-600 transition-colors">
                               <input
                                 value={word.text}
                                 onChange={(e) => handleWordChange(idx, wIdx, 'text', e.target.value)}
-                                className="w-full bg-black/40 border border-zinc-800 rounded px-2 py-1 text-xs font-bold text-white focus:outline-none focus:border-red-500 transition-colors"
+                                className="w-full bg-black/40 border border-neutral-800 rounded-none px-2 py-1 text-xs font-bold text-white focus:outline-none focus:border-purple-500 transition-colors"
                               />
                               <div className="grid grid-cols-2 gap-1.5">
                                 <div className="space-y-0.5">
-                                  <label className="text-[8px] font-black uppercase text-zinc-600">Start</label>
+                                  <label className="text-[8px] font-black uppercase text-neutral-600">Start</label>
                                   <input
                                     type="number"
                                     value={word.start}
                                     onChange={(e) => handleWordChange(idx, wIdx, 'start', parseInt(e.target.value))}
-                                    className="w-full bg-black/40 border border-zinc-800 rounded px-1.5 py-0.5 text-[9px] font-mono text-zinc-500 focus:outline-none"
+                                    className="w-full bg-black/40 border border-neutral-800 rounded-none px-1.5 py-0.5 text-[9px] font-mono text-neutral-500 focus:outline-none"
                                   />
                                 </div>
                                 <div className="space-y-0.5">
-                                  <label className="text-[8px] font-black uppercase text-zinc-600">End</label>
+                                  <label className="text-[8px] font-black uppercase text-neutral-600">End</label>
                                   <input
                                     type="number"
                                     value={word.end}
                                     onChange={(e) => handleWordChange(idx, wIdx, 'end', parseInt(e.target.value))}
-                                    className="w-full bg-black/40 border border-zinc-800 rounded px-1.5 py-0.5 text-[9px] font-mono text-zinc-500 focus:outline-none"
+                                    className="w-full bg-black/40 border border-neutral-800 rounded-none px-1.5 py-0.5 text-[9px] font-mono text-neutral-500 focus:outline-none"
                                   />
                                 </div>
                               </div>
                               <div className="flex items-center justify-between pt-1 opacity-50">
-                                <span className="text-[8px] font-mono text-zinc-600">Conf: {(word.confidence * 100).toFixed(0)}%</span>
+                                <span className="text-[8px] font-mono text-neutral-600">Conf: {(word.confidence * 100).toFixed(0)}%</span>
                                 <button
                                   onClick={() => onSeek?.(word.start / 1000)}
                                   className="p-1 hover:text-white transition-colors"
@@ -828,7 +828,7 @@ export default function YoutubeVideoTranscriptionTab({
                       ]
                     }]);
                   }}
-                  className="w-full py-4 mt-8 rounded-xl border-2 border-dashed border-zinc-800 hover:border-zinc-600 hover:bg-zinc-900/30 text-zinc-600 hover:text-zinc-400 transition-all text-xs font-bold uppercase tracking-[0.2em]"
+                  className="w-full py-4 mt-8 rounded-none border-2 border-dashed border-neutral-800 hover:border-neutral-600 hover:bg-neutral-900/30 text-neutral-600 hover:text-neutral-400 transition-all text-xs font-bold uppercase tracking-[0.2em]"
                 >
                   + Add New Bar
                 </button>

@@ -56,8 +56,8 @@ export function EmceeSearch({
     setInputValue(defaultValue);
   }, [defaultValue]);
 
-  const inputSizeClass = size === "large" ? "pl-3 pr-8 py-[9px] text-xs rounded-sm" : "pl-8 pr-8 py-1.5 text-[11px] rounded-sm";
-  const bgClass = size === "large" ? "bg-zinc-800/50 border-transparent hover:bg-zinc-800/70 text-zinc-200" : "bg-zinc-900/80 border-zinc-800 text-zinc-200";
+  const inputSizeClass = size === "large" ? "pl-3 pr-8 py-[9px] text-xs rounded-none" : "pl-8 pr-8 py-1.5 text-[11px] rounded-none";
+  const bgClass = size === "large" ? "bg-neutral-800/50 border-transparent hover:bg-neutral-800/70 text-neutral-200" : "bg-neutral-900/80 border-neutral-800 text-neutral-200";
   const iconSizeClass = size === "large" ? "h-4 w-4" : "h-3.5 w-3.5";
   const iconRightPos = size === "large" ? "right-3" : "right-2";
 
@@ -65,7 +65,7 @@ export function EmceeSearch({
     <div className="relative w-full">
       <div className="relative group flex items-center">
         {size !== "large" && (
-          <div className={`absolute inset-y-0 left-2.5 flex items-center pointer-events-none transition-colors ${isPending ? 'text-red-500 animate-pulse' : 'text-zinc-500 group-focus-within:text-red-500'}`}>
+          <div className={`absolute inset-y-0 left-2.5 flex items-center pointer-events-none transition-colors ${isPending ? 'text-neutral-300 animate-pulse' : 'text-neutral-500 group-focus-within:text-neutral-300'}`}>
             <Search className={iconSizeClass} />
           </div>
         )}
@@ -80,13 +80,13 @@ export function EmceeSearch({
             }
           }}
           placeholder={size === "large" ? "Search the roster..." : "Search emcees..."}
-          className={`w-full border focus:outline-none focus:border-red-900/50 focus:ring-1 focus:ring-red-900/50 transition-all placeholder:text-zinc-600 ${inputSizeClass} ${bgClass}`}
+          className={`w-full border focus:outline-none focus:border-neutral-800   transition-all placeholder:text-neutral-600 ${inputSizeClass} ${bgClass}`}
         />
         {inputValue && (
           <button
             type="button"
             onClick={handleClear}
-            className={`absolute inset-y-0 ${iconRightPos} flex items-center text-zinc-500 hover:text-red-400 transition-colors`}
+            className={`absolute inset-y-0 ${iconRightPos} flex items-center text-neutral-500 hover:text-neutral-400 transition-colors`}
           >
             <X className={iconSizeClass} />
           </button>

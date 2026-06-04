@@ -149,7 +149,7 @@ export function BattleLinkPopover({ entityId, mode, onLink }: BattleLinkPopoverP
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="rounded bg-red-600 hover:bg-red-500 text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all active:scale-95 shadow-md shadow-red-950/20"
+          className="rounded-none bg-white text-black hover:bg-white text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20"
         >
           <Plus className="w-3.5 h-3.5" />
           Link Battle
@@ -161,18 +161,18 @@ export function BattleLinkPopover({ entityId, mode, onLink }: BattleLinkPopoverP
             placeholder="Search battles by emcee or slug..."
             value={search}
             onValueChange={setSearch}
-            className="h-10 border-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+            className="h-10 border-0 ring-0 focus:outline-none focus-visible:outline-none"
           />
 
           {/* Results count bar */}
-          <div className="flex items-center justify-between px-3 py-1.5 border-t border-b border-zinc-800 bg-zinc-950/80">
-            <span className="text-[10px] font-mono text-zinc-500 tracking-wide">
+          <div className="flex items-center justify-between px-3 py-1.5 border-t border-b border-neutral-800 bg-black/80">
+            <span className="text-[10px] font-mono text-neutral-500 tracking-wide">
               {debouncedSearch ? (
                 loadingSearch ? (
                   "Searching..."
                 ) : (
                   <>
-                    <span className="text-zinc-300 font-semibold">{searchResults.length}</span>
+                    <span className="text-neutral-300 font-semibold">{searchResults.length}</span>
                     {" "}result{searchResults.length !== 1 ? "s" : ""}
                   </>
                 )
@@ -180,10 +180,10 @@ export function BattleLinkPopover({ entityId, mode, onLink }: BattleLinkPopoverP
                 "Type to search"
               )}
             </span>
-            <span className="text-[10px] font-mono text-zinc-600">
+            <span className="text-[10px] font-mono text-neutral-600">
               {typeof totalBattleCount === "number" ? (
                 <>
-                  <span className="text-zinc-400">{totalBattleCount.toLocaleString()}</span> total battles
+                  <span className="text-neutral-400">{totalBattleCount.toLocaleString()}</span> total battles
                 </>
               ) : null}
             </span>
@@ -194,13 +194,13 @@ export function BattleLinkPopover({ entityId, mode, onLink }: BattleLinkPopoverP
               <CommandEmpty>No battles found.</CommandEmpty>
             )}
             {!debouncedSearch && (
-              <div className="p-4 text-center text-xs text-zinc-500 font-mono">
+              <div className="p-4 text-center text-xs text-neutral-500 font-mono">
                 Type to search battles to link...
               </div>
             )}
             {loadingSearch && (
-              <div className="p-4 text-center text-xs text-zinc-500 flex items-center justify-center gap-2 font-mono">
-                <Loader2 className="w-3.5 h-3.5 animate-spin text-red-500" />
+              <div className="p-4 text-center text-xs text-neutral-500 flex items-center justify-center gap-2 font-mono">
+                <Loader2 className="w-3.5 h-3.5 animate-spin text-neutral-300" />
                 Searching database...
               </div>
             )}
@@ -219,26 +219,26 @@ export function BattleLinkPopover({ entityId, mode, onLink }: BattleLinkPopoverP
                         setSearch("");
                       }}
                       className={cn(
-                        "flex items-center justify-between cursor-pointer py-2 px-3 text-xs text-zinc-200 hover:bg-zinc-800 hover:text-white rounded-md",
-                        isAlreadyLinked && "opacity-50 cursor-default hover:bg-transparent hover:text-zinc-200"
+                        "flex items-center justify-between cursor-pointer py-2 px-3 text-xs text-neutral-200 hover:bg-neutral-800 hover:text-white rounded-none",
+                        isAlreadyLinked && "opacity-50 cursor-default hover:bg-transparent hover:text-neutral-200"
                       )}
                     >
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold truncate">{battle.title}</p>
-                        <p className="text-[9px] font-mono text-zinc-500 truncate mt-0.5">
+                        <p className="text-[9px] font-mono text-neutral-500 truncate mt-0.5">
                           {battle.slug || battle.id}
                         </p>
                       </div>
                       {isAlreadyLinked ? (
-                        <span className="text-[9px] uppercase tracking-wider text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded shrink-0 leading-none ml-2">
+                        <span className="text-[9px] uppercase tracking-wider text-emerald-500 bg-emerald-500/10 px-1.5 py-0.5 rounded-none shrink-0 leading-none ml-2">
                           Linked
                         </span>
                       ) : battle.linkedEntityId ? (
-                        <span className="text-[9px] uppercase tracking-wider text-zinc-400 bg-zinc-800 px-1.5 py-0.5 rounded shrink-0 leading-none ml-2">
+                        <span className="text-[9px] uppercase tracking-wider text-neutral-400 bg-neutral-800 px-1.5 py-0.5 rounded-none shrink-0 leading-none ml-2">
                           {otherLabel}
                         </span>
                       ) : (
-                        <Plus className="w-4 h-4 text-zinc-500 shrink-0 ml-2" />
+                        <Plus className="w-4 h-4 text-neutral-500 shrink-0 ml-2" />
                       )}
                     </CommandItem>
                   );

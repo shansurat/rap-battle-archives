@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/global/site-header";
@@ -26,7 +27,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
     mappedBattles = await getCachedBattles();
   } catch (error: any) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
+      <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900 text-neutral-300">
         <p>Database Error: {error.message || "Failed to load battles."}</p>
       </div>
     );
@@ -126,7 +127,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
           availableLeagues={availableLeagues}
         />
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full lg:w-auto mt-2 lg:mt-0">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-zinc-400 whitespace-nowrap px-1">Find a battle</span>
+          <span className="text-[11px] font-bold uppercase tracking-widest text-neutral-400 whitespace-nowrap px-1">Find a battle</span>
           <div className="w-full sm:w-80 shrink-0">
             <BattleSearch defaultValue={searchQuery} redirectPath="/battles/all" searchOnChange={false} size="large" />
           </div>
@@ -135,11 +136,11 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
 
       {/* Featured Section */}
       <section>
-        <div className="flex items-end justify-between border-b border-zinc-800 pb-2 mb-4">
-          <h2 className="text-[11px] font-bold uppercase tracking-widest text-zinc-400">
+        <div className="flex items-end justify-between border-b border-neutral-800 pb-2 mb-4">
+          <h2 className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">
             Recently Uploaded
           </h2>
-          <Link href="/battles/all" className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 transition-colors">
+          <Link href="/battles/all" className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 transition-colors">
             More
           </Link>
         </div>
@@ -194,32 +195,17 @@ export default async function BattlesPage({
   searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string }>;
 }) {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
       <SiteHeader />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
         <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
-          <h1 className="text-xl md:text-[26px] font-normal text-zinc-300 tracking-wide font-sans">
-            Until the end of time — <span className="text-zinc-400">the Philippine battle rap archive.</span>
+          <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
+            Until the end of time — <span className="text-neutral-400">the Philippine battle rap archive.</span>
           </h1>
         </div>
 
-        <Suspense
-          fallback={
-            <div className="flex flex-col items-center justify-center py-32 opacity-50">
-              <div className="h-1 w-64 overflow-hidden rounded-full bg-zinc-800">
-                <div className="h-full w-1/2 animate-[loading-bar_1.5s_infinite_linear] bg-red-600 origin-left" />
-              </div>
-              <style>{`
-                @keyframes loading-bar {
-                  0% { transform: translateX(-100%); }
-                  100% { transform: translateX(200%); }
-                }
-              `}</style>
-              <p className="mt-6 text-xs font-bold uppercase tracking-widest text-zinc-600">Connecting to Database...</p>
-            </div>
-          }
-        >
+        <Suspense fallback={<LoadingState message="Loading..." />}>
           <BattlesSection searchParams={searchParams} />
         </Suspense>
       </main>

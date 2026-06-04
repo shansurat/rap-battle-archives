@@ -287,31 +287,31 @@ export default function TournamentSeriesForm({
         <section className="space-y-6">
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name" className="text-zinc-300 text-sm">
-                Tournament Series Name <span className="text-red-500">*</span>
+              <Label htmlFor="name" className="text-neutral-300 text-sm">
+                Tournament Series Name <span className="text-neutral-300">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. Isabuhay"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", {
                   required: "Tournament series name is required",
                 })}
               />
               {errors.name && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.name.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 The series label used across recurring tournaments.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="organization_id" className="text-zinc-300 text-sm">
-                Organization <span className="text-red-500">*</span>
+              <Label htmlFor="organization_id" className="text-neutral-300 text-sm">
+                Organization <span className="text-neutral-300">*</span>
               </Label>
               <input
                 type="hidden"
@@ -329,11 +329,11 @@ export default function TournamentSeriesForm({
                 }}
               />
               {errors.organization_id && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.organization_id.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Required. Choose which organization this tournament series belongs to.
               </p>
             </div>
@@ -341,8 +341,8 @@ export default function TournamentSeriesForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2 flex items-center gap-2">
-            <h2 className="text-base font-semibold text-zinc-100">
+          <div className="border-b border-neutral-800 pb-2 flex items-center gap-2">
+            <h2 className="text-base font-semibold text-neutral-100">
               Description
             </h2>
           </div>
@@ -351,19 +351,19 @@ export default function TournamentSeriesForm({
             <Textarea
               rows={8}
               placeholder="Optional notes about this tournament series format or history."
-              className="w-full min-h-[220px] border-zinc-800 bg-zinc-900 text-sm leading-6 text-zinc-100"
+              className="w-full min-h-[220px] border-neutral-800 bg-neutral-900 text-sm leading-6 text-neutral-100"
               {...register("description")}
             />
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-neutral-400">
               Useful for internal documentation and future public descriptions.
             </p>
           </div>
         </section>
 
         <section id={logoSectionId} className="space-y-6 scroll-mt-24">
-          <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
+          <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
             <div className="flex items-center gap-2">
-              <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+              <h2 className="text-base font-semibold text-neutral-100">Logo</h2>
             </div>
             {logoPreviewUrl && (
               <Button
@@ -371,7 +371,7 @@ export default function TournamentSeriesForm({
                 variant="outline"
                 size="sm"
                 onClick={removeLogo}
-                className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+                className="border-purple-500/30 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300 text-xs"
               >
                 Remove Logo
               </Button>
@@ -398,9 +398,9 @@ export default function TournamentSeriesForm({
                     updateLogoPreview(file);
                   }
                 }}
-                className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors ${isLogoDragging
-                  ? "border-red-500 bg-zinc-800"
-                  : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded-none border border-dashed transition-colors ${isLogoDragging
+                  ? "border-purple-500 bg-neutral-800"
+                  : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
                   }`}
               >
                 {logoPreviewUrl ? (
@@ -420,13 +420,13 @@ export default function TournamentSeriesForm({
                   </>
                 ) : (
                   <div className="flex h-full w-full items-center justify-center p-4 text-center">
-                    <p className="text-sm text-zinc-400">
+                    <p className="text-sm text-neutral-400">
                       Drag and drop logo here, or click to browse.
                     </p>
                   </div>
                 )}
               </div>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Square artwork works best for tournament series thumbnails.
               </p>
               <input
@@ -454,15 +454,15 @@ export default function TournamentSeriesForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="alt_text"
-                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
                   Alt Text{" "}
-                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  {logoPreviewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the logo"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
@@ -476,7 +476,7 @@ export default function TournamentSeriesForm({
                   })}
                 />
                 {errors.logo?.alt_text && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.logo.alt_text.message}
                   </p>
                 )}
@@ -485,15 +485,15 @@ export default function TournamentSeriesForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="caption"
-                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
                   Caption{" "}
-                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  {logoPreviewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="caption"
                   placeholder="e.g. Tournament series logo"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.caption}
@@ -507,7 +507,7 @@ export default function TournamentSeriesForm({
                   })}
                 />
                 {errors.logo?.caption && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.logo.caption.message}
                   </p>
                 )}
@@ -516,15 +516,15 @@ export default function TournamentSeriesForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="credit"
-                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
                   Credit{" "}
-                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  {logoPreviewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="credit"
                   placeholder="Designer or source credit"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.credit}
@@ -538,7 +538,7 @@ export default function TournamentSeriesForm({
                   })}
                 />
                 {errors.logo?.credit && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.logo.credit.message}
                   </p>
                 )}
@@ -547,16 +547,16 @@ export default function TournamentSeriesForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="source_url"
-                  className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
                   Source URL{" "}
-                  {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  {logoPreviewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="source_url"
                   type="url"
                   placeholder="https://..."
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!logoPreviewUrl}
                   aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.source_url}
@@ -570,7 +570,7 @@ export default function TournamentSeriesForm({
                   })}
                 />
                 {errors.logo?.source_url && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.logo.source_url.message}
                   </p>
                 )}
@@ -580,8 +580,8 @@ export default function TournamentSeriesForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2 flex items-center gap-2">
-            <h2 className="text-base font-semibold text-zinc-100">
+          <div className="border-b border-neutral-800 pb-2 flex items-center gap-2">
+            <h2 className="text-base font-semibold text-neutral-100">
               Publishing Details
             </h2>
           </div>
@@ -602,8 +602,8 @@ export default function TournamentSeriesForm({
             />
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">
-                Published Status <span className="text-red-500">*</span>
+              <Label className="text-neutral-300 text-sm">
+                Published Status <span className="text-neutral-300">*</span>
               </Label>
               <input
                 type="hidden"
@@ -620,7 +620,7 @@ export default function TournamentSeriesForm({
                   })
                 }
               />
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Controls whether this series is visible, hidden, or still in
                 draft.
               </p>
@@ -632,19 +632,19 @@ export default function TournamentSeriesForm({
 
       <div
         className={cn(
-          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          "flex-shrink-0 overflow-hidden border-t bg-black px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
           finalCanSubmit
-            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            ? "max-h-16 border-neutral-800 py-2.5 opacity-100 translate-y-0"
             : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
         )}
         aria-hidden={!finalCanSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
-          <div className="min-w-0 text-zinc-500">
+          <div className="min-w-0 text-neutral-500">
             {mode === "edit" && updatedAtLabel ? (
               <span>
                 Last updated at:{" "}
-                <span className="text-zinc-400">{updatedAtLabel}</span>
+                <span className="text-neutral-400">{updatedAtLabel}</span>
               </span>
             ) : null}
           </div>
@@ -653,14 +653,14 @@ export default function TournamentSeriesForm({
               type="button"
               variant="outline"
               onClick={handleResetForm}
-              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              className="h-8 border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
             >
               Reset
             </Button>
 
             <Button
               type="submit"
-              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              className="h-8 bg-white text-black px-3 text-xs font-semibold text-white hover:bg-white"
               disabled={isSubmitDisabled}
             >
               {isSubmitting && (

@@ -126,11 +126,11 @@ export function TournamentBracket({
 
   if (!bracketData) {
     return (
-      <div className="py-12 text-center text-zinc-500 text-sm h-full flex flex-col items-center justify-center gap-4">
+      <div className="py-12 text-center text-neutral-500 text-sm h-full flex flex-col items-center justify-center gap-4">
         <p>No slots or battles added to bracket yet.</p>
         <button
           onClick={onAddSlot}
-          className="rounded bg-red-600 hover:bg-red-500 text-white px-4 py-2 text-xs font-semibold flex items-center gap-1.5 transition-all shadow-md shadow-red-950/20"
+          className="rounded-none bg-white text-black hover:bg-white text-white px-4 py-2 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20"
         >
           <Plus className="w-4 h-4" />
           Add First Slot
@@ -145,7 +145,7 @@ export function TournamentBracket({
         /* Force thinner border/outline on hover */
         .bracketry-container .match-body:hover {
           border-width: 1px !important;
-          box-shadow: none !important;
+          box-: none !important;
         }
       `}</style>
       
@@ -154,40 +154,40 @@ export function TournamentBracket({
       </div>
 
       <Dialog open={!!editSlotData} onOpenChange={(open) => !open && setEditSlotData(null)}>
-        <DialogContent className="sm:max-w-[425px] bg-zinc-950 border-zinc-900 z-[200]">
+        <DialogContent className="sm:max-w-[425px] bg-black border-neutral-900 z-[200]">
           <DialogHeader>
-            <DialogTitle className="text-zinc-100">Edit Bracket Slot</DialogTitle>
+            <DialogTitle className="text-neutral-100">Edit Bracket Slot</DialogTitle>
           </DialogHeader>
           <div className="space-y-4 pt-4">
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-zinc-400">Stage / Round</label>
+              <label className="text-xs font-semibold text-neutral-400">Stage / Round</label>
               <input 
                 type="text" 
                 value={editStage}
                 onChange={(e) => setEditStage(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500 transition-colors"
+                className="w-full bg-neutral-900 border border-neutral-800 rounded-none px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500 transition-colors"
                 placeholder="e.g. Quarterfinals"
               />
             </div>
             <div className="space-y-2">
-              <label className="text-xs font-semibold text-zinc-400">Match Number</label>
+              <label className="text-xs font-semibold text-neutral-400">Match Number</label>
               <input 
                 type="number" 
                 value={editMatchNumber}
                 onChange={(e) => setEditMatchNumber(e.target.value)}
-                className="w-full bg-zinc-900 border border-zinc-800 rounded px-3 py-2 text-sm text-white focus:outline-none focus:border-red-500 transition-colors"
+                className="w-full bg-neutral-900 border border-neutral-800 rounded-none px-3 py-2 text-sm text-white focus:outline-none focus:border-purple-500 transition-colors"
                 placeholder="e.g. 1"
               />
             </div>
             
-            <div className="flex gap-2 pt-4 border-t border-zinc-900">
+            <div className="flex gap-2 pt-4 border-t border-neutral-900">
               <button 
                 onClick={() => {
                   const mn = editMatchNumber.trim() ? parseInt(editMatchNumber, 10) : null;
                   onEditSlot(editSlotData._tb_id, editStage, isNaN(mn as number) ? null : mn);
                   setEditSlotData(null);
                 }}
-                className="flex-1 bg-red-600 hover:bg-red-500 text-white rounded py-2 text-sm font-semibold transition-colors"
+                className="flex-1 bg-white text-black hover:bg-white text-white rounded-none py-2 text-sm font-semibold transition-colors"
               >
                 Save Changes
               </button>
@@ -198,7 +198,7 @@ export function TournamentBracket({
                     setEditSlotData(null);
                   }
                 }}
-                className="px-4 bg-zinc-900 hover:bg-zinc-800 text-zinc-300 hover:text-red-400 rounded py-2 text-sm font-semibold transition-colors flex items-center justify-center"
+                className="px-4 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-neutral-400 rounded-none py-2 text-sm font-semibold transition-colors flex items-center justify-center"
                 title="Remove Slot"
               >
                 <Trash2 className="w-4 h-4" />

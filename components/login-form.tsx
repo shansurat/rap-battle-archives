@@ -50,29 +50,29 @@ export function LoginForm({
   return (
     <div className={cn("flex flex-col gap-6 w-full text-white", className)} {...props}>
       <div className="flex flex-col space-y-1">
-        <h1 className="text-lg font-bold tracking-widest uppercase text-white/90">
-          Sign In
+        <h1 className="text-2xl font-black uppercase tracking-tighter text-white">
+          Welcome Back
         </h1>
       </div>
       <form onSubmit={handleLogin}>
         <div className="flex flex-col gap-5">
           <div className="grid gap-2">
-            <Label htmlFor="email" className="font-bold text-sm text-white/90">Email address</Label>
+            <Label htmlFor="email" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Email address</Label>
             <Input
               id="email"
               type="email"
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="bg-[#dce3ec] border-none text-black rounded-sm h-10 px-3 focus-visible:ring-2 focus-visible:ring-red-500"
+              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
             />
           </div>
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
-              <Label htmlFor="password" className="font-bold text-sm text-white/90">Password</Label>
+              <Label htmlFor="password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Password</Label>
               <Link
                 href="/auth/forgot-password"
-                className="text-xs text-white/60 hover:text-white transition-colors"
+                className="text-xs text-neutral-500 hover:text-white transition-colors"
               >
                 Forgot?
               </Link>
@@ -83,17 +83,17 @@ export function LoginForm({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-[#dce3ec] border-none text-black rounded-sm h-10 px-3 focus-visible:ring-2 focus-visible:ring-red-500"
+              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
             />
           </div>
           
-          {error && <p className="text-sm text-red-400 font-medium">{error}</p>}
+          {error && <p className="text-sm text-neutral-400 font-medium">{error}</p>}
           
           <div className="flex items-center gap-4 mt-2">
             <Button 
               type="submit" 
               disabled={isLoading}
-              className="bg-red-600 hover:bg-red-700 text-white font-bold tracking-widest uppercase rounded-sm px-6"
+              className="bg-white text-black hover:bg-neutral-200 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
             >
               {isLoading ? "Wait..." : "Sign In"}
             </Button>
@@ -101,7 +101,7 @@ export function LoginForm({
               <button 
                 type="button" 
                 onClick={onSwitch}
-                className="text-sm text-white/60 hover:text-white transition-colors underline-offset-4 hover:underline"
+                className="text-xs text-neutral-500 hover:text-white transition-colors underline-offset-4 hover:underline"
               >
                 Don&apos;t have an account? Sign up
               </button>

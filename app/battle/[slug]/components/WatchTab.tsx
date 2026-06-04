@@ -203,26 +203,26 @@ export function WatchTab({
   }, [chapters, currentProcessedLines]);
 
   return (
-    <div className="animate-in fade-in slide-in-from-bottom-4 duration-500">
+    <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
 
         {/* 1. Media Column (Video + Controls + Immersion Transcription) */}
         <div className={cn(
-          "flex flex-col gap-6 transition-all duration-700 ease-in-out",
+          "flex flex-col gap-6 transition-all duration-300 ease-in-out",
           !isImmersionMode ? "lg:col-span-8" : "lg:col-span-12"
         )}>
 
           {/* Container: Video Panel */}
           <div className={cn(
-            "relative bg-black rounded-xl overflow-hidden border border-zinc-900 shadow-2xl transition-all duration-700 ease-in-out aspect-video",
+            "relative bg-black rounded-none overflow-hidden border border-neutral-900  transition-all duration-300 ease-in-out aspect-video",
             !isImmersionMode ? "w-full" : "lg:max-h-[calc(100vh-580px)] lg:min-h-[400px] lg:w-auto lg:mx-auto"
           )}>
-            <div className="absolute -inset-1 bg-gradient-to-r from-red-600 to-zinc-800 rounded-lg blur opacity-10"></div>
+            <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-neutral-800 rounded-none blur opacity-10"></div>
             <div className="relative w-full h-full">
               {/* Native Player Container */}
               <div
                 className={cn(
-                  "w-full h-full transition-all duration-500",
+                  "w-full h-full transition-all duration-300",
                   !useNativeEmbed
                     ? "opacity-0 pointer-events-none absolute inset-0 z-0 invisible"
                     : "opacity-100 z-50 visible"
@@ -234,7 +234,7 @@ export function WatchTab({
               {/* Archive Player Container */}
               <div
                 className={cn(
-                  "w-full h-full transition-all duration-500",
+                  "w-full h-full transition-all duration-300",
                   useNativeEmbed
                     ? "opacity-0 pointer-events-none absolute inset-0 z-0 invisible"
                     : "opacity-100 z-10 visible"
@@ -258,7 +258,7 @@ export function WatchTab({
 
           {/* Container: Immersion Transcription Line (Only in Immersion Mode) */}
           {isImmersionMode && (
-            <div className="bg-zinc-950/50 border border-zinc-900/50 rounded-xl p-8 min-h-[140px] flex items-center justify-center transition-all duration-500 shadow-xl backdrop-blur-sm">
+            <div className="bg-black/50 border border-neutral-900/50 rounded-none p-8 min-h-[140px] flex items-center justify-center transition-all duration-300 backdrop-blur-sm">
               {activeLineIndex !== -1 ? (
                 <div className="text-2xl font-mono font-bold tracking-tight text-center flex flex-wrap justify-center gap-x-[0.3em] animate-in fade-in slide-in-from-bottom-2 duration-300">
                   {currentProcessedLines[activeLineIndex].words.map((word: any, i: number) => {
@@ -268,7 +268,7 @@ export function WatchTab({
                         className={cn(
                           "transition-all duration-150 ease-out",
                           isWordSyncEnabled
-                            ? (ms >= word.start ? "text-white" : "text-zinc-600")
+                            ? (ms >= word.start ? "text-white" : "text-neutral-600")
                             : "text-inherit"
                         )}
                       >
@@ -280,9 +280,9 @@ export function WatchTab({
               ) : (
                 <div className="flex flex-col items-center gap-4 opacity-20">
                   <div className="flex gap-1">
-                    <div className="w-1 h-1 rounded-full bg-zinc-500 animate-pulse" />
-                    <div className="w-1 h-1 rounded-full bg-zinc-500 animate-pulse [animation-delay:0.2s]" />
-                    <div className="w-1 h-1 rounded-full bg-zinc-500 animate-pulse [animation-delay:0.4s]" />
+                    <div className="w-1 h-1 rounded-none bg-neutral-500 animate-pulse" />
+                    <div className="w-1 h-1 rounded-none bg-neutral-500 animate-pulse [animation-delay:0.2s]" />
+                    <div className="w-1 h-1 rounded-none bg-neutral-500 animate-pulse [animation-delay:0.4s]" />
                   </div>
                 </div>
               )}
@@ -291,18 +291,18 @@ export function WatchTab({
 
           {/* Container: Player Controls (Only in Archive Mode) */}
           {!useNativeEmbed && (
-            <div className="bg-zinc-950 border border-zinc-900 rounded-xl p-4 shadow-2xl space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
+            <div className="bg-black border border-neutral-900 rounded-none p-4 space-y-4 animate-in fade-in slide-in-from-top-2 duration-300">
               {/* Progress Bar */}
               <div
                 ref={progressSliderRef}
-                className="group/progress relative h-1.5 w-full bg-zinc-900 rounded-full cursor-pointer overflow-hidden"
+                className="group/progress relative h-1.5 w-full bg-neutral-900 rounded-none cursor-pointer overflow-hidden"
                 onMouseDown={(e) => {
                   setIsDraggingProgress(true);
                   handleProgressChange(e);
                 }}
               >
                 <div
-                  className="absolute h-full bg-red-600 transition-all duration-150"
+                  className="absolute h-full bg-white text-black transition-all duration-150"
                   style={{ width: `${(playerState.currentTime / (playerState.duration || 1)) * 100}%` }}
                 />
               </div>
@@ -312,7 +312,7 @@ export function WatchTab({
                   <div className="flex items-center gap-3">
                     <button
                       onClick={() => playerRef.current ? playerRef.current.currentTime -= 5 : null}
-                      className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
+                      className="w-8 h-8 rounded-none flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-all"
                       title="Rewind 5s"
                     >
                       <RotateCcw className="w-4 h-4" />
@@ -320,14 +320,14 @@ export function WatchTab({
 
                     <button
                       onClick={() => playerRef.current?.paused ? playerRef.current.play() : playerRef.current?.pause()}
-                      className="w-10 h-10 rounded-full bg-red-600 text-white flex items-center justify-center hover:bg-red-500 transition-all active:scale-95 shadow-lg shadow-red-900/20"
+                      className="w-10 h-10 rounded-none bg-white text-black text-white flex items-center justify-center hover:bg-white transition-all -purple-900/20"
                     >
                       {playerState.paused ? <Play className="w-5 h-5 fill-current translate-x-0.5" /> : <Pause className="w-5 h-5 fill-current" />}
                     </button>
 
                     <button
                       onClick={() => playerRef.current ? playerRef.current.currentTime += 5 : null}
-                      className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
+                      className="w-8 h-8 rounded-none flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-all"
                       title="Forward 5s"
                     >
                       <RotateCw className="w-4 h-4" />
@@ -335,9 +335,9 @@ export function WatchTab({
                   </div>
 
                   <div className="flex flex-col">
-                    <div className="flex items-center gap-4 text-[12px] font-mono font-black tracking-widest text-zinc-500">
+                    <div className="flex items-center gap-4 text-[12px] font-mono font-black tracking-widest text-neutral-500">
                       <span className="text-white">{formatTime(playerState.currentTime)}</span>
-                      <span className="text-zinc-800">/</span>
+                      <span className="text-neutral-800">/</span>
                       <span>{formatTime(playerState.duration)}</span>
                     </div>
                   </div>
@@ -346,7 +346,7 @@ export function WatchTab({
                   <div className="flex items-center gap-0 group/volume">
                     <button
                       onClick={() => playerRef.current ? playerRef.current.muted = !playerRef.current.muted : null}
-                      className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 group-hover/volume:opacity-100 group-hover/volume:bg-zinc-800 text-zinc-400 hover:text-white transition-all z-10"
+                      className="w-8 h-8 rounded-none flex items-center justify-center opacity-40 group-hover/volume:opacity-100 group-hover/volume:bg-neutral-800 text-neutral-400 hover:text-white transition-all z-10"
                     >
                       {playerState.muted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
                     </button>
@@ -361,9 +361,9 @@ export function WatchTab({
                           handleVolumeChange(e);
                         }}
                       >
-                        <div className="absolute w-full h-1 bg-zinc-900 rounded-full" />
-                        <div className="absolute h-1 bg-red-600 rounded-full" style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }} />
-                        <div className="absolute w-3 h-3 bg-white rounded-full shadow-lg border border-zinc-400 opacity-0 group-hover/vol-slider:opacity-100 transition-opacity z-20" style={{ left: `calc(${playerState.muted ? 0 : playerState.volume * 100}% - 6px)` }} />
+                        <div className="absolute w-full h-1 bg-neutral-900 rounded-none" />
+                        <div className="absolute h-1 bg-white text-black rounded-none" style={{ width: `${playerState.muted ? 0 : playerState.volume * 100}%` }} />
+                        <div className="absolute w-3 h-3 bg-white rounded-none border border-neutral-400 opacity-0 group-hover/vol-slider:opacity-100 transition-opacity z-20" style={{ left: `calc(${playerState.muted ? 0 : playerState.volume * 100}% - 6px)` }} />
                       </div>
                     </div>
                   </div>
@@ -372,7 +372,7 @@ export function WatchTab({
                 <div className="flex items-center gap-2">
                   <button
                     onClick={() => playerRef.current?.enterFullscreen()}
-                    className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
+                    className="w-8 h-8 rounded-none flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-all"
                     title="Fullscreen"
                   >
                     <Maximize className="w-4 h-4" />
@@ -380,7 +380,7 @@ export function WatchTab({
                   <Link
                     href={`https://youtube.com/watch?v=${activeVideo?.youtube_id}`}
                     target="_blank"
-                    className="w-8 h-8 rounded-full flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white transition-all"
+                    className="w-8 h-8 rounded-none flex items-center justify-center opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white transition-all"
                     title="Watch on YouTube"
                   >
                     <Youtube className="w-4 h-4" />
@@ -400,10 +400,10 @@ export function WatchTab({
                       key={idx}
                       onClick={() => setActiveVideoIndex(idx)}
                       className={cn(
-                        "w-8 h-8 rounded flex items-center justify-center text-[10px] font-black transition-all",
+                        "w-8 h-8 rounded-none flex items-center justify-center text-[10px] font-black transition-all",
                         activeVideoIndex === idx
-                          ? "bg-red-600 text-white shadow-lg shadow-red-900/20"
-                          : "bg-zinc-900 text-zinc-600 hover:text-white hover:bg-zinc-800"
+                          ? "bg-white text-black text-white  -purple-900/20"
+                          : "bg-neutral-900 text-neutral-600 hover:text-white hover:bg-neutral-800"
                       )}
                     >
                       {part.part_index || idx + 1}
@@ -415,7 +415,7 @@ export function WatchTab({
                 {activeVideo?.youtube_title && (
                   <span className={cn(
                     "text-sm font-mono font-bold truncate transition-colors",
-                    useNativeEmbed ? "text-zinc-500" : "text-zinc-200"
+                    useNativeEmbed ? "text-neutral-500" : "text-neutral-200"
                   )}>
                     {activeVideo.youtube_title}
                   </span>
@@ -426,19 +426,19 @@ export function WatchTab({
             <div className="flex items-center gap-4 shrink-0">
               <div className="text-[9px] font-black uppercase tracking-[0.2em]">
                 {isSwitching ? (
-                  <span className="text-red-500 animate-pulse">Switching...</span>
+                  <span className="text-neutral-300 animate-pulse">Switching...</span>
                 ) : playerState.isBuffering ? (
-                  <span className="text-zinc-500 animate-pulse">Buffering...</span>
+                  <span className="text-neutral-500 animate-pulse">Buffering...</span>
                 ) : playerState.paused ? (
-                  <span className="text-zinc-600">Paused</span>
+                  <span className="text-neutral-600">Paused</span>
                 ) : null}
               </div>
               <div className="flex items-center gap-2 mr-2">
                 <button
                   onClick={() => setIsImmersionMode(!isImmersionMode)}
                   className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center transition-all",
-                    isImmersionMode ? "bg-red-500/20 text-red-500 shadow-lg shadow-red-900/10" : "opacity-30 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+                    "w-8 h-8 rounded-none flex items-center justify-center transition-all",
+                    isImmersionMode ? "bg-white text-black/20 text-neutral-300  -purple-900/10" : "opacity-30 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white"
                   )}
                   title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
                 >
@@ -447,22 +447,22 @@ export function WatchTab({
                 <button
                   onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
                   className={cn(
-                    "w-8 h-8 rounded-full flex items-center justify-center transition-all",
-                    isWordSyncEnabled ? "bg-red-500/20 text-red-500 shadow-lg shadow-red-900/10" : "opacity-30 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white"
+                    "w-8 h-8 rounded-none flex items-center justify-center transition-all",
+                    isWordSyncEnabled ? "bg-white text-black/20 text-neutral-300  -purple-900/10" : "opacity-30 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white"
                   )}
                   title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
                 >
                   <AudioLines className="w-4 h-4" />
                 </button>
               </div>
-              <div className="flex items-center gap-1.5 p-1 bg-zinc-900/50 border border-zinc-800/50 rounded-full">
+              <div className="flex items-center gap-1.5 p-1 bg-neutral-900/50 border border-neutral-800/50 rounded-none">
                 <button
                   onClick={() => toggleNativeEmbed(true)}
                   className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] transition-all",
+                    "flex items-center gap-2 px-3 py-1.5 rounded-none text-[9px] font-black uppercase tracking-[0.15em] transition-all",
                     useNativeEmbed
-                      ? "bg-red-600 text-white shadow-lg shadow-red-900/20"
-                      : "text-zinc-500 hover:text-zinc-300"
+                      ? "bg-white text-black text-white  -purple-900/20"
+                      : "text-neutral-500 hover:text-neutral-300"
                   )}
                 >
                   YouTube Native
@@ -470,10 +470,10 @@ export function WatchTab({
                 <button
                   onClick={() => toggleNativeEmbed(false)}
                   className={cn(
-                    "flex items-center gap-2 px-3 py-1.5 rounded-full text-[9px] font-black uppercase tracking-[0.15em] transition-all",
+                    "flex items-center gap-2 px-3 py-1.5 rounded-none text-[9px] font-black uppercase tracking-[0.15em] transition-all",
                     !useNativeEmbed
-                      ? "bg-red-600 text-white shadow-lg shadow-red-900/20"
-                      : "text-zinc-500 hover:text-zinc-300"
+                      ? "bg-white text-black text-white  -purple-900/20"
+                      : "text-neutral-500 hover:text-neutral-300"
                   )}
                 >
                   Archive
@@ -486,17 +486,17 @@ export function WatchTab({
         {/* 2. Transcription Column (Bento Card) */}
         {!isImmersionMode && (
           <div className="lg:col-span-4 relative min-h-[500px] lg:min-h-0">
-            <div className="lg:absolute lg:inset-0 bg-zinc-950 rounded-xl border border-zinc-900 flex flex-col shadow-2xl overflow-hidden">
+            <div className="lg:absolute lg:inset-0 bg-black rounded-none border border-neutral-900 flex flex-col overflow-hidden">
               {/* Tabs Header */}
-              <div className="flex items-center justify-between border-b border-zinc-900 bg-zinc-950/80 backdrop-blur px-4 py-3 shrink-0">
+              <div className="flex items-center justify-between border-b border-neutral-900 bg-black/80 backdrop-blur px-4 py-3 shrink-0">
                 <div className="flex gap-2">
                   <button
                     onClick={() => setWatchPanelTab("transcript")}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold transition-all",
                       watchPanelTab === "transcript"
-                        ? "bg-zinc-900 text-white"
-                        : "text-zinc-500 hover:text-zinc-300"
+                        ? "bg-neutral-900 text-white"
+                        : "text-neutral-500 hover:text-neutral-300"
                     )}
                   >
                     <AudioLines className="w-3.5 h-3.5" />
@@ -505,16 +505,16 @@ export function WatchTab({
                   <button
                     onClick={() => setWatchPanelTab("chapters")}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold transition-all",
+                      "flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold transition-all",
                       watchPanelTab === "chapters"
-                        ? "bg-zinc-900 text-white"
-                        : "text-zinc-500 hover:text-zinc-300"
+                        ? "bg-neutral-900 text-white"
+                        : "text-neutral-500 hover:text-neutral-300"
                     )}
                   >
                     <List className="w-3.5 h-3.5" />
                     Chapters
                     {chapters.length > 0 && (
-                      <span className="text-[10px] font-black bg-zinc-800 text-zinc-400 px-1.5 py-0.5 rounded-full leading-none">
+                      <span className="text-[10px] font-black bg-neutral-800 text-neutral-400 px-1.5 py-0.5 rounded-none leading-none">
                         {chapters.length}
                       </span>
                     )}
@@ -551,15 +551,15 @@ export function WatchTab({
                                 className={cn(
                                   "sticky top-0 z-20 flex items-center gap-3 px-6 py-3 border-y cursor-pointer transition-all duration-300 shrink-0 backdrop-blur-md",
                                   isChActive
-                                    ? "bg-zinc-950/90 border-red-900/30 text-red-500 hover:bg-zinc-900/90"
-                                    : "bg-zinc-950/90 border-zinc-900/40 text-zinc-500 hover:bg-zinc-900/90 hover:text-zinc-400"
+                                    ? "bg-black/90 border-neutral-800 text-neutral-300 hover:bg-neutral-900/90"
+                                    : "bg-black/90 border-neutral-900/40 text-neutral-500 hover:bg-neutral-900/90 hover:text-neutral-400"
                                 )}
                               >
-                                <List className={cn("w-3.5 h-3.5 shrink-0", isChActive ? "text-red-500" : "text-zinc-700")} />
+                                <List className={cn("w-3.5 h-3.5 shrink-0", isChActive ? "text-neutral-300" : "text-neutral-700")} />
                                 <div className="flex items-center justify-between flex-1 gap-4 min-w-0">
                                   <span className={cn(
                                     "text-[9px] font-black uppercase tracking-[0.2em] truncate",
-                                    isChActive ? "text-red-500" : "text-zinc-400"
+                                    isChActive ? "text-neutral-300" : "text-neutral-400"
                                   )}>
                                     {section.chapter.chapter_title}
                                   </span>
@@ -588,14 +588,14 @@ export function WatchTab({
                                   className={cn(
                                     "group cursor-pointer transition-all duration-200 ease-out py-3 px-6 border-l-4",
                                     isActive
-                                      ? "bg-zinc-900/60 border-l-red-600 opacity-100 translate-x-1"
-                                      : "bg-transparent border-l-transparent opacity-60 hover:opacity-100 hover:bg-zinc-900/20"
+                                      ? "bg-neutral-900/60 border-l-purple-600 opacity-100 translate-x-1"
+                                      : "bg-transparent border-l-transparent opacity-60 hover:opacity-100 hover:bg-neutral-900/20"
                                   )}
                                 >
                                   <div className="flex items-center justify-between gap-4 mb-2">
                                     <span className={cn(
                                       "text-[9px] font-mono font-black tracking-widest transition-colors",
-                                      isActive ? "text-red-600" : "text-zinc-600"
+                                      isActive ? "text-neutral-300" : "text-neutral-600"
                                     )}>
                                       {formatTime(line.start / 1000)}
                                     </span>
@@ -603,8 +603,8 @@ export function WatchTab({
                                       <span className={cn(
                                         "text-[9px] font-black uppercase tracking-[0.2em]",
                                         isActive
-                                          ? (line.speaker === 'A' ? "text-red-400" : "text-blue-400")
-                                          : "text-zinc-800"
+                                          ? (line.speaker === 'A' ? "text-neutral-400" : "text-blue-400")
+                                          : "text-neutral-800"
                                       )}>
                                         Speaker {line.speaker}
                                       </span>
@@ -612,7 +612,7 @@ export function WatchTab({
                                   </div>
                                   <div className={cn(
                                     "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
-                                    isActive ? "text-zinc-100" : "text-zinc-400"
+                                    isActive ? "text-neutral-100" : "text-neutral-400"
                                   )}>
                                     {line.words.map((word: any, i: number) => (
                                       <span
@@ -620,7 +620,7 @@ export function WatchTab({
                                         className={cn(
                                           "transition-all duration-100 ease-out",
                                           isWordSyncEnabled
-                                            ? (isActive && ms >= word.start ? "text-red-500" : "text-inherit")
+                                            ? (isActive && ms >= word.start ? "text-neutral-300" : "text-inherit")
                                             : "text-inherit"
                                         )}
                                       >
@@ -650,7 +650,7 @@ export function WatchTab({
                         setIsSynced(true);
                         scrollToActiveLine('smooth');
                       }}
-                      className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-red-600 hover:bg-red-500 text-white px-4 py-2 rounded-full text-[10px] font-black uppercase tracking-[0.15em] shadow-lg shadow-red-950/50 hover:shadow-red-600/20 border border-red-500/30 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300 z-30 transition-all hover:scale-105 active:scale-95"
+                      className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-white text-black hover:bg-white text-white px-4 py-2 rounded-none text-[10px] font-black uppercase tracking-[0.15em] -purple-950/50 hover:-purple-600/20 border border-purple-500/30 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300 z-30 transition-all"
                     >
                       <AudioLines className="w-3.5 h-3.5 animate-pulse" />
                       Sync with Video
@@ -676,18 +676,18 @@ export function WatchTab({
                             }
                           }}
                           className={cn(
-                            "w-full text-left p-3.5 rounded-xl border transition-all flex items-center justify-between gap-4 group/chapter",
+                            "w-full text-left p-3.5 rounded-none border transition-all flex items-center justify-between gap-4 group/chapter",
                             isActive
-                              ? "bg-red-500/10 border-red-500/30 text-white animate-in fade-in duration-300"
-                              : "bg-zinc-900/40 border-zinc-900 hover:border-zinc-800 text-zinc-400 hover:text-zinc-200"
+                              ? "bg-white text-black/10 border-purple-500/30 text-white animate-in fade-in duration-300"
+                              : "bg-neutral-900/40 border-neutral-900 hover:border-neutral-800 text-neutral-400 hover:text-neutral-200"
                           )}
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className={cn(
-                              "w-8 h-8 rounded-lg flex items-center justify-center shrink-0 text-xs font-mono font-bold uppercase",
+                              "w-8 h-8 rounded-none flex items-center justify-center shrink-0 text-xs font-mono font-bold uppercase",
                               isActive 
-                                ? "bg-red-500/20 text-red-400" 
-                                : "bg-zinc-950 text-zinc-500 group-hover/chapter:text-zinc-300"
+                                ? "bg-white text-black/20 text-neutral-400" 
+                                : "bg-black text-neutral-500 group-hover/chapter:text-neutral-300"
                             )}>
                               {chapter.chapter_type === "round" ? "RD" :
                                chapter.chapter_type === "coin_toss" ? "CT" :
@@ -698,14 +698,14 @@ export function WatchTab({
                               <p className="text-xs font-semibold truncate leading-tight">
                                 {chapter.chapter_title}
                               </p>
-                              <p className="text-[10px] font-mono text-zinc-500 mt-1 capitalize">
+                              <p className="text-[10px] font-mono text-neutral-500 mt-1 capitalize">
                                 {chapter.chapter_type?.replace(/_/g, " ")}
                               </p>
                             </div>
                           </div>
                           <span className={cn(
-                            "text-[10px] font-mono shrink-0 tabular-nums font-bold px-2 py-1 rounded bg-zinc-950/50 border border-zinc-900/50",
-                            isActive ? "text-red-400 border-red-500/20" : "text-zinc-500"
+                            "text-[10px] font-mono shrink-0 tabular-nums font-bold px-2 py-1 rounded-none bg-black/50 border border-neutral-900/50",
+                            isActive ? "text-neutral-400 border-purple-500/20" : "text-neutral-500"
                           )}>
                             {chapter.timestamp_start}
                           </span>

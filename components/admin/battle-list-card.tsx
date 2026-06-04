@@ -26,7 +26,7 @@ interface BattleListCardProps {
 
 function ParticipantDisplay({ participants }: { participants: BattleListCardBattle["participants"] }) {
   if (!participants || participants.length === 0) {
-    return <span className="text-sm font-semibold text-zinc-400">No participants</span>;
+    return <span className="text-sm font-semibold text-neutral-400">No participants</span>;
   }
 
   // Group by teamSide
@@ -40,20 +40,20 @@ function ParticipantDisplay({ participants }: { participants: BattleListCardBatt
   const teamArray = Object.entries(teams);
 
   return (
-    <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
+    <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-neutral-200">
       {teamArray.map(([, players], teamIdx) => (
         <span key={teamIdx} className="flex items-center gap-1.5">
           {teamIdx > 0 && (
-            <span className="text-[10px] font-black uppercase tracking-widest text-zinc-500">
+            <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500">
               vs
             </span>
           )}
           {players!.map((p, playerIdx) => (
             <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
               {playerIdx > 0 && (
-                <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>
+                <span className="text-xs font-bold tracking-widest text-neutral-600">/</span>
               )}
-              <span className="text-sm font-semibold text-zinc-200">
+              <span className="text-sm font-semibold text-neutral-200">
                 {p.billedAs || "Unknown"}
               </span>
             </span>
@@ -66,9 +66,9 @@ function ParticipantDisplay({ participants }: { participants: BattleListCardBatt
 
 export function BattleListCard({ battle, onUnlink, viewHref }: BattleListCardProps) {
   return (
-    <div className="flex items-center p-2.5 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors">
+    <div className="flex items-center p-2.5 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/50 transition-colors">
       {/* Thumbnail */}
-      <div className="relative w-24 h-16 shrink-0 rounded overflow-hidden mr-3 bg-zinc-950 border border-zinc-800">
+      <div className="relative w-24 h-16 shrink-0 rounded-none overflow-hidden mr-3 bg-black border border-neutral-800">
         {battle.youtube_id ? (
           <Image
             src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
@@ -77,7 +77,7 @@ export function BattleListCard({ battle, onUnlink, viewHref }: BattleListCardPro
             className="object-cover"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center text-zinc-600 bg-zinc-900">
+          <div className="flex h-full w-full items-center justify-center text-neutral-600 bg-neutral-900">
             <Swords size={18} />
           </div>
         )}
@@ -89,24 +89,24 @@ export function BattleListCard({ battle, onUnlink, viewHref }: BattleListCardPro
 
         <div className="flex flex-wrap items-center gap-1.5">
           {battle.match_format && (
-            <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/80 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-zinc-400">
+            <span className="inline-flex items-center rounded-none border border-neutral-700 bg-neutral-900/80 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-neutral-400">
               {battle.match_format}
             </span>
           )}
           {battle.battle_tags?.map((tag) => (
             <span
               key={tag}
-              className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/80 px-1.5 py-0.5 text-[9px] font-semibold text-zinc-400"
+              className="inline-flex items-center rounded-none border border-neutral-700 bg-neutral-900/80 px-1.5 py-0.5 text-[9px] font-semibold text-neutral-400"
             >
               {tag}
             </span>
           ))}
           {battle.status && (
             <span
-              className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${
+              className={`text-[9px] px-1.5 py-0.5 rounded-none font-bold uppercase tracking-widest ${
                 battle.status === "published"
                   ? "bg-green-950/30 text-green-500 border border-green-900/50"
-                  : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                  : "bg-neutral-800 text-neutral-500 border border-neutral-700"
               }`}
             >
               {battle.status}
@@ -120,7 +120,7 @@ export function BattleListCard({ battle, onUnlink, viewHref }: BattleListCardPro
         <button
           type="button"
           onClick={onUnlink}
-          className="ml-2 p-2 text-zinc-500 hover:text-red-500 hover:bg-zinc-950/50 rounded transition-all active:scale-95"
+          className="ml-2 p-2 text-neutral-500 hover:text-neutral-300 hover:bg-black/50 rounded-none transition-all"
           title="Unlink battle"
         >
           <Link2Off size={14} />
@@ -129,7 +129,7 @@ export function BattleListCard({ battle, onUnlink, viewHref }: BattleListCardPro
       {viewHref && (
         <Link
           href={viewHref}
-          className="ml-1 p-2 text-zinc-500 hover:text-white rounded transition-all"
+          className="ml-1 p-2 text-neutral-500 hover:text-white rounded-none transition-all"
           title="View battle details"
         >
           <ExternalLink size={14} />

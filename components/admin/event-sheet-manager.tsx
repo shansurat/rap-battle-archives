@@ -312,9 +312,9 @@ export function EventSheetManager() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
-        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0 flex flex-col"
+        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 gap-0 flex flex-col"
       >
-        <div className="flex flex-col border-b border-zinc-800 shrink-0">
+        <div className="flex flex-col border-b border-neutral-800 shrink-0">
           <SheetHeader 
             className="px-6 py-4 border-none items-center"
             right={
@@ -322,7 +322,7 @@ export function EventSheetManager() {
                 <Link
                   href={`/events/${initialData.slug}`}
                   target="_blank"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-400"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-400"
                   title="View public event page"
                 >
                   <ExternalLink size={18} />
@@ -331,9 +331,9 @@ export function EventSheetManager() {
             }
           >
             <div className="flex flex-row items-center gap-4">
-              <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+              <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0">
                 {isLoading ? (
-                   <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                   <Loader2 className="h-5 w-5 animate-spin text-neutral-500" />
                 ) : editLogoPreview ? (
                   <Image src={editLogoPreview} alt={editName || "Event"} fill className="object-cover" />
                 ) : (
@@ -350,15 +350,15 @@ export function EventSheetManager() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
+                <SheetTitle className="text-neutral-100 mt-0 truncate text-xl font-bold tracking-tight">
                   {isAdding ? "New Event" : (editName || "Edit Event")}
                 </SheetTitle>
                 <div className="flex items-center gap-2 mt-0.5 min-w-0">
-                  <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
+                  <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new event record." : (
                       <div className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
-                        <span className="text-zinc-700 font-bold">•</span>
+                        <span className="text-neutral-700 font-bold">•</span>
                         <span>{editId}</span>
                       </div>
                     )}
@@ -369,23 +369,23 @@ export function EventSheetManager() {
           </SheetHeader>
 
           {!isAdding && editId && (
-            <div className="flex border-t border-zinc-800 bg-zinc-950 overflow-hidden relative">
+            <div className="flex border-t border-neutral-800 bg-black overflow-hidden relative">
               <button
                 type="button"
                 onClick={() => setActiveTab("details")}
                 onMouseDown={(e) => e.preventDefault()}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === "details" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
-                <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+                <FileText size={14} className={activeTab === "details" ? "text-neutral-300" : "text-neutral-600"} />
                 Details
               </button>
               <button
                 type="button"
                 onClick={() => setActiveTab("battles")}
                 onMouseDown={(e) => e.preventDefault()}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 transition-all ${activeTab === "battles" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 transition-all ${activeTab === "battles" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
-                <Swords size={14} className={activeTab === "battles" ? "text-red-500" : "text-zinc-600"} />
+                <Swords size={14} className={activeTab === "battles" ? "text-neutral-300" : "text-neutral-600"} />
                 Battles
               </button>
             </div>
@@ -398,8 +398,8 @@ export function EventSheetManager() {
               {isLoading ? (
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
-                    <p className="text-sm text-zinc-500">Loading event details...</p>
+                    <Loader2 className="w-8 h-8 text-neutral-300 animate-spin" />
+                    <p className="text-sm text-neutral-500">Loading event details...</p>
                   </div>
                 </div>
               ) : (
@@ -439,8 +439,8 @@ export function EventSheetManager() {
           {activeTab === "battles" && (
             <div className="flex flex-col h-full overflow-hidden">
                <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-zinc-900 shrink-0">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-zinc-400">
+                  <div className="flex items-center justify-between pb-2 border-b border-neutral-900 shrink-0">
+                    <h3 className="text-xs font-black uppercase tracking-widest text-neutral-400">
                       Battles in this Event
                     </h3>
                     
@@ -453,9 +453,9 @@ export function EventSheetManager() {
 
                   {loadingBattles ? (
                     <div className="space-y-3">
-                      <Skeleton className="h-16 w-full bg-zinc-900" />
-                      <Skeleton className="h-16 w-full bg-zinc-900" />
-                      <Skeleton className="h-16 w-full bg-zinc-900" />
+                      <Skeleton className="h-16 w-full bg-neutral-900" />
+                      <Skeleton className="h-16 w-full bg-neutral-900" />
+                      <Skeleton className="h-16 w-full bg-neutral-900" />
                     </div>
                   ) : eventBattles && eventBattles.length > 0 ? (
                     paginatedBattles.map((battle: any) => (
@@ -467,11 +467,11 @@ export function EventSheetManager() {
                       />
                     ))
                   ) : (
-                    <div className="py-12 text-center text-zinc-500">No battles found for this event.</div>
+                    <div className="py-12 text-center text-neutral-500">No battles found for this event.</div>
                   )}
                </div>
                {eventBattles && eventBattles.length > 0 && (
-                 <div className="shrink-0 border-t border-zinc-800 bg-zinc-950/50">
+                 <div className="shrink-0 border-t border-neutral-800 bg-black/50">
                     <AdminTableFooter
                       page={battlePage}
                       totalPages={totalBattlePages}

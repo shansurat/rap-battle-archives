@@ -59,7 +59,7 @@ const emceeDisplayName = (emcee: { stage_name: string | null; real_name: string 
 };
 
 const avatarColors = [
-  "bg-red-600/25 text-red-100",
+  "bg-white text-black/25 text-purple-100",
   "bg-orange-600/25 text-orange-100",
   "bg-amber-600/25 text-amber-100",
   "bg-emerald-600/25 text-emerald-100",
@@ -170,14 +170,14 @@ export default function EmceeDropdown({
           aria-invalid={ariaInvalid}
           disabled={isDisabled}
           className={cn(
-            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
+            "h-11 w-full justify-between border-neutral-800 bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
             triggerClassName,
           )}
         >
           {selectedEmcee ? (
             <span className="flex min-w-0 items-center gap-2 text-left">
               {selectedEmcee.avatar_url ? (
-                <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-transparent">
+                <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-none bg-transparent">
                   <Image
                     src={selectedEmcee.avatar_url}
                     alt={selectedEmcee.avatar_alt_text || emceeDisplayName(selectedEmcee)}
@@ -187,7 +187,7 @@ export default function EmceeDropdown({
                 </span>
               ) : (
                 <span className={cn(
-                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[8px] font-bold",
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-none text-[8px] font-bold",
                   getFallbackClasses(selectedEmcee.stage_name || selectedEmcee.real_name || selectedEmcee.id)
                 )}>
                   {getInitial(selectedEmcee.stage_name || selectedEmcee.real_name || "E")}
@@ -196,7 +196,7 @@ export default function EmceeDropdown({
               <span className="truncate">{emceeDisplayName(selectedEmcee)}</span>
             </span>
           ) : (
-            <span className="truncate text-zinc-400">
+            <span className="truncate text-neutral-400">
               {loading ? "Loading emcees..." : placeholder}
             </span>
           )}
@@ -206,7 +206,7 @@ export default function EmceeDropdown({
                 role="button"
                 tabIndex={0}
                 aria-label="Clear selected emcee"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-none text-neutral-500 opacity-70 transition-colors hover:text-neutral-400"
                 onClick={(event) => {
                   event.stopPropagation();
                   onValueChange("");
@@ -226,7 +226,7 @@ export default function EmceeDropdown({
                 <X className="h-4 w-4" />
               </span>
             )}
-            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500 opacity-70" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-neutral-500 opacity-70" />
           </span>
         </Button>
       </PopoverTrigger>
@@ -243,33 +243,33 @@ export default function EmceeDropdown({
             placeholder="Search emcees..."
             value={search}
             onValueChange={setSearch}
-            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+            className="h-11 border-0 px-0 ring-0 focus:outline-none focus-visible:outline-none"
           />
-          <div className="px-3 py-1.5 bg-zinc-950 border-b border-zinc-800 text-[10px] font-mono text-zinc-500 flex justify-between items-center">
+          <div className="px-3 py-1.5 bg-black border-b border-neutral-800 text-[10px] font-mono text-neutral-500 flex justify-between items-center">
             <span>
               {search.trim() ? (
                 <>
-                  Showing <span className="text-zinc-300 font-bold">{visibleEmceeOptions.length}</span> of{" "}
-                  <span className="text-red-500 font-semibold">{totalCount}</span> matching
+                  Showing <span className="text-neutral-300 font-bold">{visibleEmceeOptions.length}</span> of{" "}
+                  <span className="text-neutral-300 font-semibold">{totalCount}</span> matching
                 </>
               ) : (
                 <>
-                  Showing <span className="text-zinc-300 font-bold">{visibleEmceeOptions.length}</span> of{" "}
-                  <span className="text-zinc-300 font-bold">{emceeOptions.length}</span> recent
+                  Showing <span className="text-neutral-300 font-bold">{visibleEmceeOptions.length}</span> of{" "}
+                  <span className="text-neutral-300 font-bold">{emceeOptions.length}</span> recent
                 </>
               )}
             </span>
-            <span className="flex items-center gap-1.5 text-zinc-600">
-              {loading && <Loader2 className="h-3 w-3 animate-spin text-red-500" />}
+            <span className="flex items-center gap-1.5 text-neutral-600">
+              {loading && <Loader2 className="h-3 w-3 animate-spin text-neutral-300" />}
               <span>
-                Total: <span className="font-bold text-zinc-400">{totalCount}</span>
+                Total: <span className="font-bold text-neutral-400">{totalCount}</span>
               </span>
             </span>
           </div>
           <CommandList onMouseLeave={() => setHoveredId(null)}>
             {isSearching && filteredEmceeOptions.length === 0 ? (
-              <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-zinc-500">
-                <Loader2 className="h-5 w-5 animate-spin text-red-500" />
+              <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-neutral-500">
+                <Loader2 className="h-5 w-5 animate-spin text-neutral-300" />
                 <span>Searching database...</span>
               </div>
             ) : (
@@ -283,10 +283,10 @@ export default function EmceeDropdown({
                   onMouseEnter={() => setHoveredId(emcee.id)}
                   className={cn(
                     "flex cursor-pointer transition-colors",
-                    "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
+                    "data-[selected=true]:bg-transparent data-[selected=true]:text-neutral-100",
                     value === emcee.id || hoveredId === emcee.id
-                      ? "!bg-zinc-800 !text-white"
-                      : "text-zinc-100 hover:text-white",
+                      ? "!bg-neutral-800 !text-white"
+                      : "text-neutral-100 hover:text-white",
                   )}
                   onSelect={() => {
                     onValueChange(emcee.id);
@@ -298,7 +298,7 @@ export default function EmceeDropdown({
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <span className="flex min-w-0 items-start gap-2">
                       {emcee.avatar_url ? (
-                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-full bg-transparent">
+                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-none bg-transparent">
                           <Image
                             src={emcee.avatar_url}
                             alt={emcee.avatar_alt_text || emceeDisplayName(emcee)}
@@ -308,17 +308,17 @@ export default function EmceeDropdown({
                         </span>
                       ) : (
                         <span className={cn(
-                          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-[10px] font-bold",
                           getFallbackClasses(emcee.stage_name || emcee.real_name || emcee.id)
                         )}>
                           {getInitial(emcee.stage_name || emcee.real_name || "E")}
                         </span>
                       )}
                       <span className="flex min-w-0 flex-col">
-                        <span className="truncate text-sm font-medium text-zinc-100">
+                        <span className="truncate text-sm font-medium text-neutral-100">
                           {emceeDisplayName(emcee)}
                         </span>
-                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-zinc-400">
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-neutral-400">
                           {[
                             emcee.battle_count > 0 && formatCount(emcee.battle_count, "battle", "battles"),
                             emcee.crew_count > 0 && formatCount(emcee.crew_count, "crew", "crews"),
@@ -327,13 +327,13 @@ export default function EmceeDropdown({
                             .map((stat, i, arr) => (
                               <span key={i} className="flex items-center gap-1.5">
                                 <span>{stat}</span>
-                                {i < arr.length - 1 && <span className="text-zinc-600">·</span>}
+                                {i < arr.length - 1 && <span className="text-neutral-600">·</span>}
                               </span>
                             ))}
                         </span>
                       </span>
                     </span>
-                    {value === emcee.id && <Check className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />}
+                    {value === emcee.id && <Check className="mt-0.5 h-4 w-4 shrink-0 text-neutral-300" />}
                   </span>
                 </CommandItem>
               ))}

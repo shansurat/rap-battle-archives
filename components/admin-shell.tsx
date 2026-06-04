@@ -166,7 +166,7 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
   const headerContent = getAdminHeaderContent(pathname);
 
   return (
-    <main className="h-dvh w-full overflow-hidden bg-zinc-950 text-zinc-100">
+    <main className="h-dvh w-full overflow-hidden bg-black text-neutral-100">
       <div className="flex h-full w-full">
         <AdminSidebar
           userEmail={userEmail}
@@ -176,7 +176,7 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
         />
 
         <section className="flex min-w-0 flex-1 flex-col overflow-hidden">
-          <header className="z-[60] h-[56px] shrink-0 border-b border-zinc-800 bg-zinc-950/95 px-3 backdrop-blur">
+          <header className="z-[60] h-[56px] shrink-0 border-b border-neutral-800 bg-black/95 px-3 backdrop-blur">
             <div className="flex h-full items-center justify-between gap-4">
               <div>
                 <h1 className="text-xl font-bold text-white md:text-2xl">{headerContent.title}</h1>

@@ -272,14 +272,14 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
   return (
     <div className="flex h-full flex-col overflow-hidden">
       <SheetHeader
-        className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
+        className="px-6 py-4 border-b border-neutral-800 items-center shrink-0"
         right={
           <div className="flex items-center gap-2">
             {video?.youtube_id && (
               <button
                 onClick={handleRefreshDetails}
                 disabled={isRefreshing}
-                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-500 shrink-0 disabled:opacity-20 disabled:cursor-not-allowed group"
+                className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-300 shrink-0 disabled:opacity-20 disabled:cursor-not-allowed group"
                 title="Sync from YouTube"
               >
                 <RefreshCw size={16} className={cn(isRefreshing && "animate-spin")} />
@@ -290,7 +290,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                 href={`https://youtube.com/watch?v=${video.youtube_id}`}
                 target="_blank"
                 rel="noreferrer noopener"
-                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white shrink-0"
                 title="Open in YouTube"
               >
                 <ExternalLink size={16} />
@@ -299,7 +299,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
             {video && (
               <button
                 onClick={() => onDelete(video.id)}
-                className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-500 shrink-0"
+                className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-300 shrink-0"
                 title="Delete Video"
               >
                 <Trash2 size={16} />
@@ -309,7 +309,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
         }
       >
         <div className="flex flex-row items-center gap-4 text-left">
-          <div className="relative w-16 aspect-video rounded-md overflow-hidden bg-zinc-900 border border-zinc-800 flex items-center justify-center shrink-0 shadow-inner">
+          <div className="relative w-16 aspect-video rounded-none overflow-hidden bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">
             {video?.youtube_id ? (
               <Image
                 src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
@@ -319,17 +319,17 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                 unoptimized
               />
             ) : (
-              <Youtube className="h-5 w-5 text-zinc-700" />
+              <Youtube className="h-5 w-5 text-neutral-700" />
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight pr-4">
+            <SheetTitle className="text-neutral-100 mt-0 truncate text-xl font-bold tracking-tight pr-4">
               {video?.youtube_title || "Edit Video"}
             </SheetTitle>
             <div className="flex items-center gap-2 mt-0.5 min-w-0">
-              <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest flex items-center gap-2">
+              <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest flex items-center gap-2">
                 <span>{video?.youtube_id || "NO YOUTUBE ID"}</span>
-                <span className="text-zinc-700 font-bold">•</span>
+                <span className="text-neutral-700 font-bold">•</span>
                 <span className="truncate">{video?.id}</span>
               </SheetDescription>
             </div>
@@ -337,79 +337,79 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
         </div>
       </SheetHeader>
 
-      <div className="flex border-b border-zinc-800 bg-zinc-950 overflow-hidden relative shrink-0">
+      <div className="flex border-b border-neutral-800 bg-black overflow-hidden relative shrink-0">
         <button
           type="button"
           onClick={() => setActiveTab("details")}
           className={cn(
-            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all",
+            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all",
             activeTab === "details"
-              ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500"
-              : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"
+              ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500"
+              : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"
           )}
         >
-          <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+          <FileText size={14} className={activeTab === "details" ? "text-neutral-300" : "text-neutral-600"} />
           Details
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("battles")}
           className={cn(
-            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all",
+            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all",
             activeTab === "battles"
-              ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500"
-              : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"
+              ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500"
+              : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"
           )}
         >
-          <Swords size={14} className={activeTab === "battles" ? "text-red-500" : "text-zinc-600"} />
+          <Swords size={14} className={activeTab === "battles" ? "text-neutral-300" : "text-neutral-600"} />
           Battles
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("transcription")}
           className={cn(
-            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all",
+            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all",
             activeTab === "transcription"
-              ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500"
-              : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"
+              ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500"
+              : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"
           )}
         >
-          <BrainCircuit size={14} className={activeTab === "transcription" ? "text-red-500" : "text-zinc-600"} />
+          <BrainCircuit size={14} className={activeTab === "transcription" ? "text-neutral-300" : "text-neutral-600"} />
           Transcriptions
         </button>
         <button
           type="button"
           onClick={() => setActiveTab("chapters")}
           className={cn(
-            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all",
+            "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all",
             activeTab === "chapters"
-              ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500"
-              : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"
+              ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500"
+              : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"
           )}
         >
-          <ListTree size={14} className={activeTab === "chapters" ? "text-red-500" : "text-zinc-600"} />
+          <ListTree size={14} className={activeTab === "chapters" ? "text-neutral-300" : "text-neutral-600"} />
           Chapters
         </button>
       </div>
 
       <div className={cn(
-        "flex min-h-0 flex-1 flex-col bg-zinc-950",
+        "flex min-h-0 flex-1 flex-col bg-black",
         activeTab === "details" || activeTab === "battles" ? "overflow-y-auto" : "overflow-hidden"
       )}>
         <div className="flex flex-col h-full">
           {/* Player Container */}
           <div className={cn(
-            "w-full bg-black border-b border-zinc-900 transition-all duration-500 ease-in-out relative z-40 shadow-2xl overflow-hidden",
+            "w-full bg-black border-b border-neutral-900 transition-all duration-300 ease-in-out relative z-40  overflow-hidden",
             isPlayerMinimized ? "h-16" : "h-auto"
           )}>
             <div className={cn(
-              "transition-all duration-500 ease-in-out relative",
+              "transition-all duration-300 ease-in-out relative",
               isPlayerMinimized
                 ? "w-full h-full flex items-center justify-between px-8"
                 : "w-full aspect-video"
             )}>
               <div className={cn(
-                "transition-all duration-500 ease-in-out",
+                "transition-all duration-300 ease-in-out",
                 isPlayerMinimized
                   ? "opacity-0 pointer-events-none absolute h-0 w-0"
                   : "w-full h-full opacity-100"
@@ -427,19 +427,19 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
               {isPlayerMinimized && (
                 <div className="flex-1 flex items-center justify-between">
                   <div className="flex items-center gap-4 min-w-0 mr-8">
-                    <div className="h-8 w-8 rounded-lg bg-red-500/10 flex items-center justify-center text-red-500 shrink-0">
+                    <div className="h-8 w-8 rounded-none bg-white text-black/10 flex items-center justify-center text-neutral-300 shrink-0">
                       <Youtube size={16} />
                     </div>
                     <div className="flex flex-col min-w-0">
-                      <span className="text-[10px] font-black text-zinc-100 uppercase tracking-tight truncate max-w-[200px]">
+                      <span className="text-[10px] font-black text-neutral-100 uppercase tracking-tight truncate max-w-[200px]">
                         {video.youtube_title}
                       </span>
                       <div className="flex items-center gap-2">
-                        <span className="text-[9px] font-mono text-zinc-600 tabular-nums">
+                        <span className="text-[9px] font-mono text-neutral-600 tabular-nums">
                           {Math.floor(currentTime / 60)}:{(currentTime % 60).toFixed(0).padStart(2, '0')}
                         </span>
-                        <span className="text-[9px] font-mono text-zinc-800">/</span>
-                        <span className="text-[9px] font-mono text-zinc-600 tabular-nums">
+                        <span className="text-[9px] font-mono text-neutral-800">/</span>
+                        <span className="text-[9px] font-mono text-neutral-600 tabular-nums">
                           {Math.floor(duration / 60)}:{(duration % 60).toFixed(0).padStart(2, '0')}
                         </span>
                       </div>
@@ -470,7 +470,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                           playerRef.current.playbackRate = val;
                         }
                       }}
-                      className="bg-zinc-900 border border-zinc-800 rounded px-2 py-1 text-[10px] font-bold text-zinc-400 focus:outline-none hover:text-white transition-colors cursor-pointer"
+                      className="bg-neutral-900 border border-neutral-800 rounded-none px-2 py-1 text-[10px] font-bold text-neutral-400 focus:outline-none hover:text-white transition-colors cursor-pointer"
                     >
                       <option value="0.5">0.5x</option>
                       <option value="0.75">0.75x</option>
@@ -481,32 +481,32 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                     </select>
 
                     <div className="flex items-center gap-2">
-                      <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 rounded-lg p-1 mr-4 shadow-inner">
+                      <div className="flex items-center gap-1 bg-neutral-900 border border-neutral-800 rounded-none p-1 mr-4">
                         <button
                           onClick={handleTogglePlay}
-                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                          className="p-1.5 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-none transition-colors"
                           title={isPaused ? "Play" : "Pause"}
                         >
                           {isPaused ? <Play size={14} fill="currentColor" /> : <Pause size={14} fill="currentColor" />}
                         </button>
                         <button
                           onClick={() => handleSeek(-10)}
-                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                          className="p-1.5 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-none transition-colors"
                           title="Back 10s"
                         >
                           <SkipBack size={14} />
                         </button>
                         <button
                           onClick={() => handleSeek(10)}
-                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                          className="p-1.5 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-none transition-colors"
                           title="Forward 10s"
                         >
                           <SkipForward size={14} />
                         </button>
-                        <div className="w-[1px] h-4 bg-zinc-800 mx-0.5" />
+                        <div className="w-[1px] h-4 bg-neutral-800 mx-0.5" />
                         <button
                           onClick={handleToggleMute}
-                          className="p-1.5 hover:bg-zinc-800 text-zinc-400 hover:text-white rounded-md transition-colors"
+                          className="p-1.5 hover:bg-neutral-800 text-neutral-400 hover:text-white rounded-none transition-colors"
                           title={isMuted ? "Unmute" : "Mute"}
                         >
                           {isMuted ? <VolumeX size={14} /> : <Volume2 size={14} />}
@@ -514,7 +514,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                       </div>
                       <button
                         onClick={() => setIsPlayerMinimized(false)}
-                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-zinc-900 border border-zinc-800 hover:bg-zinc-800 text-[10px] font-bold text-white transition-all shadow-lg active:scale-95"
+                        className="flex items-center gap-2 px-4 py-2 rounded-none bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-[10px] font-bold text-white transition-all"
                       >
                         <ChevronDown size={14} className="rotate-180" />
                         Restore View
@@ -528,10 +528,10 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                 <div className="absolute top-4 right-4 z-10">
                   <button
                     onClick={() => setIsPlayerMinimized(true)}
-                    className="p-2 rounded-xl bg-black/60 hover:bg-black/90 text-white/50 hover:text-white backdrop-blur-md border border-white/10 transition-all group shadow-xl"
+                    className="p-2 rounded-none bg-black/60 hover:bg-black/90 text-white/50 hover:text-white backdrop-blur-md border border-white/10 transition-all group"
                     title="Minimize (Keep Playing)"
                   >
-                    <ChevronDown size={18} className="group-hover:-translate-y-0.5 transition-transform" />
+                    <ChevronDown size={18} className="transition-transform" />
                   </button>
                 </div>
               )}
@@ -544,32 +544,32 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                 <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-x-12 gap-y-10">
                   {/* Duration */}
                   <div className="space-y-2">
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Duration</span>
-                    <div className="text-zinc-100 font-bold">
+                    <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">Duration</span>
+                    <div className="text-neutral-100 font-bold">
                       {formatDuration(localVideo.duration_seconds)}
                     </div>
                   </div>
 
                   {/* Published Date */}
                   <div className="space-y-2">
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Published Date</span>
-                    <div className="text-zinc-100 font-bold">
+                    <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">Published Date</span>
+                    <div className="text-neutral-100 font-bold">
                       {formatHumanReadableDate(localVideo.published_at)}
                     </div>
                   </div>
 
                   {/* Views */}
                   <div className="space-y-2">
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Views</span>
-                    <div className="text-zinc-100 font-bold font-mono">
+                    <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">Views</span>
+                    <div className="text-neutral-100 font-bold font-mono">
                       {(localVideo.view_count || 0).toLocaleString()}
                     </div>
                   </div>
 
                   {/* Last Synced */}
                   <div className="space-y-2">
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Last Synced</span>
-                    <div className="text-zinc-100 font-bold">
+                    <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">Last Synced</span>
+                    <div className="text-neutral-100 font-bold">
                       {formatFullDateTime(localVideo.updated_at)}
                     </div>
                   </div>
@@ -578,11 +578,11 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
 
                   {/* YouTube Description */}
                   <div className="md:col-span-2 lg:col-span-3 space-y-2 pt-4">
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">YouTube Description</span>
+                    <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">YouTube Description</span>
                     <div className="relative">
                       <div
                         className={cn(
-                          "text-sm text-zinc-400 leading-relaxed transition-all duration-300 whitespace-pre-wrap",
+                          "text-sm text-neutral-400 leading-relaxed transition-all duration-300 whitespace-pre-wrap",
                           !isDescriptionExpanded && "line-clamp-3"
                         )}
                       >
@@ -591,7 +591,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                       {localVideo.youtube_description && (localVideo.youtube_description.split('\n').length > 3 || localVideo.youtube_description.length > 150) && (
                         <button
                           onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                          className="mt-2 text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-400 transition-colors"
+                          className="mt-2 text-[10px] font-bold uppercase tracking-widest text-neutral-300 hover:text-neutral-400 transition-colors"
                         >
                           {isDescriptionExpanded ? "Show Less" : "Read More"}
                         </button>
@@ -605,16 +605,16 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
               <div className="p-8 space-y-10 pb-24 overflow-y-auto h-full">
                 <div className="space-y-4">
                   {isLoadingRef ? (
-                    <div className="text-sm text-zinc-650 animate-pulse">Loading linked battles...</div>
+                    <div className="text-sm text-neutral-650 animate-pulse">Loading linked battles...</div>
                   ) : refError ? (
-                    <div className="text-xs text-red-400 font-mono bg-red-950/20 border border-red-900/50 rounded-lg p-3">
+                    <div className="text-xs text-neutral-400 font-mono bg-neutral-900 border border-neutral-800 rounded-none p-3">
                       Failed to load referring battles: {refError.message}
                     </div>
                   ) : !refParts || refParts.filter((p: any) => p.battle).length === 0 ? (
-                    <div className="rounded-xl border border-dashed border-zinc-805 bg-zinc-900/5 p-8 text-center">
-                      <Swords size={32} className="mx-auto text-zinc-700 mb-3" />
-                      <p className="text-sm text-zinc-400 font-medium">Not linked to any battle records.</p>
-                      <p className="text-xs text-zinc-600 mt-1 max-w-sm mx-auto">
+                    <div className="rounded-none border border-dashed border-neutral-805 bg-neutral-900/5 p-8 text-center">
+                      <Swords size={32} className="mx-auto text-neutral-700 mb-3" />
+                      <p className="text-sm text-neutral-400 font-medium">Not linked to any battle records.</p>
+                      <p className="text-xs text-neutral-600 mt-1 max-w-sm mx-auto">
                         Link this video to a battle inside the Battle sheet manager to associate them.
                       </p>
                     </div>
@@ -633,7 +633,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                           let classBadgeLabel = "Non-Tournament Judged";
 
                           if (battleClass === "tournament") {
-                            classBadgeStyles = "bg-red-500/10 text-red-400 border border-red-500/20";
+                            classBadgeStyles = "bg-white text-black/10 text-neutral-400 border border-purple-500/20";
                             classBadgeLabel = "Tournament";
                           } else if (battleClass === "promo") {
                             classBadgeStyles = "bg-violet-500/10 text-violet-300 border border-violet-500/20";
@@ -644,7 +644,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                           }
 
                           const status = battle.status || "draft";
-                          let statusStyles = "bg-zinc-800 text-zinc-400 border-zinc-700";
+                          let statusStyles = "bg-neutral-800 text-neutral-400 border-neutral-700";
                           if (status === "published") {
                             statusStyles = "bg-green-500/10 text-green-400 border border-green-500/20";
                           } else if (status === "unlisted") {
@@ -658,10 +658,10 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                           return (
                             <div
                               key={part.id}
-                              className="group flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-zinc-900/10 p-4 transition-all duration-300 hover:bg-zinc-900/40 hover:border-zinc-700"
+                              className="group flex items-center justify-between gap-4 rounded-none border border-neutral-800 bg-neutral-900/10 p-4 transition-all duration-300 hover:bg-neutral-900/40 hover:border-neutral-700"
                             >
                               <div className="flex items-center gap-4 min-w-0">
-                                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-full border border-zinc-800 bg-zinc-950 flex items-center justify-center shadow-inner">
+                                <div className="relative h-10 w-10 shrink-0 overflow-hidden rounded-none border border-neutral-800 bg-black flex items-center justify-center">
                                   {orgLogo?.public_url ? (
                                     <Image
                                       src={orgLogo.public_url}
@@ -670,7 +670,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                                       className="object-cover"
                                     />
                                   ) : (
-                                    <div className="text-xs font-bold text-zinc-500 uppercase">
+                                    <div className="text-xs font-bold text-neutral-500 uppercase">
                                       {(org?.name || "L").charAt(0)}
                                     </div>
                                   )}
@@ -680,21 +680,21 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                                   <div className="flex flex-wrap items-center gap-2">
                                     <Link
                                       href={adminEditHref}
-                                      className="text-sm font-bold text-zinc-100 hover:text-red-500 transition-colors truncate"
+                                      className="text-sm font-bold text-neutral-100 hover:text-neutral-300 transition-colors truncate"
                                     >
                                       {battleTitle}
                                     </Link>
-                                    <span className={cn("px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider border", classBadgeStyles)}>
+                                    <span className={cn("px-1.5 py-0.5 rounded-none text-[8px] font-bold uppercase tracking-wider border", classBadgeStyles)}>
                                       {classBadgeLabel}
                                     </span>
-                                    <span className={cn("px-1.5 py-0.5 rounded text-[8px] font-bold uppercase tracking-wider border", statusStyles)}>
+                                    <span className={cn("px-1.5 py-0.5 rounded-none text-[8px] font-bold uppercase tracking-wider border", statusStyles)}>
                                       {status}
                                     </span>
                                   </div>
-                                  <div className="mt-1 flex items-center gap-3 text-[10px] text-zinc-500">
+                                  <div className="mt-1 flex items-center gap-3 text-[10px] text-neutral-500">
                                     {battle.event && (
                                       <div className="flex items-center gap-1">
-                                        <Shield size={10} className="text-zinc-600" />
+                                        <Shield size={10} className="text-neutral-600" />
                                         <span>{battle.event.event_name}</span>
                                       </div>
                                     )}
@@ -705,7 +705,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                               <div className="flex items-center gap-1.5 shrink-0">
                                 <Link
                                   href={adminEditHref}
-                                  className="p-2 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 rounded-lg transition-colors border border-transparent hover:border-zinc-700"
+                                  className="p-2 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800 rounded-none transition-colors border border-transparent hover:border-neutral-700"
                                   title="Manage battle"
                                 >
                                   <Swords size={14} />
@@ -716,7 +716,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                                     href={`/battle/${battle.slug}`}
                                     target="_blank"
                                     rel="noreferrer noopener"
-                                    className="p-2 text-zinc-400 hover:text-zinc-200 rounded-lg hover:bg-zinc-800 transition-colors border border-transparent hover:border-zinc-700"
+                                    className="p-2 text-neutral-400 hover:text-neutral-200 rounded-none hover:bg-neutral-800 transition-colors border border-transparent hover:border-neutral-700"
                                     title="Open public page"
                                   >
                                     <ExternalLink size={14} />

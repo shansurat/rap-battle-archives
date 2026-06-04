@@ -65,7 +65,7 @@ export default function BattleVideosTab({
         {[1, 2].map((i) => (
           <Skeleton
             key={i}
-            className="h-32 w-full rounded-xl border border-zinc-800 bg-zinc-900/50"
+            className="h-32 w-full rounded-none border border-neutral-800 bg-neutral-900/50"
           />
         ))}
       </div>
@@ -74,7 +74,7 @@ export default function BattleVideosTab({
 
   if (error) {
     return (
-      <div className="p-6 text-center text-red-400">
+      <div className="p-6 text-center text-neutral-400">
         <p className="text-sm">Error loading videos: {error.message}</p>
       </div>
     );
@@ -83,11 +83,11 @@ export default function BattleVideosTab({
   if (!videos || videos.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center">
-        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-full border border-zinc-800 bg-zinc-900">
-          <Youtube className="text-zinc-600" size={24} />
+        <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900">
+          <Youtube className="text-neutral-600" size={24} />
         </div>
-        <h3 className="font-medium text-zinc-300">No videos linked</h3>
-        <p className="mt-1 text-sm text-zinc-500">
+        <h3 className="font-medium text-neutral-300">No videos linked</h3>
+        <p className="mt-1 text-sm text-neutral-500">
           Link YouTube parts to this battle to make it viewable on the platform.
         </p>
       </div>
@@ -96,9 +96,9 @@ export default function BattleVideosTab({
 
   return (
     <div className="flex h-full flex-col overflow-hidden">
-      <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-zinc-950/50 px-6 py-3">
-        <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-          <Youtube size={16} className="text-zinc-500" />
+      <div className="flex shrink-0 items-center justify-between border-b border-neutral-800 bg-black/50 px-6 py-3">
+        <h3 className="flex items-center gap-2 text-sm font-semibold text-neutral-100">
+          <Youtube size={16} className="text-neutral-500" />
           {videos.length} {videos.length === 1 ? "Video Part" : "Video Parts"}
         </h3>
       </div>
@@ -107,31 +107,31 @@ export default function BattleVideosTab({
         {videos.map((videoPart: any) => (
           <div
             key={videoPart.id}
-            className="group relative flex flex-col gap-4 rounded-xl border border-zinc-800 bg-zinc-900/30 p-4 transition-all duration-300 hover:bg-zinc-800/40"
+            className="group relative flex flex-col gap-4 rounded-none border border-neutral-800 bg-neutral-900/30 p-4 transition-all duration-300 hover:bg-neutral-800/40"
           >
             <div className="flex gap-4">
-              <div className="relative aspect-video w-40 shrink-0 overflow-hidden rounded-lg border border-zinc-800 bg-zinc-950 shadow-inner">
+              <div className="relative aspect-video w-40 shrink-0 overflow-hidden rounded-none border border-neutral-800 bg-black">
                 {videoPart.youtube_video?.youtube_id ? (
                   <>
                     <Image
                       src={`https://img.youtube.com/vi/${videoPart.youtube_video.youtube_id}/mqdefault.jpg`}
                       alt={videoPart.youtube_video.youtube_title || "YouTube Thumbnail"}
                       fill
-                      className="object-cover transition-transform duration-500 group-hover:scale-105"
+                      className="object-cover transition-transform duration-300"
                     />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-full bg-red-600 text-white shadow-xl shadow-red-600/20">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-none bg-white text-black text-white -purple-600/20">
                         <Play size={18} fill="currentColor" />
                       </div>
                     </div>
                     {videoPart.youtube_video.duration_seconds && (
-                      <div className="absolute bottom-1.5 right-1.5 rounded bg-black/80 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
+                      <div className="absolute bottom-1.5 right-1.5 rounded-none bg-black/80 px-1.5 py-0.5 font-mono text-[9px] font-bold text-white">
                         {formatDuration(videoPart.youtube_video.duration_seconds)}
                       </div>
                     )}
                   </>
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-zinc-900 text-zinc-600">
+                  <div className="flex h-full w-full items-center justify-center bg-neutral-900 text-neutral-600">
                     <Youtube size={24} />
                   </div>
                 )}
@@ -141,11 +141,11 @@ export default function BattleVideosTab({
                 <div>
                   <div className="flex items-start justify-between gap-2">
                     <div className="flex items-center gap-2">
-                        <span className="flex h-5 items-center justify-center rounded bg-zinc-800 px-1.5 font-mono text-[10px] font-black text-zinc-400">
+                        <span className="flex h-5 items-center justify-center rounded-none bg-neutral-800 px-1.5 font-mono text-[10px] font-black text-neutral-400">
                             PART {videoPart.part_index}
                         </span>
                         {videoPart.part_label && (
-                             <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-tight">
+                             <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-tight">
                              — {videoPart.part_label}
                          </span>
                         )}
@@ -154,31 +154,31 @@ export default function BattleVideosTab({
                       href={`https://youtube.com/watch?v=${videoPart.youtube_video?.youtube_id}`}
                       target="_blank"
                       rel="noreferrer"
-                      className="rounded-full p-1.5 text-zinc-500 transition-colors hover:bg-zinc-800 hover:text-white"
+                      className="rounded-none p-1.5 text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-white"
                     >
                       <ExternalLink size={14} />
                     </a>
                   </div>
-                  <h4 className="mt-2 line-clamp-2 text-sm font-bold leading-tight text-zinc-100 group-hover:text-white">
+                  <h4 className="mt-2 line-clamp-2 text-sm font-bold leading-tight text-neutral-100 group-hover:text-white">
                     {videoPart.youtube_video?.youtube_title || "Untitled Video"}
                   </h4>
                 </div>
 
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-zinc-800/50 pt-3">
-                  <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
-                    <Eye size={12} className="text-zinc-600" />
+                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-neutral-800/50 pt-3">
+                  <div className="flex items-center gap-1.5 text-[10px] text-neutral-500">
+                    <Eye size={12} className="text-neutral-600" />
                     <span>{videoPart.youtube_video?.view_count ? formatViews(videoPart.youtube_video.view_count) : "0"} views</span>
                   </div>
-                  <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
-                    <Calendar size={12} className="text-zinc-600" />
+                  <div className="flex items-center gap-1.5 text-[10px] text-neutral-500">
+                    <Calendar size={12} className="text-neutral-600" />
                     <span>
                         {videoPart.youtube_video?.published_at 
                             ? new Date(videoPart.youtube_video.published_at).toLocaleDateString("en-US", { month: "short", year: "numeric" })
                             : "—"}
                     </span>
                   </div>
-                   <div className="flex items-center gap-1.5 text-[10px] text-zinc-500">
-                    <Hash size={12} className="text-zinc-600" />
+                   <div className="flex items-center gap-1.5 text-[10px] text-neutral-500">
+                    <Hash size={12} className="text-neutral-600" />
                     <span className="font-mono">{videoPart.youtube_video?.id || "—"}</span>
                   </div>
                 </div>

@@ -37,10 +37,10 @@ export default function JudgeField({
             }
           }}
           className={cn(
-            "h-9 px-2.5 text-[10px] font-bold uppercase tracking-wider border border-r-0 rounded-l-md transition-colors",
+            "h-9 px-2.5 text-[10px] font-bold uppercase tracking-wider border border-r-0 rounded-none-l-md transition-colors",
             judgeType === "emcee"
-              ? "bg-red-500/10 text-red-400 border-red-500/30"
-              : "bg-zinc-950 text-zinc-500 border-zinc-800 hover:text-zinc-300 hover:bg-zinc-900",
+              ? "bg-white text-black/10 text-neutral-400 border-purple-500/30"
+              : "bg-black text-neutral-500 border-neutral-800 hover:text-neutral-300 hover:bg-neutral-900",
           )}
         >
           Emcee
@@ -57,7 +57,7 @@ export default function JudgeField({
             "h-9 px-2.5 text-[10px] font-bold uppercase tracking-wider border transition-colors",
             judgeType === "guest"
               ? "bg-amber-500/10 text-amber-400 border-amber-500/30"
-              : "bg-zinc-950 text-zinc-500 border-zinc-800 hover:text-zinc-300 hover:bg-zinc-900",
+              : "bg-black text-neutral-500 border-neutral-800 hover:text-neutral-300 hover:bg-neutral-900",
           )}
         >
           Guest
@@ -71,13 +71,13 @@ export default function JudgeField({
             value={emceeId}
             onValueChange={onEmceeIdChange}
             onSelectOption={onEmceeSelect}
-            triggerClassName="h-9 rounded-l-none border-zinc-800 bg-zinc-950"
+            triggerClassName="h-9 rounded-none-l-none border-neutral-800 bg-black"
             placeholder="Select judge emcee..."
           />
         ) : (
           <Input
             placeholder="Guest judge name..."
-            className="h-9 text-xs rounded-l-none bg-zinc-950 border-zinc-800 focus:border-amber-500/50 transition-colors"
+            className="h-9 text-xs rounded-none-l-none bg-black border-neutral-800 focus:border-amber-500/50 transition-colors"
             value={guestName}
             onChange={(e) => onGuestNameChange(e.target.value)}
           />

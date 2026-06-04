@@ -153,14 +153,14 @@ export default function AdminLeaguesPage() {
       return <ArrowUpDown size={14} />;
     }
     return sortAsc ? (
-      <ArrowUp size={14} className="text-red-500" />
+      <ArrowUp size={14} className="text-neutral-300" />
     ) : (
-      <ArrowDown size={14} className="text-red-500" />
+      <ArrowDown size={14} className="text-neutral-300" />
     );
   };
 
   const renderColumnLabelColor = (column: keyof LeagueRow) => {
-    if (sortBy === column) return "text-red-400";
+    if (sortBy === column) return "text-neutral-400";
     return "";
   };
 
@@ -216,7 +216,7 @@ export default function AdminLeaguesPage() {
   if (error) {
     return (
       <div className="w-full p-4">
-        <p className="text-red-400">Error loading organizations: {error.message}</p>
+        <p className="text-neutral-400">Error loading organizations: {error.message}</p>
       </div>
     );
   }
@@ -226,7 +226,7 @@ export default function AdminLeaguesPage() {
       <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
-          className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-zinc-800 transition-colors"
+          className="rounded-none border border-neutral-700 bg-neutral-900 text-neutral-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-neutral-800 transition-colors"
           onClick={() => setSortDropdownOpen((o) => !o)}
         >
           <span className="truncate">
@@ -234,9 +234,9 @@ export default function AdminLeaguesPage() {
           </span>
           <span className="ml-4 flex items-center gap-2">
             <span
-              className={`px-2 py-0.5 rounded text-xs border ${sortAsc
-                ? "bg-zinc-800 text-zinc-200 border-zinc-700"
-                : "bg-zinc-900 text-zinc-400 border-zinc-700"
+              className={`px-2 py-0.5 rounded-none text-xs border ${sortAsc
+                ? "bg-neutral-800 text-neutral-200 border-neutral-700"
+                : "bg-neutral-900 text-neutral-400 border-neutral-700"
                 }`}
             >
               {sortAsc ? "Asc" : "Desc"}
@@ -245,13 +245,13 @@ export default function AdminLeaguesPage() {
           </span>
         </button>
         {sortDropdownOpen && (
-          <div className="absolute right-0 mt-1 w-full bg-zinc-900 border border-zinc-700 rounded shadow-lg z-50 py-1">
+          <div className="absolute right-0 mt-1 w-full bg-neutral-900 border border-neutral-700 rounded-none z-50 py-1">
             {sortColumns.map((opt) => (
               <button
                 key={opt.value}
-                className={`w-full text-left px-3 py-2 text-sm hover:bg-zinc-800 transition-colors ${sortBy === opt.value
-                  ? "bg-zinc-800 text-red-500 font-semibold"
-                  : "text-zinc-200"
+                className={`w-full text-left px-3 py-2 text-sm hover:bg-neutral-800 transition-colors ${sortBy === opt.value
+                  ? "bg-neutral-800 text-neutral-300 font-semibold"
+                  : "text-neutral-200"
                   }`}
                 onClick={() => handleHeaderSort(opt.value)}
               >
@@ -269,12 +269,12 @@ export default function AdminLeaguesPage() {
           setPage(1);
         }}
         placeholder="Filter organizations..."
-        className="rounded border border-zinc-700 bg-zinc-900 text-zinc-200 text-sm px-3 py-1.5 focus:outline-none focus:ring-1 focus:ring-red-600 min-w-[180px]"
+        className="rounded-none border border-neutral-700 bg-neutral-900 text-neutral-200 text-sm px-3 py-1.5 focus:outline-none min-w-[180px]"
       />
       <button
         type="button"
         onClick={openAddSheet}
-        className="bg-red-600 text-white px-3 py-1.5 rounded-md text-sm font-semibold hover:bg-red-500 transition-colors"
+        className="bg-white text-black text-white px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-white transition-colors"
       >
         Add New Organization
       </button>
@@ -287,70 +287,70 @@ export default function AdminLeaguesPage() {
 
       {isLoading ? (
         <div className="flex flex-col flex-1 min-h-0">
-          <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
+          <div className="bg-neutral-900 border border-neutral-800 overflow-auto flex-1 min-h-0 relative">
             <table className="w-full min-w-[1680px] border-separate border-spacing-0 text-left text-xs table-fixed">
-              <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
+              <thead className="bg-neutral-800 text-neutral-400 text-xs uppercase font-bold">
                 <tr>
-                  <th className="sticky top-0 left-0 z-50 min-w-[320px] w-[320px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 text-xs uppercase font-bold">
+                  <th className="sticky top-0 left-0 z-50 min-w-[320px] w-[320px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-xs uppercase font-bold">
                     Organization
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[200px] w-[200px] bg-zinc-800 p-2.5 border-r border-zinc-600/50">
+                  <th className="sticky top-0 z-40 min-w-[200px] w-[200px] bg-neutral-800 p-2.5 border-r border-neutral-600/50">
                     Slug
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50">
+                  <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-neutral-800 p-2.5 border-r border-neutral-600/50">
                     Status
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-zinc-800 p-2.5 border-r border-zinc-600/50">
+                  <th className="sticky top-0 z-40 min-w-[180px] w-[180px] bg-neutral-800 p-2.5 border-r border-neutral-600/50">
                     Founder
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[120px] w-[120px] bg-zinc-800 p-2.5 border-r border-zinc-600/50">
+                  <th className="sticky top-0 z-40 min-w-[120px] w-[120px] bg-neutral-800 p-2.5 border-r border-neutral-600/50">
                     Country
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[120px] w-[120px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 text-left">
+                  <th className="sticky top-0 z-40 min-w-[120px] w-[120px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-left">
                     Established
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-zinc-800 p-2.5 border-r border-zinc-600/50 text-left">
+                  <th className="sticky top-0 z-40 min-w-[150px] w-[150px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-left">
                     Type
                   </th>
-                  <th className="sticky top-0 right-0 z-50 min-w-[140px] w-[140px] bg-zinc-800 p-2.5 border-l border-zinc-600/50 text-left">
+                  <th className="sticky top-0 right-0 z-50 min-w-[140px] w-[140px] bg-neutral-800 p-2.5 border-l border-neutral-600/50 text-left">
                     Operating
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800">
+              <tbody className="divide-y divide-neutral-800">
                 {Array.from({ length: skeletonRowCount }).map((_, idx) => (
                   <tr
                     key={`skeleton-${idx}`}
-                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10"
+                    className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10"
                   >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-zinc-900 group-odd:bg-zinc-900 group-even:bg-zinc-950 border-r border-zinc-600/50">
-                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
+                        <Skeleton className="h-8 w-8 rounded-none bg-neutral-800" />
                         <div className="flex flex-col gap-1 min-w-0 flex-1">
-                          <Skeleton className="h-4 w-32 bg-zinc-800" />
-                          <Skeleton className="h-3 w-20 bg-zinc-800" />
+                          <Skeleton className="h-4 w-32 bg-neutral-800" />
+                          <Skeleton className="h-3 w-20 bg-neutral-800" />
                         </div>
                       </div>
                     </td>
-                    <td className="relative z-0 min-w-[200px] w-[200px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                      <Skeleton className="h-4 w-32 bg-zinc-800" />
+                    <td className="relative z-0 min-w-[200px] w-[200px] px-3 py-2 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black">
+                      <Skeleton className="h-4 w-32 bg-neutral-800" />
                     </td>
-                    <td className="relative z-0 min-w-[180px] w-[180px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                      <Skeleton className="h-4 w-24 bg-zinc-800" />
+                    <td className="relative z-0 min-w-[180px] w-[180px] px-3 py-2 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black">
+                      <Skeleton className="h-4 w-24 bg-neutral-800" />
                     </td>
-                    <td className="relative z-0 min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950">
-                      <Skeleton className="h-4 w-12 bg-zinc-800" />
+                    <td className="relative z-0 min-w-[120px] w-[120px] px-3 py-2 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black">
+                      <Skeleton className="h-4 w-12 bg-neutral-800" />
                     </td>
-                    <td className="relative z-0 min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 text-left">
-                      <Skeleton className="h-4 w-12 bg-zinc-800" />
+                    <td className="relative z-0 min-w-[120px] w-[120px] px-3 py-2 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black text-left">
+                      <Skeleton className="h-4 w-12 bg-neutral-800" />
                     </td>
-                    <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 text-left">
-                      <Skeleton className="h-4 w-20 bg-zinc-800" />
+                    <td className="relative z-0 min-w-[150px] w-[150px] px-3 py-2 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black text-left">
+                      <Skeleton className="h-4 w-20 bg-neutral-800" />
                     </td>
-                    <td className="sticky right-0 z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 text-left">
+                    <td className="sticky right-0 z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black text-left">
                       <div className="flex items-center gap-3">
-                        <Skeleton className="h-5 w-16 rounded bg-zinc-800" />
-                        <Skeleton className="h-5 w-20 rounded bg-zinc-800" />
+                        <Skeleton className="h-5 w-16 rounded-none bg-neutral-800" />
+                        <Skeleton className="h-5 w-20 rounded-none bg-neutral-800" />
                       </div>
                     </td>
                   </tr>
@@ -360,17 +360,17 @@ export default function AdminLeaguesPage() {
           </div>
         </div>
       ) : organizations.length === 0 ? (
-        <div className="bg-zinc-900 border border-zinc-800 p-6 text-zinc-400">
+        <div className="bg-neutral-900 border border-neutral-800 p-6 text-neutral-400">
           No organizations found.
         </div>
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
-          <div className="bg-zinc-900 border border-zinc-800 overflow-auto flex-1 min-h-0 relative">
+          <div className="bg-neutral-900 border border-neutral-800 overflow-auto flex-1 min-h-0 relative">
             <table className="w-full min-w-[1680px] border-separate border-spacing-0 text-left text-xs table-fixed">
-              <thead className="bg-zinc-800 text-zinc-400 text-xs uppercase font-bold">
+              <thead className="bg-neutral-800 text-neutral-400 text-xs uppercase font-bold">
                 <tr>
                   <th
-                    className="p-2.5 whitespace-nowrap sticky top-0 left-0 z-50 bg-zinc-800 border-r border-zinc-600/50 min-w-[320px] w-[320px] text-xs cursor-pointer hover:text-white transition-colors uppercase font-bold text-zinc-400"
+                    className="p-2.5 whitespace-nowrap sticky top-0 left-0 z-50 bg-neutral-800 border-r border-neutral-600/50 min-w-[320px] w-[320px] text-xs cursor-pointer hover:text-white transition-colors uppercase font-bold text-neutral-400"
                     onClick={() => handleHeaderSort("name")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -379,7 +379,7 @@ export default function AdminLeaguesPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[200px] w-[200px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky top-0 z-40 min-w-[200px] w-[200px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("slug")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -388,7 +388,7 @@ export default function AdminLeaguesPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("founder")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -397,7 +397,7 @@ export default function AdminLeaguesPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white transition-colors"
+                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("country")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -406,7 +406,7 @@ export default function AdminLeaguesPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white text-left transition-colors"
+                    className="sticky top-0 z-40 min-w-[120px] w-[120px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors"
                     onClick={() => handleHeaderSort("year_established")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase text-left">
@@ -415,7 +415,7 @@ export default function AdminLeaguesPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-zinc-800 p-2.5 border-r border-zinc-600/50 hover:text-white text-left transition-colors"
+                    className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors"
                     onClick={() => handleHeaderSort("organization_type")}
                   >
                     <div className="flex w-full items-center justify-between gap-2 uppercase text-left">
@@ -424,7 +424,7 @@ export default function AdminLeaguesPage() {
                     </div>
                   </th>
                   <th
-                    className="sticky right-0 top-0 z-50 min-w-[220px] w-[220px] bg-zinc-800 p-2.5 border-l border-zinc-600/50 text-left"
+                    className="sticky right-0 top-0 z-50 min-w-[220px] w-[220px] bg-neutral-800 p-2.5 border-l border-neutral-600/50 text-left"
                   >
                     <div className="flex w-full items-center gap-3 uppercase text-left">
                       <div
@@ -434,7 +434,7 @@ export default function AdminLeaguesPage() {
                         <span className={renderColumnLabelColor("operating_status")}>Operating</span>
                         {renderSortIndicator("operating_status")}
                       </div>
-                      <div className="text-zinc-600">•</div>
+                      <div className="text-neutral-600">•</div>
                       <div
                         className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors"
                         onClick={() => handleHeaderSort("status")}
@@ -446,16 +446,16 @@ export default function AdminLeaguesPage() {
                   </th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-zinc-800">
+              <tbody className="divide-y divide-neutral-800">
                 {paginatedLeagues.map((league) => (
                   <tr
                     key={league.id}
-                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                    className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50"
                   >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 border-r border-zinc-600/50">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 text-xs whitespace-nowrap text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50">
                         {league.logo?.public_url ? (
-                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
+                          <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-800 shrink-0">
                             <Image
                               src={league.logo.public_url}
                               alt={league.name || "Logo"}
@@ -464,27 +464,27 @@ export default function AdminLeaguesPage() {
                             />
                           </div>
                         ) : (
-                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-zinc-500">
+                          <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-neutral-500">
                             {(league.name || "L").charAt(0)}
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
                           <button
                             type="button"
-                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
                             onClick={() => openEditSheet(league)}
                             title={league.name || "Organization"}
                           >
-                            {league.name || <span className="text-zinc-500">—</span>}
+                            {league.name || <span className="text-neutral-500">—</span>}
                           </button>
-                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                          <div className="truncate text-[9px] font-mono font-light normal-case text-neutral-500">
                             {league.id}
                           </div>
                         </div>
                         {league.slug && league.status !== "draft" ? (
                           <Link
                             href={`/leagues/${league.slug}`}
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100"
                             aria-label={`Open public page for ${league.name || "organization"}`}
                             title="Open public organization page in new tab"
                             target="_blank"
@@ -493,7 +493,7 @@ export default function AdminLeaguesPage() {
                           </Link>
                         ) : (
                           <span
-                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                            className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-700/50 opacity-0 group-hover:opacity-100 transition-all"
                             aria-hidden="true"
                           >
                             <ExternalLink size={13} />
@@ -501,43 +501,43 @@ export default function AdminLeaguesPage() {
                         )}
                       </div>
                     </td>
-                    <td className="min-w-[200px] w-[200px] px-3 border-r border-zinc-600/50 text-xs text-zinc-300 font-mono text-[10px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {league.slug || <span className="text-zinc-500 font-sans">—</span>}
+                    <td className="min-w-[200px] w-[200px] px-3 border-r border-neutral-600/50 text-xs text-neutral-300 font-mono text-[10px] group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {league.slug || <span className="text-neutral-500 font-sans">—</span>}
                     </td>
-                    <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="truncate">{league.founder || <span className="text-zinc-500">—</span>}</div>
+                    <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-neutral-600/50 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      <div className="truncate">{league.founder || <span className="text-neutral-500">—</span>}</div>
                     </td>
-                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="truncate">{league.country || <span className="text-zinc-500">—</span>}</div>
+                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-neutral-600/50 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      <div className="truncate">{league.country || <span className="text-neutral-500">—</span>}</div>
                     </td>
-                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 text-left group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div>{league.year_established || <span className="text-zinc-500">—</span>}</div>
+                    <td className="min-w-[120px] w-[120px] px-3 py-2 border-r border-neutral-600/50 text-xs text-neutral-300 text-left group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      <div>{league.year_established || <span className="text-neutral-500">—</span>}</div>
                     </td>
-                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 text-left group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <div className="truncate uppercase text-[10px] font-bold tracking-wider text-zinc-400">
+                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-neutral-600/50 text-xs text-neutral-300 text-left group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      <div className="truncate uppercase text-[10px] font-bold tracking-wider text-neutral-400">
                         {league.organization_type.replace("_", " ")}
                       </div>
                     </td>
-                    <td className="sticky right-0 z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-zinc-600/50 text-left group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                    <td className="sticky right-0 z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-neutral-600/50 text-left group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                       <div className="flex items-center gap-2">
                         <span
-                          className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-widest border ${league.operating_status === "active"
-                            ? "bg-blue-950/20 text-blue-400 border-blue-900/50 shadow-[0_0_10px_rgba(59,130,246,0.1)]"
+                          className={`text-[9px] px-1.5 py-0.5 rounded-none font-bold uppercase tracking-widest border ${league.operating_status === "active"
+                            ? "bg-blue-950/20 text-blue-400 border-blue-900/50 -[0_0_10px_rgba(59,130,246,0.1)]"
                             : league.operating_status === "hiatus"
                               ? "bg-amber-950/20 text-amber-400 border-amber-900/50"
                               : league.operating_status === "defunct"
-                                ? "bg-red-950/20 text-red-400 border-red-900/50"
-                                : "bg-zinc-900 text-zinc-500 border-zinc-800"
+                                ? "bg-neutral-900 text-neutral-400 border-neutral-800"
+                                : "bg-neutral-900 text-neutral-500 border-neutral-800"
                             }`}
                         >
                           {league.operating_status}
                         </span>
                         <span
-                          className={`text-[10px] px-2 py-0.5 rounded font-bold uppercase tracking-widest ${league.status === "published"
-                            ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]"
+                          className={`text-[10px] px-2 py-0.5 rounded-none font-bold uppercase tracking-widest ${league.status === "published"
+                            ? "bg-green-950/30 text-green-500 border border-green-900/50 -[0_0_10px_rgba(34,197,94,0.1)]"
                             : league.status === "unlisted"
                               ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
-                              : "bg-zinc-900 text-zinc-500 border border-zinc-800"
+                              : "bg-neutral-900 text-neutral-500 border border-neutral-800"
                             }`}
                         >
                           {league.status}

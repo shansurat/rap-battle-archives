@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/global/site-header";
@@ -38,7 +39,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
     mappedBattles = await getCachedBattles();
   } catch (error: any) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-lg border border-red-900 bg-red-950/20 text-red-500">
+      <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900 text-neutral-300">
         <p>Database Error: {error.message || "Failed to load battles."}</p>
       </div>
     );
@@ -180,26 +181,11 @@ export default function AllBattlesPage({
 }) {
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
       <SiteHeader />
       <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-8">
 
-        <Suspense
-          fallback={
-            <div className="flex flex-col items-center justify-center py-32 opacity-50">
-              <div className="h-1 w-64 overflow-hidden rounded-full bg-zinc-800">
-                <div className="h-full w-1/2 animate-[loading-bar_1.5s_infinite_linear] bg-red-600 origin-left" />
-              </div>
-              <style>{`
-                @keyframes loading-bar {
-                  0% { transform: translateX(-100%); }
-                  100% { transform: translateX(200%); }
-                }
-              `}</style>
-              <p className="mt-6 text-xs font-bold uppercase tracking-widest text-zinc-600">Connecting to Database...</p>
-            </div>
-          }
-        >
+        <Suspense fallback={<LoadingState message="Loading..." />}>
           <AllBattlesGrid searchParams={searchParams} />
         </Suspense>
       </main>

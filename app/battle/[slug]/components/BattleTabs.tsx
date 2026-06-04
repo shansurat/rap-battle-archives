@@ -25,16 +25,16 @@ export function BattleTabs({
   battleName
 }: BattleTabsProps) {
   return (
-    <div className="sticky top-[64px] z-50 bg-zinc-950/80 backdrop-blur-xl border-y border-zinc-900">
+    <div className="sticky top-[64px] z-50 bg-black/80 backdrop-blur-xl border-y border-neutral-900">
       <div className="container mx-auto max-w-7xl px-6 sm:px-8">
         <div className="flex items-center w-full">
           {/* Sticky Title (Shows only when sticky) */}
           <div className={cn(
-            "flex items-center gap-4 transition-all duration-700 ease-in-out overflow-hidden shrink-0",
+            "flex items-center gap-4 transition-all duration-300 ease-in-out overflow-hidden shrink-0",
             isSticky ? "max-w-[400px] opacity-100" : "max-w-0 opacity-0"
           )}>
-            <div className="w-8 h-8 rounded-full bg-zinc-900 flex items-center justify-center border border-zinc-800 shrink-0">
-              <Shield className="w-4 h-4 text-zinc-600" />
+            <div className="w-8 h-8 rounded-none bg-neutral-900 flex items-center justify-center border border-neutral-800 shrink-0">
+              <Shield className="w-4 h-4 text-neutral-600" />
             </div>
             <span className="text-xs font-black uppercase tracking-tighter text-white truncate max-w-[300px] whitespace-nowrap">
               {battleName}
@@ -53,21 +53,21 @@ export function BattleTabs({
                 className={cn(
                   "relative flex items-center gap-3 px-10 py-6 text-[10px] font-black uppercase tracking-[0.3em] transition-all",
                   activeTab === tab.id
-                    ? "text-red-500"
-                    : "text-zinc-600 hover:text-zinc-400"
+                    ? "text-neutral-300"
+                    : "text-neutral-600 hover:text-neutral-400"
                 )}
               >
-                <tab.icon className={cn("w-4 h-4", activeTab === tab.id ? "text-red-600" : "text-zinc-800")} />
+                <tab.icon className={cn("w-4 h-4", activeTab === tab.id ? "text-neutral-300" : "text-neutral-800")} />
                 <span className="hidden sm:inline-flex items-center gap-1.5">
                   <span>{tab.label}</span>
                   {tab.id === "watch" && (
-                    <span className="px-1.5 py-0.5 text-[7px] font-black tracking-normal border border-red-500/30 bg-red-500/10 text-red-400 rounded uppercase leading-none">
+                    <span className="px-1.5 py-0.5 text-[7px] font-black tracking-normal border border-purple-500/30 bg-white text-black/10 text-neutral-400 rounded-none uppercase leading-none">
                       beta
                     </span>
                   )}
                 </span>
                 {activeTab === tab.id && (
-                  <div className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-red-600 shadow-[0_0_20px_rgba(220,38,38,0.8)]" />
+                  <div className="absolute bottom-[-1px] left-0 right-0 h-[2px] bg-white text-black -[0_0_20px_rgba(220,38,38,0.8)]" />
                 )}
               </button>
             ))}
@@ -75,7 +75,7 @@ export function BattleTabs({
 
           {/* Right Spacer (Grows only when NOT sticky) */}
           <div className={cn(
-            "transition-all duration-700 ease-in-out",
+            "transition-all duration-300 ease-in-out",
             isSticky ? "flex-[0.0001] opacity-0" : "flex-1 opacity-100"
           )} />
         </div>

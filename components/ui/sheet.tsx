@@ -60,7 +60,7 @@ function SheetContent({
       <SheetPrimitive.Content
         data-slot="sheet-content"
         className={cn(
-          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-[121] flex flex-col gap-4 shadow-lg transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-500",
+          "bg-background data-[state=open]:animate-in data-[state=closed]:animate-out fixed z-[121] flex flex-col gap-4  transition ease-in-out data-[state=closed]:duration-300 data-[state=open]:duration-300",
           side === "right" &&
           "data-[state=closed]:slide-out-to-right data-[state=open]:slide-in-from-right inset-y-0 right-0 h-full w-3/4 border-l sm:max-w-sm",
           side === "left" &&
@@ -75,8 +75,8 @@ function SheetContent({
       >
         {children}
         {showCloseButton && (
-          <SheetPrimitive.Close className="ring-offset-background focus:ring-ring data-[state=open]:bg-secondary absolute top-4 right-6 flex h-12 w-12 items-center justify-center rounded-full opacity-70 transition-all hover:bg-zinc-800 hover:opacity-100 focus:ring-2 focus:ring-offset-2 focus:outline-hidden disabled:pointer-events-none">
-            <XIcon className="size-8 text-zinc-400 hover:text-white" />
+          <SheetPrimitive.Close className="data-[state=open]:bg-secondary absolute top-4 right-6 flex h-12 w-12 items-center justify-center rounded-none opacity-70 transition-all hover:bg-neutral-800 hover:opacity-100 focus:outline-hidden disabled:pointer-events-none">
+            <XIcon className="size-8 text-neutral-400 hover:text-white" />
             <span className="sr-only">Close</span>
           </SheetPrimitive.Close>
         )}
@@ -100,7 +100,7 @@ function SheetHeader({
       <div className="flex gap-1.5 flex-1 min-w-0">{children}</div>
       <div className="flex items-center gap-2">
         {right}
-        <SheetPrimitive.Close className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0">
+        <SheetPrimitive.Close className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white shrink-0">
           <XIcon className="size-5" />
           <span className="sr-only">Close</span>
         </SheetPrimitive.Close>

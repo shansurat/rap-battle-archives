@@ -316,32 +316,32 @@ export default function CrewForm({
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         {/* Crew Profile Section */}
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">
               Crew Profile
             </h2>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="md:col-span-2 space-y-1.5">
-              <Label htmlFor="name" className="text-zinc-300 text-sm">
-                Crew Name <span className="text-red-500">*</span>
+              <Label htmlFor="name" className="text-neutral-300 text-sm">
+                Crew Name <span className="text-neutral-300">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. Uprising Fam"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", {
                   required: "Crew name is required",
                 })}
               />
               {errors.name && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.name.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Official crew name used across roster and battle records.
               </p>
             </div>
@@ -349,52 +349,52 @@ export default function CrewForm({
 
 
             <div className="md:col-span-2 space-y-1.5">
-              <Label htmlFor="aliases" className="text-zinc-300 text-sm">Aliases</Label>
+              <Label htmlFor="aliases" className="text-neutral-300 text-sm">Aliases</Label>
               <Input
                 id="aliases"
                 placeholder="e.g. Uprising, UPR"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.aliases}
                 {...register("aliases")}
               />
               {errors.aliases && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.aliases.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Comma-separated list of other names the crew is known by.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="region" className="text-zinc-300 text-sm">Region</Label>
+              <Label htmlFor="region" className="text-neutral-300 text-sm">Region</Label>
               <Input
                 id="region"
                 placeholder="e.g. Metro Manila"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 {...register("region")}
               />
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Primary location or region associated with this crew.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="country" className="text-zinc-300 text-sm">Country</Label>
+              <Label htmlFor="country" className="text-neutral-300 text-sm">Country</Label>
               <Input
                 id="country"
                 placeholder="e.g. Philippines"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 {...register("country")}
               />
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Country where the crew is based.
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="founded_year" className="text-zinc-300 text-sm">Founded Year</Label>
+              <Label htmlFor="founded_year" className="text-neutral-300 text-sm">Founded Year</Label>
               <Input
                 id="founded_year"
                 type="number"
@@ -402,29 +402,29 @@ export default function CrewForm({
                 min={1900}
                 max={2100}
                 placeholder="e.g. 2014"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 {...register("founded_year")}
               />
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Year the crew was formed (optional).
               </p>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Status</Label>
-              <label className="flex items-center gap-3 text-sm text-zinc-300 select-none">
+              <Label className="text-neutral-300 text-sm">Status</Label>
+              <label className="flex items-center gap-3 text-sm text-neutral-300 select-none">
                 <span className="relative inline-flex items-center cursor-pointer">
                   <input
                     type="checkbox"
                     {...register("is_active")}
                     className="sr-only peer"
                   />
-                  <div className="w-10 h-6 bg-zinc-700 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
-                  <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-full shadow-md transition-transform peer-checked:translate-x-4"></div>
+                  <div className="w-10 h-6 bg-neutral-700 rounded-none peer peer-checked:bg-green-500 transition-colors"></div>
+                  <div className="absolute left-1 top-1 w-4 h-4 bg-white rounded-none transition-transform peer-checked:translate-x-4"></div>
                 </span>
                 <span>Is Active</span>
               </label>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Inactive crews remain in records but are flagged as inactive.
               </p>
             </div>
@@ -433,15 +433,15 @@ export default function CrewForm({
 
         {/* Logo Section */}
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-zinc-100">Logo</h2>
+          <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-neutral-100">Logo</h2>
             {previewUrl && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={removeLogo}
-                className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+                className="border-purple-500/30 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300 text-xs"
               >
                 Remove Logo
               </Button>
@@ -467,9 +467,9 @@ export default function CrewForm({
                     updatePreview(file);
                   }
                 }}
-                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${isDragging
-                  ? "border-red-500 bg-zinc-800"
-                  : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                className={`relative w-full aspect-square border border-dashed rounded-none cursor-pointer transition-colors overflow-hidden ${isDragging
+                  ? "border-purple-500 bg-neutral-800"
+                  : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
                   }`}
               >
                 {previewUrl ? (
@@ -489,13 +489,13 @@ export default function CrewForm({
                   </>
                 ) : (
                   <div className="h-full w-full p-4 flex items-center justify-center text-center">
-                    <p className="text-sm text-zinc-400">
+                    <p className="text-sm text-neutral-400">
                       Drag and drop logo here, or click to browse.
                     </p>
                   </div>
                 )}
               </div>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Square image works best for consistent crew thumbnails.
               </p>
               <input
@@ -516,13 +516,13 @@ export default function CrewForm({
             </div>
             <div className="space-y-5">
               <div className="space-y-1.5">
-                <Label htmlFor="alt_text" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                  Alt Text {previewUrl && <span className="text-red-500">*</span>}
+                <Label htmlFor="alt_text" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                  Alt Text {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
@@ -534,20 +534,20 @@ export default function CrewForm({
                   })}
                 />
                 {errors.logo?.alt_text && (
-                  <p className="text-xs text-red-500">{errors.logo.alt_text.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.logo.alt_text.message}</p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Descriptive text for accessibility.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="caption" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                  Caption {previewUrl && <span className="text-red-500">*</span>}
+                <Label htmlFor="caption" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                  Caption {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="caption"
                   placeholder="e.g. Uprising Fam crew logo"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.caption}
@@ -559,20 +559,20 @@ export default function CrewForm({
                   })}
                 />
                 {errors.logo?.caption && (
-                  <p className="text-xs text-red-500">{errors.logo.caption.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.logo.caption.message}</p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Caption to display with the image.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="credit" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                  Credit {previewUrl && <span className="text-red-500">*</span>}
+                <Label htmlFor="credit" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                  Credit {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="credit"
                   placeholder="Designer or source credit"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.credit}
@@ -584,21 +584,21 @@ export default function CrewForm({
                   })}
                 />
                 {errors.logo?.credit && (
-                  <p className="text-xs text-red-500">{errors.logo.credit.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.logo.credit.message}</p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Design credit or source name.
                 </p>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="source_url" className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                  Source URL {previewUrl && <span className="text-red-500">*</span>}
+                <Label htmlFor="source_url" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                  Source URL {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="source_url"
                   type="url"
                   placeholder="https://..."
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
                   aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.source_url}
@@ -610,9 +610,9 @@ export default function CrewForm({
                   })}
                 />
                 {errors.logo?.source_url && (
-                  <p className="text-xs text-red-500">{errors.logo.source_url.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.logo.source_url.message}</p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Original source link to the image.
                 </p>
               </div>
@@ -622,8 +622,8 @@ export default function CrewForm({
 
         {/* Description Section */}
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">
               Description
             </h2>
           </div>
@@ -631,10 +631,10 @@ export default function CrewForm({
             <Textarea
               rows={12}
               placeholder={"# Crew Background\n\n- Origin story\n- Members and style\n\n**Notable battles:** ..."}
-              className="w-full min-h-[300px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
+              className="w-full min-h-[300px] border-neutral-800 bg-neutral-900 font-mono text-sm leading-6 text-neutral-100"
               {...register("description")}
             />
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-neutral-400">
               Write the profile in Markdown. You can use headings, lists, links,
               emphasis, and line breaks.
             </p>
@@ -643,8 +643,8 @@ export default function CrewForm({
 
         {/* Socials Section */}
         <section className="space-y-4">
-          <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-zinc-100">
+          <div className="border-b border-neutral-800 pb-2 flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-neutral-100">
               Social Links
             </h2>
             <Button
@@ -652,13 +652,13 @@ export default function CrewForm({
               variant="outline"
               size="sm"
               onClick={() => appendSocial({ platform: "", url: "" })}
-              className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+              className="h-8 border-neutral-700 bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
             >
               Add Social
             </Button>
           </div>
 
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-neutral-400">
             Add social profiles for this crew (e.g. YouTube, Facebook,
             Instagram).
           </p>
@@ -675,10 +675,10 @@ export default function CrewForm({
                       required: "Platform required",
                     })}
                     placeholder="Platform"
-                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   />
                   {errors.socials?.[index]?.platform && (
-                    <p className="text-xs text-red-500">
+                    <p className="text-xs text-neutral-300">
                       {errors.socials[index]?.platform?.message}
                     </p>
                   )}
@@ -690,10 +690,10 @@ export default function CrewForm({
                     })}
                     type="url"
                     placeholder="https://..."
-                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   />
                   {errors.socials?.[index]?.url && (
-                    <p className="text-xs text-red-500">
+                    <p className="text-xs text-neutral-300">
                       {errors.socials[index]?.url?.message}
                     </p>
                   )}
@@ -703,7 +703,7 @@ export default function CrewForm({
                   variant="outline"
                   size="sm"
                   onClick={() => removeSocial(index)}
-                  className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                  className="h-11 border-neutral-700 bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
                 >
                   Remove
                 </Button>
@@ -713,21 +713,21 @@ export default function CrewForm({
         </section>
 
         <section className="space-y-4">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">
               Publishing Details
             </h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label htmlFor="slug" className="text-zinc-300 text-sm">
-                Slug <span className="text-red-500">*</span>
+              <Label htmlFor="slug" className="text-neutral-300 text-sm">
+                Slug <span className="text-neutral-300">*</span>
               </Label>
               <div className="relative">
                 <Input
                   id="slug"
                   placeholder="e.g. uprising-fam"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white pr-10"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white pr-10"
                   aria-invalid={errors.slug || (watchedSlug && slugExists) ? true : undefined}
                   {...register("slug", {
                     required: "Slug is required",
@@ -743,7 +743,7 @@ export default function CrewForm({
                     {slugCheckLoading ? (
                       <Loader2 className="w-4 h-4 text-blue-500 animate-spin" />
                     ) : slugExists ? (
-                      <X className="w-4 h-4 text-red-500" />
+                      <X className="w-4 h-4 text-neutral-300" />
                     ) : (
                       <Check className="w-4 h-4 text-green-500" />
                     )}
@@ -751,22 +751,22 @@ export default function CrewForm({
                 )}
               </div>
               {errors.slug && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.slug.message as string}
                 </p>
               )}
               {watchedSlug && !errors.slug && slugExists && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   This slug already exists. Please choose a different one.
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Unique URL slug for this crew (e.g. uprising-fam).
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">
-                Publishing Status <span className="text-red-500">*</span>
+              <Label className="text-neutral-300 text-sm">
+                Publishing Status <span className="text-neutral-300">*</span>
               </Label>
               <PublishedStatusDropdown
                 id="status"
@@ -782,11 +782,11 @@ export default function CrewForm({
                 {...register("status", { required: "Status is required" })}
               />
               {errors.status && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.status.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Controls content visibility: published, unlisted, or draft.
               </p>
             </div>
@@ -794,7 +794,7 @@ export default function CrewForm({
         </section>
       </div>
 
-      <div className="flex-shrink-0 border-t border-zinc-800 bg-zinc-950 px-6 py-4 flex justify-between">
+      <div className="flex-shrink-0 border-t border-neutral-800 bg-black px-6 py-4 flex justify-between">
         <Button
           type="button"
           variant="outline"
@@ -802,14 +802,14 @@ export default function CrewForm({
             reset();
             if (onClose) onClose();
           }}
-          className="mr-2 h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700 px-6"
+          className="mr-2 h-11 border-neutral-700 bg-neutral-800 text-neutral-300 hover:bg-neutral-700 px-6"
         >
           Cancel
         </Button>
 
         <Button
           type="submit"
-          className="bg-red-600 text-white font-bold h-11 px-8 hover:bg-red-500 shadow-lg shadow-red-900/20"
+          className="bg-white text-black text-white font-bold h-11 px-8 hover:bg-white -purple-900/20"
           disabled={
             !isValid ||
             !logoMetadataComplete ||

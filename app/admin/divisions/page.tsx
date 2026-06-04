@@ -248,14 +248,14 @@ export default function AdminDivisionsPage() {
     }
 
     return sortAsc ? (
-      <ArrowUp size={14} className="text-red-500" />
+      <ArrowUp size={14} className="text-neutral-300" />
     ) : (
-      <ArrowDown size={14} className="text-red-500" />
+      <ArrowDown size={14} className="text-neutral-300" />
     );
   };
 
   const renderColumnLabelColor = (column: SortKey) => {
-    if (sortBy === column) return "text-red-400";
+    if (sortBy === column) return "text-neutral-400";
     return "";
   };
 
@@ -334,7 +334,7 @@ export default function AdminDivisionsPage() {
   if (error) {
     return (
       <div className="w-full p-4">
-        <p className="text-red-400">Error loading divisions: {error.message}</p>
+        <p className="text-neutral-400">Error loading divisions: {error.message}</p>
       </div>
     );
   }
@@ -344,7 +344,7 @@ export default function AdminDivisionsPage() {
       <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
-          className="flex min-w-[220px] items-center justify-between rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-200 hover:bg-zinc-800"
+          className="flex min-w-[220px] items-center justify-between rounded-none border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-200 hover:bg-neutral-800"
           onClick={() => setSortDropdownOpen((open) => !open)}
           aria-haspopup="listbox"
           aria-expanded={sortDropdownOpen}
@@ -354,10 +354,10 @@ export default function AdminDivisionsPage() {
           </span>
           <span className="ml-4 flex items-center gap-2">
             <span
-              className={`rounded border px-2 py-0.5 text-xs ${
+              className={`rounded-none border px-2 py-0.5 text-xs ${
                 sortAsc
-                  ? "border-zinc-700 bg-zinc-800 text-zinc-200"
-                  : "border-zinc-700 bg-zinc-900 text-zinc-400"
+                  ? "border-neutral-700 bg-neutral-800 text-neutral-200"
+                  : "border-neutral-700 bg-neutral-900 text-neutral-400"
               }`}
             >
               {sortAsc ? "Asc" : "Desc"}
@@ -366,14 +366,14 @@ export default function AdminDivisionsPage() {
           </span>
         </button>
         {sortDropdownOpen && (
-          <div className="absolute right-0 z-50 mt-1 w-full rounded border border-zinc-700 bg-zinc-900 shadow-lg">
+          <div className="absolute right-0 z-50 mt-1 w-full rounded-none border border-neutral-700 bg-neutral-900">
             {sortColumns.map((opt) => (
               <button
                 key={opt.value}
-                className={`w-full px-3 py-2 text-left text-sm hover:bg-zinc-800 ${
+                className={`w-full px-3 py-2 text-left text-sm hover:bg-neutral-800 ${
                   sortBy === opt.value
-                    ? "bg-zinc-800 font-semibold text-red-500"
-                    : "text-zinc-200"
+                    ? "bg-neutral-800 font-semibold text-neutral-300"
+                    : "text-neutral-200"
                 }`}
                 onClick={() => {
                   setSortBy(opt.value);
@@ -385,13 +385,13 @@ export default function AdminDivisionsPage() {
                 {opt.label}
               </button>
             ))}
-            <div className="mt-1 flex items-center justify-between border-t border-zinc-800 px-3 py-2">
-              <span className="text-xs text-zinc-400">Sort direction</span>
+            <div className="mt-1 flex items-center justify-between border-t border-neutral-800 px-3 py-2">
+              <span className="text-xs text-neutral-400">Sort direction</span>
               <button
-                className={`ml-2 rounded border border-zinc-700 px-2 py-0.5 text-xs ${
+                className={`ml-2 rounded-none border border-neutral-700 px-2 py-0.5 text-xs ${
                   sortAsc
-                    ? "bg-zinc-800 text-zinc-200"
-                    : "bg-zinc-900 text-zinc-400"
+                    ? "bg-neutral-800 text-neutral-200"
+                    : "bg-neutral-900 text-neutral-400"
                 }`}
                 onClick={() => {
                   setSortAsc((prev) => !prev);
@@ -415,14 +415,14 @@ export default function AdminDivisionsPage() {
           setPage(1);
         }}
         placeholder="Filter divisions..."
-        className="min-w-[180px] rounded border border-zinc-700 bg-zinc-900 px-3 py-1.5 text-sm text-zinc-200 focus:outline-none focus:ring-1 focus:ring-red-600"
+        className="min-w-[180px] rounded-none border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-200 focus:outline-none"
         aria-label="Filter divisions"
       />
 
       <button
         type="button"
         onClick={() => setAddSheetOpen(true)}
-        className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-red-500"
+        className="rounded-none bg-white text-black px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white"
       >
         Add New Division
       </button>
@@ -433,12 +433,12 @@ export default function AdminDivisionsPage() {
     <div className="flex h-full w-full flex-col">
       {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
 
-      <div className="relative min-h-0 flex-1 overflow-auto border border-zinc-800 bg-zinc-900">
+      <div className="relative min-h-0 flex-1 overflow-auto border border-neutral-800 bg-neutral-900">
         <table className="w-full min-w-[1360px] table-fixed border-separate border-spacing-0 text-left text-xs">
-          <thead className="bg-zinc-800 text-xs font-bold uppercase text-zinc-400">
+          <thead className="bg-neutral-800 text-xs font-bold uppercase text-neutral-400">
             <tr>
               <th
-                className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs font-bold uppercase text-zinc-400 hover:text-white transition-colors"
+                className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap border-r border-neutral-600/50 bg-neutral-800 p-2.5 text-xs font-bold uppercase text-neutral-400 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "name")}
                 role="button"
@@ -451,7 +451,7 @@ export default function AdminDivisionsPage() {
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
+                className="sticky top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("slug")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "slug")}
                 role="button"
@@ -464,7 +464,7 @@ export default function AdminDivisionsPage() {
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 text-xs font-bold uppercase text-zinc-400 hover:text-white transition-colors"
+                className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap border-r border-neutral-600/50 bg-neutral-800 p-2.5 text-xs font-bold uppercase text-neutral-400 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("league_name")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "league_name")}
                 role="button"
@@ -477,7 +477,7 @@ export default function AdminDivisionsPage() {
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
+                className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("status")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "status")}
                 role="button"
@@ -490,7 +490,7 @@ export default function AdminDivisionsPage() {
                 </div>
               </th>
               <th
-                className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap border-r border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
+                className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("created_at")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "created_at")}
                 role="button"
@@ -503,7 +503,7 @@ export default function AdminDivisionsPage() {
                 </div>
               </th>
               <th
-                className="sticky right-0 top-0 z-50 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap border-l border-zinc-600/50 bg-zinc-800 p-2.5 hover:text-white transition-colors"
+                className="sticky right-0 top-0 z-50 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap border-l border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
                 onClick={() => handleHeaderSort("updated_at")}
                 onKeyDown={(event) => handleHeaderSortKeyDown(event, "updated_at")}
                 role="button"
@@ -517,55 +517,55 @@ export default function AdminDivisionsPage() {
               </th>
             </tr>
           </thead>
-          <tbody className="divide-y divide-zinc-800">
+          <tbody className="divide-y divide-neutral-800">
             {isLoading
               ? Array.from({ length: skeletonRowCount }).map((_, idx) => (
-                  <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10">
+                  <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10">
                     <td className="sticky left-0 z-30 p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 bg-zinc-900 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <Skeleton className="h-8 w-8 rounded-full bg-zinc-800" />
-                        <Skeleton className="h-4 w-40 bg-zinc-800" />
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 bg-neutral-900 px-3 py-2 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                        <Skeleton className="h-8 w-8 rounded-none bg-neutral-800" />
+                        <Skeleton className="h-4 w-40 bg-neutral-800" />
                       </div>
                     </td>
-                    <td colSpan={5} className="group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      <Skeleton className="h-4 w-full bg-zinc-800/30" />
+                    <td colSpan={5} className="group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      <Skeleton className="h-4 w-full bg-neutral-800/30" />
                     </td>
                   </tr>
                 ))
               : paginatedDivisions.map((division) => (
                   <tr
                     key={division.id}
-                    className="group h-12 odd:bg-zinc-900/30 even:bg-zinc-900/10 hover:bg-zinc-800/50"
+                    className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50"
                   >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-200 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                        <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-                          <span className="text-[10px] font-semibold text-zinc-500">D</span>
+                      <div className="absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                        <div className="relative flex h-7 w-7 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900">
+                          <span className="text-[10px] font-semibold text-neutral-500">D</span>
                         </div>
                         <div className="min-w-0 flex-1">
                           <button
                             type="button"
-                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                            className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
                             onClick={() => openEditSheet(division)}
                             aria-label={`Edit ${division.name || "division"}`}
                             title="Edit division"
                           >
                             {division.name || "-"}
                           </button>
-                          <div className="truncate text-[9px] font-mono font-light normal-case text-zinc-500">
+                          <div className="truncate text-[9px] font-mono font-light normal-case text-neutral-500">
                             {division.id}
                           </div>
                         </div>
 
                       </div>
                     </td>
-                    <td className="min-w-[220px] w-[220px] px-3 border-r border-zinc-600/50 text-xs text-zinc-300 font-mono text-[10px] group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
-                      {division.slug || <span className="text-zinc-500 font-sans">—</span>}
+                    <td className="min-w-[220px] w-[220px] px-3 border-r border-neutral-600/50 text-xs text-neutral-300 font-mono text-[10px] group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {division.slug || <span className="text-neutral-500 font-sans">—</span>}
                     </td>
                     <td className="relative z-0 min-w-[280px] w-[280px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-zinc-300 border-r border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                         {division.organization?.logo?.public_url ? (
-                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-800 shrink-0">
+                          <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-800 shrink-0">
                             <Image
                               src={division.organization.logo.public_url}
                               alt={division.organization.name || "Logo"}
@@ -574,7 +574,7 @@ export default function AdminDivisionsPage() {
                             />
                           </div>
                         ) : (
-                          <div className="relative w-8 h-8 rounded-full overflow-hidden border border-zinc-700 bg-zinc-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-zinc-500">
+                          <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-neutral-500">
                             {(division.organization?.name || "O").charAt(0)}
                           </div>
                         )}
@@ -583,17 +583,17 @@ export default function AdminDivisionsPage() {
                             <>
                               <Link 
                                 href={`?edit-organization=${division.organization.id}&name=${encodeURIComponent(division.organization.name || "")}`}
-                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-red-500 focus-visible:text-red-500"
+                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
                                 title={division.organization.name || "Organization"}
                               >
                                 {division.organization.name}
                               </Link>
-                              <div className="truncate text-[9px] font-mono font-light text-zinc-500">
+                              <div className="truncate text-[9px] font-mono font-light text-neutral-500">
                                 {division.organization.id}
                               </div>
                             </>
                           ) : (
-                            <span className="text-zinc-500">—</span>
+                            <span className="text-neutral-500">—</span>
                           )}
                         </div>
                         {division.organization ? (
@@ -601,7 +601,7 @@ export default function AdminDivisionsPage() {
                             <Link
                               href={`/leagues/${division.organization.slug}`}
                               target="_blank"
-                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-500 opacity-0 group-hover:opacity-100 hover:bg-zinc-700 hover:text-zinc-300 transition-all focus:opacity-100"
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100"
                               aria-label={`Open public page for ${division.organization.name || "organization"}`}
                               title="Open public organization page in new tab"
                             >
@@ -609,7 +609,7 @@ export default function AdminDivisionsPage() {
                             </Link>
                           ) : (
                             <span
-                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-zinc-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-700/50 opacity-0 group-hover:opacity-100 transition-all"
                               aria-hidden="true"
                             >
                               <ExternalLink size={13} />
@@ -619,14 +619,14 @@ export default function AdminDivisionsPage() {
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[140px] w-[140px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center border-r border-neutral-600/50 px-3 py-2 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                         <span
-                          className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
+                          className={`inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${
                             division.status === "active"
-                              ? "bg-green-950/30 text-green-500 border border-green-900/50 shadow-[0_0_10px_rgba(34,197,94,0.1)]"
+                              ? "bg-green-950/30 text-green-500 border border-green-900/50 -[0_0_10px_rgba(34,197,94,0.1)]"
                               : division.status === "inactive"
                                 ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
-                                : "bg-zinc-900 text-zinc-500 border border-zinc-800"
+                                : "bg-neutral-900 text-neutral-500 border border-neutral-800"
                           }`}
                         >
                           {division.status === "active"
@@ -640,12 +640,12 @@ export default function AdminDivisionsPage() {
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                         {formatHumanReadableDate(division.created_at)}
                       </div>
                     </td>
                     <td className="relative z-0 min-w-[180px] w-[180px] p-0">
-                      <div className="absolute inset-0 flex items-center border-r border-zinc-600/50 px-3 py-2 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
+                      <div className="absolute inset-0 flex items-center border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                         {formatHumanReadableDate(division.updated_at)}
                       </div>
                     </td>
@@ -671,17 +671,17 @@ export default function AdminDivisionsPage() {
       <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
         <SheetContent
           side="right"
-          className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
+          className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none"
         >
           <SheetHeader
-            className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4"
+            className="flex flex-row items-center gap-4 border-b border-neutral-800 px-6 py-4"
             right={
               editDivision?.slug ? (
                 <a
                   href={`/divisions/${editDivision.slug}`}
                   target="_blank"
                   rel="noreferrer noopener"
-                  className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                  className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white shrink-0"
                   title="Open public division page"
                 >
                   <ExternalLink size={16} />
@@ -689,21 +689,21 @@ export default function AdminDivisionsPage() {
               ) : null
             }
           >
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-              <span className="text-xl text-zinc-500">D</span>
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900">
+              <span className="text-xl text-neutral-500">D</span>
             </div>
             <div>
-              <SheetTitle className="mt-0 text-zinc-100">
-                Add {addName ? <span className="text-red-500">{addName}</span> : "New Division"}
+              <SheetTitle className="mt-0 text-neutral-100">
+                Add {addName ? <span className="text-neutral-300">{addName}</span> : "New Division"}
               </SheetTitle>
-              <SheetDescription className="text-zinc-400">
+              <SheetDescription className="text-neutral-400">
                 Create a division without leaving the roster table.
               </SheetDescription>
             </div>
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col">
             {createError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+              <p className="mb-4 rounded-none border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-purple-300">
                 {createError}
               </p>
             ) : null}
@@ -719,24 +719,24 @@ export default function AdminDivisionsPage() {
       <Sheet open={editSheetOpen} onOpenChange={setEditSheetOpen}>
         <SheetContent
           side="right"
-          className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none"
+          className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none"
         >
-          <SheetHeader className="flex flex-row items-center gap-4 border-b border-zinc-800 px-6 py-4">
-            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-full border border-zinc-700 bg-zinc-900">
-              <span className="text-xl text-zinc-500">D</span>
+          <SheetHeader className="flex flex-row items-center gap-4 border-b border-neutral-800 px-6 py-4">
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900">
+              <span className="text-xl text-neutral-500">D</span>
             </div>
             <div>
-              <SheetTitle className="mt-0 text-zinc-100">
-                Edit {editName ? <span className="text-red-500">{editName}</span> : "Division"}
+              <SheetTitle className="mt-0 text-neutral-100">
+                Edit {editName ? <span className="text-neutral-300">{editName}</span> : "Division"}
               </SheetTitle>
-              <SheetDescription className="text-zinc-400">
+              <SheetDescription className="text-neutral-400">
                 {editDivision?.id}
               </SheetDescription>
             </div>
           </SheetHeader>
           <div className="flex min-h-0 flex-1 flex-col">
             {editError ? (
-              <p className="mb-4 rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+              <p className="mb-4 rounded-none border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-purple-300">
                 {editError}
               </p>
             ) : null}

@@ -47,7 +47,7 @@ const formatCount = (count: number, singular: string, plural: string) => {
 };
 
 const avatarColors = [
-  "bg-red-600/25 text-red-100",
+  "bg-white text-black/25 text-purple-100",
   "bg-orange-600/25 text-orange-100",
   "bg-amber-600/25 text-amber-100",
   "bg-emerald-600/25 text-emerald-100",
@@ -145,14 +145,14 @@ export default function TournamentDropdown({
           aria-invalid={ariaInvalid}
           disabled={isDisabled}
           className={cn(
-            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed",
+            "h-11 w-full justify-between border-neutral-800 bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed",
             triggerClassName,
           )}
         >
           {selectedTournament ? (
             <span className="flex min-w-0 items-center gap-2 text-left">
               {selectedTournament.logo_url ? (
-                <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-full bg-transparent border border-zinc-800">
+                <span className="relative h-6 w-6 shrink-0 overflow-hidden rounded-none bg-transparent border border-neutral-800">
                   <Image
                     src={selectedTournament.logo_url}
                     alt={selectedTournament.logo_alt_text || selectedTournament.name || "Tournament logo"}
@@ -162,7 +162,7 @@ export default function TournamentDropdown({
                 </span>
               ) : (
                 <span className={cn(
-                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[8px] font-bold",
+                  "flex h-6 w-6 shrink-0 items-center justify-center rounded-none text-[8px] font-bold",
                   getFallbackClasses(selectedTournament.name || "T")
                 )}>
                   {getInitial(selectedTournament.name || "T")}
@@ -170,13 +170,13 @@ export default function TournamentDropdown({
               )}
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">{selectedTournament.name || `Tournament ${selectedTournament.year}`}</span>
-                <span className="shrink-0 text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                <span className="shrink-0 text-[10px] font-mono text-neutral-500 uppercase tracking-wider">
                     {selectedTournament.year}
                 </span>
               </span>
             </span>
           ) : (
-            <span className="truncate text-zinc-400">
+            <span className="truncate text-neutral-400">
               {loading ? "Loading tournaments..." : tournamentOptions.length === 0 ? "No available tournaments" : placeholder}
             </span>
           )}
@@ -186,7 +186,7 @@ export default function TournamentDropdown({
                 role="button"
                 tabIndex={0}
                 aria-label="Clear selected tournament"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-none text-neutral-500 opacity-70 transition-colors hover:text-neutral-400"
                 onClick={(e) => {
                   e.stopPropagation();
                   onValueChange("");
@@ -202,7 +202,7 @@ export default function TournamentDropdown({
                 <X className="h-4 w-4" />
               </span>
             )}
-            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500 opacity-70" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-neutral-500 opacity-70" />
           </span>
         </Button>
       </PopoverTrigger>
@@ -219,7 +219,7 @@ export default function TournamentDropdown({
             placeholder="Search tournament..."
             value={search}
             onValueChange={setSearch}
-            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+            className="h-11 border-0 px-0 ring-0 focus:outline-none focus-visible:outline-none"
           />
           <CommandList onMouseLeave={() => setHoveredId(null)}>
             <CommandEmpty>No tournament found.</CommandEmpty>
@@ -231,10 +231,10 @@ export default function TournamentDropdown({
                   onMouseEnter={() => setHoveredId(tournament.id)}
                   className={cn(
                     "flex cursor-pointer transition-colors",
-                    "data-[selected=true]:!bg-zinc-800 data-[selected=true]:!text-white",
+                    "data-[selected=true]:!bg-neutral-800 data-[selected=true]:!text-white",
                     hoveredId === tournament.id && value !== tournament.id
-                      ? "!bg-zinc-800 !text-white"
-                      : "text-zinc-100 hover:text-white",
+                      ? "!bg-neutral-800 !text-white"
+                      : "text-neutral-100 hover:text-white",
                   )}
                   onSelect={() => {
                     onValueChange(tournament.id);
@@ -244,7 +244,7 @@ export default function TournamentDropdown({
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <span className="flex min-w-0 items-start gap-2">
                       {tournament.logo_url ? (
-                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-full bg-transparent border border-zinc-800">
+                        <span className="relative mt-0.5 h-8 w-8 shrink-0 overflow-hidden rounded-none bg-transparent border border-neutral-800">
                           <Image
                             src={tournament.logo_url}
                             alt={tournament.logo_alt_text || tournament.name || "Tournament logo"}
@@ -254,7 +254,7 @@ export default function TournamentDropdown({
                         </span>
                       ) : (
                         <span className={cn(
-                          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                          "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-[10px] font-bold",
                           getFallbackClasses(tournament.name || "T")
                         )}>
                           {getInitial(tournament.name || "T")}
@@ -263,11 +263,11 @@ export default function TournamentDropdown({
                       <span className="flex min-w-0 flex-col">
                         <span className="flex min-w-0 items-center gap-2">
                           <span className="truncate font-medium">{tournament.name || "Unnamed Tournament"}</span>
-                          <span className="shrink-0 text-[10px] font-mono text-zinc-500 font-bold">
+                          <span className="shrink-0 text-[10px] font-mono text-neutral-500 font-bold">
                             {tournament.year}
                           </span>
                         </span>
-                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-zinc-400">
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-neutral-400">
                           {tournament.organization_name && (
                             <span>{tournament.organization_name}</span>
                           )}
@@ -280,7 +280,7 @@ export default function TournamentDropdown({
                         </span>
                       </span>
                     </span>
-                    {value === tournament.id && <Check className="mt-0.5 h-4 w-4 shrink-0 text-red-500" />}
+                    {value === tournament.id && <Check className="mt-0.5 h-4 w-4 shrink-0 text-neutral-300" />}
                   </span>
                 </CommandItem>
               ))}

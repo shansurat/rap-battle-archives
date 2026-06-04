@@ -136,7 +136,7 @@ export const DatepickerCalendar: React.FC<DatepickerCalendarProps> = ({
   }
 
   return (
-    <div className={cn("bg-background p-4 rounded-lg shadow w-fit", className)}>
+    <div className={cn("bg-background p-4 rounded-none  w-fit", className)}>
       <div className="flex items-center justify-between mb-2 gap-2">
         <Button
           type="button"
@@ -211,7 +211,7 @@ export const DatepickerCalendar: React.FC<DatepickerCalendarProps> = ({
                     variant={isSameDay(date, selected) ? "default" : "ghost"}
                     size="icon"
                     className={cn(
-                      "w-8 h-8 rounded-full mx-auto my-1",
+                      "w-8 h-8 rounded-none mx-auto my-1",
                       !isSameMonth(date, month) && "text-muted-foreground/55",
                       isSameDay(date, selected) &&
                         "bg-primary text-primary-foreground",

@@ -12,7 +12,7 @@ type EmceeChipProps = {
 };
 
 const avatarColors = [
-  "bg-red-600/25 text-red-100",
+  "bg-white text-black/25 text-purple-100",
   "bg-orange-600/25 text-orange-100",
   "bg-amber-600/25 text-amber-100",
   "bg-emerald-600/25 text-emerald-100",
@@ -43,13 +43,13 @@ export default function EmceeChip({
   return (
     <div
       className={cn(
-        "group flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-full border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/80 transition-all",
+        "group flex items-center gap-2 pl-1 pr-1.5 py-1 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/80 transition-all",
         className
       )}
     >
       {/* Avatar */}
       {avatarUrl ? (
-        <div className="relative h-5 w-5 shrink-0 overflow-hidden rounded-full">
+        <div className="relative h-5 w-5 shrink-0 overflow-hidden rounded-none">
           <Image
             src={avatarUrl}
             alt={stageName}
@@ -59,7 +59,7 @@ export default function EmceeChip({
         </div>
       ) : (
         <div className={cn(
-          "h-5 w-5 shrink-0 flex items-center justify-center rounded-full text-[8px] font-bold",
+          "h-5 w-5 shrink-0 flex items-center justify-center rounded-none text-[8px] font-bold",
           getFallbackClasses(stageName)
         )}>
           {getInitial(stageName)}
@@ -67,7 +67,7 @@ export default function EmceeChip({
       )}
 
       {/* Name */}
-      <span className="text-[11px] font-medium text-zinc-300 group-hover:text-zinc-100 truncate max-w-[120px]">
+      <span className="text-[11px] font-medium text-neutral-300 group-hover:text-neutral-100 truncate max-w-[120px]">
         {stageName}
       </span>
 
@@ -80,7 +80,7 @@ export default function EmceeChip({
             e.stopPropagation();
             onRemove();
           }}
-          className="h-4 w-4 flex items-center justify-center rounded-full hover:bg-red-500/20 text-zinc-500 hover:text-red-400 transition-colors"
+          className="h-4 w-4 flex items-center justify-center rounded-none hover:bg-white text-black/20 text-neutral-500 hover:text-neutral-400 transition-colors"
         >
           <X className="h-2.5 w-2.5" />
         </button>

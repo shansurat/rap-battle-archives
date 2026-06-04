@@ -40,7 +40,7 @@ type EventSeriesDropdownProps = {
 };
 
 const avatarColors = [
-  "bg-red-600/25 text-red-100",
+  "bg-white text-black/25 text-purple-100",
   "bg-orange-600/25 text-orange-100",
   "bg-amber-600/25 text-amber-100",
   "bg-emerald-600/25 text-emerald-100",
@@ -151,14 +151,14 @@ export default function EventSeriesDropdown({
           aria-invalid={ariaInvalid}
           disabled={!leagueId || loading}
           className={cn(
-            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
+            "h-11 w-full justify-between border-neutral-800 bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
             triggerClassName,
           )}
         >
           {selectedSeries ? (
             <span className="flex min-w-0 items-center gap-2 text-left">
               <span className={cn(
-                "flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[8px] font-bold",
+                "flex h-6 w-6 shrink-0 items-center justify-center rounded-none text-[8px] font-bold",
                 getFallbackClasses(selectedSeries.name)
               )}>
                 {getInitial(selectedSeries.name)}
@@ -166,14 +166,14 @@ export default function EventSeriesDropdown({
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">{selectedSeries.name}</span>
                 {selectedSeries.first_event_year && (
-                  <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
+                  <span className="shrink-0 text-[10px] font-normal text-neutral-500 font-mono">
                     Est. {selectedSeries.first_event_year}
                   </span>
                 )}
               </span>
             </span>
           ) : (
-            <span className="truncate text-zinc-400">
+            <span className="truncate text-neutral-400">
               {loading ? "Loading series..." : leagueId ? placeholder : "Select organization first"}
             </span>
           )}
@@ -183,7 +183,7 @@ export default function EventSeriesDropdown({
                 role="button"
                 tabIndex={0}
                 aria-label="Clear selected series"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-none text-neutral-500 opacity-70 transition-colors hover:text-neutral-400"
                 onClick={(event) => {
                   event.stopPropagation();
                   onValueChange("");
@@ -199,7 +199,7 @@ export default function EventSeriesDropdown({
                 <X className="h-4 w-4" />
               </span>
             )}
-            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500 opacity-70" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-neutral-500 opacity-70" />
           </span>
         </Button>
       </PopoverTrigger>
@@ -216,7 +216,7 @@ export default function EventSeriesDropdown({
             placeholder="Search series..."
             value={search}
             onValueChange={setSearch}
-            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+            className="h-11 border-0 px-0 ring-0 focus:outline-none focus-visible:outline-none"
           />
           <CommandList onMouseLeave={() => setHoveredId(null)}>
             <CommandEmpty>
@@ -232,10 +232,10 @@ export default function EventSeriesDropdown({
                   onMouseEnter={() => setHoveredId(series.id)}
                   className={cn(
                     "flex cursor-pointer transition-colors",
-                    "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
+                    "data-[selected=true]:bg-transparent data-[selected=true]:text-neutral-100",
                     value === series.id || hoveredId === series.id
-                      ? "!bg-zinc-800 !text-white"
-                      : "text-zinc-100 hover:text-white",
+                      ? "!bg-neutral-800 !text-white"
+                      : "text-neutral-100 hover:text-white",
                   )}
                   onSelect={() => {
                     onValueChange(series.id);
@@ -245,7 +245,7 @@ export default function EventSeriesDropdown({
                   <span className="flex min-w-0 flex-1 items-start justify-between gap-3">
                     <span className="flex min-w-0 items-start gap-2">
                       <span className={cn(
-                        "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[10px] font-bold",
+                        "mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-none text-[10px] font-bold",
                         getFallbackClasses(series.name)
                       )}>
                         {getInitial(series.name)}
@@ -256,12 +256,12 @@ export default function EventSeriesDropdown({
                             {series.name}
                           </span>
                           {series.first_event_year && (
-                            <span className="shrink-0 text-[10px] font-normal text-zinc-500 font-mono">
+                            <span className="shrink-0 text-[10px] font-normal text-neutral-500 font-mono">
                               Est. {series.first_event_year}
                             </span>
                           )}
                         </span>
-                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-zinc-400">
+                        <span className="flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-[11px] leading-4 text-neutral-400">
                           {series.organization_name && (
                             <span>
                               {series.organization_name}

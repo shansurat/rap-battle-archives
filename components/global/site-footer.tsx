@@ -3,30 +3,30 @@ import Link from "next/link";
 
 export function SiteFooter() {
   return (
-    <footer className="w-full border-t border-zinc-800 bg-zinc-950 flex py-8 sm:py-12 mt-auto">
+    <footer className="w-full border-t border-neutral-800 bg-black flex py-8 sm:py-12 mt-auto">
       <div className="container mx-auto max-w-7xl px-4 sm:px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
         <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-zinc-300 tracking-wider uppercase">
+          <p className="text-sm font-semibold text-neutral-300 tracking-wider uppercase">
             Rap Battle Archives
           </p>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-neutral-500">
             &copy; 2026 All rights reserved. Built for the culture.
           </p>
         </div>
         <div className="flex gap-4">
-          <Link href="/emcees" className="text-xs text-zinc-400 hover:text-red-500 transition-colors uppercase tracking-wider font-semibold">
+          <Link href="/emcees" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             The Roster
           </Link>
-          <Link href="/crews" className="text-xs text-zinc-400 hover:text-red-500 transition-colors uppercase tracking-wider font-semibold">
+          <Link href="/crews" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Crews
           </Link>
-          <Link href="/leagues" className="text-xs text-zinc-400 hover:text-red-500 transition-colors uppercase tracking-wider font-semibold">
+          <Link href="/leagues" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Leagues
           </Link>
-          <Link href="/battles" className="text-xs text-zinc-400 hover:text-red-500 transition-colors uppercase tracking-wider font-semibold">
+          <Link href="/battles" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Battles
           </Link>
-          <Link href="/admin/emcees" className="text-xs text-zinc-400 hover:text-white transition-colors uppercase tracking-wider font-semibold">
+          <Link href="/admin/emcees" className="text-xs text-neutral-400 hover:text-white transition-colors uppercase tracking-wider font-semibold">
             Admin Access
           </Link>
         </div>

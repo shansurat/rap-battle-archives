@@ -160,13 +160,13 @@ export default function YoutubeVideoDropdown({
           aria-invalid={ariaInvalid}
           disabled={isTriggerLoading}
           className={cn(
-            "h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed",
+            "h-11 w-full justify-between border-neutral-800 bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white disabled:opacity-50 disabled:cursor-not-allowed",
             triggerClassName
           )}
         >
           {selectedVideo ? (
             <span className="flex min-w-0 items-center gap-2 text-left">
-              <div className="relative h-6 w-10 shrink-0 overflow-hidden rounded bg-black">
+              <div className="relative h-6 w-10 shrink-0 overflow-hidden rounded-none bg-black">
                  <Image 
                     src={`https://img.youtube.com/vi/${selectedVideo.youtube_id}/mqdefault.jpg`}
                     alt=""
@@ -177,10 +177,10 @@ export default function YoutubeVideoDropdown({
               <span className="truncate text-xs">{selectedVideo.youtube_title}</span>
             </span>
           ) : (
-            <span className="flex items-center gap-2 truncate text-zinc-400">
+            <span className="flex items-center gap-2 truncate text-neutral-400">
               {isTriggerLoading ? (
                 <>
-                  <Loader2 className="h-3.5 w-3.5 animate-spin text-zinc-500" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-neutral-500" />
                   <span>Loading videos...</span>
                 </>
               ) : (
@@ -193,7 +193,7 @@ export default function YoutubeVideoDropdown({
               <span
                 role="button"
                 tabIndex={0}
-                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400 cursor-pointer"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-none text-neutral-500 opacity-70 transition-colors hover:text-neutral-400 cursor-pointer"
                 onClick={(e) => {
                   e.stopPropagation();
                   if (onValueChange) onValueChange("");
@@ -209,7 +209,7 @@ export default function YoutubeVideoDropdown({
                 <X className="h-4 w-4" />
               </span>
             )}
-            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500 opacity-70" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-neutral-500 opacity-70" />
           </span>
         </Button>
       </PopoverTrigger>
@@ -222,26 +222,26 @@ export default function YoutubeVideoDropdown({
             placeholder="Search YouTube videos..."
             value={search}
             onValueChange={setSearch}
-            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+            className="h-11 border-0 px-0 ring-0 focus:outline-none focus-visible:outline-none"
           />
-          <div className="px-3 py-1.5 bg-zinc-950 border-b border-zinc-800 text-[10px] font-mono text-zinc-500 flex justify-between items-center">
+          <div className="px-3 py-1.5 bg-black border-b border-neutral-800 text-[10px] font-mono text-neutral-500 flex justify-between items-center">
             <span>
               {search.trim() ? (
                 <>
-                  Showing <span className="text-zinc-300 font-bold">{visibleVideoOptions.length}</span> of{" "}
-                  <span className="text-red-500 font-semibold">{dbTotalCount}</span> matching
+                  Showing <span className="text-neutral-300 font-bold">{visibleVideoOptions.length}</span> of{" "}
+                  <span className="text-neutral-300 font-semibold">{dbTotalCount}</span> matching
                 </>
               ) : (
                 <>
-                  Showing <span className="text-zinc-300 font-bold">{visibleVideoOptions.length}</span> of{" "}
-                  <span className="text-zinc-300 font-bold">{videoOptions.length}</span> recent
+                  Showing <span className="text-neutral-300 font-bold">{visibleVideoOptions.length}</span> of{" "}
+                  <span className="text-neutral-300 font-bold">{videoOptions.length}</span> recent
                 </>
               )}
             </span>
-            <span className="flex items-center gap-1.5 text-zinc-600">
-              {loading && <Loader2 className="h-3 w-3 animate-spin text-red-500" />}
+            <span className="flex items-center gap-1.5 text-neutral-600">
+              {loading && <Loader2 className="h-3 w-3 animate-spin text-neutral-300" />}
               <span>
-                Total: <span className="font-bold text-zinc-400">{dbTotalCount}</span>
+                Total: <span className="font-bold text-neutral-400">{dbTotalCount}</span>
               </span>
             </span>
           </div>
@@ -250,8 +250,8 @@ export default function YoutubeVideoDropdown({
             onWheel={(e) => e.stopPropagation()}
           >
             {isSearching && filteredVideoOptions.length === 0 ? (
-              <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-zinc-500">
-                <Loader2 className="h-5 w-5 animate-spin text-red-500" />
+              <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-neutral-500">
+                <Loader2 className="h-5 w-5 animate-spin text-neutral-300" />
                 <span>Searching database...</span>
               </div>
             ) : (
@@ -265,10 +265,10 @@ export default function YoutubeVideoDropdown({
                       onMouseEnter={() => setHoveredId(video.id)}
                       className={cn(
                         "flex cursor-pointer transition-colors p-2",
-                        "data-[selected=true]:bg-transparent data-[selected=true]:text-zinc-100",
+                        "data-[selected=true]:bg-transparent data-[selected=true]:text-neutral-100",
                         value === video.id || hoveredId === video.id
-                          ? "!bg-zinc-800 !text-white"
-                          : "text-zinc-100 hover:text-white",
+                          ? "!bg-neutral-800 !text-white"
+                          : "text-neutral-100 hover:text-white",
                       )}
                       onSelect={() => {
                         if (onSelect) onSelect(video);
@@ -277,7 +277,7 @@ export default function YoutubeVideoDropdown({
                       }}
                     >
                       <div className="flex w-full items-start gap-3">
-                        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded border border-zinc-700 bg-black">
+                        <div className="relative aspect-video w-24 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-black">
                           <Image 
                             src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
                             alt=""
@@ -289,7 +289,7 @@ export default function YoutubeVideoDropdown({
                           <span className="text-sm font-medium leading-tight">
                             {video.youtube_title}
                           </span>
-                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-zinc-500">
+                          <div className="mt-1.5 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-neutral-500">
                             <span className="flex items-center gap-1">
                               <Eye size={10} /> {formatViews(video.view_count)}
                             </span>
@@ -303,7 +303,7 @@ export default function YoutubeVideoDropdown({
                             </span>
                           </div>
                         </div>
-                        {value === video.id && <Check className="h-4 w-4 shrink-0 text-red-500" />}
+                        {value === video.id && <Check className="h-4 w-4 shrink-0 text-neutral-300" />}
                       </div>
                     </CommandItem>
                   ))}

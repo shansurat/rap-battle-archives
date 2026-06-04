@@ -79,9 +79,9 @@ const sidebarGroups = [
 
 function getLinkClass(isActive: boolean, collapsed: boolean) {
   return isActive
-    ? `flex w-full items-center rounded-md text-sm font-semibold bg-red-900 text-white border border-red-700 ${collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
+    ? `flex w-full items-center rounded-none text-sm font-semibold bg-purple-900 text-white border border-neutral-700 ${collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
     }`
-    : `flex w-full items-center rounded-md text-sm font-semibold text-zinc-300 hover:text-white transition-colors ${collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
+    : `flex w-full items-center rounded-none text-sm font-semibold text-neutral-300 hover:text-white transition-colors ${collapsed ? "justify-center px-0 py-2" : "gap-2 px-3 py-2"
     }`;
 }
 
@@ -111,10 +111,10 @@ export function AdminSidebar({
 
   return (
     <aside
-      className={`z-[70] h-full shrink-0 border-r border-zinc-900 bg-zinc-950 flex flex-col transition-all duration-200 ${collapsed ? "w-[80px]" : "w-[250px]"
+      className={`z-[70] h-full shrink-0 border-r border-neutral-900 bg-black flex flex-col transition-all duration-200 ${collapsed ? "w-[80px]" : "w-[250px]"
         }`}
     >
-      <div className="h-[56px] shrink-0 border-b border-zinc-900 flex items-center">
+      <div className="h-[56px] shrink-0 border-b border-neutral-900 flex items-center">
         <div className="flex w-full items-center justify-center gap-2">
           <h1 className="text-xl font-black text-white md:text-2xl leading-none">RBA</h1>
 
@@ -122,15 +122,15 @@ export function AdminSidebar({
       </div>
 
       {!collapsed && (
-        <div className="p-2 border-b border-zinc-900">
+        <div className="p-2 border-b border-neutral-900">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-zinc-400 truncatez">{userEmail}</p>
+            <p className="text-xs font-bold text-neutral-400 truncatez">{userEmail}</p>
             <button
               onClick={handleSignOut}
-              className="p-2 rounded-lg hover:bg-red-950/30 text-zinc-600 hover:text-red-500 transition-all group"
+              className="p-2 rounded-none hover:bg-neutral-900 text-neutral-600 hover:text-neutral-300 transition-all group"
               title="Sign out"
             >
-              <LogOut size={14} className="group-hover:-translate-x-0.5 transition-transform" />
+              <LogOut size={14} className="transition-transform" />
             </button>
           </div>
         </div>
@@ -144,7 +144,7 @@ export function AdminSidebar({
             className={index > 0 ? "mt-5" : ""}
           >
             {!collapsed && (
-              <p className="px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-zinc-500">
+              <p className="px-1 text-[10px] font-bold uppercase tracking-[0.14em] text-neutral-500">
                 {group.title}
               </p>
             )}
@@ -163,8 +163,8 @@ export function AdminSidebar({
                     href={item.href}
                     className={cn(
                       getLinkClass(isActive, collapsed),
-                      !collapsed && isSub && "pl-9 text-zinc-400 hover:bg-zinc-900/50 border-transparent",
-                      !collapsed && isSub && isActive && "bg-red-950/30 text-red-400 border-red-900/50"
+                      !collapsed && isSub && "pl-9 text-neutral-400 hover:bg-neutral-900/50 border-transparent",
+                      !collapsed && isSub && isActive && "bg-neutral-900 text-neutral-400 border-neutral-800"
                     )}
                     title={collapsed ? item.label : undefined}
                   >
@@ -172,8 +172,8 @@ export function AdminSidebar({
                       isSub ? (
                         <div className="flex h-4 w-4 items-center justify-center">
                           <div className={cn(
-                            "h-1 w-1 rounded-full bg-zinc-700 transition-colors",
-                            isActive && "bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.5)]"
+                            "h-1 w-1 rounded-none bg-neutral-700 transition-colors",
+                            isActive && "bg-white text-black -[0_0_8px_rgba(239,68,68,0.5)]"
                           )} />
                         </div>
                       ) : (
@@ -191,12 +191,12 @@ export function AdminSidebar({
         ))}
       </div>
 
-      <div className="mt-3 border-t border-zinc-900 py-2.5 flex items-center justify-center">
+      <div className="mt-3 border-t border-neutral-900 py-2.5 flex items-center justify-center">
         <button
           type="button"
           onClick={onToggle}
           aria-label={collapsed ? "Expand sidebar" : "Collapse sidebar"}
-          className="inline-flex h-7 w-7 items-center justify-center rounded text-zinc-500 hover:text-zinc-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-700/60 transition-colors"
+          className="inline-flex h-7 w-7 items-center justify-center rounded-none text-neutral-500 hover:text-neutral-200 focus-visible:outline-none transition-colors"
         >
           {collapsed ? <ChevronRight size={16} /> : <ChevronLeft size={16} />}
         </button>

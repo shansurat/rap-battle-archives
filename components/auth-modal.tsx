@@ -17,7 +17,7 @@ interface AuthModalProps {
 export function AuthModal({ isOpen, onOpenChange, activeTab, onTabChange }: AuthModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[420px] p-8 bg-[#445566] border-none text-white shadow-2xl">
+      <DialogContent className="sm:max-w-[420px] p-8 bg-neutral-950 border border-neutral-800 text-white">
         {activeTab === "login" ? (
           <LoginForm onSwitch={() => onTabChange("sign-up")} />
         ) : (

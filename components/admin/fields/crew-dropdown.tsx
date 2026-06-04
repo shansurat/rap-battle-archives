@@ -139,7 +139,7 @@ export default function CrewDropdown({
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
-          className="!h-11 min-h-11 w-full justify-between border-zinc-800 bg-zinc-900 text-white hover:bg-zinc-800 hover:text-white"
+          className="!h-11 min-h-11 w-full justify-between border-neutral-800 bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white"
         >
           {selectedCrew ? (
             <span className="flex min-w-0 items-center gap-2 text-left">
@@ -153,21 +153,21 @@ export default function CrewDropdown({
                   />
                 </span>
               ) : (
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-[10px] font-semibold text-zinc-500">
+                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-none border border-neutral-700 bg-neutral-900 text-[10px] font-semibold text-neutral-500">
                   <Users className="h-3 w-3" />
                 </span>
               )}
               <span className="flex min-w-0 items-center gap-2">
                 <span className="truncate">{selectedCrew.name}</span>
                 {selectedCrew.founded_year ? (
-                  <span className="shrink-0 text-[10px] font-normal text-zinc-500">
+                  <span className="shrink-0 text-[10px] font-normal text-neutral-500">
                     since {selectedCrew.founded_year}
                   </span>
                 ) : null}
               </span>
             </span>
           ) : (
-            <span className="truncate text-zinc-400">
+            <span className="truncate text-neutral-400">
               {isLoading ? "Loading crews..." : placeholder}
             </span>
           )}
@@ -177,7 +177,7 @@ export default function CrewDropdown({
                 role="button"
                 tabIndex={0}
                 aria-label="Clear selected crew"
-                className="inline-flex h-6 w-6 items-center justify-center rounded-sm text-zinc-500 opacity-70 transition-colors hover:text-zinc-400"
+                className="inline-flex h-6 w-6 items-center justify-center rounded-none text-neutral-500 opacity-70 transition-colors hover:text-neutral-400"
                 onClick={(event) => {
                   event.stopPropagation();
                   onValueChange("");
@@ -193,7 +193,7 @@ export default function CrewDropdown({
                 <X className="h-4 w-4" />
               </span>
             )}
-            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500 opacity-70" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-neutral-500 opacity-70" />
           </span>
         </Button>
       </PopoverTrigger>
@@ -206,7 +206,7 @@ export default function CrewDropdown({
             placeholder="Search crews..."
             value={search}
             onValueChange={setSearch}
-            className="h-11 border-0 px-0 shadow-none ring-0 focus:outline-none focus-visible:outline-none focus-visible:ring-0"
+            className="h-11 border-0 px-0 ring-0 focus:outline-none focus-visible:outline-none"
           />
           <CommandList>
             <CommandEmpty>No crews found.</CommandEmpty>
@@ -217,8 +217,8 @@ export default function CrewDropdown({
                   value={crew.name}
                   className={
                     value === crew.id
-                      ? "bg-zinc-800 text-white hover:bg-zinc-700 data-[selected=true]:bg-zinc-800 data-[selected=true]:text-white"
-                      : "text-zinc-100 hover:bg-zinc-800/80 hover:text-white data-[selected=true]:bg-zinc-800/80 data-[selected=true]:text-white"
+                      ? "bg-neutral-800 text-white hover:bg-neutral-700 data-[selected=true]:bg-neutral-800 data-[selected=true]:text-white"
+                      : "text-neutral-100 hover:bg-neutral-800/80 hover:text-white data-[selected=true]:bg-neutral-800/80 data-[selected=true]:text-white"
                   }
                   onSelect={() => {
                     onValueChange(crew.id);
@@ -237,7 +237,7 @@ export default function CrewDropdown({
                           />
                         </span>
                       ) : (
-                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-zinc-700 bg-zinc-900 text-zinc-500">
+                        <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-none border border-neutral-700 bg-neutral-900 text-neutral-500">
                           <Users className="h-4 w-4" />
                         </span>
                       )}
@@ -245,12 +245,12 @@ export default function CrewDropdown({
                         <span className="flex min-w-0 items-center gap-2">
                           <span className="truncate">{crew.name}</span>
                           {crew.founded_year ? (
-                            <span className="shrink-0 text-[10px] font-normal text-zinc-500">
+                            <span className="shrink-0 text-[10px] font-normal text-neutral-500">
                               since {crew.founded_year}
                             </span>
                           ) : null}
                         </span>
-                        <span className="text-[11px] leading-4 text-zinc-400">
+                        <span className="text-[11px] leading-4 text-neutral-400">
                           {crew.slug || "No slug"} · {formatCount(crew.member_count, "member", "members")}
                         </span>
                       </span>

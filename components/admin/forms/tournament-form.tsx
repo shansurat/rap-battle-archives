@@ -412,23 +412,23 @@ export default function TournamentForm({
           <section className="space-y-6">
             <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
               <div className="space-y-1.5">
-                <Label htmlFor="name" className="text-sm font-medium text-zinc-300">
-                  Tournament Name <span className="text-red-500">*</span>
+                <Label htmlFor="name" className="text-sm font-medium text-neutral-300">
+                  Tournament Name <span className="text-neutral-300">*</span>
                 </Label>
                 <Input
                   id="name"
                   placeholder="Isabuhay 2025"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white focus:ring-red-500"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   {...register("name", { required: "Name is required" })}
                 />
                 {errors.name && (
-                  <p className="text-xs text-red-500">{errors.name.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.name.message}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="organization_id" className="text-sm font-medium text-zinc-300">
-                  Organization <span className="text-red-500">*</span>
+                <Label htmlFor="organization_id" className="text-sm font-medium text-neutral-300">
+                  Organization <span className="text-neutral-300">*</span>
                 </Label>
                 <input type="hidden" {...register("organization_id", { required: "Organization is required" })} />
                 <LeagueDropdown
@@ -437,12 +437,12 @@ export default function TournamentForm({
                   onValueChange={(val) => setValue("organization_id", val, { shouldDirty: true, shouldValidate: true })}
                 />
                 {errors.organization_id && (
-                  <p className="text-xs text-red-500">{errors.organization_id.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.organization_id.message}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="series_id" className="text-sm font-medium text-zinc-300">
+                <Label htmlFor="series_id" className="text-sm font-medium text-neutral-300">
                   Tournament Series
                 </Label>
                 <input type="hidden" {...register("series_id")} />
@@ -453,19 +453,19 @@ export default function TournamentForm({
                   onValueChange={(val) => setValue("series_id", val, { shouldDirty: true, shouldValidate: true })}
                 />
                 {errors.series_id && (
-                  <p className="text-xs text-red-500">{errors.series_id.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.series_id.message}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="year" className="text-sm font-medium text-zinc-300">
-                  Tournament Year <span className="text-red-500">*</span>
+                <Label htmlFor="year" className="text-sm font-medium text-neutral-300">
+                  Tournament Year <span className="text-neutral-300">*</span>
                 </Label>
                 <Input
                   id="year"
                   type="number"
                   placeholder="2025"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white focus:ring-red-500"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   {...register("year", {
                     required: "Year is required",
                     valueAsNumber: true,
@@ -473,21 +473,21 @@ export default function TournamentForm({
                   })}
                 />
                 {errors.year && (
-                  <p className="text-xs text-red-500">{errors.year.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.year.message}</p>
                 )}
               </div>
             </div>
           </section>
 
           <section className="space-y-6">
-            <div className="flex items-center justify-between border-b border-zinc-800 pb-2">
-              <h2 className="text-base font-semibold text-zinc-100">Tournament Results</h2>
+            <div className="flex items-center justify-between border-b border-neutral-800 pb-2">
+              <h2 className="text-base font-semibold text-neutral-100">Tournament Results</h2>
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={() => appendPlacement({ placement: placementsFields.length + 1, emcee_ids: [] })}
-                className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-300 hover:bg-zinc-800"
+                className="h-8 border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-300 hover:bg-neutral-800"
               >
                 <Plus className="mr-1 h-3.5 w-3.5" />
                 Add Placement
@@ -496,25 +496,25 @@ export default function TournamentForm({
 
             <div className="">
               {placementsFields.length === 0 && (
-                <div className="text-center py-6 text-sm text-zinc-500 border border-dashed border-zinc-800 rounded-md">
+                <div className="text-center py-6 text-sm text-neutral-500 border border-dashed border-neutral-800 rounded-none">
                   No placements added yet.
                 </div>
               )}
               {placementsFields.map((field, index) => {
                 const currentEmceeIds = watch(`placements.${index}.emcee_ids`) || [];
                 return (
-                  <div key={field.id} className="flex flex-row items-center gap-4 rounded-md border border-zinc-800 bg-zinc-950 p-4">
+                  <div key={field.id} className="flex flex-row items-center gap-4 rounded-none border border-neutral-800 bg-black p-4">
                     <div className="w-16 shrink-0 space-y-1.5">
-                      <Label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Rank</Label>
+                      <Label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Rank</Label>
                       <Input
                         type="number"
                         {...register(`placements.${index}.placement`, { valueAsNumber: true, required: true })}
-                        className="h-11 border-zinc-800 bg-zinc-900 text-center text-white focus:ring-red-500"
+                        className="h-11 border-neutral-800 bg-neutral-900 text-center text-white"
                         min={1}
                       />
                     </div>
                     <div className="flex-1 space-y-1.5 min-w-0">
-                      <Label className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">Emcees</Label>
+                      <Label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Emcees</Label>
                       <input type="hidden" {...register(`placements.${index}.emcee_ids`)} />
                       <EmceeChiplist
                         id={`placement-emcees-${index}`}
@@ -529,7 +529,7 @@ export default function TournamentForm({
                         variant="ghost"
                         size="icon"
                         onClick={() => removePlacement(index)}
-                        className="h-11 w-11 text-zinc-500 hover:text-red-400 hover:bg-zinc-900"
+                        className="h-11 w-11 text-neutral-500 hover:text-neutral-400 hover:bg-neutral-900"
                       >
                         <Trash2 className="h-4 w-4" />
                       </Button>
@@ -541,8 +541,8 @@ export default function TournamentForm({
           </section>
 
           <section className="space-y-6">
-            <div className="border-b border-zinc-800 pb-2">
-              <h2 className="text-base font-semibold text-zinc-100">Tournament Logo</h2>
+            <div className="border-b border-neutral-800 pb-2">
+              <h2 className="text-base font-semibold text-neutral-100">Tournament Logo</h2>
             </div>
 
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
@@ -558,8 +558,8 @@ export default function TournamentForm({
                     if (file) updateLogoPreview(file);
                   }}
                   className={cn(
-                    "relative aspect-square w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors",
-                    isLogoDragging ? "border-red-500 bg-zinc-800" : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                    "relative aspect-square w-full cursor-pointer overflow-hidden rounded-none border border-dashed transition-colors",
+                    isLogoDragging ? "border-purple-500 bg-neutral-800" : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
                   )}
                 >
                   {logoPreviewUrl ? (
@@ -571,11 +571,11 @@ export default function TournamentForm({
                     </>
                   ) : (
                     <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-                      <p className="text-sm text-zinc-400">Drag and drop logo here, or click to browse.</p>
+                      <p className="text-sm text-neutral-400">Drag and drop logo here, or click to browse.</p>
                     </div>
                   )}
                 </div>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Use a clean square logo for best table and sheet presentation.
                 </p>
                 <input type="file" ref={logoInputRef} className="hidden" accept="image/*" name="image" onChange={(e) => { const file = e.target.files?.[0]; if (file) updateLogoPreview(file); }} />
@@ -587,7 +587,7 @@ export default function TournamentForm({
                     variant="outline"
                     size="sm"
                     onClick={removeLogo}
-                    className="h-8 w-full border-red-500/30 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                    className="h-8 w-full border-purple-500/30 text-xs text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300"
                   >
                     Remove Logo
                   </Button>
@@ -596,40 +596,40 @@ export default function TournamentForm({
 
               <div className="space-y-5">
                 <div className="space-y-1.5">
-                  <Label htmlFor="logo_alt_text" className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                    Alt Text {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  <Label htmlFor="logo_alt_text" className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                    Alt Text {logoPreviewUrl && <span className="text-neutral-300">*</span>}
                   </Label>
-                  <Input id="logo_alt_text" placeholder="Description of the logo" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!logoPreviewUrl} {...register("logo.alt_text", { required: logoPreviewUrl ? "Alt text is required" : false })} />
-                  {errors.logo?.alt_text && <p className="text-xs text-red-500">{errors.logo.alt_text.message}</p>}
+                  <Input id="logo_alt_text" placeholder="Description of the logo" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!logoPreviewUrl} {...register("logo.alt_text", { required: logoPreviewUrl ? "Alt text is required" : false })} />
+                  {errors.logo?.alt_text && <p className="text-xs text-neutral-300">{errors.logo.alt_text.message}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="logo_caption" className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                    Caption {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  <Label htmlFor="logo_caption" className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                    Caption {logoPreviewUrl && <span className="text-neutral-300">*</span>}
                   </Label>
-                  <Input id="logo_caption" placeholder="e.g. Tournament official logo" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!logoPreviewUrl} {...register("logo.caption", { required: logoPreviewUrl ? "Caption is required" : false })} />
-                  {errors.logo?.caption && <p className="text-xs text-red-500">{errors.logo.caption.message}</p>}
+                  <Input id="logo_caption" placeholder="e.g. Tournament official logo" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!logoPreviewUrl} {...register("logo.caption", { required: logoPreviewUrl ? "Caption is required" : false })} />
+                  {errors.logo?.caption && <p className="text-xs text-neutral-300">{errors.logo.caption.message}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="logo_credit" className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                    Credit {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  <Label htmlFor="logo_credit" className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                    Credit {logoPreviewUrl && <span className="text-neutral-300">*</span>}
                   </Label>
-                  <Input id="logo_credit" placeholder="Designer or source credit" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!logoPreviewUrl} {...register("logo.credit", { required: logoPreviewUrl ? "Credit is required" : false })} />
-                  {errors.logo?.credit && <p className="text-xs text-red-500">{errors.logo.credit.message}</p>}
+                  <Input id="logo_credit" placeholder="Designer or source credit" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!logoPreviewUrl} {...register("logo.credit", { required: logoPreviewUrl ? "Credit is required" : false })} />
+                  {errors.logo?.credit && <p className="text-xs text-neutral-300">{errors.logo.credit.message}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="logo_source_url" className={`text-sm ${!logoPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                    Source URL {logoPreviewUrl && <span className="text-red-500">*</span>}
+                  <Label htmlFor="logo_source_url" className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                    Source URL {logoPreviewUrl && <span className="text-neutral-300">*</span>}
                   </Label>
-                  <Input id="logo_source_url" type="url" placeholder="https://..." className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!logoPreviewUrl} {...register("logo.source_url", { required: logoPreviewUrl ? "Source URL is required" : false })} />
-                  {errors.logo?.source_url && <p className="text-xs text-red-500">{errors.logo.source_url.message}</p>}
+                  <Input id="logo_source_url" type="url" placeholder="https://..." className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!logoPreviewUrl} {...register("logo.source_url", { required: logoPreviewUrl ? "Source URL is required" : false })} />
+                  {errors.logo?.source_url && <p className="text-xs text-neutral-300">{errors.logo.source_url.message}</p>}
                 </div>
               </div>
             </div>
           </section>
 
           <section className="space-y-6">
-            <div className="border-b border-zinc-800 pb-2">
-              <h2 className="text-base font-semibold text-zinc-100">Tournament Poster</h2>
+            <div className="border-b border-neutral-800 pb-2">
+              <h2 className="text-base font-semibold text-neutral-100">Tournament Poster</h2>
             </div>
 
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
@@ -645,8 +645,8 @@ export default function TournamentForm({
                     if (file) updatePosterPreview(file);
                   }}
                   className={cn(
-                    "relative aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-md border border-dashed transition-colors",
-                    isPosterDragging ? "border-red-500 bg-zinc-800" : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                    "relative aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-none border border-dashed transition-colors",
+                    isPosterDragging ? "border-purple-500 bg-neutral-800" : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
                   )}
                 >
                   {posterPreviewUrl ? (
@@ -658,11 +658,11 @@ export default function TournamentForm({
                     </>
                   ) : (
                     <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-                      <p className="text-sm text-zinc-400">Drag and drop poster here, or click to browse.</p>
+                      <p className="text-sm text-neutral-400">Drag and drop poster here, or click to browse.</p>
                     </div>
                   )}
                 </div>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Recommended ratio: 2:3 for poster and social previews.
                 </p>
                 <input type="file" ref={posterInputRef} className="hidden" accept="image/*" name="poster_image" onChange={(e) => { const file = e.target.files?.[0]; if (file) updatePosterPreview(file); }} />
@@ -674,7 +674,7 @@ export default function TournamentForm({
                     variant="outline"
                     size="sm"
                     onClick={removePoster}
-                    className="h-8 w-full border-red-500/30 text-xs text-red-400 hover:bg-red-500/10 hover:text-red-300"
+                    className="h-8 w-full border-purple-500/30 text-xs text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300"
                   >
                     Remove Poster
                   </Button>
@@ -683,47 +683,47 @@ export default function TournamentForm({
 
               <div className="space-y-5">
                 <div className="space-y-1.5">
-                  <Label htmlFor="poster_alt_text" className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                    Alt Text {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  <Label htmlFor="poster_alt_text" className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                    Alt Text {posterPreviewUrl && <span className="text-neutral-300">*</span>}
                   </Label>
-                  <Input id="poster_alt_text" placeholder="Description of the poster" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!posterPreviewUrl} {...register("poster.alt_text", { required: posterPreviewUrl ? "Alt text is required" : false })} />
-                  {errors.poster?.alt_text && <p className="text-xs text-red-500">{errors.poster.alt_text.message}</p>}
+                  <Input id="poster_alt_text" placeholder="Description of the poster" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!posterPreviewUrl} {...register("poster.alt_text", { required: posterPreviewUrl ? "Alt text is required" : false })} />
+                  {errors.poster?.alt_text && <p className="text-xs text-neutral-300">{errors.poster.alt_text.message}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="poster_caption" className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                    Caption {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  <Label htmlFor="poster_caption" className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                    Caption {posterPreviewUrl && <span className="text-neutral-300">*</span>}
                   </Label>
-                  <Input id="poster_caption" placeholder="e.g. Tournament official poster" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!posterPreviewUrl} {...register("poster.caption", { required: posterPreviewUrl ? "Caption is required" : false })} />
-                  {errors.poster?.caption && <p className="text-xs text-red-500">{errors.poster.caption.message}</p>}
+                  <Input id="poster_caption" placeholder="e.g. Tournament official poster" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!posterPreviewUrl} {...register("poster.caption", { required: posterPreviewUrl ? "Caption is required" : false })} />
+                  {errors.poster?.caption && <p className="text-xs text-neutral-300">{errors.poster.caption.message}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="poster_credit" className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                    Credit {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  <Label htmlFor="poster_credit" className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                    Credit {posterPreviewUrl && <span className="text-neutral-300">*</span>}
                   </Label>
-                  <Input id="poster_credit" placeholder="Designer or source credit" className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!posterPreviewUrl} {...register("poster.credit", { required: posterPreviewUrl ? "Credit is required" : false })} />
-                  {errors.poster?.credit && <p className="text-xs text-red-500">{errors.poster.credit.message}</p>}
+                  <Input id="poster_credit" placeholder="Designer or source credit" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!posterPreviewUrl} {...register("poster.credit", { required: posterPreviewUrl ? "Credit is required" : false })} />
+                  {errors.poster?.credit && <p className="text-xs text-neutral-300">{errors.poster.credit.message}</p>}
                 </div>
                 <div className="space-y-1.5">
-                  <Label htmlFor="poster_source_url" className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}>
-                    Source URL {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  <Label htmlFor="poster_source_url" className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
+                    Source URL {posterPreviewUrl && <span className="text-neutral-300">*</span>}
                   </Label>
-                  <Input id="poster_source_url" type="url" placeholder="https://..." className="h-11 border-zinc-800 bg-zinc-900 text-white" disabled={!posterPreviewUrl} {...register("poster.source_url", { required: posterPreviewUrl ? "Source URL is required" : false })} />
-                  {errors.poster?.source_url && <p className="text-xs text-red-500">{errors.poster.source_url.message}</p>}
+                  <Input id="poster_source_url" type="url" placeholder="https://..." className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!posterPreviewUrl} {...register("poster.source_url", { required: posterPreviewUrl ? "Source URL is required" : false })} />
+                  {errors.poster?.source_url && <p className="text-xs text-neutral-300">{errors.poster.source_url.message}</p>}
                 </div>
               </div>
             </div>
           </section>
 
           <section className="space-y-6">
-            <div className="border-b border-zinc-800 pb-2">
-              <h2 className="text-base font-semibold text-zinc-100">URL & Visibility</h2>
+            <div className="border-b border-neutral-800 pb-2">
+              <h2 className="text-base font-semibold text-neutral-100">URL & Visibility</h2>
             </div>
 
             <div className="grid grid-cols-1 gap-x-8 gap-y-6 md:grid-cols-2">
               <SlugField id="slug" label="Slug" placeholder="isabuhay-2025" register={register} errors={errors.slug} watchValue={watchedSlug} table="tournaments" pathname="/tournaments" mode={mode} originalSlug={initialValues.slug || ""} description="Unique URL identifier for this tournament." />
               <div className="space-y-1.5">
-                <Label htmlFor="status" className="text-sm font-medium text-zinc-300">
-                  Publishing Status <span className="text-red-500">*</span>
+                <Label htmlFor="status" className="text-sm font-medium text-neutral-300">
+                  Publishing Status <span className="text-neutral-300">*</span>
                 </Label>
                 <input type="hidden" {...register("status")} />
                 <PublishedStatusDropdown
@@ -731,7 +731,7 @@ export default function TournamentForm({
                   options={publishingStatusOptions}
                   onValueChange={(val) => setValue("status", val, { shouldDirty: true })}
                 />
-                {errors.status && <p className="text-xs text-red-500">{errors.status.message}</p>}
+                {errors.status && <p className="text-xs text-neutral-300">{errors.status.message}</p>}
               </div>
             </div>
           </section>
@@ -740,19 +740,19 @@ export default function TournamentForm({
 
       <div
         className={cn(
-          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          "flex-shrink-0 overflow-hidden border-t bg-black px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
           finalCanSubmit
-            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            ? "max-h-16 border-neutral-800 py-2.5 opacity-100 translate-y-0"
             : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
         )}
         aria-hidden={!finalCanSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
-          <div className="min-w-0 text-zinc-500">
+          <div className="min-w-0 text-neutral-500">
             {mode === "edit" && updatedAtLabel ? (
               <span>
                 Last updated at:{" "}
-                <span className="text-zinc-400">{updatedAtLabel}</span>
+                <span className="text-neutral-400">{updatedAtLabel}</span>
               </span>
             ) : null}
           </div>
@@ -761,14 +761,14 @@ export default function TournamentForm({
               type="button"
               variant="outline"
               onClick={handleResetForm}
-              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              className="h-8 border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
             >
               Reset
             </Button>
 
             <Button
               type="submit"
-              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              className="h-8 bg-white text-black px-3 text-xs font-semibold text-white hover:bg-white"
               disabled={isSubmitDisabled}
             >
               {isSubmitting && (

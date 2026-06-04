@@ -177,17 +177,17 @@ export default function YoutubeVideoForm({
       className="flex h-full w-full flex-col overflow-hidden"
     >
       {mode === "add" && (
-        <div className="w-full bg-zinc-950 border-b border-zinc-800/80 px-6 py-2 flex flex-col gap-0 shrink-0">
+        <div className="w-full bg-black border-b border-neutral-800/80 px-6 py-2 flex flex-col gap-0 shrink-0">
           <div className="flex items-center gap-3">
-            <Youtube className="h-5 w-5 text-red-500 shrink-0" />
+            <Youtube className="h-5 w-5 text-neutral-300 shrink-0" />
             <div className="relative flex-1 flex items-center">
-              <span className="text-zinc-600 text-sm select-none shrink-0 font-medium font-mono">youtube.com/watch?v=</span>
+              <span className="text-neutral-600 text-sm select-none shrink-0 font-medium font-mono">youtube.com/watch?v=</span>
               <input
                 id="youtube_id"
                 type="text"
                 autoComplete="off"
                 placeholder="dQw4w9WgXcQ"
-                className="h-9 w-full bg-transparent border-0 p-0 text-sm text-zinc-100 placeholder-zinc-600 focus:outline-none focus:ring-0 focus-visible:ring-0 focus:bg-transparent focus-visible:bg-transparent active:bg-transparent font-mono"
+                className="h-9 w-full bg-transparent border-0 p-0 text-sm text-neutral-100 placeholder-neutral-600 focus:outline-none focus:bg-transparent focus-visible:bg-transparent active:bg-transparent font-mono"
                 aria-invalid={!!errors.youtube_id}
                 onKeyDown={(e) => {
                   if (e.key === "Enter") {
@@ -209,38 +209,38 @@ export default function YoutubeVideoForm({
                 <button
                   type="button"
                   onClick={handleResetForm}
-                  className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 transition-all flex items-center shrink-0 bg-transparent border-0 p-0 active:scale-95 duration-200"
+                  className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 transition-all flex items-center shrink-0 bg-transparent border-0 p-0 duration-200"
                 >
                   Clear
                 </button>
-                <span className="text-zinc-800 text-[10px] font-bold select-none shrink-0">•</span>
+                <span className="text-neutral-800 text-[10px] font-bold select-none shrink-0">•</span>
               </>
             )}
             <button
               type="button"
               onClick={handleLoadDetails}
               disabled={isLoadingDetails || !youtubeIdValue}
-              className="text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-400 disabled:text-zinc-700 disabled:cursor-not-allowed transition-all flex items-center gap-1.5 shrink-0 bg-transparent border-0 p-0 active:scale-95 duration-200"
+              className="text-[10px] font-bold uppercase tracking-widest text-neutral-300 hover:text-neutral-400 disabled:text-neutral-700 disabled:cursor-not-allowed transition-all flex items-center gap-1.5 shrink-0 bg-transparent border-0 p-0 duration-200"
             >
               {isLoadingDetails && (
-                <Loader2 className="h-3 w-3 animate-spin text-zinc-500" />
+                <Loader2 className="h-3 w-3 animate-spin text-neutral-500" />
               )}
               <span>load youtube details</span>
             </button>
           </div>
 
           {errors.youtube_id && (
-            <p className="text-xs text-red-500 mt-1">{errors.youtube_id.message}</p>
+            <p className="text-xs text-neutral-300 mt-1">{errors.youtube_id.message}</p>
           )}
           {detailsError && (
-            <div className="text-xs text-red-400 font-medium flex items-center gap-1 mt-1 bg-red-950/30 border border-red-900/50 rounded-lg p-2">
+            <div className="text-xs text-neutral-400 font-medium flex items-center gap-1 mt-1 bg-neutral-900 border border-neutral-800 rounded-none p-2">
               <span>⚠</span> {detailsError}
             </div>
           )}
         </div>
       )}
       {loadedData && mode === "add" && (
-        <div className="w-full bg-black border-b border-zinc-900 aspect-video relative overflow-hidden shrink-0 shadow-2xl">
+        <div className="w-full bg-black border-b border-neutral-900 aspect-video relative overflow-hidden shrink-0">
           <NativeYoutubePlayer
             youtubeId={loadedData.youtube_id}
             className="w-full h-full aspect-video bg-black"
@@ -255,22 +255,22 @@ export default function YoutubeVideoForm({
             <>
               <div className="grid grid-cols-3 gap-6 pt-2">
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Duration</span>
-                  <div className="text-zinc-100 font-bold text-sm">
+                  <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">Duration</span>
+                  <div className="text-neutral-100 font-bold text-sm">
                     {formatDuration(loadedData.durationSeconds)}
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Views</span>
-                  <div className="text-zinc-100 font-bold text-sm font-mono">
+                  <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">Views</span>
+                  <div className="text-neutral-100 font-bold text-sm font-mono">
                     {loadedData.viewCount.toLocaleString()}
                   </div>
                 </div>
 
                 <div className="space-y-1.5">
-                  <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">Published Date</span>
-                  <div className="text-zinc-100 font-bold text-sm">
+                  <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">Published Date</span>
+                  <div className="text-neutral-100 font-bold text-sm">
                     {new Date(loadedData.publishedAt).toLocaleDateString("en-US", {
                       month: "long",
                       day: "numeric",
@@ -280,12 +280,12 @@ export default function YoutubeVideoForm({
                 </div>
 
                 {loadedData.description && (
-                  <div className="col-span-3 space-y-1.5 pt-4 border-t border-zinc-800/40">
-                    <span className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest block">YouTube Description</span>
+                  <div className="col-span-3 space-y-1.5 pt-4 border-t border-neutral-800/40">
+                    <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">YouTube Description</span>
                     <div className="relative">
                       <div
                         className={cn(
-                          "text-xs text-zinc-400 leading-relaxed transition-all duration-300 whitespace-pre-wrap",
+                          "text-xs text-neutral-400 leading-relaxed transition-all duration-300 whitespace-pre-wrap",
                           !isDescriptionExpanded && "line-clamp-3"
                         )}
                       >
@@ -295,7 +295,7 @@ export default function YoutubeVideoForm({
                         <button
                           type="button"
                           onClick={() => setIsDescriptionExpanded(!isDescriptionExpanded)}
-                          className="mt-2 text-[10px] font-bold uppercase tracking-widest text-red-500 hover:text-red-400 transition-colors"
+                          className="mt-2 text-[10px] font-bold uppercase tracking-widest text-neutral-300 hover:text-neutral-400 transition-colors"
                         >
                           {isDescriptionExpanded ? "Show Less" : "Read More"}
                         </button>
@@ -318,70 +318,70 @@ export default function YoutubeVideoForm({
           )}
 
           {hasLoadedDetails && mode === "edit" && (
-            <div className="space-y-6 pt-4 border-t border-zinc-800/80 animate-in fade-in duration-300">
+            <div className="space-y-6 pt-4 border-t border-neutral-800/80 animate-in fade-in duration-300">
               <div className="space-y-1.5">
-                <Label htmlFor="youtube_title" className="text-zinc-300 text-sm font-medium">
-                  Video Title <span className="text-red-500">*</span>
+                <Label htmlFor="youtube_title" className="text-neutral-300 text-sm font-medium">
+                  Video Title <span className="text-neutral-300">*</span>
                 </Label>
                 <Input
                   id="youtube_title"
                   placeholder="e.g. Rick Astley - Never Gonna Give You Up"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white placeholder-neutral-500 focus:border-purple-500"
                   aria-invalid={!!errors.youtube_title}
                   {...register("youtube_title", {
                     required: "Title is required",
                   })}
                 />
                 {errors.youtube_title && (
-                  <p className="text-xs text-red-500">{errors.youtube_title.message}</p>
+                  <p className="text-xs text-neutral-300">{errors.youtube_title.message}</p>
                 )}
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="youtube_description" className="text-zinc-300 text-sm font-medium">
+                <Label htmlFor="youtube_description" className="text-neutral-300 text-sm font-medium">
                   YouTube Description
                 </Label>
                 <Textarea
                   id="youtube_description"
                   placeholder="Video description..."
-                  className="min-h-32 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                  className="min-h-32 border-neutral-800 bg-neutral-900 text-white placeholder-neutral-500 focus:border-purple-500"
                   {...register("youtube_description")}
                 />
               </div>
 
               <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
                 <div className="space-y-1.5">
-                  <Label htmlFor="duration_seconds" className="text-zinc-300 text-sm font-medium">
+                  <Label htmlFor="duration_seconds" className="text-neutral-300 text-sm font-medium">
                     Duration (Seconds)
                   </Label>
                   <Input
                     id="duration_seconds"
                     type="number"
-                    className="h-11 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                    className="h-11 border-neutral-800 bg-neutral-900 text-white placeholder-neutral-500 focus:border-purple-500"
                     {...register("duration_seconds", { valueAsNumber: true })}
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="view_count" className="text-zinc-300 text-sm font-medium">
+                  <Label htmlFor="view_count" className="text-neutral-300 text-sm font-medium">
                     View Count
                   </Label>
                   <Input
                     id="view_count"
                     type="number"
-                    className="h-11 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                    className="h-11 border-neutral-800 bg-neutral-900 text-white placeholder-neutral-500 focus:border-purple-500"
                     {...register("view_count", { valueAsNumber: true })}
                   />
                 </div>
 
                 <div className="space-y-1.5">
-                  <Label htmlFor="published_at" className="text-zinc-300 text-sm font-medium">
+                  <Label htmlFor="published_at" className="text-neutral-300 text-sm font-medium">
                     Published At
                   </Label>
                   <Input
                     id="published_at"
                     type="date"
-                    className="h-11 border-zinc-800 bg-zinc-900 text-white placeholder-zinc-500 focus:border-red-500 focus:ring-red-500"
+                    className="h-11 border-neutral-800 bg-neutral-900 text-white placeholder-neutral-500 focus:border-purple-500"
                     {...register("published_at")}
                   />
                 </div>
@@ -393,21 +393,21 @@ export default function YoutubeVideoForm({
 
       <div
         className={cn(
-          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          "flex-shrink-0 overflow-hidden border-t bg-black px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
           finalCanSubmit
-            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            ? "max-h-16 border-neutral-800 py-2.5 opacity-100 translate-y-0"
             : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
         )}
         aria-hidden={!finalCanSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
           {mode === "add" && loadedData?.exists_in_db ? (
-            <div className="flex items-center gap-1.5 text-red-400 font-semibold min-w-0 flex-1 truncate pr-2">
+            <div className="flex items-center gap-1.5 text-neutral-400 font-semibold min-w-0 flex-1 truncate pr-2">
               <span className="shrink-0 text-xs">⚠️</span>
               <span className="truncate">Already exists in the archive</span>
             </div>
           ) : (
-            <div className="min-w-0 text-zinc-500 flex-1" />
+            <div className="min-w-0 text-neutral-500 flex-1" />
           )}
           <div className="flex items-center gap-2">
             {!(mode === "add" && loadedData?.exists_in_db) && (
@@ -415,7 +415,7 @@ export default function YoutubeVideoForm({
                 type="button"
                 variant="outline"
                 onClick={handleResetForm}
-                className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+                className="h-8 border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
               >
                 Reset
               </Button>
@@ -425,9 +425,9 @@ export default function YoutubeVideoForm({
               <Button
                 type="button"
                 onClick={() => onOpenExisting?.(loadedData.existing_id!)}
-                className="h-8 bg-zinc-800 border border-zinc-700 px-3 text-xs font-semibold text-zinc-100 hover:bg-zinc-700 flex items-center gap-1.5 active:scale-95 duration-200"
+                className="h-8 bg-neutral-800 border border-neutral-700 px-3 text-xs font-semibold text-neutral-100 hover:bg-neutral-700 flex items-center gap-1.5 duration-200"
               >
-                <ExternalLink size={13} className="text-zinc-400" />
+                <ExternalLink size={13} className="text-neutral-400" />
                 <span>Open Video</span>
               </Button>
             )}
@@ -435,7 +435,7 @@ export default function YoutubeVideoForm({
             {!(mode === "add" && loadedData?.exists_in_db) && (
               <Button
                 type="submit"
-                className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+                className="h-8 bg-white text-black px-3 text-xs font-semibold text-white hover:bg-white"
                 disabled={isSubmitDisabled}
               >
                 {isSubmitting && (

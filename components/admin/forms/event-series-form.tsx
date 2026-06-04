@@ -154,31 +154,31 @@ export default function EventSeriesForm({
     >
       <div className="flex-1 space-y-10 overflow-y-auto px-6 py-5">
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Series Details</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Series Details</h2>
           </div>
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
             <div className="space-y-1.5">
-              <Label htmlFor="name" className="text-zinc-300 text-sm">
-                Series Name <span className="text-red-500">*</span>
+              <Label htmlFor="name" className="text-neutral-300 text-sm">
+                Series Name <span className="text-neutral-300">*</span>
               </Label>
               <Input
                 id="name"
                 placeholder="e.g. Isabuhay"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.name}
                 {...register("name", {
                   required: "Event series name is required",
                 })}
               />
               {errors.name && (
-                <p className="text-xs text-red-500">{errors.name.message as string}</p>
+                <p className="text-xs text-neutral-300">{errors.name.message as string}</p>
               )}
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="organization_id" className="text-zinc-300 text-sm">
-                Organization <span className="text-red-500">*</span>
+              <Label htmlFor="organization_id" className="text-neutral-300 text-sm">
+                Organization <span className="text-neutral-300">*</span>
               </Label>
               <input
                 type="hidden"
@@ -196,7 +196,7 @@ export default function EventSeriesForm({
                 }}
               />
               {errors.organization_id && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.organization_id.message as string}
                 </p>
               )}
@@ -205,26 +205,26 @@ export default function EventSeriesForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Description</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Description</h2>
           </div>
 
           <div className="space-y-3">
             <Textarea
               rows={8}
               placeholder="Optional notes about this event series format or history."
-              className="w-full min-h-[220px] border-zinc-800 bg-zinc-900 text-sm leading-6 text-zinc-100"
+              className="w-full min-h-[220px] border-neutral-800 bg-neutral-900 text-sm leading-6 text-neutral-100"
               {...register("description")}
             />
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-neutral-400">
               Useful for internal documentation and future public descriptions.
             </p>
           </div>
         </section>
 
         <section className="space-y-6 pb-10">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Publishing Details</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Publishing Details</h2>
           </div>
 
           <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -241,12 +241,12 @@ export default function EventSeriesForm({
               originalSlug={initialValues.slug || ""}
               description="Unique URL identifier for this series."
               required
-              className="text-zinc-300 text-sm"
+              className="text-neutral-300 text-sm"
             />
 
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel className="text-zinc-300 text-sm">
-                Published Status <span className="text-red-500">*</span>
+              <FieldLabel className="text-neutral-300 text-sm">
+                Published Status <span className="text-neutral-300">*</span>
               </FieldLabel>
               <FieldContent className="gap-1.5">
                 <PublishedStatusDropdown
@@ -266,7 +266,7 @@ export default function EventSeriesForm({
                   {...register("status", { required: "Status is required" })}
                 />
                 {errors.status && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.status.message as string}
                   </p>
                 )}
@@ -278,19 +278,19 @@ export default function EventSeriesForm({
 
       <div
         className={cn(
-          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          "flex-shrink-0 overflow-hidden border-t bg-black px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
           canSubmit
-            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            ? "max-h-16 border-neutral-800 py-2.5 opacity-100 translate-y-0"
             : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
         )}
         aria-hidden={!canSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
-          <div className="min-w-0 text-zinc-500">
+          <div className="min-w-0 text-neutral-500">
             {mode === "edit" && updatedAtLabel ? (
               <span>
                 Last updated at:{" "}
-                <span className="text-zinc-400">{updatedAtLabel}</span>
+                <span className="text-neutral-400">{updatedAtLabel}</span>
               </span>
             ) : null}
           </div>
@@ -299,14 +299,14 @@ export default function EventSeriesForm({
               type="button"
               variant="outline"
               onClick={handleResetForm}
-              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              className="h-8 border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
             >
               Reset
             </Button>
 
             <Button
               type="submit"
-              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              className="h-8 bg-white text-black px-3 text-xs font-semibold text-white hover:bg-white"
               disabled={isSubmitting || !canSubmit}
             >
               {isSubmitting && (

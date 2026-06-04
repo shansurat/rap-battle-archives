@@ -317,12 +317,12 @@ export function EmceeSheetManager() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
-        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 sm:!max-w-none gap-0"
+        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none gap-0"
       >
         {isAdding ? (
           <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader className="border-b border-zinc-800 px-6 py-4 flex flex-row items-center gap-4">
-              <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0">
+            <SheetHeader className="border-b border-neutral-800 px-6 py-4 flex flex-row items-center gap-4">
+              <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0">
                 <div
                   className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
                   style={{ backgroundColor: getFallbackAvatarColor("new-emcee") }}
@@ -331,8 +331,8 @@ export function EmceeSheetManager() {
                 </div>
               </div>
               <div>
-                <SheetTitle className="text-zinc-100 mt-0">New Emcee</SheetTitle>
-                <SheetDescription className="text-zinc-400">
+                <SheetTitle className="text-neutral-100 mt-0">New Emcee</SheetTitle>
+                <SheetDescription className="text-neutral-400">
                   Create an emcee without leaving the roster table.
                 </SheetDescription>
               </div>
@@ -354,7 +354,7 @@ export function EmceeSheetManager() {
         ) : (
           <div className="flex h-full flex-col overflow-hidden">
             <SheetHeader
-              className="px-6 py-4 border-b border-zinc-800 items-center shrink-0"
+              className="px-6 py-4 border-b border-neutral-800 items-center shrink-0"
               right={
                 <div className="flex items-center gap-1">
                   {battleCount === 0 && !isLoading && (
@@ -362,10 +362,10 @@ export function EmceeSheetManager() {
                       type="button"
                       onClick={handleDeleteEmcee}
                       disabled={isDeleting}
-                      className={`rounded-full h-9 w-9 flex items-center justify-center transition-all shrink-0 ${
+                      className={`rounded-none h-9 w-9 flex items-center justify-center transition-all shrink-0 ${
                         deleteConfirm
-                          ? "opacity-100 bg-red-600/20 text-red-400 hover:bg-red-600/30"
-                          : "opacity-40 hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-400"
+                          ? "opacity-100 bg-white text-black/20 text-neutral-400 hover:bg-white text-black/30"
+                          : "opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-400"
                       }`}
                       title={deleteConfirm ? "Click again to confirm delete" : "Delete emcee"}
                     >
@@ -381,7 +381,7 @@ export function EmceeSheetManager() {
                       href={`/emcee/${initialData.slug}`}
                       target="_blank"
                       rel="noreferrer noopener"
-                      className="rounded-full h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-white shrink-0"
+                      className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white shrink-0"
                       title="Open public emcee page"
                     >
                       <ExternalLink size={16} />
@@ -391,9 +391,9 @@ export function EmceeSheetManager() {
               }
             >
               <div className="flex flex-row items-center gap-4 text-left">
-                <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+                <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0">
                   {isLoading ? (
-                    <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                    <Loader2 className="h-5 w-5 animate-spin text-neutral-500" />
                   ) : editAvatarPreview ? (
                     <Image
                       src={editAvatarPreview}
@@ -416,14 +416,14 @@ export function EmceeSheetManager() {
                   )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
+                  <SheetTitle className="text-neutral-100 mt-0 truncate text-xl font-bold tracking-tight">
                     {editStageName || initialData?.stage_name || "Emcee"}
                   </SheetTitle>
                   <div className="flex items-center gap-2 mt-0.5 min-w-0">
-                    <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
+                    <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
                       <div className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
-                        <span className="text-zinc-700 font-bold">•</span>
+                        <span className="text-neutral-700 font-bold">•</span>
                         <span>{editId}</span>
                       </div>
                     </SheetDescription>
@@ -433,29 +433,29 @@ export function EmceeSheetManager() {
             </SheetHeader>
 
             {editId && (
-              <div className="flex border-b border-zinc-800 bg-zinc-950 overflow-hidden relative shrink-0">
+              <div className="flex border-b border-neutral-800 bg-black overflow-hidden relative shrink-0">
                 <button
                   type="button"
                   onClick={() => setActiveTab("details")}
-                  className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                  className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
                 >
-                  <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+                  <FileText size={14} className={activeTab === "details" ? "text-neutral-300" : "text-neutral-600"} />
                   Details
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("crews")}
-                  className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "crews" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                  className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all ${activeTab === "crews" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
                 >
-                  <Users size={14} className={activeTab === "crews" ? "text-red-500" : "text-zinc-600"} />
+                  <Users size={14} className={activeTab === "crews" ? "text-neutral-300" : "text-neutral-600"} />
                   Crews
                 </button>
                 <button
                   type="button"
                   onClick={() => setActiveTab("battles")}
-                  className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-zinc-800 !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "battles" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                  className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all ${activeTab === "battles" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
                 >
-                  <Swords size={14} className={activeTab === "battles" ? "text-red-500" : "text-zinc-600"} />
+                  <Swords size={14} className={activeTab === "battles" ? "text-neutral-300" : "text-neutral-600"} />
                   Battles
                 </button>
               </div>
@@ -464,8 +464,8 @@ export function EmceeSheetManager() {
               {isLoading ? (
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
-                    <p className="text-sm text-zinc-500">Loading emcee...</p>
+                    <Loader2 className="w-8 h-8 text-neutral-300 animate-spin" />
+                    <p className="text-sm text-neutral-500">Loading emcee...</p>
                   </div>
                 </div>
               ) : activeTab === "details" ? (
@@ -506,10 +506,10 @@ export function EmceeSheetManager() {
                       }}
                     />
                     {initialData.leagues && initialData.leagues.length > 0 && (
-                      <div className="border-t border-zinc-800 px-6 py-5">
-                        <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2">
-                          <h3 className="text-sm font-semibold text-zinc-100">League affiliations</h3>
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                      <div className="border-t border-neutral-800 px-6 py-5">
+                        <div className="flex items-center justify-between gap-3 border-b border-neutral-800 pb-2">
+                          <h3 className="text-sm font-semibold text-neutral-100">League affiliations</h3>
+                          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                             {initialData.leagues.length} total
                           </span>
                         </div>
@@ -520,24 +520,24 @@ export function EmceeSheetManager() {
                             return (
                               <div
                                 key={`${league.organization_id}:${league.division_id || index}`}
-                                className="rounded-lg border border-zinc-800 bg-zinc-900/60 p-3"
+                                className="rounded-none border border-neutral-800 bg-neutral-900/60 p-3"
                               >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <div>
-                                    <p className="text-sm font-semibold text-zinc-100">
+                                    <p className="text-sm font-semibold text-neutral-100">
                                       {organizationName}
                                     </p>
-                                    <p className="text-xs text-zinc-400">
+                                    <p className="text-xs text-neutral-400">
                                       {divisionName ? `Division: ${divisionName}` : "No division set"}
                                     </p>
                                   </div>
                                   <span
-                                    className={`inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${league.is_active ? "bg-green-500/10 text-green-400" : "bg-zinc-800 text-zinc-500"}`}
+                                    className={`inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${league.is_active ? "bg-green-500/10 text-green-400" : "bg-neutral-800 text-neutral-500"}`}
                                   >
                                     {league.is_active ? "Active" : "Inactive"}
                                   </span>
                                 </div>
-                                <div className="mt-2 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-widest text-zinc-500">
+                                <div className="mt-2 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                                   {league.debut_year ? <span>Debut year: {league.debut_year}</span> : null}
                                   {league.organization?.slug ? <span>League slug: {league.organization.slug}</span> : null}
                                   {league.division?.slug ? <span>Division slug: {league.division.slug}</span> : null}
@@ -552,8 +552,8 @@ export function EmceeSheetManager() {
                 )
               ) : activeTab === "crews" ? (
                 <div className="space-y-4 px-6 py-5">
-                  <div className="flex items-center justify-between gap-3 border-b border-zinc-800 pb-2">
-                    <h3 className="text-sm font-semibold text-zinc-100">Crew memberships</h3>
+                  <div className="flex items-center justify-between gap-3 border-b border-neutral-800 pb-2">
+                    <h3 className="text-sm font-semibold text-neutral-100">Crew memberships</h3>
                     <button
                       type="button"
                       onClick={() => {
@@ -562,26 +562,26 @@ export function EmceeSheetManager() {
                           { crew_id: "", is_active_member: false },
                         ]);
                       }}
-                      className="h-8 rounded border border-zinc-700 bg-zinc-800 px-3 text-xs font-semibold hover:bg-zinc-700"
+                      className="h-8 rounded-none border border-neutral-700 bg-neutral-800 px-3 text-xs font-semibold hover:bg-neutral-700"
                     >
                       Add Crew
                     </button>
                   </div>
                   {crewsError && (
-                    <p className="rounded border border-red-700 bg-red-950/30 px-3 py-2 text-sm text-red-300">
+                    <p className="rounded-none border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-purple-300">
                       {crewsError}
                     </p>
                   )}
                   <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
                     {!editCrewLinks || editCrewLinks.length === 0 ? (
-                      <div className="col-span-full py-8 text-center bg-zinc-900 border border-zinc-800 rounded-lg text-zinc-400 text-sm">
+                      <div className="col-span-full py-8 text-center bg-neutral-900 border border-neutral-800 rounded-none text-neutral-400 text-sm">
                         No crews connected to this emcee yet.
                       </div>
                     ) : (
                       editCrewLinks.map((crew, index) => (
                         <div
                           key={`${editId}:${index}:${crew.crew_id || "new"}`}
-                          className="flex items-center gap-3 p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
+                          className="flex items-center gap-3 p-3 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/50 transition-colors"
                         >
                           <div className="flex-1 min-w-0">
                             <CrewDropdown
@@ -604,7 +604,7 @@ export function EmceeSheetManager() {
                             />
                           </div>
                           <div className="shrink-0 flex items-center">
-                            <label className="inline-flex items-center gap-2 text-xs text-zinc-300">
+                            <label className="inline-flex items-center gap-2 text-xs text-neutral-300">
                               <input
                                 type="checkbox"
                                 checked={!!crew.is_active_member}
@@ -628,7 +628,7 @@ export function EmceeSheetManager() {
                                 (prev || []).filter((_, entryIndex) => entryIndex !== index),
                               );
                             }}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded text-zinc-400 hover:bg-zinc-800 hover:text-red-400"
+                            className="inline-flex h-8 w-8 items-center justify-center rounded-none text-neutral-400 hover:bg-neutral-800 hover:text-neutral-400"
                           >
                             ×
                           </button>
@@ -641,7 +641,7 @@ export function EmceeSheetManager() {
                       type="button"
                       onClick={saveCrewLinks}
                       disabled={isSavingCrews || !editId}
-                      className="h-9 rounded bg-red-600 px-4 text-sm font-semibold text-white hover:bg-red-500 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="h-9 rounded-none bg-white text-black px-4 text-sm font-semibold text-white hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isSavingCrews ? "Saving..." : "Save Crews"}
                     </button>
@@ -649,26 +649,26 @@ export function EmceeSheetManager() {
                 </div>
               ) : (
                 <div className="flex flex-col overflow-hidden">
-                  <div className="flex items-center justify-between gap-3 border-b border-zinc-800 px-6 py-2 shrink-0">
-                    <h3 className="text-lg font-semibold text-zinc-100">
+                  <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-6 py-2 shrink-0">
+                    <h3 className="text-lg font-semibold text-neutral-100">
                       {emceeBattles ? `${emceeBattles.length} Battles` : "Battles"}
                     </h3>
                   </div>
                   <div className="flex-1 overflow-y-auto px-6 py-2 space-y-2">
                     {loadingBattles ? (
                       <div className="space-y-2">
-                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
-                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
-                        <Skeleton className="h-20 w-full bg-zinc-800/50" />
+                        <Skeleton className="h-20 w-full bg-neutral-800/50" />
+                        <Skeleton className="h-20 w-full bg-neutral-800/50" />
+                        <Skeleton className="h-20 w-full bg-neutral-800/50" />
                       </div>
                     ) : emceeBattles && emceeBattles.length > 0 ? (
                       emceeBattles.map((battle: any) => (
                         <div
                           key={battle.id}
-                          className="flex overflow-hidden p-2 rounded-md border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800/50 transition-colors"
+                          className="flex overflow-hidden p-2 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/50 transition-colors"
                         >
                           {battle.youtube_id ? (
-                            <div className="h-20 w-32 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-950">
+                            <div className="h-20 w-32 shrink-0 relative rounded-none overflow-hidden mr-3 bg-black">
                               <Image
                                 src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
                                 alt={battle.title}
@@ -677,13 +677,13 @@ export function EmceeSheetManager() {
                               />
                             </div>
                           ) : (
-                            <div className="h-16 w-28 shrink-0 relative rounded overflow-hidden mr-3 bg-zinc-800 flex items-center justify-center">
-                              <Swords size={20} className="text-zinc-600" />
+                            <div className="h-16 w-28 shrink-0 relative rounded-none overflow-hidden mr-3 bg-neutral-800 flex items-center justify-center">
+                              <Swords size={20} className="text-neutral-600" />
                             </div>
                           )}
                           <div className="flex-1 min-w-0 flex flex-col justify-between">
                             <div>
-                              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-zinc-200">
+                              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-neutral-200">
                                 {battle.participants?.length > 0 ? (
                                   (() => {
                                     const teams = battle.participants.reduce((acc: any, p: any) => {
@@ -695,12 +695,12 @@ export function EmceeSheetManager() {
                                     const teamArray = Object.entries(teams);
                                     return teamArray.map(([_, players]: [string, any], teamIdx: number) => (
                                       <span key={teamIdx} className="flex items-center gap-1.5">
-                                        {teamIdx > 0 && <span className="text-xs font-bold uppercase tracking-widest text-zinc-500">vs</span>}
+                                        {teamIdx > 0 && <span className="text-xs font-bold uppercase tracking-widest text-neutral-500">vs</span>}
                                         {(players as any[]).map((p: any, playerIdx: number) => (
                                           <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
-                                            {playerIdx > 0 && <span className="text-xs font-bold tracking-widest text-zinc-600">/</span>}
+                                            {playerIdx > 0 && <span className="text-xs font-bold tracking-widest text-neutral-600">/</span>}
                                             <span 
-                                              className="text-sm font-semibold text-zinc-200 hover:text-red-500 hover:underline cursor-pointer transition-colors"
+                                              className="text-sm font-semibold text-neutral-200 hover:text-neutral-300 hover:underline cursor-pointer transition-colors"
                                               onClick={() => {
                                                 if (p.emcee_id) {
                                                   const params = new URLSearchParams(searchParams.toString());
@@ -717,15 +717,15 @@ export function EmceeSheetManager() {
                                     ));
                                   })()
                                 ) : (
-                                  <span className="text-sm font-semibold text-zinc-400">No participant labels</span>
+                                  <span className="text-sm font-semibold text-neutral-400">No participant labels</span>
                                 )}
                               </div>
-                              <p className="text-[12px] text-zinc-600 flex items-center mt-1">
+                              <p className="text-[12px] text-neutral-600 flex items-center mt-1">
                                 {(() => {
                                   const items = [];
                                   if (battle.league_name) {
                                     items.push(
-                                      <span key="league" className="hover:text-red-400 hover:underline cursor-pointer transition-colors font-semibold" onClick={() => {
+                                      <span key="league" className="hover:text-neutral-400 hover:underline cursor-pointer transition-colors font-semibold" onClick={() => {
                                         if (battle.league_id) {
                                           const params = new URLSearchParams(searchParams.toString());
                                           params.set("view", battle.league_id);
@@ -738,7 +738,7 @@ export function EmceeSheetManager() {
                                   if (battle.tournament_name) items.push(<span key="tournament">{battle.tournament_name}</span>);
                                   if (battle.event_date) items.push(<span key="date">{format(new Date(battle.event_date), "MMM d, yyyy")}</span>);
                                   return items.reduce((acc: any[], item, index) => {
-                                    if (index > 0) acc.push(<span key={`sep-${index}`} className="mx-2 text-zinc-800 font-black text-[10px]">•</span>);
+                                    if (index > 0) acc.push(<span key={`sep-${index}`} className="mx-2 text-neutral-800 font-black text-[10px]">•</span>);
                                     acc.push(item);
                                     return acc;
                                   }, []);
@@ -747,17 +747,17 @@ export function EmceeSheetManager() {
                             </div>
                             <div className="flex flex-wrap gap-1.5 mt-2">
                               {battle.match_format && (
-                                <span className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{battle.match_format}</span>
+                                <span className="inline-flex items-center rounded-none border border-neutral-700 bg-neutral-900/50 px-2 py-0.5 text-[9px] font-semibold text-neutral-300">{battle.match_format}</span>
                               )}
                               {battle.battle_tags?.map((tag: string) => (
-                                <span key={tag} className="inline-flex items-center rounded border border-zinc-700 bg-zinc-900/50 px-2 py-0.5 text-[9px] font-semibold text-zinc-300">{tag}</span>
+                                <span key={tag} className="inline-flex items-center rounded-none border border-neutral-700 bg-neutral-900/50 px-2 py-0.5 text-[9px] font-semibold text-neutral-300">{tag}</span>
                               ))}
                             </div>
                           </div>
                           <div className="flex flex-col items-end justify-between ml-2">
-                            <span className={`text-[9px] px-1.5 py-0.5 rounded font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-zinc-800 text-zinc-400"}`}>{battle.status}</span>
+                            <span className={`text-[9px] px-1.5 py-0.5 rounded-none font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-neutral-800 text-neutral-400"}`}>{battle.status}</span>
                             {battle.is_winner && (
-                              <span className="text-[9px] text-yellow-500 font-bold uppercase tracking-widest flex items-center gap-1 bg-yellow-500/10 px-1.5 py-0.5 rounded">
+                              <span className="text-[9px] text-yellow-500 font-bold uppercase tracking-widest flex items-center gap-1 bg-yellow-500/10 px-1.5 py-0.5 rounded-none">
                                 <Swords size={10} /> Winner
                               </span>
                             )}
@@ -765,7 +765,7 @@ export function EmceeSheetManager() {
                         </div>
                       ))
                     ) : (
-                      <div className="rounded border border-zinc-800 bg-zinc-900/50 p-6 text-center text-sm text-zinc-500 mt-4">No battles associated with this emcee yet.</div>
+                      <div className="rounded-none border border-neutral-800 bg-neutral-900/50 p-6 text-center text-sm text-neutral-500 mt-4">No battles associated with this emcee yet.</div>
                     )}
                   </div>
                 </div>

@@ -191,9 +191,9 @@ export function OrganizationSheetManager() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
-        className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-zinc-800 bg-zinc-950 p-0 text-zinc-100 gap-0 flex flex-col"
+        className="h-dvh !w-[min(96vw,960px)] !max-w-none sm:!max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 gap-0 flex flex-col"
       >
-        <div className="flex flex-col border-b border-zinc-800 shrink-0">
+        <div className="flex flex-col border-b border-neutral-800 shrink-0">
           <SheetHeader
             className="px-6 py-4 border-none items-center"
             right={
@@ -201,7 +201,7 @@ export function OrganizationSheetManager() {
                 <Link
                   href={`/leagues/${initialData.slug}`}
                   target="_blank"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full opacity-40 transition-all hover:opacity-100 hover:bg-zinc-800 text-zinc-400 hover:text-red-400"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-400"
                   title="View public profile"
                 >
                   <ExternalLink size={18} />
@@ -210,9 +210,9 @@ export function OrganizationSheetManager() {
             }
           >
             <div className="flex flex-row items-center gap-4">
-              <div className="relative w-12 h-12 rounded-full overflow-hidden bg-zinc-900 border border-zinc-700 flex items-center justify-center shrink-0 shadow-inner">
+              <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0">
                 {isLoading ? (
-                  <Loader2 className="h-5 w-5 animate-spin text-zinc-500" />
+                  <Loader2 className="h-5 w-5 animate-spin text-neutral-500" />
                 ) : editLogoPreview ? (
                   <Image
                     src={editLogoPreview}
@@ -239,12 +239,12 @@ export function OrganizationSheetManager() {
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <SheetTitle className="text-zinc-100 mt-0 truncate text-xl font-bold tracking-tight">
+                <SheetTitle className="text-neutral-100 mt-0 truncate text-xl font-bold tracking-tight">
                   {isAdding ? "New Organization" : (
                     <>
                       {editName || providedName || "Edit Organization"}
                       {initialData?.abbreviation && (
-                        <span className="ml-2 text-zinc-500 font-mono text-xs font-normal uppercase tracking-widest opacity-70">
+                        <span className="ml-2 text-neutral-500 font-mono text-xs font-normal uppercase tracking-widest opacity-70">
                           [{initialData.abbreviation}]
                         </span>
                       )}
@@ -252,11 +252,11 @@ export function OrganizationSheetManager() {
                   )}
                 </SheetTitle>
                 <div className="flex items-center gap-2 mt-0.5 min-w-0">
-                  <SheetDescription className="text-zinc-400 truncate text-[10px] font-mono tracking-widest">
+                  <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new organization record." : (
                       <div className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
-                        <span className="text-zinc-700 font-bold">•</span>
+                        <span className="text-neutral-700 font-bold">•</span>
                         <span>{editId}</span>
                       </div>
                     )}
@@ -267,15 +267,15 @@ export function OrganizationSheetManager() {
           </SheetHeader>
 
           {!isAdding && editId && (
-            <div className="flex border-t border-zinc-800 bg-zinc-950 overflow-hidden relative">
+            <div className="flex border-t border-neutral-800 bg-black overflow-hidden relative">
               <button
                 type="button"
                 onClick={() => setActiveTab("details")}
                 onMouseDown={(e) => e.preventDefault()}
                 style={{ outline: 'none', boxShadow: 'none' }}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
-                <FileText size={14} className={activeTab === "details" ? "text-red-500" : "text-zinc-600"} />
+                <FileText size={14} className={activeTab === "details" ? "text-neutral-300" : "text-neutral-600"} />
                 Details
               </button>
               <button
@@ -283,9 +283,9 @@ export function OrganizationSheetManager() {
                 onClick={() => setActiveTab("events")}
                 onMouseDown={(e) => e.preventDefault()}
                 style={{ outline: 'none', boxShadow: 'none' }}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 border-l border-zinc-800 transition-all ${activeTab === "events" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 border-l border-neutral-800 transition-all ${activeTab === "events" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
-                <Calendar size={14} className={activeTab === "events" ? "text-red-500" : "text-zinc-600"} />
+                <Calendar size={14} className={activeTab === "events" ? "text-neutral-300" : "text-neutral-600"} />
                 Events
               </button>
               <button
@@ -293,9 +293,9 @@ export function OrganizationSheetManager() {
                 onClick={() => setActiveTab("tournaments")}
                 onMouseDown={(e) => e.preventDefault()}
                 style={{ outline: 'none', boxShadow: 'none' }}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none focus:ring-0 focus-visible:outline-none focus-visible:ring-0 active:outline-none active:ring-0 border-l border-zinc-800 transition-all ${activeTab === "tournaments" ? "bg-zinc-900/50 text-red-500 border-b-2 border-b-red-500" : "text-zinc-500 hover:text-zinc-200 hover:bg-zinc-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 border-l border-neutral-800 transition-all ${activeTab === "tournaments" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
-                <Trophy size={14} className={activeTab === "tournaments" ? "text-red-500" : "text-zinc-600"} />
+                <Trophy size={14} className={activeTab === "tournaments" ? "text-neutral-300" : "text-neutral-600"} />
                 Tournaments
               </button>
             </div>
@@ -308,8 +308,8 @@ export function OrganizationSheetManager() {
               {isLoading ? (
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
-                    <Loader2 className="w-8 h-8 text-red-500 animate-spin" />
-                    <p className="text-sm text-zinc-500">Loading league...</p>
+                    <Loader2 className="w-8 h-8 text-neutral-300 animate-spin" />
+                    <p className="text-sm text-neutral-500">Loading league...</p>
                   </div>
                 </div>
               ) : (
@@ -332,17 +332,17 @@ export function OrganizationSheetManager() {
               <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
                 {loadingEvents ? (
                   <div className="space-y-3">
-                    <Skeleton className="h-16 w-full bg-zinc-900" />
-                    <Skeleton className="h-16 w-full bg-zinc-900" />
-                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                    <Skeleton className="h-16 w-full bg-neutral-900" />
+                    <Skeleton className="h-16 w-full bg-neutral-900" />
+                    <Skeleton className="h-16 w-full bg-neutral-900" />
                   </div>
                 ) : orgEvents && orgEvents.length > 0 ? (
                   paginatedEvents.map((event: any) => (
                     <div
                       key={event.id}
-                      className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
+                      className="flex items-center p-3 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800 transition-colors"
                     >
-                      <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
+                      <div className="relative w-10 h-10 rounded-none border border-neutral-700 bg-black overflow-hidden shrink-0 mr-3">
                         {event.logo_image?.public_url ? (
                           <Image
                             src={event.logo_image.public_url}
@@ -351,17 +351,17 @@ export function OrganizationSheetManager() {
                             className="object-cover"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
+                          <div className="flex h-full w-full items-center justify-center text-xs font-bold text-neutral-600">
                             EV
                           </div>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h4 className="text-sm font-semibold text-zinc-100 truncate">
+                        <h4 className="text-sm font-semibold text-neutral-100 truncate">
                           {event.event_name}
                         </h4>
                         <div className="flex items-center gap-2 mt-0.5">
-                          <span className="text-[10px] font-mono text-zinc-500 uppercase tracking-wider">
+                          <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider">
                             {event.date
                               ? new Date(event.date).toLocaleDateString(
                                 undefined,
@@ -374,11 +374,11 @@ export function OrganizationSheetManager() {
                               : "No Date"}
                           </span>
                           <span
-                            className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${event.status === "published"
+                            className={`text-[9px] px-1.5 py-0.5 rounded-none font-bold uppercase tracking-widest ${event.status === "published"
                               ? "bg-green-950/30 text-green-500 border border-green-900/50"
                               : event.status === "unlisted"
                                 ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
-                                : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                                : "bg-neutral-800 text-neutral-500 border border-neutral-700"
                               }`}
                           >
                             {event.status}
@@ -387,18 +387,18 @@ export function OrganizationSheetManager() {
                       </div>
                       <Link
                         href={`/admin/events?id=${event.id}`}
-                        className="ml-3 p-2 text-zinc-500 hover:text-white"
+                        className="ml-3 p-2 text-neutral-500 hover:text-white"
                       >
                         <ExternalLink size={14} />
                       </Link>
                     </div>
                   ))
                 ) : (
-                  <div className="py-12 text-center text-zinc-500">No events found.</div>
+                  <div className="py-12 text-center text-neutral-500">No events found.</div>
                 )}
               </div>
               {orgEvents && orgEvents.length > 0 && (
-                <div className="shrink-0 border-t border-zinc-800 bg-zinc-950/50">
+                <div className="shrink-0 border-t border-neutral-800 bg-black/50">
                   <AdminTableFooter
                     page={eventPage}
                     totalPages={totalEventPages}
@@ -421,17 +421,17 @@ export function OrganizationSheetManager() {
               <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
                 {loadingTournaments ? (
                   <div className="space-y-3">
-                    <Skeleton className="h-16 w-full bg-zinc-900" />
-                    <Skeleton className="h-16 w-full bg-zinc-900" />
-                    <Skeleton className="h-16 w-full bg-zinc-900" />
+                    <Skeleton className="h-16 w-full bg-neutral-900" />
+                    <Skeleton className="h-16 w-full bg-neutral-900" />
+                    <Skeleton className="h-16 w-full bg-neutral-900" />
                   </div>
                 ) : orgTournaments && orgTournaments.length > 0 ? (
                   orgTournaments.map((tournament: any) => (
                     <div
                       key={tournament.id}
-                      className="flex items-center p-3 rounded-lg border border-zinc-800 bg-zinc-900/50 hover:bg-zinc-800 transition-colors"
+                      className="flex items-center p-3 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800 transition-colors"
                     >
-                      <div className="relative w-10 h-10 rounded border border-zinc-700 bg-zinc-950 overflow-hidden shrink-0 mr-3">
+                      <div className="relative w-10 h-10 rounded-none border border-neutral-700 bg-black overflow-hidden shrink-0 mr-3">
                         {tournament.logo_image?.public_url ? (
                           <Image
                             src={tournament.logo_image.public_url}
@@ -440,22 +440,22 @@ export function OrganizationSheetManager() {
                             className="object-cover"
                           />
                         ) : (
-                          <div className="flex h-full w-full items-center justify-center text-xs font-bold text-zinc-600">
+                          <div className="flex h-full w-full items-center justify-center text-xs font-bold text-neutral-600">
                             TR
                           </div>
                         )}
                       </div>
                       <div className="min-w-0 flex-1">
-                        <h4 className="text-sm font-semibold text-zinc-100 truncate">
+                        <h4 className="text-sm font-semibold text-neutral-100 truncate">
                           {tournament.name}
                         </h4>
                         <div className="flex items-center gap-2 mt-0.5">
                           <span
-                            className={`text-[9px] px-1.5 py-0.5 rounded-full font-bold uppercase tracking-widest ${tournament.status === "published"
+                            className={`text-[9px] px-1.5 py-0.5 rounded-none font-bold uppercase tracking-widest ${tournament.status === "published"
                               ? "bg-green-950/30 text-green-500 border border-green-900/50"
                               : tournament.status === "unlisted"
                                 ? "bg-amber-950/30 text-amber-500 border border-amber-900/50"
-                                : "bg-zinc-800 text-zinc-500 border border-zinc-700"
+                                : "bg-neutral-800 text-neutral-500 border border-neutral-700"
                               }`}
                           >
                             {tournament.status}
@@ -464,14 +464,14 @@ export function OrganizationSheetManager() {
                       </div>
                       <Link
                         href={`/admin/tournaments?id=${tournament.id}`}
-                        className="ml-3 p-2 text-zinc-500 hover:text-white"
+                        className="ml-3 p-2 text-neutral-500 hover:text-white"
                       >
                         <ExternalLink size={14} />
                       </Link>
                     </div>
                   ))
                 ) : (
-                  <div className="py-12 text-center text-zinc-500">No tournaments found.</div>
+                  <div className="py-12 text-center text-neutral-500">No tournaments found.</div>
                 )}
               </div>
             </div>

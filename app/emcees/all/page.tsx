@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { SiteHeader } from "@/components/global/site-header";
@@ -191,14 +192,14 @@ export default function AllEmceesPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-zinc-950 font-sans text-zinc-100 selection:bg-red-900 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
       <SiteHeader />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-4 sm:p-6">
         <EmceeViewProvider>
           <Suspense fallback={
             <div className="flex items-center justify-center h-64">
-              <div className="w-8 h-8 border-4 border-red-600 border-t-transparent rounded-full animate-spin" />
+              <div className="w-8 h-8 border-4 border-purple-600 border-t-transparent rounded-none animate-spin" />
             </div>
           }>
             <EmceeBrowser searchParams={searchParams} />

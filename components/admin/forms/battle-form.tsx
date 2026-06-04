@@ -187,22 +187,22 @@ function SortableVideoItem({
       ref={setNodeRef}
       style={style}
       className={cn(
-        "grid grid-cols-1 lg:grid-cols-[auto,5fr,3fr,2fr,2fr,auto] gap-3 items-end bg-zinc-900/40 p-3 rounded-xl border border-zinc-800/50 group/video relative transition-all duration-300 hover:bg-zinc-800/30",
-        isDragging ? "opacity-50 scale-[1.01] border-red-500/50 bg-zinc-800/80 shadow-2xl z-50" : "hover:border-zinc-700/30"
+        "grid grid-cols-1 lg:grid-cols-[auto,5fr,3fr,2fr,2fr,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/video relative transition-all duration-300 hover:bg-neutral-800/30",
+        isDragging ? "opacity-50 scale-[1.01] border-purple-500/50 bg-neutral-800/80  z-50" : "hover:border-neutral-700/30"
       )}
     >
       {/* Drag Handle */}
       <div 
         {...attributes} 
         {...listeners}
-        className="flex shrink-0 items-center justify-center w-6 h-9 cursor-grab active:cursor-grabbing text-zinc-700 hover:text-zinc-400 transition-colors self-center"
+        className="flex shrink-0 items-center justify-center w-6 h-9 cursor-grab active:cursor-grabbing text-neutral-700 hover:text-neutral-400 transition-colors self-center"
       >
         <GripVertical size={18} />
       </div>
 
       {/* YouTube Video Selection */}
       <div className="space-y-1.5 min-w-0 max-w-[320px]">
-        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1 text-nowrap">YouTube Video</Label>
+        <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1 text-nowrap">YouTube Video</Label>
         <YoutubeVideoDropdown 
           value={watch(`youtube_parts.${index}.youtube_video_id`) || ""}
           onValueChange={(val) => {
@@ -220,17 +220,17 @@ function SortableVideoItem({
               duration_seconds: video.duration_seconds
             }, { shouldDirty: true });
           }}
-          triggerClassName="h-9 bg-zinc-950 border-zinc-800"
+          triggerClassName="h-9 bg-black border-neutral-800"
         />
         <input type="hidden" {...register(`youtube_parts.${index}.part_index`, { valueAsNumber: true })} />
       </div>
 
       {/* Label */}
       <div className="space-y-1.5">
-        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Label (Optional)</Label>
+        <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Label (Optional)</Label>
         <Input 
           placeholder="Segment name..."
-          className="h-9 text-xs bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
+          className="h-9 text-xs bg-black border-neutral-800 focus:border-purple-500/50 transition-colors"
           {...register(`youtube_parts.${index}.part_label`)}
         />
       </div>
@@ -273,7 +273,7 @@ function SortableVideoItem({
           type="button"
           variant="ghost"
           size="icon"
-          className="h-8 w-8 text-zinc-600 hover:text-red-400 hover:bg-red-400/10 rounded-full transition-all"
+          className="h-8 w-8 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 rounded-none transition-all"
           onClick={() => removeVideo(index)}
         >
           <X size={16} />
@@ -656,13 +656,13 @@ export default function BattleForm({
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         {(activeTab === "participants" || (!activeTab && showParticipantsSection) || (mode === "add" && showParticipantsSection)) && (
         <section id="battle-form-participants-section" className="space-y-6">
-            <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
+            <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
               <div className="space-y-0.5">
-                <h2 className="text-base font-semibold text-zinc-100">Participants</h2>
-                <p className="text-[11px] text-zinc-500">Assign emcees to sides. Winning side will be marked across all its members.</p>
+                <h2 className="text-base font-semibold text-neutral-100">Participants</h2>
+                <p className="text-[11px] text-neutral-500">Assign emcees to sides. Winning side will be marked across all its members.</p>
               </div>
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-bold uppercase tracking-widest text-zinc-500 bg-zinc-900 px-2 py-0.5 rounded border border-zinc-800">
+                <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 bg-neutral-900 px-2 py-0.5 rounded-none border border-neutral-800">
                   {participantFields.length} Total
                 </span>
               </div>
@@ -677,13 +677,13 @@ export default function BattleForm({
                 const getSideColor = (side: string) => {
                   const colors: Record<string, { text: string; border: string; bg: string; dot: string }> = {
                     a: { text: "text-blue-400", border: "border-blue-500/20", bg: "bg-blue-500/5", dot: "bg-blue-500" },
-                    b: { text: "text-red-400", border: "border-red-500/20", bg: "bg-red-500/5", dot: "bg-red-500" },
+                    b: { text: "text-neutral-400", border: "border-purple-500/20", bg: "bg-white text-black/5", dot: "bg-white text-black" },
                     c: { text: "text-emerald-400", border: "border-emerald-500/20", bg: "bg-emerald-500/5", dot: "bg-emerald-500" },
                     d: { text: "text-amber-400", border: "border-amber-500/20", bg: "bg-amber-500/5", dot: "bg-amber-500" },
-                    e: { text: "text-purple-400", border: "border-purple-500/20", bg: "bg-purple-500/5", dot: "bg-purple-500" },
+                    e: { text: "text-neutral-400", border: "border-purple-500/20", bg: "bg-white text-black/5", dot: "bg-white text-black" },
                     f: { text: "text-cyan-400", border: "border-cyan-500/20", bg: "bg-cyan-500/5", dot: "bg-cyan-500" },
                   };
-                  return colors[side] || { text: "text-zinc-500", border: "border-zinc-800", bg: "bg-zinc-900/30", dot: "bg-zinc-700" };
+                  return colors[side] || { text: "text-neutral-500", border: "border-neutral-800", bg: "bg-neutral-900/30", dot: "bg-neutral-700" };
                 };
 
                 return displaySides.map((side) => {
@@ -704,7 +704,7 @@ export default function BattleForm({
                     <div key={side} className="space-y-2.5">
                       <div className="flex items-center gap-3">
                         <div className="flex items-center gap-2 shrink-0">
-                          <div className={cn("h-1 w-1 rounded-full", colors.dot)} />
+                          <div className={cn("h-1 w-1 rounded-none", colors.dot)} />
                           <h3 className={cn("text-[10px] font-bold uppercase tracking-[0.15em]", colors.text)}>
                             Side {side.toUpperCase()}
                           </h3>
@@ -718,7 +718,7 @@ export default function BattleForm({
                               type="button"
                               variant="ghost"
                               size="icon"
-                              className="h-7 w-7 text-zinc-600 hover:text-red-400 hover:bg-red-400/10 transition-colors"
+                              className="h-7 w-7 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 transition-colors"
                               onClick={() => {
                                 // Remove all participants for this side
                                 // Sort indices in descending order to avoid shift issues
@@ -736,14 +736,14 @@ export default function BattleForm({
                             type="button"
                             onClick={() => handleToggleSideWinner(!isSideWinner)}
                             className={cn(
-                              "flex items-center justify-center h-7 px-3 rounded-full border transition-all text-[9px] font-bold uppercase tracking-widest shrink-0",
+                              "flex items-center justify-center h-7 px-3 rounded-none border transition-all text-[9px] font-bold uppercase tracking-widest shrink-0",
                               isSideWinner
-                                ? "bg-green-500/10 border-green-500/40 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.05)]"
-                                : "bg-zinc-900 border-zinc-800 text-zinc-600 hover:text-zinc-400 hover:border-zinc-700"
+                                ? "bg-green-500/10 border-green-500/40 text-green-400 -[0_0_12px_rgba(34,197,94,0.05)]"
+                                : "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400 hover:border-neutral-700"
                             )}
                           >
                             <div className="flex items-center gap-1.5">
-                              {isSideWinner && <div className="h-1 w-1 rounded-full bg-green-400 animate-pulse" />}
+                              {isSideWinner && <div className="h-1 w-1 rounded-none bg-green-400 animate-pulse" />}
                               Winner
                             </div>
                           </button>
@@ -752,10 +752,10 @@ export default function BattleForm({
 
                       <div className="space-y-3">
                         {sideParticipants.map((sp) => (
-                          <div key={sp.field.id} className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto] gap-3 items-end bg-zinc-900/40 p-3 rounded-xl border border-zinc-800/50 group/participant relative transition-all hover:bg-zinc-800/30">
+                          <div key={sp.field.id} className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
                             {/* Emcee Dropdown */}
                             <div className="space-y-1.5">
-                              <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Emcee</Label>
+                              <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Emcee</Label>
                               <EmceeDropdown
                                 value={watch(`participants.${sp.index}.emcee_id`) || ""}
                                 onValueChange={(val) => setValue(`participants.${sp.index}.emcee_id`, val, { shouldDirty: true })}
@@ -765,16 +765,16 @@ export default function BattleForm({
                                     setValue(`participants.${sp.index}.billed_as`, emcee.stage_name || "", { shouldDirty: true });
                                   }
                                 }}
-                                triggerClassName="h-9 bg-zinc-950 border-zinc-800"
+                                triggerClassName="h-9 bg-black border-neutral-800"
                               />
                             </div>
                             
                             {/* Billed As */}
                             <div className="space-y-1.5">
-                              <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Billed As</Label>
+                              <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Billed As</Label>
                               <Input
                                 placeholder="Stage name..."
-                                className="h-9 text-xs bg-zinc-950 border-zinc-800 focus:border-red-500/50 transition-colors"
+                                className="h-9 text-xs bg-black border-neutral-800 focus:border-purple-500/50 transition-colors"
                                 {...register(`participants.${sp.index}.billed_as`)}
                                 value={watch(`participants.${sp.index}.billed_as`) || ""}
                               />
@@ -782,11 +782,11 @@ export default function BattleForm({
 
                             {/* Organization */}
                             <div className="space-y-1.5">
-                              <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Representing</Label>
+                              <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Representing</Label>
                               <OrganizationDropdown
                                 value={watch(`participants.${sp.index}.representing_organization_id`) || ""}
                                 onValueChange={(val) => setValue(`participants.${sp.index}.representing_organization_id`, val, { shouldDirty: true })}
-                                triggerClassName="h-9 bg-zinc-950 border-zinc-800"
+                                triggerClassName="h-9 bg-black border-neutral-800"
                               />
                             </div>
 
@@ -796,7 +796,7 @@ export default function BattleForm({
                                 type="button"
                                 variant="ghost"
                                 size="icon"
-                                className="h-8 w-8 text-zinc-600 hover:text-red-400 hover:bg-red-400/10 rounded-full transition-all"
+                                className="h-8 w-8 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 rounded-none transition-all"
                                 onClick={() => {
                                   // Minimum check for mandatory sides
                                   if (!((side === 'a' || side === 'b') && sideParticipants.length <= 1)) {
@@ -815,7 +815,7 @@ export default function BattleForm({
                         <Button
                           type="button"
                           variant="outline"
-                          className="w-full h-10 border-dashed border-zinc-800 bg-transparent text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/50 hover:border-zinc-700 transition-all group/add"
+                          className="w-full h-10 border-dashed border-neutral-800 bg-transparent text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/50 hover:border-neutral-700 transition-all group/add"
                           onClick={() => appendParticipant({ 
                             emcee_id: "", 
                             team_side: side, 
@@ -824,7 +824,7 @@ export default function BattleForm({
                             representing_organization_id: null
                           })}
                         >
-                          <Plus size={14} className="mr-2 text-zinc-600 group-hover/add:text-zinc-400" />
+                          <Plus size={14} className="mr-2 text-neutral-600 group-hover/add:text-neutral-400" />
                           Add Participant to Side {side.toUpperCase()}
                         </Button>
                       </div>
@@ -838,7 +838,7 @@ export default function BattleForm({
                 <Button
                   type="button"
                   variant="ghost"
-                  className="h-8 px-4 text-[10px] font-bold uppercase tracking-widest text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900 border border-transparent hover:border-zinc-800"
+                  className="h-8 px-4 text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900 border border-transparent hover:border-neutral-800"
                   onClick={() => {
                     const watchedParticipants = watch("participants") || [];
                     const currentSides = Array.from(new Set(watchedParticipants.map(p => p.team_side)));
@@ -867,12 +867,12 @@ export default function BattleForm({
         {(!activeTab || activeTab === "details") && (
           <>
             <section id="battle-form-details-section" className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Event Details</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Event Details</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Event</Label>
+              <Label className="text-neutral-300 text-sm">Event</Label>
               <EventDropdown
                 value={watch("event_id") || ""}
                 onValueChange={(val) => setValue("event_id", val, { shouldDirty: true })}
@@ -882,7 +882,7 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Division</Label>
+              <Label className="text-neutral-300 text-sm">Division</Label>
               <DivisionDropdown
                 value={watch("division_id") || ""}
                 onValueChange={(val) => setValue("division_id", val, { shouldDirty: true })}
@@ -894,12 +894,12 @@ export default function BattleForm({
         </section>
 
         <section id="battle-form-tournament-section" className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Tournament Details</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Tournament Details</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Tournament</Label>
+              <Label className="text-neutral-300 text-sm">Tournament</Label>
               <TournamentDropdown
                 value={watch("tournament_id") || ""}
                 onValueChange={(val) => {
@@ -915,7 +915,7 @@ export default function BattleForm({
               <Label
                 htmlFor="tournament_stage"
                 className={cn(
-                  "text-zinc-300 text-sm transition-opacity",
+                  "text-neutral-300 text-sm transition-opacity",
                   !watch("tournament_id") && "opacity-50"
                 )}
               >
@@ -925,7 +925,7 @@ export default function BattleForm({
                 id="tournament_stage"
                 placeholder={watch("tournament_id") ? "e.g. Quarterfinals" : "Select tournament first..."}
                 disabled={!watch("tournament_id")}
-                className="h-11 border-zinc-800 bg-zinc-900 text-white disabled:opacity-50 disabled:cursor-not-allowed"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white disabled:opacity-50 disabled:cursor-not-allowed"
                 {...register("tournament_stage")}
               />
             </div>
@@ -933,30 +933,30 @@ export default function BattleForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Format & Settings</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Format & Settings</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5 md:col-span-2">
-              <Label htmlFor="name" className="text-zinc-300 text-sm">Battle Name (Optional Override)</Label>
+              <Label htmlFor="name" className="text-neutral-300 text-sm">Battle Name (Optional Override)</Label>
               <Input
                 id="name"
                 placeholder="e.g. Special Match: Emcee A vs Emcee B"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white focus:border-red-500/50 transition-colors"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white focus:border-purple-500/50 transition-colors"
                 {...register("name")}
               />
-              <p className="text-[10px] text-zinc-500 italic px-1">If left blank, the title will be automatically generated from participants (e.g. &quot;Emcee A vs Emcee B&quot;).</p>
+              <p className="text-[10px] text-neutral-500 italic px-1">If left blank, the title will be automatically generated from participants (e.g. &quot;Emcee A vs Emcee B&quot;).</p>
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Match Format</Label>
+              <Label className="text-neutral-300 text-sm">Match Format</Label>
               <Select
                 value={watch("match_format") || "1v1"}
                 onValueChange={(value) => {
                   setValue("match_format", value, { shouldValidate: true, shouldDirty: true });
                 }}
               >
-                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
+                <SelectTrigger className="h-11 border-neutral-800 bg-neutral-900 text-white w-[100%] max-w-[100%] min-w-0">
                   <SelectValue placeholder="Format" />
                 </SelectTrigger>
                 <SelectContent className="z-[130]">
@@ -973,12 +973,12 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Vocal Format</Label>
+              <Label className="text-neutral-300 text-sm">Vocal Format</Label>
               <Select
                 value={watch("vocal_format") || "a_cappella"}
                 onValueChange={(value) => setValue("vocal_format", value, { shouldValidate: true, shouldDirty: true })}
               >
-                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
+                <SelectTrigger className="h-11 border-neutral-800 bg-neutral-900 text-white w-[100%] max-w-[100%] min-w-0">
                   <SelectValue placeholder="Vocal Format" />
                 </SelectTrigger>
                 <SelectContent className="z-[130]">
@@ -992,24 +992,24 @@ export default function BattleForm({
             </div>
 
             <div className="space-y-1.5">
-              <Label htmlFor="primary_language" className="text-zinc-300 text-sm">Primary Language</Label>
+              <Label htmlFor="primary_language" className="text-neutral-300 text-sm">Primary Language</Label>
               <Input
                 id="primary_language"
                 placeholder="e.g. Tagalog"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 {...register("primary_language")}
               />
             </div>
 
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Match Type</Label>
+              <Label className="text-neutral-300 text-sm">Match Type</Label>
               <Select
                 value={watch("match_type") || "non_tournament_judged"}
                 onValueChange={(value) => {
                   setValue("match_type", value, { shouldValidate: true, shouldDirty: true });
                 }}
               >
-                <SelectTrigger className="h-11 border-zinc-800 bg-zinc-900 text-white w-[100%] max-w-[100%] min-w-0">
+                <SelectTrigger className="h-11 border-neutral-800 bg-neutral-900 text-white w-[100%] max-w-[100%] min-w-0">
                   <SelectValue placeholder="Select Type" />
                 </SelectTrigger>
                 <SelectContent className="z-[130]">
@@ -1025,12 +1025,12 @@ export default function BattleForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Host</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Host</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Emcee Host</Label>
+              <Label className="text-neutral-300 text-sm">Emcee Host</Label>
               <EmceeDropdown
                 value={watch("host_id") || ""}
                 onValueChange={(val) => setValue("host_id", val, { shouldDirty: true })}
@@ -1044,11 +1044,11 @@ export default function BattleForm({
               <input type="hidden" {...register("host_id")} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="guest_host_name" className="text-zinc-300 text-sm">Guest Host Name</Label>
+              <Label htmlFor="guest_host_name" className="text-neutral-300 text-sm">Guest Host Name</Label>
               <Input
                 id="guest_host_name"
                 placeholder="Guest Host (if not emcee)"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 {...register("guest_host_name")}
               />
             </div>
@@ -1056,8 +1056,8 @@ export default function BattleForm({
         </section>
 
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Poster</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Poster</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
@@ -1079,10 +1079,10 @@ export default function BattleForm({
                     updatePosterPreview(file);
                   }
                 }}
-                className={`relative w-full aspect-[3/4] border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
+                className={`relative w-full aspect-[3/4] border border-dashed rounded-none cursor-pointer transition-colors overflow-hidden ${
                   isPosterDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                    ? "border-purple-500 bg-neutral-800"
+                    : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
                 }`}
               >
                 {posterPreviewUrl ? (
@@ -1100,13 +1100,13 @@ export default function BattleForm({
                   </>
                 ) : (
                   <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
-                    <p className="text-sm text-zinc-400">
+                    <p className="text-sm text-neutral-400">
                       Drag and drop poster here, or click to browse.
                     </p>
                   </div>
                 )}
               </div>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Use a 3:4 ratio poster for best presentation.
               </p>
 
@@ -1136,7 +1136,7 @@ export default function BattleForm({
                   variant="outline"
                   size="sm"
                   onClick={removePoster}
-                  className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+                  className="border-purple-500/30 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300 text-xs"
                 >
                   Remove Poster
                 </Button>
@@ -1147,14 +1147,14 @@ export default function BattleForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster.alt_text"
-                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
-                  Alt Text {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  Alt Text {posterPreviewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="poster.alt_text"
                   placeholder="Description of the poster"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   {...register("poster.alt_text")}
@@ -1164,14 +1164,14 @@ export default function BattleForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster.caption"
-                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
-                  Caption {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  Caption {posterPreviewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="poster.caption"
                   placeholder="e.g. Official poster"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   {...register("poster.caption")}
@@ -1181,14 +1181,14 @@ export default function BattleForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster.credit"
-                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
-                  Credit {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  Credit {posterPreviewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="poster.credit"
                   placeholder="Designer or source credit"
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   {...register("poster.credit")}
@@ -1198,15 +1198,15 @@ export default function BattleForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="poster.source_url"
-                  className={`text-sm ${!posterPreviewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
-                  Source URL {posterPreviewUrl && <span className="text-red-500">*</span>}
+                  Source URL {posterPreviewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="poster.source_url"
                   type="url"
                   placeholder="https://..."
-                  className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!posterPreviewUrl}
                   aria-required={!!posterPreviewUrl}
                   {...register("poster.source_url")}
@@ -1220,19 +1220,19 @@ export default function BattleForm({
 
       {activeTab === "videos" && (
           <section id="battle-form-videos-section" className="space-y-6">
-            {/* <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-zinc-100 flex items-center gap-2">
-                <Youtube size={18} className="text-zinc-500" />
+            {/* <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
+                <Youtube size={18} className="text-neutral-500" />
                 Battle Videos
               </h2>
             </div> */}
 
             <div className="space-y-4">
               {videoFields.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-12 px-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-900/10">
-                  <Youtube size={32} className="text-zinc-700 mb-3" />
-                  <p className="text-zinc-500 text-sm">No videos linked to this battle yet.</p>
-                  <p className="text-zinc-600 text-[10px] mt-1 uppercase tracking-widest">Add your first video part below</p>
+                <div className="flex flex-col items-center justify-center py-12 px-4 rounded-none border border-dashed border-neutral-800 bg-neutral-900/10">
+                  <Youtube size={32} className="text-neutral-700 mb-3" />
+                  <p className="text-neutral-500 text-sm">No videos linked to this battle yet.</p>
+                  <p className="text-neutral-600 text-[10px] mt-1 uppercase tracking-widest">Add your first video part below</p>
                 </div>
               )}
               <DndContext
@@ -1265,7 +1265,7 @@ export default function BattleForm({
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full h-12 border-dashed border-zinc-800 bg-zinc-900/10 text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30 hover:border-zinc-700 transition-all group/add"
+                  className="w-full h-12 border-dashed border-neutral-800 bg-neutral-900/10 text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/30 hover:border-neutral-700 transition-all group/add"
                   onClick={() => {
                     const nextIndex = videoFields.length + 1;
                     appendVideo({
@@ -1277,7 +1277,7 @@ export default function BattleForm({
                     });
                   }}
                 >
-                  <Plus size={16} className="mr-2 text-zinc-600 group-hover/add:text-zinc-400" />
+                  <Plus size={16} className="mr-2 text-neutral-600 group-hover/add:text-neutral-400" />
                   Add Video Part
                 </Button>
               </div>
@@ -1287,19 +1287,19 @@ export default function BattleForm({
 
         {activeTab === "judgements" && (
           <section id="battle-form-judgments-section" className="space-y-6">
-            <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
-              <h2 className="text-base font-semibold text-zinc-100 flex items-center gap-2">
-                <ListChecks size={18} className="text-zinc-500" />
+            <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
+                <ListChecks size={18} className="text-neutral-500" />
                 Battle Judgements / Results
               </h2>
             </div>
 
             <div className="space-y-4">
               {judgmentFields.length === 0 && (
-                <div className="flex flex-col items-center justify-center py-12 px-4 rounded-xl border border-dashed border-zinc-800 bg-zinc-900/10">
-                  <ListChecks size={32} className="text-zinc-700 mb-3" />
-                  <p className="text-zinc-500 text-sm">No judgements or results linked to this battle yet.</p>
-                  <p className="text-zinc-600 text-[10px] mt-1 uppercase tracking-widest">Add your first judgement vote below</p>
+                <div className="flex flex-col items-center justify-center py-12 px-4 rounded-none border border-dashed border-neutral-800 bg-neutral-900/10">
+                  <ListChecks size={32} className="text-neutral-700 mb-3" />
+                  <p className="text-neutral-500 text-sm">No judgements or results linked to this battle yet.</p>
+                  <p className="text-neutral-600 text-[10px] mt-1 uppercase tracking-widest">Add your first judgement vote below</p>
                 </div>
               )}
 
@@ -1309,11 +1309,11 @@ export default function BattleForm({
                   return (
                     <div
                       key={field.id}
-                      className="grid grid-cols-1 md:grid-cols-[5fr,4fr,auto] gap-4 items-end bg-zinc-900/40 p-4 rounded-xl border border-zinc-800/50 hover:bg-zinc-800/30 transition-all duration-300"
+                      className="grid grid-cols-1 md:grid-cols-[5fr,4fr,auto] gap-4 items-end bg-neutral-900/40 p-4 rounded-none border border-neutral-800/50 hover:bg-neutral-800/30 transition-all duration-300"
                     >
                       {/* Judge (merged type + emcee/guest field) */}
                       <div className="space-y-1.5">
-                        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Judge</Label>
+                        <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Judge</Label>
                         <JudgeField
                           judgeType={judgeType}
                           emceeId={watch(`battle_judgments.${index}.emcee_id`) || ""}
@@ -1337,14 +1337,14 @@ export default function BattleForm({
 
                       {/* Voted For Side Selection */}
                       <div className="space-y-1.5">
-                        <Label className="text-[10px] font-bold text-zinc-500 uppercase tracking-widest px-1">Voted For</Label>
+                        <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Voted For</Label>
                         <Select
                           value={watch(`battle_judgments.${index}.voted_for_team`) || "a"}
                           onValueChange={(val) => {
                             setValue(`battle_judgments.${index}.voted_for_team`, val, { shouldDirty: true });
                           }}
                         >
-                          <SelectTrigger className="h-9 bg-zinc-950 border-zinc-800 text-xs text-white">
+                          <SelectTrigger className="h-9 bg-black border-neutral-800 text-xs text-white">
                             <SelectValue placeholder="Vote Selection" />
                           </SelectTrigger>
                           <SelectContent className="z-[130]">
@@ -1363,7 +1363,7 @@ export default function BattleForm({
                           type="button"
                           variant="ghost"
                           size="icon"
-                          className="h-8 w-8 text-zinc-600 hover:text-red-400 hover:bg-red-400/10 rounded-full transition-all"
+                          className="h-8 w-8 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 rounded-none transition-all"
                           onClick={() => removeJudgment(index)}
                         >
                           <X size={16} />
@@ -1379,7 +1379,7 @@ export default function BattleForm({
                 <Button
                   type="button"
                   variant="outline"
-                  className="w-full h-12 border-dashed border-zinc-800 bg-zinc-900/10 text-zinc-500 hover:text-zinc-300 hover:bg-zinc-900/30 hover:border-zinc-700 transition-all group/add"
+                  className="w-full h-12 border-dashed border-neutral-800 bg-neutral-900/10 text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/30 hover:border-neutral-700 transition-all group/add"
                   onClick={() => {
                     appendJudgment({
                       judge_type: "emcee",
@@ -1389,7 +1389,7 @@ export default function BattleForm({
                     });
                   }}
                 >
-                  <Plus size={16} className="mr-2 text-zinc-600 group-hover/add:text-zinc-400" />
+                  <Plus size={16} className="mr-2 text-neutral-600 group-hover/add:text-neutral-400" />
                   Add Judgement Vote
                 </Button>
               </div>
@@ -1399,8 +1399,8 @@ export default function BattleForm({
 
         {(!activeTab || activeTab === "details") && (
           <section id="battle-form-status-section" className="space-y-4">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">
               Publishing Details
             </h2>
           </div>
@@ -1426,11 +1426,11 @@ export default function BattleForm({
               originalSlug={initialValues.slug || ""}
               description="Unique URL slug for this battle."
               required
-              className="text-zinc-300 text-sm"
+              className="text-neutral-300 text-sm"
             />
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel className="text-zinc-300 text-sm">
-                Publishing Status <span className="text-red-500">*</span>
+              <FieldLabel className="text-neutral-300 text-sm">
+                Publishing Status <span className="text-neutral-300">*</span>
               </FieldLabel>
               <FieldContent className="gap-1.5">
                 <PublishedStatusDropdown
@@ -1444,11 +1444,11 @@ export default function BattleForm({
                   {...register("status", { required: "Status is required" })}
                 />
                 {errors.status && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.status.message as string}
                   </p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Controls content visibility: published, unlisted, or draft.
                 </p>
               </FieldContent>
@@ -1460,19 +1460,19 @@ export default function BattleForm({
 
       <div
         className={cn(
-          "flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
+          "flex-shrink-0 overflow-hidden border-t bg-black px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out",
           finalCanSubmit
-            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            ? "max-h-16 border-neutral-800 py-2.5 opacity-100 translate-y-0"
             : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
         )}
         aria-hidden={!finalCanSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
-          <div className="min-w-0 text-zinc-500">
+          <div className="min-w-0 text-neutral-500">
             {mounted && mode === "edit" && updatedAtLabel ? (
               <span>
                 Last updated at:{" "}
-                <span className="text-zinc-400">{updatedAtLabel}</span>
+                <span className="text-neutral-400">{updatedAtLabel}</span>
               </span>
             ) : null}
           </div>
@@ -1481,14 +1481,14 @@ export default function BattleForm({
               type="button"
               variant="outline"
               onClick={handleResetForm}
-              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              className="h-8 border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
             >
               Reset
             </Button>
 
             <Button
               type="submit"
-              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500 shadow-lg shadow-red-900/20"
+              className="h-8 bg-white text-black px-3 text-xs font-semibold text-white hover:bg-white -purple-900/20"
               disabled={isSubmitDisabled}
             >
               {isSubmitting && (

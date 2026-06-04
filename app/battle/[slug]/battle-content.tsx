@@ -563,10 +563,10 @@ export function BattleContent({
       />
 
       <main className={cn(
-        "container mx-auto max-w-7xl px-6 sm:px-8 flex-1 transition-all duration-500",
+        "container mx-auto max-w-7xl px-6 sm:px-8 flex-1 transition-all duration-300",
         isImmersionMode ? "py-6" : "py-12"
       )}>
-        <div className="transition-all duration-500 ease-in-out">
+        <div className="transition-all duration-300 ease-in-out">
           {activeTab === "watch" && (
             <WatchTab 
               battle={battle}

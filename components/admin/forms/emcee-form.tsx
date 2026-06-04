@@ -404,90 +404,90 @@ export default function EmceeForm({
       <div className="flex-1 overflow-y-auto space-y-10 px-6 py-5">
         {/* Profile Section */}
         <section id="emcee-form-details-section" className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Profile</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Profile</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             {/* Main identity fields */}
             <div className="space-y-1.5">
-              <Label htmlFor="stage_name" className="text-zinc-300 text-sm">
-                Stage Name <span className="text-red-500">*</span>
+              <Label htmlFor="stage_name" className="text-neutral-300 text-sm">
+                Stage Name <span className="text-neutral-300">*</span>
               </Label>
               <Input
                 id="stage_name"
                 placeholder="e.g. Loonie"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.stage_name}
                 {...register("stage_name", {
                   required: "Stage name is required",
                 })}
               />
               {errors.stage_name && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.stage_name.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Primary display name used in rosters and battle cards.
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="full_name" className="text-zinc-300 text-sm">Full Name</Label>
+              <Label htmlFor="full_name" className="text-neutral-300 text-sm">Full Name</Label>
               <Input
                 id="full_name"
                 placeholder="Full Name"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.full_name}
                 {...register("full_name")}
               />
               {errors.full_name && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.full_name.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Legal or real name (optional).
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="aliases" className="text-zinc-300 text-sm">Aliases</Label>
+              <Label htmlFor="aliases" className="text-neutral-300 text-sm">Aliases</Label>
               <Input
                 id="aliases"
                 placeholder="e.g. King Loon, L"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.aliases}
                 {...register("aliases")}
               />
               {errors.aliases && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.aliases.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Alternate names or nicknames, comma-separated.
               </p>
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="hometown" className="text-zinc-300 text-sm">Hometown</Label>
+              <Label htmlFor="hometown" className="text-neutral-300 text-sm">Hometown</Label>
               <Input
                 id="hometown"
                 placeholder="Hometown"
-                className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
                 aria-invalid={!!errors.hometown}
                 {...register("hometown")}
               />
               {errors.hometown && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.hometown.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 City or location associated with the emcee.
               </p>
             </div>
             {/* Demographic and status fields */}
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel htmlFor="birthdate" className="text-zinc-300 text-sm">Birthdate</FieldLabel>
+              <FieldLabel htmlFor="birthdate" className="text-neutral-300 text-sm">Birthdate</FieldLabel>
               <input type="hidden" {...register("birthdate")} />
               <DatepickerField
                 id="birthdate"
@@ -500,10 +500,10 @@ export default function EmceeForm({
                 }}
                 ariaInvalid={!!errors.birthdate}
               />
-              <p className="text-xs text-zinc-500">Date of birth (optional).</p>
+              <p className="text-xs text-neutral-500">Date of birth (optional).</p>
             </Field>
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel htmlFor="death_date" className="text-zinc-300 text-sm">Death Date</FieldLabel>
+              <FieldLabel htmlFor="death_date" className="text-neutral-300 text-sm">Death Date</FieldLabel>
               <input type="hidden" {...register("death_date")} />
               <DatepickerField
                 id="death_date"
@@ -516,12 +516,12 @@ export default function EmceeForm({
                 }}
                 ariaInvalid={!!errors.death_date}
               />
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Date of death (if applicable).
               </p>
             </Field>
              <div className="space-y-1.5">
-              <Label className="text-zinc-300 text-sm">Gender Identity</Label>
+              <Label className="text-neutral-300 text-sm">Gender Identity</Label>
                <GenderIdentityDropdown
                 id="gender_identity"
                 value={watch("gender_identity")}
@@ -538,11 +538,11 @@ export default function EmceeForm({
                 {...register("gender_identity", { required: "Gender identity is required" })}
               />
               {errors.gender_identity && (
-                <p className="text-xs text-red-500">
+                <p className="text-xs text-neutral-300">
                   {errors.gender_identity.message as string}
                 </p>
               )}
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Demographic field for archive metadata.
               </p>
             </div>
@@ -551,15 +551,15 @@ export default function EmceeForm({
 
         {/* Avatar Section */}
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2 flex items-center justify-between">
-            <h2 className="text-base font-semibold text-zinc-100">Avatar</h2>
+          <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-neutral-100">Avatar</h2>
             {previewUrl && (
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
                 onClick={removeAvatar}
-                className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 text-xs"
+                className="border-purple-500/30 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300 text-xs"
               >
                 Remove Avatar
               </Button>
@@ -585,10 +585,10 @@ export default function EmceeForm({
                     updatePreview(file);
                   }
                 }}
-                className={`relative w-full aspect-square border border-dashed rounded-md cursor-pointer transition-colors overflow-hidden ${
+                className={`relative w-full aspect-square border border-dashed rounded-none cursor-pointer transition-colors overflow-hidden ${
                   isDragging
-                    ? "border-red-500 bg-zinc-800"
-                    : "border-zinc-700 bg-zinc-900 hover:border-zinc-500"
+                    ? "border-purple-500 bg-neutral-800"
+                    : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
                 }`}
               >
                 {previewUrl ? (
@@ -608,13 +608,13 @@ export default function EmceeForm({
                   </>
                 ) : (
                   <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
-                    <p className="text-sm text-zinc-400">
+                    <p className="text-sm text-neutral-400">
                       Drag and drop avatar here, or click to browse.
                     </p>
                   </div>
                 )}
               </div>
-              <p className="text-xs text-zinc-500">
+              <p className="text-xs text-neutral-500">
                 Square image works best for consistent roster thumbnails.
               </p>
               <input
@@ -642,10 +642,10 @@ export default function EmceeForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="alt_text"
-                  className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
                   Alt Text{" "}
-                  {previewUrl && <span className="text-red-500">*</span>}
+                  {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="alt_text"
@@ -661,11 +661,11 @@ export default function EmceeForm({
                     },
                   })}
                 />
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Descriptive text for accessibility.
                 </p>
                 {errors.avatar?.alt_text && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.avatar.alt_text.message}
                   </p>
                 )}
@@ -673,10 +673,10 @@ export default function EmceeForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="caption"
-                  className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
                   Caption{" "}
-                  {previewUrl && <span className="text-red-500">*</span>}
+                  {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="caption"
@@ -692,11 +692,11 @@ export default function EmceeForm({
                     },
                   })}
                 />
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Caption to display with the image.
                 </p>
                 {errors.avatar?.caption && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.avatar.caption.message}
                   </p>
                 )}
@@ -704,9 +704,9 @@ export default function EmceeForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="credit"
-                  className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
-                  Credit {previewUrl && <span className="text-red-500">*</span>}
+                  Credit {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="credit"
@@ -722,11 +722,11 @@ export default function EmceeForm({
                     },
                   })}
                 />
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Photo credit or photographer name.
                 </p>
                 {errors.avatar?.credit && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.avatar.credit.message}
                   </p>
                 )}
@@ -734,10 +734,10 @@ export default function EmceeForm({
               <div className="space-y-1.5">
                 <Label
                   htmlFor="source_url"
-                  className={`text-sm ${!previewUrl ? "text-zinc-600" : "text-zinc-300"}`}
+                  className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
                   Source URL{" "}
-                  {previewUrl && <span className="text-red-500">*</span>}
+                  {previewUrl && <span className="text-neutral-300">*</span>}
                 </Label>
                 <Input
                   id="source_url"
@@ -754,11 +754,11 @@ export default function EmceeForm({
                     },
                   })}
                 />
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Original source link to the image.
                 </p>
                 {errors.avatar?.source_url && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.avatar.source_url.message}
                   </p>
                 )}
@@ -769,17 +769,17 @@ export default function EmceeForm({
 
         {/* Bio Section */}
         <section className="space-y-6">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">Bio</h2>
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Bio</h2>
           </div>
           <div className="space-y-3">
             <Textarea
               placeholder="# Early Years\n\n- Battle rap origins\n- Major milestones\n\n**Notable style:** ..."
               rows={12}
-              className="w-full min-h-[300px] border-zinc-800 bg-zinc-900 font-mono text-sm leading-6 text-zinc-100"
+              className="w-full min-h-[300px] border-neutral-800 bg-neutral-900 font-mono text-sm leading-6 text-neutral-100"
               {...register("bio")}
             />
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-neutral-400">
               Write the profile in Markdown. You can use headings, lists, links,
               emphasis, and line breaks.
             </p>
@@ -788,8 +788,8 @@ export default function EmceeForm({
         {/* Crew Section */}
         {showCrewsSection && (
           <section id="emcee-form-crews-section" className="space-y-4">
-            <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
-              <h2 className="text-base font-semibold text-zinc-100">Crews</h2>
+            <div className="border-b border-neutral-800 pb-2 flex items-center justify-between gap-3">
+              <h2 className="text-base font-semibold text-neutral-100">Crews</h2>
               <Button
                 type="button"
                 variant="outline"
@@ -797,18 +797,18 @@ export default function EmceeForm({
                 onClick={() => {
                   appendCrew({ crew_id: "", is_active_member: false });
                 }}
-                className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+                className="h-8 border-neutral-700 bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
               >
                 Add Crew
               </Button>
             </div>
-            <p className="text-sm text-zinc-400">
+            <p className="text-sm text-neutral-400">
               Add one or more crews this emcee is or was a member of.
             </p>
             <div className="space-y-2">
               {crewFields.map((field, index) => (
                 <div key={field.id} className="space-y-1.5">
-                  <div className="flex items-center gap-3 rounded-lg border border-zinc-800 bg-zinc-900/50 px-3 py-2.5 transition-colors hover:border-zinc-700">
+                  <div className="flex items-center gap-3 rounded-none border border-neutral-800 bg-neutral-900/50 px-3 py-2.5 transition-colors hover:border-neutral-700">
                     <input
                       type="hidden"
                       {...register(`crews.${index}.crew_id`, {
@@ -832,15 +832,15 @@ export default function EmceeForm({
                       />
                     </div>
                     {/* Active member toggle */}
-                    <label className="flex items-center gap-2 text-sm text-zinc-300 select-none whitespace-nowrap cursor-pointer">
+                    <label className="flex items-center gap-2 text-sm text-neutral-300 select-none whitespace-nowrap cursor-pointer">
                       <span className="relative inline-flex items-center">
                         <input
                           type="checkbox"
                           {...register(`crews.${index}.is_active_member`)}
                           className="sr-only peer"
                         />
-                        <div className="w-9 h-5 bg-zinc-700 rounded-full peer peer-checked:bg-green-500 transition-colors"></div>
-                        <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-full shadow-md transition-transform peer-checked:translate-x-4"></div>
+                        <div className="w-9 h-5 bg-neutral-700 rounded-none peer peer-checked:bg-green-500 transition-colors"></div>
+                        <div className="absolute left-0.5 top-0.5 w-4 h-4 bg-white rounded-none transition-transform peer-checked:translate-x-4"></div>
                       </span>
                       <span className="text-xs">Active</span>
                     </label>
@@ -850,7 +850,7 @@ export default function EmceeForm({
                       onClick={() => {
                         removeCrew(index);
                       }}
-                      className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-md text-zinc-500 hover:text-red-400 hover:bg-zinc-800 transition-colors ml-auto"
+                      className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-none text-neutral-500 hover:text-neutral-400 hover:bg-neutral-800 transition-colors ml-auto"
                       aria-label="Remove crew"
                       title="Remove"
                     >
@@ -874,7 +874,7 @@ export default function EmceeForm({
                     </button>
                   </div>
                   {errors.crews?.[index]?.crew_id && (
-                    <p className="text-xs text-red-500">
+                    <p className="text-xs text-neutral-300">
                       {errors.crews[index]?.crew_id?.message as string}
                     </p>
                   )}
@@ -885,20 +885,20 @@ export default function EmceeForm({
         )}
 
         <section className="space-y-4">
-          <div className="border-b border-zinc-800 pb-2 flex items-center justify-between gap-3">
-            <h2 className="text-base font-semibold text-zinc-100">Socials</h2>
+          <div className="border-b border-neutral-800 pb-2 flex items-center justify-between gap-3">
+            <h2 className="text-base font-semibold text-neutral-100">Socials</h2>
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={() => appendSocial({ platform_name: "", url: "" })}
-              className="h-8 border-zinc-700 bg-zinc-800 text-zinc-200 hover:bg-zinc-700"
+              className="h-8 border-neutral-700 bg-neutral-800 text-neutral-200 hover:bg-neutral-700"
             >
               Add Social
             </Button>
           </div>
 
-          <p className="text-sm text-zinc-400">
+          <p className="text-sm text-neutral-400">
             Add one or more social profile links for this emcee.
           </p>
 
@@ -914,10 +914,10 @@ export default function EmceeForm({
                       required: "Platform required",
                     })}
                     placeholder="Platform"
-                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   />
                   {errors.socials?.[index]?.platform_name && (
-                    <p className="text-xs text-red-500">
+                    <p className="text-xs text-neutral-300">
                       {errors.socials[index]?.platform_name?.message}
                     </p>
                   )}
@@ -929,10 +929,10 @@ export default function EmceeForm({
                     })}
                     type="url"
                     placeholder="https://..."
-                    className="h-11 border-zinc-800 bg-zinc-900 text-white"
+                    className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   />
                   {errors.socials?.[index]?.url && (
-                    <p className="text-xs text-red-500">
+                    <p className="text-xs text-neutral-300">
                       {errors.socials[index]?.url?.message}
                     </p>
                   )}
@@ -942,7 +942,7 @@ export default function EmceeForm({
                   variant="outline"
                   size="sm"
                   onClick={() => removeSocial(index)}
-                  className="h-11 border-zinc-700 bg-zinc-800 text-zinc-300 hover:bg-zinc-700"
+                  className="h-11 border-neutral-700 bg-neutral-800 text-neutral-300 hover:bg-neutral-700"
                 >
                   Remove
                 </Button>
@@ -952,8 +952,8 @@ export default function EmceeForm({
         </section>
 
         <section className="space-y-4">
-          <div className="border-b border-zinc-800 pb-2">
-            <h2 className="text-base font-semibold text-zinc-100">
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">
               Publishing Details
             </h2>
           </div>
@@ -971,11 +971,11 @@ export default function EmceeForm({
               originalSlug={initialValues.slug}
               description="Unique URL slug for this emcee."
               required
-              className="text-zinc-300 text-sm"
+              className="text-neutral-300 text-sm"
             />
             <Field className="space-y-1.5 gap-0">
-              <FieldLabel className="text-zinc-300 text-sm">
-                Publishing Status <span className="text-red-500">*</span>
+              <FieldLabel className="text-neutral-300 text-sm">
+                Publishing Status <span className="text-neutral-300">*</span>
               </FieldLabel>
               <FieldContent className="gap-1.5">
                 <PublishedStatusDropdown
@@ -995,11 +995,11 @@ export default function EmceeForm({
                   {...register("status", { required: "Status is required" })}
                 />
                 {errors.status && (
-                  <p className="text-xs text-red-500">
+                  <p className="text-xs text-neutral-300">
                     {errors.status.message as string}
                   </p>
                 )}
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-neutral-500">
                   Controls content visibility: published, unlisted, or draft.
                 </p>
               </FieldContent>
@@ -1011,19 +1011,19 @@ export default function EmceeForm({
       </div>
 
       <div
-        className={`flex-shrink-0 overflow-hidden border-t bg-zinc-950 px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${
+        className={`flex-shrink-0 overflow-hidden border-t bg-black px-6 transition-[max-height,opacity,padding,border-color,transform] duration-300 ease-out ${
           canSubmit
-            ? "max-h-16 border-zinc-800 py-2.5 opacity-100 translate-y-0"
+            ? "max-h-16 border-neutral-800 py-2.5 opacity-100 translate-y-0"
             : "max-h-0 border-transparent py-0 opacity-0 translate-y-2 pointer-events-none"
         }`}
         aria-hidden={!canSubmit}
       >
         <div className="flex items-center justify-between gap-4 text-xs">
-          <div className="min-w-0 text-zinc-500">
+          <div className="min-w-0 text-neutral-500">
             {mode === "edit" && updatedAtLabel ? (
               <span>
                 Last updated at:{" "}
-                <span className="text-zinc-400">{updatedAtLabel}</span>
+                <span className="text-neutral-400">{updatedAtLabel}</span>
               </span>
             ) : null}
           </div>
@@ -1032,14 +1032,14 @@ export default function EmceeForm({
               type="button"
               variant="outline"
               onClick={handleResetForm}
-              className="h-8 border-zinc-700 bg-zinc-900 px-3 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-zinc-200"
+              className="h-8 border-neutral-700 bg-neutral-900 px-3 text-xs text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
             >
               Reset
             </Button>
 
             <Button
               type="submit"
-              className="h-8 bg-red-600 px-3 text-xs font-semibold text-white hover:bg-red-500"
+              className="h-8 bg-white text-black px-3 text-xs font-semibold text-white hover:bg-white"
               disabled={isSubmitDisabled}
             >
               {isSubmitting && (
