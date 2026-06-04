@@ -131,6 +131,15 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
   });
 };
 
+const getDate = (value: string | null | undefined) => {
+  if (!value) return "—";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) {
+    return "-";
+  }
+  return date;
+};
+
 const formatMatchFormat = (value: string | null | undefined): string => {
   if (!value) return "—";
 
@@ -227,7 +236,7 @@ function mapBattleRow(row: any): BattleRow {
 
   const judgments = row.battle_judgments || [];
   let tally_str = "";
-  
+
   if (judgments.length > 0) {
     const score: Record<string, number> = {};
     judgments.forEach((j: any) => {
@@ -239,7 +248,7 @@ function mapBattleRow(row: any): BattleRow {
     const sidesFromParticipants = Array.from(new Set(participants.map((p: any) => p.team_side).filter(Boolean))) as string[];
     const sidesFromJudgments = Object.keys(score);
     const allSides = Array.from(new Set([...sidesFromParticipants, ...sidesFromJudgments])).sort();
-    
+
     if (allSides.length > 0) {
       tally_str = allSides.map(side => score[side] || 0).join(" - ");
     } else {
@@ -460,7 +469,7 @@ export default function BattlesManagementPage() {
         globalMutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
       }
     };
-    
+
     const channel = supabase
       .channel("admin-battles-realtime")
       .on(
@@ -701,8 +710,8 @@ export default function BattlesManagementPage() {
                       <div className="flex items-center gap-2">
                         <Skeleton className="h-7 w-7 shrink-0 rounded-full bg-zinc-800" />
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
-                           <Skeleton className="h-4 w-36 bg-zinc-800" />
-                           <Skeleton className="h-2 w-20 bg-zinc-800" />
+                          <Skeleton className="h-4 w-36 bg-zinc-800" />
+                          <Skeleton className="h-2 w-20 bg-zinc-800" />
                         </div>
                       </div>
                     </td>
@@ -710,8 +719,8 @@ export default function BattlesManagementPage() {
                       <div className="flex items-center gap-2">
                         <Skeleton className="h-7 w-7 shrink-0 rounded-full bg-zinc-800" />
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
-                           <Skeleton className="h-4 w-36 bg-zinc-800" />
-                           <Skeleton className="h-2 w-20 bg-zinc-800" />
+                          <Skeleton className="h-4 w-36 bg-zinc-800" />
+                          <Skeleton className="h-2 w-20 bg-zinc-800" />
                         </div>
                       </div>
                     </td>
@@ -725,8 +734,8 @@ export default function BattlesManagementPage() {
                       <div className="flex items-center gap-2">
                         <Skeleton className="h-7 w-7 shrink-0 rounded-full bg-zinc-800" />
                         <div className="flex flex-col gap-1 flex-1 min-w-0">
-                           <Skeleton className="h-4 w-40 bg-zinc-800" />
-                           <Skeleton className="h-2 w-24 bg-zinc-800" />
+                          <Skeleton className="h-4 w-40 bg-zinc-800" />
+                          <Skeleton className="h-2 w-24 bg-zinc-800" />
                         </div>
                       </div>
                     </td>
@@ -1041,10 +1050,10 @@ export default function BattlesManagementPage() {
                       )}
                     </td>
                     <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
-                       {formatHumanReadableDate(battle.event_date)}
+                      {formatHumanReadableDate(battle.event_date)}
                     </td>
                     <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-zinc-600/50 text-xs font-medium text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
-                       {formatHumanReadableDate(battle.broadcast_date)}
+                      {formatHumanReadableDate(battle.broadcast_date)}
                     </td>
                     <td className="min-w-[300px] w-[300px] px-3 py-2 border-r border-zinc-600/50 text-xs text-zinc-300 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
                       {battle.tournament ? (
@@ -1117,22 +1126,48 @@ export default function BattlesManagementPage() {
                     </td>
                     <td className="sticky right-[140px] z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-zinc-600/50 bg-zinc-950 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800 text-left">
                       <div className="flex items-center gap-1.5 flex-wrap">
+
+
+                        {
+                          battle.match_type != "promo" && (battle.youtube_parts?.length) && !battle.winner_name && !battle.tally_str ? (
+                            <span className="text-zinc-600 font-bold">—</span>
+                          ) : ''
+                        }
+                        {(getDate(battle?.event_date) < new Date() && !battle.youtube_parts?.length) && (
+                          <span className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-zinc-900/50 text-zinc-400 border-zinc-800 shrink-0">
+                            Unreleased
+                          </span>
+                        )}
+
+                        {getDate(battle?.event_date) > new Date() && (
+                          <span className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-zinc-900/50 text-zinc-400 border-zinc-800 shrink-0">
+                            Upcoming
+                          </span>
+                        )}
+
+
+                        {battle.match_type == "promo" && (
+                          <span className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-zinc-900/50 text-zinc-400 border-zinc-800 shrink-0">
+                            Unavailable
+                          </span>
+                        )}
+
+
                         {battle.tally_str ? (
                           <span className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-zinc-900/50 text-zinc-400 border-zinc-800 shrink-0">
                             {battle.tally_str}
                           </span>
                         ) : null}
                         {battle.winner_name ? (
-                          <span 
-                            className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold tracking-widest border bg-emerald-950/30 text-emerald-400 border-emerald-900/50 shadow-[0_0_10px_rgba(16,185,129,0.1)] max-w-full animate-fade-in" 
+                          <span
+                            className="inline-flex items-center rounded px-2 py-0.5 text-[10px] font-bold tracking-widest border bg-emerald-950/30 text-emerald-400 border-emerald-900/50 shadow-[0_0_10px_rgba(16,185,129,0.1)] max-w-full animate-fade-in"
                             title={`Winner: ${battle.winner_name}`}
                           >
                             <Trophy size={11} className="mr-1.5 shrink-0 text-emerald-400" />
                             <span className="truncate">{battle.winner_name}</span>
                           </span>
-                        ) : !battle.tally_str ? (
-                          <span className="text-zinc-600 font-bold">—</span>
                         ) : null}
+
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 min-w-[140px] w-[140px] px-3 py-2 border-l border-zinc-600/50 group-odd:bg-zinc-900 group-even:bg-zinc-950 group-hover:bg-zinc-800">
