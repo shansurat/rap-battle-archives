@@ -61,6 +61,12 @@ export function InfiniteEmceesGrid({
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialEmcees.length < totalCount);
   const [viewMode, setViewMode] = useState<"standard" | "compact">("standard");
+
+  useEffect(() => {
+    if (typeof window !== "undefined" && window.innerWidth < 640) {
+      setViewMode("compact");
+    }
+  }, []);
   const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
@@ -154,7 +160,7 @@ export function InfiniteEmceesGrid({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] z-40 backdrop-blur-xl py-3 sm:py-1.5 border-b border-zinc-900 bg-zinc-950/80 -mx-6 px-6">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] z-40 backdrop-blur-xl py-3 sm:py-1.5 border-b border-zinc-900 bg-zinc-950/80 -mx-4 sm:-mx-6 px-4 sm:px-6">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-3">
           {/* Top Row: Title + Mobile Icons */}
           <div className="flex items-center justify-between w-full sm:w-auto">
@@ -177,12 +183,17 @@ export function InfiniteEmceesGrid({
 
           {/* Desktop Filters Row AND Mobile Collapsible Filters */}
           <div className={cn(
-            "flex-col sm:flex-row sm:items-center sm:gap-0 w-full sm:w-auto",
-            isMobileFiltersOpen ? "flex mt-2" : "hidden sm:flex"
+            "w-full sm:w-auto",
+            isMobileFiltersOpen ? "flex flex-col mt-3 gap-3" : "hidden sm:flex sm:flex-row sm:items-center sm:gap-0"
           )}>
-            <div className="w-full sm:w-40 shrink-0 mb-3 sm:mb-0 mx-4">
+            <div className="w-full sm:w-40 shrink-0">
               <EmceeSearch defaultValue={searchQuery} />
             </div>
+            
+            <div className={cn(
+              "w-full sm:w-auto sm:flex sm:flex-row sm:items-center",
+              isMobileFiltersOpen ? "grid grid-cols-2 gap-x-2 gap-y-0" : ""
+            )}>
 
             {/* Crew Dropdown */}
             <DropdownMenu modal={false}>
@@ -634,6 +645,8 @@ export function InfiniteEmceesGrid({
                   </div>
                 </DropdownMenuContent>
               </DropdownMenu>
+            </div>
+
             </div>
 
             {/* Desktop View Toggles */}

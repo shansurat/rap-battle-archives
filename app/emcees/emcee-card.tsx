@@ -41,30 +41,30 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
         <div className="relative z-10 -mt-24 flex flex-1 flex-col p-6 pt-0">
           <div className="mt-auto flex flex-col gap-2 opacity-80 transition-opacity group-hover:opacity-100">
             <div className="space-y-0.5">
-              <h2 className="text-3xl font-black tracking-tighter text-white drop-shadow-md transition-colors group-hover:text-red-500 line-clamp-2">
+              <h2 className="text-xl sm:text-3xl font-black tracking-tighter text-white drop-shadow-md transition-colors group-hover:text-red-500 line-clamp-2">
                 {emcee.stageName}
               </h2>
 
               {crewNames.length > 0 && (
-                <p className="text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
+                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-red-500 line-clamp-1">
                   {crewNames.join(" • ")}
                 </p>
               )}
             </div>
 
-            <div className="flex items-center gap-4 text-zinc-400">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-zinc-400">
               {showWinLoss ? (
                 <>
                   {(emcee.wins || 0) > 0 && (
                     <div className="flex items-center gap-1.5 text-green-500" title="Wins">
                       <Check className="h-4 w-4" />
-                      <span className="text-sm font-bold font-mono">{emcee.wins}</span>
+                      <span className="text-xs sm:text-sm font-bold font-mono">{emcee.wins}</span>
                     </div>
                   )}
                   {(emcee.losses || 0) > 0 && (
                     <div className="flex items-center gap-1.5 text-red-500" title="Losses">
                       <X className="h-4 w-4" />
-                      <span className="text-sm font-bold font-mono">{emcee.losses}</span>
+                      <span className="text-xs sm:text-sm font-bold font-mono">{emcee.losses}</span>
                     </div>
                   )}
                 </>
@@ -73,21 +73,21 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
                   {(emcee.battlesCount || 0) > 0 && (
                     <div className="flex items-center gap-1.5" title="Battles">
                       <Swords className="h-4 w-4" />
-                      <span className="text-sm font-bold font-mono">{emcee.battlesCount}</span>
+                      <span className="text-xs sm:text-sm font-bold font-mono">{emcee.battlesCount}</span>
                     </div>
                   )}
 
                   {(emcee.tournamentsCount || 0) > 0 && (
                     <div className="flex items-center gap-1.5" title="Tournaments joined">
                       <Trophy className="h-4 w-4" />
-                      <span className="text-sm font-bold font-mono">{emcee.tournamentsCount}</span>
+                      <span className="text-xs sm:text-sm font-bold font-mono">{emcee.tournamentsCount}</span>
                     </div>
                   )}
 
                   {(emcee.tournamentsWon || 0) > 0 && (
                     <div className="flex items-center gap-1.5 text-yellow-500" title="Tournaments won">
                       <Crown className="h-4 w-4" />
-                      <span className="text-sm font-bold font-mono">{emcee.tournamentsWon}</span>
+                      <span className="text-xs sm:text-sm font-bold font-mono">{emcee.tournamentsWon}</span>
                     </div>
                   )}
                 </>
@@ -96,7 +96,7 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
               {(emcee.totalViews || 0) > 0 && (
                 <div className="flex items-center gap-1.5" title="Total Views">
                   <Eye className="h-4 w-4" />
-                  <span className="text-sm font-bold font-mono">{formatViews(emcee.totalViews)}</span>
+                  <span className="text-xs sm:text-sm font-bold font-mono">{formatViews(emcee.totalViews)}</span>
                 </div>
               )}
 

@@ -64,7 +64,7 @@ async function EmceeGrid() {
           </Link>
         </div>
         <div className="w-full">
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 items-start">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6 items-start">
             {featured.map(emcee => (
               <EmceeCard key={emcee.id} emcee={emcee} />
             ))}
