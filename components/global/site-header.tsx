@@ -16,12 +16,15 @@ import {
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { createClient } from "@/lib/supabase/client";
 import { AnimatePresence, motion } from "framer-motion";
+import { AuthModal } from "@/components/auth-modal";
 
 export function SiteHeader() {
   const pathname = usePathname();
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<"login" | "sign-up">("login");
 
   // Close menu on route change
   useEffect(() => {
@@ -173,13 +176,13 @@ export function SiteHeader() {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Link href="/auth/login" className="flex items-center justify-center rounded-full outline-none ring-offset-zinc-950 focus-visible:ring-2 focus-visible:ring-red-500 transition-all hover:ring-2 hover:ring-zinc-800">
+              <button onClick={() => { setAuthModalTab("login"); setIsAuthModalOpen(true); }} className="flex items-center justify-center rounded-full outline-none ring-offset-zinc-950 focus-visible:ring-2 focus-visible:ring-red-500 transition-all hover:ring-2 hover:ring-zinc-800">
                 <Avatar className="h-8 w-8 border border-zinc-800">
                   <AvatarFallback className="bg-zinc-900 text-zinc-400">
                     <User className="h-4 w-4" />
                   </AvatarFallback>
                 </Avatar>
-              </Link>
+              </button>
             )
           ) : (
             <div className="h-8 w-8 rounded-full bg-zinc-900/50 animate-pulse border border-zinc-800" />
@@ -293,13 +296,13 @@ export function SiteHeader() {
                     </button>
                   </div>
                 ) : (
-                  <Link
-                    href="/auth/login"
+                  <button
+                    onClick={() => { setIsMobileMenuOpen(false); setAuthModalTab("login"); setIsAuthModalOpen(true); }}
                     className="flex items-center justify-center gap-3 w-full py-4 rounded-xl bg-zinc-900 text-sm font-bold uppercase tracking-widest text-white active:bg-zinc-800 transition-colors"
                   >
                     <User className="w-5 h-5" />
                     Sign In
-                  </Link>
+                  </button>
                 )
               ) : (
                 <div className="h-14 rounded-xl bg-zinc-900/50 animate-pulse border border-zinc-800" />
@@ -308,6 +311,12 @@ export function SiteHeader() {
           </motion.div>
         )}
       </AnimatePresence>
+      <AuthModal 
+        isOpen={isAuthModalOpen} 
+        onOpenChange={setIsAuthModalOpen} 
+        activeTab={authModalTab}
+        onTabChange={setAuthModalTab}
+      />
     </>
   );
 }

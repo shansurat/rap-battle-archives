@@ -15,7 +15,7 @@ async function AdminLayoutContent({
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/auth/login");
+    redirect("/");
   }
 
   const { data: profile } = await supabase

@@ -100,7 +100,7 @@ export function AdminSidebar({
       const { error } = await supabase.auth.signOut();
       if (error) throw error;
 
-      router.push("/auth/login");
+      router.push("/");
       router.refresh();
       toast.success("Signed out successfully");
     } catch (error: any) {

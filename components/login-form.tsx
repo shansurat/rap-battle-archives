@@ -3,29 +3,23 @@
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { Eye, EyeOff } from "lucide-react";
+import Link from "next/link";
 
-
+interface LoginFormProps extends React.ComponentPropsWithoutRef<"div"> {
+  onSwitch?: () => void;
+}
 
 export function LoginForm({
   className,
+  onSwitch,
   ...props
-}: React.ComponentPropsWithoutRef<"div">) {
+}: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
@@ -54,79 +48,68 @@ export function LoginForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-2xl">Login</CardTitle>
-          <CardDescription>
-            Enter your email below to login to your account
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleLogin}>
-            <div className="flex flex-col gap-6">
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                />
-              </div>
-              <div className="grid gap-2">
-                <div className="flex items-center">
-                  <Label htmlFor="password">Password</Label>
-                  <Link
-                    href="/auth/forgot-password"
-                    className="ml-auto inline-block text-sm underline-offset-4 hover:underline"
-                  >
-                    Forgot your password?
-                  </Link>
-                </div>
-                <div className="relative">
-                  <Input
-                    id="password"
-                    type={showPassword ? "text" : "password"}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    className="pr-10"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-500 hover:text-zinc-200 focus:outline-none"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
-                  >
-                    {showPassword ? (
-                      <EyeOff size={16} />
-                    ) : (
-                      <Eye size={16} />
-                    )}
-                  </button>
-                </div>
-
-              </div>
-              {error && <p className="text-sm text-red-500">{error}</p>}
-              <Button type="submit" className="w-full" disabled={isLoading}>
-                {isLoading ? "Logging in..." : "Login"}
-              </Button>
-            </div>
-            <div className="mt-4 text-center text-sm">
-              Don&apos;t have an account?{" "}
+    <div className={cn("flex flex-col gap-6 w-full text-white", className)} {...props}>
+      <div className="flex flex-col space-y-1">
+        <h1 className="text-lg font-bold tracking-widest uppercase text-white/90">
+          Sign In
+        </h1>
+      </div>
+      <form onSubmit={handleLogin}>
+        <div className="flex flex-col gap-5">
+          <div className="grid gap-2">
+            <Label htmlFor="email" className="font-bold text-sm text-white/90">Email address</Label>
+            <Input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="bg-[#dce3ec] border-none text-black rounded-sm h-10 px-3 focus-visible:ring-2 focus-visible:ring-red-500"
+            />
+          </div>
+          <div className="grid gap-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="password" className="font-bold text-sm text-white/90">Password</Label>
               <Link
-                href="/auth/sign-up"
-                className="underline underline-offset-4"
+                href="/auth/forgot-password"
+                className="text-xs text-white/60 hover:text-white transition-colors"
               >
-                Sign up
+                Forgot?
               </Link>
             </div>
-          </form>
-        </CardContent>
-      </Card>
+            <Input
+              id="password"
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="bg-[#dce3ec] border-none text-black rounded-sm h-10 px-3 focus-visible:ring-2 focus-visible:ring-red-500"
+            />
+          </div>
+          
+          {error && <p className="text-sm text-red-400 font-medium">{error}</p>}
+          
+          <div className="flex items-center gap-4 mt-2">
+            <Button 
+              type="submit" 
+              disabled={isLoading}
+              className="bg-red-600 hover:bg-red-700 text-white font-bold tracking-widest uppercase rounded-sm px-6"
+            >
+              {isLoading ? "Wait..." : "Sign In"}
+            </Button>
+            {onSwitch && (
+              <button 
+                type="button" 
+                onClick={onSwitch}
+                className="text-sm text-white/60 hover:text-white transition-colors underline-offset-4 hover:underline"
+              >
+                Don&apos;t have an account? Sign up
+              </button>
+            )}
+          </div>
+        </div>
+      </form>
     </div>
   );
 }
+
