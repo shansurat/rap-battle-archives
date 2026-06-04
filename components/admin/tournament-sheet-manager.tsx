@@ -26,8 +26,13 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { TournamentBracket } from "@/components/admin/tournament-bracket";
+import dynamic from "next/dynamic";
 import TournamentForm from "@/components/admin/forms/tournament-form";
+
+const TournamentBracket = dynamic(
+  () => import("@/components/admin/tournament-bracket").then((mod) => mod.TournamentBracket),
+  { ssr: false }
+);
 import { createTournamentAction, updateTournamentAction } from "@/app/admin/tournaments/actions";
 import { Loader2, FileText, Swords, ExternalLink, Plus, Layout } from "lucide-react";
 import Link from "next/link";
