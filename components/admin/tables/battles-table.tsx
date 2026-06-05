@@ -322,6 +322,12 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                         </span>
                       </div>
                     </td>
+                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-neutral-600/50 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {battle.primary_language || <span className="text-neutral-500">—</span>}
+                    </td>
+                    <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-neutral-600/50 text-xs font-mono text-neutral-400 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {battle.created_at ? new Date(battle.created_at).toLocaleString() : "—"}
+                    </td>
                     <td className="sticky right-[140px] z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-neutral-600/50 bg-black group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {battle.match_type != "promo" && (battle.youtube_parts?.length) && !battle.winner_name && !battle.tally_str && (
@@ -346,12 +352,6 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                           </span>
                         )}
                       </div>
-                    </td>
-                    <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-neutral-600/50 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                      {battle.primary_language || <span className="text-neutral-500">—</span>}
-                    </td>
-                    <td className="min-w-[180px] w-[180px] px-3 py-2 border-r border-neutral-600/50 text-xs font-mono text-neutral-400 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                      {battle.created_at ? new Date(battle.created_at).toLocaleString() : "—"}
                     </td>
                     <td className="sticky right-0 z-30 min-w-[140px] w-[140px] px-3 py-2 border-l border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">
                       <div className="flex justify-start items-center gap-1.5">

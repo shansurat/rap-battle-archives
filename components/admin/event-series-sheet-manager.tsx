@@ -4,6 +4,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useState, useCallback } from "react";
 import { useSWRConfig } from "swr";
 import { createClient } from "@/lib/supabase/client";
+import { LoadingState } from "@/components/ui/loading-state";
 import {
   Sheet,
   SheetContent,
@@ -127,7 +128,7 @@ export function EventSeriesSheetManager() {
                   <Link
                     href={`/event-series/${initialData.slug}`}
                     target="_blank"
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-400"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-white"
                     title="View public series page"
                   >
                     <ExternalLink size={18} />
@@ -147,7 +148,7 @@ export function EventSeriesSheetManager() {
                         }
                       }
                     }}
-                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-300"
+                    className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none text-neutral-500 transition-colors hover:bg-red-950\/50 hover:text-red-400"
                     title="Delete event series"
                   >
                     <Trash2 size={18} />
@@ -226,10 +227,7 @@ export function EventSeriesSheetManager() {
         <div className="flex-1 overflow-y-auto">
           {isLoading ? (
             <div className="flex h-full items-center justify-center">
-              <div className="flex flex-col items-center gap-3">
-                <Loader2 className="h-8 w-8 animate-spin text-neutral-300" />
-                <p className="text-sm text-neutral-500">Loading series details...</p>
-              </div>
+              <LoadingState message="Loading series details..." />
             </div>
           ) : activeTab === "details" ? (
             <div className="h-full">

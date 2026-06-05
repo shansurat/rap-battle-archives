@@ -322,8 +322,8 @@ export function EventSheetManager() {
                 <Link
                   href={`/events/${initialData.slug}`}
                   target="_blank"
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-400"
-                  title="View public event page"
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-white"
+                    title="View public event page"
                 >
                   <ExternalLink size={18} />
                 </Link>
