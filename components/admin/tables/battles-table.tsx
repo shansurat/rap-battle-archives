@@ -126,10 +126,35 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
 
   filteredBattles = [...filteredBattles].sort((a, b) => {
     let aVal: any; let bVal: any;
-    if (sortBy === "event_name") { aVal = a.event?.event_name || ""; bVal = b.event?.event_name || ""; }
+    
+    if (sortBy === "score_tally") {
+      const getScoreTallySortValue = (battle: BattleRow) => {
+        if (battle.match_type === "promo") return "Unavailable";
+        const hasVids = (battle.youtube_parts?.length ?? 0) > 0;
+        if (!hasVids && (!battle.event_date || new Date(battle.event_date) < new Date())) return "Unreleased";
+        if (!hasVids && battle.event_date && new Date(battle.event_date) > new Date()) return "Upcoming";
+        if (hasVids && !battle.winner_name && !battle.tally_str) return "—";
+        const score = battle.score_tally || "";
+        const trimmed = score.trim();
+        if (trimmed === "-" || trimmed === "—" || trimmed === "null") return "";
+        return trimmed;
+      };
+      aVal = getScoreTallySortValue(a);
+      bVal = getScoreTallySortValue(b);
+    }
+    else if (sortBy === "event_name") { aVal = a.event?.event_name || ""; bVal = b.event?.event_name || ""; }
     else if (sortBy === "tournament_name") { aVal = a.tournament?.name || ""; bVal = b.tournament?.name || ""; }
     else if (sortBy === "league_name") { aVal = a.event?.organization?.name || ""; bVal = b.event?.organization?.name || ""; }
     else { aVal = a[sortBy as keyof BattleRow] ?? ""; bVal = b[sortBy as keyof BattleRow] ?? ""; }
+    
+    // Push empty string values (mostly missing standard columns) to the bottom safely
+    if (typeof aVal === 'string' && typeof bVal === 'string') {
+      const aEmpty = aVal === "";
+      const bEmpty = bVal === "";
+      if (aEmpty && !bEmpty) return sortAsc ? 1 : 1; // Always push empty to bottom
+      if (!aEmpty && bEmpty) return sortAsc ? -1 : -1;
+    }
+
     if (aVal < bVal) return sortAsc ? -1 : 1;
     if (aVal > bVal) return sortAsc ? 1 : -1;
     return 0;
@@ -330,17 +355,17 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                     </td>
                     <td className="sticky right-[140px] z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-neutral-600/50 bg-black group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {battle.match_type != "promo" && (battle.youtube_parts?.length) && !battle.winner_name && !battle.tally_str && (
-                          <span className="text-neutral-600 font-bold">—</span>
-                        )}
-                        {(getDate(battle?.event_date) < new Date() && !battle.youtube_parts?.length) && (
-                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">Unreleased</span>
-                        )}
-                        {getDate(battle?.event_date) > new Date() && (
-                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">Upcoming</span>
-                        )}
                         {battle.match_type == "promo" && (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">Unavailable</span>
+                        )}
+                        {battle.match_type != "promo" && !(battle.youtube_parts?.length ?? 0) && (!battle.event_date || new Date(battle.event_date) < new Date()) && (
+                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">Unreleased</span>
+                        )}
+                        {battle.match_type != "promo" && !(battle.youtube_parts?.length ?? 0) && battle.event_date && new Date(battle.event_date) > new Date() && (
+                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">Upcoming</span>
+                        )}
+                        {battle.match_type != "promo" && (battle.youtube_parts?.length ?? 0) > 0 && !battle.winner_name && !battle.tally_str && (
+                          <span className="text-neutral-600 font-bold">—</span>
                         )}
                         {battle.tally_str && (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">{battle.tally_str}</span>
