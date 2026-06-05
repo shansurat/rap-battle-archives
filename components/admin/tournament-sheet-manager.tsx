@@ -34,10 +34,10 @@ const TournamentBracket = dynamic(
   { ssr: false }
 );
 import { createTournamentAction, updateTournamentAction } from "@/app/admin/tournaments/actions";
-import { Loader2, FileText, Swords, ExternalLink, Plus, Layout } from "lucide-react";
+import { Loader2, FileText, Swords, ExternalLink, Plus, Layout } from "@/components/ui/icons";
 import Link from "next/link";
 import Image from "next/image";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 import { BattleListCard } from "@/components/admin/battle-list-card";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
@@ -567,7 +567,7 @@ export function TournamentSheetManager() {
                     <PopoverTrigger asChild>
                       <button
                         type="button"
-                        className="rounded-none bg-white text-black hover:bg-white text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20"
+                        className="rounded-none bg-white text-black hover:bg-neutral-200 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20"
                       >
                         <Plus className="w-3.5 h-3.5" />
                         Link Battle
@@ -639,10 +639,8 @@ export function TournamentSheetManager() {
 
                 {loadingBattles ? (
                   <div className="space-y-3">
-                    <Skeleton className="h-16 w-full bg-neutral-900" />
-                    <Skeleton className="h-16 w-full bg-neutral-900" />
-                    <Skeleton className="h-16 w-full bg-neutral-900" />
-                  </div>
+                    <LoadingState message="Loading Data..." />
+</div>
                 ) : tournamentBattles && tournamentBattles.filter((b: any) => !b.isEmpty).length > 0 ? (
                   paginatedBattles.filter((b: any) => !b.isEmpty).map((battle: any) => (
                     <BattleListCard
@@ -679,7 +677,7 @@ export function TournamentSheetManager() {
             <div className="flex flex-col h-full overflow-hidden">
               <div className="flex items-center justify-between p-6 pb-4 border-b border-neutral-900 shrink-0">
                 <h3 className="text-xs font-black uppercase tracking-widest text-neutral-400">Visual Tournament Bracket</h3>
-                <button type="button" onClick={handleCreateEmptySlot} className="rounded-none bg-white text-black hover:bg-white text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20">
+                <button type="button" onClick={handleCreateEmptySlot} className="rounded-none bg-white text-black hover:bg-neutral-200 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20">
                   <Plus className="w-3.5 h-3.5" />
                   Add Slot
                 </button>

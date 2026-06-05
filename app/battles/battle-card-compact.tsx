@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { Eye, Clock, Trophy, Flame, Activity, Gavel } from "lucide-react";
+import { Eye, Clock, Trophy, Flame, Activity, Gavel } from "@/components/ui/icons";
 import { MarqueeText } from "@/components/ui/marquee-text";
 
 function formatDate(dateString: string) {

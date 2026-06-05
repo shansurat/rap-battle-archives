@@ -6,7 +6,7 @@ import { BattleCardCompact } from "./battle-card-compact";
 import { BattleCardPoster } from "./battle-card-poster";
 import { loadMoreBattles } from "./actions";
 import { cn } from "@/lib/utils";
-import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Eye, Grid3x3 } from "lucide-react";
+import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Eye, Grid3x3 } from "@/components/ui/icons";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";

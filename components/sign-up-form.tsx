@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
-import { CheckSquare } from "lucide-react";
+import { CheckSquare } from "@/components/ui/icons";
 import { Checkbox } from "@/components/ui/checkbox";
 
 interface SignUpFormProps extends React.ComponentPropsWithoutRef<"div"> {

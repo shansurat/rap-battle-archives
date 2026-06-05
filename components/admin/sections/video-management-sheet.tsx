@@ -22,7 +22,7 @@ import {
   Hash,
   BrainCircuit,
   ListTree
-} from "lucide-react";
+} from "@/components/ui/icons";
 
 
 
@@ -40,7 +40,7 @@ import YoutubeVideoTranscriptionTab from "@/components/admin/sections/youtube-vi
 import YoutubeVideoChaptersTab from "./youtube-video-chapters-tab";
 import { createClient } from "@/lib/supabase/client";
 import useSWR from "swr";
-import { Swords, Shield, Loader2 } from "lucide-react";
+import { Swords, Shield, Loader2 } from "@/components/ui/icons";
 import { useRouter, usePathname, useSearchParams } from "next/navigation";
 
 const getBattleTitle = (battle: any) => {

@@ -15,7 +15,7 @@ import {
   FileText, 
   Trash2,
   RefreshCw
-} from "lucide-react";
+} from "@/components/ui/icons";
 import { 
   startTranscriptionAction, 
   batchCheckStatusesAction, 

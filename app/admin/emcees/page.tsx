@@ -9,7 +9,7 @@ import { format } from "date-fns";
 import EmceeForm from "@/components/admin/forms/emcee-form";
 import CrewDropdown from "@/components/admin/fields/crew-dropdown";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 import {
   ArrowDown,
   ArrowUp,
@@ -21,7 +21,7 @@ import {
   SquareUser,
   Users,
   Swords,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import Image from "next/image";
 
 type EmceeRow = {
@@ -431,7 +431,7 @@ export default function EmceesManagementPage() {
       <button
         type="button"
         onClick={openAddSheet}
-        className="bg-white text-black text-white px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-white transition-colors"
+        className="bg-white text-black px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-white transition-colors"
       >
         Add New Emcee
       </button>
@@ -447,133 +447,8 @@ export default function EmceesManagementPage() {
         : null}
 
       {isLoading ? (
-        <div className="flex flex-col flex-1 min-h-0">
-          <div className="bg-neutral-900 border border-neutral-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2400px] border-separate border-spacing-0 text-left text-xs table-fixed">
-              <thead className="bg-neutral-800 text-neutral-400 text-xs uppercase font-bold">
-                <tr>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 left-0 z-50 bg-neutral-800 min-w-[320px] w-[320px] text-xs border-r border-neutral-600/50 uppercase font-bold text-neutral-400">
-                    Stage Name
-                  </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[180px] w-[180px] text-xs border-r border-neutral-600/50">
-                    Slug
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[220px] w-[220px] border-r border-neutral-600/50">
-                    Real Name
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[180px] w-[180px] border-r border-neutral-600/50">
-                    Aliases
-                  </th>
-                  <th className="px-3 py-2 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[110px] w-[110px] text-xs border-r border-neutral-600/50">
-                    Has Avatar
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[150px] w-[150px] border-r border-neutral-600/50">
-                    Gender Identity
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[180px] w-[180px] border-r border-neutral-600/50">
-                    Birthdate
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[180px] w-[180px] border-r border-neutral-600/50">
-                    Death Date
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[120px] w-[120px] border-r border-neutral-600/50">
-                    Debut Year
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[150px] w-[150px] border-r border-neutral-600/50">
-                    Hometown
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[160px] w-[160px] border-r border-neutral-600/50">
-                    Created At
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 z-40 bg-neutral-800 min-w-[160px] w-[160px] border-r border-neutral-600/50">
-                    Updated At
-                  </th>
-                  <th className="p-2.5 whitespace-nowrap sticky top-0 right-0 z-50 bg-neutral-800 text-neutral-300 min-w-[120px] w-[120px] border-l border-neutral-600/50">
-                    Status
-                  </th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-neutral-800">
-                {Array.from({ length: skeletonRowCount }).map((_, index) => (
-                  <tr
-                    key={index}
-                    className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10"
-                    style={{ opacity: Math.max(0.35, 1 - index * 0.08) }}
-                  >
-                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-8 w-8 shrink-0 rounded-none bg-neutral-800" />
-                        <div className="flex min-w-0 flex-col gap-1">
-                          <Skeleton className="h-4 w-28 bg-neutral-800" />
-                          <Skeleton className="h-3 w-20 bg-neutral-800" />
-                        </div>
-                      </div>
-                    </td>
-                    <td className="min-w-[180px] w-[180px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-24 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-36 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-28 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="min-w-[110px] w-[110px] z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-3 py-2 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-10 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-16 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-32 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-32 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-20 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-24 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-28 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="z-0 p-0 relative">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50">
-                        <Skeleton className="h-4 w-28 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td className="sticky right-0 z-30 p-0">
-                      <div className="absolute inset-0 flex items-center px-2 py-1 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-l border-neutral-600/50">
-                        <Skeleton className="h-5 w-20 rounded-none bg-neutral-800" />
-                      </div>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        <div className="flex flex-1 items-center justify-center bg-neutral-900 border border-neutral-800 min-h-[300px]">
+          <LoadingState message="Loading Emcees..." />
         </div>
       ) : !emcees || emcees.length === 0 ? (
         <div className="bg-neutral-900 border border-neutral-800 p-6 text-neutral-400">

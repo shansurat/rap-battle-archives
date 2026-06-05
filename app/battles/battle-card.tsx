@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { cn } from "@/lib/utils";
-import { Calendar, Trophy, Eye, Shield, ArrowRight, SquarePlay, Gavel, AlignLeft, LayoutGrid } from "lucide-react";
+import { Calendar, Trophy, Eye, Shield, ArrowRight, SquarePlay, Gavel, AlignLeft, LayoutGrid } from "@/components/ui/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBattleView } from "./battle-view-context";
 import { MarqueeText } from "@/components/ui/marquee-text";

@@ -5,7 +5,7 @@ import Link from "next/link";
 import {
   Play, Pause, RotateCcw, RotateCw, VolumeX, Volume2,
   Captions, AudioLines, Maximize, SquarePlay, List
-} from "lucide-react";
+} from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { ArchivePlayer } from "@/components/global/archive-player";
 import { PlayerState } from "./types";
@@ -294,7 +294,7 @@ export function WatchTab({
                       className={cn(
                         "w-8 h-8 rounded-none flex items-center justify-center text-[10px] font-black transition-all",
                         activeVideoIndex === idx
-                          ? "bg-white text-black text-white  -purple-900/20"
+                          ? "bg-white text-black  -purple-900/20"
                           : "bg-neutral-900 text-neutral-600 hover:text-white hover:bg-neutral-800"
                       )}
                     >
@@ -501,7 +501,7 @@ export function WatchTab({
                         setIsSynced(true);
                         scrollToActiveLine('smooth');
                       }}
-                      className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-white text-black hover:bg-white text-white px-4 py-2 rounded-none text-[10px] font-black uppercase tracking-[0.15em] -purple-950/50 hover:-purple-600/20 border border-purple-500/30 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300 z-30 transition-all"
+                      className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-white text-black hover:bg-neutral-200 px-4 py-2 rounded-none text-[10px] font-black uppercase tracking-[0.15em] -purple-950/50 hover:-purple-600/20 border border-purple-500/30 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300 z-30 transition-all"
                     >
                       <AudioLines className="w-3.5 h-3.5 animate-pulse" />
                       Sync with Video

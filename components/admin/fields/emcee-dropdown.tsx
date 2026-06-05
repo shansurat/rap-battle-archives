@@ -5,7 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import { useDebounce } from "use-debounce";
 import Image from "next/image";
-import { Check, ChevronDown, X, Loader2 } from "lucide-react";
+import { Check, ChevronDown, X, Loader2 } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {

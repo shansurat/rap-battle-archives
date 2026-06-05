@@ -1,0 +1,225 @@
+import { useFormContext, useFieldArray } from "react-hook-form";
+import { Plus, X } from "@/components/ui/icons";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
+import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
+import { BattleFormInitialValues } from "@/types/admin/battle-form";
+import { cn, showErrorToast } from "@/lib/utils";
+
+interface BattleParticipantsFieldsProps {
+  emceeNames: Record<string, string>;
+  setEmceeNames: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+}
+
+export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattleParticipantsFieldsProps) {
+  const { control, register, watch, setValue } = useFormContext<BattleFormInitialValues>();
+
+  const {
+    fields: participantFields,
+    append: appendParticipant,
+    remove: removeParticipant,
+  } = useFieldArray({
+    control,
+    name: "participants",
+  });
+
+  const watchedParticipants = watch("participants") || [];
+  const currentSides = Array.from(new Set(watchedParticipants.map(p => p.team_side)));
+  const displaySides = Array.from(new Set([...currentSides, "a", "b"])).sort();
+
+  const getSideColor = (side: string) => {
+    const colors: Record<string, { text: string; border: string; bg: string; dot: string }> = {
+      a: { text: "text-blue-400", border: "border-blue-500/20", bg: "bg-blue-500/5", dot: "bg-blue-500" },
+      b: { text: "text-neutral-400", border: "border-purple-500/20", bg: "bg-white text-black/5", dot: "bg-white text-black" },
+      c: { text: "text-emerald-400", border: "border-emerald-500/20", bg: "bg-emerald-500/5", dot: "bg-emerald-500" },
+      d: { text: "text-amber-400", border: "border-amber-500/20", bg: "bg-amber-500/5", dot: "bg-amber-500" },
+      e: { text: "text-neutral-400", border: "border-purple-500/20", bg: "bg-white text-black/5", dot: "bg-white text-black" },
+      f: { text: "text-cyan-400", border: "border-cyan-500/20", bg: "bg-cyan-500/5", dot: "bg-cyan-500" },
+    };
+    return colors[side] || { text: "text-neutral-500", border: "border-neutral-800", bg: "bg-neutral-900/30", dot: "bg-neutral-700" };
+  };
+
+  return (
+    <section id="battle-form-participants-section" className="space-y-6">
+      <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
+        <div className="space-y-0.5">
+          <h2 className="text-base font-semibold text-neutral-100">Participants</h2>
+          <p className="text-[11px] text-neutral-500">Assign emcees to sides. Winning side will be marked across all its members.</p>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 bg-neutral-900 px-2 py-0.5 rounded-none border border-neutral-800">
+            {participantFields.length} Total
+          </span>
+        </div>
+      </div>
+
+      <div className="space-y-6">
+        {displaySides.map((side) => {
+          const sideParticipants = participantFields.map((f, i) => ({ field: f, index: i }))
+            .filter(item => watch(`participants.${item.index}.team_side`) === side);
+          const colors = getSideColor(side);
+
+          const isSideWinner = sideParticipants.length > 0 &&
+            sideParticipants.every(item => watch(`participants.${item.index}.is_winner`));
+
+          const handleToggleSideWinner = (checked: boolean) => {
+            sideParticipants.forEach(item => {
+              setValue(`participants.${item.index}.is_winner`, checked, { shouldDirty: true });
+            });
+          };
+
+          return (
+            <div key={side} className="space-y-2.5">
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className={cn("h-1 w-1 rounded-none", colors.dot)} />
+                  <h3 className={cn("text-[10px] font-bold uppercase tracking-[0.15em]", colors.text)}>
+                    Side {side.toUpperCase()}
+                  </h3>
+                </div>
+                <div className={cn("h-px flex-1 opacity-20", colors.bg.replace('bg-', 'bg-'))} style={{ backgroundColor: 'currentColor' }} />
+
+                <div className="flex items-center gap-1 shrink-0">
+                  {side !== 'a' && side !== 'b' && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 transition-colors"
+                      onClick={() => {
+                        const indices = sideParticipants.map(sp => sp.index).sort((a, b) => b - a);
+                        removeParticipant(indices);
+                      }}
+                      title={`Remove Side ${side.toUpperCase()}`}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => handleToggleSideWinner(!isSideWinner)}
+                    className={cn(
+                      "flex items-center justify-center h-7 px-3 rounded-none border transition-all text-[9px] font-bold uppercase tracking-widest shrink-0",
+                      isSideWinner
+                        ? "bg-green-500/10 border-green-500/40 text-green-400 -[0_0_12px_rgba(34,197,94,0.05)]"
+                        : "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400 hover:border-neutral-700"
+                    )}
+                  >
+                    <div className="flex items-center gap-1.5">
+                      {isSideWinner && <div className="h-1 w-1 rounded-none bg-green-400 animate-pulse" />}
+                      Winner
+                    </div>
+                  </button>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {sideParticipants.map((sp) => (
+                  <div key={sp.field.id} className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Emcee</Label>
+                      <EmceeDropdown
+                        value={watch(`participants.${sp.index}.emcee_id`) || ""}
+                        onValueChange={(val) => setValue(`participants.${sp.index}.emcee_id`, val, { shouldDirty: true })}
+                        onSelectOption={(emcee) => {
+                          if (emcee) {
+                            setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
+                            setValue(`participants.${sp.index}.billed_as`, emcee.stage_name || "", { shouldDirty: true });
+                          }
+                        }}
+                        triggerClassName="h-9 bg-black border-neutral-800"
+                      />
+                    </div>
+                    
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Billed As</Label>
+                      <Input
+                        placeholder="Stage name..."
+                        className="h-9 text-xs bg-black border-neutral-800 focus:border-purple-500/50 transition-colors"
+                        {...register(`participants.${sp.index}.billed_as`)}
+                        value={watch(`participants.${sp.index}.billed_as`) || ""}
+                      />
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Representing</Label>
+                      <OrganizationDropdown
+                        value={watch(`participants.${sp.index}.representing_organization_id`) || ""}
+                        onValueChange={(val) => setValue(`participants.${sp.index}.representing_organization_id`, val, { shouldDirty: true })}
+                        triggerClassName="h-9 bg-black border-neutral-800"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-end pb-0.5">
+                      <Button
+                        type="button"
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 rounded-none transition-all"
+                        onClick={() => {
+                          if (!((side === 'a' || side === 'b') && sideParticipants.length <= 1)) {
+                            removeParticipant(sp.index);
+                          } else {
+                            showErrorToast(`Side ${side.toUpperCase()} must have at least one participant.`);
+                          }
+                        }}
+                      >
+                        <X size={14} />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full h-10 border-dashed border-neutral-800 bg-transparent text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/50 hover:border-neutral-700 transition-all group/add"
+                  onClick={() => appendParticipant({ 
+                    emcee_id: "", 
+                    team_side: side, 
+                    is_winner: isSideWinner,
+                    billed_as: "",
+                    representing_organization_id: null
+                  })}
+                >
+                  <Plus size={14} className="mr-2 text-neutral-600 group-hover/add:text-neutral-400" />
+                  Add Participant to Side {side.toUpperCase()}
+                </Button>
+              </div>
+            </div>
+          );
+        })}
+
+        <div className="pt-2 flex justify-center">
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-8 px-4 text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900 border border-transparent hover:border-neutral-800"
+            onClick={() => {
+              const watchedParticipants = watch("participants") || [];
+              const currentSides = Array.from(new Set(watchedParticipants.map(p => p.team_side)));
+              const alphabet = "abcdefghijklmnopqrstuvwxyz";
+              const existingIndices = currentSides.map(s => alphabet.indexOf(s)).filter(i => i !== -1);
+              const nextIndex = existingIndices.length > 0 ? Math.max(...existingIndices) + 1 : 2;
+              const nextSide = alphabet[nextIndex] || "z";
+
+              appendParticipant({ 
+                emcee_id: "", 
+                team_side: nextSide, 
+                is_winner: false,
+                billed_as: "",
+                representing_organization_id: null
+              });
+            }}
+          >
+            <Plus className="h-3 w-3 mr-2" />
+            Add New Side
+          </Button>
+        </div>
+      </div>
+    </section>
+  );
+}

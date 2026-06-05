@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState, useCallback } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { Loader2 } from "lucide-react";
+import { Loader2 } from "@/components/ui/icons";
 import Image from "next/image";
 import Compressor from "compressorjs";
 import { toast } from "@/components/ui/sonner";
@@ -1039,7 +1039,7 @@ export default function EmceeForm({
 
             <Button
               type="submit"
-              className="h-8 bg-white text-black px-3 text-xs font-semibold text-white hover:bg-white"
+              className="h-8 bg-white text-black px-3 text-xs font-semibold  hover:bg-neutral-200"
               disabled={isSubmitDisabled}
             >
               {isSubmitting && (

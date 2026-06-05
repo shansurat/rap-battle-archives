@@ -20,7 +20,7 @@ import {
   Merge,
   Swords,
   SquareUser,
-} from "lucide-react";
+} from "@/components/ui/icons";
 
 export function MergeEmceesSheet() {
   const router = useRouter();
@@ -311,8 +311,8 @@ export function MergeEmceesSheet() {
                     disabled={!canMerge}
                     className={`h-10 rounded-none px-5 text-sm font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40 flex items-center gap-2 ${
                       confirmStep
-                        ? "bg-white text-black text-white hover:bg-white text-black"
-                        : "bg-white text-black text-white hover:bg-white text-black"
+                        ? "bg-white text-black hover:bg-neutral-200 text-black"
+                        : "bg-white text-black hover:bg-neutral-200 text-black"
                     }`}
                   >
                     {isMerging ? (

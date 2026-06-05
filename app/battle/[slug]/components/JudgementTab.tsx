@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Trophy, Swords, Gavel, LayoutGrid, List } from "lucide-react";
+import { Trophy, Swords, Gavel, LayoutGrid, List } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,

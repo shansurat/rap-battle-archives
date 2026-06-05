@@ -14,12 +14,12 @@ import {
 } from "@/components/ui/sheet";
 import EmceeForm from "@/components/admin/forms/emcee-form";
 import { createEmceeAction, updateEmceeAction, updateEmceeCrewsAction, deleteEmceeAction } from "@/app/admin/emcees/actions";
-import { SquareUser, Loader2, FileText, Users, Swords, ExternalLink, Trash2 } from "lucide-react";
+import { SquareUser, Loader2, FileText, Users, Swords, ExternalLink, Trash2 } from "@/components/ui/icons";
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";
 import CrewDropdown, { useCrewOptions } from "@/components/admin/fields/crew-dropdown";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 
 const emceeSelectQuery = `
       id, slug, avatar_id, stage_name, real_name, aliases, gender_identity, birthdate, death_date, bio_markdown, hometown, status, created_at, updated_at,
@@ -641,7 +641,7 @@ export function EmceeSheetManager() {
                       type="button"
                       onClick={saveCrewLinks}
                       disabled={isSavingCrews || !editId}
-                      className="h-9 rounded-none bg-white text-black px-4 text-sm font-semibold text-white hover:bg-white disabled:cursor-not-allowed disabled:opacity-60"
+                      className="h-9 rounded-none bg-white text-black px-4 text-sm font-semibold  hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isSavingCrews ? "Saving..." : "Save Crews"}
                     </button>
@@ -657,10 +657,8 @@ export function EmceeSheetManager() {
                   <div className="flex-1 overflow-y-auto px-6 py-2 space-y-2">
                     {loadingBattles ? (
                       <div className="space-y-2">
-                        <Skeleton className="h-20 w-full bg-neutral-800/50" />
-                        <Skeleton className="h-20 w-full bg-neutral-800/50" />
-                        <Skeleton className="h-20 w-full bg-neutral-800/50" />
-                      </div>
+                        <LoadingState message="Loading Data..." />
+</div>
                     ) : emceeBattles && emceeBattles.length > 0 ? (
                       emceeBattles.map((battle: any) => (
                         <div

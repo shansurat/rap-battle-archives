@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { CheckIcon, ChevronRightIcon, SquareIcon } from "lucide-react"
+import { CheckIcon, ChevronRightIcon, SquareIcon } from "@/components/ui/icons"
 import { Menubar as MenubarPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"

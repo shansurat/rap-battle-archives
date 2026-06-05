@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
-import { Shield, Trophy, Languages } from "lucide-react";
+import { Shield, Trophy, Languages } from "@/components/ui/icons";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleContent } from "./battle-content";

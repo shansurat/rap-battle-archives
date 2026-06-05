@@ -2,8 +2,8 @@
 
 import { createClient } from "@/lib/supabase/client";
 import useSWR from "swr";
-import { Skeleton } from "@/components/ui/skeleton";
-import { SquarePlay, ExternalLink, Play, Clock, Eye, Calendar, Hash } from "lucide-react";
+import { LoadingState } from "@/components/ui/loading-state";
+import { SquarePlay, ExternalLink, Play, Clock, Eye, Calendar, Hash } from "@/components/ui/icons";
 import Image from "next/image";
 
 interface BattleVideosTabProps {
@@ -63,11 +63,8 @@ export default function BattleVideosTab({
     return (
       <div className="space-y-4 p-6">
         {[1, 2].map((i) => (
-          <Skeleton
-            key={i}
-            className="h-32 w-full rounded-none border border-neutral-800 bg-neutral-900/50"
-          />
-        ))}
+          <LoadingState message="Loading Data..." />
+))}
       </div>
     );
   }
@@ -120,7 +117,7 @@ export default function BattleVideosTab({
                       className="object-cover transition-transform duration-300"
                     />
                     <div className="absolute inset-0 flex items-center justify-center bg-black/40 opacity-0 transition-opacity group-hover:opacity-100">
-                      <div className="flex h-10 w-10 items-center justify-center rounded-none bg-white text-black text-white -purple-600/20">
+                      <div className="flex h-10 w-10 items-center justify-center rounded-none bg-white text-black -purple-600/20">
                         <Play size={18} fill="currentColor" />
                       </div>
                     </div>

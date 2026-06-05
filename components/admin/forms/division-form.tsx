@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
-import { Check, ChevronDown, Loader2, X } from "lucide-react";
+import { Check, ChevronDown, Loader2, X } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -304,7 +304,7 @@ export default function DivisionForm({
           <Button
             type="submit"
             disabled={isSubmitting || !isValid || !isDirty || slugExists}
-            className="bg-white text-black text-white font-bold h-11 px-8 hover:bg-white -purple-900/20"
+            className="bg-white text-black font-bold h-11 px-8 hover:bg-white -purple-900/20"
           >
             {isSubmitting
               ? mode === "edit"

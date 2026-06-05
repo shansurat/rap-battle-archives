@@ -1,6 +1,6 @@
 "use client";
 
-import { Shield, LucideIcon } from "lucide-react";
+import { Shield, LucideIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
 interface Tab {

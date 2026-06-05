@@ -1,0 +1,66 @@
+export type BattleRow = {
+  id: string;
+  slug: string | null;
+  score_tally?: string | null;
+  tally_str?: string | null;
+  winner_name?: string | null;
+  event_date?: string | null;
+  event_id: string | null;
+  tournament_id: string | null;
+  division_id: string | null;
+  tournament_stage: string | null;
+  match_format: string | null;
+  vocal_format: string | null;
+  primary_language: string | null;
+  match_type: string | null;
+  name: string | null;
+  status: string;
+  created_at?: string;
+  updated_at?: string;
+
+  event?: {
+    id: string;
+    event_name: string | null;
+    slug: string | null;
+    organization?: {
+      id: string;
+      name: string | null;
+      slug: string | null;
+      logo?: {
+        public_url: string;
+      } | null;
+    } | null;
+  } | null;
+  tournament?: { id: string; name: string | null; slug: string | null; year: number | null } | null;
+  division?: { name: string | null } | null;
+  host?: { stage_name: string | null } | null;
+  participants: {
+    id: string;
+    emcee_id: string;
+    team_side: string;
+    is_winner: boolean;
+    billed_as: string | null;
+    representing_organization_id: string | null;
+    emcee_name: string;
+    emcee_slug: string | null;
+  }[];
+  visual_title: string;
+  broadcast_date?: string | null;
+  youtube_parts: {
+    id: string;
+    youtube_video_id: string;
+    part_index: number;
+    part_label: string | null;
+    timestamp_start: string | null;
+    timestamp_end: string | null;
+    youtube_video: {
+      id: string;
+      youtube_id: string;
+      youtube_title: string;
+      duration_seconds?: number;
+      published_at?: string | null;
+    } | null;
+  }[];
+};
+
+export type SortKey = keyof BattleRow | "event_name" | "tournament_name" | "league_name";

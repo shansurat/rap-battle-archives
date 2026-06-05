@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Loader2, Search, SquarePlay, Play, Clock, Eye, Calendar, ExternalLink } from "lucide-react";
+import { Loader2, Search, SquarePlay, Play, Clock, Eye, Calendar, ExternalLink } from "@/components/ui/icons";
 import { fetchYoutubeVideoDetailsAction } from "@/app/admin/youtube-videos/actions";
 import { NativeYoutubePlayer } from "@/components/global/native-youtube-player";
 import { Textarea } from "@/components/ui/textarea";
@@ -435,7 +435,7 @@ export default function YoutubeVideoForm({
             {!(mode === "add" && loadedData?.exists_in_db) && (
               <Button
                 type="submit"
-                className="h-8 bg-white text-black px-3 text-xs font-semibold text-white hover:bg-white"
+                className="h-8 bg-white text-black px-3 text-xs font-semibold  hover:bg-neutral-200"
                 disabled={isSubmitDisabled}
               >
                 {isSubmitting && (

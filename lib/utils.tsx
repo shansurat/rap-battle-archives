@@ -1,7 +1,7 @@
 import { clsx, type ClassValue } from "clsx";
 import { twMerge } from "tailwind-merge";
 import { toast } from "sonner";
-import { Copy } from "lucide-react";
+import { Copy } from "@/components/ui/icons";
 
 export function cn(...inputs: ClassValue[]) {
   return twMerge(clsx(inputs));

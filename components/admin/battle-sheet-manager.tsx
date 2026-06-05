@@ -12,8 +12,8 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import BattleForm from "@/components/admin/forms/battle-form";
-import { createBattleAction, updateBattleAction, deleteBattleAction } from "@/app/admin/battles/actions";
-import { Loader2, FileText, Users, SquarePlay, ExternalLink, ListChecks, Trash2 } from "lucide-react";
+import { createBattleAction, updateBattleAction, deleteBattleAction } from "@/lib/actions/battles";
+import { Loader2, FileText, Users, SquarePlay, ExternalLink, ListChecks, Trash2 } from "@/components/ui/icons";
 import Link from "next/link";
 import Image from "next/image";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";

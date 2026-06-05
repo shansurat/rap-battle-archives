@@ -16,7 +16,7 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 import {
   ArrowDown,
   ArrowUp,
@@ -24,7 +24,7 @@ import {
   ChevronDown,
   Pencil,
   ExternalLink,
-} from "lucide-react";
+} from "@/components/ui/icons";
 
 type DivisionRow = {
   id: string;
@@ -422,7 +422,7 @@ export default function AdminDivisionsPage() {
       <button
         type="button"
         onClick={() => setAddSheetOpen(true)}
-        className="rounded-none bg-white text-black px-3 py-1.5 text-sm font-semibold text-white transition-colors hover:bg-white"
+        className="rounded-none bg-white text-black px-3 py-1.5 text-sm font-semibold  transition-colors hover:bg-neutral-200"
       >
         Add New Division
       </button>
@@ -433,7 +433,13 @@ export default function AdminDivisionsPage() {
     <div className="flex h-full w-full flex-col">
       {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
 
-      <div className="relative min-h-0 flex-1 overflow-auto border border-neutral-800 bg-neutral-900">
+      {isLoading ? (
+        <div className="flex flex-1 items-center justify-center bg-neutral-900 border border-neutral-800 min-h-[300px]">
+          <LoadingState message="Loading Data..." />
+        </div>
+      ) : (
+        <>
+          <div className="relative min-h-0 flex-1 overflow-auto border border-neutral-800 bg-neutral-900">
         <table className="w-full min-w-[1360px] table-fixed border-separate border-spacing-0 text-left text-xs">
           <thead className="bg-neutral-800 text-xs font-bold uppercase text-neutral-400">
             <tr>
@@ -518,21 +524,7 @@ export default function AdminDivisionsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-800">
-            {isLoading
-              ? Array.from({ length: skeletonRowCount }).map((_, idx) => (
-                  <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10">
-                    <td className="sticky left-0 z-30 p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 bg-neutral-900 px-3 py-2 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                        <Skeleton className="h-8 w-8 rounded-none bg-neutral-800" />
-                        <Skeleton className="h-4 w-40 bg-neutral-800" />
-                      </div>
-                    </td>
-                    <td colSpan={5} className="group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                      <Skeleton className="h-4 w-full bg-neutral-800/30" />
-                    </td>
-                  </tr>
-                ))
-              : paginatedDivisions.map((division) => (
+            {paginatedDivisions.map((division) => (
                   <tr
                     key={division.id}
                     className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50"
@@ -653,9 +645,8 @@ export default function AdminDivisionsPage() {
                 ))}
           </tbody>
         </table>
-      </div>
-
-      <AdminTableFooter
+          </div>
+          <AdminTableFooter
         page={currentPage}
         totalPages={totalPages}
         pageSize={pageSize}
@@ -667,6 +658,8 @@ export default function AdminDivisionsPage() {
           setPage(1);
         }}
       />
+        </>
+      )}
 
       <Sheet open={addSheetOpen} onOpenChange={setAddSheetOpen}>
         <SheetContent

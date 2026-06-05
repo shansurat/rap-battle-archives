@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import EventSeriesForm from "@/components/admin/forms/event-series-form";
 import { createEventSeriesAction, updateEventSeriesAction, deleteEventSeriesAction } from "@/app/admin/event-series/actions";
-import { Loader2, FileText, Calendar, ExternalLink, Trash2 } from "lucide-react";
+import { Loader2, FileText, Calendar, ExternalLink, Trash2 } from "@/components/ui/icons";
 import { toast } from "sonner";
 import Link from "next/link";
 import Image from "next/image";

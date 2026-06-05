@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { SquareUser, Trophy } from "lucide-react";
+import { SquareUser, Trophy } from "@/components/ui/icons";
 
 interface EmceesTabProps {
   teamList: any[][];

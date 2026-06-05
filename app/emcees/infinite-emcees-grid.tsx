@@ -5,7 +5,7 @@ import { EmceeCard } from "./emcee-card";
 import { EmceeCardCompact } from "./emcee-card-compact";
 import { loadMoreEmcees } from "./actions";
 import { cn } from "@/lib/utils";
-import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Activity, Users, MapPin, Eye, Info } from "lucide-react";
+import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Activity, Users, MapPin, Eye, Info } from "@/components/ui/icons";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
@@ -714,7 +714,7 @@ export function InfiniteEmceesGrid({
           </p>
           <button
             onClick={() => router.push("/emcees/all")}
-            className="mt-6 px-6 py-2 bg-white text-black text-white text-xs font-bold uppercase tracking-widest rounded-none hover:bg-purple-700 transition-colors"
+            className="mt-6 px-6 py-2 bg-white text-black text-xs font-bold uppercase tracking-widest rounded-none hover:bg-purple-700 transition-colors"
           >
             Reset All Filters
           </button>

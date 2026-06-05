@@ -5,7 +5,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import Image from "next/image";
 import Compressor from "compressorjs";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, Loader2, X } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -809,7 +809,7 @@ export default function CrewForm({
 
         <Button
           type="submit"
-          className="bg-white text-black text-white font-bold h-11 px-8 hover:bg-white -purple-900/20"
+          className="bg-white text-black font-bold h-11 px-8 hover:bg-white -purple-900/20"
           disabled={
             !isValid ||
             !logoMetadataComplete ||

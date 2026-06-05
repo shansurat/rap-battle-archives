@@ -1,6 +1,6 @@
 "use client";
 
-import { Captions, Shield } from "lucide-react";
+import { Captions, Shield } from "@/components/ui/icons";
 
 interface LyricsTabProps {
   transcriptions: any[];

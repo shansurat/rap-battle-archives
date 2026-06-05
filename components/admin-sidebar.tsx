@@ -20,7 +20,7 @@ import {
   SquarePlay,
   Circle,
   type LucideIcon,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useRouter } from "next/navigation";

@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Info, SquarePlay, SquareUser, Captions, ListChecks } from "lucide-react";
+import { Info, SquarePlay, SquareUser, Captions, ListChecks } from "@/components/ui/icons";
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
 import useSWR from "swr";

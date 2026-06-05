@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Check, Loader2, X } from "lucide-react";
+import { Check, Loader2, X } from "@/components/ui/icons";
 import { createClient } from "@/lib/supabase/client";
 import {
   Field,

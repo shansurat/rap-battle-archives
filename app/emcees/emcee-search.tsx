@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Search, X } from "lucide-react";
+import { Search, X } from "@/components/ui/icons";
 import { useTransition, useState, useEffect } from "react";
 import { useDebouncedCallback } from "use-debounce";
 

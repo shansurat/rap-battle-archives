@@ -1,0 +1,165 @@
+import { BattleRow } from "@/types/admin";
+
+export const battleSelectQuery = `
+  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, host_id, guest_host_name, name, status, created_at, updated_at,
+  event:events(
+    id, 
+    event_name, 
+    slug, 
+    date,
+    organization:organizations(
+      id, 
+      name, 
+      slug, 
+      logo_image:logo_id(public_url)
+    )
+  ),
+  tournament_battles(stage, tournament:tournaments(id, name, slug, year)),
+  division:divisions(id, name),
+  host:emcees(id, stage_name),
+  battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
+  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at)),
+  battle_judgments(voted_for_team)
+`;
+
+export function mapBattleRow(row: any): BattleRow {
+  // Defensive check for nested relationships that might come as arrays
+  const eventRow = Array.isArray(row.event) ? row.event[0] : row.event;
+  const tournamentBattlesRow = Array.isArray(row.tournament_battles) ? row.tournament_battles[0] : row.tournament_battles;
+  const tournamentRow = tournamentBattlesRow?.tournament;
+  const tournamentStage = tournamentBattlesRow?.stage || null;
+  const divisionRow = Array.isArray(row.division) ? row.division[0] : row.division;
+  const hostRow = Array.isArray(row.host) ? row.host[0] : row.host;
+
+  const participants = (row.battle_participants || []).map((p: any) => ({
+    id: p.id,
+    emcee_id: p.emcee_id,
+    team_side: p.team_side,
+    is_winner: p.is_winner,
+    representing_organization_id: p.representing_organization_id,
+    billed_as: p.billed_as,
+    emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown Emcee",
+    emcee_slug: p.emcee?.slug || null,
+  }));
+
+  const youtube_parts = (row.battle_youtube_parts || []).map((p: any) => ({
+    id: p.id,
+    youtube_video_id: p.youtube_video_id,
+    part_index: p.part_index,
+    part_label: p.part_label,
+    timestamp_start: p.timestamp_start,
+    timestamp_end: p.timestamp_end,
+    youtube_video: p.youtube_video ? {
+      id: p.youtube_video.id,
+      youtube_id: p.youtube_video.youtube_id,
+      youtube_title: p.youtube_video.youtube_title,
+      duration_seconds: p.youtube_video.duration_seconds,
+      published_at: p.youtube_video.published_at,
+    } : null,
+  }));
+
+  let visual_title = row.name || row.slug || "Unknown Battle";
+  if (!row.name && participants.length > 0) {
+    const sides = Array.from(new Set(participants.map((p: any) => p.team_side))).sort() as string[];
+    const sideStrings = sides.map(side =>
+      participants
+        .filter((p: any) => p.team_side === side)
+        .map((p: any) => p.emcee_name)
+        .join(" / ")
+    );
+
+    if (sideStrings.length > 1) {
+      visual_title = sideStrings.join(" vs ");
+    } else if (sideStrings.length === 1) {
+      visual_title = `${sideStrings[0]} Exhibition`;
+    }
+  }
+
+  const leagueRowRaw = eventRow?.organization;
+  const leagueRow = Array.isArray(leagueRowRaw) ? leagueRowRaw[0] : leagueRowRaw;
+
+  const logoRowRaw = leagueRow?.logo_image;
+  const logoRow = Array.isArray(logoRowRaw) ? logoRowRaw[0] : logoRowRaw;
+
+  const judgments = row.battle_judgments || [];
+  let tally_str = "";
+
+  if (judgments.length > 0) {
+    const score: Record<string, number> = {};
+    judgments.forEach((j: any) => {
+      const side = j.voted_for_team;
+      if (side) {
+        score[side] = (score[side] || 0) + 1;
+      }
+    });
+    const sidesFromParticipants = Array.from(new Set(participants.map((p: any) => p.team_side).filter(Boolean))) as string[];
+    const sidesFromJudgments = Object.keys(score);
+    const allSides = Array.from(new Set([...sidesFromParticipants, ...sidesFromJudgments])).sort();
+
+    if (allSides.length > 0) {
+      tally_str = allSides.map(side => score[side] || 0).join(" - ");
+    } else {
+      tally_str = "0 - 0";
+    }
+  }
+
+  const winningSide = participants.find((p: any) => p.is_winner)?.team_side;
+  let winner_name = "";
+  if (winningSide) {
+    winner_name = participants
+      .filter((p: any) => p.team_side === winningSide)
+      .map((p: any) => p.emcee_name)
+      .join(" / ");
+    if (!winner_name) {
+      winner_name = `Side ${winningSide.toUpperCase()}`;
+    }
+  }
+
+  const publishedDates = youtube_parts
+    .map((p: any) => p.youtube_video?.published_at)
+    .filter((date: any): date is string => !!date);
+
+  let broadcast_date: string | null = null;
+  if (publishedDates.length > 0) {
+    publishedDates.sort((a: string, b: string) => new Date(b).getTime() - new Date(a).getTime());
+    broadcast_date = publishedDates[0];
+  }
+
+  return {
+    ...row,
+    tournament_id: tournamentRow?.id || null,
+    tournament_stage: tournamentStage,
+    event: eventRow ? {
+      id: eventRow.id,
+      event_name: eventRow.event_name,
+      slug: eventRow.slug,
+      date: eventRow.date,
+      organization: leagueRow ? {
+        id: leagueRow.id,
+        name: leagueRow.name,
+        slug: leagueRow.slug,
+        logo: logoRow ? { public_url: logoRow.public_url } : null
+      } : null
+    } : null,
+    event_date: eventRow?.date || null,
+    broadcast_date,
+    tournament: tournamentRow ? {
+      id: tournamentRow.id,
+      name: tournamentRow.name,
+      slug: tournamentRow.slug,
+      year: tournamentRow.year
+    } : null,
+    division: divisionRow ? {
+      name: divisionRow.name
+    } : null,
+    host: hostRow ? {
+      stage_name: hostRow.stage_name
+    } : null,
+    participants,
+    visual_title,
+    youtube_parts,
+    tally_str,
+    winner_name,
+    score_tally: tally_str || winner_name ? `${tally_str} ${winner_name}`.trim() : null,
+  };
+}

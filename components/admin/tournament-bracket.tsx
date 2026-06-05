@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useMemo, useState, useEffect, useRef } from "react";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2 } from "@/components/ui/icons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createBracket } from 'bracketry';
 
@@ -130,7 +130,7 @@ export function TournamentBracket({
         <p>No slots or battles added to bracket yet.</p>
         <button
           onClick={onAddSlot}
-          className="rounded-none bg-white text-black hover:bg-white text-white px-4 py-2 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20"
+          className="rounded-none bg-white text-black hover:bg-neutral-200 px-4 py-2 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20"
         >
           <Plus className="w-4 h-4" />
           Add First Slot
@@ -187,7 +187,7 @@ export function TournamentBracket({
                   onEditSlot(editSlotData._tb_id, editStage, isNaN(mn as number) ? null : mn);
                   setEditSlotData(null);
                 }}
-                className="flex-1 bg-white text-black hover:bg-white text-white rounded-none py-2 text-sm font-semibold transition-colors"
+                className="flex-1 bg-white text-black hover:bg-neutral-200 rounded-none py-2 text-sm font-semibold transition-colors"
               >
                 Save Changes
               </button>

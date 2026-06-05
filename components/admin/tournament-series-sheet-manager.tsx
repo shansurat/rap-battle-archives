@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import TournamentSeriesForm from "@/components/admin/forms/tournament-series-form";
 import { createTournamentSeriesAction, updateTournamentSeriesAction } from "@/app/admin/tournament-series/actions";
-import { Loader2, FileText, Trophy, ExternalLink } from "lucide-react";
+import { Loader2, FileText, Trophy, ExternalLink } from "@/components/ui/icons";
 import Link from "next/link";
 import Image from "next/image";
 import TournamentSeriesTournamentsTab from "@/components/admin/sections/tournament-series-tournaments-tab";

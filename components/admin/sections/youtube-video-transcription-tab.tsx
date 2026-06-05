@@ -18,8 +18,8 @@ import {
   Check,
   AudioLines,
   SquarePlay
-} from "lucide-react";
-import { Skeleton } from "@/components/ui/skeleton";
+} from "@/components/ui/icons";
+import { LoadingState } from "@/components/ui/loading-state";
 import {
   startTranscriptionAction,
   checkTranscriptionStatusAction,
@@ -508,9 +508,8 @@ export default function YoutubeVideoTranscriptionTab({
   if (isLoading) {
     return (
       <div className="p-8 space-y-6">
-        <Skeleton className="h-8 w-48 bg-neutral-900" />
-        <Skeleton className="h-64 w-full bg-neutral-900 rounded-none" />
-      </div>
+        <LoadingState message="Loading Data..." />
+</div>
     );
   }
 
@@ -572,7 +571,7 @@ export default function YoutubeVideoTranscriptionTab({
                     <button
                       onClick={handleStartTranscription}
                       disabled={isStarting}
-                      className="flex items-center gap-2 px-5 py-2 rounded-none bg-white text-black hover:bg-white text-[10px] font-black uppercase tracking-widest text-white transition-all -[0_0_20px_rgba(220,38,38,0.2)] disabled:opacity-50"
+                      className="flex items-center gap-2 px-5 py-2 rounded-none bg-white text-black hover:bg-neutral-200 text-[10px] font-black uppercase tracking-widest  transition-all -[0_0_20px_rgba(220,38,38,0.2)] disabled:opacity-50"
                     >
                       {isStarting ? <Loader2 size={14} className="animate-spin" /> : <BrainCircuit size={14} />}
                       Analyze
@@ -595,7 +594,7 @@ export default function YoutubeVideoTranscriptionTab({
                       className={cn(
                         "flex items-center gap-1.5 rounded-none h-8 transition-all shrink-0 disabled:opacity-20",
                         confirmReset
-                          ? "px-3 bg-white text-black text-white text-[9px] font-black uppercase tracking-widest"
+                          ? "px-3 bg-white text-black text-[9px] font-black uppercase tracking-widest"
                           : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-300"
                       )}
                       title={confirmReset ? "Click again to confirm" : "Reset Transcription"}
@@ -659,7 +658,7 @@ export default function YoutubeVideoTranscriptionTab({
               className={cn(
                 "flex items-center gap-2 px-4 py-2 rounded-none transition-all   disabled:opacity-50",
                 confirmReset
-                  ? "bg-white text-black text-white"
+                  ? "bg-white text-black"
                   : "bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-neutral-300/80"
               )}
             >
@@ -744,7 +743,7 @@ export default function YoutubeVideoTranscriptionTab({
                           onClick={() => handleLineChange(idx, 'speaker', line.speaker === 'A' ? 'B' : 'A')}
                           className={cn(
                             "h-10 px-4 rounded-none text-[10px] font-black uppercase tracking-widest border transition-all  ",
-                            line.speaker === 'A' ? "bg-white text-black border-purple-500 text-white" : "bg-blue-600 border-blue-500 text-white"
+                            line.speaker === 'A' ? "bg-white text-black border-purple-500" : "bg-blue-600 border-blue-500 text-white"
                           )}
                         >
                           SPKR {line.speaker}

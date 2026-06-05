@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
 import Image from "next/image";
-import { Check, ChevronDown, Users, X } from "lucide-react";
+import { Check, ChevronDown, Users, X } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import {
   Command,

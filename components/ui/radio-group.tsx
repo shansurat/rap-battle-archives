@@ -1,7 +1,7 @@
 "use client"
 
 import * as React from "react"
-import { SquareIcon } from "lucide-react"
+import { SquareIcon } from "@/components/ui/icons"
 import { RadioGroup as RadioGroupPrimitive } from "radix-ui"
 
 import { cn } from "@/lib/utils"

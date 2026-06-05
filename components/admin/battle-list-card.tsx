@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Swords, Link2Off, ExternalLink } from "lucide-react";
+import { Swords, Link2Off, ExternalLink } from "@/components/ui/icons";
 
 export interface BattleListCardBattle {
   id: string;

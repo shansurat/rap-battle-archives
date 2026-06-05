@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Shield, Calendar, Trophy, SquareUser, MapPin, SquarePlay, ListChecks, Info, ArrowRight, Clock } from "lucide-react";
+import { Shield, Calendar, Trophy, SquareUser, MapPin, SquarePlay, ListChecks, Info, ArrowRight, Clock } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { BattleData, OrgStats } from "./types";
 import { formatDate, formatViews } from "./utils";

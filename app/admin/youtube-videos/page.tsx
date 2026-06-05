@@ -20,7 +20,7 @@ import {
   SheetTitle,
   SheetDescription,
 } from "@/components/ui/sheet";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 import {
   ChevronDown,
   ArrowUpDown,
@@ -32,7 +32,7 @@ import {
   History,
   FileText,
   RefreshCw,
-} from "lucide-react";
+} from "@/components/ui/icons";
 import { format } from "date-fns";
 import {
   Tooltip,
@@ -351,7 +351,7 @@ export default function YoutubeVideosAdminPage() {
       <button
         type="button"
         onClick={() => setIsAddOpen(true)}
-        className="bg-white text-black text-white px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-white transition-colors"
+        className="bg-white text-black px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-white transition-colors"
       >
         Add New Video
       </button>
@@ -444,26 +444,13 @@ export default function YoutubeVideosAdminPage() {
             </thead>
             <tbody className="divide-y divide-neutral-800">
               {isLoading ? (
-                Array.from({ length: Math.max(pageSize, 16) }).map((_, i) => (
-                  <tr key={i} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10" style={{ opacity: Math.max(0.35, 1 - i * 0.08) }}>
-                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black border-r border-neutral-600/50 transition-colors">
-                        <Skeleton className="h-8 aspect-video shrink-0 rounded-none bg-neutral-800" />
-                        <div className="flex min-w-0 flex-col gap-1">
-                          <Skeleton className="h-3 w-40 bg-neutral-800" />
-                          <Skeleton className="h-2 w-24 bg-neutral-800" />
-                        </div>
-                      </div>
-                    </td>
-                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
-                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
-                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
-                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
-                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
-                    <td className="p-0 relative border-r border-neutral-600/50"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
-                    <td className="p-0 relative"><div className="absolute inset-0 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black" /></td>
-                  </tr>
-                ))
+                <tr>
+                  <td colSpan={8} className="p-0 border-none">
+                    <div className="flex items-center justify-center min-h-[300px] w-full bg-neutral-900 absolute inset-0 z-50">
+                      <LoadingState message="Loading Videos..." />
+                    </div>
+                  </td>
+                </tr>
               ) : paginatedVideos.map((video) => (
                 <tr 
                   key={video.id} 

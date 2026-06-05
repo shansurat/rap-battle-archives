@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
-import { ChevronLeft, ExternalLink } from "lucide-react";
+import { ChevronLeft, ExternalLink } from "@/components/ui/icons";
 
 interface EmceePageProps {
   params: Promise<{

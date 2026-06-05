@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Swords, Trophy, Eye, Crown, Check, X } from "lucide-react";
+import { Swords, Trophy, Eye, Crown, Check, X } from "@/components/ui/icons";
 
 function formatViews(count: number) {
   if (count >= 1000000) {

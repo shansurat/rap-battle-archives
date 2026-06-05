@@ -6,7 +6,7 @@ import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { Trophy, Calendar, Shield, ArrowRight, Users, LayoutGrid } from "lucide-react";
+import { Trophy, Calendar, Shield, ArrowRight, Users, LayoutGrid } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
   title: "Tournaments | Rap Battle Archives",

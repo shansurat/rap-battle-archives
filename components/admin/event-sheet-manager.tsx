@@ -13,10 +13,10 @@ import {
 } from "@/components/ui/sheet";
 import EventForm from "@/components/admin/forms/event-form";
 import { createEventAction, updateEventAction } from "@/app/admin/events/actions";
-import { Swords, Loader2, FileText, ExternalLink, Calendar, MapPin, SquarePlay, Trophy, Link2Off } from "lucide-react";
+import { Swords, Loader2, FileText, ExternalLink, Calendar, MapPin, SquarePlay, Trophy, Link2Off } from "@/components/ui/icons";
 import Image from "next/image";
 import Link from "next/link";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
 import { useSeriesOptions } from "@/components/admin/fields/event-series-dropdown";
@@ -453,10 +453,8 @@ export function EventSheetManager() {
 
                   {loadingBattles ? (
                     <div className="space-y-3">
-                      <Skeleton className="h-16 w-full bg-neutral-900" />
-                      <Skeleton className="h-16 w-full bg-neutral-900" />
-                      <Skeleton className="h-16 w-full bg-neutral-900" />
-                    </div>
+                      <LoadingState message="Loading Data..." />
+</div>
                   ) : eventBattles && eventBattles.length > 0 ? (
                     paginatedBattles.map((battle: any) => (
                       <BattleListCard

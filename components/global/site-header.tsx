@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Swords, Search, SquareUser, LogOut, Settings, LayoutDashboard } from "lucide-react";
+import { Swords, Search, SquareUser, LogOut, Settings, LayoutDashboard } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,

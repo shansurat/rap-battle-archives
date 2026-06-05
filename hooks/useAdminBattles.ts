@@ -1,0 +1,166 @@
+import useSWR, { useSWRConfig } from "swr";
+import { useEffect } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { BattleRow } from "@/types/admin";
+import { mapBattleRow, battleSelectQuery } from "@/lib/admin/mappers";
+
+const fetchSingleBattle = async (battleId: string): Promise<BattleRow | null> => {
+  const supabase = createClient();
+  const { data, error } = await supabase
+    .from("battles")
+    .select(battleSelectQuery)
+    .eq("id", battleId)
+    .maybeSingle();
+
+  if (error || !data) {
+    console.error("Realtime: Error fetching single battle:", error);
+    return null;
+  }
+  return mapBattleRow(data);
+};
+
+export const fetchBattles = async (): Promise<BattleRow[]> => {
+  console.log("Realtime Debug: fetchBattles is executing a full list fetch of all battles from Supabase!");
+  const supabase = createClient();
+  let allData: any[] = [];
+  const PAGE_SIZE = 1000;
+  let from = 0;
+  let to = PAGE_SIZE - 1;
+  let hasMore = true;
+
+  while (hasMore) {
+    const { data, error } = await supabase
+      .from("battles")
+      .select(battleSelectQuery)
+      .order("created_at", { ascending: false })
+      .range(from, to);
+
+    if (error) {
+      throw new Error(error.message || "Unable to fetch battles.");
+    }
+
+    if (data && data.length > 0) {
+      allData = [...allData, ...data];
+      if (data.length < PAGE_SIZE) {
+        hasMore = false;
+      } else {
+        from += PAGE_SIZE;
+        to += PAGE_SIZE;
+      }
+    } else {
+      hasMore = false;
+    }
+  }
+
+  return allData.map(mapBattleRow);
+};
+
+export function useAdminBattles() {
+  const {
+    data: battles = [],
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<BattleRow[], Error>("admin-battles-v3", fetchBattles, {
+    dedupingInterval: 30_000,
+    revalidateOnFocus: false,
+    revalidateOnReconnect: true,
+    keepPreviousData: true,
+  });
+
+  const { mutate: globalMutate } = useSWRConfig();
+
+  useEffect(() => {
+    const supabase = createClient();
+    console.log("Realtime: Initializing battles subscription...");
+
+    const handleRealtimeChange = async (battleId: string, isDelete: boolean) => {
+      console.log(`Realtime: Processing update for battle ${battleId} (isDelete: ${isDelete})`);
+      if (isDelete) {
+        mutate((current) => {
+          if (!current) return [];
+          return current.filter((b) => b.id !== battleId);
+        }, false);
+
+        globalMutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
+      } else {
+        const updatedBattle = await fetchSingleBattle(battleId);
+        if (updatedBattle) {
+          mutate((current) => {
+            if (!current) return [updatedBattle];
+            const exists = current.some((b) => b.id === battleId);
+            if (exists) {
+              return current.map((b) => (b.id === battleId ? updatedBattle : b));
+            } else {
+              return [updatedBattle, ...current];
+            }
+          }, false);
+        } else {
+          mutate((current) => {
+            if (!current) return [];
+            return current.filter((b) => b.id !== battleId);
+          }, false);
+        }
+
+        globalMutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
+      }
+    };
+
+    const channel = supabase
+      .channel("admin-battles-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "battles" },
+        (payload) => {
+          console.log("Realtime: Change received on battles table:", payload);
+          const battleId = payload.eventType === "DELETE" ? payload.old?.id : payload.new?.id;
+          if (battleId) {
+            handleRealtimeChange(battleId, payload.eventType === "DELETE");
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "battle_participants" },
+        (payload) => {
+          console.log("Realtime: Change received on battle_participants table:", payload);
+          const battleId = payload.eventType === "DELETE" ? payload.old?.battle_id : payload.new?.battle_id;
+          if (battleId) {
+            handleRealtimeChange(battleId, false);
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "battle_youtube_parts" },
+        (payload) => {
+          console.log("Realtime: Change received on battle_youtube_parts table:", payload);
+          const battleId = payload.eventType === "DELETE" ? payload.old?.battle_id : payload.new?.battle_id;
+          if (battleId) {
+            handleRealtimeChange(battleId, false);
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "battle_judgments" },
+        (payload) => {
+          console.log("Realtime: Change received on battle_judgments table:", payload);
+          const battleId = payload.eventType === "DELETE" ? payload.old?.battle_id : payload.new?.battle_id;
+          if (battleId) {
+            handleRealtimeChange(battleId, false);
+          }
+        }
+      )
+      .subscribe((status, err) => {
+        console.log(`Realtime: Subscription status is ${status}`, err || "");
+      });
+
+    return () => {
+      console.log("Realtime: Cleaning up battles subscription...");
+      supabase.removeChannel(channel);
+    };
+  }, [globalMutate, mutate]);
+
+  return { battles, error, isLoading, mutate };
+}

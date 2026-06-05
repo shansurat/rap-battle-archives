@@ -13,10 +13,10 @@ import {
 } from "@/components/ui/sheet";
 import LeagueForm from "@/components/admin/forms/organization-form";
 import { createLeagueAction, updateLeagueAction } from "@/app/admin/organizations/actions";
-import { Mic2, Loader2, Calendar, Trophy, FileText, ExternalLink } from "lucide-react";
+import { Mic2, Loader2, Calendar, Trophy, FileText, ExternalLink } from "@/components/ui/icons";
 import Image from "next/image";
 import Link from "next/link";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 
 export function OrganizationSheetManager() {
@@ -332,10 +332,8 @@ export function OrganizationSheetManager() {
               <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
                 {loadingEvents ? (
                   <div className="space-y-3">
-                    <Skeleton className="h-16 w-full bg-neutral-900" />
-                    <Skeleton className="h-16 w-full bg-neutral-900" />
-                    <Skeleton className="h-16 w-full bg-neutral-900" />
-                  </div>
+                    <LoadingState message="Loading Data..." />
+</div>
                 ) : orgEvents && orgEvents.length > 0 ? (
                   paginatedEvents.map((event: any) => (
                     <div
@@ -421,10 +419,8 @@ export function OrganizationSheetManager() {
               <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
                 {loadingTournaments ? (
                   <div className="space-y-3">
-                    <Skeleton className="h-16 w-full bg-neutral-900" />
-                    <Skeleton className="h-16 w-full bg-neutral-900" />
-                    <Skeleton className="h-16 w-full bg-neutral-900" />
-                  </div>
+                    <LoadingState message="Loading Data..." />
+</div>
                 ) : orgTournaments && orgTournaments.length > 0 ? (
                   orgTournaments.map((tournament: any) => (
                     <div

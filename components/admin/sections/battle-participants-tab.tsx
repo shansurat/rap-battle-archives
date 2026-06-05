@@ -2,9 +2,9 @@
 
 import { createClient } from "@/lib/supabase/client";
 import useSWR from "swr";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 import Link from "next/link";
-import { Users, ExternalLink, Trophy, Shield, Minus, Plus, Search } from "lucide-react";
+import { Users, ExternalLink, Trophy, Shield, Minus, Plus, Search } from "@/components/ui/icons";
 import { useState } from "react";
 import Image from "next/image";
 
@@ -48,11 +48,8 @@ export default function BattleParticipantsTab({
     return (
       <div className="space-y-3 p-6">
         {[1, 2, 3].map((i) => (
-          <Skeleton
-            key={i}
-            className="h-20 w-full rounded-none border border-neutral-800 bg-neutral-900/50"
-          />
-        ))}
+          <LoadingState message="Loading Data..." />
+))}
       </div>
     );
   }

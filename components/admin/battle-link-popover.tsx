@@ -4,7 +4,7 @@ import { useState } from "react";
 import useSWR from "swr";
 import { useDebounce } from "use-debounce";
 import { createClient } from "@/lib/supabase/client";
-import { Loader2, Plus } from "lucide-react";
+import { Loader2, Plus } from "@/components/ui/icons";
 import {
   Popover,
   PopoverContent,
@@ -149,7 +149,7 @@ export function BattleLinkPopover({ entityId, mode, onLink }: BattleLinkPopoverP
       <PopoverTrigger asChild>
         <button
           type="button"
-          className="rounded-none bg-white text-black hover:bg-white text-white px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20"
+          className="rounded-none bg-white text-black hover:bg-neutral-200 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20"
         >
           <Plus className="w-3.5 h-3.5" />
           Link Battle

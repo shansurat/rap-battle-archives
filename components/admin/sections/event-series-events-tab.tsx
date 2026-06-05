@@ -2,10 +2,10 @@
 
 import { createClient } from "@/lib/supabase/client";
 import useSWR from "swr";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 import Image from "next/image";
 import Link from "next/link";
-import { ExternalLink, Calendar, MapPin, Swords } from "lucide-react";
+import { ExternalLink, Calendar, MapPin, Swords } from "@/components/ui/icons";
 import { format } from "date-fns";
 
 interface EventSeriesEventsTabProps {
@@ -45,8 +45,8 @@ export default function EventSeriesEventsTab({ seriesId }: EventSeriesEventsTabP
     return (
       <div className="space-y-3 p-6">
         {[1, 2, 3].map((i) => (
-          <Skeleton key={i} className="h-24 w-full bg-neutral-900/50 rounded-none border border-neutral-800" />
-        ))}
+          <LoadingState message="Loading Data..." />
+))}
       </div>
     );
   }

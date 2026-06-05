@@ -8,7 +8,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
-import { Skeleton } from "@/components/ui/skeleton";
+import { LoadingState } from "@/components/ui/loading-state";
 import {
   ArrowDown,
   ArrowUp,
@@ -16,7 +16,7 @@ import {
   ChevronDown,
   ExternalLink,
   Swords,
-} from "lucide-react";
+} from "@/components/ui/icons";
 
 type TournamentRow = {
   id: string;
@@ -450,7 +450,7 @@ export default function AdminTournamentsPage() {
       <button
         type="button"
         onClick={openAddSheet}
-        className="rounded-none bg-white text-black px-3 py-1.5 text-sm font-semibold text-white hover:bg-white"
+        className="rounded-none bg-white text-black px-3 py-1.5 text-sm font-semibold  hover:bg-neutral-200"
       >
         Add New Tournament
       </button>
@@ -477,7 +477,13 @@ export default function AdminTournamentsPage() {
     <div className="flex h-full w-full flex-col">
       {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
 
-      <div className="relative min-h-0 flex-1 overflow-auto border border-neutral-800 bg-neutral-900">
+      {isLoading ? (
+        <div className="flex flex-1 items-center justify-center bg-neutral-900 border border-neutral-800 min-h-[300px]">
+          <LoadingState message="Loading Data..." />
+        </div>
+      ) : (
+        <>
+          <div className="relative min-h-0 flex-1 overflow-auto border border-neutral-800 bg-neutral-900">
         <table className="w-full min-w-[1910px] table-fixed border-separate border-spacing-0 text-left text-xs">
           <thead className="bg-neutral-800 text-xs font-bold uppercase text-neutral-400">
             <tr>
@@ -544,14 +550,7 @@ export default function AdminTournamentsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-800">
-            {isLoading
-              ? Array.from({ length: skeletonRowCount }).map((_, idx) => (
-                  <tr key={`skeleton-${idx}`} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10">
-                    <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0"><div className="absolute inset-0 border-r border-neutral-600/50 bg-neutral-900 group-odd:bg-neutral-900 group-even:bg-black px-3 py-2 flex items-center gap-2 transition-colors"><Skeleton className="h-8 w-8 rounded-none bg-neutral-800" /><div className="flex-1"><Skeleton className="h-4 w-32 bg-neutral-800" /></div></div></td>
-                    <td colSpan={9}><Skeleton className="h-4 w-full bg-neutral-800/30" /></td>
-                  </tr>
-                ))
-              : paginatedTournaments.map((t) => (
+            {paginatedTournaments.map((t) => (
                   <tr key={t.id} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50">
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
@@ -702,9 +701,8 @@ export default function AdminTournamentsPage() {
                 ))}
           </tbody>
         </table>
-      </div>
-
-      <AdminTableFooter
+          </div>
+          <AdminTableFooter
         page={currentPage}
         totalPages={totalPages}
         pageSize={pageSize}
@@ -713,6 +711,8 @@ export default function AdminTournamentsPage() {
         onPageChange={setPage}
         onPageSizeChange={(nextSize) => { setPageSize(nextSize); setPage(1); }}
       />
+        </>
+      )}
     </div>
   );
 }

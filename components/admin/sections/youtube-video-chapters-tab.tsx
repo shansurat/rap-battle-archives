@@ -19,7 +19,7 @@ import {
   MoreVertical,
   Loader2,
   Sparkles
-} from "lucide-react";
+} from "@/components/ui/icons";
 import {
   getVideoChaptersAction,
   createVideoChapterAction,
@@ -385,7 +385,7 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                     isMagicLoading 
                       ? "px-4 bg-white text-black/20 text-neutral-400 border border-purple-500/30" 
                       : confirmMagic
-                        ? "px-4 bg-white text-black text-white -[0_0_20px_rgba(147,51,234,0.4)]"
+                        ? "px-4 bg-white text-black -[0_0_20px_rgba(147,51,234,0.4)]"
                         : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-purple-900/30 text-neutral-400 hover:text-purple-300"
                   )}
                   title={isMagicLoading ? "Analyzing..." : confirmMagic ? "Click again to confirm AI Generation" : "Generate AI Chapters via Transcript"}
@@ -417,7 +417,7 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                     className={cn(
                       "flex items-center gap-1.5 rounded-none h-8 transition-all shrink-0 disabled:opacity-20",
                       confirmDeleteAll
-                        ? "px-3 bg-white text-black text-white text-[9px] font-black uppercase tracking-widest"
+                        ? "px-3 bg-white text-black text-[9px] font-black uppercase tracking-widest"
                         : "w-8 justify-center opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-300"
                     )}
                     title={confirmDeleteAll ? "Click again to confirm" : "Delete All Chapters"}
@@ -435,7 +435,7 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                     setEditingId(null);
                     setFormData({ chapter_title: "", chapter_type: "round", timestamp_start: formatSecondsToTimestamp(currentTime), timestamp_end: "" });
                   }}
-                  className="flex items-center gap-2 px-5 py-2 rounded-none bg-white text-black hover:bg-white text-[10px] font-black uppercase tracking-widest text-white transition-all -[0_0_20px_rgba(220,38,38,0.2)]"
+                  className="flex items-center gap-2 px-5 py-2 rounded-none bg-white text-black hover:bg-neutral-200 text-[10px] font-black uppercase tracking-widest  transition-all -[0_0_20px_rgba(220,38,38,0.2)]"
                 >
                   <Plus size={14} />
                   Add
