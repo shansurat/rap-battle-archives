@@ -8,6 +8,7 @@ import Link from "next/link";
 import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import { ChevronLeft, ExternalLink } from "@/components/ui/icons";
+import { getBaseUrl } from "@/lib/utils";
 
 interface EmceePageProps {
   params: Promise<{
@@ -103,7 +104,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
     });
   };
 
-  const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
+  const defaultUrl = getBaseUrl();
   const emceeUrl = `${defaultUrl}/emcee/${slug}`;
 
   const jsonLd = {

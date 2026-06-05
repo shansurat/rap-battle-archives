@@ -11,6 +11,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleContent } from "./battle-content";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/transcription-utils";
+import { getBaseUrl } from "@/lib/utils";
 
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -217,7 +218,7 @@ export default async function BattlePage({
   const matchupText = teamList.map(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ")).join(" vs ");
   const orgName = battle.event?.organization?.name || "Rap Battle Archives";
   const eventName = battle.event?.event_name || "Rap Battle";
-  const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
+  const defaultUrl = getBaseUrl();
   const battleUrl = `${defaultUrl}/battle/${slug}`;
 
   const videoObjectJsonLd = {

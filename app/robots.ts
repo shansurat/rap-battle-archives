@@ -1,9 +1,8 @@
 import type { MetadataRoute } from "next";
+import { getBaseUrl } from "@/lib/utils";
 
 export default function robots(): MetadataRoute.Robots {
-  const defaultUrl = process.env.VERCEL_URL
-    ? `https://${process.env.VERCEL_URL}`
-    : "http://localhost:3000";
+  const defaultUrl = getBaseUrl();
 
   return {
     rules: {
