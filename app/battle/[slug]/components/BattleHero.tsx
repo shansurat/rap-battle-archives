@@ -221,6 +221,29 @@ export function BattleHero({
                       const displayName = p.emcee?.stage_name || p.billed_as || "Unknown";
                       const is1v1Team = team.length === 1;
                       const breakOnDesktop = is1v1Team && (is1v1 ? shouldBreak1v1Name(idx) : displayName.length > 12);
+                      const emceeSlug = p.emcee?.slug;
+                      
+                      const NameContent = () => {
+                        const parts = displayName.split(/\s+/).filter(Boolean);
+                        return parts.map((part: string, pIdx: number) => (
+                          <Fragment key={pIdx}>
+                            {pIdx > 0 && (
+                              <>
+                                {breakOnDesktop ? (
+                                  <>
+                                    <br className="hidden md:inline" />
+                                    <span className="inline md:hidden">&nbsp;</span>
+                                  </>
+                                ) : (
+                                  <span>&nbsp;</span>
+                                )}
+                              </>
+                            )}
+                            {part}
+                          </Fragment>
+                        ));
+                      };
+
                       return (
                         <Fragment key={pIdx}>
                           {pIdx > 0 && (
@@ -228,28 +251,19 @@ export function BattleHero({
                               /
                             </span>
                           )}
-                          <span className={cn("block text-center", !breakOnDesktop && "md:whitespace-nowrap")}>
-                            {(() => {
-                              const parts = displayName.split(/\s+/).filter(Boolean);
-                              return parts.map((part: string, pIdx: number) => (
-                                <Fragment key={pIdx}>
-                                  {pIdx > 0 && (
-                                    <>
-                                      {breakOnDesktop ? (
-                                        <>
-                                          <br className="hidden md:inline" />
-                                          <span className="inline md:hidden">&nbsp;</span>
-                                        </>
-                                      ) : (
-                                        <span>&nbsp;</span>
-                                      )}
-                                    </>
-                                  )}
-                                  {part}
-                                </Fragment>
-                              ));
-                            })()}
-                          </span>
+                          {emceeSlug ? (
+                            <Link 
+                              href={`/emcee/${emceeSlug}`}
+                              className={cn("block text-center hover:text-neutral-300 transition-colors pointer-events-auto cursor-pointer", !breakOnDesktop && "md:whitespace-nowrap")}
+                              onClick={(e) => e.stopPropagation()}
+                            >
+                              <NameContent />
+                            </Link>
+                          ) : (
+                            <span className={cn("block text-center", !breakOnDesktop && "md:whitespace-nowrap")}>
+                              <NameContent />
+                            </span>
+                          )}
                         </Fragment>
                       );
                     })}

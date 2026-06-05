@@ -103,8 +103,41 @@ async function EmceeDetail({ slug }: { slug: string }) {
     });
   };
 
+  const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
+  const emceeUrl = `${defaultUrl}/emcee/${slug}`;
+
+  const jsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name: emcee.stage_name || "Unknown Emcee",
+    alternateName: aliases.length > 0 ? aliases : undefined,
+    givenName: emcee.real_name || undefined,
+    birthDate: emcee.birthdate || undefined,
+    deathDate: emcee.death_date || undefined,
+    image: avatarUrl || undefined,
+    description: emcee.bio_markdown?.substring(0, 160) || undefined,
+    url: emceeUrl,
+    sameAs: socials.map((s: any) => s.url).filter(Boolean),
+    memberOf: crews.filter((c: any) => c.crew?.name).map((c: any) => ({
+      "@type": "Organization",
+      name: c.crew?.name
+    })),
+    affiliation: leagues.filter((l: any) => l.organization?.name).map((l: any) => {
+      const organization = Array.isArray(l.organization) ? l.organization[0] : l.organization;
+      return {
+        "@type": "Organization",
+        name: organization?.name
+      };
+    }).filter((org: any) => org.name)
+  };
+
   return (
     <article className="w-full">
+      {/* JSON-LD Structured Data */}
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+      />
       {/* Back Button */}
       <div className="max-w-6xl mx-auto px-6 pt-6 mb-8">
         <Link
@@ -368,6 +401,9 @@ export async function generateMetadata(
   return {
     title: data.stage_name,
     description,
+    alternates: {
+      canonical: `/emcee/${slug}`,
+    },
     openGraph: {
       title: `${data.stage_name} | Rap Battle Archives`,
       description,

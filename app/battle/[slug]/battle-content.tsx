@@ -627,6 +627,7 @@ export function BattleContent({
               battle={battle}
               orgStats={initialOrgStats}
               primaryVideo={primaryVideo}
+              teamList={teamList}
             />
           )}
         </div>

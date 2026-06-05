@@ -11,12 +11,14 @@ interface IntelTabProps {
   battle: BattleData;
   orgStats: OrgStats;
   primaryVideo: any;
+  teamList: any[][];
 }
 
 export function IntelTab({
   battle,
   orgStats,
-  primaryVideo
+  primaryVideo,
+  teamList
 }: IntelTabProps) {
   const videoParts = [...(battle.battle_youtube_parts || [])].sort(
     (a: any, b: any) => (a.part_index || 0) - (b.part_index || 0)
@@ -33,6 +35,20 @@ export function IntelTab({
 
         {/* Main Content Sections */}
         <div className="lg:col-span-9 space-y-16">
+          {/* SEO Optimized Context */}
+          <section className="space-y-4 pt-2">
+            <h2 className="sr-only">About this Battle</h2>
+            <p className="text-neutral-400 text-lg md:text-xl leading-relaxed font-medium">
+              Watch the full rap battle between <strong className="text-white">
+                {teamList.map(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ")).join(" vs ")}
+              </strong> 
+              {battle.event?.organization?.name ? ` at the ${battle.event.organization.name}` : ""} 
+              {battle.event?.event_name ? ` ${battle.event.event_name} event` : ""}
+              {battle.event?.date ? ` on ${formatDate(battle.event.date)}` : ""}.
+              {battle.match_type === "judged" || battle.match_format === "judged" ? " Check out the official judge decisions, full video, and synced lyrics below." : ""}
+            </p>
+          </section>
+
           {/* Organization Section */}
           <section id="league" className="space-y-10 group/league">
             <div className="flex items-center gap-4">
@@ -348,6 +364,30 @@ export function IntelTab({
             </div>
           </section>
 
+          {/* Related Battles Links */}
+          {teamList.flat().some((p: any) => p.emcee?.slug) && (
+            <section id="related" className="space-y-6 pt-10">
+              <div className="flex items-center gap-4">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-neutral-800">Emcee Profiles</h4>
+                <div className="h-px flex-1 bg-neutral-900/50" />
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {teamList.flat().filter((p: any) => p.emcee?.slug).map((p: any) => (
+                  <Link 
+                    key={p.emcee.slug} 
+                    href={`/emcee/${p.emcee.slug}`}
+                    className="flex items-center justify-between p-6 bg-neutral-900/30 border border-neutral-900 hover:border-neutral-700 transition-colors group"
+                  >
+                    <span className="text-sm font-bold text-neutral-300 group-hover:text-white transition-colors">
+                      More from {p.emcee.stage_name}
+                    </span>
+                    <ArrowRight className="w-5 h-5 text-neutral-600 group-hover:text-neutral-300 transition-colors" />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
         </div>
 
         {/* Sidebar Bookmarks */}
@@ -359,7 +399,8 @@ export function IntelTab({
                 ...(battle.tournament ? [{ id: "tournament", label: "Tournament" }] : []),
                 { id: "event", label: "Event Details" },
                 { id: "video", label: "Video Information" },
-                { id: "specs", label: "Specifications" }
+                { id: "specs", label: "Specifications" },
+                ...(teamList.flat().some((p: any) => p.emcee?.slug) ? [{ id: "related", label: "Related Profiles" }] : [])
               ].map((link) => (
                 <a
                   key={link.id}

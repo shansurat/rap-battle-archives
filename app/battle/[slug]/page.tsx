@@ -220,7 +220,7 @@ export default async function BattlePage({
   const defaultUrl = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : "http://localhost:3000";
   const battleUrl = `${defaultUrl}/battle/${slug}`;
 
-  const jsonLd = {
+  const videoObjectJsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
     name: `${matchupText} | ${orgName} ${eventName}`,
@@ -246,6 +246,33 @@ export default async function BattlePage({
       }
     } : {})
   };
+
+  const breadcrumbJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {
+        "@type": "ListItem",
+        "position": 1,
+        "name": "Home",
+        "item": defaultUrl
+      },
+      {
+        "@type": "ListItem",
+        "position": 2,
+        "name": "Battles",
+        "item": `${defaultUrl}/battles`
+      },
+      {
+        "@type": "ListItem",
+        "position": 3,
+        "name": matchupText,
+        "item": battleUrl
+      }
+    ]
+  };
+
+  const jsonLd = [breadcrumbJsonLd, videoObjectJsonLd];
 
   return (
     <div className="min-h-[100dvh] bg-black text-white selection:bg-white text-black/30 font-sans">
@@ -345,40 +372,24 @@ export async function generateMetadata(
   const scoreStr = scoreDisplay ? ` (Score: ${scoreDisplay})` : "";
   const description = `Watch the full video, official judge decision${scoreStr}, detailed stats, and line-by-line synced lyric transcriptions for ${matchupText}${dateStr} at ${orgName || "Rap Battle"} ${eventName || "Archives"}.`;
 
-  // 5. OpenGraph Images
-  const videoParts = battle.battle_youtube_parts || [];
-  const youtubeId = (videoParts[0] as any)?.youtube_video?.youtube_id;
-  const images = youtubeId 
-    ? [
-        {
-          url: `https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`,
-          width: 1200,
-          height: 630,
-          alt: matchupText,
-        },
-        {
-          url: `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`,
-          width: 480,
-          height: 360,
-          alt: matchupText,
-        }
-      ]
-    : [];
+  // 5. OpenGraph Images are automatically handled by opengraph-image.tsx
+  // We don't need to specify them here unless we want to fallback
 
   return {
     title,
     description,
+    alternates: {
+      canonical: `/battle/${slug}`,
+    },
     openGraph: {
       title: absoluteTitle,
       description,
       type: "video.other",
-      images,
     },
     twitter: {
       card: "summary_large_image",
       title: absoluteTitle,
       description,
-      images: youtubeId ? [`https://img.youtube.com/vi/${youtubeId}/maxresdefault.jpg`] : [],
     }
   };
 }
