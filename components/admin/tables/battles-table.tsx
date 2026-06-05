@@ -58,7 +58,7 @@ const formatMatchFormat = (value: string | null | undefined): string => {
 const sortColumns: Array<{ label: string; value: SortKey }> = [
   { label: "Visual Title", value: "visual_title" },
   { label: "Slug", value: "slug" },
-  { label: "Organization", value: "event_name" },
+  { label: "League", value: "league_name" },
   { label: "Event", value: "event_name" },
   { label: "Battle Date", value: "event_date" },
   { label: "Broadcast Date", value: "broadcast_date" },
@@ -221,8 +221,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                 <tr>
                   <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-xs hover:text-white transition-colors uppercase font-bold text-neutral-400" onClick={() => handleHeaderSort("visual_title")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("visual_title")}>Battle</span>{renderSortIndicator("visual_title")}</div></th>
                   <th className="sticky top-0 z-40 min-w-[200px] w-[200px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors" onClick={() => handleHeaderSort("slug")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("slug")}>Slug</span>{renderSortIndicator("slug")}</div></th>
-                  <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-xs font-bold uppercase text-neutral-400 hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("league_name")}>Organization</span>{renderSortIndicator("league_name")}</div></th>
-                  <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors" onClick={() => handleHeaderSort("event_name")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("event_name")}>Event</span>{renderSortIndicator("event_name")}</div></th>
+                  <th className="sticky top-0 z-40 min-w-[320px] w-[320px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-left"><div className="flex w-full items-center gap-3 uppercase text-left"><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("event_name")}><span className={renderColumnLabelColor("event_name")}>Event</span>{renderSortIndicator("event_name")}</div><div className="text-neutral-600">•</div><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}><span className={renderColumnLabelColor("league_name")}>League</span>{renderSortIndicator("league_name")}</div></div></th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("event_date")}><div className="flex w-full items-center justify-between gap-2 uppercase text-left"><span className={renderColumnLabelColor("event_date")}>Battle Date</span>{renderSortIndicator("event_date")}</div></th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("broadcast_date")}><div className="flex w-full items-center justify-between gap-2 uppercase text-left"><span className={renderColumnLabelColor("broadcast_date")}>Broadcast Date</span>{renderSortIndicator("broadcast_date")}</div></th>
                   <th className="sticky top-0 z-40 min-w-[300px] w-[300px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors" onClick={() => handleHeaderSort("tournament_name")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("tournament_name")}>Tournament (Stage)</span>{renderSortIndicator("tournament_name")}</div></th>
@@ -265,57 +264,56 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                     <td className="min-w-[200px] w-[200px] px-3 border-r border-neutral-600/50 text-xs text-neutral-300 font-mono text-[10px] group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                       {battle.slug || <span className="text-neutral-500 font-sans">—</span>}
                     </td>
-                    <td className="relative z-0 min-w-[280px] w-[280px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                        {battle.event?.organization ? <>
-                          {battle.event?.organization?.logo?.public_url ? (
-                            <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-800 shrink-0">
-                              <Image src={battle.event.organization.logo.public_url} alt={battle.event.organization.name || "Logo"} fill className="object-cover" />
-                            </div>
-                          ) : (
-                            <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-neutral-500">
-                              {(battle.event?.organization?.name || "O").charAt(0)}
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <Link href={`?edit-organization=${battle.event.organization.id}&name=${encodeURIComponent(battle.event.organization.name || "")}`} className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300" title={battle.event.organization.name || "Organization"}>
-                              {battle.event.organization.name}
-                            </Link>
-                            <div className="truncate text-[9px] font-mono font-light text-neutral-500">{battle.event.organization.id}</div>
-                          </div>
-                          {battle.event?.organization ? (
-                            battle.event.organization.slug ? (
-                              <Link href={`/leagues/${battle.event.organization.slug}`} target="_blank" className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100" aria-label={`Open public page for ${battle.event.organization.name || "organization"}`} title="Open public organization page in new tab"><ExternalLink size={13} /></Link>
-                            ) : (
-                              <span className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-700/50 opacity-0 group-hover:opacity-100 transition-all" aria-hidden="true"><ExternalLink size={13} /></span>
-                            )
-                          ) : null}
-                        </> : <div className="text-neutral-500">—</div>}
+                    <td className="min-w-[320px] w-[320px] p-0 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 relative z-0">
+                      <div className="absolute inset-0 flex items-center gap-2 px-3 py-2">
+                        {(() => {
+                          const isLeagueSort = sortBy === "league_name";
+                          const hasLeague = !!battle.event?.organization;
+                          const hasEvent = !!battle.event;
+                          if (!hasLeague && !hasEvent) return <div className="text-neutral-500">—</div>;
+                          
+                          const mainText = isLeagueSort ? (battle.event?.organization?.name || "—") : (battle.event?.event_name || "—");
+                          const subText = isLeagueSort ? (battle.event?.event_name || "—") : (battle.event?.organization?.name || "—");
+                          
+                          // Links to open Edit sheet (for league) vs no-op (for event)
+                          const mainId = isLeagueSort ? battle.event?.organization?.id : null;
+                          const mainSlug = isLeagueSort ? battle.event?.organization?.slug : battle.event?.slug;
+                          const mainLink = isLeagueSort ? `/leagues/${mainSlug}` : `/events/${mainSlug}`;
+                          
+                          // Logo logic: Use the league logo if available. Otherwise use initial of the Main Text.
+                          const logoUrl = battle.event?.organization?.logo?.public_url;
+                          const initial = mainText.charAt(0) || "E";
+                          
+                          return (
+                            <>
+                              {logoUrl ? (
+                                <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-800 shrink-0">
+                                  <Image src={logoUrl} alt="Logo" fill className="object-cover" />
+                                </div>
+                              ) : (
+                                <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-neutral-500">
+                                  {initial}
+                                </div>
+                              )}
+                              <div className="min-w-0 flex-1">
+                                {isLeagueSort && mainId ? (
+                                  <Link href={`?edit-organization=${mainId}&name=${encodeURIComponent(mainText)}`} className="block max-w-full truncate text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300" title={mainText}>
+                                    {mainText}
+                                  </Link>
+                                ) : (
+                                  <div className="truncate text-sm font-medium text-neutral-200 group-hover:underline underline-offset-2">{mainText}</div>
+                                )}
+                                <div className="truncate text-[9px] font-mono text-neutral-500 opacity-70">{subText}</div>
+                              </div>
+                              {mainSlug ? (
+                                <Link href={mainLink} target="_blank" className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100" title={`View ${isLeagueSort ? 'League' : 'Event'} profile`}><ExternalLink size={13} /></Link>
+                              ) : (
+                                <span className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-700/50 opacity-0 group-hover:opacity-100 transition-all"><ExternalLink size={13} /></span>
+                              )}
+                            </>
+                          );
+                        })()}
                       </div>
-                    </td>
-                    <td className="min-w-[280px] w-[280px] px-3 py-2 border-r border-neutral-600/50 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                      {battle.event ? (
-                        <div className="flex items-center gap-2">
-                          {battle.event.organization?.logo?.public_url ? (
-                            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-neutral-800">
-                              <Image src={battle.event.organization.logo.public_url} alt={battle.event.organization.name || "Event logo"} fill className="object-cover" />
-                            </div>
-                          ) : (
-                            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900 text-[11px] font-semibold text-neutral-500 uppercase">
-                              {(battle.event.event_name || "").charAt(0) || "E"}
-                            </div>
-                          )}
-                          <div className="min-w-0 flex-1">
-                            <div className="truncate text-sm font-medium text-neutral-200 group-hover:underline underline-offset-2">{battle.event.event_name || "—"}</div>
-                            <div className="truncate text-[9px] font-mono text-neutral-500 opacity-70">{battle.event.id || "—"}</div>
-                          </div>
-                          {battle.event.slug ? (
-                            <Link href={`/events/${battle.event.slug}`} target="_blank" className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all" title="View event profile"><ExternalLink size={13} /></Link>
-                          ) : (
-                            <div className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-700/50 opacity-0 group-hover:opacity-100"><ExternalLink size={13} /></div>
-                          )}
-                        </div>
-                      ) : (<div className="text-neutral-500">—</div>)}
                     </td>
                     <td className="min-w-[150px] w-[150px] px-3 py-2 border-r border-neutral-600/50 text-xs font-medium text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">
                       {formatHumanReadableDate(battle.event_date)}
