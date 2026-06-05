@@ -463,7 +463,7 @@ export function WatchTab({
                                   </div>
                                   <div className={cn(
                                     "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
-                                    isActive ? "text-neutral-500" : "text-neutral-600"
+                                    isActive ? (isWordSyncEnabled ? "text-neutral-500" : "text-white") : "text-neutral-600"
                                   )}>
                                     {line.words.map((word: any, i: number) => (
                                       <span
@@ -529,16 +529,16 @@ export function WatchTab({
                           className={cn(
                             "w-full text-left p-4 rounded-none border-b transition-all flex items-center justify-between gap-4 group/chapter",
                             isActive
-                              ? "bg-white text-black border-white"
-                              : "bg-transparent border-neutral-900 hover:bg-neutral-900/50 text-neutral-400 hover:text-neutral-200"
+                              ? (chapter.chapter_type === "round" ? "bg-purple-600 text-white border-purple-600" : "bg-white text-black border-white")
+                              : (chapter.chapter_type === "round" ? "bg-purple-900/10 border-neutral-900 hover:bg-purple-900/30 text-neutral-300" : "bg-transparent border-neutral-900 hover:bg-neutral-900/50 text-neutral-400 hover:text-neutral-200")
                           )}
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className={cn(
                               "w-8 h-8 rounded-none flex items-center justify-center shrink-0 text-xs font-mono font-bold uppercase",
                               isActive 
-                                ? "bg-black text-white" 
-                                : "bg-neutral-900/50 text-neutral-500 group-hover/chapter:text-neutral-300 group-hover/chapter:bg-neutral-800"
+                                ? (chapter.chapter_type === "round" ? "bg-white text-purple-900" : "bg-black text-white") 
+                                : (chapter.chapter_type === "round" ? "bg-purple-500/20 text-purple-400 group-hover/chapter:text-purple-300 group-hover/chapter:bg-purple-500/40" : "bg-neutral-900/50 text-neutral-500 group-hover/chapter:text-neutral-300 group-hover/chapter:bg-neutral-800")
                             )}>
                               {chapter.chapter_type === "round" ? "RD" :
                                chapter.chapter_type === "coin_toss" ? "CT" :
