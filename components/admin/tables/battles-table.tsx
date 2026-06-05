@@ -17,7 +17,7 @@ interface BattlesTableProps {
 const getMatchTypeColor = (type: string | null) => {
   if (!type) return "bg-neutral-900/50 text-neutral-400 border-neutral-800";
   switch (type) {
-    case "tournament": return "bg-neutral-900 text-neutral-400 border-neutral-800 -[0_0_10px_rgba(168,85,247,0.1)]";
+    case "tournament": return "bg-purple-950/40 text-purple-400 border-purple-800";
     case "promo": return "bg-pink-950/30 text-pink-400 border-pink-900/50 -[0_0_10px_rgba(236,72,153,0.1)]";
     case "tryout": return "bg-teal-950/30 text-teal-400 border-teal-900/50 -[0_0_10px_rgba(20,184,166,0.1)]";
     case "non_tournament_judged": return "bg-amber-950/30 text-amber-400 border-amber-900/50 -[0_0_10px_rgba(245,158,11,0.1)]";
@@ -65,7 +65,8 @@ const sortColumns: Array<{ label: string; value: SortKey }> = [
   { label: "Tournament", value: "tournament_name" },
   { label: "Match Type", value: "match_type" },
   { label: "Match Format", value: "match_format" },
-  { label: "Score Tally", value: "score_tally" },
+  { label: "Score", value: "tally_str" },
+  { label: "Winner", value: "winner_name" },
   { label: "Vocal Format", value: "vocal_format" },
   { label: "Language", value: "primary_language" },
   { label: "Status", value: "status" },
@@ -127,15 +128,15 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
   filteredBattles = [...filteredBattles].sort((a, b) => {
     let aVal: any; let bVal: any;
     
-    if (sortBy === "score_tally") {
+    if (sortBy === "tally_str" || sortBy === "winner_name") {
       const getScoreTallySortValue = (battle: BattleRow) => {
         if (battle.match_type === "promo") return "Unavailable";
         const hasVids = (battle.youtube_parts?.length ?? 0) > 0;
         if (!hasVids && (!battle.event_date || new Date(battle.event_date) < new Date())) return "Unreleased";
         if (!hasVids && battle.event_date && new Date(battle.event_date) > new Date()) return "Upcoming";
         if (hasVids && !battle.winner_name && !battle.tally_str) return "—";
-        const score = battle.score_tally || "";
-        const trimmed = score.trim();
+        const val = battle[sortBy as keyof BattleRow] || "";
+        const trimmed = String(val).trim();
         if (trimmed === "-" || trimmed === "—" || trimmed === "null") return "";
         return trimmed;
       };
@@ -153,6 +154,20 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
       const bEmpty = bVal === "";
       if (aEmpty && !bEmpty) return sortAsc ? 1 : 1; // Always push empty to bottom
       if (!aEmpty && bEmpty) return sortAsc ? -1 : -1;
+    }
+    
+    // Priority Sorting for Score Tally 
+    if (sortBy === "tally_str" || sortBy === "winner_name") {
+      const getPriority = (val: string) => {
+        if (val === "Upcoming") return 0;
+        if (val === "Unreleased") return 1;
+        if (val === "Unavailable") return 3;
+        if (val === "—") return 4;
+        return 2; // Normal scores
+      };
+      const pA = getPriority(aVal);
+      const pB = getPriority(bVal);
+      if (pA !== pB) return sortAsc ? pA - pB : pB - pA;
     }
 
     if (aVal < bVal) return sortAsc ? -1 : 1;
@@ -214,7 +229,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                   <th className="sticky top-0 z-40 min-w-[240px] w-[240px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-left"><div className="flex w-full items-center gap-3 uppercase text-left"><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("match_type")}><span className={renderColumnLabelColor("match_type")}>Type</span>{renderSortIndicator("match_type")}</div><div className="text-neutral-600">•</div><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("match_format")}><span className={renderColumnLabelColor("match_format")}>Format</span>{renderSortIndicator("match_format")}</div></div></th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("primary_language")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("primary_language")}>Language</span>{renderSortIndicator("primary_language")}</div></th>
                   <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("created_at")}><div className="flex w-full items-center justify-between gap-2 uppercase text-left"><span className={renderColumnLabelColor("created_at")}>Created At</span>{renderSortIndicator("created_at")}</div></th>
-                  <th className="sticky right-[140px] top-0 z-40 min-w-[220px] w-[220px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-l border-neutral-600/50 hover:text-white transition-colors" onClick={() => handleHeaderSort("score_tally")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("score_tally")}>Score Tally</span>{renderSortIndicator("score_tally")}</div></th>
+                  <th className="sticky right-[140px] top-0 z-40 min-w-[220px] w-[220px] bg-neutral-800 p-2.5 border-l border-neutral-600/50 text-left"><div className="flex w-full items-center gap-3 uppercase text-left"><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("tally_str")}><span className={renderColumnLabelColor("tally_str")}>Score</span>{renderSortIndicator("tally_str")}</div><div className="text-neutral-600">•</div><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("winner_name")}><span className={renderColumnLabelColor("winner_name")}>Winner</span>{renderSortIndicator("winner_name")}</div></div></th>
                   <th className="sticky right-0 top-0 z-50 min-w-[140px] w-[140px] cursor-pointer whitespace-nowrap border-l border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("status")}><div className="flex w-full items-center justify-between gap-2 uppercase text-left"><span className={renderColumnLabelColor("status")}>Status</span>{renderSortIndicator("status")}</div></th>
                 </tr>
               </thead>
@@ -356,13 +371,13 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                     <td className="sticky right-[140px] z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-neutral-600/50 bg-black group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">
                       <div className="flex items-center gap-1.5 flex-wrap">
                         {battle.match_type == "promo" && (
-                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">Unavailable</span>
+                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900 text-neutral-500 border-neutral-800 shrink-0">Unavailable</span>
                         )}
                         {battle.match_type != "promo" && !(battle.youtube_parts?.length ?? 0) && (!battle.event_date || new Date(battle.event_date) < new Date()) && (
-                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">Unreleased</span>
+                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-amber-950/40 text-amber-500 border-amber-800/50 shrink-0">Unreleased</span>
                         )}
                         {battle.match_type != "promo" && !(battle.youtube_parts?.length ?? 0) && battle.event_date && new Date(battle.event_date) > new Date() && (
-                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">Upcoming</span>
+                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-sky-950/40 text-sky-400 border-sky-800/50 shrink-0">Upcoming</span>
                         )}
                         {battle.match_type != "promo" && (battle.youtube_parts?.length ?? 0) > 0 && !battle.winner_name && !battle.tally_str && (
                           <span className="text-neutral-600 font-bold">—</span>
