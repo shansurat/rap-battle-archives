@@ -93,7 +93,10 @@ const BattleCardInner = memo(function BattleCardInner({
         {team.map((p: any, pIdx: number) => (
           <span key={pIdx}>
             {pIdx > 0 && (
-              <span className="text-[12px] font-black uppercase tracking-normal text-neutral-500 px-1.5 italic opacity-60">/</span>
+              <>
+                <span className="text-[12px] font-black uppercase tracking-normal text-neutral-500 px-1.5 italic opacity-60">/</span>
+                <wbr />
+              </>
             )}
             {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
           </span>
@@ -150,9 +153,11 @@ const BattleCardInner = memo(function BattleCardInner({
                 </h2>
               </div>
               <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
-                {battle.eventDate && (
+                {battle.eventDate ? (
                   <span>{formatDate(battle.eventDate)}</span>
-                )}
+                ) : battle.yearInt ? (
+                  <span>{battle.yearInt}</span>
+                ) : null}
                 {battle.viewCount > 0 && (
                   <>
                     <div className="h-1 w-1 rounded-none bg-neutral-800" />

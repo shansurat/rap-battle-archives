@@ -143,29 +143,23 @@ export function BattleHero({
     <header className="relative w-full overflow-hidden bg-black pt-20 pb-0 md:pt-28 lg:pt-36 border-b border-neutral-900">
       {/* Background Atmosphere */}
       {heroThumbnail && (
-        <div className="absolute inset-0 z-0 bg-black flex justify-center">
-          <div className="relative w-full h-full max-w-6xl overflow-hidden">
-            <img
-              src={imgSrc || undefined}
-              alt=""
-              className="w-full h-full object-cover opacity-60 transition-opacity duration-300 scale-[1.2]"
-              onError={() => {
-                if (imgSrc === heroThumbnail && heroThumbnailFallback) {
-                  setImgSrc(heroThumbnailFallback);
-                } else if (heroThumbnailFallback && imgSrc === heroThumbnailFallback && heroThumbnailFallback.includes("hqdefault")) {
-                  setImgSrc(heroThumbnailFallback.replace("hqdefault.jpg", "mqdefault.jpg"));
-                } else if (imgSrc?.includes("mqdefault")) {
-                  // Final fallback to 0.jpg which is guaranteed to exist for all videos
-                  setImgSrc(imgSrc.replace("mqdefault.jpg", "0.jpg"));
-                }
-              }}
-            />
-            {/* Vignette gradients for edge fading */}
-            <div className="absolute inset-y-0 left-0 w-1/4 lg:w-1/3 bg-gradient-to-r from-neutral-950 via-neutral-950/80 to-transparent" />
-            <div className="absolute inset-y-0 right-0 w-1/4 lg:w-1/3 bg-gradient-to-l from-neutral-950 via-neutral-950/80 to-transparent" />
-            <div className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-neutral-950 via-neutral-950/50 to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-2/3 bg-gradient-to-t from-neutral-950 via-neutral-950/90 to-transparent" />
-          </div>
+        <div className="absolute inset-0 z-0 overflow-hidden bg-black">
+          <img
+            src={imgSrc || undefined}
+            alt=""
+            className="w-full h-full object-cover opacity-20 blur-3xl scale-110 transition-opacity duration-1000"
+            onError={() => {
+              if (imgSrc === heroThumbnail && heroThumbnailFallback) {
+                setImgSrc(heroThumbnailFallback);
+              } else if (heroThumbnailFallback && imgSrc === heroThumbnailFallback && heroThumbnailFallback.includes("hqdefault")) {
+                setImgSrc(heroThumbnailFallback.replace("hqdefault.jpg", "mqdefault.jpg"));
+              } else if (imgSrc?.includes("mqdefault")) {
+                // Final fallback to 0.jpg which is guaranteed to exist for all videos
+                setImgSrc(imgSrc.replace("mqdefault.jpg", "0.jpg"));
+              }
+            }}
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent" />
         </div>
       )}
 

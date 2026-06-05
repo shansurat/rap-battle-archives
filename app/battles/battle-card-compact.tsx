@@ -88,7 +88,10 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
                       {team.map((p: any, pIdx: number) => (
                         <span key={pIdx}>
                           {pIdx > 0 && (
-                            <span className="text-[10px] font-black uppercase text-neutral-500 px-1 italic opacity-60">/</span>
+                            <>
+                              <span className="text-[10px] font-black uppercase text-neutral-500 px-1 italic opacity-60">/</span>
+                              <wbr />
+                            </>
                           )}
                           {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
                         </span>
