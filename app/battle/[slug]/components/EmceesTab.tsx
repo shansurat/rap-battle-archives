@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { User, Trophy } from "lucide-react";
+import { SquareUser, Trophy } from "lucide-react";
 
 interface EmceesTabProps {
   teamList: any[][];
@@ -37,7 +37,7 @@ export function EmceesTab({
                       />
                     ) : (
                       <div className="relative w-full h-full bg-neutral-900 rounded-none flex items-center justify-center border border-neutral-800">
-                        <User className="w-10 h-10 text-neutral-800" />
+                        <SquareUser className="w-10 h-10 text-neutral-800" />
                       </div>
                     )}
                     {p.is_winner && (

@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import EventForm from "@/components/admin/forms/event-form";
 import { createEventAction, updateEventAction } from "@/app/admin/events/actions";
-import { Swords, Loader2, FileText, ExternalLink, Calendar, MapPin, Youtube, Trophy, Link2Off } from "lucide-react";
+import { Swords, Loader2, FileText, ExternalLink, Calendar, MapPin, SquarePlay, Trophy, Link2Off } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/skeleton";

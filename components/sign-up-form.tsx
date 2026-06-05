@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckSquare } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 
 interface SignUpFormProps extends React.ComponentPropsWithoutRef<"div"> {
@@ -65,7 +65,7 @@ export function SignUpForm({
   if (isSuccess) {
     return (
       <div className={cn("flex flex-col items-center justify-center gap-4 text-center py-8 text-white", className)} {...props}>
-        <CheckCircle2 className="h-12 w-12 text-green-500" />
+        <CheckSquare className="h-12 w-12 text-green-500" />
         <h2 className="text-2xl font-bold tracking-tight">Check your email</h2>
         <p className="text-sm text-white/70">
           We sent you a confirmation link. Please check your email to continue.

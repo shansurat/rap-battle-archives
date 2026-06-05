@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { cn } from "@/lib/utils";
-import { Calendar, Trophy, Eye, Shield, ArrowRight, Youtube, Gavel, AlignLeft, LayoutGrid } from "lucide-react";
+import { Calendar, Trophy, Eye, Shield, ArrowRight, SquarePlay, Gavel, AlignLeft, LayoutGrid } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBattleView } from "./battle-view-context";
 import { MarqueeText } from "@/components/ui/marquee-text";
@@ -270,7 +270,7 @@ const BattleCardInner = memo(function BattleCardInner({
                         className="overflow-hidden whitespace-nowrap"
                       >
                         <div className="flex items-center gap-3 text-neutral-400">
-                          <Youtube className="w-3.5 h-3.5 text-neutral-700 flex-shrink-0" />
+                          <SquarePlay className="w-3.5 h-3.5 text-neutral-700 flex-shrink-0" />
                           <span className="truncate text-xs font-semibold leading-none">Published at {battle.youtubePublishedAt ? formatDate(battle.youtubePublishedAt) : ""}</span>
                         </div>
                       </motion.div>

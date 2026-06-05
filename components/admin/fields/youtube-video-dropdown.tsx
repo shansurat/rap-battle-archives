@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
 import useSWR from "swr";
-import { Check, ChevronDown, Youtube, Eye, Calendar, Clock, X, Swords, Loader2 } from "lucide-react";
+import { Check, ChevronDown, SquarePlay, Eye, Calendar, Clock, X, Swords, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import {

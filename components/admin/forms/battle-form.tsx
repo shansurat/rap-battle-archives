@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
-import { X, Plus, Loader2, Youtube, GripVertical, ListChecks } from "lucide-react";
+import { X, Plus, Loader2, SquarePlay, GripVertical, ListChecks } from "lucide-react";
 import Image from "next/image";
 import Compressor from "compressorjs";
 import { 
@@ -1222,7 +1222,7 @@ export default function BattleForm({
           <section id="battle-form-videos-section" className="space-y-6">
             {/* <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
               <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
-                <Youtube size={18} className="text-neutral-500" />
+                <SquarePlay size={18} className="text-neutral-500" />
                 Battle Videos
               </h2>
             </div> */}
@@ -1230,7 +1230,7 @@ export default function BattleForm({
             <div className="space-y-4">
               {videoFields.length === 0 && (
                 <div className="flex flex-col items-center justify-center py-12 px-4 rounded-none border border-dashed border-neutral-800 bg-neutral-900/10">
-                  <Youtube size={32} className="text-neutral-700 mb-3" />
+                  <SquarePlay size={32} className="text-neutral-700 mb-3" />
                   <p className="text-neutral-500 text-sm">No videos linked to this battle yet.</p>
                   <p className="text-neutral-600 text-[10px] mt-1 uppercase tracking-widest">Add your first video part below</p>
                 </div>

@@ -18,7 +18,7 @@ import {
   ExternalLink,
   FileText,
   Merge,
-  User,
+  SquareUser,
   Users,
   Swords,
 } from "lucide-react";

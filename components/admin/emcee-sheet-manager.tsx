@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import EmceeForm from "@/components/admin/forms/emcee-form";
 import { createEmceeAction, updateEmceeAction, updateEmceeCrewsAction, deleteEmceeAction } from "@/app/admin/emcees/actions";
-import { User, Loader2, FileText, Users, Swords, ExternalLink, Trash2 } from "lucide-react";
+import { SquareUser, Loader2, FileText, Users, Swords, ExternalLink, Trash2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { format } from "date-fns";

@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Loader2, Search, Youtube, Play, Clock, Eye, Calendar, ExternalLink } from "lucide-react";
+import { Loader2, Search, SquarePlay, Play, Clock, Eye, Calendar, ExternalLink } from "lucide-react";
 import { fetchYoutubeVideoDetailsAction } from "@/app/admin/youtube-videos/actions";
 import { NativeYoutubePlayer } from "@/components/global/native-youtube-player";
 import { Textarea } from "@/components/ui/textarea";
@@ -179,7 +179,7 @@ export default function YoutubeVideoForm({
       {mode === "add" && (
         <div className="w-full bg-black border-b border-neutral-800/80 px-6 py-2 flex flex-col gap-0 shrink-0">
           <div className="flex items-center gap-3">
-            <Youtube className="h-5 w-5 text-neutral-300 shrink-0" />
+            <SquarePlay className="h-5 w-5 text-neutral-300 shrink-0" />
             <div className="relative flex-1 flex items-center">
               <span className="text-neutral-600 text-sm select-none shrink-0 font-medium font-mono">youtube.com/watch?v=</span>
               <input

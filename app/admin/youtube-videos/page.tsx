@@ -28,7 +28,7 @@ import {
   ArrowDown,
   ExternalLink,
   Eye,
-  Youtube,
+  SquarePlay,
   History,
   FileText,
   RefreshCw,
@@ -616,7 +616,7 @@ export default function YoutubeVideosAdminPage() {
                       unoptimized
                     />
                   ) : (
-                    <Youtube className="h-5 w-5 text-neutral-700" />
+                    <SquarePlay className="h-5 w-5 text-neutral-700" />
                   )}
                 </div>
                 <div className="min-w-0 flex-1">

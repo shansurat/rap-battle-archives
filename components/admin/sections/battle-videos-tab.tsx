@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import useSWR from "swr";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Youtube, ExternalLink, Play, Clock, Eye, Calendar, Hash } from "lucide-react";
+import { SquarePlay, ExternalLink, Play, Clock, Eye, Calendar, Hash } from "lucide-react";
 import Image from "next/image";
 
 interface BattleVideosTabProps {
@@ -84,7 +84,7 @@ export default function BattleVideosTab({
     return (
       <div className="flex flex-col items-center justify-center p-12 text-center">
         <div className="mb-4 flex h-12 w-12 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900">
-          <Youtube className="text-neutral-600" size={24} />
+          <SquarePlay className="text-neutral-600" size={24} />
         </div>
         <h3 className="font-medium text-neutral-300">No videos linked</h3>
         <p className="mt-1 text-sm text-neutral-500">
@@ -98,7 +98,7 @@ export default function BattleVideosTab({
     <div className="flex h-full flex-col overflow-hidden">
       <div className="flex shrink-0 items-center justify-between border-b border-neutral-800 bg-black/50 px-6 py-3">
         <h3 className="flex items-center gap-2 text-sm font-semibold text-neutral-100">
-          <Youtube size={16} className="text-neutral-500" />
+          <SquarePlay size={16} className="text-neutral-500" />
           {videos.length} {videos.length === 1 ? "Video Part" : "Video Parts"}
         </h3>
       </div>
@@ -132,7 +132,7 @@ export default function BattleVideosTab({
                   </>
                 ) : (
                   <div className="flex h-full w-full items-center justify-center bg-neutral-900 text-neutral-600">
-                    <Youtube size={24} />
+                    <SquarePlay size={24} />
                   </div>
                 )}
               </div>

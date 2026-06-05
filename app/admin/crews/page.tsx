@@ -36,7 +36,7 @@ import {
   Loader2,
   Pencil,
   Users,
-  User,
+  SquareUser,
   FileText,
 } from "lucide-react";
 import Image from "next/image";
@@ -1021,7 +1021,7 @@ export default function CrewsManagementPage() {
                             />
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
-                              <User size={18} className="text-neutral-500" />
+                              <SquareUser size={18} className="text-neutral-500" />
                             </div>
                           )}
                         </div>

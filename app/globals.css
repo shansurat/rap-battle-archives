@@ -119,3 +119,11 @@
 	}
 }
 
+
+
+/* Global override for lucide icons to match the sharp, border-radius-less UI aesthetic */
+.lucide {
+  stroke-linecap: square !important;
+  stroke-linejoin: miter !important;
+  stroke-width: 1.5 !important;
+}

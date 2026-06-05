@@ -15,11 +15,11 @@ import { mergeEmceesAction } from "@/app/admin/emcees/actions";
 import {
   ArrowRight,
   AlertTriangle,
-  CheckCircle2,
+  CheckSquare,
   Loader2,
   Merge,
   Swords,
-  User,
+  SquareUser,
 } from "lucide-react";
 
 export function MergeEmceesSheet() {
@@ -126,7 +126,7 @@ export function MergeEmceesSheet() {
               /* ───── Success state ───── */
               <div className="p-6 space-y-6">
                 <div className="rounded-none border border-green-500/30 bg-green-500/5 p-6 text-center space-y-3">
-                  <CheckCircle2 className="w-12 h-12 text-green-500 mx-auto" />
+                  <CheckSquare className="w-12 h-12 text-green-500 mx-auto" />
                   <h3 className="text-lg font-bold text-green-400">Merge Complete</h3>
                   <p className="text-sm text-neutral-300">
                     <span className="font-semibold text-neutral-100">{sourceEmcee ? emceeDisplayName(sourceEmcee) : "Source"}</span>
@@ -140,7 +140,7 @@ export function MergeEmceesSheet() {
                     </span>
                     {result.mergedJudges > 0 && (
                       <span className="flex items-center gap-1.5">
-                        <User size={12} className="text-neutral-500" />
+                        <SquareUser size={12} className="text-neutral-500" />
                         {result.mergedJudges} judge record{result.mergedJudges !== 1 ? "s" : ""} updated
                       </span>
                     )}

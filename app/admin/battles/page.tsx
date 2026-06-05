@@ -17,7 +17,7 @@ import {
   Layout,
   FileText,
   Users,
-  Youtube,
+  SquarePlay,
   Play,
   ChevronDown,
   ArrowUpDown,

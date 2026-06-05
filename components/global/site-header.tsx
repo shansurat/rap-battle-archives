@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Swords, Search, User, LogOut, Settings, LayoutDashboard } from "lucide-react";
+import { Swords, Search, SquareUser, LogOut, Settings, LayoutDashboard } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -143,7 +143,7 @@ export function SiteHeader() {
                     <Avatar className="h-8 w-8 border border-neutral-800">
                       <AvatarImage src="" alt="User avatar" />
                       <AvatarFallback className="bg-neutral-900 text-neutral-400">
-                        <User className="h-4 w-4" />
+                        <SquareUser className="h-4 w-4" />
                       </AvatarFallback>
                     </Avatar>
                   </button>
@@ -179,7 +179,7 @@ export function SiteHeader() {
               <button onClick={() => { setAuthModalTab("login"); setIsAuthModalOpen(true); }} className="flex items-center justify-center rounded-none outline-none transition-all hover:ring-2 hover:ring-neutral-800">
                 <Avatar className="h-8 w-8 border border-neutral-800">
                   <AvatarFallback className="bg-neutral-900 text-neutral-400">
-                    <User className="h-4 w-4" />
+                    <SquareUser className="h-4 w-4" />
                   </AvatarFallback>
                 </Avatar>
               </button>
@@ -270,7 +270,7 @@ export function SiteHeader() {
                     <div className="flex items-center gap-4 px-4 py-3 bg-neutral-900/30 rounded-none">
                       <Avatar className="h-10 w-10 border border-neutral-800">
                         <AvatarFallback className="bg-neutral-900 text-neutral-400">
-                          <User className="h-5 w-5" />
+                          <SquareUser className="h-5 w-5" />
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col flex-1 min-w-0">
@@ -300,7 +300,7 @@ export function SiteHeader() {
                     onClick={() => { setIsMobileMenuOpen(false); setAuthModalTab("login"); setIsAuthModalOpen(true); }}
                     className="flex items-center justify-center gap-3 w-full py-4 rounded-none bg-neutral-900 text-sm font-bold uppercase tracking-widest text-white active:bg-neutral-800 transition-colors"
                   >
-                    <User className="w-5 h-5" />
+                    <SquareUser className="w-5 h-5" />
                     Sign In
                   </button>
                 )

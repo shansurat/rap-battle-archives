@@ -2,7 +2,7 @@
 
 import { useState, useRef, useEffect, memo } from "react";
 import {
-  Youtube,
+  SquarePlay,
   FileText,
   Trash2,
   ExternalLink,
@@ -319,7 +319,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                 unoptimized
               />
             ) : (
-              <Youtube className="h-5 w-5 text-neutral-700" />
+              <SquarePlay className="h-5 w-5 text-neutral-700" />
             )}
           </div>
           <div className="min-w-0 flex-1">
@@ -428,7 +428,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                 <div className="flex-1 flex items-center justify-between">
                   <div className="flex items-center gap-4 min-w-0 mr-8">
                     <div className="h-8 w-8 rounded-none bg-white text-black/10 flex items-center justify-center text-neutral-300 shrink-0">
-                      <Youtube size={16} />
+                      <SquarePlay size={16} />
                     </div>
                     <div className="flex flex-col min-w-0">
                       <span className="text-[10px] font-black text-neutral-100 uppercase tracking-tight truncate max-w-[200px]">

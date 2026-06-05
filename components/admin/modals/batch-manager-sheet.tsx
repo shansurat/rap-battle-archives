@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
 import { 
   Loader2, 
-  CheckCircle2, 
+  CheckSquare, 
   AlertCircle, 
   Play,
   Square,
@@ -594,7 +594,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             ) : tasks.length === 0 ? (
               <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-center">
                 <div className="size-16 rounded-none bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-center mb-2">
-                   <CheckCircle2 className="size-8 text-emerald-500/50" />
+                   <CheckSquare className="size-8 text-emerald-500/50" />
                 </div>
                 <div>
                   <p className="text-lg font-black text-white uppercase tracking-tighter">Everything Optimized</p>
@@ -657,7 +657,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                   </div>
 
                   <div className="shrink-0">
-                    {task.status === "completed" && <CheckCircle2 className="size-5 text-emerald-500" />}
+                    {task.status === "completed" && <CheckSquare className="size-5 text-emerald-500" />}
                     {task.status === "error" && <AlertCircle className="size-5 text-neutral-300" />}
                     {mode === 'chapters' && task.status === 'pending' && !task.hasTranscription && (
                       <AlertCircle className="size-5 text-neutral-700" />

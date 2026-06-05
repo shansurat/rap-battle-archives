@@ -17,7 +17,7 @@ import {
   Copy,
   Check,
   AudioLines,
-  Youtube
+  SquarePlay
 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -566,7 +566,7 @@ export default function YoutubeVideoTranscriptionTab({
                       className="flex items-center gap-2 px-4 py-2 rounded-none bg-neutral-900 border border-neutral-800 hover:bg-neutral-800 text-[10px] font-black uppercase tracking-widest text-neutral-400 transition-all disabled:opacity-50"
                       title="Import from YouTube"
                     >
-                      {isTranscribingYT ? <Loader2 size={14} className="animate-spin" /> : <Youtube size={14} className="text-neutral-300" />}
+                      {isTranscribingYT ? <Loader2 size={14} className="animate-spin" /> : <SquarePlay size={14} className="text-neutral-300" />}
                       YouTube
                     </button>
                     <button

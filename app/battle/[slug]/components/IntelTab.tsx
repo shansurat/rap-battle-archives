@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Shield, Calendar, Trophy, User, MapPin, Youtube, ListChecks, Info, ArrowRight, Clock } from "lucide-react";
+import { Shield, Calendar, Trophy, SquareUser, MapPin, SquarePlay, ListChecks, Info, ArrowRight, Clock } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { BattleData, OrgStats } from "./types";
 import { formatDate, formatViews } from "./utils";
@@ -127,7 +127,7 @@ export function IntelTab({
                           {orgStats.tournamentBattles} Battles
                         </span>
                         <span className="flex items-center gap-2">
-                          <User className="w-3.5 h-3.5 text-neutral-400" />
+                          <SquareUser className="w-3.5 h-3.5 text-neutral-400" />
                           {orgStats.tournamentEmcees} Emcees
                         </span>
                         <span className="flex items-center gap-2">
@@ -242,7 +242,7 @@ export function IntelTab({
                               </span>
                             )}
                             <span className="flex items-center gap-2">
-                              <Youtube className="w-3.5 h-3.5 text-neutral-300" />
+                              <SquarePlay className="w-3.5 h-3.5 text-neutral-300" />
                               {video.view_count ? video.view_count.toLocaleString() : "0"} Views
                             </span>
                             {video.duration_seconds && (
@@ -290,7 +290,7 @@ export function IntelTab({
                         </h3>
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-neutral-500">
                           <span className="flex items-center gap-2">
-                            <Youtube className="w-3.5 h-3.5 text-neutral-300" />
+                            <SquarePlay className="w-3.5 h-3.5 text-neutral-300" />
                             {totalViews.toLocaleString()} Views
                           </span>
                           <span className="flex items-center gap-2 normal-case tracking-normal">

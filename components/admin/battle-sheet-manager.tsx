@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import BattleForm from "@/components/admin/forms/battle-form";
 import { createBattleAction, updateBattleAction, deleteBattleAction } from "@/app/admin/battles/actions";
-import { Loader2, FileText, Users, Youtube, ExternalLink, ListChecks, Trash2 } from "lucide-react";
+import { Loader2, FileText, Users, SquarePlay, ExternalLink, ListChecks, Trash2 } from "lucide-react";
 import Link from "next/link";
 import Image from "next/image";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
@@ -356,7 +356,7 @@ export function BattleSheetManager() {
                 onClick={() => setActiveTab("videos")}
                 className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all ${activeTab === "videos" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
-                <Youtube size={14} className={activeTab === "videos" ? "text-neutral-300" : "text-neutral-600"} />
+                <SquarePlay size={14} className={activeTab === "videos" ? "text-neutral-300" : "text-neutral-600"} />
                 Videos
                 {(initialData?.youtube_parts?.length ?? 0) > 0 && (
                   <span className="ml-1 rounded-none bg-neutral-700/50 px-1.5 py-0.5 text-[8px] text-neutral-400">

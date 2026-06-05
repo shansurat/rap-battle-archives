@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Info, Youtube, User, Captions, ListChecks } from "lucide-react";
+import { Info, SquarePlay, SquareUser, Captions, ListChecks } from "lucide-react";
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
 import useSWR from "swr";
@@ -536,8 +536,8 @@ export function BattleContent({
 
   const tabs = [
     { id: "intel", label: "Intel", icon: Info },
-    { id: "watch", label: "Watch", icon: Youtube },
-    { id: "emcees", label: "Emcees", icon: User },
+    { id: "watch", label: "Watch", icon: SquarePlay },
+    { id: "emcees", label: "Emcees", icon: SquareUser },
     { id: "lyrics", label: "Lyrics", icon: Captions },
     { id: "judgement", label: "Judgement", icon: ListChecks },
   ];

@@ -4,7 +4,7 @@ import { useState, useMemo, Fragment, useEffect, useRef, useCallback } from "rea
 import Link from "next/link";
 import {
   Play, Pause, RotateCcw, RotateCw, VolumeX, Volume2,
-  Captions, AudioLines, Maximize, Youtube, List
+  Captions, AudioLines, Maximize, SquarePlay, List
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { ArchivePlayer } from "@/components/global/archive-player";

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import Link from "next/link";
 import { useState } from "react";
-import { CheckCircle2 } from "lucide-react";
+import { CheckSquare } from "lucide-react";
 
 export function ForgotPasswordForm({
   className,
@@ -40,7 +40,7 @@ export function ForgotPasswordForm({
   if (success) {
     return (
       <div className={cn("flex flex-col items-center justify-center gap-4 text-center py-8 text-white", className)} {...props}>
-        <CheckCircle2 className="h-12 w-12 text-green-500" />
+        <CheckSquare className="h-12 w-12 text-green-500" />
         <h2 className="text-2xl font-black uppercase tracking-tighter">Check Your Email</h2>
         <p className="text-sm text-neutral-400">
           If you registered using your email and password, you will receive
