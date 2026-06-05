@@ -25,6 +25,18 @@ export function SiteHeader() {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<"login" | "sign-up">("login");
+  const [isScrolled, setIsScrolled] = useState(false);
+
+  const isTransparentRoute = pathname.startsWith('/battle/') || pathname.startsWith('/events/');
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setIsScrolled(window.scrollY > 20);
+    };
+    window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
+    return () => window.removeEventListener("scroll", handleScroll);
+  }, []);
 
   // Close menu on route change
   useEffect(() => {
@@ -82,7 +94,9 @@ export function SiteHeader() {
           "sticky top-0 left-0 right-0 z-50 w-full transition-all duration-300",
           isMobileMenuOpen 
             ? "border-transparent bg-transparent"
-            : "border-b border-neutral-900 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40"
+            : isTransparentRoute && !isScrolled
+              ? "border-transparent bg-transparent"
+              : "border-b border-neutral-900 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40"
         )}
       >
         <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-14 sm:h-20 flex items-center justify-between">
@@ -105,7 +119,9 @@ export function SiteHeader() {
                     "relative px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] transition-all duration-300 rounded-none group",
                     isActive
                       ? "text-white"
-                      : "text-neutral-500 hover:text-neutral-200"
+                      : isTransparentRoute && !isScrolled 
+                        ? "text-neutral-200 hover:text-white drop-shadow-md" 
+                        : "text-neutral-500 hover:text-neutral-200"
                   )}
                 >
                   {isActive && (
@@ -124,23 +140,17 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-4">
-          <div className="hidden md:flex items-center gap-2 px-3 py-1.5 bg-neutral-900/50 border border-neutral-800 rounded-none group focus-within:border-neutral-700 transition-all">
-            <Search className="w-3.5 h-3.5 text-neutral-600 group-focus-within:text-neutral-300 transition-colors" />
-            <input
-              type="text"
-              placeholder="Search..."
-              className="bg-transparent border-none text-[11px] font-bold uppercase tracking-widest text-neutral-400 placeholder:text-neutral-700 w-32 focus:w-48 transition-all"
-            />
-          </div>
-
-          <div className="h-4 w-[1px] bg-neutral-800 hidden md:block" />
+          {/* Search removed for now */}
 
           {authLoaded ? (
             userEmail ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <button className="flex items-center justify-center rounded-none outline-none transition-all hover:ring-2 hover:ring-neutral-800">
-                    <Avatar className="h-8 w-8 border border-neutral-800">
+                  <button className={cn(
+                    "flex items-center justify-center rounded-none outline-none transition-all hover:ring-2",
+                    isTransparentRoute && !isScrolled ? "hover:ring-white/50" : "hover:ring-neutral-800"
+                  )}>
+                    <Avatar className={cn("h-8 w-8 border", isTransparentRoute && !isScrolled ? "border-white/30" : "border-neutral-800")}>
                       <AvatarImage src="" alt="User avatar" />
                       <AvatarFallback className="bg-neutral-900 text-neutral-400">
                         <SquareUser className="h-4 w-4" />
@@ -176,8 +186,11 @@ export function SiteHeader() {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <button onClick={() => { setAuthModalTab("login"); setIsAuthModalOpen(true); }} className="flex items-center justify-center rounded-none outline-none transition-all hover:ring-2 hover:ring-neutral-800">
-                <Avatar className="h-8 w-8 border border-neutral-800">
+              <button onClick={() => { setAuthModalTab("login"); setIsAuthModalOpen(true); }} className={cn(
+                "flex items-center justify-center rounded-none outline-none transition-all hover:ring-2",
+                isTransparentRoute && !isScrolled ? "hover:ring-white/50" : "hover:ring-neutral-800"
+              )}>
+                <Avatar className={cn("h-8 w-8 border", isTransparentRoute && !isScrolled ? "border-white/30" : "border-neutral-800")}>
                   <AvatarFallback className="bg-neutral-900 text-neutral-400">
                     <SquareUser className="h-4 w-4" />
                   </AvatarFallback>

@@ -140,26 +140,43 @@ export function BattleHero({
   }, [totalEmceeChars, is1v1]);
 
   return (
-    <header className="relative w-full overflow-hidden bg-black pt-20 pb-0 md:pt-28 lg:pt-36 border-b border-neutral-900">
-      {/* Background Atmosphere */}
+    <header className="relative w-full overflow-hidden bg-black -mt-14 sm:-mt-20 pt-[35vh] md:pt-[50vh] pb-0 border-b border-neutral-900">
+      {/* Hero Image Backdrop (Letterboxd Style) */}
       {heroThumbnail && (
-        <div className="absolute inset-0 z-0 overflow-hidden bg-black">
-          <img
-            src={imgSrc || undefined}
-            alt=""
-            className="w-full h-full object-cover opacity-20 blur-3xl scale-110 transition-opacity duration-1000"
-            onError={() => {
-              if (imgSrc === heroThumbnail && heroThumbnailFallback) {
-                setImgSrc(heroThumbnailFallback);
-              } else if (heroThumbnailFallback && imgSrc === heroThumbnailFallback && heroThumbnailFallback.includes("hqdefault")) {
-                setImgSrc(heroThumbnailFallback.replace("hqdefault.jpg", "mqdefault.jpg"));
-              } else if (imgSrc?.includes("mqdefault")) {
-                // Final fallback to 0.jpg which is guaranteed to exist for all videos
-                setImgSrc(imgSrc.replace("mqdefault.jpg", "0.jpg"));
-              }
-            }}
-          />
-          <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent" />
+        <div className="absolute inset-x-0 top-0 z-0 h-[45vh] md:h-[65vh] w-full bg-black pointer-events-none">
+          <div className="relative w-full max-w-screen-2xl mx-auto h-full overflow-hidden">
+            <img
+              src={imgSrc || undefined}
+              alt=""
+              className="w-full h-full object-cover scale-[1.6] origin-center transition-opacity duration-1000"
+              onLoad={(e) => {
+                // YouTube sometimes returns a 120x90 placeholder instead of a 404 for maxresdefault
+                if (e.currentTarget.naturalWidth === 120 && imgSrc === heroThumbnail && heroThumbnailFallback) {
+                  setImgSrc(heroThumbnailFallback);
+                }
+              }}
+              onError={() => {
+                if (imgSrc === heroThumbnail && heroThumbnailFallback) {
+                  setImgSrc(heroThumbnailFallback);
+                } else if (heroThumbnailFallback && imgSrc === heroThumbnailFallback && heroThumbnailFallback.includes("hqdefault")) {
+                  setImgSrc(heroThumbnailFallback.replace("hqdefault.jpg", "mqdefault.jpg"));
+                } else if (imgSrc?.includes("mqdefault")) {
+                  // Final fallback to 0.jpg which is guaranteed to exist for all videos
+                  setImgSrc(imgSrc.replace("mqdefault.jpg", "0.jpg"));
+                }
+              }}
+            />
+            {/* Smooth Vignette Fades */}
+            {/* Bottom fade: Made taller and smoother */}
+            <div className="absolute inset-x-0 bottom-0 h-[28rem] bg-gradient-to-t from-black via-black/60 to-transparent" />
+            
+            {/* Side fades: Made wider and smoother */}
+            <div className="absolute inset-y-0 left-0 w-80 bg-gradient-to-r from-black via-black/50 to-transparent" />
+            <div className="absolute inset-y-0 right-0 w-80 bg-gradient-to-l from-black via-black/50 to-transparent" />
+            
+            {/* Top fade: Prominent top-down gradient for header readability */}
+            <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-black/80 via-black/40 to-transparent" />
+          </div>
         </div>
       )}
 

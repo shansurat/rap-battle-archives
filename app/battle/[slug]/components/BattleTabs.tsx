@@ -25,7 +25,7 @@ export function BattleTabs({
   battleName
 }: BattleTabsProps) {
   return (
-    <div className="sticky top-[64px] z-50 bg-black/80 backdrop-blur-xl border-y border-neutral-900">
+    <div className="sticky top-[64px] z-50 bg-black/80 backdrop-blur-xl border-b border-neutral-900">
       <div className="container mx-auto max-w-7xl px-6 sm:px-8">
         <div className="flex items-center w-full">
           {/* Sticky Title (Shows only when sticky) */}
