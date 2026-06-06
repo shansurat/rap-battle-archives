@@ -101,17 +101,17 @@ async function EmceeBrowser({
 
   const dir = sortOrder === "asc" ? 1 : -1;
   if (sortBy === "name") {
-    filtered.sort((a, b) => dir * a.stageName.localeCompare(b.stageName));
+    filtered.sort((a: any, b: any) => dir * a.stageName.localeCompare(b.stageName));
   } else if (sortBy === "battles") {
-    filtered.sort((a, b) => dir * ((a.battlesCount || 0) - (b.battlesCount || 0)));
+    filtered.sort((a: any, b: any) => dir * ((a.battlesCount || 0) - (b.battlesCount || 0)));
   } else if (sortBy === "tournaments") {
-    filtered.sort((a, b) => dir * ((a.tournamentsCount || 0) - (b.tournamentsCount || 0)));
+    filtered.sort((a: any, b: any) => dir * ((a.tournamentsCount || 0) - (b.tournamentsCount || 0)));
   } else if (sortBy === "tournaments-won") {
-    filtered.sort((a, b) => dir * ((a.tournamentsWon || 0) - (b.tournamentsWon || 0)));
+    filtered.sort((a: any, b: any) => dir * ((a.tournamentsWon || 0) - (b.tournamentsWon || 0)));
   } else if (sortBy === "views") {
-    filtered.sort((a, b) => dir * ((a.totalViews || 0) - (b.totalViews || 0)));
+    filtered.sort((a: any, b: any) => dir * ((a.totalViews || 0) - (b.totalViews || 0)));
   } else if (sortBy === "published") {
-    filtered.sort((a, b) => {
+    filtered.sort((a: any, b: any) => {
       const aTs = a.latestBattlePublishedMs ?? null;
       const bTs = b.latestBattlePublishedMs ?? null;
 
@@ -122,14 +122,14 @@ async function EmceeBrowser({
       return dir * (aTs - bTs);
     });
   } else if (sortBy === "win-loss") {
-    filtered.sort((a, b) => {
+    filtered.sort((a: any, b: any) => {
       const aDiff = (a.wins || 0) - (a.losses || 0);
       const bDiff = (b.wins || 0) - (b.losses || 0);
       if (aDiff !== bDiff) return dir * (aDiff - bDiff);
       return dir * ((a.wins || 0) - (b.wins || 0));
     });
   } else if (sortBy === "win-rate") {
-    filtered.sort((a, b) => {
+    filtered.sort((a: any, b: any) => {
       const aWins = a.wins || 0;
       const aLosses = a.losses || 0;
       const aTotal = aWins + aLosses;
@@ -144,14 +144,14 @@ async function EmceeBrowser({
       return dir * (aWins - bWins);
     });
   } else if (sortBy === "wins") {
-    filtered.sort((a, b) => {
+    filtered.sort((a: any, b: any) => {
       const aWins = a.wins || 0;
       const bWins = b.wins || 0;
       if (aWins !== bWins) return dir * (aWins - bWins);
       return -dir * ((a.losses || 0) - (b.losses || 0));
     });
   } else if (sortBy === "losses") {
-    filtered.sort((a, b) => {
+    filtered.sort((a: any, b: any) => {
       const aLosses = a.losses || 0;
       const bLosses = b.losses || 0;
       if (aLosses !== bLosses) return dir * (aLosses - bLosses);
