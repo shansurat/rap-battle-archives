@@ -169,11 +169,11 @@ export function BattleHero({
             {/* Smooth Vignette Fades */}
             {/* Bottom fade: Made taller and smoother */}
             <div className="absolute inset-x-0 bottom-0 h-[28rem] bg-gradient-to-t from-black via-black/60 to-transparent" />
-            
+
             {/* Side fades: Made wider and smoother */}
             <div className="absolute inset-y-0 left-0 w-80 bg-gradient-to-r from-black via-black/50 to-transparent" />
             <div className="absolute inset-y-0 right-0 w-80 bg-gradient-to-l from-black via-black/50 to-transparent" />
-            
+
             {/* Top fade: Prominent top-down gradient for header readability */}
             <div className="absolute inset-x-0 top-0 h-48 bg-gradient-to-b from-black/80 via-black/40 to-transparent" />
           </div>
@@ -239,7 +239,7 @@ export function BattleHero({
                       const is1v1Team = team.length === 1;
                       const breakOnDesktop = is1v1Team && (is1v1 ? shouldBreak1v1Name(idx) : displayName.length > 12);
                       const emceeSlug = p.emcee?.slug;
-                      
+
                       const NameContent = () => {
                         const parts = displayName.split(/\s+/).filter(Boolean);
                         return parts.map((part: string, pIdx: number) => (
@@ -269,7 +269,7 @@ export function BattleHero({
                             </span>
                           )}
                           {emceeSlug ? (
-                            <Link 
+                            <Link
                               href={`/emcee/${emceeSlug}`}
                               className={cn("block text-center hover:text-neutral-300 transition-colors pointer-events-auto cursor-pointer", !breakOnDesktop && "md:whitespace-nowrap")}
                               onClick={(e) => e.stopPropagation()}
@@ -328,8 +328,8 @@ export function BattleHero({
                 "text-sm font-bold transition-all duration-300 tracking-tight",
                 showPublished ? "text-violet-400 font-extrabold" : "text-neutral-200"
               )}>
-                {showPublished 
-                  ? (battle.youtube_published_at ? formatDate(battle.youtube_published_at) : "Unknown") 
+                {showPublished
+                  ? (battle.youtube_published_at ? formatDate(battle.youtube_published_at) : "Unknown")
                   : (battle.event?.date ? formatDate(battle.event.date) : "Unknown")}
               </span>
             </button>

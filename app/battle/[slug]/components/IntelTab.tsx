@@ -41,8 +41,8 @@ export function IntelTab({
             <p className="text-neutral-400 text-lg md:text-xl leading-relaxed font-medium">
               Watch the full rap battle between <strong className="text-white">
                 {teamList.map(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ")).join(" vs ")}
-              </strong> 
-              {battle.event?.organization?.name ? ` at the ${battle.event.organization.name}` : ""} 
+              </strong>
+              {battle.event?.organization?.name ? ` at the ${battle.event.organization.name}` : ""}
               {battle.event?.event_name ? ` ${battle.event.event_name} event` : ""}
               {battle.event?.date ? ` on ${formatDate(battle.event.date)}` : ""}.
               {battle.match_type === "judged" || battle.match_format === "judged" ? " Check out the official judge decisions, full video, and synced lyrics below." : ""}
@@ -373,8 +373,8 @@ export function IntelTab({
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {teamList.flat().filter((p: any) => p.emcee?.slug).map((p: any) => (
-                  <Link 
-                    key={p.emcee.slug} 
+                  <Link
+                    key={p.emcee.slug}
                     href={`/emcee/${p.emcee.slug}`}
                     className="flex items-center justify-between p-6 bg-neutral-900/30 border border-neutral-900 hover:border-neutral-700 transition-colors group"
                   >
