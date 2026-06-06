@@ -7,7 +7,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleSearch } from "./battle-search";
 import { RealtimeBattles } from "./realtime-battles";
-import { getCachedBattles, getBattlesMetadata, getFeaturedBattles } from "./data";
+import { getBattlesMetadata, getFeaturedBattles } from "./data";
 import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
 import { BrowseDropdowns } from "./browse-dropdowns";
@@ -17,18 +17,12 @@ export const metadata: Metadata = {
   description: "Explore the archive of battle rap matchups and recordings.",
 };
 
-async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOrder = "desc" }: { page?: number, searchQuery?: string, sortBy?: string, sortOrder?: "asc" | "desc" }) {
-  const PAGE_SIZE = 12;
-  const from = (page - 1) * PAGE_SIZE;
-  const to = from + PAGE_SIZE - 1;
-
-  let mappedBattles: any[] = [];
+async function BattlesGrid() {
   let metadataObj: any = {};
   let featured: any[] = [];
   
   try {
-    [mappedBattles, metadataObj, featured] = await Promise.all([
-      getCachedBattles(),
+    [metadataObj, featured] = await Promise.all([
       getBattlesMetadata(),
       getFeaturedBattles()
     ]);
@@ -39,41 +33,6 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
       </div>
     );
   }
-
-  // Filter based on search query using the pre-computed searchIndex
-  let filtered = mappedBattles;
-  if (searchQuery) {
-    const q = searchQuery.toLowerCase().trim();
-    filtered = mappedBattles.filter(b => b.searchIndex?.includes(q));
-  }
-
-  const dir = sortOrder === "asc" ? 1 : -1;
-  if (sortBy === "views") {
-    filtered.sort((a, b) => dir * ((a.viewCount || 0) - (b.viewCount || 0)));
-  } else {
-    // Sort instantly using the pre-computed dateMs and publishedMs
-    filtered.sort((a, b) => {
-      if (!a.dateMs && b.dateMs) return 1;
-      if (a.dateMs && !b.dateMs) return -1;
-      if (!a.dateMs && !b.dateMs) return 0;
-
-      if (a.dateMs === b.dateMs) {
-        return dir * ((a.publishedMs || 0) - (b.publishedMs || 0));
-      }
-
-      return dir * (a.dateMs - b.dateMs);
-    });
-  }
-
-  // Build query string helper
-  const buildQuery = (params: Record<string, string | number>) => {
-    const parts = Object.entries(params).filter(([, v]) => v).map(([k, v]) => `${k}=${v}`);
-    return parts.length ? `?${parts.join("&")}` : "";
-  };
-  const sortParams = {
-    ...(sortBy !== "date" ? { sort: sortBy } : {}),
-    ...(sortOrder !== "desc" ? { order: sortOrder } : {}),
-  };
 
   const { availableYears, availableFormats, availableTypes, availableLeagues } = metadataObj;
 
@@ -92,7 +51,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full lg:w-auto mt-2 lg:mt-0">
           <span className="text-[11px] font-bold uppercase tracking-widest text-neutral-400 whitespace-nowrap px-1">Find a battle</span>
           <div className="w-full sm:w-80 shrink-0">
-            <BattleSearch defaultValue={searchQuery} redirectPath="/battles/all" searchOnChange={false} size="large" />
+            <BattleSearch defaultValue="" redirectPath="/battles/all" searchOnChange={false} size="large" />
           </div>
         </div>
       </div>
@@ -136,27 +95,13 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
   );
 }
 
-async function BattlesSection({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string }>;
-}) {
-  const { page, q, sort, order } = await searchParams;
-  const currentPage = Number(page) || 1;
-  const searchQuery = q || "";
-  const sortBy = sort === "views" ? "views" : "date";
-  const sortOrder = order === "asc" ? "asc" : "desc";
-
+async function BattlesSection() {
   return (
-    <BattlesGrid page={currentPage} searchQuery={searchQuery} sortBy={sortBy} sortOrder={sortOrder} />
+    <BattlesGrid />
   );
 }
 
-export default async function BattlesPage({
-  searchParams,
-}: {
-  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string }>;
-}) {
+export default function BattlesPage() {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
       <SiteHeader />
@@ -169,7 +114,7 @@ export default async function BattlesPage({
         </div>
 
         <Suspense fallback={<LoadingState message="Loading..." />}>
-          <BattlesSection searchParams={searchParams} />
+          <BattlesSection />
         </Suspense>
       </main>
 

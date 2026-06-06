@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { getCachedEmcees, getEmceesMetadata, getFeaturedEmcees } from "./data";
+import { getEmceesMetadata, getFeaturedEmcees } from "./data";
 import { BrowseDropdowns } from "./browse-dropdowns";
 import { EmceeSearch } from "./emcee-search";
 import { EmceeCard } from "./emcee-card";
@@ -16,13 +16,11 @@ export const metadata: Metadata = {
 };
 
 async function EmceeGrid() {
-  let mappedEmcees: any[] = [];
   let metadataObj: any = {};
   let featured: any[] = [];
 
   try {
-    [mappedEmcees, metadataObj, featured] = await Promise.all([
-      getCachedEmcees(),
+    [metadataObj, featured] = await Promise.all([
       getEmceesMetadata(),
       getFeaturedEmcees()
     ]);
