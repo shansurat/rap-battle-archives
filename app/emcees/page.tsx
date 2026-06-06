@@ -5,7 +5,7 @@ import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
-import { getCachedEmcees } from "./data";
+import { getCachedEmcees, getEmceesMetadata, getFeaturedEmcees } from "./data";
 import { BrowseDropdowns } from "./browse-dropdowns";
 import { EmceeSearch } from "./emcee-search";
 import { EmceeCard } from "./emcee-card";
@@ -17,8 +17,15 @@ export const metadata: Metadata = {
 
 async function EmceeGrid() {
   let mappedEmcees: any[] = [];
+  let metadataObj: any = {};
+  let featured: any[] = [];
+
   try {
-    mappedEmcees = await getCachedEmcees();
+    [mappedEmcees, metadataObj, featured] = await Promise.all([
+      getCachedEmcees(),
+      getEmceesMetadata(),
+      getFeaturedEmcees()
+    ]);
   } catch (error: any) {
     return (
       <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900 text-neutral-300">
@@ -27,17 +34,7 @@ async function EmceeGrid() {
     );
   }
 
-  // Extract unique crews for dropdowns
-  const availableCrews = Array.from(
-    new Set(mappedEmcees.flatMap((e: any) => (e.crews || []).map((c: any) => c.name)))
-  )
-    .filter(Boolean)
-    .sort() as string[];
-
-  // Featured: Newest 4 additions to the roster
-  const featured = [...mappedEmcees]
-    .sort((a, b) => b.id - a.id) // Assuming higher ID is newer
-    .slice(0, 4);
+  const { availableCrews } = metadataObj;
 
   return (
     <div className="flex flex-col gap-10">

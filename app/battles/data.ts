@@ -121,3 +121,51 @@ export const getWinLossAccuracy = unstable_cache(
   ["win-loss-accuracy-v1"],
   { revalidate: 3600, tags: ["battles"] }
 );
+
+export const getBattlesMetadata = unstable_cache(
+  async () => {
+    const mappedBattles = await getCachedBattles();
+    
+    let minYear = new Date().getFullYear();
+    let maxYear = minYear;
+    mappedBattles.forEach((b: any) => {
+      const y = b.yearInt;
+      if (y && !isNaN(y) && y > 1980 && y <= new Date().getFullYear() + 5) {
+        if (y < minYear) minYear = y;
+        if (y > maxYear) maxYear = y;
+      }
+    });
+    
+    const availableYears = Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(maxYear - i));
+    const availableFormats = Array.from(new Set(mappedBattles.map((b: any) => b.battleFormat).filter(Boolean))) as string[];
+    const availableTypes = Array.from(new Set(mappedBattles.map((b: any) => b.battleClass).filter(Boolean))) as string[];
+    const availableLeagues = Array.from(new Set(mappedBattles.map((b: any) => b.organizationName).filter(Boolean))) as string[];
+
+    availableFormats.sort();
+    availableTypes.sort();
+    availableLeagues.sort();
+
+    return {
+      availableYears,
+      availableFormats,
+      availableTypes,
+      availableLeagues
+    };
+  },
+  ["battles-metadata-v1"],
+  { revalidate: 3600, tags: ["battles"] }
+);
+
+export const getFeaturedBattles = unstable_cache(
+  async () => {
+    const mappedBattles = await getCachedBattles();
+    
+    return [...mappedBattles]
+      .sort((a, b) => {
+        return (b.publishedMs || 0) - (a.publishedMs || 0);
+      })
+      .slice(0, 4);
+  },
+  ["battles-featured-v1"],
+  { revalidate: 3600, tags: ["battles"] }
+);

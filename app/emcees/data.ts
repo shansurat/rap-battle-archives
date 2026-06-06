@@ -38,3 +38,33 @@ export const getCachedEmcees = unstable_cache(
   ["emcees-archive-list-v4"],
   { revalidate: 3600, tags: ["emcees"] }
 );
+
+export const getEmceesMetadata = unstable_cache(
+  async () => {
+    const mappedEmcees = await getCachedEmcees();
+    
+    const availableCrews = Array.from(
+      new Set(mappedEmcees.flatMap((e: any) => (e.crews || []).map((c: any) => c.name)))
+    )
+      .filter(Boolean)
+      .sort() as string[];
+
+    return {
+      availableCrews
+    };
+  },
+  ["emcees-metadata-v1"],
+  { revalidate: 3600, tags: ["emcees"] }
+);
+
+export const getFeaturedEmcees = unstable_cache(
+  async () => {
+    const mappedEmcees = await getCachedEmcees();
+    
+    return [...mappedEmcees]
+      .sort((a, b) => b.id - a.id)
+      .slice(0, 4);
+  },
+  ["emcees-featured-v1"],
+  { revalidate: 3600, tags: ["emcees"] }
+);

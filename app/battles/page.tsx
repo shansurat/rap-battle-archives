@@ -7,7 +7,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleSearch } from "./battle-search";
 import { RealtimeBattles } from "./realtime-battles";
-import { getCachedBattles } from "./data";
+import { getCachedBattles, getBattlesMetadata, getFeaturedBattles } from "./data";
 import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
 import { BrowseDropdowns } from "./browse-dropdowns";
@@ -23,8 +23,15 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
   const to = from + PAGE_SIZE - 1;
 
   let mappedBattles: any[] = [];
+  let metadataObj: any = {};
+  let featured: any[] = [];
+  
   try {
-    mappedBattles = await getCachedBattles();
+    [mappedBattles, metadataObj, featured] = await Promise.all([
+      getCachedBattles(),
+      getBattlesMetadata(),
+      getFeaturedBattles()
+    ]);
   } catch (error: any) {
     return (
       <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900 text-neutral-300">
@@ -33,47 +40,28 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
     );
   }
 
-  // Filter based on search query
+  // Filter based on search query using the pre-computed searchIndex
   let filtered = mappedBattles;
   if (searchQuery) {
     const q = searchQuery.toLowerCase().trim();
-    filtered = mappedBattles.filter(b => {
-      const nameMatch = b.title?.toLowerCase().includes(q) || b.slug?.toLowerCase().includes(q);
-      const eventMatch = b.eventName?.toLowerCase().includes(q);
-      const tournamentMatch = b.tournamentName?.toLowerCase().includes(q);
-      const hostMatch = b.hostName?.toLowerCase().includes(q);
-      const guestHostMatch = b.guestHostName?.toLowerCase().includes(q);
-      const organizationMatch = b.organizationName?.toLowerCase().includes(q);
-      const participantMatch = b.participants?.some((p: any) =>
-        p.emceeName?.toLowerCase().includes(q) ||
-        p.billedAs?.toLowerCase().includes(q) ||
-        p.organizationName?.toLowerCase().includes(q)
-      );
-      return nameMatch || eventMatch || tournamentMatch || hostMatch || guestHostMatch || organizationMatch || participantMatch;
-    });
+    filtered = mappedBattles.filter(b => b.searchIndex?.includes(q));
   }
 
   const dir = sortOrder === "asc" ? 1 : -1;
   if (sortBy === "views") {
     filtered.sort((a, b) => dir * ((a.viewCount || 0) - (b.viewCount || 0)));
   } else {
+    // Sort instantly using the pre-computed dateMs and publishedMs
     filtered.sort((a, b) => {
-      if (!a.eventDate && b.eventDate) return 1;
-      if (a.eventDate && !b.eventDate) return -1;
-      if (!a.eventDate && !b.eventDate) return 0;
+      if (!a.dateMs && b.dateMs) return 1;
+      if (a.dateMs && !b.dateMs) return -1;
+      if (!a.dateMs && !b.dateMs) return 0;
 
-      const safeA = typeof a.eventDate === 'string' ? a.eventDate.replace(" ", "T") : a.eventDate;
-      const safeB = typeof b.eventDate === 'string' ? b.eventDate.replace(" ", "T") : b.eventDate;
-      const dateA = new Date(safeA).getTime();
-      const dateB = new Date(safeB).getTime();
-
-      if (dateA === dateB) {
-        const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
-        const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
-        return dir * (pubA - pubB);
+      if (a.dateMs === b.dateMs) {
+        return dir * ((a.publishedMs || 0) - (b.publishedMs || 0));
       }
 
-      return dir * (dateA - dateB);
+      return dir * (a.dateMs - b.dateMs);
     });
   }
 
@@ -87,32 +75,7 @@ async function BattlesGrid({ page = 1, searchQuery = "", sortBy = "date", sortOr
     ...(sortOrder !== "desc" ? { order: sortOrder } : {}),
   };
 
-  // Top 4 newest published for the featured section
-  const featured = [...mappedBattles]
-    .sort((a, b) => {
-      const pubA = a.youtubePublishedAt ? new Date(a.youtubePublishedAt).getTime() : 0;
-      const pubB = b.youtubePublishedAt ? new Date(b.youtubePublishedAt).getTime() : 0;
-      return pubB - pubA;
-    })
-    .slice(0, 4);
-
-  let minYear = new Date().getFullYear();
-  let maxYear = minYear;
-  mappedBattles.forEach(b => {
-    const y = b.eventYear || (b.eventDate ? new Date(b.eventDate).getFullYear() : null);
-    if (y && !isNaN(y) && y > 1980 && y <= new Date().getFullYear() + 5) {
-      if (y < minYear) minYear = y;
-      if (y > maxYear) maxYear = y;
-    }
-  });
-  const availableYears = Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(maxYear - i));
-  const availableFormats = Array.from(new Set(mappedBattles.map(b => b.battleFormat).filter(Boolean))) as string[];
-  const availableTypes = Array.from(new Set(mappedBattles.map(b => b.battleClass).filter(Boolean))) as string[];
-  const availableLeagues = Array.from(new Set(mappedBattles.map(b => b.organizationName).filter(Boolean))) as string[];
-
-  availableFormats.sort();
-  availableTypes.sort();
-  availableLeagues.sort();
+  const { availableYears, availableFormats, availableTypes, availableLeagues } = metadataObj;
 
   return (
     <div className="flex flex-col gap-10">
