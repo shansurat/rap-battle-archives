@@ -63,29 +63,41 @@ export const getCachedBattles = unstable_cache(
     );
 
     // Supabase caps results at 1,000 rows by default.
-    // Paginate through all rows to get the full dataset.
-    const allData: any[] = [];
-    let from = 0;
+    // First, get the exact count of published battles.
+    const { count, error: countError } = await supabase
+      .from("battles")
+      .select("*", { count: "exact", head: true })
+      .eq("status", "published");
 
-    while (true) {
-      const { data, error } = await supabase
-        .from("battles")
-        .select(BATTLES_SELECT)
-        .eq("status", "published")
-        .range(from, from + SUPABASE_PAGE_SIZE - 1);
-
-      if (error) {
-        throw error;
-      }
-
-      if (!data || data.length === 0) break;
-
-      allData.push(...data);
-
-      if (data.length < SUPABASE_PAGE_SIZE) break;
-
-      from += SUPABASE_PAGE_SIZE;
+    if (countError) {
+      throw countError;
     }
+
+    if (count === null || count === 0) {
+      return [];
+    }
+
+    const pages = Math.ceil(count / SUPABASE_PAGE_SIZE);
+    const promises = [];
+
+    for (let i = 0; i < pages; i++) {
+      promises.push(
+        supabase
+          .from("battles")
+          .select(BATTLES_SELECT)
+          .eq("status", "published")
+          .range(i * SUPABASE_PAGE_SIZE, (i + 1) * SUPABASE_PAGE_SIZE - 1)
+      );
+    }
+
+    const results = await Promise.all(promises);
+    
+    // Check for errors in any of the parallel requests
+    for (const res of results) {
+      if (res.error) throw res.error;
+    }
+
+    const allData = results.flatMap((res) => res.data || []);
 
     return allData.map((row: any) => {
       const host = Array.isArray(row.host) ? row.host[0] : row.host;
