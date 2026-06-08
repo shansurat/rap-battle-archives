@@ -203,21 +203,24 @@ export function EmceeSheetManager() {
             slug,
             status,
             match_format,
-            event:events(
-              event_name, 
-              date,
-              organization:organizations(id, name)
-            ),
-            tournament:tournaments(
-              name,
-              organization:organizations(id, name)
-            ),
-            battle_participants(
-              billed_as,
-              team_side,
-              is_winner,
-              emcee:emcees(stage_name, real_name)
-            ),
+              event:events(
+                event_name, 
+                date,
+                organization:organizations(id, name)
+              ),
+              tournament_battles(
+                tournament:tournaments(
+                  name,
+                  organization:organizations(id, name)
+                )
+              ),
+              battle_participants(
+                billed_as,
+                team_side,
+                is_winner,
+                emcee_id,
+                emcee:emcees(stage_name, real_name)
+              ),
             battle_tags(
               tag:tags(name)
             ),
@@ -244,6 +247,8 @@ export function EmceeSheetManager() {
           ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video)
           : null;
 
+        const tournamentBattlesRow = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
+
         return {
           id: battle.id,
           title: battle.slug
@@ -255,9 +260,9 @@ export function EmceeSheetManager() {
           status: battle.status,
           event_date: battle.event?.date || null,
           event_name: battle.event?.event_name || null,
-          tournament_name: battle.tournament?.name || null,
-          league_name: battle.event?.organization?.name || battle.tournament?.organization?.name || null,
-          league_id: battle.event?.organization?.id || battle.tournament?.organization?.id || null,
+          tournament_name: tournamentBattlesRow?.tournament?.name || null,
+          league_name: battle.event?.organization?.name || tournamentBattlesRow?.tournament?.organization?.name || null,
+          league_id: battle.event?.organization?.id || tournamentBattlesRow?.tournament?.organization?.id || null,
           youtube_id: primaryVideo?.youtube_id || null,
           match_format: battle.match_format,
           battle_tags: (battle.battle_tags || []).map((bt: any) => bt.tag?.name).filter(Boolean),
@@ -266,6 +271,7 @@ export function EmceeSheetManager() {
             billedAs: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown",
             teamSide: p.team_side || null,
             isWinner: !!p.is_winner,
+            emcee_id: p.emcee_id,
           })),
         };
       }).filter(Boolean);
