@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Info, SquarePlay, SquareUser, Captions, ListChecks } from "@/components/ui/icons";
+import { Info, SquarePlay, SquareUser, ListChecks } from "@/components/ui/icons";
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
 import useSWR from "swr";
@@ -14,7 +14,7 @@ import { BattleTabs } from "./components/BattleTabs";
 import { WatchTab } from "./components/WatchTab";
 import { IntelTab } from "./components/IntelTab";
 import { EmceesTab } from "./components/EmceesTab";
-import { LyricsTab } from "./components/LyricsTab";
+
 import { JudgementTab } from "./components/JudgementTab";
 import { PlayerState, OrgStats } from "./components/types";
 
@@ -538,7 +538,6 @@ export function BattleContent({
     { id: "intel", label: "Intel", icon: Info },
     { id: "watch", label: "Watch", icon: SquarePlay },
     { id: "emcees", label: "Emcees", icon: SquareUser },
-    { id: "lyrics", label: "Lyrics", icon: Captions },
     { id: "judgement", label: "Judgement", icon: ListChecks },
   ];
 
@@ -606,12 +605,7 @@ export function BattleContent({
             <EmceesTab teamList={teamList} />
           )}
 
-          {activeTab === "lyrics" && (
-            <LyricsTab 
-              transcriptions={transcriptions}
-              rawTranscription={rawTranscription}
-            />
-          )}
+
 
           {activeTab === "judgement" && (
             <JudgementTab 

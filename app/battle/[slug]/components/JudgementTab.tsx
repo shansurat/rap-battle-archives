@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Trophy, Swords, Gavel, LayoutGrid, List } from "@/components/ui/icons";
+import { Trophy, Swords, Gavel } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import {
   Tooltip,
@@ -25,7 +25,7 @@ export function JudgementTab({
   battle,
   judgeStats
 }: JudgementTabProps) {
-  const [viewMode, setViewMode] = useState<"ballots" | "grouped">("ballots");
+
 
   const teams = useMemo(() => {
     const participants = battle?.battle_participants || [];
@@ -76,110 +76,9 @@ export function JudgementTab({
             <h3 className="text-sm font-black uppercase tracking-[0.3em] text-neutral-600">
               {judgments.length} {judgments.length === 1 ? "Judge" : "Judges"}
             </h3>
-            {judgments.length > 0 && (
-              <button
-                onClick={() => setViewMode(prev => prev === "ballots" ? "grouped" : "ballots")}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-neutral-500 hover:text-white border border-neutral-800 hover:border-neutral-700 bg-black/50 rounded-none transition-all focus:outline-none cursor-pointer"
-                title={viewMode === "ballots" ? "Show Grouped View" : "Show List View"}
-              >
-                {viewMode === "ballots" ? (
-                  <>
-                    <LayoutGrid className="w-3.5 h-3.5" />
-                    <span>Grouped</span>
-                  </>
-                ) : (
-                  <>
-                    <List className="w-3.5 h-3.5" />
-                    <span>List</span>
-                  </>
-                )}
-              </button>
-            )}
+
           </div>
           {judgments.length > 0 ? (
-            viewMode === "ballots" ? (
-              <div className="space-y-4">
-                {judgments.map((j: any, idx: number) => {
-                  const stats = judgeStats?.[j.judge?.id] || { fought: 0, judged: 0 };
-                  const isEmcee = !!j.judge?.emcee;
-                  const displayName = j.judge?.emcee?.stage_name || j.judge?.guest_name || "Official Judge";
-                  
-                  const votedTeam = teams[String(j.voted_for_team)];
-                  const votedForText = votedTeam && votedTeam.length > 0
-                    ? votedTeam.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown").join(" / ")
-                    : `Team ${j.voted_for_team}`;
-                  
-                  return (
-                    <div key={idx} className="flex items-center justify-between p-6 bg-black/50 border border-neutral-900 rounded-none group hover:border-neutral-700 transition-colors">
-                      <div className="flex items-center gap-4">
-                        <div className="w-10 h-10 rounded-none bg-neutral-900 flex items-center justify-center border border-neutral-800 text-[10px] font-bold text-neutral-500 select-none">
-                          {idx + 1}
-                        </div>
-                        <div className="flex flex-col gap-0.5">
-                          {isEmcee && j.judge.emcee.slug ? (
-                            <Link
-                              href={`/emcee/${j.judge.emcee.slug}`}
-                              className="text-sm font-black text-neutral-200 hover:text-neutral-300 transition-colors tracking-tight"
-                            >
-                              {displayName}
-                            </Link>
-                          ) : (
-                            <span className="text-sm font-black text-neutral-200 tracking-tight">
-                              {displayName}
-                            </span>
-                          )}
-                          <div className="flex items-center gap-4 text-xs font-bold font-mono text-neutral-500 mt-1 select-none">
-                            {isEmcee && (
-                              <div className="flex items-center gap-1.5" title={`${stats.fought} ${stats.fought === 1 ? "battle" : "battles"} fought`}>
-                                <Swords className="w-3.5 h-3.5 text-neutral-600" />
-                                <span>{stats.fought}</span>
-                              </div>
-                            )}
-                            <div className="flex items-center gap-1.5" title={`${stats.judged} ${stats.judged === 1 ? "battle" : "battles"} judged`}>
-                              <Gavel className="w-3.5 h-3.5 text-neutral-600" />
-                              <span>{stats.judged}</span>
-                            </div>
-                          </div>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-3">
-                        <span className="text-[9px] font-black text-neutral-600 uppercase tracking-widest">Voted For</span>
-                        <div className="flex items-center gap-2">
-                          {votedTeam && votedTeam.length > 0 && (
-                            <div className="flex items-center -space-x-2 mr-1">
-                              {votedTeam.map((p: any, pIdx: number) => {
-                                const avatarPath = p.emcee?.avatar?.storage_path;
-                                const displayName = p.emcee?.stage_name || p.billed_as || "Unknown";
-                                return (
-                                  <div key={pIdx} className="relative w-7 h-7 rounded-none overflow-hidden border border-neutral-900 bg-neutral-900 shrink-0" title={displayName}>
-                                    {avatarPath ? (
-                                      <Image
-                                        src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}`}
-                                        alt={displayName}
-                                        fill
-                                        className="object-cover"
-                                        unoptimized
-                                      />
-                                    ) : (
-                                      <div className="w-full h-full flex items-center justify-center bg-neutral-800 text-neutral-500 text-[10px] font-black uppercase">
-                                        {displayName.charAt(0)}
-                                      </div>
-                                    )}
-                                  </div>
-                                );
-                              })}
-                            </div>
-                          )}
-                          <span className="text-sm font-black text-neutral-300 tracking-tight">
-                            {votedForText}
-                          </span>
-                        </div>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            ) : (
               <div className="space-y-12 animate-in fade-in duration-300">
                 {Object.keys(teams).sort().map((side) => {
                   const teamParticipants = teams[side];
@@ -280,7 +179,6 @@ export function JudgementTab({
                   );
                 })}
               </div>
-            )
           ) : (
             <div className="p-16 bg-black border border-dashed border-neutral-900 rounded-none text-center">
               <p className="text-xs font-black text-neutral-700 uppercase tracking-widest italic">No Ballots Recorded for this Match</p>
