@@ -144,11 +144,6 @@ export function InfiniteBattlesGrid({
   });
 
   const renderCols = (numCols: number) => {
-    const columns = Array.from({ length: numCols }, () => [] as React.ReactNode[]);
-    cards.forEach((child, i) => {
-      columns[i % numCols].push(child);
-    });
-
     // In compact mode, we want smaller gaps
     const gapClass = viewMode === "compact" ? "gap-3" : "gap-5";
 
@@ -165,11 +160,7 @@ export function InfiniteBattlesGrid({
                     numCols === 6 ? "grid-cols-6" : "grid-cols-1"
         )}
       >
-        {columns.map((col, i) => (
-          <div key={i} className={cn("flex flex-col", gapClass)}>
-            {col}
-          </div>
-        ))}
+        {cards}
       </div>
     );
   };
