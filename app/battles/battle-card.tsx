@@ -129,7 +129,7 @@ const BattleCardInner = memo(function BattleCardInner({
                 <span className="font-mono text-[10px] uppercase tracking-[0.2em] text-neutral-700">No Signal</span>
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
             <button
               onClick={(e) => {
                 e.preventDefault();
