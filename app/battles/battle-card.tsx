@@ -72,8 +72,7 @@ const BattleCardInner = memo(function BattleCardInner({
   isExpanded: boolean;
   onToggle: (view: "detailed" | "logo") => void;
 }) {
-  const [isHovered, setIsHovered] = useState(false);
-  const view = (isExpanded || isHovered) ? "detailed" : "logo";
+  const view = isExpanded ? "detailed" : "logo";
 
   const titleContent = (() => {
     const teamMap = groupParticipantsByTeam(participantsWithLabels);
@@ -110,8 +109,6 @@ const BattleCardInner = memo(function BattleCardInner({
       <Link href={`/battle/${battle.slug}`} className="block group h-full">
         <article
           className="group relative h-full flex flex-col bg-black border border-neutral-900 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700/50 transform-gpu"
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
         >
 
           <figure className="relative aspect-video w-full overflow-hidden m-0">
@@ -133,13 +130,24 @@ const BattleCardInner = memo(function BattleCardInner({
               </div>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none" />
+            <button
+              onClick={(e) => {
+                e.preventDefault();
+                e.stopPropagation();
+                onToggle(isExpanded ? "logo" : "detailed");
+              }}
+              className="absolute top-2 right-2 z-20 bg-black/30 p-1.5 rounded-sm hover:bg-black/70 transition-all duration-300 backdrop-blur-sm opacity-0 group-hover:opacity-100"
+              title={isExpanded ? "Show logos only" : "Show detailed list"}
+            >
+              {isExpanded ? <LayoutGrid className="w-4 h-4 text-white" /> : <AlignLeft className="w-4 h-4 text-white" />}
+            </button>
           </figure>
 
           <div className="flex flex-col flex-1 p-5 gap-5 pt-0 -mt-8 z-10">
             <div className="space-y-2">
               <div className="flex w-full">
                 <h2 className="text-xl font-black tracking-normal text-white w-full leading-[25px]">
-                  <div className="w-full group-hover:hidden overflow-hidden block">
+                  <div className={cn("w-full overflow-hidden", isExpanded ? "hidden" : "block")}>
                     <MarqueeText
                       className="w-full"
                       separator={<span className="text-[12px] font-black uppercase tracking-normal text-neutral-500 italic opacity-60">vs</span>}
@@ -147,7 +155,7 @@ const BattleCardInner = memo(function BattleCardInner({
                       {titleContent}
                     </MarqueeText>
                   </div>
-                  <div className="hidden group-hover:block w-full whitespace-normal">
+                  <div className={cn("w-full whitespace-normal", isExpanded ? "block" : "hidden")}>
                     {titleContent}
                   </div>
                 </h2>
@@ -278,7 +286,7 @@ const BattleCardInner = memo(function BattleCardInner({
               </div>
             </motion.div>
             <AnimatePresence>
-              {isHovered && (
+              {isExpanded && (
                 <motion.div
                   initial={{ opacity: 0, height: 0, marginTop: 0 }}
                   animate={{ 
@@ -324,10 +332,6 @@ const BattleCardInner = memo(function BattleCardInner({
             </AnimatePresence>
           </div>
 
-          <div className="px-5 py-3.5 bg-neutral-900/30 border-t border-neutral-900 flex items-center justify-between group-hover:bg-neutral-900/50 transition-colors">
-            <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500 group-hover:text-neutral-300 transition-colors">View Battle</span>
-            <ArrowRight className="size-4 text-neutral-700 group-hover:text-neutral-300 transition-all" />
-          </div>
 
           
         </article>
