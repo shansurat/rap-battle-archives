@@ -123,44 +123,66 @@ export function InfiniteBattlesGrid({
     return () => observer.disconnect();
   }, [fetchMore]);
 
-  const cards = battles.map((battle) => {
-    const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
-      ...p,
-      label: getParticipantLetter(idx),
-    }));
-    
-    const isUnreleased = !battle.youtubeId;
-    const fadeClass = fadeUnreleased && isUnreleased ? "opacity-30 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300" : "";
+  const renderBattleGrid = (battlesToRender: any[], title?: string) => {
+    if (battlesToRender.length === 0) return null;
+
+    const cards = battlesToRender.map((battle) => {
+      const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+        ...p,
+        label: getParticipantLetter(idx),
+      }));
+      
+      const isUnreleased = !battle.youtubeId;
+      const fadeClass = fadeUnreleased && isUnreleased ? "opacity-30 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300" : "";
+
+      if (viewMode === "poster") {
+        return (
+          <div key={battle.id} className={fadeClass}>
+            <BattleCardPoster battle={battle} participantsWithLabels={participantsWithLabels} />
+          </div>
+        );
+      }
+      
+      if (viewMode === "compact") {
+        return (
+          <div key={battle.id} className={fadeClass}>
+            <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
+          </div>
+        );
+      }
+
+      return (
+        <div key={battle.id} className={fadeClass}>
+          <div className="block sm:hidden">
+            <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
+          </div>
+          <div className="hidden sm:block">
+            <BattleCard battle={battle} participantsWithLabels={participantsWithLabels} />
+          </div>
+        </div>
+      );
+    });
 
     return (
-      <div key={battle.id} className={fadeClass}>
-        {viewMode === "poster"
-          ? <BattleCardPoster battle={battle} participantsWithLabels={participantsWithLabels} />
-          : viewMode === "compact"
-            ? <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
-            : <BattleCard battle={battle} participantsWithLabels={participantsWithLabels} />}
-      </div>
-    );
-  });
-
-  const renderCols = (numCols: number) => {
-    // In compact mode, we want smaller gaps
-    const gapClass = viewMode === "compact" ? "gap-3" : "gap-5";
-
-    return (
-      <div
-        className={cn(
-          "grid items-start",
-          gapClass,
-          numCols === 1 ? "grid-cols-1" :
-            numCols === 2 ? "grid-cols-2" :
-              numCols === 3 ? "grid-cols-3" :
-                numCols === 4 ? "grid-cols-4" :
-                  numCols === 5 ? "grid-cols-5" :
-                    numCols === 6 ? "grid-cols-6" : "grid-cols-1"
+      <div className="mb-12 last:mb-0">
+        {title && (
+          <h3 className="text-[12px] font-black uppercase tracking-[0.2em] text-neutral-500 mb-6 border-b border-neutral-900 pb-2">
+            {title}
+          </h3>
         )}
-      >
-        {cards}
+        {viewMode === "poster" ? (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start">
+            {cards}
+          </div>
+        ) : viewMode === "compact" ? (
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 items-start">
+            {cards}
+          </div>
+        ) : (
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-5 items-start">
+            {cards}
+          </div>
+        )}
       </div>
     );
   };
@@ -608,44 +630,24 @@ export function InfiniteBattlesGrid({
           </div>
           <p className="text-base text-neutral-500 tracking-wide font-medium">0 battles found :(</p>
         </div>
-      ) : viewMode === "poster" ? (
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start">
-          {cards}
-        </div>
-      ) : viewMode === "compact" ? (
-        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 2xl:grid-cols-6 gap-3 items-start">
-          {cards}
-        </div>
       ) : (
-        <>
-          <div className="block sm:hidden">
-            <div className="grid grid-cols-2 gap-3 items-start">
-              {battles.map(battle => {
-                const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
-                  ...p,
-                  label: getParticipantLetter(idx),
-                }));
-                const isUnreleased = !battle.youtubeId;
-                const fadeClass = fadeUnreleased && isUnreleased ? "opacity-30 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300" : "";
-                
-                return (
-                  <div key={battle.id} className={fadeClass}>
-                    <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-          <div className="hidden sm:block md:hidden">
-            {renderCols(2)}
-          </div>
-          <div className="hidden md:block lg:hidden">
-            {renderCols(3)}
-          </div>
-          <div className="hidden lg:block">
-            {renderCols(4)}
-          </div>
-        </>
+        (() => {
+          const shouldSplit = sortBy === "date" && sortOrder === "desc" && year !== "upcoming";
+          if (shouldSplit) {
+            const nowMs = Date.now();
+            const upcomingBattles = battles.filter(b => b.dateMs && b.dateMs > nowMs);
+            const recentBattles = battles.filter(b => !b.dateMs || b.dateMs <= nowMs);
+            
+            return (
+              <>
+                {renderBattleGrid(upcomingBattles, "Upcoming Events")}
+                {renderBattleGrid(recentBattles, "Recent Battles")}
+              </>
+            );
+          }
+          
+          return renderBattleGrid(battles);
+        })()
       )}
 
       {hasMore && (
