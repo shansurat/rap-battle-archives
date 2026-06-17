@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Swords, Trophy, Eye, Crown, Check, X } from "@/components/ui/icons";
+import { Swords, Trophy, Eye, Check, X } from "@/components/ui/icons";
 
 function formatViews(count: number) {
   if (count >= 1000000) {
@@ -20,49 +20,49 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
       href={emcee.slug ? `/emcee/${emcee.slug}` : `#`}
       className="group block h-full outline-none"
     >
-      <article className="flex h-full flex-col overflow-hidden rounded-none border border-neutral-800 bg-black transition-all duration-300 group-hover:border-neutral-700 group- transform-gpu">
-        <figure className="relative aspect-[2/3] w-full overflow-hidden rounded-none-t-md bg-neutral-900 m-0 transform-gpu">
+      <article className="flex h-full flex-col overflow-hidden rounded-none border border-border bg-card transition-all duration-200 ease-in-out group-hover:border-primary group- transform-gpu">
+        <figure className="relative aspect-[2/3] w-full overflow-hidden rounded-none bg-muted m-0 transform-gpu">
           {emcee.avatarUrl ? (
             <Image
               src={emcee.avatarUrl}
               alt={emcee.avatarAlt || emcee.stageName}
               fill
-              className="object-cover transition-all duration-300 ease-in-out group-hover:opacity-90 grayscale group-hover:grayscale-0"
+              className="object-cover transition-all duration-200 ease-in-out group-hover:opacity-90 grayscale group-hover:grayscale-0"
               sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
             />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center bg-neutral-900">
-              <span className="font-mono text-xs uppercase tracking-widest text-neutral-700">No Image</span>
+            <div className="absolute inset-0 flex items-center justify-center bg-muted">
+              <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">No Image</span>
             </div>
           )}
-          <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
+          <div className="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
         </figure>
 
         <div className="relative z-10 -mt-24 flex flex-1 flex-col p-6 pt-0">
           <div className="mt-auto flex flex-col gap-2 opacity-80 transition-opacity group-hover:opacity-100">
             <div className="space-y-0.5">
-              <h2 className="text-xl sm:text-3xl font-black tracking-tighter text-white transition-colors group-hover:text-neutral-300 line-clamp-2">
+              <h2 className="text-xl sm:text-3xl font-black tracking-tighter text-foreground transition-colors group-hover:text-primary/80 line-clamp-2">
                 {emcee.stageName}
               </h2>
 
               {crewNames.length > 0 && (
-                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-neutral-300 line-clamp-1">
+                <p className="text-[10px] sm:text-xs font-bold uppercase tracking-widest text-muted-foreground line-clamp-1">
                   {crewNames.join(" • ")}
                 </p>
               )}
             </div>
 
-            <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-neutral-400">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-4 text-muted-foreground">
               {showWinLoss ? (
                 <>
                   {(emcee.wins || 0) > 0 && (
-                    <div className="flex items-center gap-1.5 text-green-500" title="Wins">
+                    <div className="flex items-center gap-1.5 text-foreground" title="Wins">
                       <Check className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.wins}</span>
                     </div>
                   )}
                   {(emcee.losses || 0) > 0 && (
-                    <div className="flex items-center gap-1.5 text-neutral-300" title="Losses">
+                    <div className="flex items-center gap-1.5 text-muted-foreground" title="Losses">
                       <X className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.losses}</span>
                     </div>
@@ -85,8 +85,8 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
                   )}
 
                   {(emcee.tournamentsWon || 0) > 0 && (
-                    <div className="flex items-center gap-1.5 text-yellow-500" title="Tournaments won">
-                      <Crown className="h-4 w-4" />
+                    <div className="flex items-center gap-1.5 text-foreground" title="Tournaments won">
+                      <Trophy solid={true} className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.tournamentsWon}</span>
                     </div>
                   )}
@@ -101,8 +101,8 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
               )}
 
               {emcee.aliases && emcee.aliases.length > 0 && (
-                <p className="line-clamp-1 text-sm text-neutral-300">
-                  <span className="font-bold text-neutral-600 mr-2 text-xs tracking-wider">AKA</span>
+                <p className="line-clamp-1 text-sm text-muted-foreground">
+                  <span className="font-bold text-muted-foreground/60 mr-2 text-xs tracking-wider">AKA</span>
                   {emcee.aliases.join(", ")}
                 </p>
               )}

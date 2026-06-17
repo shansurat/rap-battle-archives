@@ -45,3 +45,5 @@ tsc.log
 .agent
 
 /.vscode/
+
+STYLE_GUIDE.MD

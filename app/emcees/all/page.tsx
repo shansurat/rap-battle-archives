@@ -192,7 +192,7 @@ export default function AllEmceesPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-background font-sans text-foreground selection:bg-muted selection:text-foreground">
       <SiteHeader />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-4 sm:p-6">
