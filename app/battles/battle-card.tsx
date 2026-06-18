@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 
 import { cn } from "@/lib/utils";
-import { Calendar, Trophy, Eye, Shield, ArrowRight, SquarePlay, Gavel, AlignLeft, LayoutGrid } from "@/components/ui/icons";
+import { Calendar, Trophy, Eye, Shield, ArrowRight, SquarePlay, Gavel, AlignLeft, LayoutGrid, PlayIcon } from "@/components/ui/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBattleView } from "./battle-view-context";
 import { MarqueeText } from "@/components/ui/marquee-text";
@@ -171,7 +171,7 @@ const BattleCardInner = memo(function BattleCardInner({
                 <>
                   <div className="h-1 w-1 rounded-none bg-neutral-800" />
                   <div className="flex items-center gap-1">
-                    <Eye className="w-3 h-3 text-neutral-700" />
+                    <PlayIcon variant="lineal" className="w-3 h-3 text-neutral-700" />
                     <span>{formatViews(battle.viewCount)}</span>
                   </div>
                 </>

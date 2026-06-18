@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
-import { Eye, Clock, Trophy, Flame, Activity, Gavel } from "@/components/ui/icons";
+import { Eye, Clock, Trophy, Flame, Activity, Gavel, PlayIcon } from "@/components/ui/icons";
 import { MarqueeText } from "@/components/ui/marquee-text";
 
 function formatDate(dateString: string) {
@@ -124,7 +124,7 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px] font-medium text-neutral-500">
             {battle.viewCount > 0 && (
               <div className="flex items-center gap-1 shrink-0">
-                <Eye className="w-3 h-3 text-neutral-600" />
+                <PlayIcon variant="lineal" className="w-3 h-3 text-neutral-600" />
                 <span>{formatViews(battle.viewCount)}</span>
               </div>
             )}

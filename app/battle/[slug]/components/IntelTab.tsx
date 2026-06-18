@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Shield, Calendar, Trophy, SquareUser, MapPin, SquarePlay, ListChecks, Info, ArrowRight, Clock } from "@/components/ui/icons";
+import { Shield, Calendar, Trophy, SquareUser, MapPin, SquarePlay, ListChecks, Info, ArrowRight, Clock, PlayIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { BattleData, OrgStats } from "./types";
 import { formatDate, formatViews } from "./utils";
@@ -258,7 +258,7 @@ export function IntelTab({
                               </span>
                             )}
                             <span className="flex items-center gap-2">
-                              <SquarePlay className="w-3.5 h-3.5 text-neutral-300" />
+                              <PlayIcon variant="lineal" className="w-3.5 h-3.5 text-neutral-300" />
                               {video.view_count ? video.view_count.toLocaleString() : "0"} Views
                             </span>
                             {video.duration_seconds && (
@@ -306,7 +306,7 @@ export function IntelTab({
                         </h3>
                         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 mt-4 text-[10px] font-black uppercase tracking-[0.2em] text-neutral-500">
                           <span className="flex items-center gap-2">
-                            <SquarePlay className="w-3.5 h-3.5 text-neutral-300" />
+                            <PlayIcon variant="lineal" className="w-3.5 h-3.5 text-neutral-300" />
                             {totalViews.toLocaleString()} Views
                           </span>
                           <span className="flex items-center gap-2 normal-case tracking-normal">

@@ -58,13 +58,13 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
                 <>
                   {(emcee.wins || 0) > 0 && (
                     <div className="flex items-center gap-1.5 text-foreground" title="Wins">
-                      <WinIcon variant="filled" className="h-4 w-4" />
+                      <WinIcon variant="lineal" className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.wins}</span>
                     </div>
                   )}
                   {(emcee.losses || 0) > 0 && (
                     <div className="flex items-center gap-1.5" title="Losses">
-                      <LossIcon variant="filled" className="h-4 w-4" />
+                      <LossIcon variant="lineal" className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.losses}</span>
                     </div>
                   )}
@@ -76,7 +76,7 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
                   )}
                   {(emcee.tournamentsWon || 0) > 0 && (
                     <div className="flex items-center gap-1.5 text-foreground" title="Tournaments won">
-                      <Trophy solid={true} className="h-4 w-4 text-amber-500" />
+                      <Trophy solid={false} className="h-4 w-4 text-amber-500" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.tournamentsWon}</span>
                     </div>
                   )}
@@ -85,21 +85,21 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
                 <>
                   {(emcee.battlesCount || 0) > 0 && (
                     <div className="flex items-center gap-1.5" title="Battles">
-                      <Swords solid={true} className="h-4 w-4" />
+                      <Swords solid={false} className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.battlesCount}</span>
                     </div>
                   )}
 
                   {(emcee.tournamentsCount || 0) > 0 && (
                     <div className="flex items-center gap-1.5" title="Tournaments joined">
-                      <Trophy solid={true} className="h-4 w-4" />
+                      <Trophy solid={false} className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.tournamentsCount}</span>
                     </div>
                   )}
 
                   {(emcee.tournamentsWon || 0) > 0 && (
                     <div className="flex items-center gap-1.5 text-foreground" title="Tournaments won">
-                      <Trophy solid={true} className="h-4 w-4 text-amber-500" />
+                      <Trophy solid={false} className="h-4 w-4 text-amber-500" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.tournamentsWon}</span>
                     </div>
                   )}
@@ -108,7 +108,7 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
 
               {(emcee.totalViews || 0) > 0 && (
                 <div className="flex items-center gap-1.5" title="Total Views">
-                  <PlayIcon variant="filled" className="h-4 w-4" />
+                  <PlayIcon variant="lineal" className="h-4 w-4" />
                   <span className="text-xs sm:text-sm font-bold font-mono">{formatViews(emcee.totalViews)}</span>
                 </div>
               )}
