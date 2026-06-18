@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Swords, Trophy, Eye, Check, X } from "@/components/ui/icons";
+import { Scale } from "lucide-react";
+import { Swords, Trophy, PlayIcon, WinIcon, LossIcon } from "@/components/ui/icons";
 
 function formatViews(count: number) {
   if (count >= 1000000) {
@@ -14,7 +15,7 @@ function formatViews(count: number) {
 
 export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinLoss?: boolean }) {
   const crewNames = emcee.crews ? emcee.crews.map((c: any) => c.name) : [];
-  
+
   return (
     <Link
       href={emcee.slug ? `/emcee/${emcee.slug}` : `#`}
@@ -57,14 +58,26 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
                 <>
                   {(emcee.wins || 0) > 0 && (
                     <div className="flex items-center gap-1.5 text-foreground" title="Wins">
-                      <Check className="h-4 w-4" />
+                      <WinIcon variant="filled" className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.wins}</span>
                     </div>
                   )}
                   {(emcee.losses || 0) > 0 && (
-                    <div className="flex items-center gap-1.5 text-muted-foreground" title="Losses">
-                      <X className="h-4 w-4" />
+                    <div className="flex items-center gap-1.5" title="Losses">
+                      <LossIcon variant="filled" className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.losses}</span>
+                    </div>
+                  )}
+                  {(emcee.draws || 0) > 0 && (
+                    <div className="flex items-center gap-1.5 text-neutral-400" title="Draws">
+                      <Scale className="h-4 w-4" />
+                      <span className="text-xs sm:text-sm font-bold font-mono">{emcee.draws}</span>
+                    </div>
+                  )}
+                  {(emcee.tournamentsWon || 0) > 0 && (
+                    <div className="flex items-center gap-1.5 text-foreground" title="Tournaments won">
+                      <Trophy solid={true} className="h-4 w-4 text-amber-500" />
+                      <span className="text-xs sm:text-sm font-bold font-mono">{emcee.tournamentsWon}</span>
                     </div>
                   )}
                 </>
@@ -72,21 +85,21 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
                 <>
                   {(emcee.battlesCount || 0) > 0 && (
                     <div className="flex items-center gap-1.5" title="Battles">
-                      <Swords className="h-4 w-4" />
+                      <Swords solid={true} className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.battlesCount}</span>
                     </div>
                   )}
 
                   {(emcee.tournamentsCount || 0) > 0 && (
                     <div className="flex items-center gap-1.5" title="Tournaments joined">
-                      <Trophy className="h-4 w-4" />
+                      <Trophy solid={true} className="h-4 w-4" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.tournamentsCount}</span>
                     </div>
                   )}
 
                   {(emcee.tournamentsWon || 0) > 0 && (
                     <div className="flex items-center gap-1.5 text-foreground" title="Tournaments won">
-                      <Trophy solid={true} className="h-4 w-4" />
+                      <Trophy solid={true} className="h-4 w-4 text-amber-500" />
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.tournamentsWon}</span>
                     </div>
                   )}
@@ -95,7 +108,7 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
 
               {(emcee.totalViews || 0) > 0 && (
                 <div className="flex items-center gap-1.5" title="Total Views">
-                  <Eye className="h-4 w-4" />
+                  <PlayIcon variant="filled" className="h-4 w-4" />
                   <span className="text-xs sm:text-sm font-bold font-mono">{formatViews(emcee.totalViews)}</span>
                 </div>
               )}

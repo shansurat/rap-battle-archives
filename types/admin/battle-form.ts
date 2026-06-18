@@ -22,6 +22,7 @@ export interface BattleFormInitialValues {
   } | null;
   guest_host_name?: string | null;
   status?: string;
+  winner?: string[] | null;
   poster?: {
     alt_text?: string | null;
     caption?: string | null;
@@ -33,7 +34,6 @@ export interface BattleFormInitialValues {
     id?: string;
     emcee_id: string;
     team_side: string;
-    is_winner: boolean;
     billed_as?: string | null;
     representing_organization_id?: string | null;
     emcee_name?: string | null;

@@ -1,7 +1,7 @@
 import { BattleRow } from "@/types/admin";
 
 export const battleSelectQuery = `
-  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, host_id, guest_host_name, name, status, created_at, updated_at,
+  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, host_id, guest_host_name, name, status, winner, created_at, updated_at,
   event:events(
     id, 
     event_name, 
@@ -17,7 +17,7 @@ export const battleSelectQuery = `
   tournament_battles(stage, tournament:tournaments(id, name, slug, year)),
   division:divisions(id, name),
   host:emcees(id, stage_name),
-  battle_participants(id, emcee_id, team_side, is_winner, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
+  battle_participants(id, emcee_id, team_side, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
   battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at)),
   battle_judgments(voted_for_team)
 `;
@@ -35,7 +35,6 @@ export function mapBattleRow(row: any): BattleRow {
     id: p.id,
     emcee_id: p.emcee_id,
     team_side: p.team_side,
-    is_winner: p.is_winner,
     representing_organization_id: p.representing_organization_id,
     billed_as: p.billed_as,
     emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown Emcee",
@@ -103,15 +102,17 @@ export function mapBattleRow(row: any): BattleRow {
     }
   }
 
-  const winningSide = participants.find((p: any) => p.is_winner)?.team_side;
   let winner_name = "";
-  if (winningSide) {
+  const winnersArray = Array.isArray(row.winner) ? row.winner : (row.winner ? [row.winner] : []);
+  if (winnersArray.includes("Draw")) {
+    winner_name = "Draw";
+  } else if (winnersArray.length > 0) {
     winner_name = participants
-      .filter((p: any) => p.team_side === winningSide)
+      .filter((p: any) => winnersArray.includes(p.team_side))
       .map((p: any) => p.emcee_name)
       .join(" / ");
     if (!winner_name) {
-      winner_name = `Side ${winningSide.toUpperCase()}`;
+      winner_name = `Side ${winnersArray.map((w: string) => w.toUpperCase()).join(" / ")}`;
     }
   }
 

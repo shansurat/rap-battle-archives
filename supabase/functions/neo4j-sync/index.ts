@@ -68,6 +68,7 @@ Deno.serve(async (req) => {
               event_id: record.event_id,
               match_type: record.match_type,
               view_count: record.view_count,
+              winner: record.winner,
             }
           };
           await session.run(`
@@ -87,7 +88,6 @@ Deno.serve(async (req) => {
             battle_id: record.battle_id,
             props: {
               team_side: record.team_side,
-              is_winner: record.is_winner,
               billed_as: record.billed_as,
             }
           };

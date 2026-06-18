@@ -6,10 +6,12 @@ import { SquareUser, Trophy } from "@/components/ui/icons";
 
 interface EmceesTabProps {
   teamList: any[][];
+  winner?: string[] | null;
 }
 
 export function EmceesTab({
-  teamList
+  teamList,
+  winner
 }: EmceesTabProps) {
   return (
     <div className="max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300 space-y-16">
@@ -40,7 +42,7 @@ export function EmceesTab({
                         <SquareUser className="w-10 h-10 text-neutral-800" />
                       </div>
                     )}
-                    {p.is_winner && (
+                    {winner && Array.isArray(winner) && winner.includes(p.team_side) && (
                       <div className="absolute -top-3 -right-3 bg-yellow-500 text-black p-2 rounded-none rotate-12 z-20">
                         <Trophy className="w-4 h-4" />
                       </div>

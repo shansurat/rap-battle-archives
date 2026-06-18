@@ -38,7 +38,6 @@ export type BattleRow = {
     id: string;
     emcee_id: string;
     team_side: string;
-    is_winner: boolean;
     billed_as: string | null;
     representing_organization_id: string | null;
     emcee_name: string;

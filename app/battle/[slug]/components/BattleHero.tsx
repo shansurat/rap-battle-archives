@@ -39,17 +39,18 @@ export function BattleHero({
     setImgSrc(heroThumbnail);
   }, [heroThumbnail]);
 
-  const winners = useMemo(() => {
-    const participants = battle.battle_participants || [];
-    return participants.filter((p: any) => p.is_winner);
-  }, [battle.battle_participants]);
-
   const winnerDisplay = useMemo(() => {
-    if (winners.length === 0) {
-      return scoreDisplay ? "Draw" : "Unjudged";
+    const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
+    if (winnersArray.includes("Draw")) return "Draw";
+    if (winnersArray.length > 0) {
+      const participants = battle.battle_participants || [];
+      const winners = participants.filter((p: any) => winnersArray.includes(p.team_side));
+      if (winners.length > 0) {
+        return winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
+      }
     }
-    return winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
-  }, [winners, scoreDisplay]);
+    return scoreDisplay ? "Draw" : "Unjudged";
+  }, [battle.winner, battle.battle_participants, scoreDisplay]);
 
   const lastUpdatedText = useMemo(() => {
     if (!battle.updated_at) return "N/A";

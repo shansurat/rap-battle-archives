@@ -45,6 +45,7 @@ export interface BattleData {
   view_count?: number;
   vocal_format?: string;
   match_format?: string;
+  winner?: string[] | null;
   primary_language?: string;
   tournament_stage?: string;
   updated_at?: string;

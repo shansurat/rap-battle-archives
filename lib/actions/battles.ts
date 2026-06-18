@@ -120,7 +120,6 @@ function parseParticipants(
   id?: string;
   emcee_id: string;
   team_side: string;
-  is_winner: boolean;
   billed_as?: string | null;
   representing_organization_id?: string | null;
 }> {
@@ -137,7 +136,6 @@ function parseParticipants(
           id: participant.id ? String(participant.id) : undefined,
           emcee_id: String(participant.emcee_id || "").trim(),
           team_side: String(participant.team_side || "").trim(),
-          is_winner: !!participant.is_winner,
           billed_as: participant.billed_as ? String(participant.billed_as).trim() : null,
           representing_organization_id: participant.representing_organization_id ? String(participant.representing_organization_id).trim() : null,
         };
@@ -198,6 +196,8 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
   const name = String(formData.get("name") || "").trim() || null;
   const status = String(formData.get("status") || "draft").trim().toLowerCase();
+  const winnerJson = formData.get("winner_json");
+  const winner = winnerJson ? JSON.parse(String(winnerJson)) : null;
 
   if (!slug) {
     return { ok: false, error: "Slug is required." };
@@ -229,6 +229,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     guest_host_name,
     name,
     status,
+    winner,
   };
 
   const { data: createdBattle, error: insertError } = await supabase
@@ -258,7 +259,6 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
       battle_id: createdBattle.id,
       emcee_id: p.emcee_id,
       team_side: p.team_side,
-      is_winner: p.is_winner,
       billed_as: p.billed_as,
       representing_organization_id: p.representing_organization_id,
     }));
@@ -389,6 +389,8 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
   const guest_host_name = String(formData.get("guest_host_name") || "").trim() || null;
   const name = String(formData.get("name") || "").trim() || null;
   const status = String(formData.get("status") || "draft").trim().toLowerCase();
+  const winnerJson = formData.get("winner_json");
+  const winner = winnerJson ? JSON.parse(String(winnerJson)) : null;
 
   if (!slug) {
     return { ok: false, error: "Slug is required." };
@@ -547,6 +549,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     guest_host_name,
     name,
     status,
+    winner,
     ...(removePoster && existingBattle.poster_id ? { poster_id: null } : {}),
     ...(posterImageId ? { poster_id: posterImageId } : {}),
   };
@@ -592,7 +595,6 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
         battle_id,
         emcee_id: p.emcee_id,
         team_side: p.team_side,
-        is_winner: p.is_winner,
         billed_as: p.billed_as,
         representing_organization_id: p.representing_organization_id,
       };
@@ -689,7 +691,6 @@ export async function updateBattleParticipantsAction(formData: FormData): Promis
         battle_id,
         emcee_id: p.emcee_id,
         team_side: p.team_side,
-        is_winner: p.is_winner,
         billed_as: p.billed_as,
         representing_organization_id: p.representing_organization_id,
       };

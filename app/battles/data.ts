@@ -24,11 +24,12 @@ export const BATTLES_SELECT = `
     part_label,
     youtube_video:youtube_video_id(id, youtube_id, status, published_at, created_at)
   ),
-  battle_participants(
-    team_side,
+    winner,
+    battle_participants(
+      id,team_side,
     billed_as,
-    is_winner,
-    emcee:emcee_id(id, stage_name, slug),
+      team_side,
+      emcee:emcees(id, stage_name, real_name, slug),
     organization:representing_organization_id(id, name, slug)
   ),
   battle_judgments(id),
@@ -90,7 +91,7 @@ export const getWinLossAccuracy = unstable_cache(
     while (true) {
       const { data, error } = await supabase
         .from("battles")
-        .select("id, match_type, battle_participants(is_winner)")
+        .select("id, match_type, winner")
         .eq("status", "published")
         .range(from, from + SUPABASE_PAGE_SIZE - 1);
 
@@ -103,8 +104,7 @@ export const getWinLossAccuracy = unstable_cache(
       for (const row of data) {
         if (row.match_type !== 'promo') {
           totalJudgedBattles++;
-          const participants = Array.isArray(row.battle_participants) ? row.battle_participants : [];
-          if (participants.some((p: any) => p.is_winner)) {
+          if (row.winner && row.winner !== 'Draw') {
             battlesWithResults++;
           }
         }

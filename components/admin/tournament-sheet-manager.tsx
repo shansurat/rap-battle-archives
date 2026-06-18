@@ -239,10 +239,10 @@ export function TournamentSheetManager() {
             slug,
             status,
             match_format,
+            winner,
             battle_participants(
               billed_as,
               team_side,
-              is_winner,
               emcee:emcees(stage_name, real_name)
             ),
             battle_tags(
@@ -295,7 +295,7 @@ export function TournamentSheetManager() {
           participants: (battle.battle_participants || []).map((p: any) => ({
             billedAs: p.billed_as,
             teamSide: p.team_side,
-            isWinner: p.is_winner,
+            isWinner: Array.isArray(battle.winner) ? battle.winner.includes(p.team_side) : false,
             emceeName: p.emcee?.stage_name || p.emcee?.real_name
           })),
           isEmpty: false,

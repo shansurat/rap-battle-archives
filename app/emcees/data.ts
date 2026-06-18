@@ -35,7 +35,7 @@ export const getCachedEmcees = unstable_cache(
 
     return data || [];
   },
-  ["emcees-archive-list-v4"],
+  ["emcees-archive-list-v5"],
   { revalidate: 3600, tags: ["emcees"] }
 );
 

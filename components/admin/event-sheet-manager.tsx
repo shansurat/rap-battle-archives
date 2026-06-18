@@ -214,10 +214,10 @@ export function EventSheetManager() {
           slug,
           status,
           match_format,
+          winner,
           battle_participants(
             billed_as,
             team_side,
-            is_winner,
             emcee:emcees(stage_name, real_name)
           ),
           battle_tags(
@@ -248,7 +248,7 @@ export function EventSheetManager() {
         const participants = (battle.battle_participants || []).map((p: any) => ({
           billedAs: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown",
           teamSide: p.team_side || null,
-          isWinner: !!p.is_winner,
+          isWinner: Array.isArray(battle.winner) ? battle.winner.includes(p.team_side) : false,
         }));
 
         let displayTitle = battle.slug || "Untitled Battle";
@@ -267,7 +267,7 @@ export function EventSheetManager() {
           youtube_id: primaryVideo?.youtube_id || null,
           match_format: battle.match_format,
           battle_tags: (battle.battle_tags || []).map((bt: any) => bt.tag?.name).filter(Boolean),
-          is_winner: !!participants.find((p: any) => p.isWinner),
+          is_winner: Array.isArray(battle.winner) && battle.winner.length > 0 && !battle.winner.includes('Draw'),
           participants,
         };
       });

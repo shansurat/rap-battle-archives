@@ -41,7 +41,6 @@ export default async function BattlePage({
         id,
         team_side,
         billed_as,
-        is_winner,
         emcee:emcee_id(id, stage_name, slug, avatar_id, avatar:avatar_id(*)),
         battle_participant_crews(
           crew:crew_id(id, name, slug)

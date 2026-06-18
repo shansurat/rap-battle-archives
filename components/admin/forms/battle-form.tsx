@@ -70,6 +70,7 @@ export default function BattleForm({
       host_id: initialValues.host_id || "",
       guest_host_name: initialValues.guest_host_name || "",
       status: initialValues.status || "draft",
+      winner: initialValues.winner || null,
       poster: initialValues.poster || { alt_text: "", caption: "", credit: "", source_url: "", public_url: "" },
       participants: initialValues.participants || [],
       youtube_parts: [...(initialValues.youtube_parts || [])].sort((a, b) => (a.part_index || 0) - (b.part_index || 0)),
@@ -289,6 +290,7 @@ export default function BattleForm({
           formData.set("host_id", data.host_id || "");
           formData.set("guest_host_name", data.guest_host_name || "");
           formData.set("status", data.status || "draft");
+          formData.set("winner_json", JSON.stringify(data.winner || []));
           formData.set("participants_json", JSON.stringify(data.participants || []));
           formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
           formData.set("battle_judgments_json", JSON.stringify(data.battle_judgments || []));

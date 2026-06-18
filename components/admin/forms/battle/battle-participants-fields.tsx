@@ -45,13 +45,26 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
     <section id="battle-form-participants-section" className="space-y-6">
       <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
         <div className="space-y-0.5">
-          <h2 className="text-base font-semibold text-neutral-100">Participants</h2>
+          <h2 className="text-base font-semibold text-neutral-100">{participantFields.length} Participants</h2>
           <p className="text-[11px] text-neutral-500">Assign emcees to sides. Winning side will be marked across all its members.</p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 bg-neutral-900 px-2 py-0.5 rounded-none border border-neutral-800">
-            {participantFields.length} Total
-          </span>
+          {(() => {
+            const watchedWinner = watch("winner");
+            const currentWinners = Array.isArray(watchedWinner) ? watchedWinner : [];
+            const isDraw = currentWinners.includes("Draw");
+            return (
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => setValue("winner", isDraw ? [] : ["Draw"], { shouldDirty: true })}
+                className={cn("h-7 px-2 text-[10px] font-bold uppercase tracking-widest rounded-none transition-all", isDraw ? "bg-amber-500/10 border-amber-500/40 text-amber-400" : "bg-neutral-900 border-neutral-800 text-neutral-500")}
+              >
+                {isDraw ? "Draw Selected" : "Mark as Draw"}
+              </Button>
+            );
+          })()}
         </div>
       </div>
 
@@ -61,13 +74,15 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
             .filter(item => watch(`participants.${item.index}.team_side`) === side);
           const colors = getSideColor(side);
 
-          const isSideWinner = sideParticipants.length > 0 &&
-            sideParticipants.every(item => watch(`participants.${item.index}.is_winner`));
+          const watchedWinner = watch("winner");
+          const currentWinners = Array.isArray(watchedWinner) ? watchedWinner : [];
+          const isSideWinner = currentWinners.includes(side);
 
           const handleToggleSideWinner = (checked: boolean) => {
-            sideParticipants.forEach(item => {
-              setValue(`participants.${item.index}.is_winner`, checked, { shouldDirty: true });
-            });
+            const newWinners = checked
+              ? [...currentWinners.filter((w: string) => w !== "Draw"), side]
+              : currentWinners.filter((w: string) => w !== side);
+            setValue("winner", newWinners.length > 0 ? newWinners : null, { shouldDirty: true });
           };
 
           return (
@@ -133,7 +148,7 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
                         triggerClassName="h-9 bg-black border-neutral-800"
                       />
                     </div>
-                    
+
                     <div className="space-y-1.5">
                       <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Billed As</Label>
                       <Input
@@ -177,10 +192,9 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
                   type="button"
                   variant="outline"
                   className="w-full h-10 border-dashed border-neutral-800 bg-transparent text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/50 hover:border-neutral-700 transition-all group/add"
-                  onClick={() => appendParticipant({ 
-                    emcee_id: "", 
-                    team_side: side, 
-                    is_winner: isSideWinner,
+                  onClick={() => appendParticipant({
+                    emcee_id: "",
+                    team_side: side,
                     billed_as: "",
                     representing_organization_id: null
                   })}
@@ -206,10 +220,9 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
               const nextIndex = existingIndices.length > 0 ? Math.max(...existingIndices) + 1 : 2;
               const nextSide = alphabet[nextIndex] || "z";
 
-              appendParticipant({ 
-                emcee_id: "", 
-                team_side: nextSide, 
-                is_winner: false,
+              appendParticipant({
+                emcee_id: "",
+                team_side: nextSide,
                 billed_as: "",
                 representing_organization_id: null
               });

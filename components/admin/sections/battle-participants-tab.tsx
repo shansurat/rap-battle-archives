@@ -23,10 +23,10 @@ export default function BattleParticipantsTab({
         id,
         emcee_id,
         team_side,
-        is_winner,
         billed_as,
         representing_organization:organizations(id, name, slug, logo:logo_id(public_url)),
-        emcee:emcees(id, stage_name, slug, avatar:avatar_id(public_url))
+        emcee:emcees(id, stage_name, slug, avatar:avatar_id(public_url)),
+        battle:battles!inner(winner)
       `)
       .eq("battle_id", battleId)
       .order("team_side", { ascending: true });
@@ -137,7 +137,7 @@ export default function BattleParticipantsTab({
                                     <h4 className="text-sm font-bold text-neutral-100 transition-colors group-hover:text-white">
                                         {participant.billed_as || participant.emcee?.stage_name || "Unknown Emcee"}
                                     </h4>
-                                    {participant.is_winner && (
+                                    {Array.isArray(participant.battle?.winner) && participant.battle?.winner.includes(participant.team_side) && (
                                         <Trophy size={12} className="text-yellow-500 animate-pulse" />
                                     )}
                                 </div>

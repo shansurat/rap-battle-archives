@@ -23,10 +23,10 @@ export const BATTLES_SELECT = `
     part_label,
     youtube_video:youtube_video_id(id, youtube_id, status, published_at, created_at)
   ),
+  winner,
   battle_participants(
     team_side,
     billed_as,
-    is_winner,
     emcee:emcee_id(id, stage_name, slug),
     organization:representing_organization_id(id, name, slug)
   ),
@@ -136,7 +136,8 @@ Deno.serve(async (req) => {
         const pObj: any = {
           teamSide: participant.team_side || null,
           billedAs: participant.billed_as || null,
-          isWinner: !!participant.is_winner,
+          isWinner: Array.isArray(row.winner) ? row.winner.includes(participant.team_side) : false,
+          isDraw: Array.isArray(row.winner) ? row.winner.includes('Draw') : false,
           emceeName: emcee?.stage_name || null,
           emceeSlug: emcee?.slug || null,
           organizationName: organization?.name || null,
