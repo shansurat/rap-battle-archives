@@ -1,4 +1,5 @@
 import neo4j from 'neo4j-driver';
+import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const NEO4J_URI = Deno.env.get('NEO4J_URI') || '';
 const NEO4J_USERNAME = Deno.env.get('NEO4J_USERNAME') || '';
@@ -6,6 +7,10 @@ const NEO4J_PASSWORD = Deno.env.get('NEO4J_PASSWORD') || '';
 
 // Initialize driver outside the request handler so it can be reused across invocations
 const driver = neo4j.driver(NEO4J_URI, neo4j.auth.basic(NEO4J_USERNAME, NEO4J_PASSWORD));
+
+const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
+const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
+const supabase = createClient(supabaseUrl, supabaseServiceKey);
 
 Deno.serve(async (req) => {
   try {
@@ -100,6 +105,16 @@ Deno.serve(async (req) => {
         }
       }
 
+      // Log success to Supabase
+      if (supabaseUrl && supabaseServiceKey) {
+        await supabase.from('neo4j_sync_logs').insert({
+          table_name: table,
+          operation_type: type,
+          status: 'SUCCESS',
+          record_id: record?.id || old_record?.id || null
+        });
+      }
+
       return new Response(JSON.stringify({ message: "Processed successfully" }), {
         headers: { "Content-Type": "application/json" },
         status: 200,
@@ -110,6 +125,32 @@ Deno.serve(async (req) => {
     }
   } catch (err) {
     console.error("Error processing webhook:", err);
+    
+    // Attempt to log the error, even if the payload is malformed
+    let table = 'unknown';
+    let type = 'unknown';
+    let recordId = null;
+    
+    try {
+      const clonedReq = req.clone();
+      const payload = await clonedReq.json();
+      table = payload?.table || 'unknown';
+      type = payload?.type || 'unknown';
+      recordId = payload?.record?.id || payload?.old_record?.id || null;
+    } catch (e) {
+      // Ignore json parse error here
+    }
+
+    if (supabaseUrl && supabaseServiceKey) {
+      await supabase.from('neo4j_sync_logs').insert({
+        table_name: table,
+        operation_type: type,
+        status: 'ERROR',
+        error_message: err.message,
+        record_id: recordId
+      });
+    }
+
     return new Response(JSON.stringify({ error: err.message }), {
       headers: { "Content-Type": "application/json" },
       status: 500,
