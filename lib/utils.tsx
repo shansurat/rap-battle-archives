@@ -62,3 +62,10 @@ export function getBaseUrl() {
   }
   return "http://localhost:3000";
 }
+
+export function formatMatchFormat(value: string | null) {
+  if (!value) return "—";
+  if (value === "1v1_noshow") return "1v1 (No-Show)";
+  if (/^\d+v\d+$/i.test(value)) return value.toLowerCase();
+  return value.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(" ");
+}

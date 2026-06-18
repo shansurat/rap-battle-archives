@@ -22,28 +22,8 @@ import { useEventOptions } from "@/components/admin/fields/event-dropdown";
 import { useTournamentOptions } from "@/components/admin/fields/tournament-dropdown";
 import { useDivisionOptions } from "@/components/admin/fields/division-dropdown";
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
+import { mapBattleRow, battleSelectQuery } from "@/lib/admin/mappers";
 
-const battleSelectQuery = `
-  id, slug, event_id, division_id, match_format, vocal_format, primary_language, is_promo, is_tryout, host_id, guest_host_name, name, status, winner, created_at, updated_at, poster_id,
-  event:events(
-    id, 
-    event_name, 
-    slug, 
-    organization:organizations(
-      id, 
-      name, 
-      slug, 
-      logo_image:logo_id(public_url)
-    )
-  ),
-  tournament_battles(stage, tournament_id, tournament:tournaments(id, name, slug, year)),
-  division:divisions(id, name),
-  host:emcees(id, stage_name),
-  battle_participants(id, emcee_id, team_side, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
-  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds)),
-  battle_judgments(id, voted_for_team, judge_id, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name))),
-  poster:images!poster_id(id, public_url, alt_text, caption, credit, source_url)
-`;
 
 export function BattleSheetManager() {
   const router = useRouter();
@@ -128,114 +108,12 @@ export function BattleSheetManager() {
     }
     
     if (data && !error) {
-      // Map data using mapBattleRow logic from page.tsx
-      const eventRow = Array.isArray(data.event) ? data.event[0] : data.event;
-      const tournamentBattle = Array.isArray(data.tournament_battles) ? data.tournament_battles[0] : data.tournament_battles;
-      const tournamentRow = tournamentBattle?.tournament ? (Array.isArray(tournamentBattle.tournament) ? tournamentBattle.tournament[0] : tournamentBattle.tournament) : null;
-      const divisionRow = Array.isArray(data.division) ? data.division[0] : data.division;
-      const hostRow = Array.isArray(data.host) ? data.host[0] : data.host;
-
-      const participants = (data.battle_participants || []).map((p: any) => ({
-        id: p.id,
-        emcee_id: p.emcee_id,
-        team_side: p.team_side,
-        representing_organization_id: p.representing_organization_id,
-        billed_as: p.billed_as,
-        emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown Emcee",
-        emcee_slug: p.emcee?.slug || null,
-      }));
-
-      const youtube_parts = (data.battle_youtube_parts || []).map((p: any) => ({
-        id: p.id,
-        youtube_video_id: p.youtube_video_id,
-        part_index: p.part_index,
-        part_label: p.part_label,
-        timestamp_start: p.timestamp_start,
-        timestamp_end: p.timestamp_end,
-        youtube_video: p.youtube_video ? {
-          id: p.youtube_video.id,
-          youtube_id: p.youtube_video.youtube_id,
-          youtube_title: p.youtube_video.youtube_title,
-          duration_seconds: p.youtube_video.duration_seconds,
-        } : null,
-      }));
-
-      let visual_title = data.name || data.slug || "Unknown Battle";
-      if (!data.name && participants.length > 0) {
-        const sides = Array.from(new Set(participants.map((p: any) => p.team_side))).sort() as string[];
-        const sideStrings = sides.map(side =>
-          participants
-            .filter((p: any) => p.team_side === side)
-            .map((p: any) => p.emcee_name)
-            .join(" / ")
-        );
-
-        if (sideStrings.length > 1) {
-          visual_title = sideStrings.join(" vs ");
-        } else if (sideStrings.length === 1) {
-          visual_title = `${sideStrings[0]} Exhibition`;
-        }
-      }
-
-      const leagueRowRaw = eventRow?.organization;
-      const leagueRow = Array.isArray(leagueRowRaw) ? leagueRowRaw[0] : leagueRowRaw;
-
-      const logoRowRaw = leagueRow?.logo_image;
-      const logoRow = Array.isArray(logoRowRaw) ? logoRowRaw[0] : logoRowRaw;
-
-      const posterRowRaw = data.poster;
-      const posterRow = Array.isArray(posterRowRaw) ? posterRowRaw[0] : posterRowRaw;
-
-      setInitialData({
-        ...data,
-        tournament_id: tournamentRow?.id || null,
-        tournament_stage: tournamentBattle?.stage || null,
-        event: eventRow ? {
-          id: eventRow.id,
-          event_name: eventRow.event_name,
-          slug: eventRow.slug,
-          organization: leagueRow ? {
-            id: leagueRow.id,
-            name: leagueRow.name,
-            slug: leagueRow.slug,
-            logo: logoRow ? { public_url: logoRow.public_url } : null
-          } : null
-        } : null,
-        winner: data.winner || null,
-        tournament: tournamentRow ? {
-          id: tournamentRow.id,
-          name: tournamentRow.name,
-          slug: tournamentRow.slug,
-          year: tournamentRow.year
-        } : null,
-        division: divisionRow ? {
-          name: divisionRow.name
-        } : null,
-        host: hostRow ? {
-          stage_name: hostRow.stage_name
-        } : null,
-        participants,
-        visual_title,
-        youtube_parts,
-        poster: posterRow ? {
-          public_url: posterRow.public_url,
-          alt_text: posterRow.alt_text,
-          caption: posterRow.caption,
-          credit: posterRow.credit,
-          source_url: posterRow.source_url,
-        } : null,
-        battle_judgments: (data.battle_judgments || []).map((j: any) => ({
-          id: j.id,
-          judge_type: j.judge?.emcee_id ? "emcee" : "guest",
-          emcee_id: j.judge?.emcee_id || "",
-          guest_name: j.judge?.guest_name || "",
-          voted_for_team: j.voted_for_team || "a",
-          emcee_name: j.judge?.emcee?.stage_name || "",
-        })),
-      });
-      setEditName(data.name || visual_title || "");
-      setEditSlug(data.slug || "");
-      setEditLogoPreview(logoRow?.public_url || null);
+      // Use mapBattleRow from mappers.ts to avoid duplication
+      const mappedData = mapBattleRow(data);
+      setInitialData(mappedData);
+      setEditName(mappedData.name || mappedData.visual_title || "");
+      setEditSlug(mappedData.slug || "");
+      setEditLogoPreview(mappedData.event?.organization?.logo?.public_url || null);
     }
     setIsBattleLoading(false);
   }, []);

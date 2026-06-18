@@ -39,6 +39,7 @@ export interface BattleFormInitialValues {
     representing_organization_id?: string | null;
     emcee_name?: string | null;
     emcee_slug?: string | null;
+    is_unofficial?: boolean;
   }[];
   youtube_parts?: {
     id?: string;

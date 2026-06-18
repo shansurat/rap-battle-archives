@@ -1,0 +1,1 @@
+ALTER TABLE battle_participants ADD COLUMN is_unofficial BOOLEAN DEFAULT false;

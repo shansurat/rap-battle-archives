@@ -5,6 +5,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleData } from "./types";
 import { formatDate } from "./utils";
+import { formatMatchFormat } from "@/lib/utils";
 import {
   Tooltip,
   TooltipContent,
@@ -213,7 +214,7 @@ export function BattleHero({
               )}
               {battle.match_format && (
                 <span className="px-2 py-0.5 rounded-none text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm bg-neutral-800/60 text-neutral-300 border-neutral-700/50">
-                  {battle.match_format.replace(/_/g, " ")}
+                  {formatMatchFormat(battle.match_format)}
                 </span>
               )}
             </div>
@@ -245,23 +246,32 @@ export function BattleHero({
 
                       const NameContent = () => {
                         const parts = displayName.split(/\s+/).filter(Boolean);
-                        return parts.map((part: string, pIdx: number) => (
-                          <Fragment key={pIdx}>
-                            {pIdx > 0 && (
-                              <>
-                                {breakOnDesktop ? (
+                        return (
+                          <span className={cn(p.is_unofficial && "text-white/60")}>
+                            {parts.map((part: string, pIdx: number) => (
+                              <Fragment key={pIdx}>
+                                {pIdx > 0 && (
                                   <>
-                                    <br className="hidden md:inline" />
-                                    <span className="inline md:hidden">&nbsp;</span>
+                                    {breakOnDesktop ? (
+                                      <>
+                                        <br className="hidden md:inline" />
+                                        <span className="inline md:hidden">&nbsp;</span>
+                                      </>
+                                    ) : (
+                                      <span>&nbsp;</span>
+                                    )}
                                   </>
-                                ) : (
-                                  <span>&nbsp;</span>
                                 )}
-                              </>
+                                {part}
+                              </Fragment>
+                            ))}
+                            {p.is_unofficial && (
+                              <span className="text-neutral-400 font-bold tracking-widest uppercase text-[0.4em] ml-3 align-middle border border-neutral-700 rounded-none px-1.5 py-0.5 bg-neutral-900/50 relative -top-1 md:-top-2">
+                                Unofficial
+                              </span>
                             )}
-                            {part}
-                          </Fragment>
-                        ));
+                          </span>
+                        );
                       };
 
                       return (

@@ -122,6 +122,7 @@ function parseParticipants(
   team_side: string;
   billed_as?: string | null;
   representing_organization_id?: string | null;
+  is_unofficial?: boolean;
 }> {
   try {
     const raw = JSON.parse(String(value || "[]"));
@@ -138,6 +139,7 @@ function parseParticipants(
           team_side: String(participant.team_side || "").trim(),
           billed_as: participant.billed_as ? String(participant.billed_as).trim() : null,
           representing_organization_id: participant.representing_organization_id ? String(participant.representing_organization_id).trim() : null,
+          is_unofficial: participant.is_unofficial === true || participant.is_unofficial === "true",
         };
       })
       .filter((p) => p.emcee_id && p.team_side);
@@ -263,6 +265,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
       team_side: p.team_side,
       billed_as: p.billed_as,
       representing_organization_id: p.representing_organization_id,
+      is_unofficial: p.is_unofficial ?? false,
     }));
     
     const { error: pError } = await supabase.from("battle_participants").insert(pPayload);
@@ -601,6 +604,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
         team_side: p.team_side,
         billed_as: p.billed_as,
         representing_organization_id: p.representing_organization_id,
+        is_unofficial: p.is_unofficial ?? false,
       };
       if (p.id && !p.id.startsWith("new_")) {
          rec.id = p.id;
@@ -664,49 +668,6 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
       if (jInsertError) {
         return { ok: false, error: jInsertError.message || "Unable to save judgments." };
       }
-    }
-  }
-
-  return { ok: true, id: battle_id };
-}
-
-export async function updateBattleParticipantsAction(formData: FormData): Promise<BattleActionResult> {
-  const supabase = await createClient();
-
-  const battle_id = String(formData.get("battle_id") || "").trim();
-  if (!battle_id) {
-    return { ok: false, error: "Battle ID is required." };
-  }
-
-  const participants = parseParticipants(formData.get("participants_json"));
-
-  const { error: deleteError } = await supabase
-    .from("battle_participants")
-    .delete()
-    .eq("battle_id", battle_id);
-
-  if (deleteError) {
-    return { ok: false, error: deleteError.message || "Unable to clear old participants." };
-  }
-
-  if (participants.length > 0) {
-    const pPayload = participants.map((p) => {
-      const rec: any = {
-        battle_id,
-        emcee_id: p.emcee_id,
-        team_side: p.team_side,
-        billed_as: p.billed_as,
-        representing_organization_id: p.representing_organization_id,
-      };
-      if (p.id && !p.id.startsWith("new_")) {
-         rec.id = p.id;
-      }
-      return rec;
-    });
-    const { error: pInsertError } = await supabase.from("battle_participants").insert(pPayload);
-
-    if (pInsertError) {
-      return { ok: false, error: pInsertError.message || "Unable to update participants." };
     }
   }
 

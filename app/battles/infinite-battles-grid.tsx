@@ -9,6 +9,8 @@ import { cn } from "@/lib/utils";
 import { LayoutGrid, RectangleVertical, Check, ChevronDown, X, SlidersHorizontal, Eye, Grid3x3 } from "@/components/ui/icons";
 import Link from "next/link";
 import Image from "next/image";
+import { useInView } from "react-intersection-observer";
+import { formatMatchFormat } from "@/lib/utils";
 import { useRouter } from "next/navigation";
 import {
   DropdownMenu,
@@ -227,9 +229,7 @@ export function InfiniteBattlesGrid({
   };
 
   const formatLabel = (value: string) => {
-    if (!value) return "—";
-    if (/^\d+v\d+$/i.test(value)) return value.toLowerCase();
-    return value.split("_").map((word) => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase()).join(" ");
+    return formatMatchFormat(value);
   };
 
   const currentYear = new Date().getFullYear();

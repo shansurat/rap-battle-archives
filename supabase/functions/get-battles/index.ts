@@ -28,6 +28,7 @@ export const BATTLES_SELECT = `
   battle_participants(
     team_side,
     billed_as,
+    is_unofficial,
     emcee:emcee_id(id, stage_name, slug),
     organization:representing_organization_id(id, name, slug)
   ),
@@ -142,6 +143,8 @@ Deno.serve(async (req) => {
           emceeName: emcee?.stage_name || null,
           emceeSlug: emcee?.slug || null,
           organizationName: organization?.name || null,
+          representing_organization_id: organization?.id || null,
+          is_unofficial: Boolean(participant.is_unofficial),
         };
         
         Object.keys(pObj).forEach(key => {

@@ -1,7 +1,7 @@
 import { BattleRow } from "@/types/admin";
 
 export const battleSelectQuery = `
-  id, slug, event_id, division_id, match_format, vocal_format, primary_language, is_promo, is_tryout, host_id, guest_host_name, name, status, winner, created_at, updated_at,
+  id, slug, event_id, division_id, match_format, vocal_format, primary_language, is_promo, is_tryout, host_id, guest_host_name, name, status, winner, created_at, updated_at, poster_id,
   event:events(
     id, 
     event_name, 
@@ -14,12 +14,13 @@ export const battleSelectQuery = `
       logo_image:logo_id(public_url)
     )
   ),
-  tournament_battles(stage, tournament:tournaments(id, name, slug, year)),
+  tournament_battles(stage, tournament_id, tournament:tournaments(id, name, slug, year)),
   division:divisions(id, name),
   host:emcees(id, stage_name),
-  battle_participants(id, emcee_id, team_side, billed_as, representing_organization_id, emcee:emcees(id, stage_name, real_name, slug)),
+  battle_participants(id, emcee_id, team_side, billed_as, representing_organization_id, is_unofficial, emcee:emcees(id, stage_name, real_name, slug)),
   battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at)),
-  battle_judgments(voted_for_team)
+  battle_judgments(id, voted_for_team, judge_id, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name))),
+  poster:images!poster_id(id, public_url, alt_text, caption, credit, source_url)
 `;
 
 export function mapBattleRow(row: any): BattleRow {
@@ -39,6 +40,7 @@ export function mapBattleRow(row: any): BattleRow {
     billed_as: p.billed_as,
     emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown Emcee",
     emcee_slug: p.emcee?.slug || null,
+    is_unofficial: Boolean(p.is_unofficial),
   }));
 
   const youtube_parts = (row.battle_youtube_parts || []).map((p: any) => ({
@@ -126,6 +128,9 @@ export function mapBattleRow(row: any): BattleRow {
     broadcast_date = publishedDates[0];
   }
 
+  const posterRowRaw = row.poster;
+  const posterRow = Array.isArray(posterRowRaw) ? posterRowRaw[0] : posterRowRaw;
+
   return {
     ...row,
     tournament_id: tournamentRow?.id || null,
@@ -162,5 +167,21 @@ export function mapBattleRow(row: any): BattleRow {
     tally_str,
     winner_name,
     score_tally: tally_str || winner_name ? `${tally_str} ${winner_name}`.trim() : null,
+    poster: posterRow ? {
+      public_url: posterRow.public_url,
+      alt_text: posterRow.alt_text,
+      caption: posterRow.caption,
+      credit: posterRow.credit,
+      source_url: posterRow.source_url,
+    } : null,
+    battle_judgments: (row.battle_judgments || []).map((j: any) => ({
+      ...j,
+      id: j.id,
+      judge_type: j.judge?.emcee_id ? "emcee" : "guest",
+      emcee_id: j.judge?.emcee_id || "",
+      guest_name: j.judge?.guest_name || "",
+      voted_for_team: j.voted_for_team || "a",
+      emcee_name: j.judge?.emcee?.stage_name || "",
+    })),
   };
 }

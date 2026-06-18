@@ -126,6 +126,7 @@ export function BattleBasicInfoFields({ setEmceeNames }: BattleBasicInfoFieldsPr
                 <SelectItem value="3way">3-Way</SelectItem>
                 <SelectItem value="royal_rumble">Royal Rumble</SelectItem>
                 <SelectItem value="handicap">Handicap</SelectItem>
+                <SelectItem value="1v1_noshow">1v1 (No-Show)</SelectItem>
               </SelectContent>
             </Select>
             <input type="hidden" {...register("match_format")} />

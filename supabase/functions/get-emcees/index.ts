@@ -109,12 +109,14 @@ Deno.serve(async (req) => {
               totalViews.set(row.emcee_id, (totalViews.get(row.emcee_id) || 0) + battle.view_count);
             }
             const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
-            if (winnersArray.includes(row.team_side)) {
-              winCounts.set(row.emcee_id, (winCounts.get(row.emcee_id) || 0) + 1);
-            } else if (winnersArray.includes('Draw')) {
-              drawCounts.set(row.emcee_id, (drawCounts.get(row.emcee_id) || 0) + 1);
-            } else if (winnersArray.length > 0 && !winnersArray.includes(row.team_side)) {
-              lossCounts.set(row.emcee_id, (lossCounts.get(row.emcee_id) || 0) + 1);
+            if (!row.is_unofficial) {
+              if (winnersArray.includes(row.team_side)) {
+                winCounts.set(row.emcee_id, (winCounts.get(row.emcee_id) || 0) + 1);
+              } else if (winnersArray.includes('Draw')) {
+                drawCounts.set(row.emcee_id, (drawCounts.get(row.emcee_id) || 0) + 1);
+              } else if (winnersArray.length > 0 && !winnersArray.includes(row.team_side)) {
+                lossCounts.set(row.emcee_id, (lossCounts.get(row.emcee_id) || 0) + 1);
+              }
             }
           }
         }
@@ -147,7 +149,7 @@ Deno.serve(async (req) => {
         tournamentCounts.get(row.emcee_id)!.add(tournamentId);
         
         const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
-        if (winnersArray.includes(row.team_side) && tournamentStage && tournamentStage.match(/^finals?$/i)) {
+        if (!row.is_unofficial && winnersArray.includes(row.team_side) && tournamentStage && tournamentStage.match(/^finals?$/i)) {
           if (!tournamentWins.has(row.emcee_id)) {
             tournamentWins.set(row.emcee_id, new Set<string>());
           }

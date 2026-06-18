@@ -4,7 +4,7 @@ import { memo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
-import { cn } from "@/lib/utils";
+import { cn, formatMatchFormat } from "@/lib/utils";
 import { Calendar, Trophy, Eye, Shield, ArrowRight, SquarePlay, Gavel, AlignLeft, LayoutGrid, PlayIcon } from "@/components/ui/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBattleView } from "./battle-view-context";
@@ -97,7 +97,14 @@ const BattleCardInner = memo(function BattleCardInner({
                 <wbr />
               </>
             )}
-            {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
+            <span className={cn((p.isUnofficial || p.is_unofficial) && "text-neutral-400")}>
+              {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
+              {(p.isUnofficial || p.is_unofficial) && (
+                <span className="text-neutral-500 font-bold tracking-widest uppercase text-[0.6em] ml-1.5 align-middle border border-neutral-800 rounded-none px-1 py-0.5 bg-neutral-900">
+                  Unofficial
+                </span>
+              )}
+            </span>
           </span>
         ))}
       </span>
@@ -324,7 +331,7 @@ const BattleCardInner = memo(function BattleCardInner({
                 </div>
                 {battle.battleFormat && (
                   <span className="rounded-none border border-neutral-800 bg-neutral-900/50 px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none text-neutral-500">
-                    {battle.battleFormat}
+                    {formatMatchFormat(battle.battleFormat)}
                   </span>
                 )}
 

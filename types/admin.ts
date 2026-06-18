@@ -43,6 +43,7 @@ export type BattleRow = {
     representing_organization_id: string | null;
     emcee_name: string;
     emcee_slug: string | null;
+    is_unofficial: boolean;
   }[];
   visual_title: string;
   broadcast_date?: string | null;

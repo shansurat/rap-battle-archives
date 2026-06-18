@@ -3,7 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { Shield, Calendar, Trophy, SquareUser, MapPin, SquarePlay, ListChecks, Info, ArrowRight, Clock, PlayIcon } from "@/components/ui/icons";
-import { cn } from "@/lib/utils";
+import { cn, formatMatchFormat } from "@/lib/utils";
 import { BattleData, OrgStats } from "./types";
 import { formatDate, formatViews } from "./utils";
 
@@ -336,7 +336,7 @@ export function IntelTab({
                 <div>
                   <h3 className="text-4xl font-black tracking-tight text-white leading-none">Technical Profile</h3>
                   <div className="text-[11px] font-black uppercase tracking-[0.2em] text-neutral-500 mt-4">
-                    Format: Standard {battle.match_format || "1v1"} Matchup
+                    Format: {formatMatchFormat(battle.match_format || "1v1")} Matchup
                   </div>
                 </div>
 

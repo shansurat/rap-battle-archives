@@ -133,7 +133,7 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
 
               <div className="space-y-3">
                 {sideParticipants.map((sp) => (
-                  <div key={sp.field.id} className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
+                  <div key={sp.field.id} className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
                     <div className="space-y-1.5">
                       <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Emcee</Label>
                       <EmceeDropdown
@@ -166,6 +166,29 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
                         onValueChange={(val) => setValue(`participants.${sp.index}.representing_organization_id`, val, { shouldDirty: true })}
                         triggerClassName="h-9 bg-black border-neutral-800"
                       />
+                    </div>
+
+                    <div className="flex flex-col gap-1.5 pb-0.5">
+                      <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Type</Label>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          const current = watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial;
+                          const isCurrentlyUnofficial = current === true || String(current) === "true";
+                          setValue(`participants.${sp.index}.is_unofficial`, !isCurrentlyUnofficial, { shouldDirty: true });
+                        }}
+                        className={cn(
+                          "flex items-center justify-center h-8 px-3 rounded-none border transition-all text-[9px] font-bold uppercase tracking-widest",
+                          (watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true"
+                            ? "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400 hover:border-neutral-700"
+                            : "bg-purple-500/10 border-purple-500/40 text-purple-400"
+                        )}
+                        title="Toggle participant official status"
+                      >
+                        {(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true" ? "Unofficial" : "Official"}
+                      </button>
+                      <input type="hidden" {...register(`participants.${sp.index}.is_unofficial`)} value={String((watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true")} />
                     </div>
 
                     <div className="flex items-center justify-end pb-0.5">
