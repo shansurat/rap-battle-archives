@@ -110,7 +110,7 @@ export function mapBattleRow(row: any): BattleRow {
     winner_name = "Draw";
   } else if (winnersArray.length > 0) {
     winner_name = participants
-      .filter((p: any) => winnersArray.includes(p.team_side))
+      .filter((p: any) => winnersArray.includes(p.team_side) && !p.is_unofficial)
       .map((p: any) => p.emcee_name)
       .join(" / ");
     if (!winner_name) {
