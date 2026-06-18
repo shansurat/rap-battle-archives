@@ -187,26 +187,28 @@ export function BattleHero({
         <div className="flex flex-col items-center text-center">
 
           {/* Battle Class & Matchup Setup Badge Row */}
-          {(battle.match_type || battle.match_format) && (
+          {(battle.tournament || battle.is_promo || battle.is_tryout || battle.match_format) && (
             <div className="mb-3 md:mb-4 flex flex-wrap justify-center items-center gap-3">
-              {battle.match_type && (
+              {battle.tournament && (
                 <span
-                  className={cn(
-                    "px-2 py-0.5 rounded-none text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm ",
-                    battle.match_type === "tournament"
-                      ? "bg-white text-black/10 text-neutral-400 border-purple-500/20"
-                      : battle.match_type === "promo"
-                        ? "bg-violet-500/10 text-violet-300 border-violet-500/20"
-                        : battle.match_type === "tryout"
-                          ? "bg-amber-500/10 text-amber-400 border-amber-500/20"
-                          : "bg-neutral-800/60 text-neutral-300 border-neutral-700/50"
-                  )}
+                  className="px-2 py-0.5 rounded-none text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm bg-white text-black/10 text-neutral-400 border-purple-500/20"
                 >
-                  {battle.match_type === "tournament" && battle.tournament?.name
-                    ? `${battle.tournament.name}${battle.tournament_stage ? ` • ${battle.tournament_stage.replace(/_/g, " ")}` : ""}`
-                    : battle.match_type === "non_tournament_judged"
-                      ? "Judged"
-                      : battle.match_type.replace(/_/g, " ")}
+                  {`${battle.tournament.name}${battle.tournament_stage ? ` • ${battle.tournament_stage.replace(/_/g, " ")}` : ""}`}
+                </span>
+              )}
+              {battle.is_promo && (
+                <span className="px-2 py-0.5 rounded-none text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm bg-violet-500/10 text-violet-300 border-violet-500/20">
+                  Promo
+                </span>
+              )}
+              {battle.is_tryout && (
+                <span className="px-2 py-0.5 rounded-none text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm bg-amber-500/10 text-amber-400 border-amber-500/20">
+                  Tryout
+                </span>
+              )}
+              {!battle.tournament && !battle.is_promo && !battle.is_tryout && (
+                <span className="px-2 py-0.5 rounded-none text-[9px] md:text-[10px] font-bold uppercase tracking-widest border backdrop-blur-sm bg-neutral-800/60 text-neutral-300 border-neutral-700/50">
+                  Judged
                 </span>
               )}
               {battle.match_format && (

@@ -15,7 +15,8 @@ export interface BattleFormInitialValues {
   match_format?: string | null;
   vocal_format?: string | null;
   primary_language?: string | null;
-  match_type?: string | null;
+  is_promo?: boolean;
+  is_tryout?: boolean;
   host_id?: string | null;
   host?: {
     stage_name: string | null;

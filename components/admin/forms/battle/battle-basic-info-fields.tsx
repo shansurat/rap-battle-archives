@@ -13,6 +13,7 @@ import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
 import DivisionDropdown from "@/components/admin/fields/division-dropdown";
 import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
 import { BattleFormInitialValues } from "@/types/admin/battle-form";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 
 interface BattleBasicInfoFieldsProps {
@@ -159,25 +160,34 @@ export function BattleBasicInfoFields({ setEmceeNames }: BattleBasicInfoFieldsPr
             />
           </div>
 
-          <div className="space-y-1.5">
-            <Label className="text-neutral-300 text-sm">Match Type</Label>
-            <Select
-              value={watch("match_type") || "non_tournament_judged"}
-              onValueChange={(value) => {
-                setValue("match_type", value, { shouldValidate: true, shouldDirty: true });
-              }}
-            >
-              <SelectTrigger className="h-11 border-neutral-800 bg-neutral-900 text-white w-[100%] max-w-[100%] min-w-0">
-                <SelectValue placeholder="Select Type" />
-              </SelectTrigger>
-              <SelectContent className="z-[130]">
-                <SelectItem value="tournament">Tournament</SelectItem>
-                <SelectItem value="promo">Promo</SelectItem>
-                <SelectItem value="non_tournament_judged">Non-Tournament Judged</SelectItem>
-                <SelectItem value="tryout">Tryout</SelectItem>
-              </SelectContent>
-            </Select>
-            <input type="hidden" {...register("match_type")} />
+          <div className="space-y-4 pt-1">
+            <div className="flex items-center space-x-3">
+              <Switch
+                id="is_promo"
+                checked={watch("is_promo") || false}
+                onCheckedChange={(checked) => setValue("is_promo", checked, { shouldDirty: true })}
+                className="data-[state=checked]:bg-amber-500"
+              />
+              <div className="space-y-0.5">
+                <Label htmlFor="is_promo" className="text-neutral-300 text-sm font-medium">Promo Battle</Label>
+                <p className="text-[11px] text-neutral-500">Unjudged promo battle (does not affect win/loss stats).</p>
+              </div>
+            </div>
+
+            <div className="flex items-center space-x-3">
+              <Switch
+                id="is_tryout"
+                checked={watch("is_tryout") || false}
+                onCheckedChange={(checked) => setValue("is_tryout", checked, { shouldDirty: true })}
+                className="data-[state=checked]:bg-amber-500"
+              />
+              <div className="space-y-0.5">
+                <Label htmlFor="is_tryout" className="text-neutral-300 text-sm font-medium">Tryout Battle</Label>
+                <p className="text-[11px] text-neutral-500">An audition battle for new emcees.</p>
+              </div>
+            </div>
+            <input type="hidden" {...register("is_promo")} />
+            <input type="hidden" {...register("is_tryout")} />
           </div>
         </div>
       </section>

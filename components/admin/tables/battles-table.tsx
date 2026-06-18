@@ -14,16 +14,33 @@ interface BattlesTableProps {
   openAddSheet: () => void;
 }
 
-const getMatchTypeColor = (type: string | null) => {
-  if (!type) return "bg-neutral-900/50 text-neutral-400 border-neutral-800";
-  switch (type) {
-    case "tournament": return "bg-purple-950/40 text-purple-400 border-purple-800";
-    case "promo": return "bg-pink-950/30 text-pink-400 border-pink-900/50 -[0_0_10px_rgba(236,72,153,0.1)]";
-    case "tryout": return "bg-teal-950/30 text-teal-400 border-teal-900/50 -[0_0_10px_rgba(20,184,166,0.1)]";
-    case "non_tournament_judged": return "bg-amber-950/30 text-amber-400 border-amber-900/50 -[0_0_10px_rgba(245,158,11,0.1)]";
-    case "title_match": return "bg-yellow-950/30 text-yellow-400 border-yellow-900/50 -[0_0_10px_rgba(234,179,8,0.1)]";
-    default: return "bg-neutral-900/50 text-neutral-400 border-neutral-800";
+const getMatchTypeDetails = (battle: BattleRow) => {
+  const isTournament = !!battle.tournament_id;
+  const isPromo = battle.is_promo;
+  const isTryout = battle.is_tryout;
+
+  const labels = [];
+  let color = "bg-neutral-900/50 text-neutral-400 border-neutral-800";
+
+  if (isPromo) {
+    labels.push("Promo");
+    color = "bg-pink-950/30 text-pink-400 border-pink-900/50 shadow-[0_0_10px_rgba(236,72,153,0.1)]";
   }
+  if (isTryout) {
+    labels.push("Tryout");
+    if (!isPromo) color = "bg-teal-950/30 text-teal-400 border-teal-900/50 shadow-[0_0_10px_rgba(20,184,166,0.1)]";
+  }
+  if (!isPromo && !isTryout) {
+    if (isTournament) {
+      labels.push("Tournament");
+      color = "bg-purple-950/40 text-purple-400 border-purple-800";
+    } else {
+      labels.push("Judged");
+      color = "bg-amber-950/30 text-amber-400 border-amber-900/50 shadow-[0_0_10px_rgba(245,158,11,0.1)]";
+    }
+  }
+
+  return { label: labels.join(" / "), color };
 };
 
 const getMatchFormatColor = (format: string | null) => {
@@ -63,7 +80,8 @@ const sortColumns: Array<{ label: string; value: SortKey }> = [
   { label: "Battle Date", value: "event_date" },
   { label: "Broadcast Date", value: "broadcast_date" },
   { label: "Tournament", value: "tournament_name" },
-  { label: "Match Type", value: "match_type" },
+  { label: "Promo", value: "is_promo" },
+  { label: "Tryout", value: "is_tryout" },
   { label: "Match Format", value: "match_format" },
   { label: "Score", value: "tally_str" },
   { label: "Winner", value: "winner_name" },
@@ -130,7 +148,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
     
     if (sortBy === "tally_str" || sortBy === "winner_name") {
       const getScoreTallySortValue = (battle: BattleRow) => {
-        if (battle.match_type === "promo") return "Unavailable";
+        if (battle.is_promo) return "Unavailable";
         const hasVids = (battle.youtube_parts?.length ?? 0) > 0;
         if (!hasVids && (!battle.event_date || new Date(battle.event_date) < new Date())) return "Unreleased";
         if (!hasVids && battle.event_date && new Date(battle.event_date) > new Date()) return "Upcoming";
@@ -225,7 +243,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("event_date")}><div className="flex w-full items-center justify-between gap-2 uppercase text-left"><span className={renderColumnLabelColor("event_date")}>Battle Date</span>{renderSortIndicator("event_date")}</div></th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("broadcast_date")}><div className="flex w-full items-center justify-between gap-2 uppercase text-left"><span className={renderColumnLabelColor("broadcast_date")}>Broadcast Date</span>{renderSortIndicator("broadcast_date")}</div></th>
                   <th className="sticky top-0 z-40 min-w-[300px] w-[300px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors" onClick={() => handleHeaderSort("tournament_name")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("tournament_name")}>Tournament (Stage)</span>{renderSortIndicator("tournament_name")}</div></th>
-                  <th className="sticky top-0 z-40 min-w-[240px] w-[240px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-left"><div className="flex w-full items-center gap-3 uppercase text-left"><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("match_type")}><span className={renderColumnLabelColor("match_type")}>Type</span>{renderSortIndicator("match_type")}</div><div className="text-neutral-600">•</div><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("match_format")}><span className={renderColumnLabelColor("match_format")}>Format</span>{renderSortIndicator("match_format")}</div></div></th>
+                  <th className="sticky top-0 z-40 min-w-[240px] w-[240px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-left"><div className="flex w-full items-center gap-3 uppercase text-left"><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("is_promo")}><span className={renderColumnLabelColor("is_promo")}>Type</span>{renderSortIndicator("is_promo")}</div><div className="text-neutral-600">•</div><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("match_format")}><span className={renderColumnLabelColor("match_format")}>Format</span>{renderSortIndicator("match_format")}</div></div></th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("primary_language")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("primary_language")}>Language</span>{renderSortIndicator("primary_language")}</div></th>
                   <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("created_at")}><div className="flex w-full items-center justify-between gap-2 uppercase text-left"><span className={renderColumnLabelColor("created_at")}>Created At</span>{renderSortIndicator("created_at")}</div></th>
                   <th className="sticky right-[140px] top-0 z-40 min-w-[220px] w-[220px] bg-neutral-800 p-2.5 border-l border-neutral-600/50 text-left"><div className="flex w-full items-center gap-3 uppercase text-left"><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("tally_str")}><span className={renderColumnLabelColor("tally_str")}>Score</span>{renderSortIndicator("tally_str")}</div><div className="text-neutral-600">•</div><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("winner_name")}><span className={renderColumnLabelColor("winner_name")}>Winner</span>{renderSortIndicator("winner_name")}</div></div></th>
@@ -350,11 +368,14 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                     </td>
                     <td className="min-w-[240px] w-[240px] px-3 py-2 border-r border-neutral-600/50 text-xs font-medium text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">
                       <div className="flex items-center gap-2">
-                        {battle.match_type && (
-                          <span className={`text-[9px] px-1.5 py-0.5 rounded-none font-bold uppercase tracking-widest border ${getMatchTypeColor(battle.match_type)}`}>
-                            {battle.match_type === "non_tournament_judged" ? "Judged" : battle.match_type.replace(/_/g, " ")}
-                          </span>
-                        )}
+                        {(() => {
+                          const { label, color } = getMatchTypeDetails(battle);
+                          return (
+                            <span className={`text-[9px] px-1.5 py-0.5 rounded-none font-bold uppercase tracking-widest border ${color}`}>
+                              {label}
+                            </span>
+                          );
+                        })()}
                         <span className={`text-[10px] px-2 py-0.5 rounded-none font-bold uppercase tracking-widest border whitespace-nowrap ${getMatchFormatColor(battle.match_format)}`}>
                           {formatMatchFormat(battle.match_format)}
                         </span>
@@ -368,16 +389,16 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                     </td>
                     <td className="sticky right-[140px] z-30 min-w-[220px] w-[220px] px-3 py-2 border-l border-neutral-600/50 bg-black group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">
                       <div className="flex items-center gap-1.5 flex-wrap">
-                        {battle.match_type == "promo" && (
+                        {battle.is_promo && (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900 text-neutral-500 border-neutral-800 shrink-0">Unavailable</span>
                         )}
-                        {battle.match_type != "promo" && !(battle.youtube_parts?.length ?? 0) && (!battle.event_date || new Date(battle.event_date) < new Date()) && (
+                        {!battle.is_promo && !(battle.youtube_parts?.length ?? 0) && (!battle.event_date || new Date(battle.event_date) < new Date()) && (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-amber-950/40 text-amber-500 border-amber-800/50 shrink-0">Unreleased</span>
                         )}
-                        {battle.match_type != "promo" && !(battle.youtube_parts?.length ?? 0) && battle.event_date && new Date(battle.event_date) > new Date() && (
+                        {!battle.is_promo && !(battle.youtube_parts?.length ?? 0) && battle.event_date && new Date(battle.event_date) > new Date() && (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-sky-950/40 text-sky-400 border-sky-800/50 shrink-0">Upcoming</span>
                         )}
-                        {battle.match_type != "promo" && (battle.youtube_parts?.length ?? 0) > 0 && !battle.winner_name && !battle.tally_str && (
+                        {!battle.is_promo && (battle.youtube_parts?.length ?? 0) > 0 && !battle.winner_name && !battle.tally_str && (
                           <span className="text-neutral-600 font-bold">—</span>
                         )}
                         {battle.tally_str && (

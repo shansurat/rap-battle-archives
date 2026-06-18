@@ -1,7 +1,7 @@
 import { BattleRow } from "@/types/admin";
 
 export const battleSelectQuery = `
-  id, slug, event_id, division_id, match_format, vocal_format, primary_language, match_type, host_id, guest_host_name, name, status, winner, created_at, updated_at,
+  id, slug, event_id, division_id, match_format, vocal_format, primary_language, is_promo, is_tryout, host_id, guest_host_name, name, status, winner, created_at, updated_at,
   event:events(
     id, 
     event_name, 

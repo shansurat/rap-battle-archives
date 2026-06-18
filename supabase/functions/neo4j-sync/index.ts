@@ -66,7 +66,8 @@ Deno.serve(async (req) => {
               vocal_format: record.vocal_format,
               host_id: record.host_id,
               event_id: record.event_id,
-              match_type: record.match_type,
+              is_promo: record.is_promo,
+              is_tryout: record.is_tryout,
               view_count: record.view_count,
               winner: record.winner,
             }

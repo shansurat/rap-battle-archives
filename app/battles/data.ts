@@ -11,8 +11,8 @@ export const BATTLES_SELECT = `
   view_count,
   vocal_format,
   primary_language,
-  primary_language,
-  match_type,
+  is_promo,
+  is_tryout,
   guest_host_name,
   created_at,
   updated_at,
@@ -91,7 +91,7 @@ export const getWinLossAccuracy = unstable_cache(
     while (true) {
       const { data, error } = await supabase
         .from("battles")
-        .select("id, match_type, winner")
+        .select("id, is_promo, winner")
         .eq("status", "published")
         .range(from, from + SUPABASE_PAGE_SIZE - 1);
 
@@ -102,9 +102,9 @@ export const getWinLossAccuracy = unstable_cache(
       if (!data || data.length === 0) break;
 
       for (const row of data) {
-        if (row.match_type !== 'promo') {
+        if (!row.is_promo) {
           totalJudgedBattles++;
-          if (row.winner && row.winner !== 'Draw') {
+          if (row.winner && Array.isArray(row.winner) && row.winner.length > 0 && !row.winner.includes('Draw')) {
             battlesWithResults++;
           }
         }

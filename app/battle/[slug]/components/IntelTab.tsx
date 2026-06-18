@@ -45,7 +45,7 @@ export function IntelTab({
               {battle.event?.organization?.name ? ` at the ${battle.event.organization.name}` : ""}
               {battle.event?.event_name ? ` ${battle.event.event_name} event` : ""}
               {battle.event?.date ? ` on ${formatDate(battle.event.date)}` : ""}.
-              {battle.match_type === "judged" || battle.match_format === "judged" ? " Check out the official judge decisions, full video, and synced lyrics below." : ""}
+              {!battle.is_promo && !battle.is_tryout ? " Check out the official judge decisions, full video, and synced lyrics below." : ""}
             </p>
           </section>
 

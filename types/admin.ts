@@ -12,7 +12,8 @@ export type BattleRow = {
   match_format: string | null;
   vocal_format: string | null;
   primary_language: string | null;
-  match_type: string | null;
+  is_promo: boolean;
+  is_tryout: boolean;
   name: string | null;
   status: string;
   created_at?: string;

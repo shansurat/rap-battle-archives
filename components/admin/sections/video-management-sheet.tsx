@@ -92,7 +92,9 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
           id,
           name,
           slug,
-          match_type,
+          slug,
+          is_promo,
+          is_tryout,
           status,
           battle_participants(
             id,
@@ -628,17 +630,13 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                           const org = battle.event?.organization;
                           const orgLogo = Array.isArray(org?.logo_image) ? org.logo_image[0] : org?.logo_image;
 
-                          const battleClass = battle.match_type || "non_tournament_judged";
                           let classBadgeStyles = "bg-emerald-500/10 text-emerald-300 border-emerald-500/20";
-                          let classBadgeLabel = "Non-Tournament Judged";
+                          let classBadgeLabel = "Judged";
 
-                          if (battleClass === "tournament") {
-                            classBadgeStyles = "bg-white text-black/10 text-neutral-400 border border-purple-500/20";
-                            classBadgeLabel = "Tournament";
-                          } else if (battleClass === "promo") {
+                          if (battle.is_promo) {
                             classBadgeStyles = "bg-violet-500/10 text-violet-300 border border-violet-500/20";
                             classBadgeLabel = "Promo";
-                          } else if (battleClass === "tryout") {
+                          } else if (battle.is_tryout) {
                             classBadgeStyles = "bg-amber-500/10 text-amber-400 border border-amber-500/20";
                             classBadgeLabel = "Tryout";
                           }

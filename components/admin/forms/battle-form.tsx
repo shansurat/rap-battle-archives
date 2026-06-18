@@ -66,7 +66,8 @@ export default function BattleForm({
       match_format: initialValues.match_format || "1v1",
       vocal_format: initialValues.vocal_format || "a_cappella",
       primary_language: initialValues.primary_language || "Tagalog",
-      match_type: initialValues.match_type || "non_tournament_judged",
+      is_promo: initialValues.is_promo || false,
+      is_tryout: initialValues.is_tryout || false,
       host_id: initialValues.host_id || "",
       guest_host_name: initialValues.guest_host_name || "",
       status: initialValues.status || "draft",
@@ -286,7 +287,8 @@ export default function BattleForm({
           formData.set("match_format", data.match_format || "1v1");
           formData.set("vocal_format", data.vocal_format || "a_cappella");
           formData.set("primary_language", data.primary_language || "Tagalog");
-          formData.set("match_type", data.match_type || "non_tournament_judged");
+          formData.set("is_promo", String(data.is_promo || false));
+          formData.set("is_tryout", String(data.is_tryout || false));
           formData.set("host_id", data.host_id || "");
           formData.set("guest_host_name", data.guest_host_name || "");
           formData.set("status", data.status || "draft");
