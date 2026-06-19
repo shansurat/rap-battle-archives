@@ -669,7 +669,7 @@ export function InfiniteEmceesGrid({
         </div>
       </div>
 
-      {(showWinLoss || ["win-loss", "wins", "losses", "win-rate"].includes(sortBy)) && winLossAccuracy && (
+      {(showWinLoss || ["win-loss", "wins", "losses", "win-rate"].includes(sortBy)) && winLossAccuracy && winLossAccuracy !== "100.0" && (
         <div className="bg-primary/10 border border-primary/20 text-primary px-4 py-3 rounded-none text-xs mb-[-1rem] flex gap-2">
           <Info className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
           <div className="flex-1">
