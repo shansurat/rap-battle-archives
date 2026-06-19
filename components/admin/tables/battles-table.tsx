@@ -404,12 +404,16 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                         {battle.tally_str && (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0">{battle.tally_str}</span>
                         )}
-                        {battle.winner_name && (
+                        {battle.winner_name && battle.winner_name === "Unjudged" ? (
+                          <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900/50 text-neutral-400 border-neutral-800 shrink-0" title="Battle is explicitly unjudged">
+                            Unjudged
+                          </span>
+                        ) : battle.winner_name ? (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold tracking-widest border bg-emerald-950/30 text-emerald-400 border-emerald-900/50 max-w-full animate-fade-in" title={`Winner: ${battle.winner_name}`}>
                             <Trophy size={11} className="mr-1.5 shrink-0 text-emerald-400" />
                             <span className="truncate">{battle.winner_name}</span>
                           </span>
-                        )}
+                        ) : null}
                       </div>
                     </td>
                     <td className="sticky right-0 z-30 min-w-[140px] w-[140px] px-3 py-2 border-l border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">

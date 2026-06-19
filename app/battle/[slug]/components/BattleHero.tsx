@@ -43,6 +43,7 @@ export function BattleHero({
   const winnerDisplay = useMemo(() => {
     const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
     if (winnersArray.includes("Draw")) return "Draw";
+    if (winnersArray.includes("Unjudged")) return "Unjudged";
     if (winnersArray.length > 0) {
       const participants = battle.battle_participants || [];
       const winners = participants.filter((p: any) => winnersArray.includes(p.team_side));

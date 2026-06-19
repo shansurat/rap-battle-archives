@@ -53,16 +53,30 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
             const watchedWinner = watch("winner");
             const currentWinners = Array.isArray(watchedWinner) ? watchedWinner : [];
             const isDraw = currentWinners.includes("Draw");
+            const isUnjudged = currentWinners.includes("Unjudged");
             return (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => setValue("winner", isDraw ? [] : ["Draw"], { shouldDirty: true })}
-                className={cn("h-7 px-2 text-[10px] font-bold uppercase tracking-widest rounded-none transition-all", isDraw ? "bg-amber-500/10 border-amber-500/40 text-amber-400" : "bg-neutral-900 border-neutral-800 text-neutral-500")}
-              >
-                {isDraw ? "Draw Selected" : "Mark as Draw"}
-              </Button>
+              <>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setValue("winner", isUnjudged ? [] : ["Unjudged"], { shouldDirty: true })}
+                  className={cn("h-7 px-2 text-[10px] font-bold uppercase tracking-widest rounded-none transition-all flex items-center", isUnjudged ? "bg-indigo-500/10 border-indigo-500/50 text-indigo-400 hover:bg-indigo-500/20 hover:text-indigo-300" : "bg-neutral-900 border-neutral-800 text-neutral-500 hover:bg-neutral-800 hover:text-neutral-300")}
+                >
+                  {isUnjudged && <div className="h-1.5 w-1.5 rounded-none bg-indigo-400 mr-1.5 shadow-[0_0_8px_rgba(129,140,248,0.8)]" />}
+                  {isUnjudged ? "Unjudged Selected" : "Mark as Unjudged"}
+                </Button>
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setValue("winner", isDraw ? [] : ["Draw"], { shouldDirty: true })}
+                  className={cn("h-7 px-2 text-[10px] font-bold uppercase tracking-widest rounded-none transition-all flex items-center", isDraw ? "bg-amber-500/10 border-amber-500/40 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300" : "bg-neutral-900 border-neutral-800 text-neutral-500 hover:bg-neutral-800 hover:text-neutral-300")}
+                >
+                  {isDraw && <div className="h-1.5 w-1.5 rounded-none bg-amber-400 mr-1.5 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />}
+                  {isDraw ? "Draw Selected" : "Mark as Draw"}
+                </Button>
+              </>
             );
           })()}
         </div>
@@ -80,7 +94,7 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
 
           const handleToggleSideWinner = (checked: boolean) => {
             const newWinners = checked
-              ? [...currentWinners.filter((w: string) => w !== "Draw"), side]
+              ? [...currentWinners.filter((w: string) => w !== "Draw" && w !== "Unjudged"), side]
               : currentWinners.filter((w: string) => w !== side);
             setValue("winner", newWinners.length > 0 ? newWinners : null, { shouldDirty: true });
           };

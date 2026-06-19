@@ -108,6 +108,8 @@ export function mapBattleRow(row: any): BattleRow {
   const winnersArray = Array.isArray(row.winner) ? row.winner : (row.winner ? [row.winner] : []);
   if (winnersArray.includes("Draw")) {
     winner_name = "Draw";
+  } else if (winnersArray.includes("Unjudged")) {
+    winner_name = "Unjudged";
   } else if (winnersArray.length > 0) {
     winner_name = participants
       .filter((p: any) => winnersArray.includes(p.team_side) && !p.is_unofficial)

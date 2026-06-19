@@ -104,7 +104,7 @@ export const getWinLossAccuracy = unstable_cache(
       for (const row of data) {
         if (!row.is_promo) {
           totalJudgedBattles++;
-          if (row.winner && Array.isArray(row.winner) && row.winner.length > 0 && !row.winner.includes('Draw')) {
+          if (row.winner && Array.isArray(row.winner) && row.winner.length > 0 && !row.winner.includes('Draw') && !row.winner.includes('Unjudged')) {
             battlesWithResults++;
           }
         }
