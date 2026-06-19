@@ -40,6 +40,7 @@ export function InfiniteEmceesGrid({
   winLossAccuracy,
   missingRecords,
   missingBattles = [],
+  soloWinLoss = false,
 }: {
   initialEmcees: any[];
   totalCount: number;
@@ -56,6 +57,7 @@ export function InfiniteEmceesGrid({
   nonTournament?: string;
   nonWinners?: string;
   showWinLoss?: boolean;
+  soloWinLoss?: boolean;
   winLossAccuracy?: string;
   missingRecords?: number;
   missingBattles?: string[];
@@ -123,7 +125,7 @@ export function InfiniteEmceesGrid({
     return () => observer.disconnect();
   }, [fetchMore]);
 
-  const buildQuery = (params: { page?: number; q?: string; sortBy?: string; sortOrder?: string; crew?: string; region?: string; battleRange?: string; avatarless?: string; zeroBattles?: string; nonTournament?: string; nonWinners?: string; showWinLoss?: boolean; }) => {
+  const buildQuery = (params: { page?: number; q?: string; sortBy?: string; sortOrder?: string; crew?: string; region?: string; battleRange?: string; avatarless?: string; zeroBattles?: string; nonTournament?: string; nonWinners?: string; showWinLoss?: boolean; soloWinLoss?: boolean; }) => {
     const search = new URLSearchParams();
     
     const q = 'q' in params ? params.q : searchQuery;
@@ -142,6 +144,7 @@ export function InfiniteEmceesGrid({
     const nt = 'nonTournament' in params ? params.nonTournament : nonTournament;
     const nw = 'nonWinners' in params ? params.nonWinners : nonWinners;
     const wl = 'showWinLoss' in params ? params.showWinLoss : showWinLoss;
+    const swl = 'soloWinLoss' in params ? params.soloWinLoss : soloWinLoss;
 
     if (c && c !== "any") search.set("crew", c);
     if (r && r !== "any") search.set("region", r);
@@ -151,6 +154,7 @@ export function InfiniteEmceesGrid({
     if (nt && nt !== "show") search.set("nonTournament", nt);
     if (nw && nw !== "show") search.set("nonWinners", nw);
     if (wl) search.set("showWinLoss", "true");
+    if (swl) search.set("soloWinLoss", "true");
 
     return `?${search.toString()}`;
   };
@@ -606,12 +610,27 @@ export function InfiniteEmceesGrid({
                       checked={showWinLoss}
                       onCheckedChange={(checked) => {
                         startTransition(() => {
-                          router.push(`/emcees/all${buildQuery({ page: 1, showWinLoss: checked })}`, { scroll: false });
+                          router.push(`/emcees/all${buildQuery({ page: 1, showWinLoss: checked, soloWinLoss })}`, { scroll: false });
                         });
                       }}
                       className="data-[state=checked]:bg-primary"
                     />
                   </div>
+
+                  {showWinLoss && (
+                    <div className="flex items-center justify-between px-3 py-2.5 border-b border-neutral-700/50">
+                      <span className="text-xs font-semibold text-foreground">1v1 battles only</span>
+                      <Switch
+                        checked={soloWinLoss}
+                        onCheckedChange={(checked) => {
+                          startTransition(() => {
+                            router.push(`/emcees/all${buildQuery({ page: 1, showWinLoss, soloWinLoss: checked })}`, { scroll: false });
+                          });
+                        }}
+                        className="data-[state=checked]:bg-primary"
+                      />
+                    </div>
+                  )}
                   
                   <div className="flex flex-col bg-neutral-700/50 pb-1 pt-1">
                     <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">

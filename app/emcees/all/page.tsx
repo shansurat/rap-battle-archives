@@ -31,11 +31,25 @@ async function EmceeBrowser({
   const nonTournament = (resolvedParams.nonTournament as string) || "show";
   const nonWinners = (resolvedParams.nonWinners as string) || "show";
   const showWinLoss = resolvedParams.showWinLoss === "true";
+  const soloWinLoss = resolvedParams.soloWinLoss === "true";
+  const winLossAccuracyData = await getWinLossAccuracy();
+  const winLossAccuracy = winLossAccuracyData.percentage;
 
-  const [allEmcees, winLossAccuracy] = await Promise.all([
-    getCachedEmcees(),
-    getWinLossAccuracy()
-  ]);
+  let allEmcees: any[] = [];
+  try {
+    allEmcees = await getCachedEmcees();
+  } catch (error) {
+    console.error("Failed to fetch emcees:", error);
+  }
+
+  if (soloWinLoss) {
+    allEmcees = allEmcees.map(e => ({
+      ...e,
+      wins: e.wins1v1 || 0,
+      losses: e.losses1v1 || 0,
+      draws: e.draws1v1 || 0
+    }));
+  }
 
   // Extract unique crews and regions for dropdowns
   const availableCrews = Array.from(
@@ -177,9 +191,10 @@ async function EmceeBrowser({
         zeroBattles={zeroBattles}
         nonTournament={nonTournament}
         showWinLoss={showWinLoss}
-        winLossAccuracy={winLossAccuracy.percentage}
-        missingRecords={winLossAccuracy.missingRecords}
-        missingBattles={winLossAccuracy.missingBattles}
+        soloWinLoss={soloWinLoss}
+        winLossAccuracy={soloWinLoss ? winLossAccuracyData.percentage1v1 : winLossAccuracyData.percentage}
+        missingRecords={soloWinLoss ? winLossAccuracyData.missingRecords1v1 : winLossAccuracyData.missingRecords}
+        missingBattles={soloWinLoss ? winLossAccuracyData.missingBattles1v1 : winLossAccuracyData.missingBattles}
         availableCrews={availableCrews}
         availableRegions={availableRegions}
       />

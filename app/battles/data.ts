@@ -89,12 +89,16 @@ export const getWinLossAccuracy = unstable_cache(
     let from = 0;
     const missingBattles: string[] = [];
 
+    let totalJudgedBattles1v1 = 0;
+    let battlesWithResults1v1 = 0;
+    const missingBattles1v1: string[] = [];
+
     const nowMs = Date.now();
 
     while (true) {
       const { data, error } = await supabase
         .from("battles")
-        .select("id, is_promo, is_tryout, winner, slug, event:events(date)")
+        .select("id, is_promo, is_tryout, winner, slug, match_format, event:events(date)")
         .eq("status", "published")
         .range(from, from + SUPABASE_PAGE_SIZE - 1);
 
@@ -118,13 +122,18 @@ export const getWinLossAccuracy = unstable_cache(
         const isUnjudged = row.winner && Array.isArray(row.winner) && row.winner.includes('Unjudged');
 
         if (!row.is_promo && !row.is_tryout && !isUpcoming && !isUnjudged) {
+          const is1v1 = row.match_format === '1v1';
           totalJudgedBattles++;
+          if (is1v1) totalJudgedBattles1v1++;
+
           const hasResult = row.winner && Array.isArray(row.winner) && row.winner.length > 0;
           if (hasResult) {
             battlesWithResults++;
+            if (is1v1) battlesWithResults1v1++;
           } else if (row.slug) {
             const prettyName = row.slug.split('-').map((word: string) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
             missingBattles.push(prettyName);
+            if (is1v1) missingBattles1v1.push(prettyName);
           }
         }
       }
@@ -134,11 +143,20 @@ export const getWinLossAccuracy = unstable_cache(
       from += SUPABASE_PAGE_SIZE;
     }
 
-    if (totalJudgedBattles === 0) return { percentage: "0.0", missingRecords: 0, missingBattles: [] };
+    if (totalJudgedBattles === 0) {
+      return { 
+        percentage: "0.0", missingRecords: 0, missingBattles: [],
+        percentage1v1: "0.0", missingRecords1v1: 0, missingBattles1v1: []
+      };
+    }
+    
     return {
       percentage: ((battlesWithResults / totalJudgedBattles) * 100).toFixed(1),
       missingRecords: totalJudgedBattles - battlesWithResults,
-      missingBattles
+      missingBattles,
+      percentage1v1: totalJudgedBattles1v1 > 0 ? ((battlesWithResults1v1 / totalJudgedBattles1v1) * 100).toFixed(1) : "0.0",
+      missingRecords1v1: totalJudgedBattles1v1 - battlesWithResults1v1,
+      missingBattles1v1,
     };
   },
   ["win-loss-accuracy-v1"],

@@ -20,6 +20,7 @@ export async function loadMoreEmcees({
   zeroBattles = "show",
   nonTournament = "show",
   nonWinners = "show",
+  soloWinLoss = "false",
 }: {
   page?: number;
   searchQuery?: string;
@@ -32,6 +33,7 @@ export async function loadMoreEmcees({
   zeroBattles?: string;
   nonTournament?: string;
   nonWinners?: string;
+  soloWinLoss?: string;
 }) {
   const PAGE_SIZE = 12;
   const from = (page - 1) * PAGE_SIZE;
@@ -42,6 +44,15 @@ export async function loadMoreEmcees({
     mappedEmcees = await getCachedEmcees();
   } catch (error: any) {
     throw new Error(error.message || "Failed to load emcees.");
+  }
+
+  if (soloWinLoss === "true") {
+    mappedEmcees = mappedEmcees.map(e => ({
+      ...e,
+      wins: e.wins1v1 || 0,
+      losses: e.losses1v1 || 0,
+      draws: e.draws1v1 || 0
+    }));
   }
 
   let filtered = mappedEmcees;

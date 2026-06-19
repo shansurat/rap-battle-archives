@@ -68,12 +68,6 @@ export function EmceeCard({ emcee, showWinLoss = false }: { emcee: any; showWinL
                       <span className="text-xs sm:text-sm font-bold font-mono">{emcee.losses}</span>
                     </div>
                   )}
-                  {(emcee.draws || 0) > 0 && (
-                    <div className="flex items-center gap-1.5 text-neutral-400" title="Draws">
-                      <Scale className="h-4 w-4" />
-                      <span className="text-xs sm:text-sm font-bold font-mono">{emcee.draws}</span>
-                    </div>
-                  )}
                   {(emcee.tournamentsWon || 0) > 0 && (
                     <div className="flex items-center gap-1.5 text-foreground" title="Tournaments won">
                       <Trophy solid={false} className="h-4 w-4 text-amber-500" />
