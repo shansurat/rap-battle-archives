@@ -17,6 +17,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Switch } from "@/components/ui/switch";
 import { EmceeSearch } from "./emcee-search";
 
@@ -37,6 +38,8 @@ export function InfiniteEmceesGrid({
   nonWinners = "show",
   showWinLoss = false,
   winLossAccuracy,
+  missingRecords,
+  missingBattles = [],
 }: {
   initialEmcees: any[];
   totalCount: number;
@@ -54,6 +57,8 @@ export function InfiniteEmceesGrid({
   nonWinners?: string;
   showWinLoss?: boolean;
   winLossAccuracy?: string;
+  missingRecords?: number;
+  missingBattles?: string[];
 }) {
   const router = useRouter();
   const [emcees, setEmcees] = useState<any[]>(initialEmcees);
@@ -668,7 +673,35 @@ export function InfiniteEmceesGrid({
         <div className="bg-primary/10 border border-primary/20 text-primary px-4 py-3 rounded-none text-xs mb-[-1rem] flex gap-2">
           <Info className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
           <div className="flex-1">
-            <strong>Note:</strong> Win/Loss records are based on available judging data. Currently, <strong>{winLossAccuracy}%</strong> of judged (non-promo) battles have results recorded.
+            <strong>Note:</strong> Win/Loss records are based on available judging data. Currently, <strong>{winLossAccuracy}%</strong> of judged (non-promo) battles have results recorded.{" "}
+            {missingRecords && missingRecords > 0 ? (
+              <span className="inline-block">
+                There are{" "}
+                <TooltipProvider delayDuration={0}>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <span className="underline decoration-dotted underline-offset-4 cursor-help opacity-90 hover:opacity-100 transition-opacity">
+                        <strong>{missingRecords}</strong> judged battles
+                      </span>
+                    </TooltipTrigger>
+                    <TooltipContent side="top" align="center" className="max-w-[300px] bg-neutral-900 border-neutral-800 text-neutral-300 p-3">
+                      <p className="font-bold text-white text-xs mb-2 uppercase tracking-widest">Missing Results</p>
+                      <ul className="text-xs space-y-1">
+                        {missingBattles.slice(0, 10).map((b, i) => (
+                          <li key={i} className="truncate">
+                            • {b}
+                          </li>
+                        ))}
+                        {missingBattles.length > 10 && (
+                          <li className="text-neutral-500 italic mt-1">...and {missingBattles.length - 10} more</li>
+                        )}
+                      </ul>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+                {" "}that do not have any recorded results yet.
+              </span>
+            ) : null}
             {["win-loss", "wins", "losses", "win-rate"].includes(sortBy) && (
               <span className="block mt-1 opacity-80 text-[11px]">
                 Emcees with 0 wins and 0 losses are hidden when sorting by win/loss metrics.

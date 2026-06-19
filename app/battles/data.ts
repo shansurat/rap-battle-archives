@@ -87,11 +87,14 @@ export const getWinLossAccuracy = unstable_cache(
     let totalJudgedBattles = 0;
     let battlesWithResults = 0;
     let from = 0;
+    const missingBattles: string[] = [];
+
+    const nowMs = Date.now();
 
     while (true) {
       const { data, error } = await supabase
         .from("battles")
-        .select("id, is_promo, winner")
+        .select("id, is_promo, is_tryout, winner, slug, event:events(date)")
         .eq("status", "published")
         .range(from, from + SUPABASE_PAGE_SIZE - 1);
 
@@ -102,10 +105,26 @@ export const getWinLossAccuracy = unstable_cache(
       if (!data || data.length === 0) break;
 
       for (const row of data) {
-        if (!row.is_promo) {
+        let isUpcoming = false;
+        // The event object might be an array or an object depending on the relationship
+        const eventData = Array.isArray(row.event) ? row.event[0] : row.event;
+        if (eventData && eventData.date) {
+          const dateMs = new Date(eventData.date).getTime();
+          if (dateMs > nowMs) {
+            isUpcoming = true;
+          }
+        }
+
+        const isUnjudged = row.winner && Array.isArray(row.winner) && row.winner.includes('Unjudged');
+
+        if (!row.is_promo && !row.is_tryout && !isUpcoming && !isUnjudged) {
           totalJudgedBattles++;
-          if (row.winner && Array.isArray(row.winner) && row.winner.length > 0 && !row.winner.includes('Draw') && !row.winner.includes('Unjudged')) {
+          const hasResult = row.winner && Array.isArray(row.winner) && row.winner.length > 0;
+          if (hasResult) {
             battlesWithResults++;
+          } else if (row.slug) {
+            const prettyName = row.slug.split('-').map((word: string) => word.charAt(0).toUpperCase() + word.slice(1)).join(' ');
+            missingBattles.push(prettyName);
           }
         }
       }
@@ -115,8 +134,12 @@ export const getWinLossAccuracy = unstable_cache(
       from += SUPABASE_PAGE_SIZE;
     }
 
-    if (totalJudgedBattles === 0) return "0.0";
-    return ((battlesWithResults / totalJudgedBattles) * 100).toFixed(1);
+    if (totalJudgedBattles === 0) return { percentage: "0.0", missingRecords: 0, missingBattles: [] };
+    return {
+      percentage: ((battlesWithResults / totalJudgedBattles) * 100).toFixed(1),
+      missingRecords: totalJudgedBattles - battlesWithResults,
+      missingBattles
+    };
   },
   ["win-loss-accuracy-v1"],
   { revalidate: 3600, tags: ["battles"] }

@@ -176,9 +176,10 @@ async function EmceeBrowser({
         avatarless={avatarless}
         zeroBattles={zeroBattles}
         nonTournament={nonTournament}
-        nonWinners={nonWinners}
         showWinLoss={showWinLoss}
-        winLossAccuracy={winLossAccuracy}
+        winLossAccuracy={winLossAccuracy.percentage}
+        missingRecords={winLossAccuracy.missingRecords}
+        missingBattles={winLossAccuracy.missingBattles}
         availableCrews={availableCrews}
         availableRegions={availableRegions}
       />
