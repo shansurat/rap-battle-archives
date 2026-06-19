@@ -173,7 +173,7 @@ export function InfiniteEmceesGrid({
             <div className="flex items-center gap-3 sm:hidden">
               <button
                 type="button"
-                className={cn("flex items-center justify-center transition-colors outline-none", isMobileFiltersOpen ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                className={cn("flex items-center justify-center transition-colors outline-none", isMobileFiltersOpen ? "text-foreground" : "text-muted-foreground hover:text-white")}
                 onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
               >
                 <SlidersHorizontal className="w-4 h-4" />
@@ -198,9 +198,9 @@ export function InfiniteEmceesGrid({
             {/* Crew Dropdown */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-card data-[state=open]:text-foreground transition-colors outline-none cursor-pointer border-b border-border/50 sm:border-none bg-transparent">
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-400 hover:text-white data-[state=open]:bg-neutral-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-neutral-700/50 sm:border-none bg-transparent">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Crew</span>
+                    <span className="text-[11px] text-neutral-500 normal-case sm:hidden">Crew</span>
                     <span className={cn(crew !== "any" ? "text-foreground" : "sm:inline-block hidden")}>{crew === "any" ? "Crew" : crew}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -208,7 +208,7 @@ export function InfiniteEmceesGrid({
                       <div
                         role="button"
                         tabIndex={0}
-                        className="text-muted-foreground hover:text-foreground opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-30 p-1 rounded-none pointer-events-auto"
+                        className="text-muted-foreground hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-30 p-1 rounded-none pointer-events-auto"
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -225,19 +225,17 @@ export function InfiniteEmceesGrid({
                   </div>
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-card border-none rounded-none rounded-none-b-sm rounded-none-tr-sm p-0 z-30">
-                <div className="flex flex-col bg-muted/50">
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-neutral-800 border-none rounded-none rounded-none-b-sm rounded-none-tr-sm p-0 z-50">
+                <div className="flex flex-col bg-neutral-700/50">
                   {availableCrews.map((c) => (
                     <DropdownMenuItem 
                       key={c} 
-                      className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-b border-border/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", crew === c ? "text-foreground font-bold bg-muted" : "text-muted-foreground bg-card")}
-                      onSelect={() => {
-                        startTransition(() => {
-                          router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: c, region: region, battleRange: battleRange, sortBy: sortBy, sortOrder: sortOrder })}`, { scroll: false });
-                        });
-                      }}
+                      asChild
+                      className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-neutral-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", crew === c ? "text-white font-bold bg-neutral-700" : "text-neutral-300 bg-neutral-800")}
                     >
-                      {c}
+                      <Link href={`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: c, region: region, battleRange: battleRange, sortBy: sortBy, sortOrder: sortOrder })}`} scroll={false} className="w-full">
+                        {c}
+                      </Link>
                     </DropdownMenuItem>
                   ))}
                 </div>
@@ -247,9 +245,9 @@ export function InfiniteEmceesGrid({
             {/* Region Dropdown */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-card data-[state=open]:text-foreground transition-colors outline-none cursor-pointer border-b border-border/50 sm:border-none bg-transparent">
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-400 hover:text-white data-[state=open]:bg-neutral-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-neutral-700/50 sm:border-none bg-transparent">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Region</span>
+                    <span className="text-[11px] text-neutral-500 normal-case sm:hidden">Region</span>
                     <span className={cn(region !== "any" ? "text-foreground" : "sm:inline-block hidden")}>{region === "any" ? "Region" : region}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -257,7 +255,7 @@ export function InfiniteEmceesGrid({
                       <div
                         role="button"
                         tabIndex={0}
-                        className="text-muted-foreground hover:text-foreground opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-30 p-1 rounded-none pointer-events-auto"
+                        className="text-muted-foreground hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-30 p-1 rounded-none pointer-events-auto"
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -274,19 +272,17 @@ export function InfiniteEmceesGrid({
                   </div>
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-card border-none rounded-none rounded-none-b-sm rounded-none-tr-sm p-0 z-30">
-                <div className="flex flex-col bg-muted/50">
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-neutral-800 border-none rounded-none rounded-none-b-sm rounded-none-tr-sm p-0 z-50">
+                <div className="flex flex-col bg-neutral-700/50">
                   {availableRegions.map((r) => (
                     <DropdownMenuItem 
                       key={r} 
-                      className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-b border-border/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", region === r ? "text-foreground font-bold bg-muted" : "text-muted-foreground bg-card")}
-                      onSelect={() => {
-                        startTransition(() => {
-                          router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: crew, region: r, battleRange: battleRange, sortBy: sortBy, sortOrder: sortOrder })}`, { scroll: false });
-                        });
-                      }}
+                      asChild
+                      className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-neutral-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", region === r ? "text-white font-bold bg-neutral-700" : "text-neutral-300 bg-neutral-800")}
                     >
-                      {r}
+                      <Link href={`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: crew, region: r, battleRange: battleRange, sortBy: sortBy, sortOrder: sortOrder })}`} scroll={false} className="w-full">
+                        {r}
+                      </Link>
                     </DropdownMenuItem>
                   ))}
                 </div>
@@ -296,9 +292,9 @@ export function InfiniteEmceesGrid({
             {/* BattleRange Dropdown */}
             <DropdownMenu modal={false}>
               <DropdownMenuTrigger asChild>
-                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-card data-[state=open]:text-foreground transition-colors outline-none cursor-pointer border-b border-border/50 sm:border-none bg-transparent">
+                <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-400 hover:text-white data-[state=open]:bg-neutral-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-neutral-700/50 sm:border-none bg-transparent">
                   <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Battles</span>
+                    <span className="text-[11px] text-neutral-500 normal-case sm:hidden">Battles</span>
                     <span className={cn(battleRange !== "any" ? "text-foreground" : "sm:inline-block hidden")}>{battleRange === "any" ? "Battles" : battleRangeOptions.find(b => b.value === battleRange)?.label || battleRange}</span>
                   </div>
                   <div className="flex items-center gap-1.5">
@@ -306,7 +302,7 @@ export function InfiniteEmceesGrid({
                       <div
                         role="button"
                         tabIndex={0}
-                        className="text-muted-foreground hover:text-foreground opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-30 p-1 rounded-none pointer-events-auto"
+                        className="text-muted-foreground hover:text-white opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-30 p-1 rounded-none pointer-events-auto"
                         onPointerDown={(e) => e.stopPropagation()}
                         onClick={(e) => {
                           e.stopPropagation();
@@ -323,19 +319,17 @@ export function InfiniteEmceesGrid({
                   </div>
                 </div>
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-card border-none rounded-none rounded-none-b-sm rounded-none-tr-sm p-0 z-30">
-                <div className="flex flex-col bg-muted/50">
+              <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-neutral-800 border-none rounded-none rounded-none-b-sm rounded-none-tr-sm p-0 z-50">
+                <div className="flex flex-col bg-neutral-700/50">
                   {battleRangeOptions.map((b) => (
                     <DropdownMenuItem 
                       key={b.value} 
-                      className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-b border-border/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", battleRange === b.value ? "text-foreground font-bold bg-muted" : "text-muted-foreground bg-card")}
-                      onSelect={() => {
-                        startTransition(() => {
-                          router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: crew, region: region, battleRange: b.value, sortBy: sortBy, sortOrder: sortOrder })}`, { scroll: false });
-                        });
-                      }}
+                      asChild
+                      className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-neutral-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs", battleRange === b.value ? "text-white font-bold bg-neutral-700" : "text-neutral-300 bg-neutral-800")}
                     >
-                      {b.label}
+                      <Link href={`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), crew: crew, region: region, battleRange: b.value, sortBy: sortBy, sortOrder: sortOrder })}`} scroll={false} className="w-full">
+                        {b.label}
+                      </Link>
                     </DropdownMenuItem>
                   ))}
                 </div>
@@ -347,10 +341,10 @@ export function InfiniteEmceesGrid({
               <span className="hidden sm:inline-block text-[11px] text-muted-foreground capitalize shrink-0 sm:-mr-1">Sort By</span>
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                  <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-card data-[state=open]:text-foreground transition-colors outline-none cursor-pointer border-b border-border/50 sm:border-none bg-transparent">
+                  <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-400 hover:text-white data-[state=open]:bg-neutral-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-neutral-700/50 sm:border-none bg-transparent">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Sort By</span>
-                      <span className="text-foreground sm:text-muted-foreground group-hover:text-foreground sm:data-[state=open]:text-foreground">
+                      <span className="text-[11px] text-neutral-500 normal-case sm:hidden">Sort By</span>
+                      <span className="text-foreground sm:text-muted-foreground group-hover:text-white sm:data-[state=open]:text-white">
                         {sortBy === "name" ? (sortOrder === "asc" ? "Name (A-Z)" : "Name (Z-A)") 
                           : sortBy === "battles" ? (sortOrder === "desc" ? "Battles (Highest)" : "Battles (Lowest)") 
                           : sortBy === "tournaments" ? (sortOrder === "desc" ? "Tournaments Joined (Highest)" : "Tournaments Joined (Lowest)")
@@ -367,12 +361,12 @@ export function InfiniteEmceesGrid({
                     <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
                   </div>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[450px] overflow-y-auto bg-card border-none rounded-none rounded-none-b-sm py-1 px-0 z-30">
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                <DropdownMenuContent align="start" sideOffset={0} className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[450px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-neutral-800 border-none rounded-none rounded-none-b-sm py-1 px-0 z-50">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Name
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "name" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "name" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "name", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -380,7 +374,7 @@ export function InfiniteEmceesGrid({
                     A-Z
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "name" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "name" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "name", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -388,13 +382,13 @@ export function InfiniteEmceesGrid({
                     Z-A
                   </DropdownMenuItem>
 
-                  <DropdownMenuSeparator className="bg-muted/50 my-1" />
+                  <DropdownMenuSeparator className="bg-neutral-700/50 my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Battles
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "battles" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "battles" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "battles", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -402,7 +396,7 @@ export function InfiniteEmceesGrid({
                     Highest First
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "battles" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "battles" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "battles", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -410,13 +404,13 @@ export function InfiniteEmceesGrid({
                     Lowest First
                   </DropdownMenuItem>
                   
-                  <DropdownMenuSeparator className="bg-muted/50 my-1" />
+                  <DropdownMenuSeparator className="bg-neutral-700/50 my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Tournaments Joined
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "tournaments", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -424,7 +418,7 @@ export function InfiniteEmceesGrid({
                     Highest First
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "tournaments", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -432,13 +426,13 @@ export function InfiniteEmceesGrid({
                     Lowest First
                   </DropdownMenuItem>
 
-                  <DropdownMenuSeparator className="bg-muted/50 my-1" />
+                  <DropdownMenuSeparator className="bg-neutral-700/50 my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Tournaments Won
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments-won" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments-won" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "tournaments-won", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -446,7 +440,7 @@ export function InfiniteEmceesGrid({
                     Highest First
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments-won" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "tournaments-won" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "tournaments-won", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -454,13 +448,13 @@ export function InfiniteEmceesGrid({
                     Lowest First
                   </DropdownMenuItem>
 
-                  <DropdownMenuSeparator className="bg-muted/50 my-1" />
+                  <DropdownMenuSeparator className="bg-neutral-700/50 my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Win Rate
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-rate" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-rate" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "win-rate", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -468,7 +462,7 @@ export function InfiniteEmceesGrid({
                     Highest First
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-rate" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-rate" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "win-rate", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -476,13 +470,13 @@ export function InfiniteEmceesGrid({
                     Lowest First
                   </DropdownMenuItem>
 
-                  <DropdownMenuSeparator className="bg-muted/50 my-1" />
+                  <DropdownMenuSeparator className="bg-neutral-700/50 my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Win-Loss Record
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-loss" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-loss" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "win-loss", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -490,7 +484,7 @@ export function InfiniteEmceesGrid({
                     Highest First
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-loss" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "win-loss" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "win-loss", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -498,13 +492,13 @@ export function InfiniteEmceesGrid({
                     Lowest First
                   </DropdownMenuItem>
 
-                  <DropdownMenuSeparator className="bg-muted/50 my-1" />
+                  <DropdownMenuSeparator className="bg-neutral-700/50 my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Total Wins
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "wins" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "wins" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "wins", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -512,7 +506,7 @@ export function InfiniteEmceesGrid({
                     Highest First
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "wins" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "wins" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "wins", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -520,13 +514,13 @@ export function InfiniteEmceesGrid({
                     Lowest First
                   </DropdownMenuItem>
 
-                  <DropdownMenuSeparator className="bg-muted/50 my-1" />
+                  <DropdownMenuSeparator className="bg-neutral-700/50 my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Total Losses
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "losses" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "losses" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "losses", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -534,7 +528,7 @@ export function InfiniteEmceesGrid({
                     Highest First
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "losses" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "losses" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "losses", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -542,12 +536,12 @@ export function InfiniteEmceesGrid({
                     Lowest First
                   </DropdownMenuItem>
 
-                  <DropdownMenuSeparator className="bg-muted/50 my-1" />
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuSeparator className="bg-neutral-700/50 my-1" />
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Total Views
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "views", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -555,7 +549,7 @@ export function InfiniteEmceesGrid({
                     Highest First
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "views", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -563,13 +557,13 @@ export function InfiniteEmceesGrid({
                     Lowest First
                   </DropdownMenuItem>
 
-                  <DropdownMenuSeparator className="bg-muted/50 my-1" />
+                  <DropdownMenuSeparator className="bg-neutral-700/50 my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                     Recently Published
                   </DropdownMenuLabel>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "desc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "published", sortOrder: "desc" })}`, { scroll: false }));
                     }}
@@ -577,7 +571,7 @@ export function InfiniteEmceesGrid({
                     Most Recent
                   </DropdownMenuItem>
                   <DropdownMenuItem 
-                    className={cn("cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "asc" ? "text-foreground font-bold" : "text-muted-foreground")}
+                    className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "published" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}
                     onSelect={() => {
                       startTransition(() => router.push(`/emcees/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sortBy: "published", sortOrder: "asc" })}`, { scroll: false }));
                     }}
@@ -592,16 +586,16 @@ export function InfiniteEmceesGrid({
             <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
               <DropdownMenu modal={false}>
                 <DropdownMenuTrigger asChild>
-                  <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-card data-[state=open]:text-foreground transition-colors outline-none cursor-pointer border-b border-border/50 sm:border-none bg-transparent">
+                  <div role="button" tabIndex={0} className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-neutral-400 hover:text-white data-[state=open]:bg-neutral-800 data-[state=open]:text-white transition-colors outline-none cursor-pointer border-b border-neutral-700/50 sm:border-none bg-transparent">
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Filters</span>
+                      <span className="text-[11px] text-neutral-500 normal-case sm:hidden">Filters</span>
                       <Eye className="w-4 h-4 transition-colors hidden sm:block" />
                     </div>
                     <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
                   </div>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" sideOffset={0} className="w-full sm:w-64 max-h-[500px] overflow-y-auto bg-card border-none rounded-none rounded-none-b-sm p-0 z-30">
-                  <div className="flex items-center justify-between px-3 py-2.5 border-b border-border/50">
+                <DropdownMenuContent align="end" sideOffset={0} className="w-full sm:w-64 max-h-[500px] overflow-y-auto bg-neutral-800 border-none rounded-none rounded-none-b-sm p-0 z-50">
+                  <div className="flex items-center justify-between px-3 py-2.5 border-b border-neutral-700/50">
                     <span className="text-xs font-semibold text-foreground">Show win/loss record</span>
                     <Switch
                       checked={showWinLoss}
@@ -614,30 +608,30 @@ export function InfiniteEmceesGrid({
                     />
                   </div>
                   
-                  <div className="flex flex-col bg-muted/50 pb-1 pt-1">
-                    <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <div className="flex flex-col bg-neutral-700/50 pb-1 pt-1">
+                    <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                       Content Filters
                     </DropdownMenuLabel>
                     
-                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-b border-border/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground">
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-neutral-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-neutral-300">
                       <Link href={`/emcees/all${buildQuery({ page: 1, avatarless: avatarless === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
                         {avatarless === "show" ? "Hide avatarless emcees" : "Show avatarless emcees"}
                       </Link>
                     </DropdownMenuItem>
 
-                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-b border-border/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground">
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-neutral-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-neutral-300">
                       <Link href={`/emcees/all${buildQuery({ page: 1, zeroBattles: zeroBattles === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
                         {zeroBattles === "show" ? "Hide zero battle emcees" : "Show zero battle emcees"}
                       </Link>
                     </DropdownMenuItem>
 
-                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-b border-border/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground">
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-neutral-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-neutral-300">
                       <Link href={`/emcees/all${buildQuery({ page: 1, nonTournament: nonTournament === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
                         {nonTournament === "show" ? "Hide non-tournament emcees" : "Show non-tournament emcees"}
                       </Link>
                     </DropdownMenuItem>
 
-                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-muted focus:text-foreground data-[highlighted]:bg-muted data-[highlighted]:text-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground">
+                    <DropdownMenuItem asChild className="cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-neutral-300">
                       <Link href={`/emcees/all${buildQuery({ page: 1, nonWinners: nonWinners === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
                         {nonWinners === "show" ? "Hide non-winners" : "Show non-winners"}
                       </Link>
@@ -653,14 +647,14 @@ export function InfiniteEmceesGrid({
             <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
               <button
                 type="button"
-                className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "compact" ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "compact" ? "text-foreground" : "text-muted-foreground hover:text-white")}
                 onClick={() => setViewMode("compact")}
               >
                 <LayoutGrid className={cn("w-4 h-4 transition-colors", viewMode === "compact" ? "fill-current" : "")} />
               </button>
               <button
                 type="button"
-                className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "standard" ? "text-foreground" : "text-muted-foreground hover:text-foreground")}
+                className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "standard" ? "text-foreground" : "text-muted-foreground hover:text-white")}
                 onClick={() => setViewMode("standard")}
               >
                 <RectangleVertical className={cn("w-4 h-4 transition-colors", viewMode === "standard" ? "fill-current" : "")} />
