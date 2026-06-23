@@ -346,7 +346,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
           className={cn(
             "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all",
             activeTab === "details"
-              ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500"
+              ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500"
               : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"
           )}
         >
@@ -359,7 +359,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
           className={cn(
             "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all",
             activeTab === "battles"
-              ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500"
+              ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500"
               : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"
           )}
         >
@@ -372,7 +372,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
           className={cn(
             "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all",
             activeTab === "transcription"
-              ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500"
+              ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500"
               : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"
           )}
         >
@@ -385,7 +385,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
           className={cn(
             "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all",
             activeTab === "chapters"
-              ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500"
+              ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500"
               : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"
           )}
         >

@@ -273,7 +273,7 @@ export function OrganizationSheetManager() {
                 onClick={() => setActiveTab("details")}
                 onMouseDown={(e) => e.preventDefault()}
                 style={{ outline: 'none', boxShadow: 'none' }}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 transition-all ${activeTab === "details" ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
                 <FileText size={14} className={activeTab === "details" ? "text-neutral-300" : "text-neutral-600"} />
                 Details
@@ -283,7 +283,7 @@ export function OrganizationSheetManager() {
                 onClick={() => setActiveTab("events")}
                 onMouseDown={(e) => e.preventDefault()}
                 style={{ outline: 'none', boxShadow: 'none' }}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 border-l border-neutral-800 transition-all ${activeTab === "events" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 border-l border-neutral-800 transition-all ${activeTab === "events" ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
                 <Calendar size={14} className={activeTab === "events" ? "text-neutral-300" : "text-neutral-600"} />
                 Events
@@ -293,7 +293,7 @@ export function OrganizationSheetManager() {
                 onClick={() => setActiveTab("tournaments")}
                 onMouseDown={(e) => e.preventDefault()}
                 style={{ outline: 'none', boxShadow: 'none' }}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 border-l border-neutral-800 transition-all ${activeTab === "tournaments" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 focus:outline-none  focus-visible:outline-none  active:outline-none active:ring-0 border-l border-neutral-800 transition-all ${activeTab === "tournaments" ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
                 <Trophy size={14} className={activeTab === "tournaments" ? "text-neutral-300" : "text-neutral-600"} />
                 Tournaments

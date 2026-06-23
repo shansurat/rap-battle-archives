@@ -71,7 +71,7 @@ const TranscriptionLine = memo(({
       className={cn(
         "group flex items-center gap-4 py-1.5 transition-all duration-150 px-6 cursor-pointer",
         isActive
-          ? "opacity-100 bg-white/[0.06] border-l-2 border-l-purple-500"
+          ? "opacity-100 bg-white/[0.06] border-l border-l-purple-500"
           : "opacity-60 hover:opacity-100 hover:bg-white/[0.03] border-l-2 border-l-transparent"
       )}
     >
@@ -827,7 +827,7 @@ export default function YoutubeVideoTranscriptionTab({
                       ]
                     }]);
                   }}
-                  className="w-full py-4 mt-8 rounded-none border-2 border-dashed border-neutral-800 hover:border-neutral-600 hover:bg-neutral-900/30 text-neutral-600 hover:text-neutral-400 transition-all text-xs font-bold uppercase tracking-[0.2em]"
+                  className="w-full py-4 mt-8 rounded-none border border-dashed border-neutral-800 hover:border-neutral-600 hover:bg-neutral-900/30 text-neutral-600 hover:text-neutral-400 transition-all text-xs font-bold uppercase tracking-[0.2em]"
                 >
                   + Add New Bar
                 </button>

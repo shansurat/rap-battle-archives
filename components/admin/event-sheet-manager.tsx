@@ -374,7 +374,7 @@ export function EventSheetManager() {
                 type="button"
                 onClick={() => setActiveTab("details")}
                 onMouseDown={(e) => e.preventDefault()}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === "details" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest transition-all ${activeTab === "details" ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
                 <FileText size={14} className={activeTab === "details" ? "text-neutral-300" : "text-neutral-600"} />
                 Details
@@ -383,7 +383,7 @@ export function EventSheetManager() {
                 type="button"
                 onClick={() => setActiveTab("battles")}
                 onMouseDown={(e) => e.preventDefault()}
-                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 transition-all ${activeTab === "battles" ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
+                className={`flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 transition-all ${activeTab === "battles" ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500" : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900"}`}
               >
                 <Swords size={14} className={activeTab === "battles" ? "text-neutral-300" : "text-neutral-600"} />
                 Battles

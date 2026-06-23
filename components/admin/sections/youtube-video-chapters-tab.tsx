@@ -95,7 +95,7 @@ const ChapterRow = memo(({
     <div
       ref={innerRef}
       className={cn(
-        "group flex items-center gap-4 py-2 transition-all duration-150 px-6 cursor-pointer border-l-2",
+        "group flex items-center gap-4 py-2 transition-all duration-150 px-6 cursor-pointer border-l",
         isActive
           ? "opacity-100 bg-white/[0.06] border-l-purple-500 "
           : "opacity-60 hover:opacity-100 hover:bg-white/[0.03] border-l-transparent"

@@ -502,7 +502,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             className={cn(
               "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest !outline-none !ring-0 transition-all",
               mode === "transcribe" 
-                ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" 
+                ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500" 
                 : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900 disabled:opacity-30"
             )}
           >
@@ -516,7 +516,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             className={cn(
               "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 transition-all",
               mode === "chapters" 
-                ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" 
+                ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500" 
                 : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900 disabled:opacity-30"
             )}
           >
@@ -530,7 +530,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             className={cn(
               "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 transition-all",
               mode === "cleanup" 
-                ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" 
+                ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500" 
                 : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900 disabled:opacity-30"
             )}
           >
@@ -544,7 +544,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
             className={cn(
               "flex flex-1 items-center justify-center gap-2 py-3.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 !outline-none !ring-0 transition-all",
               mode === "sync" 
-                ? "bg-neutral-900/50 text-neutral-300 border-b-2 border-b-purple-500" 
+                ? "bg-neutral-900/50 text-neutral-300 border-b border-b-purple-500" 
                 : "text-neutral-500 hover:text-neutral-200 hover:bg-neutral-900 disabled:opacity-30"
             )}
           >
