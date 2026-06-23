@@ -53,7 +53,7 @@ async function EmceeGrid() {
       <section>
         <div className="flex items-end justify-between border-b border-border pb-2 mb-4">
           <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-            Recently Added
+            Recently Uploaded
           </h2>
           <Link href="/emcees/all" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/80 hover:text-muted-foreground transition-colors">
             Full Roster
