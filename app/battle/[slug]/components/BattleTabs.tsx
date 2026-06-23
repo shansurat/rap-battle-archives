@@ -3,6 +3,8 @@
 import { Shield, LucideIcon } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 
+import { Fragment } from "react";
+
 interface Tab {
   id: string;
   label: string;
@@ -15,6 +17,9 @@ interface BattleTabsProps {
   changeTab: (tab: string) => void;
   isSticky: boolean;
   battleName: string;
+  teamList?: any[][];
+  heroThumbnail?: string | null;
+  heroThumbnailFallback?: string | null;
 }
 
 export function BattleTabs({
@@ -22,7 +27,10 @@ export function BattleTabs({
   activeTab,
   changeTab,
   isSticky,
-  battleName
+  battleName,
+  teamList,
+  heroThumbnail,
+  heroThumbnailFallback
 }: BattleTabsProps) {
   return (
     <div className="sticky top-[64px] z-50 bg-black/80 backdrop-blur-xl border-b border-neutral-900">
@@ -33,25 +41,56 @@ export function BattleTabs({
             "flex items-center gap-4 transition-all duration-300 ease-in-out overflow-hidden shrink-0",
             isSticky ? "max-w-[400px] opacity-100" : "max-w-0 opacity-0"
           )}>
-            <div className="w-8 h-8 rounded-none bg-neutral-900 flex items-center justify-center border border-neutral-800 shrink-0">
-              <Shield className="w-4 h-4 text-neutral-600" />
+            {heroThumbnail ? (
+              <img 
+                src={heroThumbnail} 
+                className="w-8 h-8 rounded-none object-cover border border-neutral-800 shrink-0" 
+                alt="Battle thumbnail"
+                onError={(e) => {
+                  if (heroThumbnailFallback && e.currentTarget.src !== heroThumbnailFallback) {
+                    e.currentTarget.src = heroThumbnailFallback;
+                  } else {
+                    e.currentTarget.style.display = 'none';
+                  }
+                }}
+              />
+            ) : null}
+            <div className="flex items-center gap-1.5 md:gap-2 text-xs font-black tracking-tighter text-white truncate max-w-[300px] whitespace-nowrap">
+              {teamList ? (
+                teamList.map((team, idx) => (
+                  <Fragment key={idx}>
+                    {idx > 0 && (
+                      <span className="text-white/40 italic select-none uppercase tracking-tight text-[10px]">vs</span>
+                    )}
+                    <span className="flex items-center gap-1">
+                      {team.map((p: any, pIdx: number) => (
+                        <Fragment key={pIdx}>
+                          {pIdx > 0 && (
+                            <span className="text-white/30 font-black italic select-none">/</span>
+                          )}
+                          <span>{p.emcee?.stage_name || p.billed_as || "Unknown"}</span>
+                        </Fragment>
+                      ))}
+                    </span>
+                  </Fragment>
+                ))
+              ) : (
+                <span>{battleName}</span>
+              )}
             </div>
-            <span className="text-xs font-black uppercase tracking-tighter text-white truncate max-w-[300px] whitespace-nowrap">
-              {battleName}
-            </span>
           </div>
 
           {/* Left Spacer (Always grows) */}
           <div className="flex-1" />
 
           {/* Tabs List */}
-          <div className="flex items-center shrink-0">
+          <div className="flex items-center shrink-0 overflow-x-auto max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((tab) => (
               <button
                 key={tab.id}
                 onClick={() => changeTab(tab.id)}
                 className={cn(
-                  "relative flex items-center gap-3 px-10 py-6 text-[10px] font-black uppercase tracking-[0.3em] transition-all",
+                  "relative flex items-center gap-2 sm:gap-3 px-6 sm:px-10 py-5 sm:py-6 text-[10px] font-black uppercase tracking-[0.3em] transition-all whitespace-nowrap",
                   activeTab === tab.id
                     ? "text-neutral-300"
                     : "text-neutral-600 hover:text-neutral-400"

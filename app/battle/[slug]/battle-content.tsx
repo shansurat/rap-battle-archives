@@ -416,6 +416,10 @@ export function BattleContent({
     return null;
   }, [judgments, teamList]);
 
+  const matchupText = useMemo(() => {
+    return teamList.map(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown").join(" / ")).join(" vs ");
+  }, [teamList]);
+
 
 
 
@@ -557,7 +561,10 @@ export function BattleContent({
         activeTab={activeTab}
         changeTab={changeTab}
         isSticky={isSticky}
-        battleName={battle.name}
+        battleName={matchupText}
+        teamList={teamList}
+        heroThumbnail={heroThumbnail}
+        heroThumbnailFallback={heroThumbnailFallback}
       />
 
       <main className={cn(

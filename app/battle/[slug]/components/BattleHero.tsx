@@ -225,7 +225,7 @@ export function BattleHero({
           <div className="relative mb-5 md:mb-7 w-full">
             <h1 className={cn(
               "text-white max-w-7xl mx-auto  flex justify-center items-center gap-y-6 md:gap-y-10 gap-x-4 md:gap-x-6",
-              is1v1 ? "flex-col md:flex-row md:flex-nowrap" : "flex-col",
+              is1v1 ? "flex-col md:flex-row md:flex-wrap" : "flex-col",
               fontStyles.title
             )}>
               {teamList.map((team: any, idx: number) => (
