@@ -39,7 +39,7 @@ export function BattleTabs({
           {/* Sticky Title (Shows only when sticky) */}
           <div className={cn(
             "flex items-center gap-4 transition-all duration-300 ease-in-out overflow-hidden shrink-0",
-            isSticky ? "max-w-[400px] opacity-100" : "max-w-0 opacity-0"
+            isSticky ? "max-w-[200px] md:max-w-[400px] opacity-100" : "max-w-0 opacity-0"
           )}>
             {heroThumbnail ? (
               <img 
@@ -55,7 +55,7 @@ export function BattleTabs({
                 }}
               />
             ) : null}
-            <div className="flex items-center gap-1.5 md:gap-2 text-xs font-black tracking-tighter text-white truncate max-w-[300px] whitespace-nowrap">
+            <div className="flex items-center gap-1.5 md:gap-2 text-xs font-black tracking-tighter text-white truncate max-w-[140px] md:max-w-[300px] whitespace-nowrap">
               {teamList ? (
                 teamList.map((team, idx) => (
                   <Fragment key={idx}>
@@ -84,7 +84,7 @@ export function BattleTabs({
           <div className="flex-1" />
 
           {/* Tabs List */}
-          <div className="flex items-center shrink-0 overflow-x-auto max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+          <div className="flex items-center overflow-x-auto max-w-full [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {tabs.map((tab) => (
               <button
                 key={tab.id}

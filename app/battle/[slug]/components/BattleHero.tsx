@@ -21,6 +21,8 @@ interface BattleHeroProps {
   scoreDisplay: string | null;
   transcriptions: any[];
   rawTranscription: any;
+  isUploaded?: boolean;
+  hasJudgments?: boolean;
 }
 
 export function BattleHero({
@@ -30,7 +32,9 @@ export function BattleHero({
   heroThumbnailFallback,
   scoreDisplay,
   transcriptions,
-  rawTranscription
+  rawTranscription,
+  isUploaded = true,
+  hasJudgments = true
 }: BattleHeroProps) {
   const [showWinner, setShowWinner] = useState(false);
   const [showPublished, setShowPublished] = useState(false);
@@ -329,63 +333,87 @@ export function BattleHero({
           </div>
 
           {/* Streamlined Metadata Bar */}
-          <div className="grid grid-cols-2 md:grid-cols-4 lg:grid-cols-5 gap-8 md:gap-12 w-full max-w-4xl p-8 rounded-none-t-lg border-x border-t border-neutral-800 bg-neutral-900/30 backdrop-blur-md">
-            <button
-              onClick={() => setShowPublished(prev => !prev)}
-              className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all"
-              aria-label="Toggle between event date and published date"
-            >
-              <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600 group-hover:text-neutral-400 transition-colors">
-                {showPublished ? "Published Date" : "Event Date"}
-              </span>
-              <span className={cn(
-                "text-sm font-bold transition-all duration-300 tracking-tight",
-                showPublished ? "text-violet-400 font-extrabold" : "text-neutral-200"
-              )}>
-                {showPublished
-                  ? (battle.youtube_published_at ? formatDate(battle.youtube_published_at) : "Unknown")
-                  : (battle.event?.date ? formatDate(battle.event.date) : "Unknown")}
-              </span>
-            </button>
-            <TooltipProvider delayDuration={200}>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex flex-col gap-2 items-center cursor-default select-none group">
-                    <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600 group-hover:text-neutral-400 transition-colors">Total Views</span>
-                    <span className="text-sm font-bold text-neutral-200 group-hover:text-white transition-colors">{(battle.view_count || 0).toLocaleString()}</span>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" sideOffset={8} className="bg-black border border-neutral-800 text-neutral-400 text-[10px] py-1 px-2.5 font-bold tracking-wider rounded-none">
-                  {lastUpdatedText}
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-            <button
-              onClick={() => setShowWinner(prev => !prev)}
-              className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all"
-              aria-label="Toggle between judgment score and winner"
-            >
-              <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600 group-hover:text-neutral-400 transition-colors">
-                {showWinner ? "Winner" : "Judgement"}
-              </span>
-              <span className={cn(
-                "text-sm font-bold transition-all duration-300 tracking-tight",
-                !showWinner && "uppercase",
-                showWinner ? "text-yellow-500 font-extrabold" : (scoreDisplay ? "text-yellow-500" : "text-neutral-500")
-              )}>
-                {showWinner ? winnerDisplay : (scoreDisplay || "Unjudged")}
-              </span>
-            </button>
-            <div className="flex flex-col gap-2 items-center">
-              <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600">Transcription</span>
-              <div className="flex items-center gap-2">
-                <div className={cn("w-1.5 h-1.5 rounded-none", (transcriptions.length > 0 || rawTranscription) ? "bg-green-500 animate-pulse" : "bg-neutral-800")} />
-                <span className={cn("text-sm font-bold", (transcriptions.length > 0 || rawTranscription) ? "text-neutral-200" : "text-neutral-500")}>
-                  {(transcriptions.length > 0 || rawTranscription) ? (transcriptions.length > 0 ? "Transcribed" : "AI Raw") : "Pending"}
+          <div className={cn(
+            "grid gap-8 md:gap-12 w-full max-w-4xl p-8 rounded-none-t-lg border-x border-t border-neutral-800 bg-neutral-900/30 backdrop-blur-md",
+            isUploaded && hasJudgments ? "grid-cols-2 md:grid-cols-4 lg:grid-cols-5" :
+            isUploaded && !hasJudgments ? "grid-cols-2 md:grid-cols-4" :
+            !isUploaded && hasJudgments ? "grid-cols-2 md:grid-cols-3" : "grid-cols-2"
+          )}>
+            {isUploaded ? (
+              <button
+                onClick={() => setShowPublished(prev => !prev)}
+                className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all"
+                aria-label="Toggle between event date and published date"
+              >
+                <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600 group-hover:text-neutral-400 transition-colors">
+                  {showPublished ? "Published Date" : "Event Date"}
+                </span>
+                <span className={cn(
+                  "text-sm font-bold transition-all duration-300 tracking-tight",
+                  showPublished ? "text-violet-400 font-extrabold" : "text-neutral-200"
+                )}>
+                  {showPublished
+                    ? (battle.youtube_published_at ? formatDate(battle.youtube_published_at) : "Unknown")
+                    : (battle.event?.date ? formatDate(battle.event.date) : "Unknown")}
+                </span>
+              </button>
+            ) : (
+              <div className="flex flex-col gap-2 items-center select-none">
+                <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600">Event Date</span>
+                <span className="text-sm font-bold text-neutral-200 tracking-tight">
+                  {battle.event?.date ? formatDate(battle.event.date) : "Unknown"}
                 </span>
               </div>
-            </div>
-            <div className="hidden lg:flex flex-col gap-2 items-center">
+            )}
+
+            {isUploaded && (
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <div className="flex flex-col gap-2 items-center cursor-default select-none group">
+                      <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600 group-hover:text-neutral-400 transition-colors">Total Views</span>
+                      <span className="text-sm font-bold text-neutral-200 group-hover:text-white transition-colors">{(battle.view_count || 0).toLocaleString()}</span>
+                    </div>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" sideOffset={8} className="bg-black border border-neutral-800 text-neutral-400 text-[10px] py-1 px-2.5 font-bold tracking-wider rounded-none">
+                    {lastUpdatedText}
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            )}
+
+            {hasJudgments && (
+              <button
+                onClick={() => setShowWinner(prev => !prev)}
+                className="flex flex-col gap-2 items-center cursor-pointer select-none group focus:outline-none transition-all"
+                aria-label="Toggle between judgment score and winner"
+              >
+                <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600 group-hover:text-neutral-400 transition-colors">
+                  {showWinner ? "Winner" : "Judgement"}
+                </span>
+                <span className={cn(
+                  "text-sm font-bold transition-all duration-300 tracking-tight",
+                  !showWinner && "uppercase",
+                  showWinner ? "text-yellow-500 font-extrabold" : (scoreDisplay ? "text-yellow-500" : "text-neutral-500")
+                )}>
+                  {showWinner ? winnerDisplay : (scoreDisplay || "Unjudged")}
+                </span>
+              </button>
+            )}
+
+            {isUploaded && (
+              <div className="flex flex-col gap-2 items-center">
+                <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600">Transcription</span>
+                <div className="flex items-center gap-2">
+                  <div className={cn("w-1.5 h-1.5 rounded-none", (transcriptions.length > 0 || rawTranscription) ? "bg-green-500 animate-pulse" : "bg-neutral-800")} />
+                  <span className={cn("text-sm font-bold", (transcriptions.length > 0 || rawTranscription) ? "text-neutral-200" : "text-neutral-500")}>
+                    {(transcriptions.length > 0 || rawTranscription) ? (transcriptions.length > 0 ? "Transcribed" : "AI Raw") : "Pending"}
+                  </span>
+                </div>
+              </div>
+            )}
+
+            <div className={cn("flex flex-col gap-2 items-center", isUploaded ? "hidden lg:flex" : "flex")}>
               <span className="text-[9px] font-black uppercase tracking-widest text-neutral-600">Vocal Style</span>
               <span className="text-sm font-bold text-neutral-200 truncate">{battle.vocal_format?.replace('_', ' ') || "A Cappella"}</span>
             </div>

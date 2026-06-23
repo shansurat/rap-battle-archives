@@ -23,6 +23,7 @@ export function IntelTab({
   const videoParts = [...(battle.battle_youtube_parts || [])].sort(
     (a: any, b: any) => (a.part_index || 0) - (b.part_index || 0)
   );
+  const isUploaded = videoParts.length > 0;
 
   const totalViews = videoParts.reduce(
     (acc: number, part: any) => acc + (part.youtube_video?.view_count || 0),
@@ -211,11 +212,12 @@ export function IntelTab({
           </section>
 
           {/* Media Section */}
-          <section id="video" className="space-y-10 group/video">
-            <div className="flex items-center gap-4">
-              <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-neutral-800">Video Information</h4>
-              <div className="h-px flex-1 bg-neutral-900/50" />
-            </div>
+          {isUploaded && (
+            <section id="video" className="space-y-10 group/video">
+              <div className="flex items-center gap-4">
+                <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-neutral-800">Video Information</h4>
+                <div className="h-px flex-1 bg-neutral-900/50" />
+              </div>
 
             <div className="space-y-12">
               {videoParts.map((part: any, idx: number) => {
@@ -321,6 +323,7 @@ export function IntelTab({
               )}
             </div>
           </section>
+          )}
 
           {/* Technical Profile */}
           <section id="specs" className="space-y-10">
@@ -364,29 +367,7 @@ export function IntelTab({
             </div>
           </section>
 
-          {/* Related Battles Links */}
-          {teamList.flat().some((p: any) => p.emcee?.slug) && (
-            <section id="related" className="space-y-6 pt-10">
-              <div className="flex items-center gap-4">
-                <h4 className="text-[11px] font-black uppercase tracking-[0.4em] text-neutral-800">Emcee Profiles</h4>
-                <div className="h-px flex-1 bg-neutral-900/50" />
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {teamList.flat().filter((p: any) => p.emcee?.slug).map((p: any) => (
-                  <Link
-                    key={p.emcee.slug}
-                    href={`/emcee/${p.emcee.slug}`}
-                    className="flex items-center justify-between p-6 bg-neutral-900/30 border border-neutral-900 hover:border-neutral-700 transition-colors group"
-                  >
-                    <span className="text-sm font-bold text-neutral-300 group-hover:text-white transition-colors">
-                      More from {p.emcee.stage_name}
-                    </span>
-                    <ArrowRight className="w-5 h-5 text-neutral-600 group-hover:text-neutral-300 transition-colors" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
+
 
         </div>
 
@@ -398,9 +379,8 @@ export function IntelTab({
                 { id: "league", label: "League" },
                 ...(battle.tournament ? [{ id: "tournament", label: "Tournament" }] : []),
                 { id: "event", label: "Event Details" },
-                { id: "video", label: "Video Information" },
-                { id: "specs", label: "Specifications" },
-                ...(teamList.flat().some((p: any) => p.emcee?.slug) ? [{ id: "related", label: "Related Profiles" }] : [])
+                ...(isUploaded ? [{ id: "video", label: "Video Information" }] : []),
+                { id: "specs", label: "Specifications" }
               ].map((link) => (
                 <a
                   key={link.id}

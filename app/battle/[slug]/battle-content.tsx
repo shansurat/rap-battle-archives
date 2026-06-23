@@ -537,11 +537,14 @@ export function BattleContent({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const isUploaded = videoParts.length > 0;
+  const hasJudgments = judgments.length > 0;
+
   const tabs = [
     { id: "intel", label: "Intel", icon: Info },
-    { id: "watch", label: "Watch", icon: SquarePlay },
+    ...(isUploaded ? [{ id: "watch", label: "Watch", icon: SquarePlay }] : []),
     { id: "emcees", label: "Emcees", icon: SquareUser },
-    { id: "judgement", label: "Judgement", icon: ListChecks },
+    ...(hasJudgments ? [{ id: "judgement", label: "Judgement", icon: ListChecks }] : []),
   ];
 
   return (
@@ -554,6 +557,8 @@ export function BattleContent({
         scoreDisplay={scoreDisplay}
         transcriptions={transcriptions}
         rawTranscription={rawTranscription}
+        isUploaded={isUploaded}
+        hasJudgments={hasJudgments}
       />
 
       <BattleTabs 
