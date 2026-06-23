@@ -17,12 +17,12 @@ export function SiteFooter() {
           <Link href="/emcees" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             The Roster
           </Link>
-          <Link href="/crews" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
+          {/* <Link href="/crews" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Crews
           </Link>
           <Link href="/leagues" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Leagues
-          </Link>
+          </Link> */}
           <Link href="/battles" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Battles
           </Link>

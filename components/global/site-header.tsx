@@ -80,11 +80,11 @@ export function SiteHeader() {
 
   const navItems = [
     { name: "Roster", href: "/emcees" },
-    { name: "Crews", href: "/crews" },
-    { name: "Leagues", href: "/leagues" },
+    // { name: "Crews", href: "/crews" },
+    // { name: "Leagues", href: "/leagues" },
     { name: "Battles", href: "/battles" },
-    { name: "Tournaments", href: "/tournaments" },
-    { name: "Events", href: "/events" },
+    // { name: "Tournaments", href: "/tournaments" },
+    // { name: "Events", href: "/events" },
   ];
 
   return (
