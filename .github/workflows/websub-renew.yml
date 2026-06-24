@@ -1,0 +1,19 @@
+name: Renew YouTube WebSub Subscription
+
+on:
+  schedule:
+    # Runs every day at midnight UTC
+    - cron: '0 0 * * *'
+  workflow_dispatch: # Allows you to manually trigger it from the GitHub UI
+
+jobs:
+  renew-subscription:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Subscribe to FlipTop WebSub
+        run: |
+          curl -X POST "https://pubsubhubbub.appspot.com/subscribe" \
+            -d "hub.callback=https://rap-battle-archives.vercel.app/api/videos/listener" \
+            -d "hub.topic=https://www.youtube.com/xml/feeds/videos.xml?channel_id=UUp2kX06e9m1kX5x0iGkY6hQ" \
+            -d "hub.verify=async" \
+            -d "hub.mode=subscribe"
