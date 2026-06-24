@@ -6,7 +6,7 @@ import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn } from "@/lib/utils";
 import useSWR from "swr";
 import { createClient } from "@/lib/supabase/client";
-import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/transcription-utils";
+import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
 
 // Sub-components
 import { BattleHero } from "./components/BattleHero";

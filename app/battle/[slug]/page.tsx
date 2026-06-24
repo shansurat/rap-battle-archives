@@ -10,7 +10,7 @@ import { Shield, Trophy, Languages } from "@/components/ui/icons";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleContent } from "./battle-content";
-import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/transcription-utils";
+import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
 import { getBaseUrl } from "@/lib/utils";
 
 function formatDate(dateString: string) {
