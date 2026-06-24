@@ -13,7 +13,7 @@ import { BattleCardCompact } from "./battle-card-compact";
 import { BrowseDropdowns } from "./browse-dropdowns";
 
 export const metadata: Metadata = {
-  title: "Battles | Rap Battle Archives",
+  title: "Battles",
   description: "Explore the archive of battle rap matchups and recordings.",
 };
 

@@ -9,7 +9,7 @@ import { cn } from "@/lib/utils";
 import { Calendar, MapPin, Shield, ArrowRight, Music, Users, ExternalLink } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
-  title: "Events | Rap Battle Archives",
+  title: "Events",
   description: "Explore the live events, regional cards, and landmark battle nights.",
 };
 

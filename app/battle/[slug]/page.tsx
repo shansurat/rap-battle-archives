@@ -215,7 +215,7 @@ export default async function BattlePage({
 
   // Calculate matchup text for JSON-LD
   const matchupText = teamList.map(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ")).join(" vs ");
-  const orgName = battle.event?.organization?.name || "Rap Battle Archives";
+  const orgName = battle.event?.organization?.name || "RBA";
   const eventName = battle.event?.event_name || "Rap Battle";
   const defaultUrl = getBaseUrl();
   const battleUrl = `${defaultUrl}/battle/${slug}`;
@@ -365,12 +365,12 @@ export async function generateMetadata(
   const eventName = (battle.event as any)?.event_name;
   const contextSuffix = orgName && eventName ? ` | ${orgName} ${eventName}` : "";
   const title = `${matchupText}${contextSuffix}`;
-  const absoluteTitle = `${title} | Rap Battle Archives`;
+  const absoluteTitle = `${title} ▪ RBA`;
 
   // 4. Description Composition
   const dateStr = battle.date ? ` on ${new Date(battle.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}` : "";
   const scoreStr = scoreDisplay ? ` (Score: ${scoreDisplay})` : "";
-  const description = `Watch the full video, official judge decision${scoreStr}, detailed stats, and line-by-line synced lyric transcriptions for ${matchupText}${dateStr} at ${orgName || "Rap Battle"} ${eventName || "Archives"}.`;
+  const description = `Watch the full video, official judge decision${scoreStr}, detailed stats, and line-by-line synced lyric transcriptions for ${matchupText}${dateStr} at ${orgName || "RBA"} ${eventName || ""}.`;
 
   // 5. OpenGraph Images are automatically handled by opengraph-image.tsx
   // We don't need to specify them here unless we want to fallback

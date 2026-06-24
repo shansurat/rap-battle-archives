@@ -10,8 +10,8 @@ const defaultUrl = getBaseUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   title: {
-    default: "Rap Battle Archives",
-    template: "%s | Rap Battle Archives",
+    default: "Home ▪ RBA",
+    template: "%s ▪ RBA",
   },
   description: "An archive of battle rap matches, emcees, and events.",
   keywords: [
@@ -24,20 +24,20 @@ export const metadata: Metadata = {
     "Rap Event",
     "Acapella Rap",
   ],
-  authors: [{ name: "Rap Battle Archives" }],
-  creator: "Rap Battle Archives",
-  publisher: "Rap Battle Archives",
+  authors: [{ name: "RBA" }],
+  creator: "RBA",
+  publisher: "RBA",
   openGraph: {
     type: "website",
     locale: "en_US",
     url: defaultUrl,
-    title: "Rap Battle Archives",
+    title: "RBA",
     description: "An archive of battle rap matches, emcees, and events.",
-    siteName: "Rap Battle Archives",
+    siteName: "RBA",
   },
   twitter: {
     card: "summary_large_image",
-    title: "Rap Battle Archives",
+    title: "RBA",
     description: "An archive of battle rap matches, emcees, and events.",
   },
   formatDetection: {

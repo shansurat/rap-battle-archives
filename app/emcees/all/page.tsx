@@ -10,7 +10,7 @@ import { EmceeViewProvider } from "../emcee-view-context";
 import { BrowseDropdowns } from "../browse-dropdowns";
 
 export const metadata: Metadata = {
-  title: "All Emcees | Rap Battle Archives",
+  title: "All Emcees",
   description: "Browse the full roster of battle rappers.",
 };
 

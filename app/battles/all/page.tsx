@@ -9,7 +9,7 @@ import { getCachedBattles } from "../data";
 import { BattleSearch } from "../battle-search";
 
 export const metadata: Metadata = {
-  title: "All Battles | Rap Battle Archives",
+  title: "All Battles",
   description: "Explore the archive of all battle rap matchups.",
 };
 

@@ -11,7 +11,7 @@ import { EmceeSearch } from "./emcee-search";
 import { EmceeCard } from "./emcee-card";
 
 export const metadata: Metadata = {
-  title: "Roster | Rap Battle Archives",
+  title: "Roster",
   description: "A comprehensive archive of battle rappers — the roster.",
 };
 

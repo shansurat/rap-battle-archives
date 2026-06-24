@@ -397,7 +397,7 @@ export async function generateMetadata(
 
   const description =
     data.bio_markdown?.substring(0, 160)?.concat("...") ||
-    `Learn more about ${data.stage_name}, a rapper in the Rap Battle Archives.`;
+    `Learn more about ${data.stage_name}, a rapper in the RBA.`;
 
   return {
     title: data.stage_name,
@@ -406,7 +406,7 @@ export async function generateMetadata(
       canonical: `/emcee/${slug}`,
     },
     openGraph: {
-      title: `${data.stage_name} | Rap Battle Archives`,
+      title: `${data.stage_name} ▪ RBA`,
       description,
       type: "profile",
     },

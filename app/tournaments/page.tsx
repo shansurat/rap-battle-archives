@@ -9,8 +9,8 @@ import { cn } from "@/lib/utils";
 import { Trophy, Calendar, Shield, ArrowRight, Users, LayoutGrid } from "@/components/ui/icons";
 
 export const metadata: Metadata = {
-  title: "Tournaments | Rap Battle Archives",
-  description: "Browse the historic tournaments and league series in the archive.",
+  title: "Tournaments",
+  description: "Explore the different tournaments organized by leagues across the years.",
 };
 
 async function TournamentsGrid() {

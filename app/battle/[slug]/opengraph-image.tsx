@@ -1,7 +1,7 @@
 import { ImageResponse } from 'next/og';
 import { createClient } from "@/lib/supabase/server";
 
-export const alt = 'Rap Battle Archives Matchup';
+export const alt = 'RBA Matchup';
 export const size = {
   width: 1200,
   height: 630,
@@ -31,7 +31,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
     return new ImageResponse(
       (
         <div style={{ background: 'black', width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-          <h1 style={{ color: 'white', fontSize: 60, fontWeight: 'bold' }}>Rap Battle Archives</h1>
+          <h1 style={{ color: 'white', fontSize: 60, fontWeight: 'bold' }}>RBA</h1>
         </div>
       ),
       { ...size }
@@ -52,7 +52,7 @@ export default async function Image({ params }: { params: Promise<{ slug: string
   const team1Name = teamList[0]?.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ") || "Team 1";
   const team2Name = teamList[1]?.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ") || "Team 2";
   
-  const orgName = battle.event?.organization?.name || "Rap Battle Archives";
+  const orgName = battle.event?.organization?.name || "RBA";
   const eventName = battle.event?.event_name || "Official Match";
 
   return new ImageResponse(
