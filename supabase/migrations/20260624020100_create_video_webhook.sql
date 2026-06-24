@@ -8,10 +8,9 @@ SECURITY DEFINER
 AS $$
 BEGIN
   -- We use pg_net to send a POST request asynchronously.
-  -- Important: {{WEBHOOK_URL}} should be replaced with your actual production URL when deploying,
-  -- or http://host.docker.internal:3000/api/videos/auto-link if testing locally in Supabase docker.
+  -- Important: We've set this to your production domain. Make sure your latest code is deployed!
   PERFORM net.http_post(
-    url := '{{WEBHOOK_URL}}',
+    url := 'https://rapbattlearchives.site/api/videos/auto-link',
     headers := jsonb_build_object(
       'Content-Type', 'application/json',
       'Authorization', 'Bearer ' || current_setting('app.settings.webhook_secret', true)
