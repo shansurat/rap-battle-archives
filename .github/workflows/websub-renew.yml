@@ -14,6 +14,6 @@ jobs:
         run: |
           curl -X POST "https://pubsubhubbub.appspot.com/subscribe" \
             -d "hub.callback=https://rapbattlearchives.site/api/videos/listener" \
-            -d "hub.topic=https://www.youtube.com/xml/feeds/videos.xml?channel_id=UUp2kX06e9m1kX5x0iGkY6hQ" \
+            -d "hub.topic=https://www.youtube.com/xml/feeds/videos.xml?channel_id=UCBdHwFIE4AJWSa3Wxdu7bAQ" \
             -d "hub.verify=async" \
             -d "hub.mode=subscribe"
