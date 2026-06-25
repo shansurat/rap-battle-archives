@@ -24,6 +24,13 @@ jobs:
             exit 1
           fi
           
+          echo "Running discovery for missing videos..."
+          curl -X POST "$PRODUCTION_URL/api/videos/discover" \
+          -H "Authorization: Bearer $CRON_SECRET" \
+          -H "Content-Type: application/json" \
+          --fail-with-body
+          
+          echo "Running metadata sync for existing videos..."
           curl -X POST "$PRODUCTION_URL/api/videos/sync" \
           -H "Authorization: Bearer $CRON_SECRET" \
           -H "Content-Type: application/json" \
