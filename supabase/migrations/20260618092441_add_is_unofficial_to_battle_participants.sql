@@ -1,1 +1,1 @@
-ALTER TABLE battle_participants ADD COLUMN is_unofficial BOOLEAN DEFAULT false;
+ALTER TABLE battle_participants ADD COLUMN IF NOT EXISTS is_unofficial BOOLEAN DEFAULT false;
