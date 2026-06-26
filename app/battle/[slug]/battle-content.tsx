@@ -776,7 +776,7 @@ export function BattleContent({
         <div className="flex flex-col md:flex-row gap-6 md:gap-8">
           
           {/* Left Column: Poster & Quick Stats */}
-          <div className="w-full md:w-[230px] shrink-0 flex flex-col gap-4">
+          <div className="w-full md:w-[230px] shrink-0 flex flex-col gap-4 md:sticky md:top-24 self-start">
             <div className="relative aspect-[4/5] w-full bg-card border border-border rounded-none flex items-center justify-center overflow-hidden shadow-2xl z-20">
                {posterSrc ? (
                  <Image src={posterSrc} alt="Battle Event Poster" fill unoptimized className="object-cover" />
@@ -936,7 +936,7 @@ export function BattleContent({
               </div>
 
               {/* Right Side: Activity/Meta Sidebar */}
-              <div className="w-full lg:w-[230px] shrink-0 flex flex-col gap-8">
+              <div className="w-full lg:w-[230px] shrink-0 flex flex-col gap-8 lg:sticky lg:top-24 self-start">
                  
                  {/* Rating Form Placeholder */}
                  <div className="bg-card border border-border/50 rounded-none flex flex-col text-card-foreground text-xs shadow-md">
@@ -974,25 +974,8 @@ export function BattleContent({
                      Share...
                    </button>
                  </div>
-                 {/* Winner/Score */}
-                 <div className="flex flex-col gap-3">
-                   <div className="flex items-center gap-2 border-b border-border pb-2">
-                     <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">Results</h2>
-                   </div>
-                   <div className="text-sm font-bold text-card-foreground">
-                      {formattedScoreDisplay ? `Score: ${formattedScoreDisplay}` : (winnerDisplay || "Unjudged")}
-                   </div>
-                 </div>
-                 {/* Transcription */}
-                 <div className="flex flex-col gap-3">
-                   <div className="flex items-center gap-2 border-b border-border pb-2">
-                     <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">Transcription</h2>
-                   </div>
-                   <div className="flex items-center gap-2 text-sm font-bold text-card-foreground">
-                      <div className={cn("w-1.5 h-1.5 rounded-none", (transcriptions.length > 0 || rawTranscription) ? "bg-green-500" : "bg-muted")} />
-                      {(transcriptions.length > 0 || rawTranscription) ? "Available" : "Pending"}
-                   </div>
-                 </div>
+
+
 
               </div>
             </div>

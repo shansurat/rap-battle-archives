@@ -15,7 +15,7 @@ interface BattleTabsProps {
 
 export function BattleTabs({ tabs, activeTab, changeTab }: BattleTabsProps) {
   return (
-    <div className="flex items-center gap-6 border-b border-border/60 pb-px mb-6 overflow-x-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
+    <div className="sticky top-24 z-30 flex items-center gap-6 border-b border-border/60 pb-px mb-6 overflow-x-auto bg-background/95 backdrop-blur-md [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
       {tabs.map((tab) => (
         <button
           key={tab.id}
