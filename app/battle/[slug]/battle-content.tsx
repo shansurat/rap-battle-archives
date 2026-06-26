@@ -661,7 +661,7 @@ export function BattleContent({
     const totalViews = (battle.battle_youtube_parts || []).reduce((acc: number, p: any) => acc + (p.youtube_video?.view_count || 0), 0);
     const isViral = totalViews > 1000000;
     const isClassic = battle.effective_date && (new Date().getFullYear() - new Date(battle.effective_date).getFullYear()) >= 10;
-    const language = battle.primary_language ? `${battle.primary_language}-language` : "";
+    const language = battle.primary_language ? battle.primary_language : "";
     const format = battle.match_format ? formatMatchFormat(battle.match_format) : "1v1";
     const vocal = battle.vocal_format ? ` (${battle.vocal_format.replace('_', ' ').toLowerCase()})` : "";
 
@@ -679,6 +679,7 @@ export function BattleContent({
     const venue = battle.event?.venue_name;
     const locationStr = league && event ? ` at ${league}'s ${event}` : (event ? ` at ${event}` : "");
     const venueStr = venue ? `, held at ${venue}` : "";
+    const dateStr = battle.event?.date ? ` on ${new Date(battle.event.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : "";
 
     const tournament = battle.tournament;
     const division = battle.division;
@@ -731,7 +732,7 @@ export function BattleContent({
 
     if (!winnerDisplay || winnerDisplay === "Unjudged") {
       return (
-        <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+        <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
       );
     }
 
@@ -739,7 +740,7 @@ export function BattleContent({
       let drawText = "";
       if (scoreDisplay) drawText = ` resulting in a ${scoreDisplay} tie`;
       return (
-        <><span className="font-semibold text-foreground">A Draw</span> between <span className="font-semibold text-foreground">{formattedMatchup}</span>{drawText} in a {adjectives} rap battle{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+        <><span className="font-semibold text-foreground">A Draw</span> between <span className="font-semibold text-foreground">{formattedMatchup}</span>{drawText} in a {adjectives} rap battle{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
       );
     }
 
@@ -750,16 +751,16 @@ export function BattleContent({
     if (winners.length > 0 && losers.length > 0) {
       if (isNoShow) {
         return (
-          <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> won by default (no-show) against <span className="font-semibold text-foreground">{formatNamesList(losers)}</span> in a {adjectives} rap battle{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+          <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> won by default (no-show) against <span className="font-semibold text-foreground">{formatNamesList(losers)}</span> in a {adjectives} rap battle{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
         );
       }
       return (
-        <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> defeated <span className="font-semibold text-foreground">{formatNamesList(losers)}</span>{decisionText} in a {adjectives} rap battle{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+        <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> defeated <span className="font-semibold text-foreground">{formatNamesList(losers)}</span>{decisionText} in a {adjectives} rap battle{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
       );
     }
 
     return (
-      <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+      <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
     );
   };
 
@@ -785,18 +786,61 @@ export function BattleContent({
                )}
             </div>
             
-            <div className="flex flex-col gap-0 text-xs font-semibold text-muted-foreground mt-2 px-2">
-               <div className="flex justify-between py-1 border-b border-border/50">
-                 <span>Views</span>
-                 <span className="text-card-foreground">{(battle.view_count || 0).toLocaleString()}</span>
-               </div>
-               <div className="flex justify-between py-1 border-b border-border/50">
-                 <span>Date</span>
-                 <span className="text-card-foreground">
-                    {battle.event?.date ? new Date(battle.event.date).toLocaleDateString() : (battle.youtube_published_at ? new Date(battle.youtube_published_at).toLocaleDateString() : "Unknown")}
-                 </span>
-               </div>
-           </div>
+             <div className="flex flex-col gap-0 text-xs font-semibold text-muted-foreground mt-2 px-2">
+                <div className="flex justify-between py-1.5 border-b border-border/50">
+                  <span>Views</span>
+                  <span className="text-card-foreground">{(battle.view_count || 0).toLocaleString()}</span>
+                </div>
+                
+                {battle.battle_youtube_parts && battle.battle_youtube_parts.length > 0 && (() => {
+                   const totalDuration = battle.battle_youtube_parts.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0);
+                   if (totalDuration > 0) {
+                     const mins = Math.floor(totalDuration / 60);
+                     const secs = totalDuration % 60;
+                     return (
+                       <div className="flex justify-between py-1.5 border-b border-border/50">
+                         <span>Duration</span>
+                         <span className="text-card-foreground">{mins}:{secs.toString().padStart(2, '0')}</span>
+                       </div>
+                     );
+                   }
+                   return null;
+                })()}
+
+                {(battle.event?.date || battle.effective_date) && (
+                  <div className="flex justify-between py-1.5 border-b border-border/50">
+                    <span>Battle Date</span>
+                    <span className="text-card-foreground">
+                       {new Date(battle.event?.date || battle.effective_date).toLocaleDateString()}
+                    </span>
+                  </div>
+                )}
+
+                {battle.youtube_published_at && (
+                  <div className="flex justify-between py-1.5 border-b border-border/50">
+                    <span>Broadcast</span>
+                    <span className="text-card-foreground">
+                       {new Date(battle.youtube_published_at).toLocaleDateString()}
+                    </span>
+                  </div>
+                )}
+
+                <div className="flex flex-wrap gap-2 mt-3">
+                  {battle.match_format && (
+                    <span className="bg-muted/50 text-muted-foreground border border-border/50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">
+                      {formatMatchFormat(battle.match_format)}
+                    </span>
+                  )}
+                  {battle.vocal_format && (
+                    <span className="bg-muted/50 text-muted-foreground border border-border/50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">
+                      {battle.vocal_format}
+                    </span>
+                  )}
+                  {battle.tournament && <span className="bg-amber-500/5 text-amber-500/90 border border-amber-500/20 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">Tournament</span>}
+                  {battle.is_promo && <span className="bg-red-500/5 text-red-500/80 border border-red-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">Promo</span>}
+                  {battle.is_tryout && <span className="bg-blue-500/5 text-blue-500/80 border border-blue-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">Tryout</span>}
+                </div>
+            </div>
           </div>
 
           {/* Right Column: Main Info & Tabs */}
@@ -948,24 +992,7 @@ export function BattleContent({
                       {(transcriptions.length > 0 || rawTranscription) ? "Available" : "Pending"}
                    </div>
                  </div>
-                 {/* Metadata */}
-                 <div className="flex flex-col gap-3">
-                   <div className="flex items-center gap-2 border-b border-border pb-2">
-                     <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">Details</h3>
-                   </div>
-                   <ul className="flex flex-col gap-2 text-sm font-medium text-muted-foreground">
-                      <li className="flex justify-between items-start gap-4">
-                        <span className="text-muted-foreground">Format</span> 
-                        <span className="text-card-foreground text-right">{battle.match_format ? formatMatchFormat(battle.match_format) : "Standard"}</span>
-                      </li>
-                      {battle.tournament && (
-                        <li className="flex justify-between items-start gap-4">
-                          <span className="text-muted-foreground">Tournament</span> 
-                          <span className="text-card-foreground text-right max-w-[120px] line-clamp-2" title={battle.tournament.name}>{battle.tournament.name}</span>
-                        </li>
-                      )}
-                   </ul>
-                 </div>
+
               </div>
             </div>
           </div>

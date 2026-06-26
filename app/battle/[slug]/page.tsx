@@ -397,7 +397,7 @@ export async function generateMetadata(
   const isViral = totalViews > 1000000;
   
   const isClassic = battle.effective_date && (new Date().getFullYear() - new Date(battle.effective_date).getFullYear()) >= 10;
-  const language = battle.primary_language ? `${battle.primary_language}-language` : "";
+  const language = battle.primary_language ? battle.primary_language : "";
   const format = battle.match_format ? formatMatchFormat(battle.match_format) : "1v1";
   const vocal = battle.vocal_format ? ` (${battle.vocal_format.replace('_', ' ').toLowerCase()})` : "";
   
@@ -413,6 +413,7 @@ export async function generateMetadata(
   const venueName = (battle.event as any)?.venue_name;
   const locationStr = orgName && eventName ? ` at ${orgName}'s ${eventName}` : (eventName ? ` at ${eventName}` : "");
   const venueStr = venueName ? `, held at ${venueName}` : "";
+  const dateStr = (battle.event as any)?.date ? ` on ${new Date((battle.event as any).date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : "";
 
   const trnBattles = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
   const tournament = trnBattles?.tournament;
@@ -478,24 +479,25 @@ export async function generateMetadata(
   }
 
   let description = "";
+  const allEmceesNames = teamNamesLists.flat();
+  const winners = winnerDisplay && winnerDisplay !== "Draw" && winnerDisplay !== "Unjudged" ? winnerDisplay.split(" / ") : [];
+  const losers = allEmceesNames.filter((name: string) => !winners.includes(name));
+
   if (!winnerDisplay || winnerDisplay === "Unjudged") {
-    description = `The ${adjectives} rap battle between ${formattedMatchup}${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
-  } else if (winnerDisplay === "Draw") {
-    let drawText = "";
-    if (scoreDisplay) drawText = ` resulting in a ${scoreDisplay} tie`;
-    description = `A Draw between ${formattedMatchup}${drawText} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+    description = `The ${adjectives} rap battle between ${formattedMatchup}${vocal}${locationStr}${venueStr}${dateStr}.${tournamentStr} ${archivesSuffix}`;
   } else {
-    const allEmceesNames = teamNamesLists.flat();
-    const winners = winnerDisplay.split(" / ");
-    const losers = allEmceesNames.filter((name: string) => !winners.includes(name));
-    if (winners.length > 0 && losers.length > 0) {
-      if (isNoShow) {
-        description = `${formatNamesList(winners)} won by default (no-show) against ${formatNamesList(losers)} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+    // Explicit Draw check
+    if (winnerDisplay === "Draw" && decisionText) {
+      const drawText = decisionText;
+      description = `A Draw between ${formattedMatchup}${drawText} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}${dateStr}.${tournamentStr} ${archivesSuffix}`;
+    } else if (winners.length > 0 && losers.length > 0) {
+      if (isNoShowWinner) {
+        description = `${formatNamesList(winners)} won by default (no-show) against ${formatNamesList(losers)} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}${dateStr}.${tournamentStr} ${archivesSuffix}`;
       } else {
-        description = `${formatNamesList(winners)} defeated ${formatNamesList(losers)}${decisionText} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+        description = `${formatNamesList(winners)} defeated ${formatNamesList(losers)}${decisionText} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}${dateStr}.${tournamentStr} ${archivesSuffix}`;
       }
     } else {
-      description = `The ${adjectives} rap battle between ${formattedMatchup}${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+      description = `The ${adjectives} rap battle between ${formattedMatchup}${vocal}${locationStr}${venueStr}${dateStr}.${tournamentStr} ${archivesSuffix}`;
     }
   }
 
