@@ -672,7 +672,7 @@ export function BattleContent({
       if (side) score[side] = (score[side] || 0) + 1;
     });
 
-    if (teamList.length === 2) {
+    if (teamList.length === 2 && judgments.length > 0) {
       const sides = teamList.map(t => t[0]?.team_side || "1").sort();
       return `${score[sides[0]] || 0} - ${score[sides[1]] || 0}`;
     }
@@ -884,7 +884,7 @@ export function BattleContent({
     const vocal = battle.vocal_format ? ` (${battle.vocal_format.replace('_', ' ').toLowerCase()})` : "";
 
     const adjectives = [
-      isClassic ? "classic archival" : "",
+      isClassic ? "classic" : "",
       isViral ? "viral" : "",
       isPromo ? "promotional" : "",
       isTryout ? "tryout" : "",
