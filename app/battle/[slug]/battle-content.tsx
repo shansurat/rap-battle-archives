@@ -807,9 +807,11 @@ export function BattleContent({
                <h1 className="inline text-3xl md:text-4xl font-black text-foreground tracking-tighter shadow-black/50 drop-shadow-md mr-3">
                  {matchupTitle}
                </h1>
+               {" "}
                <span className="inline-block text-sm md:text-base font-normal text-muted-foreground hover:text-foreground transition-colors border-b border-border hover:border-foreground cursor-pointer mr-3 align-baseline">
                  {new Date(battle.effective_date || battle.created_at).getFullYear()}
                </span>
+               {" "}
                <span className="inline-block text-sm md:text-base font-normal text-muted-foreground align-baseline">
                  Produced by <span className="text-foreground">
                    {battle.event?.organization ? (

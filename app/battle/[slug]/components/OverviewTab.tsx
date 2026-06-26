@@ -175,7 +175,7 @@ export function OverviewTab({
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-2">
               {/* Column 1: Final Verdict */}
-              {scoreDisplay && (
+              {(scoreDisplay || winnerDisplay) && (
                 <div className="flex flex-col justify-center items-center p-8 bg-card/50 border border-border/50 rounded-sm text-center h-full">
                   {winningTeam.length > 0 ? (
                     <div className="flex justify-center -space-x-3 mb-4 relative">
@@ -224,13 +224,33 @@ export function OverviewTab({
               )}
 
               {/* Column 2: Judges Breakdown */}
-              <div className={cn("flex flex-col justify-center gap-8 min-w-0", !scoreDisplay && "md:col-span-2")}>
-                {teamList.map((team, tIdx) => {
-                  const side = String(team[0]?.team_side || tIdx + 1);
-                  const teamName = team.map((p: any) => p.billed_as || p.emcee?.stage_name || "Unknown").join(" / ");
-                  const judgesForSide = judgments.filter((j: any) => String(j.voted_for_team) === side);
+              <div className={cn("flex flex-col justify-center gap-8 min-w-0", !(scoreDisplay || winnerDisplay) && "md:col-span-2")}>
+                {(() => {
+                  const formatNamesList = (names: string[]) => {
+                    if (!names || names.length === 0) return "";
+                    if (names.length === 1) return names[0];
+                    if (names.length === 2) return `${names[0]} and ${names[1]}`;
+                    return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+                  };
+
+                  const teamsWithVotes: any[] = [];
+                  const teamsWithZeroVotes: string[] = [];
+
+                  teamList.forEach((team, tIdx) => {
+                    const side = String(team[0]?.team_side || tIdx + 1);
+                    const teamName = team.map((p: any) => p.billed_as || p.emcee?.stage_name || "Unknown").join(" / ");
+                    const judgesForSide = judgments.filter((j: any) => String(j.voted_for_team) === side);
+
+                    if (judgesForSide.length > 0) {
+                      teamsWithVotes.push({ side, teamName, judgesForSide });
+                    } else {
+                      teamsWithZeroVotes.push(teamName);
+                    }
+                  });
 
                   return (
+                    <>
+                      {teamsWithVotes.map(({ side, teamName, judgesForSide }) => (
                     <div key={side} className="space-y-4">
                       <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground border-b border-border/50 pb-2">
                         <span className="text-foreground">{judgesForSide.length}</span> voted for <span className="text-foreground normal-case ml-1 font-bold text-sm tracking-tight">{teamName}</span>
@@ -306,8 +326,17 @@ export function OverviewTab({
                         </div>
                       )}
                     </div>
+                  ))}
+                      {teamsWithZeroVotes.length > 0 && (
+                        <div className="space-y-4">
+                          <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground border-b border-border/50 pb-2">
+                            <span className="text-foreground">0</span> voted for <span className="text-foreground normal-case ml-1 font-bold text-sm tracking-tight">{formatNamesList(teamsWithZeroVotes)}</span>
+                          </div>
+                        </div>
+                      )}
+                    </>
                   );
-                })}
+                })()}
               </div>
             </div>
           </section>
