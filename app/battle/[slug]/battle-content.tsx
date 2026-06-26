@@ -1070,7 +1070,7 @@ export function BattleContent({
                 )}
              </div>
 
-             <div className="flex flex-wrap justify-center gap-2 mt-2">
+              <div className="flex flex-wrap justify-center gap-2 mt-2">
                   {battle.match_format && (
                     <span className="bg-muted/50 text-muted-foreground border border-border/50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">
                       {formatMatchFormat(battle.match_format)}
@@ -1079,6 +1079,11 @@ export function BattleContent({
                   {battle.vocal_format && (
                     <span className="bg-muted/50 text-muted-foreground border border-border/50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">
                       {battle.vocal_format}
+                    </span>
+                  )}
+                  {battle.primary_language && (
+                    <span className="bg-muted/50 text-muted-foreground border border-border/50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">
+                      {battle.primary_language}
                     </span>
                   )}
                   {battle.tournament && <span className="bg-amber-500/5 text-amber-500/90 border border-amber-500/20 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">Tournament</span>}

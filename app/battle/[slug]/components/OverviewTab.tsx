@@ -5,7 +5,7 @@ import { BattleData } from "./types";
 import { formatMatchFormat, cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
-import { SquareUser, Trophy, Swords, Gavel } from "@/components/ui/icons";
+import { SquareUser, Trophy, Swords, Gavel, Shield } from "@/components/ui/icons";
 
 interface OverviewTabProps {
   battle: BattleData;
@@ -96,7 +96,9 @@ export function OverviewTab({
 
           {battle.division && (
             <div className="flex items-center gap-4">
-              {/* Optional: Add a generic icon or rely on the text structure */}
+              <div className="w-14 h-14 rounded-md border border-border bg-card flex items-center justify-center text-muted-foreground shrink-0">
+                <Shield className="w-6 h-6 text-muted-foreground" />
+              </div>
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Division</span>
                 <span className="text-sm font-bold text-foreground">
@@ -108,12 +110,21 @@ export function OverviewTab({
         </div>
 
         {/* Venue, Host Row */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 px-2">
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 px-2">
           {battle.event?.venue_name && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Venue</span>
               <span className="text-sm font-medium text-foreground truncate">
                 {battle.event.venue_name}
+              </span>
+            </div>
+          )}
+
+          {(battle.event?.city || battle.event?.country) && (
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Location</span>
+              <span className="text-sm font-medium text-foreground truncate">
+                {[battle.event.city, battle.event.country].filter(Boolean).join(", ")}
               </span>
             </div>
           )}
@@ -242,7 +253,7 @@ export function OverviewTab({
       )}
 
       {/* Judges (Decision) */}
-      {judgments.length > 0 && (() => {
+      {judgments.length > 0 ? (() => {
         // Find the winning side to display the winner's image
         let winningSide: string | null = null;
         const scoreCounts: Record<string, number> = {};
@@ -451,7 +462,28 @@ export function OverviewTab({
             </div>
           </section>
         );
-      })()}
+      })() : (
+        <section className="flex flex-col gap-4">
+          <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+            Verdict
+          </h2>
+          <div className="bg-card/40 p-6 rounded-md border border-border/40 text-center flex flex-col items-center justify-center gap-3">
+            <Trophy className="w-8 h-8 text-muted-foreground/30" />
+            <div className="flex flex-col gap-1">
+              <span className="text-sm font-bold text-foreground">
+                {battle.is_promo ? "Promotional Match" : battle.is_tryout ? "Tryout Match" : "Unjudged Battle"}
+              </span>
+              <p className="text-xs text-muted-foreground max-w-md">
+                {battle.is_promo 
+                  ? "This battle was held as a promotional exhibition match and was not officially judged."
+                  : battle.is_tryout 
+                    ? "This was a tryout match to evaluate the emcees and has no official judges' verdict."
+                    : "No official judges' verdicts or decision cards are recorded for this match."}
+              </p>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* End of OverviewTab */}
     </div>
