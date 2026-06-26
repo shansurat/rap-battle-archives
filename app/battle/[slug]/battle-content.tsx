@@ -132,6 +132,69 @@ function RatingSidebarCard() {
   );
 }
 
+function CountdownTimer({ targetDate, className }: { targetDate: string; className?: string }) {
+  const [timeLeft, setTimeLeft] = useState<{
+    days: number;
+    hours: number;
+    minutes: number;
+    seconds: number;
+    isOver: boolean;
+  }>({ days: 0, hours: 0, minutes: 0, seconds: 0, isOver: false });
+
+  useEffect(() => {
+    const target = new Date(targetDate).getTime();
+    if (isNaN(target)) return;
+
+    const calculateTimeLeft = () => {
+      const difference = target - Date.now();
+      if (difference <= 0) {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, isOver: true });
+        return true;
+      }
+
+      setTimeLeft({
+        days: Math.floor(difference / (1000 * 60 * 60 * 24)),
+        hours: Math.floor((difference / (1000 * 60 * 60)) % 24),
+        minutes: Math.floor((difference / 1000 / 60) % 60),
+        seconds: Math.floor((difference / 1000) % 60),
+        isOver: false,
+      });
+      return false;
+    };
+
+    calculateTimeLeft();
+    const interval = setInterval(() => {
+      const completed = calculateTimeLeft();
+      if (completed) {
+        clearInterval(interval);
+      }
+    }, 1000);
+
+    return () => clearInterval(interval);
+  }, [targetDate]);
+
+  if (timeLeft.isOver) {
+    return (
+      <span className="text-sm font-bold animate-pulse mt-1 opacity-90">
+        Event is Live / Pending Release
+      </span>
+    );
+  }
+
+  return (
+    <div className={cn("flex items-center justify-center gap-1.5 text-2xl font-black font-mono select-none", className)}>
+      <span>{timeLeft.days.toString().padStart(2, '0')}</span>
+      <span className="text-xs font-bold mr-1.5 opacity-70">d</span>
+      <span>{timeLeft.hours.toString().padStart(2, '0')}</span>
+      <span className="text-xs font-bold mr-1.5 opacity-70">h</span>
+      <span>{timeLeft.minutes.toString().padStart(2, '0')}</span>
+      <span className="text-xs font-bold mr-1.5 opacity-70">m</span>
+      <span>{timeLeft.seconds.toString().padStart(2, '0')}</span>
+      <span className="text-xs font-bold opacity-70">s</span>
+    </div>
+  );
+}
+
 function useTrimmedImage(src: string | null) {
   const [trimmedSrc, setTrimmedSrc] = useState<string | null>(src);
 
@@ -394,6 +457,11 @@ export function BattleContent({
 
   const eventDate = useMemo(() => battle?.event?.date ? new Date(battle.event.date) : null, [battle?.event?.date]);
   const isUpcoming = useMemo(() => eventDate ? eventDate > new Date() : false, [eventDate]);
+  
+  const totalDuration = useMemo(() => {
+    return (battle?.battle_youtube_parts || []).reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0);
+  }, [battle?.battle_youtube_parts]);
+  const hasDuration = totalDuration > 0;
   
   const computedHeroThumbnail = computedCoverImageUrl || (computedPrimaryVideo ? `https://img.youtube.com/vi/${computedPrimaryVideo.youtube_id}/maxresdefault.jpg` : heroThumbnail);
   const computedHeroThumbnailFallback = computedCoverImageUrl ? null : (computedPrimaryVideo ? `https://img.youtube.com/vi/${computedPrimaryVideo.youtube_id}/hqdefault.jpg` : heroThumbnailFallback);
@@ -1033,78 +1101,87 @@ export function BattleContent({
                )}
             </div>
             
-              <div className="grid grid-cols-2 gap-3 mt-4">
-                {!primaryVideo ? (
-                  <div className="bg-card/40 border border-border/30 rounded-md p-4 col-span-2 flex flex-col items-center justify-center gap-1.5 text-center">
-                    <Clock className="w-5 h-5 text-amber-500/80 animate-pulse" />
-                    <span className="text-sm font-bold text-foreground">
-                      {isUpcoming ? "Upcoming Battle" : "Video Pending"}
-                    </span>
-                    <span className="text-[10px] text-muted-foreground/80 max-w-[180px]">
-                      {isUpcoming 
-                        ? "This match has not taken place yet." 
-                        : "The battle has occurred but the video is not yet released."}
-                    </span>
-                  </div>
-                ) : (
-                  <>
-                    <div className="bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1">
-                      <Eye className="w-4 h-4 text-muted-foreground/60" />
-                      <span className="text-xl font-black text-foreground tracking-tight">
-                        {(() => {
-                          const views = battle.view_count || 0;
-                          if (views >= 1000000) {
-                            return `${(views / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
-                          }
-                          if (views >= 1000) {
-                            return `${(views / 1000).toFixed(0)}K`;
-                          }
-                          return String(views);
-                        })()}
-                      </span>
-                      <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Views</span>
-                    </div>
-                    
-                    {battle.battle_youtube_parts && battle.battle_youtube_parts.length > 0 && (() => {
-                       const totalDuration = battle.battle_youtube_parts.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0);
-                       if (totalDuration > 0) {
-                         const mins = Math.floor(totalDuration / 60);
-                         return (
-                            <div className="bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1">
-                               <Clock className="w-4 h-4 text-muted-foreground/60" />
-                               <span className="text-xl font-black text-foreground tracking-tight">{mins}m</span>
-                               <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Duration</span>
-                            </div>
-                         );
-                       }
-                       return null;
-                    })()}
-                  </>
-                )}
+             {!isUpcoming && (
+               <div className="grid grid-cols-2 gap-3 mt-4">
+                 {!primaryVideo ? (
+                   <div className="bg-card/40 border border-border/30 rounded-md p-4 col-span-2 flex flex-col items-center justify-center gap-1.5 text-center">
+                     <Clock className="w-5 h-5 text-amber-500/80 animate-pulse" />
+                     <span className="text-xs uppercase tracking-wider text-muted-foreground/60 font-bold">
+                       {isUpcoming ? "Upcoming Battle" : "Video Pending"}
+                     </span>
+                     <span className="text-[10px] text-muted-foreground/80 max-w-[180px] mt-1 leading-relaxed">
+                       {isUpcoming 
+                         ? "Event scheduled. Ticking live countdown is active on this page." 
+                         : "The battle has occurred but the video is not yet released."}
+                     </span>
+                   </div>
+                 ) : (
+                   <>
+                     <div className={cn(
+                       "bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1",
+                       !(() => {
+                          const totalDuration = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0) || 0;
+                          return totalDuration > 0;
+                       })() && "col-span-2"
+                     )}>
+                       <Eye className="w-4 h-4 text-muted-foreground/60" />
+                       <span className="text-xl font-black text-foreground tracking-tight">
+                         {(() => {
+                           const views = battle.view_count || 0;
+                           if (views >= 1000000) {
+                             return `${(views / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+                           }
+                           if (views >= 1000) {
+                             return `${(views / 1000).toFixed(0)}K`;
+                           }
+                           return String(views);
+                         })()}
+                       </span>
+                       <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Views</span>
+                     </div>
+                     
+                     {(() => {
+                        const totalDuration = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0) || 0;
+                        if (totalDuration > 0) {
+                          const mins = Math.floor(totalDuration / 60);
+                          return (
+                             <div className="bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1">
+                                <Clock className="w-4 h-4 text-muted-foreground/60" />
+                                <span className="text-xl font-black text-foreground tracking-tight">{mins}m</span>
+                                <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Duration</span>
+                             </div>
+                          );
+                        }
+                        return null;
+                     })()}
+                   </>
+                 )}
 
-                {(battle.event?.date || battle.effective_date) && (
-                  <div className={cn(
-                    "bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1",
-                    !primaryVideo && "col-span-2"
-                  )}>
-                    <Calendar className="w-4 h-4 text-muted-foreground/60" />
-                    <span className="text-xs font-black text-foreground tracking-tight">
-                       {new Date(battle.event?.date || battle.effective_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                    </span>
-                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Held</span>
-                  </div>
-                )}
+                 {(battle.event?.date || battle.effective_date) && (
+                   <div className="bg-card/40 border border-border/30 rounded-md p-3 col-span-2 flex items-center justify-between gap-3 px-4">
+                     <div className="flex items-center gap-2">
+                       <Calendar className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                       <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-bold">Held</span>
+                     </div>
+                     <span className="text-xs font-black text-foreground tracking-tight">
+                        {new Date(battle.event?.date || battle.effective_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                     </span>
+                   </div>
+                 )}
 
-                {battle.youtube_published_at && (
-                  <div className="bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1">
-                    <Video className="w-4 h-4 text-muted-foreground/60" />
-                    <span className="text-xs font-black text-foreground tracking-tight">
-                       {new Date(battle.youtube_published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                    </span>
-                    <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Released</span>
-                  </div>
-                )}
-             </div>
+                 {battle.youtube_published_at && (
+                   <div className="bg-card/40 border border-border/30 rounded-md p-3 col-span-2 flex items-center justify-between gap-3 px-4">
+                     <div className="flex items-center gap-2">
+                       <Video className="w-4 h-4 text-muted-foreground/60 shrink-0" />
+                       <span className="text-[10px] uppercase tracking-wider text-muted-foreground/60 font-bold">Released</span>
+                     </div>
+                     <span className="text-xs font-black text-foreground tracking-tight">
+                        {new Date(battle.youtube_published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                     </span>
+                   </div>
+                 )}
+               </div>
+             )}
 
              <div className="flex flex-wrap justify-center gap-2 mt-4">
                   {battle.match_format && (
@@ -1185,6 +1262,26 @@ export function BattleContent({
                 <p className="text-sm md:text-base text-muted-foreground leading-relaxed max-w-3xl mb-8">
                   {getNaturalSynopsis()}
                 </p>
+
+                {isUpcoming && battle?.event?.date && (
+                  <div className="mb-8 p-5 bg-amber-500 border border-amber-600 rounded-lg max-w-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg shadow-amber-500/15 text-neutral-950">
+                    <div className="flex items-center gap-3">
+                      <div className="w-10 h-10 rounded-full bg-black/10 flex items-center justify-center shrink-0">
+                        <Clock className="w-5 h-5 text-neutral-950 animate-pulse" />
+                      </div>
+                      <div>
+                        <h3 className="text-sm font-black uppercase tracking-wider text-neutral-950">Upcoming Matchup</h3>
+                        <p className="text-xs text-neutral-900/80 mt-0.5">
+                          Scheduled to take place on {new Date(battle.event.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                        </p>
+                      </div>
+                    </div>
+                    <div className="flex items-center justify-start sm:justify-end shrink-0">
+                      <CountdownTimer targetDate={battle.event.date} className="text-neutral-950" />
+                    </div>
+                  </div>
+                )}
+
                  <BattleTabs tabs={tabs} activeTab={activeTab} changeTab={changeTab} />
                  <div className="transition-all duration-300 ease-in-out">
                     {activeTab === "overview" && (
