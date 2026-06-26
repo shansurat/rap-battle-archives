@@ -47,3 +47,4 @@ tsc.log
 /.vscode/
 
 STYLE_GUIDE.MD
+google-service-account.json
