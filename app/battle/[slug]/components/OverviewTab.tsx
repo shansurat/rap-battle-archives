@@ -47,9 +47,9 @@ export function OverviewTab({
         {/* League, Event, Tournament, Division Box */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 bg-card/60 p-6 rounded-md">
           {battle.event?.organization && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               {battle.event.organization.logo?.storage_path && (
-                <div className="relative w-8 h-8 rounded-full overflow-hidden shrink-0 border border-border bg-card">
+                <div className="relative w-14 h-14 rounded-full overflow-hidden shrink-0 border border-border bg-card">
                   <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}`} alt={battle.event.organization.name} fill className="object-cover" />
                 </div>
               )}
@@ -63,9 +63,9 @@ export function OverviewTab({
           )}
 
           {battle.event && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               {(battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path || battle.event.poster?.storage_path) && (
-                <div className="relative w-8 h-8 rounded-sm overflow-hidden shrink-0 border border-border bg-card">
+                <div className="relative w-14 h-14 rounded-md overflow-hidden shrink-0 border border-border bg-card">
                   <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path || battle.event.poster?.storage_path}`} alt={battle.event.event_name || "Event"} fill className="object-cover" />
                 </div>
               )}
@@ -79,9 +79,9 @@ export function OverviewTab({
           )}
 
           {battle.tournament && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               {battle.tournament.logo?.storage_path && (
-                <div className="relative w-8 h-8 rounded-sm overflow-hidden shrink-0 border border-border bg-card">
+                <div className="relative w-14 h-14 rounded-md overflow-hidden shrink-0 border border-border bg-card">
                   <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}`} alt={battle.tournament.name} fill className="object-cover" />
                 </div>
               )}
@@ -95,7 +95,7 @@ export function OverviewTab({
           )}
 
           {battle.division && (
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-4">
               {/* Optional: Add a generic icon or rely on the text structure */}
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Division</span>
