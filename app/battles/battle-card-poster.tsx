@@ -42,7 +42,7 @@ export function BattleCardPoster({ battle, participantsWithLabels }: { battle: a
 
   return (
     <Link href={`/battle/${battle.slug}`} className="block group h-full">
-      <article className="group relative w-full aspect-[2/3] flex flex-col bg-neutral-900 border border-neutral-800 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-500 transform-gpu">
+      <article className="group relative w-full aspect-[4/5] flex flex-col bg-neutral-900 border border-neutral-800 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-500 transform-gpu">
         
         {hasPoster ? (
           <Image

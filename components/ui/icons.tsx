@@ -238,4 +238,27 @@ export const PlayIcon = ({ size = 24, variant = "lineal", className, ...props }:
   );
 };
 
+export const AppStarIcon = ({ size = 24, variant = "lineal", className, ...props }: CustomIconProps) => {
+  if (variant === "filled") {
+    return (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 512 512" fill="currentColor" className={className} {...props}>
+        <path d="m256 6.552-80.493 163.11L0 195.81l125.761 126.958-30.747 182.68L256 417.396l160.986 88.052-30.747-182.68L512 195.81l-175.507-26.148z"/>
+      </svg>
+    );
+  }
+
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 682.667 682.667" className={className} {...props}>
+      <defs>
+        <clipPath id="app-star-clip" clipPathUnits="userSpaceOnUse">
+          <path d="M0 512h512V0H0Z"/>
+        </clipPath>
+      </defs>
+      <g clipPath="url(#app-star-clip)" transform="matrix(1.33333 0 0 -1.33333 0 682.667)">
+        <path d="m0 0 70.534-141.918L224.4-164.836 114.127-276.082 141.068-436.1 0-359l-141.068-77.1 26.941 160.018L-224.4-164.836l153.866 22.918z" transform="translate(256 471)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10" />
+      </g>
+    </svg>
+  );
+};
+
 export type { OriginalLucideIcon };

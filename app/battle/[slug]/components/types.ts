@@ -23,6 +23,11 @@ export interface BattleData {
     country: string;
     date: string;
     venue_name?: string;
+    poster_id?: string;
+    poster?: any;
+    logo_id?: string;
+    logo?: any;
+    parent_event?: any;
     organization?: {
       id: string;
       name: string;
@@ -42,6 +47,8 @@ export interface BattleData {
   battle_judgments: any[];
   transcriptions: any[];
   effective_date?: string;
+  poster_id?: string;
+  poster?: any;
   youtube_published_at?: string | null;
   view_count?: number;
   vocal_format?: string;

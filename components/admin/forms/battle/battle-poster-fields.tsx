@@ -51,7 +51,7 @@ export function BattlePosterFields({
                 updatePosterPreview(file);
               }
             }}
-            className={`relative w-full aspect-[3/4] border border-dashed rounded-none cursor-pointer transition-colors overflow-hidden ${
+            className={`relative w-full aspect-[4/5] border border-dashed rounded-none cursor-pointer transition-colors overflow-hidden ${
               isPosterDragging
                 ? "border-purple-500 bg-neutral-800"
                 : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"

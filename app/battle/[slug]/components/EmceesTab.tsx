@@ -19,8 +19,8 @@ export function EmceesTab({
         {teamList.map((team: any, tIdx: number) => (
           <div key={tIdx} className="space-y-8">
             <div className="flex items-center gap-4 mb-2">
-              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-neutral-700">Team {tIdx + 1}</span>
-              <div className="h-px flex-1 bg-neutral-900" />
+              <span className="text-[10px] font-black uppercase tracking-[0.3em] text-muted-foreground">Team {tIdx + 1}</span>
+              <div className="h-px flex-1 bg-card" />
             </div>
             {team.map((p: any, pIdx: number) => (
               <Link
@@ -28,7 +28,7 @@ export function EmceesTab({
                 href={`/emcee/${p.emcee?.slug}`}
                 className="group relative block"
               >
-                <div className="relative flex items-center gap-8 p-8 bg-black border border-neutral-900 rounded-none transition-all group-hover:border-neutral-700 group-hover:bg-neutral-900/50">
+                <div className="relative flex items-center gap-8 p-8 bg-background border border-border rounded-none transition-all group-hover:border-border group-hover:bg-muted/50">
                   <div className="relative w-24 h-24 flex-shrink-0">
                     {p.emcee?.avatar?.storage_path ? (
                       <Image
@@ -38,8 +38,8 @@ export function EmceesTab({
                         className="object-cover rounded-none transition-all duration-300"
                       />
                     ) : (
-                      <div className="relative w-full h-full bg-neutral-900 rounded-none flex items-center justify-center border border-neutral-800">
-                        <SquareUser className="w-10 h-10 text-neutral-800" />
+                      <div className="relative w-full h-full bg-card rounded-none flex items-center justify-center border border-border">
+                        <SquareUser className="w-10 h-10 text-muted-foreground" />
                       </div>
                     )}
                     {winner && Array.isArray(winner) && winner.includes(p.team_side) && (
@@ -49,18 +49,18 @@ export function EmceesTab({
                     )}
                   </div>
                   <div className="space-y-3">
-                    <div className="text-3xl font-black tracking-tighter group-hover:text-neutral-300 transition-colors uppercase">
+                    <div className="text-3xl font-black tracking-tighter group-hover:text-foreground transition-colors uppercase">
                       {p.emcee?.stage_name}
                     </div>
                     <div className="flex flex-wrap gap-2">
                       {p.battle_participant_crews?.map((c: any) => (
-                        <span key={c.crew?.id} className="text-[9px] font-bold text-neutral-500 uppercase tracking-widest bg-neutral-900 px-2 py-0.5 rounded-none">
+                        <span key={c.crew?.id} className="text-[9px] font-bold text-muted-foreground uppercase tracking-widest bg-card px-2 py-0.5 rounded-none">
                           {c.crew?.name}
                         </span>
                       ))}
                     </div>
                     {p.billed_as && (
-                      <div className="text-[9px] font-black text-neutral-300/50 uppercase tracking-widest italic">
+                      <div className="text-[9px] font-black text-foreground/50 uppercase tracking-widest italic">
                         Billed as {p.billed_as}
                       </div>
                     )}

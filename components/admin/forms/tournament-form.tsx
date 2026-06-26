@@ -645,7 +645,7 @@ export default function TournamentForm({
                     if (file) updatePosterPreview(file);
                   }}
                   className={cn(
-                    "relative aspect-[2/3] w-full cursor-pointer overflow-hidden rounded-none border border-dashed transition-colors",
+                    "relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-none border border-dashed transition-colors",
                     isPosterDragging ? "border-purple-500 bg-neutral-800" : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
                   )}
                 >

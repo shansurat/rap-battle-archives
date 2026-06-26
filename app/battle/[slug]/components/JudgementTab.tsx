@@ -41,28 +41,28 @@ export function JudgementTab({
     <div className="max-w-5xl mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300 space-y-12">
       <div className="grid grid-cols-1 md:grid-cols-12 gap-12">
         <div className="md:col-span-5 space-y-8">
-          <div className="p-10 bg-neutral-900/30 border border-neutral-800 rounded-none text-center backdrop-blur-sm">
+          <div className="p-10 bg-card/30 border border-border rounded-none text-center backdrop-blur-sm">
             <Trophy className="w-12 h-12 text-yellow-500 mx-auto mb-6" />
-            <div className="text-[10px] font-black text-neutral-600 uppercase tracking-widest mb-2">Final Verdict</div>
-            <div className="text-6xl font-black tracking-tighter text-white mb-6">
+            <div className="text-[10px] font-black text-muted-foreground uppercase tracking-widest mb-2">Final Verdict</div>
+            <div className="text-6xl font-black tracking-tighter text-foreground mb-6">
               {scoreDisplay || "N/A"}
             </div>
             {judgments.length > 0 && (
-              <p className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">
+              <p className="text-[10px] font-bold text-muted-foreground uppercase tracking-widest">
                 Decision by {judgments.length} Registered Judges
               </p>
             )}
           </div>
 
           {battle.tournament && (
-            <div className="p-8 bg-neutral-900/50 border border-neutral-800/20 rounded-none">
+            <div className="p-8 bg-muted/50 border border-border/20 rounded-none">
               <div className="flex items-center gap-5">
                 <div className="p-4 bg-white text-black rounded-none -purple-900/40">
-                  <Trophy className="w-6 h-6 text-white" />
+                  <Trophy className="w-6 h-6 text-foreground" />
                 </div>
                 <div>
-                  <div className="text-sm font-black tracking-tighter uppercase text-white">{battle.tournament.name}</div>
-                  <div className="text-[10px] font-bold text-neutral-300 uppercase tracking-widest mt-1">
+                  <div className="text-sm font-black tracking-tighter uppercase text-foreground">{battle.tournament.name}</div>
+                  <div className="text-[10px] font-bold text-foreground uppercase tracking-widest mt-1">
                     {battle.tournament_stage || "Official Bracket"}
                   </div>
                 </div>
@@ -73,7 +73,7 @@ export function JudgementTab({
 
         <div className="md:col-span-7 space-y-8">
           <div className="flex items-center justify-between px-2">
-            <h3 className="text-sm font-black uppercase tracking-[0.3em] text-neutral-600">
+            <h3 className="text-sm font-black uppercase tracking-[0.3em] text-muted-foreground">
               {judgments.length} {judgments.length === 1 ? "Judge" : "Judges"}
             </h3>
 
@@ -87,8 +87,8 @@ export function JudgementTab({
                   
                   return (
                     <div key={side} className="space-y-6">
-                      <div className="text-[10px] font-black uppercase tracking-widest text-neutral-500 border-b border-neutral-900 pb-3 px-2">
-                        {judgesForSide.length} voted for <span className="text-neutral-300 normal-case ml-1 font-bold text-sm tracking-tight">{teamName}</span>
+                      <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground border-b border-border pb-3 px-2">
+                        {judgesForSide.length} voted for <span className="text-foreground normal-case ml-1 font-bold text-sm tracking-tight">{teamName}</span>
                       </div>
                       
                       {judgesForSide.length > 0 ? (
@@ -105,7 +105,7 @@ export function JudgementTab({
                                 {isEmcee && j.judge.emcee.slug ? (
                                   <Link
                                     href={`/emcee/${j.judge.emcee.slug}`}
-                                    className="relative w-16 h-16 rounded-none overflow-hidden border border-neutral-800 hover:border-neutral-600 bg-neutral-900 shrink-0 transition-all cursor-pointer"
+                                    className="relative w-16 h-16 rounded-none overflow-hidden border border-border hover:border-neutral-600 bg-card shrink-0 transition-all cursor-pointer"
                                   >
                                     {avatarPath ? (
                                       <Image
@@ -116,13 +116,13 @@ export function JudgementTab({
                                         unoptimized
                                       />
                                     ) : (
-                                      <div className="w-full h-full flex items-center justify-center bg-neutral-800 text-neutral-400 text-lg font-black uppercase">
+                                      <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-lg font-black uppercase">
                                         {judgeName.charAt(0)}
                                       </div>
                                     )}
                                   </Link>
                                 ) : (
-                                  <div className="relative w-16 h-16 rounded-none overflow-hidden border border-neutral-800 bg-neutral-900 shrink-0">
+                                  <div className="relative w-16 h-16 rounded-none overflow-hidden border border-border bg-card shrink-0">
                                     {guestImg ? (
                                       <Image
                                         src={guestImg}
@@ -132,7 +132,7 @@ export function JudgementTab({
                                         unoptimized
                                       />
                                     ) : (
-                                      <div className="w-full h-full flex items-center justify-center bg-neutral-850 text-neutral-400 text-lg font-black uppercase">
+                                      <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-lg font-black uppercase">
                                         {judgeName.charAt(0)}
                                       </div>
                                     )}
@@ -142,24 +142,24 @@ export function JudgementTab({
                                   {isEmcee && j.judge.emcee.slug ? (
                                     <Link
                                       href={`/emcee/${j.judge.emcee.slug}`}
-                                      className="text-xs font-bold text-neutral-300 hover:text-neutral-300 transition-colors tracking-tight line-clamp-1"
+                                      className="text-xs font-bold text-foreground hover:text-foreground transition-colors tracking-tight line-clamp-1"
                                     >
                                       {judgeName}
                                     </Link>
                                   ) : (
-                                    <span className="text-xs font-bold text-neutral-300 tracking-tight line-clamp-1">
+                                    <span className="text-xs font-bold text-foreground tracking-tight line-clamp-1">
                                       {judgeName}
                                     </span>
                                   )}
-                                  <div className="flex items-center gap-2.5 text-[10px] font-bold font-mono text-neutral-500 mt-1 select-none">
+                                  <div className="flex items-center gap-2.5 text-[10px] font-bold font-mono text-muted-foreground mt-1 select-none">
                                     {isEmcee && (
                                       <div className="flex items-center gap-1" title={`${stats.fought} ${stats.fought === 1 ? "battle" : "battles"} fought`}>
-                                        <Swords className="w-3 h-3 text-neutral-600" />
+                                        <Swords className="w-3 h-3 text-muted-foreground" />
                                         <span>{stats.fought}</span>
                                       </div>
                                     )}
                                     <div className="flex items-center gap-1" title={`${stats.judged} ${stats.judged === 1 ? "battle" : "battles"} judged`}>
-                                      <Gavel className="w-3 h-3 text-neutral-600" />
+                                      <Gavel className="w-3 h-3 text-muted-foreground" />
                                       <span>{stats.judged}</span>
                                     </div>
                                   </div>
@@ -169,8 +169,8 @@ export function JudgementTab({
                           })}
                         </div>
                       ) : (
-                        <div className="px-2 py-6 bg-neutral-900/10 rounded-none border border-neutral-900 border-dashed text-center">
-                          <span className="text-[10px] font-black text-neutral-700 uppercase tracking-widest italic">
+                        <div className="px-2 py-6 bg-muted/10 rounded-none border border-border border-dashed text-center">
+                          <span className="text-[10px] font-black text-muted-foreground uppercase tracking-widest italic">
                             No Votes Recorded
                           </span>
                         </div>
@@ -180,8 +180,8 @@ export function JudgementTab({
                 })}
               </div>
           ) : (
-            <div className="p-16 bg-black border border-dashed border-neutral-900 rounded-none text-center">
-              <p className="text-xs font-black text-neutral-700 uppercase tracking-widest italic">No Ballots Recorded for this Match</p>
+            <div className="p-16 bg-background border border-dashed border-border rounded-none text-center">
+              <p className="text-xs font-black text-muted-foreground uppercase tracking-widest italic">No Ballots Recorded for this Match</p>
             </div>
           )}
         </div>

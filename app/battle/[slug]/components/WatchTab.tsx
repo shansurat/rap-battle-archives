@@ -214,7 +214,7 @@ export function WatchTab({
 
           {/* Container: Video Panel */}
           <div className={cn(
-            "relative bg-black rounded-none overflow-hidden border border-neutral-900  transition-all duration-300 ease-in-out aspect-video",
+            "relative bg-background rounded-none overflow-hidden border border-border  transition-all duration-300 ease-in-out aspect-video",
             !isImmersionMode ? "w-full" : "lg:max-h-[calc(100vh-580px)] lg:min-h-[400px] lg:w-auto lg:mx-auto"
           )}>
             <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-neutral-800 rounded-none blur opacity-10"></div>
@@ -251,7 +251,7 @@ export function WatchTab({
 
           {/* Container: Immersion Transcription Line (Only in Immersion Mode) */}
           {isImmersionMode && (
-            <div className="bg-black/50 border border-neutral-900/50 rounded-none p-8 min-h-[140px] flex items-center justify-center transition-all duration-300 backdrop-blur-sm">
+            <div className="bg-background/50 border border-border/50 rounded-none p-8 min-h-[140px] flex items-center justify-center transition-all duration-300 backdrop-blur-sm">
               {activeLineIndex !== -1 ? (
                 <div className="text-2xl font-mono font-bold tracking-tight text-center flex flex-wrap justify-center gap-x-[0.3em] animate-in fade-in slide-in-from-bottom-2 duration-300">
                   {currentProcessedLines[activeLineIndex].words.map((word: any, i: number) => {
@@ -261,7 +261,7 @@ export function WatchTab({
                         className={cn(
                           "transition-all duration-150 ease-out",
                           isWordSyncEnabled
-                            ? (ms >= word.start ? "text-white" : "text-neutral-600")
+                            ? (ms >= word.start ? "text-foreground" : "text-muted-foreground")
                             : "text-inherit"
                         )}
                       >
@@ -295,7 +295,7 @@ export function WatchTab({
                         "w-8 h-8 rounded-none flex items-center justify-center text-[10px] font-black transition-all",
                         activeVideoIndex === idx
                           ? "bg-white text-black  -purple-900/20"
-                          : "bg-neutral-900 text-neutral-600 hover:text-white hover:bg-neutral-800"
+                          : "bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
                       )}
                     >
                       {part.part_index || idx + 1}
@@ -307,7 +307,7 @@ export function WatchTab({
                 {activeVideo?.youtube_title && (
                   <span className={cn(
                     "text-sm font-mono font-bold truncate transition-colors",
-                    useNativeEmbed ? "text-neutral-500" : "text-neutral-200"
+                    useNativeEmbed ? "text-muted-foreground" : "text-foreground"
                   )}>
                     {activeVideo.youtube_title}
                   </span>
@@ -318,11 +318,11 @@ export function WatchTab({
             <div className="flex items-center gap-4 shrink-0">
               <div className="text-[9px] font-black uppercase tracking-[0.2em]">
                 {isSwitching ? (
-                  <span className="text-neutral-300 animate-pulse">Switching...</span>
+                  <span className="text-foreground animate-pulse">Switching...</span>
                 ) : playerState.isBuffering ? (
-                  <span className="text-neutral-500 animate-pulse">Buffering...</span>
+                  <span className="text-muted-foreground animate-pulse">Buffering...</span>
                 ) : playerState.paused ? (
-                  <span className="text-neutral-600">Paused</span>
+                  <span className="text-muted-foreground">Paused</span>
                 ) : null}
               </div>
               <div className="flex items-center gap-2 mr-2">
@@ -330,7 +330,7 @@ export function WatchTab({
                   onClick={() => setIsImmersionMode(!isImmersionMode)}
                   className={cn(
                     "w-8 h-8 rounded-none flex items-center justify-center transition-all",
-                    isImmersionMode ? "bg-white text-black" : "opacity-30 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white"
+                    isImmersionMode ? "bg-white text-black" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
                   )}
                   title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
                 >
@@ -340,7 +340,7 @@ export function WatchTab({
                   onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
                   className={cn(
                     "w-8 h-8 rounded-none flex items-center justify-center transition-all",
-                    isWordSyncEnabled ? "bg-white text-black" : "opacity-30 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white"
+                    isWordSyncEnabled ? "bg-white text-black" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
                   )}
                   title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
                 >
@@ -354,17 +354,17 @@ export function WatchTab({
         {/* 2. Transcription Column (Bento Card) */}
         {!isImmersionMode && (
           <div className="lg:col-span-4 relative min-h-[500px] lg:min-h-0">
-            <div className="lg:absolute lg:inset-0 bg-black rounded-none border border-neutral-900 flex flex-col overflow-hidden">
+            <div className="lg:absolute lg:inset-0 bg-background rounded-none border border-border flex flex-col overflow-hidden">
               {/* Tabs Header */}
-              <div className="flex items-center justify-between border-b border-neutral-900 bg-black/80 backdrop-blur px-4 py-3 shrink-0">
+              <div className="flex items-center justify-between border-b border-border bg-background/80 backdrop-blur px-4 py-3 shrink-0">
                 <div className="flex gap-2">
                   <button
                     onClick={() => setWatchPanelTab("transcript")}
                     className={cn(
                       "flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold transition-all",
                       watchPanelTab === "transcript"
-                        ? "bg-neutral-900 text-white"
-                        : "text-neutral-500 hover:text-neutral-300"
+                        ? "bg-card text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <AudioLines className="w-3.5 h-3.5" />
@@ -375,14 +375,14 @@ export function WatchTab({
                     className={cn(
                       "flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold transition-all",
                       watchPanelTab === "chapters"
-                        ? "bg-neutral-900 text-white"
-                        : "text-neutral-500 hover:text-neutral-300"
+                        ? "bg-card text-foreground"
+                        : "text-muted-foreground hover:text-foreground"
                     )}
                   >
                     <List className="w-3.5 h-3.5" />
                     Chapters
                     {chapters.length > 0 && (
-                      <span className="text-[10px] font-black bg-neutral-800 text-neutral-400 px-1.5 py-0.5 rounded-none leading-none">
+                      <span className="text-[10px] font-black bg-muted text-muted-foreground px-1.5 py-0.5 rounded-none leading-none">
                         {chapters.length}
                       </span>
                     )}
@@ -419,15 +419,15 @@ export function WatchTab({
                                 className={cn(
                                   "sticky top-0 z-20 flex items-center gap-3 px-6 py-3 border-y cursor-pointer transition-all duration-300 shrink-0 backdrop-blur-md",
                                   isChActive
-                                    ? "bg-black/90 border-neutral-800 text-neutral-300 hover:bg-neutral-900/90"
-                                    : "bg-black/90 border-neutral-900/40 text-neutral-500 hover:bg-neutral-900/90 hover:text-neutral-400"
+                                    ? "bg-background/90 border-border text-foreground hover:bg-card/90"
+                                    : "bg-background/90 border-border/40 text-muted-foreground hover:bg-card/90 hover:text-muted-foreground"
                                 )}
                               >
-                                <List className={cn("w-3.5 h-3.5 shrink-0", isChActive ? "text-neutral-300" : "text-neutral-700")} />
+                                <List className={cn("w-3.5 h-3.5 shrink-0", isChActive ? "text-foreground" : "text-muted-foreground")} />
                                 <div className="flex items-center justify-between flex-1 gap-4 min-w-0">
                                   <span className={cn(
                                     "text-[9px] font-black uppercase tracking-[0.2em] truncate",
-                                    isChActive ? "text-neutral-300" : "text-neutral-400"
+                                    isChActive ? "text-foreground" : "text-muted-foreground"
                                   )}>
                                     {section.chapter.chapter_title}
                                   </span>
@@ -463,7 +463,7 @@ export function WatchTab({
                                   </div>
                                   <div className={cn(
                                     "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
-                                    isActive ? (isWordSyncEnabled ? "text-neutral-500" : "text-white") : "text-neutral-600"
+                                    isActive ? (isWordSyncEnabled ? "text-muted-foreground" : "text-foreground") : "text-muted-foreground"
                                   )}>
                                     {line.words.map((word: any, i: number) => (
                                       <span
@@ -471,7 +471,7 @@ export function WatchTab({
                                         className={cn(
                                           "transition-all duration-100 ease-out",
                                           isWordSyncEnabled
-                                            ? (isActive && ms >= word.start ? "text-white" : "text-inherit")
+                                            ? (isActive && ms >= word.start ? "text-foreground" : "text-inherit")
                                             : "text-inherit"
                                         )}
                                       >
@@ -529,16 +529,16 @@ export function WatchTab({
                           className={cn(
                             "w-full text-left p-4 rounded-none border-b transition-all flex items-center justify-between gap-4 group/chapter",
                             isActive
-                              ? (chapter.chapter_type === "round" ? "bg-purple-600 text-white border-purple-600" : "bg-white text-black border-white")
-                              : (chapter.chapter_type === "round" ? "bg-purple-900/10 border-neutral-900 hover:bg-purple-900/30 text-neutral-300" : "bg-transparent border-neutral-900 hover:bg-neutral-900/50 text-neutral-400 hover:text-neutral-200")
+                              ? (chapter.chapter_type === "round" ? "bg-purple-600 text-foreground border-purple-600" : "bg-white text-black border-white")
+                              : (chapter.chapter_type === "round" ? "bg-purple-900/10 border-border hover:bg-purple-900/30 text-foreground" : "bg-transparent border-border hover:bg-muted/50 text-muted-foreground hover:text-foreground")
                           )}
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className={cn(
                               "w-8 h-8 rounded-none flex items-center justify-center shrink-0 text-xs font-mono font-bold uppercase",
                               isActive 
-                                ? (chapter.chapter_type === "round" ? "bg-white text-purple-900" : "bg-black text-white") 
-                                : (chapter.chapter_type === "round" ? "bg-purple-500/20 text-purple-400 group-hover/chapter:text-purple-300 group-hover/chapter:bg-purple-500/40" : "bg-neutral-900/50 text-neutral-500 group-hover/chapter:text-neutral-300 group-hover/chapter:bg-neutral-800")
+                                ? (chapter.chapter_type === "round" ? "bg-white text-purple-900" : "bg-background text-foreground") 
+                                : (chapter.chapter_type === "round" ? "bg-purple-500/20 text-purple-400 group-hover/chapter:text-purple-300 group-hover/chapter:bg-purple-500/40" : "bg-muted/50 text-muted-foreground group-hover/chapter:text-foreground group-hover/chapter:bg-muted")
                             )}>
                               {chapter.chapter_type === "round" ? "RD" :
                                chapter.chapter_type === "coin_toss" ? "CT" :
