@@ -1030,9 +1030,20 @@ export function BattleContent({
                )}
             </div>
             
-             <div className="grid grid-cols-2 gap-y-6 gap-x-2 mt-4 px-2">
+              <div className="grid grid-cols-2 gap-y-6 gap-x-2 mt-4 px-2">
                 <div className="flex flex-col items-center justify-center text-center">
-                  <span className="text-xl font-black text-foreground tracking-tight">{(battle.view_count || 0).toLocaleString()}</span>
+                  <span className="text-xl font-black text-foreground tracking-tight">
+                    {(() => {
+                      const views = battle.view_count || 0;
+                      if (views >= 1000000) {
+                        return `${(views / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+                      }
+                      if (views >= 1000) {
+                        return `${(views / 1000).toFixed(0)}K`;
+                      }
+                      return String(views);
+                    })()}
+                  </span>
                   <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Views</span>
                 </div>
                 
@@ -1040,11 +1051,10 @@ export function BattleContent({
                    const totalDuration = battle.battle_youtube_parts.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0);
                    if (totalDuration > 0) {
                      const mins = Math.floor(totalDuration / 60);
-                     const secs = totalDuration % 60;
                      return (
                         <div className="flex flex-col items-center justify-center text-center">
-                          <span className="text-xl font-black text-foreground tracking-tight">{mins}:{secs.toString().padStart(2, '0')}</span>
-                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Duration</span>
+                           <span className="text-xl font-black text-foreground tracking-tight">{mins}m</span>
+                           <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Duration</span>
                         </div>
                      );
                    }
@@ -1052,20 +1062,20 @@ export function BattleContent({
                 })()}
 
                 {(battle.event?.date || battle.effective_date) && (
-                  <div className="flex flex-col items-center justify-center text-center col-span-2 mt-2">
-                    <span className="text-base font-black text-foreground tracking-tight">
-                       {new Date(battle.event?.date || battle.effective_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                  <div className="flex flex-col items-center justify-center text-center">
+                    <span className="text-sm font-black text-foreground tracking-tight">
+                       {new Date(battle.event?.date || battle.effective_date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Battle Date</span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Held</span>
                   </div>
                 )}
 
                 {battle.youtube_published_at && (
-                  <div className="flex flex-col items-center justify-center text-center col-span-2">
-                    <span className="text-base font-black text-foreground tracking-tight">
-                       {new Date(battle.youtube_published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                  <div className="flex flex-col items-center justify-center text-center">
+                    <span className="text-sm font-black text-foreground tracking-tight">
+                       {new Date(battle.youtube_published_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                     </span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Broadcast Date</span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Released</span>
                   </div>
                 )}
              </div>
