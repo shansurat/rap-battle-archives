@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Info, SquarePlay, SquareUser, ListChecks, Calendar, AppStarIcon } from "@/components/ui/icons";
+import { Info, SquarePlay, SquareUser, ListChecks, Calendar, AppStarIcon, AppLiveIcon, AppOnlineIcon, AppHeartIcon, AppWatchlistIcon, AppFireIcon } from "@/components/ui/icons";
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn, formatMatchFormat } from "@/lib/utils";
 import useSWR from "swr";
@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
 import Link from "next/link";
 import Image from "next/image";
-import { Heart, Clock as LucideClock, AlignLeft, Ticket, MonitorPlay } from "lucide-react";
+import { AlignLeft } from "lucide-react";
 
 // Sub-components
 import { BattleBackdrop } from "./components/BattleBackdrop";
@@ -23,8 +23,8 @@ function RatingWidget() {
   const [hoveredRating, setHoveredRating] = useState(0);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-2 p-4 border-b border-black hover:bg-muted transition-colors">
-      <span className="font-medium text-[11px] text-muted-foreground transition-colors">Rate</span>
+    <div className="flex flex-col items-center justify-center gap-2 p-4 border-b border-black transition-colors">
+      <span className="font-medium text-sm text-muted-foreground/50 transition-colors">Rate</span>
       <div 
         className="flex gap-1 relative" 
         onMouseLeave={() => setHoveredRating(0)}
@@ -58,6 +58,76 @@ function RatingWidget() {
           ))}
         </div>
       </div>
+    </div>
+  );
+}
+
+function RatingSidebarCard() {
+  const [hoveredAction, setHoveredAction] = useState<"live" | "online" | "like" | "watchlist" | null>(null);
+  const [isWatchedLive, setIsWatchedLive] = useState(false);
+  const [isWatchedOnline, setIsWatchedOnline] = useState(false);
+  const [isLiked, setIsLiked] = useState(false);
+  const [isWatchlisted, setIsWatchlisted] = useState(false);
+
+  return (
+    <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden">
+      {/* Top Icons */}
+      <div className="grid grid-cols-2 border-b border-black">
+        <button 
+          onMouseEnter={() => setHoveredAction("live")}
+          onMouseLeave={() => setHoveredAction(null)}
+          onClick={() => setIsWatchedLive(!isWatchedLive)}
+          className="flex flex-col justify-center items-center gap-2 py-4 transition-colors group border-b border-r border-black"
+        >
+          <AppLiveIcon variant={isWatchedLive || hoveredAction === "live" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isWatchedLive || hoveredAction === "live" ? "text-amber-500" : "text-muted-foreground/50"}`} />
+          <span className={`text-sm font-medium transition-colors ${isWatchedLive || hoveredAction === "live" ? "text-amber-500" : "text-muted-foreground/50"}`}>Live</span>
+        </button>
+        <button 
+          onMouseEnter={() => setHoveredAction("online")}
+          onMouseLeave={() => setHoveredAction(null)}
+          onClick={() => setIsWatchedOnline(!isWatchedOnline)}
+          className="flex flex-col justify-center items-center gap-2 py-4 border-b border-black transition-colors group"
+        >
+          <AppOnlineIcon variant={isWatchedOnline || hoveredAction === "online" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isWatchedOnline || hoveredAction === "online" ? "text-cyan-500" : "text-muted-foreground/50"}`} />
+          <span className={`text-sm font-medium transition-colors ${isWatchedOnline || hoveredAction === "online" ? "text-cyan-500" : "text-muted-foreground/50"}`}>Online</span>
+        </button>
+        <button 
+          onMouseEnter={() => setHoveredAction("like")}
+          onMouseLeave={() => setHoveredAction(null)}
+          onClick={() => setIsLiked(!isLiked)}
+          className="flex flex-col justify-center items-center gap-2 py-4 border-r border-black transition-colors group"
+        >
+          <AppFireIcon variant={isLiked || hoveredAction === "like" ? "colored" : "lineal"} className={`w-6 h-6 transition-colors ${isLiked || hoveredAction === "like" ? "" : "text-muted-foreground/50"}`} />
+          <span className={`text-sm font-medium transition-colors ${isLiked || hoveredAction === "like" ? "text-orange-500" : "text-muted-foreground/50"}`}>Fire</span>
+        </button>
+        <button 
+          onMouseEnter={() => setHoveredAction("watchlist")}
+          onMouseLeave={() => setHoveredAction(null)}
+          onClick={() => setIsWatchlisted(!isWatchlisted)}
+          className="flex flex-col justify-center items-center gap-2 py-4 transition-colors group"
+        >
+          <AppWatchlistIcon variant={isWatchlisted || hoveredAction === "watchlist" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isWatchlisted || hoveredAction === "watchlist" ? "text-emerald-500" : "text-muted-foreground/50"}`} />
+          <span className={`text-sm font-medium transition-colors ${isWatchlisted || hoveredAction === "watchlist" ? "text-emerald-500" : "text-muted-foreground/50"}`}>Watchlist</span>
+        </button>
+      </div>
+      
+      {/* Rate Row */}
+      <RatingWidget />
+      
+      {/* Review / Log */}
+      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium border-b border-black text-sm">
+        Review or log...
+      </button>
+      
+      {/* Add to list */}
+      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium border-b border-black text-sm">
+        Add to list...
+      </button>
+      
+      {/* Share */}
+      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium text-sm">
+        Share...
+      </button>
     </div>
   );
 }
@@ -938,46 +1008,8 @@ export function BattleContent({
               {/* Right Side: Activity/Meta Sidebar */}
               <div className="w-full lg:w-[230px] shrink-0 flex flex-col gap-8 lg:sticky lg:top-24 self-start">
                  
-                 {/* Rating Form Placeholder */}
-                 <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden">
-                   {/* Top Icons */}
-                   <div className="grid grid-cols-2 border-b border-black">
-                     <button className="flex flex-col justify-center items-center gap-2 py-4 hover:bg-muted transition-colors group border-b border-r border-black">
-                        <Ticket className="w-6 h-6 text-muted-foreground group-hover:text-amber-500 transition-colors" />
-                        <span className="text-[11px] font-medium text-muted-foreground group-hover:text-amber-500 transition-colors">Live</span>
-                     </button>
-                     <button className="flex flex-col justify-center items-center gap-2 py-4 border-b border-black hover:bg-muted transition-colors group">
-                        <MonitorPlay className="w-6 h-6 text-muted-foreground group-hover:text-cyan-500 transition-colors" />
-                        <span className="text-[11px] font-medium text-muted-foreground group-hover:text-cyan-500 transition-colors">Online</span>
-                     </button>
-                     <button className="flex flex-col justify-center items-center gap-2 py-4 border-r border-black hover:bg-muted transition-colors group">
-                        <Heart className="w-6 h-6 text-muted-foreground group-hover:text-rose-500 transition-colors" />
-                        <span className="text-[11px] font-medium text-muted-foreground group-hover:text-rose-500 transition-colors">Like</span>
-                     </button>
-                     <button className="flex flex-col justify-center items-center gap-2 py-4 hover:bg-muted transition-colors group">
-                        <LucideClock className="w-6 h-6 text-muted-foreground group-hover:text-emerald-500 transition-colors" />
-                        <span className="text-[11px] font-medium text-muted-foreground group-hover:text-emerald-500 transition-colors">Watchlist</span>
-                     </button>
-                   </div>
-                   
-                   {/* Rate Row */}
-                   <RatingWidget />
-                   
-                   {/* Review / Log */}
-                   <button className="w-full text-center p-4 hover:bg-muted hover:text-foreground transition-colors text-muted-foreground font-medium border-b border-black text-sm">
-                     Review or log...
-                   </button>
-                   
-                   {/* Add to list */}
-                   <button className="w-full text-center p-4 hover:bg-muted hover:text-foreground transition-colors text-muted-foreground font-medium border-b border-black text-sm">
-                     Add to list...
-                   </button>
-                   
-                   {/* Share */}
-                   <button className="w-full text-center p-4 hover:bg-muted hover:text-foreground transition-colors text-muted-foreground font-medium text-sm">
-                     Share...
-                   </button>
-                 </div>
+                 {/* Rating Form Card */}
+                 <RatingSidebarCard />
 
 
 

@@ -176,7 +176,7 @@ export const XIcon = createIcon(Cross2Icon);
 
 export type CustomIconProps = React.SVGProps<SVGSVGElement> & {
   size?: number | string;
-  variant?: "filled" | "lineal";
+  variant?: "filled" | "lineal" | "colored";
 };
 
 export const WinIcon = ({ size = 24, variant = "lineal", className, ...props }: CustomIconProps) => {
@@ -257,6 +257,129 @@ export const AppStarIcon = ({ size = 24, variant = "lineal", className, ...props
       <g clipPath="url(#app-star-clip)" transform="matrix(1.33333 0 0 -1.33333 0 682.667)">
         <path d="m0 0 70.534-141.918L224.4-164.836 114.127-276.082 141.068-436.1 0-359l-141.068-77.1 26.941 160.018L-224.4-164.836l153.866 22.918z" transform="translate(256 471)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10" />
       </g>
+    </svg>
+  );
+};
+
+
+export const AppLiveIcon = ({ size = 24, variant = "lineal", className, ...props }: CustomIconProps) => {
+  if (variant === "filled") {
+    return (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 512 512" fill="currentColor" className={className} {...props}>
+        <path d="M0 63.267V482h121v-60H90V136h91v30h-30v30h90v-30h-30v-30h90v30h-30v30h90v-30h-30v-30h91v286h-31v60h121V63.267L256 0zM60 422H30v-76h30zm0-106H30v-75h30zm0-105H30v-75h30zm392-75h30v75h-30zm0 105h30v75h-30zm0 105h30v76h-30z"/>
+        <path d="M151 422h210v90H151z"/>
+      </svg>
+    );
+  }
+
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 682.667 682.667" className={className} {...props}>
+      <defs>
+        <clipPath id="app-live-clip1" clipPathUnits="userSpaceOnUse"><path d="M0 512h512V0H0Z"/></clipPath>
+        <clipPath id="app-live-clip2" clipPathUnits="userSpaceOnUse"><path d="M0 512h512V0H0Z"/></clipPath>
+        <clipPath id="app-live-clip3" clipPathUnits="userSpaceOnUse"><path d="M0 512h512V0H0Z"/></clipPath>
+      </defs>
+      <g clipPath="url(#app-live-clip1)" transform="matrix(1.33333 0 0 -1.33333 0 682.667)">
+        <path d="m0 0-241 60.6L-482 0v-60H0Z" transform="translate(497 436)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      </g>
+      <path d="M0 0v271" transform="matrix(1.33333 0 0 -1.33333 100 542.667)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      <path d="M0 0v-271" transform="matrix(1.33333 0 0 -1.33333 582.667 181.333)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      <g clipPath="url(#app-live-clip2)" transform="matrix(1.33333 0 0 -1.33333 0 682.667)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10">
+        <path d="M0 0h482" transform="translate(15 105)"/>
+        <path d="M0 0v-331h151" transform="translate(15 376)"/>
+        <path d="M0 0h151v331" transform="translate(346 45)"/>
+        <path d="M0 0h60" transform="translate(437 196)"/>
+        <path d="M0 0h60" transform="translate(437 286)"/>
+        <path d="M0 0h60" transform="translate(15 196)"/>
+        <path d="M0 0h60" transform="translate(15 286)"/>
+      </g>
+      <path d="M0 0v-60" transform="matrix(1.33333 0 0 -1.33333 261.333 181.333)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      <path d="M0 0h90" transform="matrix(1.33333 0 0 -1.33333 201.333 261.333)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      <path d="M0 0v-60" transform="matrix(1.33333 0 0 -1.33333 421.333 181.333)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      <path d="M0 0h90" transform="matrix(1.33333 0 0 -1.33333 361.333 261.333)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      <g clipPath="url(#app-live-clip3)" transform="matrix(1.33333 0 0 -1.33333 0 682.667)">
+        <path d="M0 0v-90h-180V0" transform="translate(346 105)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      </g>
+    </svg>
+  );
+};
+
+export const AppOnlineIcon = ({ size = 24, variant = "lineal", className, ...props }: CustomIconProps) => {
+  if (variant === "filled") {
+    return (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 512 512" fill="currentColor" className={className} {...props}>
+        <path d="M0 30.945v330h512v-330zm208.574 244.629V116.317l152.212 79.628zM336 391.055c-19.555 0-36.228 12.541-42.42 30H0v30h293.58c6.192 17.459 22.865 30 42.42 30s36.228-12.541 42.42-30H512v-30H378.42c-6.192-17.458-22.865-30-42.42-30" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 682.667 682.667" className={className} {...props}>
+      <defs>
+        <clipPath id="app-online-clip1" clipPathUnits="userSpaceOnUse"><path d="M0 512h512V0H0Z"/></clipPath>
+        <clipPath id="app-online-clip2" clipPathUnits="userSpaceOnUse"><path d="M0 512h512V0H0Z"/></clipPath>
+      </defs>
+      <g clipPath="url(#app-online-clip1)" transform="matrix(1.33333 0 0 -1.33333 0 682.667)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10">
+        <path d="M497 166.055H15v300h482z"/>
+        <path d="M0 0h-146" transform="translate(512 75.945)"/>
+        <path d="M0 0h-306" transform="translate(306 75.945)"/>
+      </g>
+      <path d="m0 0 104.853-54.853L0-109.706Z" transform="matrix(1.33333 0 0 -1.33333 298.098 188.123)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      <g clipPath="url(#app-online-clip2)" transform="matrix(1.33333 0 0 -1.33333 0 682.667)">
+        <path d="M0 0c0-16.568-13.432-30-30-30S-60-16.568-60 0c0 16.569 13.432 30 30 30S0 16.569 0 0Z" transform="translate(366 75.945)" fill="none" stroke="currentColor" strokeWidth="30" strokeMiterlimit="10"/>
+      </g>
+    </svg>
+  );
+};
+
+export const AppWatchlistIcon = ({ size = 24, variant = "lineal", className, ...props }: CustomIconProps) => {
+  if (variant === "filled") {
+    return (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 455 455" fill="currentColor" className={className} {...props}>
+        <path d="M372.5 57.5V0h-290v57.5c0 68.012 69.896 89.478 110 140.737 9.016 11.524 9.016 47.002 0 58.526-40.104 51.259-110 72.725-110 140.737V455h290v-57.5c0-68.012-69.896-89.478-110-140.737-9.016-11.524-9.016-47.002 0-58.526 40.104-51.259 110-72.725 110-140.737" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 485 485" fill="currentColor" className={className} {...props}>
+      <path d="M334.757 179.537C368.062 152.38 402.5 124.299 402.5 72.5V0h-320v72.5c0 51.799 34.438 79.88 67.743 107.037 16.084 13.115 32.717 26.677 45.442 42.942 1.12 1.459 3.576 8.527 3.576 20.021s-2.456 18.562-3.575 20.02c-12.727 16.267-29.359 29.828-45.443 42.943C116.938 332.62 82.5 360.701 82.5 412.5V485h320v-72.5c0-51.799-34.438-79.88-67.743-107.037-16.084-13.115-32.717-26.677-45.442-42.942-1.12-1.459-3.576-8.527-3.576-20.021s2.456-18.562 3.575-20.02c12.726-16.267 29.359-29.828 45.443-42.943m-69.07 101.468c14.794 18.91 32.749 33.55 50.112 47.708 30.425 24.809 56.701 46.234 56.701 83.786V455h-260v-42.5c0-37.552 26.276-58.978 56.701-83.786 17.363-14.158 35.318-28.798 50.112-47.708 13.233-16.914 13.233-60.097 0-77.011-14.794-18.91-32.749-33.55-50.112-47.708C138.776 131.478 112.5 110.052 112.5 72.5V30h260v42.5c0 37.552-26.276 58.978-56.701 83.786-17.363 14.158-35.318 28.798-50.112 47.708-13.234 16.914-13.234 60.098 0 77.011"/>
+    </svg>
+  );
+};
+
+export const AppHeartIcon = ({ size = 24, variant = "lineal", className, ...props }: CustomIconProps) => {
+  if (variant === "filled") {
+    return (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 512 512" fill="currentColor" className={className} {...props}>
+        <path d="M511.812 167.164C508.179 89.995 448.439 29.1 377.056 28.529h-1.04c-65.963 0-102.73 48.413-120.016 81.095-17.285-32.681-54.052-81.095-120.015-81.095h-1.04C63.562 29.101 3.821 89.995.188 167.164c-4.468 94.63 71.035 158.132 183.814 254.225 19.526 16.641 40.298 34.336 62.125 53.439l9.873 8.643 9.873-8.642c21.826-19.102 42.598-36.797 62.125-53.439 112.779-96.095 188.282-159.596 183.814-254.226" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 512 512" fill="currentColor" className={className} {...props}>
+      <path d="M511.812 167.165c-1.702-36.088-16.232-70.306-40.914-96.353-25.567-26.981-59.251-41.993-94.847-42.272-34.009-.257-63.948 12.15-88.992 36.905-14.257 14.091-24.699 30.11-32.057 44.104-7.358-13.994-17.8-30.013-32.057-44.104-25.047-24.754-55.004-37.158-88.993-36.905-35.545.278-68.917 15.336-93.967 42.4C16.029 96.82 1.896 130.993.19 167.165c-4.464 94.635 70.036 158.12 182.806 254.216 19.824 16.893 40.324 34.362 62.129 53.441l9.877 8.643 9.877-8.643c23.121-20.23 44.813-38.641 65.789-56.445 111.743-94.839 185.564-157.493 181.144-251.212m-71.994 108.31c-29.97 36.353-73.478 73.279-128.562 120.03-18.057 15.325-36.642 31.099-56.253 48.129-18.29-15.892-35.664-30.698-52.55-45.087-55.77-47.524-99.819-85.061-130.02-121.835-30.986-37.731-44.024-71.079-42.276-108.133 2.89-61.271 48.585-109.605 104.029-110.039.271-.002.533-.003.803-.003 57.965 0 87.525 49.314 100.005 78.802 3.424 8.09 11.278 13.318 20.007 13.318s16.583-5.228 20.007-13.318c12.48-29.49 42.033-78.801 100.004-78.801l.803.003c55.624.435 103.188 49.799 106.029 110.039 1.726 36.578-11.235 69.545-42.026 106.895" />
+    </svg>
+  );
+};
+
+
+export const AppFireIcon = ({ size = 24, variant = "lineal", className, ...props }: CustomIconProps) => {
+  if (variant === "colored") {
+    return (
+      <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 512 512" className={className} {...props}>
+        <path d="M54.211 249.7s20.228 29.717 62.624 54.871c0 0-30.705-259.502 169.358-304.571-51.257 188.121 65.2 241.174 107.651 141.786 70.893 94.651 17.066 177.229 17.066 177.229 29.069 4.188 53.487-27.57 53.487-27.57.218 3.912.34 7.851.34 11.818C464.738 418.545 371.283 512 256 512S47.262 418.545 47.262 303.262c0-18.518 2.424-36.468 6.949-53.562" fill="#ff6536" />
+        <path d="M464.398 291.445s-24.418 31.758-53.487 27.57c0 0 53.827-82.578-17.066-177.229C351.394 241.174 234.937 188.121 286.194 0 275.479 2.414 265.431 5.447 256 9.018V512c115.283 0 208.738-93.455 208.738-208.738 0-3.967-.122-7.905-.34-11.817" fill="#ff421d" />
+        <path d="M164.456 420.456C164.456 471.014 205.442 512 256 512s91.544-40.986 91.544-91.544c0-27.061-11.741-51.379-30.408-68.138-35.394 48.085-85.832-24.856-46.524-78.122 0 0-106.156 13.303-106.156 146.26" fill="#fbbf00" />
+        <path d="M347.544 420.456c0-27.061-11.741-51.379-30.408-68.138-35.394 48.085-85.832-24.856-46.524-78.122 0 0-5.768.725-14.612 3.516V512c50.558 0 91.544-40.986 91.544-91.544" fill="#ffa900" />
+      </svg>
+    );
+  }
+
+  return (
+    <svg xmlns="http://www.w3.org/2000/svg" width={size} height={size} viewBox="0 0 512 512" fill="currentColor" className={className} {...props}>
+      <path d="m465.083 290.73-2.262-40.344-24.629 32.033c-1.961 2.55-6.136 7.061-11.466 11.172a159.6 159.6 0 0 0 5.229-23.714c4.302-30.398 1.623-77.053-35.556-126.693l-15.6-20.828-10.222 23.931c-11.791 27.604-30.869 41.453-48.6 35.28-13.65-4.75-24.745-20.372-30.437-42.863-5.309-20.978-8.395-57.893 7.065-114.629L305.165 0l-24.343 5.484c-82.115 18.498-137.448 76.812-160.02 168.636-9.488 38.599-11.275 75.168-11.009 99.902-19.402-15.686-29.091-29.449-29.345-29.813l-18.481-27.152-8.418 31.792a210 210 0 0 0-6.972 53.729c0 114.613 92.55 207.999 206.839 209.39a101 101 0 0 0 5.168 0c114.29-1.391 206.839-94.777 206.839-209.39 0-3.835-.114-7.822-.34-11.848M256.001 481.975c-38.736 0-70.249-31.513-70.249-70.248 0-67.598 31.967-97.88 56.885-111.217-3.175 17.162-.36 33.424 4.929 45.532 7.883 18.045 21.949 29.865 37.628 31.617 6.159.686 16.468.155 27.274-7.708 8.867 12.001 13.781 26.641 13.781 41.776 0 38.736-31.514 70.248-70.248 70.248m88.69-23.509c7.389-13.965 11.583-29.871 11.583-46.739 0-28.427-12.139-55.63-33.303-74.632l-12.312-11.053-9.808 13.325c-2.497 3.393-7.423 9.011-12.32 8.454-3.884-.434-9.549-4.869-13.449-13.798-5.393-12.343-6.487-31.857 6.609-49.603l20.782-28.163-34.728 4.352c-1.171.147-28.996 3.832-56.587 24.569-45.811 34.43-55.428 87.821-55.428 126.549 0 16.872 4.195 32.781 11.588 46.748-54.138-30.919-90.712-89.215-90.712-155.898 0-5.688.268-11.363.8-17.004 10.125 9.593 23.851 20.766 41.326 31.134l26.087 15.467-3.517-30.129c-.068-.585-6.644-59.18 8.849-121.52C167.866 109.236 205.96 62.659 263.555 41.73c-8.032 39.662-8.456 75.356-1.119 104.342 8.214 32.452 26.321 55.726 49.678 63.852 16.237 5.649 33.735 3.549 49.278-5.912 8.947-5.446 17.041-13.197 23.999-22.901 15.031 26.841 20.75 54.76 17.015 83.256-3.533 26.955-14.627 44.565-14.702 44.683l-12.843 19.703 23.279 3.354c11.72 1.688 23.959-.889 35.913-7.487-7.06 57.34-41.287 106.386-89.362 133.846" />
     </svg>
   );
 };
