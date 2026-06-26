@@ -5,7 +5,7 @@ import { BattleData } from "./types";
 import { formatMatchFormat, cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
-import { SquareUser, Trophy } from "@/components/ui/icons";
+import { SquareUser, Trophy, Swords, Gavel } from "@/components/ui/icons";
 
 interface OverviewTabProps {
   battle: BattleData;
@@ -14,6 +14,8 @@ interface OverviewTabProps {
   scoreDisplay: string | null;
   hasJudgments: boolean;
   winnerDisplay: string | null;
+  judgments?: any[];
+  judgeStats?: Record<string, { fought: number; judged: number }>;
 }
 
 export function OverviewTab({
@@ -23,11 +25,20 @@ export function OverviewTab({
   scoreDisplay,
   hasJudgments,
   winnerDisplay,
+  judgments = [],
+  judgeStats = {}
 }: OverviewTabProps) {
   const [hoveredTeam, setHoveredTeam] = useState<number | null>(null);
 
   // Extract all emcees from teamList to show in the "Cast" section
   const allEmcees = teamList.flat().filter(p => p.emcee);
+
+  const judgesByTeam = judgments.reduce((acc: Record<string, any[]>, j: any) => {
+    const side = String(j.voted_for_team || "Draw");
+    if (!acc[side]) acc[side] = [];
+    acc[side].push(j);
+    return acc;
+  }, {});
 
   const getNaturalSynopsis = () => {
     const isPromo = battle.is_promo;
@@ -124,8 +135,8 @@ export function OverviewTab({
                   const cardHoverClasses = isTeam1
                     ? "hover:border-blue-500/30"
                     : isTeam2
-                    ? "hover:border-red-500/30"
-                    : "hover:border-foreground/30";
+                      ? "hover:border-red-500/30"
+                      : "hover:border-foreground/30";
 
                   // Background tint (applies to ALL cards in the team if ANY card in the team is hovered)
                   const teamBgClass = isTeammateHovered
@@ -135,8 +146,8 @@ export function OverviewTab({
                   const nameTintClasses = isTeam1
                     ? "group-hover:text-blue-400"
                     : isTeam2
-                    ? "group-hover:text-red-400"
-                    : "group-hover:text-foreground";
+                      ? "group-hover:text-red-400"
+                      : "group-hover:text-foreground";
 
                   return (
                     <Link
@@ -199,6 +210,183 @@ export function OverviewTab({
           </div>
         </section>
       )}
+
+      {/* Judges (Decision) */}
+      {judgments.length > 0 && (() => {
+        // Find the winning side to display the winner's image
+        let winningSide: string | null = null;
+        const scoreCounts: Record<string, number> = {};
+        judgments.forEach((j: any) => {
+          const side = String(j.voted_for_team);
+          if (side !== "Draw" && side !== "null" && side !== "Unjudged" && side !== "undefined") {
+            scoreCounts[side] = (scoreCounts[side] || 0) + 1;
+          }
+        });
+
+        let maxVotes = 0;
+        let isTie = false;
+        for (const side in scoreCounts) {
+          if (scoreCounts[side] > maxVotes) {
+            maxVotes = scoreCounts[side];
+            winningSide = side;
+            isTie = false;
+          } else if (scoreCounts[side] === maxVotes) {
+            isTie = true;
+          }
+        }
+        if (isTie) winningSide = null;
+
+        let winningTeam: any[] = [];
+        if (winningSide) {
+          winningTeam = teamList.find(t => t.length > 0 && String(t[0].team_side) === winningSide) || [];
+        }
+
+        return (
+          <section className="flex flex-col gap-3 mt-4">
+            <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50 pb-2">
+              Verdict
+            </h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-2">
+              {/* Column 1: Final Verdict */}
+              {scoreDisplay && (
+                <div className="flex flex-col justify-center items-center p-8 bg-card/50 border border-border/50 rounded-sm text-center h-full">
+                  {winningTeam.length > 0 ? (
+                    <div className="flex justify-center -space-x-3 mb-4 relative">
+                      {winningTeam.map((p: any, idx: number) => {
+                        const avatarPath = p.emcee?.avatar?.storage_path;
+                        return (
+                          <div
+                            key={idx}
+                            className="relative w-20 h-20 rounded-none overflow-hidden border-2 border-background bg-card shrink-0"
+                            style={{ zIndex: winningTeam.length - idx }}
+                          >
+                            {avatarPath ? (
+                              <Image
+                                src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}`}
+                                alt={p.emcee?.stage_name || p.billed_as || "Winner"}
+                                fill
+                                className="object-cover"
+                              />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <SquareUser className="w-8 h-8 text-muted-foreground/30" />
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                      {/* Floating tiny trophy over the winner image */}
+                      <div className="absolute -bottom-2 -right-2 bg-background border border-border p-1.5 rounded-sm z-20">
+                        <Trophy className="w-4 h-4 text-yellow-500" />
+                      </div>
+                    </div>
+                  ) : (
+                    <Trophy className="w-10 h-10 text-yellow-500 mb-4" />
+                  )}
+
+                  <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-3">
+                    {winnerDisplay && winnerDisplay !== "Draw" ? "Winner" : "Final Verdict"}
+                  </div>
+                  <div className="text-3xl font-black tracking-tighter text-foreground leading-none mb-2">
+                    {winnerDisplay || "Draw"}
+                  </div>
+                  <div className="text-sm font-bold text-muted-foreground tracking-widest">
+                    {scoreDisplay}
+                  </div>
+                </div>
+              )}
+
+              {/* Column 2: Judges Breakdown */}
+              <div className={cn("flex flex-col justify-center gap-8 min-w-0", !scoreDisplay && "md:col-span-2")}>
+                {teamList.map((team, tIdx) => {
+                  const side = String(team[0]?.team_side || tIdx + 1);
+                  const teamName = team.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown").join(" / ");
+                  const judgesForSide = judgments.filter((j: any) => String(j.voted_for_team) === side);
+
+                  return (
+                    <div key={side} className="space-y-4">
+                      <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground border-b border-border/50 pb-2">
+                        <span className="text-foreground">{judgesForSide.length}</span> voted for <span className="text-foreground normal-case ml-1 font-bold text-sm tracking-tight">{teamName}</span>
+                      </div>
+
+                      {judgesForSide.length > 0 && (
+                        <div className="flex flex-wrap gap-x-4 gap-y-4">
+                          {judgesForSide.map((j: any, jIdx: number) => {
+                            const judgeName = j.judge?.emcee?.stage_name || j.judge?.guest_name || "Official Judge";
+                            const avatarPath = j.judge?.emcee?.avatar?.storage_path;
+                            const guestImg = j.judge?.guest_image_url;
+                            const isEmcee = !!j.judge?.emcee;
+                            const stats = judgeStats?.[j.judge?.id] || { fought: 0, judged: 0 };
+
+                            const cardContent = (
+                              <>
+                                <div className="relative w-14 h-14 md:w-16 md:h-16 rounded-none overflow-hidden border border-border group-hover:border-neutral-500 shrink-0 bg-card transition-colors">
+                                  {avatarPath || guestImg ? (
+                                    <Image
+                                      src={avatarPath ? `https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}` : guestImg}
+                                      alt={judgeName}
+                                      fill
+                                      className="object-cover transition-all duration-300 group-hover:scale-105 grayscale group-hover:grayscale-0"
+                                      unoptimized={!avatarPath}
+                                    />
+                                  ) : (
+                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/30 text-[10px] font-black uppercase">
+                                      {judgeName.charAt(0)}
+                                    </div>
+                                  )}
+                                </div>
+                                <div className="flex flex-col items-center text-center">
+                                  <span className="text-xs font-bold text-foreground group-hover:text-foreground transition-colors tracking-tight line-clamp-1">
+                                    {judgeName}
+                                  </span>
+                                  <div className="flex items-center gap-2.5 text-[10px] font-bold font-mono text-muted-foreground mt-1 select-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                                    {isEmcee && (
+                                      <div className="flex items-center gap-1" title={`${stats.fought} battles fought`}>
+                                        <Swords className="w-3 h-3 text-muted-foreground" />
+                                        <span>{stats.fought}</span>
+                                      </div>
+                                    )}
+                                    <div className="flex items-center gap-1" title={`${stats.judged} battles judged`}>
+                                      <Gavel className="w-3 h-3 text-muted-foreground" />
+                                      <span>{stats.judged}</span>
+                                    </div>
+                                  </div>
+                                </div>
+                              </>
+                            );
+
+                            if (isEmcee && j.judge.emcee.slug) {
+                              return (
+                                <Link
+                                  key={jIdx}
+                                  href={`/emcee/${j.judge.emcee.slug}`}
+                                  className="group flex flex-col items-center gap-3 transition-all"
+                                >
+                                  {cardContent}
+                                </Link>
+                              );
+                            }
+
+                            return (
+                              <div
+                                key={jIdx}
+                                className="group flex flex-col items-center gap-3 transition-all"
+                              >
+                                {cardContent}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Key Details (Crew) */}
       <section className="flex flex-col gap-3">

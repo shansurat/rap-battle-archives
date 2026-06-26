@@ -16,8 +16,6 @@ import { BattleTabs } from "./components/BattleTabs";
 import { OverviewTab } from "./components/OverviewTab";
 import { WatchTab } from "./components/WatchTab";
 import { IntelTab } from "./components/IntelTab";
-
-import { JudgementTab } from "./components/JudgementTab";
 import { PlayerState, OrgStats } from "./components/types";
 
 function RatingWidget() {
@@ -608,7 +606,6 @@ export function BattleContent({
     { id: "overview", label: "Overview", icon: AlignLeft },
     { id: "intel", label: "Intel", icon: Info },
     ...(isUploaded ? [{ id: "watch", label: "Watch", icon: SquarePlay }] : []),
-    ...(hasJudgments ? [{ id: "judgement", label: "Judgement", icon: ListChecks }] : []),
   ];
 
   const winnerDisplay = useMemo(() => {
@@ -703,6 +700,8 @@ export function BattleContent({
                         scoreDisplay={scoreDisplay}
                         hasJudgments={hasJudgments}
                         winnerDisplay={winnerDisplay}
+                        judgments={judgments}
+                        judgeStats={judgeStats}
                       />
                     )}
 
@@ -738,16 +737,6 @@ export function BattleContent({
                         handleProgressChange={handleProgressChange}
                         isSwitching={isSwitching}
                         setIsSwitching={setIsSwitching}
-                      />
-                    )}
-
-
-                    {activeTab === "judgement" && (
-                      <JudgementTab 
-                        scoreDisplay={scoreDisplay}
-                        judgments={judgments}
-                        battle={battle}
-                        judgeStats={judgeStats}
                       />
                     )}
 
