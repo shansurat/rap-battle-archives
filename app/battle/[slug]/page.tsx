@@ -11,7 +11,7 @@ import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { BattleContent } from "./battle-content";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
-import { getBaseUrl } from "@/lib/utils";
+import { getBaseUrl, formatMatchFormat } from "@/lib/utils";
 
 function formatDate(dateString: string) {
   return new Date(dateString).toLocaleDateString("en-US", {
@@ -317,14 +317,16 @@ export async function generateMetadata(
     .from("battles")
     .select(`
       *,
-      event:event_id(event_name, organization:organization_id(name)),
+      event:event_id(event_name, venue_name, organization:organization_id(name)),
+      division:division_id(name),
+      tournament_battles(stage, tournament:tournaments(name, year)),
       battle_participants(
         team_side,
         billed_as,
         emcee:emcee_id(stage_name)
       ),
       battle_youtube_parts(
-        youtube_video:youtube_video_id(youtube_id)
+        youtube_video:youtube_video_id(youtube_id, view_count, youtube_video_transcriptions(id))
       ),
       battle_judgments(voted_for_team)
     `)
@@ -368,10 +370,80 @@ export async function generateMetadata(
   const title = `${matchupText}${contextSuffix}`;
   const absoluteTitle = `${title} ▪ RBA`;
 
+  const winnerDisplayArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
+  let winnerDisplay: string | null = null;
+  if (winnerDisplayArray.includes("Draw")) winnerDisplay = "Draw";
+  else if (winnerDisplayArray.includes("Unjudged")) winnerDisplay = "Unjudged";
+  else if (winnerDisplayArray.length > 0) {
+    const winners = participants.filter((p: any) => winnerDisplayArray.includes(p.team_side));
+    if (winners.length > 0) winnerDisplay = winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
+  }
+  if (!winnerDisplay) winnerDisplay = scoreDisplay ? "Draw" : "Unjudged";
+
   // 4. Description Composition
-  const dateStr = battle.date ? ` on ${new Date(battle.date).toLocaleDateString("en-US", { year: "numeric", month: "long", day: "numeric" })}` : "";
-  const scoreStr = scoreDisplay ? ` (Score: ${scoreDisplay})` : "";
-  const description = `Watch the full video, official judge decision${scoreStr}, detailed stats, and line-by-line synced lyric transcriptions for ${matchupText}${dateStr} at ${orgName || "RBA"} ${eventName || ""}.`;
+  const isPromo = battle.is_promo;
+  const isTryout = battle.is_tryout;
+  const isNoShow = false; // "no show" logic skipped for SEO or handled below if we had status
+  
+  // Aggregate view count from all youtube parts
+  const totalViews = (battle.battle_youtube_parts || []).reduce((acc: number, p: any) => acc + (p.youtube_video?.view_count || 0), 0);
+  const isViral = totalViews > 1000000;
+  
+  const isClassic = battle.effective_date && (new Date().getFullYear() - new Date(battle.effective_date).getFullYear()) >= 10;
+  const language = battle.primary_language ? `${battle.primary_language}-language` : "";
+  const format = battle.match_format ? formatMatchFormat(battle.match_format) : "1v1";
+  const vocal = battle.vocal_format ? ` (${battle.vocal_format.replace('_', ' ').toLowerCase()})` : "";
+  
+  const adjectives = [
+    isClassic ? "classic archival" : "",
+    isViral ? "viral" : "",
+    isPromo ? "promotional" : "",
+    isTryout ? "tryout" : "",
+    language,
+    format
+  ].filter(Boolean).join(" ");
+
+  const venueName = (battle.event as any)?.venue_name;
+  const locationStr = orgName && eventName ? ` at ${orgName}'s ${eventName}` : (eventName ? ` at ${eventName}` : "");
+  const venueStr = venueName ? `, held at ${venueName}` : "";
+
+  const trnBattles = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
+  const tournament = trnBattles?.tournament;
+  const division = battle.division;
+  
+  let tournamentStr = "";
+  if (tournament) {
+    const stage = trnBattles?.stage ? `${trnBattles.stage} matchup` : "matchup";
+    tournamentStr = ` This was a ${stage} in the ${tournament.name} ${tournament.year || ""} tournament`;
+    if (division) tournamentStr += ` (${division.name} Division)`;
+    tournamentStr += ".";
+  } else if (division) {
+    tournamentStr = ` This was a ${division.name} Division matchup.`;
+  }
+
+  // Check for transcriptions
+  const hasTranscriptions = (battle.battle_youtube_parts || []).some((p: any) => p.youtube_video?.youtube_video_transcriptions && p.youtube_video.youtube_video_transcriptions.length > 0);
+  
+  const scoreStr = scoreDisplay ? `official judge decisions (Score: ${scoreDisplay})` : `official judge decisions`;
+  const archivesSuffix = hasTranscriptions 
+    ? `View full battle statistics, ${scoreStr}, and lyric transcriptions on Rap Battle Archives.`
+    : `View full battle statistics and ${scoreStr} on Rap Battle Archives.`;
+
+  let description = "";
+  if (!winnerDisplay || winnerDisplay === "Unjudged") {
+    description = `The ${adjectives} rap battle between ${matchupText}${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+  } else if (winnerDisplay === "Draw") {
+    description = `A Draw between ${matchupText} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+  } else {
+    const allEmceesNames = teamList.flat();
+    const winners = winnerDisplay.split(" / ");
+    const losers = allEmceesNames.filter((name: string) => !winners.includes(name));
+    if (winners.length > 0 && losers.length > 0) {
+      description = `${winnerDisplay} defeated ${losers.join(" and ")} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+    } else {
+      description = `The ${adjectives} rap battle between ${matchupText}${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+    }
+  }
 
   // 5. OpenGraph Images are automatically handled by opengraph-image.tsx
   // We don't need to specify them here unless we want to fallback

@@ -8,11 +8,12 @@ import useSWR from "swr";
 import { createClient } from "@/lib/supabase/client";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
 import Link from "next/link";
-import { Eye, Heart, Clock as LucideClock } from "lucide-react";
+import { Eye, Heart, Clock as LucideClock, AlignLeft } from "lucide-react";
 
 // Sub-components
 import { BattleBackdrop } from "./components/BattleBackdrop";
 import { BattleTabs } from "./components/BattleTabs";
+import { OverviewTab } from "./components/OverviewTab";
 import { WatchTab } from "./components/WatchTab";
 import { IntelTab } from "./components/IntelTab";
 import { EmceesTab } from "./components/EmceesTab";
@@ -175,7 +176,7 @@ export function BattleContent({
   const isInitialLoad = useRef(true);
   const currentTimeRef = useRef(0);
 
-  const [activeTab, setActiveTab] = useState("intel");
+  const [activeTab, setActiveTab] = useState("overview");
   const [judgeStats, setJudgeStats] = useState<Record<string, { fought: number; judged: number }>>({});
 
   useEffect(() => {
@@ -605,6 +606,7 @@ export function BattleContent({
   const hasJudgments = judgments.length > 0;
 
   const tabs = [
+    { id: "overview", label: "Overview", icon: AlignLeft },
     { id: "intel", label: "Intel", icon: Info },
     ...(isUploaded ? [{ id: "watch", label: "Watch", icon: SquarePlay }] : []),
     { id: "emcees", label: "Emcees", icon: SquareUser },
@@ -693,14 +695,19 @@ export function BattleContent({
             <div className="flex flex-col lg:flex-row gap-8">
               {/* Left Side: Tabs & Content */}
               <div className="flex-1 min-w-0">
-                 <div className="text-sm text-muted-foreground leading-relaxed mb-6 max-w-2xl">
-                    {battle.match_format ? formatMatchFormat(battle.match_format) : "Rap"} battle between {matchupString}
-                    {battle.vocal_format ? ` (${battle.vocal_format.replace('_', ' ').toLowerCase()})` : ""}.
-                    {hasJudgments && scoreDisplay ? ` Result: ${scoreDisplay}` : ""}
-                 </div>
-
                  <BattleTabs tabs={tabs} activeTab={activeTab} changeTab={changeTab} />
                  <div className="transition-all duration-300 ease-in-out">
+                    {activeTab === "overview" && (
+                      <OverviewTab
+                        battle={battle}
+                        teamList={teamList}
+                        matchupString={matchupString}
+                        scoreDisplay={scoreDisplay}
+                        hasJudgments={hasJudgments}
+                        winnerDisplay={winnerDisplay}
+                      />
+                    )}
+
                     {activeTab === "watch" && (
                       <WatchTab 
                         battle={battle}
