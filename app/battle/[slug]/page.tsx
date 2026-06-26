@@ -42,6 +42,7 @@ export default async function BattlePage({
         id,
         team_side,
         billed_as,
+        is_unofficial,
         emcee:emcee_id(id, stage_name, slug, avatar_id, avatar:avatar_id(*)),
         battle_participant_crews(
           crew:crew_id(id, name, slug)
@@ -359,7 +360,7 @@ export async function generateMetadata(
     const side = j.voted_for_team;
     if (side) score[side] = (score[side] || 0) + 1;
   });
-  const scoreDisplay = teamList.length === 2 
+  const scoreDisplay = (teamList.length === 2 && judgments.length > 0)
     ? `${score[Object.keys(teams).sort()[0]] || 0}-${score[Object.keys(teams).sort()[1]] || 0}`
     : null;
 
@@ -370,20 +371,26 @@ export async function generateMetadata(
   const title = `${matchupText}${contextSuffix}`;
   const absoluteTitle = `${title} ▪ RBA`;
 
-  const winnerDisplayArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
+  const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
   let winnerDisplay: string | null = null;
-  if (winnerDisplayArray.includes("Draw")) winnerDisplay = "Draw";
-  else if (winnerDisplayArray.includes("Unjudged")) winnerDisplay = "Unjudged";
-  else if (winnerDisplayArray.length > 0) {
-    const winners = participants.filter((p: any) => winnerDisplayArray.includes(p.team_side));
-    if (winners.length > 0) winnerDisplay = winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
+  if (winnersArray.includes("Draw")) winnerDisplay = "Draw";
+  else if (winnersArray.includes("Unjudged")) winnerDisplay = "Unjudged";
+  else if (winnersArray.length > 0) {
+    const winners = participants.filter((p: any) => winnersArray.includes(p.team_side) && !p.is_unofficial);
+    if (winners.length > 0) {
+      winnerDisplay = winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
+    }
   }
   if (!winnerDisplay) winnerDisplay = scoreDisplay ? "Draw" : "Unjudged";
 
   // 4. Description Composition
   const isPromo = battle.is_promo;
   const isTryout = battle.is_tryout;
-  const isNoShow = false; // "no show" logic skipped for SEO or handled below if we had status
+  
+  // Check if battle explicitly has a No Show winner OR any participant is marked unofficial
+  const isNoShowWinner = winnersArray.includes("No Show");
+  const hasUnofficial = battle.battle_participants?.some((p: any) => p.is_unofficial);
+  const isNoShow = isNoShowWinner || hasUnofficial;
   
   // Aggregate view count from all youtube parts
   const totalViews = (battle.battle_youtube_parts || []).reduce((acc: number, p: any) => acc + (p.youtube_video?.view_count || 0), 0);
@@ -414,7 +421,8 @@ export async function generateMetadata(
   let tournamentStr = "";
   if (tournament) {
     const stage = trnBattles?.stage ? `${trnBattles.stage} matchup` : "matchup";
-    tournamentStr = ` This was a ${stage} in the ${tournament.name} ${tournament.year || ""} tournament`;
+    const tournamentYearStr = tournament.year && !tournament.name.includes(String(tournament.year)) ? ` ${tournament.year}` : "";
+    tournamentStr = ` This was a ${stage} in the ${tournament.name}${tournamentYearStr} tournament`;
     if (division) tournamentStr += ` (${division.name} Division)`;
     tournamentStr += ".";
   } else if (division) {
@@ -424,24 +432,70 @@ export async function generateMetadata(
   // Check for transcriptions
   const hasTranscriptions = (battle.battle_youtube_parts || []).some((p: any) => p.youtube_video?.youtube_video_transcriptions && p.youtube_video.youtube_video_transcriptions.length > 0);
   
-  const scoreStr = scoreDisplay ? `official judge decisions (Score: ${scoreDisplay})` : `official judge decisions`;
+  const scoreStr = scoreDisplay ? `official judge decisions` : `official judge decisions`;
   const archivesSuffix = hasTranscriptions 
     ? `View full battle statistics, ${scoreStr}, and lyric transcriptions on Rap Battle Archives.`
     : `View full battle statistics and ${scoreStr} on Rap Battle Archives.`;
 
+  let decisionText = "";
+  if (scoreDisplay) {
+    const scores = scoreDisplay.match(/\d+/g)?.map(Number) || [0, 0];
+    const score1 = scores[0] || 0;
+    const score2 = scores[1] || 0;
+    const higherScore = Math.max(score1, score2);
+    const lowerScore = Math.min(score1, score2);
+    const formattedScore = `${higherScore}-${lowerScore}`;
+
+    if (lowerScore === 0) decisionText = ` in a unanimous ${formattedScore} decision`;
+    else if (higherScore === lowerScore) decisionText = ` in a ${formattedScore} tie`;
+    else decisionText = ` by a ${formattedScore} split decision`;
+  }
+
+  const formatNamesList = (names: string[]) => {
+    if (!names || names.length === 0) return "";
+    if (names.length === 1) return names[0];
+    if (names.length === 2) return `${names[0]} and ${names[1]}`;
+    return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+  };
+
+  // Filter out unofficial participants for the narrative text
+  const officialTeams: Record<string, string[]> = {};
+  participants.forEach((p: any) => {
+    if (p.is_unofficial) return; // Skip unofficial participants
+    const side = p.team_side;
+    if (!officialTeams[side]) officialTeams[side] = [];
+    officialTeams[side].push(p.emcee?.stage_name || p.billed_as || "Unknown");
+  });
+
+  const teamNamesLists = Object.keys(officialTeams).sort().map(side => officialTeams[side]);
+  let formattedMatchup = "";
+  if (teamNamesLists.length === 2) {
+    const hasMultiple = teamNamesLists.some(t => t.length > 1);
+    const formattedSides = teamNamesLists.map(t => formatNamesList(t));
+    formattedMatchup = formattedSides.join(hasMultiple ? ", and " : " and ");
+  } else {
+    formattedMatchup = formatNamesList(teamNamesLists.map(t => formatNamesList(t)));
+  }
+
   let description = "";
   if (!winnerDisplay || winnerDisplay === "Unjudged") {
-    description = `The ${adjectives} rap battle between ${matchupText}${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+    description = `The ${adjectives} rap battle between ${formattedMatchup}${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
   } else if (winnerDisplay === "Draw") {
-    description = `A Draw between ${matchupText} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+    let drawText = "";
+    if (scoreDisplay) drawText = ` resulting in a ${scoreDisplay} tie`;
+    description = `A Draw between ${formattedMatchup}${drawText} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
   } else {
-    const allEmceesNames = teamList.flat();
+    const allEmceesNames = teamNamesLists.flat();
     const winners = winnerDisplay.split(" / ");
     const losers = allEmceesNames.filter((name: string) => !winners.includes(name));
     if (winners.length > 0 && losers.length > 0) {
-      description = `${winnerDisplay} defeated ${losers.join(" and ")} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+      if (isNoShow) {
+        description = `${formatNamesList(winners)} won by default (no-show) against ${formatNamesList(losers)} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+      } else {
+        description = `${formatNamesList(winners)} defeated ${formatNamesList(losers)}${decisionText} in a ${adjectives} rap battle${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+      }
     } else {
-      description = `The ${adjectives} rap battle between ${matchupText}${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
+      description = `The ${adjectives} rap battle between ${formattedMatchup}${vocal}${locationStr}${venueStr}.${tournamentStr} ${archivesSuffix}`;
     }
   }
 

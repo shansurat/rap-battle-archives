@@ -90,6 +90,7 @@ export function BattleContent({
           id,
           team_side,
           billed_as,
+          is_unofficial,
           emcee:emcee_id(id, stage_name, slug, avatar_id, avatar:avatar_id(*)),
           battle_participant_crews(
             crew:crew_id(id, name, slug)
@@ -614,7 +615,7 @@ export function BattleContent({
     if (winnersArray.includes("Unjudged")) return "Unjudged";
     if (winnersArray.length > 0) {
       const participants = battle.battle_participants || [];
-      const winners = participants.filter((p: any) => winnersArray.includes(p.team_side));
+      const winners = participants.filter((p: any) => winnersArray.includes(p.team_side) && !p.is_unofficial);
       if (winners.length > 0) {
         return winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
       }
@@ -629,6 +630,126 @@ export function BattleContent({
   const posterSrc = posterStoragePath 
     ? `https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${posterStoragePath}`
     : (battle.poster?.public_url || battle.event?.poster?.public_url || battle.event?.organization?.logo?.public_url);
+
+  const formattedScoreDisplay = useMemo(() => {
+    if (!scoreDisplay) return null;
+    const scores = scoreDisplay.match(/\d+/g)?.map(Number) || [0, 0];
+    return `${Math.max(scores[0] || 0, scores[1] || 0)}-${Math.min(scores[0] || 0, scores[1] || 0)}`;
+  }, [scoreDisplay]);
+
+  const getNaturalSynopsis = () => {
+    const isPromo = battle.is_promo;
+    const isTryout = battle.is_tryout;
+    const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
+    
+    // Check if battle explicitly has a No Show winner OR any participant is marked unofficial
+    const isNoShowWinner = winnersArray.includes("No Show");
+    const hasUnofficial = battle.battle_participants?.some((p: any) => p.is_unofficial);
+    const isNoShow = isNoShowWinner || hasUnofficial;
+    const totalViews = (battle.battle_youtube_parts || []).reduce((acc: number, p: any) => acc + (p.youtube_video?.view_count || 0), 0);
+    const isViral = totalViews > 1000000;
+    const isClassic = battle.effective_date && (new Date().getFullYear() - new Date(battle.effective_date).getFullYear()) >= 10;
+    const language = battle.primary_language ? `${battle.primary_language}-language` : "";
+    const format = battle.match_format ? formatMatchFormat(battle.match_format) : "1v1";
+    const vocal = battle.vocal_format ? ` (${battle.vocal_format.replace('_', ' ').toLowerCase()})` : "";
+
+    const adjectives = [
+      isClassic ? "classic archival" : "",
+      isViral ? "viral" : "",
+      isPromo ? "promotional" : "",
+      isTryout ? "tryout" : "",
+      language,
+      format
+    ].filter(Boolean).join(" ");
+
+    const league = battle.event?.organization?.name;
+    const event = battle.event?.event_name;
+    const venue = battle.event?.venue_name;
+    const locationStr = league && event ? ` at ${league}'s ${event}` : (event ? ` at ${event}` : "");
+    const venueStr = venue ? `, held at ${venue}` : "";
+
+    const tournament = battle.tournament;
+    const division = battle.division;
+    let tournamentStr = "";
+    if (tournament) {
+      const stage = battle.tournament_stage ? `${battle.tournament_stage} matchup` : "matchup";
+      const tournamentYearStr = tournament.year && !tournament.name.includes(String(tournament.year)) ? ` ${tournament.year}` : "";
+      tournamentStr = ` This was a ${stage} in the ${tournament.name}${tournamentYearStr} tournament`;
+      if (division) {
+        tournamentStr += ` (${division.name} Division)`;
+      }
+      tournamentStr += ".";
+    } else if (division) {
+      tournamentStr = ` This was a ${division.name} Division matchup.`;
+    }
+
+    const formatNamesList = (names: string[]) => {
+      if (!names || names.length === 0) return "";
+      if (names.length === 1) return names[0];
+      if (names.length === 2) return `${names[0]} and ${names[1]}`;
+      return `${names.slice(0, -1).join(", ")}, and ${names[names.length - 1]}`;
+    };
+
+    // Filter out unofficial participants for the narrative text
+    const officialTeamList = teamList.map((t: any) => t.filter((p: any) => !p.is_unofficial));
+    const teamNamesLists = officialTeamList.map((t: any) => t.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown"));
+    
+    let formattedMatchup = "";
+    if (teamNamesLists.length === 2) {
+      const hasMultiple = teamNamesLists.some((t: any) => t.length > 1);
+      const formattedSides = teamNamesLists.map((t: any) => formatNamesList(t));
+      formattedMatchup = formattedSides.join(hasMultiple ? ", and " : " and ");
+    } else {
+      formattedMatchup = formatNamesList(teamNamesLists.map((t: any) => formatNamesList(t)));
+    }
+
+    let decisionText = "";
+    if (scoreDisplay) {
+      const scores = scoreDisplay.match(/\d+/g)?.map(Number) || [0, 0];
+      const score1 = scores[0] || 0;
+      const score2 = scores[1] || 0;
+      const higherScore = Math.max(score1, score2);
+      const lowerScore = Math.min(score1, score2);
+      const formattedScore = `${higherScore}-${lowerScore}`;
+
+      if (lowerScore === 0) decisionText = ` in a unanimous ${formattedScore} decision`;
+      else if (higherScore === lowerScore) decisionText = ` in a ${formattedScore} tie`;
+      else decisionText = ` by a ${formattedScore} split decision`;
+    }
+
+    if (!winnerDisplay || winnerDisplay === "Unjudged") {
+      return (
+        <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+      );
+    }
+
+    if (winnerDisplay === "Draw") {
+      let drawText = "";
+      if (scoreDisplay) drawText = ` resulting in a ${scoreDisplay} tie`;
+      return (
+        <><span className="font-semibold text-foreground">A Draw</span> between <span className="font-semibold text-foreground">{formattedMatchup}</span>{drawText} in a {adjectives} rap battle{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+      );
+    }
+
+    const allEmceesNames = teamNamesLists.flat();
+    const winners = winnerDisplay.split(" / ");
+    const losers = allEmceesNames.filter((name: string) => !winners.includes(name));
+
+    if (winners.length > 0 && losers.length > 0) {
+      if (isNoShow) {
+        return (
+          <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> won by default (no-show) against <span className="font-semibold text-foreground">{formatNamesList(losers)}</span> in a {adjectives} rap battle{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+        );
+      }
+      return (
+        <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> defeated <span className="font-semibold text-foreground">{formatNamesList(losers)}</span>{decisionText} in a {adjectives} rap battle{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+      );
+    }
+
+    return (
+      <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}.{tournamentStr}</>
+    );
+  };
 
   return (
     <div className="flex flex-col min-h-[100dvh] bg-black">
@@ -688,8 +809,12 @@ export function BattleContent({
 
             {/* Body Split */}
             <div className="flex flex-col lg:flex-row gap-8">
-              {/* Left Side: Tabs & Content */}
+              {/* Left Side: Synopsis, Tabs & Content */}
               <div className="flex-1 min-w-0">
+                {/* Synopsis Row */}
+                <p className="text-sm md:text-base text-muted-foreground leading-relaxed max-w-3xl mb-8">
+                  {getNaturalSynopsis()}
+                </p>
                  <BattleTabs tabs={tabs} activeTab={activeTab} changeTab={changeTab} />
                  <div className="transition-all duration-300 ease-in-out">
                     {activeTab === "overview" && (
@@ -697,7 +822,7 @@ export function BattleContent({
                         battle={battle}
                         teamList={teamList}
                         matchupString={matchupString}
-                        scoreDisplay={scoreDisplay}
+                        scoreDisplay={formattedScoreDisplay}
                         hasJudgments={hasJudgments}
                         winnerDisplay={winnerDisplay}
                         judgments={judgments}
@@ -796,7 +921,7 @@ export function BattleContent({
                      <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">Results</h3>
                    </div>
                    <div className="text-sm font-bold text-card-foreground">
-                      {scoreDisplay ? `Score: ${scoreDisplay}` : (winnerDisplay || "Unjudged")}
+                      {formattedScoreDisplay ? `Score: ${formattedScoreDisplay}` : (winnerDisplay || "Unjudged")}
                    </div>
                  </div>
                  {/* Transcription */}

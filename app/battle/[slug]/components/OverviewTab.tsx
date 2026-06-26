@@ -40,82 +40,8 @@ export function OverviewTab({
     return acc;
   }, {});
 
-  const getNaturalSynopsis = () => {
-    const isPromo = battle.is_promo;
-    const isTryout = battle.is_tryout;
-    const isNoShow = false; // We can't access `status` easily unless we add it, but we can check if winner is "No Show" or "Cancelled"
-    const isViral = battle.view_count && battle.view_count > 1000000;
-    const isClassic = battle.effective_date && (new Date().getFullYear() - new Date(battle.effective_date).getFullYear()) >= 10;
-    const language = battle.primary_language ? `${battle.primary_language}-language` : "";
-    const format = battle.match_format ? formatMatchFormat(battle.match_format) : "1v1";
-    const vocal = battle.vocal_format ? ` (${battle.vocal_format.replace('_', ' ').toLowerCase()})` : "";
-
-    const adjectives = [
-      isClassic ? "classic archival" : "",
-      isViral ? "viral" : "",
-      isPromo ? "promotional" : "",
-      isTryout ? "tryout" : "",
-      language,
-      format
-    ].filter(Boolean).join(" ");
-
-    const league = battle.event?.organization?.name;
-    const event = battle.event?.event_name;
-    const venue = battle.event?.venue_name;
-    const locationStr = league && event ? ` at ${league}'s ${event}` : (event ? ` at ${event}` : "");
-    const venueStr = venue ? `, held at ${venue}` : "";
-
-    const tournament = battle.tournament;
-    const division = battle.division;
-    let tournamentStr = "";
-    if (tournament) {
-      const stage = battle.tournament_stage ? `${battle.tournament_stage} matchup` : "matchup";
-      tournamentStr = ` This was a ${stage} in the ${tournament.name} ${tournament.year || ""} tournament`;
-      if (division) {
-        tournamentStr += ` (${division.name} Division)`;
-      }
-      tournamentStr += ".";
-    } else if (division) {
-      tournamentStr = ` This was a ${division.name} Division matchup.`;
-    }
-
-    if (!winnerDisplay || winnerDisplay === "Unjudged") {
-      return (
-        <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{matchupString}</span>{vocal}{locationStr}{venueStr}.{tournamentStr}</>
-      );
-    }
-
-    if (winnerDisplay === "Draw") {
-      return (
-        <><span className="font-semibold text-foreground">A Draw</span> between <span className="font-semibold text-foreground">{matchupString}</span> in a {adjectives} rap battle{vocal}{locationStr}{venueStr}.{tournamentStr}</>
-      );
-    }
-
-    const allEmceesNames = teamList.flat().map(p => p.emcee?.stage_name || p.billed_as);
-    const winners = winnerDisplay.split(" / ");
-    const losers = allEmceesNames.filter(name => !winners.includes(name));
-
-    if (winners.length > 0 && losers.length > 0) {
-      return (
-        <><span className="font-semibold text-foreground">{winnerDisplay}</span> defeated <span className="font-semibold text-foreground">{losers.join(" and ")}</span> in a {adjectives} rap battle{vocal}{locationStr}{venueStr}.{tournamentStr}</>
-      );
-    }
-
-    return (
-      <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{matchupString}</span>{vocal}{locationStr}{venueStr}.{tournamentStr}</>
-    );
-  };
-
   return (
     <div className="flex flex-col gap-10">
-      {/* Synopsis Section */}
-      <section className="flex flex-col gap-3">
-        <p className="text-base text-muted-foreground leading-relaxed max-w-3xl">
-          {getNaturalSynopsis()}
-          {hasJudgments && scoreDisplay ? <span className="ml-2 font-medium">Result: {scoreDisplay}</span> : ""}
-        </p>
-      </section>
-
       {/* Featured Emcees (Cast) */}
       {teamList.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -126,7 +52,7 @@ export function OverviewTab({
             {teamList.map((team: any, tIdx: number) => (
               <div key={tIdx} className="space-y-4">
                 {team.map((p: any, pIdx: number) => {
-                  const isWinner = battle.winner && Array.isArray(battle.winner) && battle.winner.includes(p.team_side);
+                  const isWinner = battle.winner && Array.isArray(battle.winner) && battle.winner.includes(p.team_side) && !p.is_unofficial;
                   const isTeam1 = tIdx === 0;
                   const isTeam2 = tIdx === 1;
                   const isTeammateHovered = hoveredTeam === tIdx;
