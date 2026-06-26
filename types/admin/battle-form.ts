@@ -31,6 +31,13 @@ export interface BattleFormInitialValues {
     source_url?: string | null;
     public_url?: string | null;
   } | null;
+  cover_image?: {
+    alt_text?: string | null;
+    caption?: string | null;
+    credit?: string | null;
+    source_url?: string | null;
+    public_url?: string | null;
+  } | null;
   participants?: {
     id?: string;
     emcee_id: string;

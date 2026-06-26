@@ -13,6 +13,7 @@ import { BattleFormMode, BattleFormInitialValues, BattleFormProps, BattleActionR
 import { BattleParticipantsFields } from "@/components/admin/forms/battle/battle-participants-fields";
 import { BattleBasicInfoFields } from "@/components/admin/forms/battle/battle-basic-info-fields";
 import { BattlePosterFields } from "@/components/admin/forms/battle/battle-poster-fields";
+import { BattleCoverImageFields } from "@/components/admin/forms/battle/battle-cover-image-fields";
 import { BattleVideosFields } from "@/components/admin/forms/battle/battle-videos-fields";
 import { BattleJudgementsFields } from "@/components/admin/forms/battle/battle-judgements-fields";
 import { BattlePublishingFields } from "@/components/admin/forms/battle/battle-publishing-fields";
@@ -73,6 +74,7 @@ export default function BattleForm({
       status: initialValues.status || "draft",
       winner: initialValues.winner || null,
       poster: initialValues.poster || { alt_text: "", caption: "", credit: "", source_url: "", public_url: "" },
+      cover_image: initialValues.cover_image || { alt_text: "", caption: "", credit: "", source_url: "", public_url: "" },
       participants: initialValues.participants || [],
       youtube_parts: [...(initialValues.youtube_parts || [])].sort((a, b) => (a.part_index || 0) - (b.part_index || 0)),
       battle_judgments: initialValues.battle_judgments || [],
@@ -95,6 +97,16 @@ export default function BattleForm({
   const [posterRemoved, setPosterRemoved] = useState(false);
   const [isPosterDragging, setIsPosterDragging] = useState(false);
   const [posterChanged, setPosterChanged] = useState(false);
+
+  const coverImageInputRef = useRef<HTMLInputElement | null>(null);
+  const [coverImagePreviewUrl, setCoverImagePreviewUrl] = useState<string | null>(
+    initialValues.cover_image?.public_url || null,
+  );
+  const hasCoverImageRef = useRef(!!initialValues.cover_image?.public_url);
+  const [coverImageRemoved, setCoverImageRemoved] = useState(false);
+  const [isCoverImageDragging, setIsCoverImageDragging] = useState(false);
+  const [coverImageChanged, setCoverImageChanged] = useState(false);
+
   const [hasManuallyEditedSlug, setHasManuallyEditedSlug] = useState(false);
 
   const watchedSlug = watch("slug");
@@ -193,6 +205,13 @@ export default function BattleForm({
       !!watch("poster.credit")?.trim() &&
       !!watch("poster.source_url")?.trim());
 
+  const coverImageMetadataComplete =
+    !coverImagePreviewUrl ||
+    (!!watch("cover_image.alt_text")?.trim() &&
+      !!watch("cover_image.caption")?.trim() &&
+      !!watch("cover_image.credit")?.trim() &&
+      !!watch("cover_image.source_url")?.trim());
+
   function removePoster() {
     if (posterPreviewUrl && !initialValues.poster?.public_url) {
       URL.revokeObjectURL(posterPreviewUrl);
@@ -254,7 +273,68 @@ export default function BattleForm({
     });
   }
 
-  const finalCanSubmit = isValid && posterMetadataComplete && (mode === "add" || isDirty || posterChanged || posterRemoved);
+  function removeCoverImage() {
+    if (coverImagePreviewUrl && !initialValues.cover_image?.public_url) {
+      URL.revokeObjectURL(coverImagePreviewUrl);
+    }
+
+    hasCoverImageRef.current = false;
+    setCoverImagePreviewUrl(null);
+    if (initialValues.cover_image?.public_url) {
+      setCoverImageRemoved(true);
+    } else {
+      setCoverImageRemoved(false);
+    }
+
+    if (coverImageInputRef.current) {
+      coverImageInputRef.current.value = "";
+    }
+
+    setValue("cover_image.alt_text", "");
+    setValue("cover_image.caption", "");
+    setValue("cover_image.credit", "");
+    setValue("cover_image.source_url", "");
+    setCoverImageChanged(false);
+  }
+
+  function updateCoverImagePreview(file: File) {
+    if (!file.type.startsWith("image/")) return;
+
+    new Compressor(file, {
+      quality: 0.84,
+      width: 1920,
+      height: 1080,
+      resize: "contain",
+      mimeType: "image/webp",
+      success(result) {
+        if (coverImagePreviewUrl && coverImagePreviewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(coverImagePreviewUrl);
+        }
+
+        const url = URL.createObjectURL(result);
+        setCoverImagePreviewUrl(url);
+        hasCoverImageRef.current = true;
+        setCoverImageRemoved(false);
+
+        const dataTransfer = new DataTransfer();
+        const compressedFile = new File([result], file.name.replace(/\.[^/.]+$/, ".webp"), {
+          type: "image/webp",
+          lastModified: Date.now(),
+        });
+        dataTransfer.items.add(compressedFile);
+
+        if (coverImageInputRef.current) {
+          coverImageInputRef.current.files = dataTransfer.files;
+          setCoverImageChanged(true);
+        }
+      },
+      error(err) {
+        console.error("Cover image compression error:", err.message);
+      },
+    });
+  }
+
+  const finalCanSubmit = isValid && posterMetadataComplete && coverImageMetadataComplete && (mode === "add" || isDirty || posterChanged || posterRemoved || coverImageChanged || coverImageRemoved);
   const isSubmitDisabled = !finalCanSubmit || isSubmitting;
 
   const handleResetForm = () => {
@@ -268,6 +348,16 @@ export default function BattleForm({
     }
     setPosterChanged(false);
     setPosterRemoved(false);
+
+    if (initialValues.cover_image?.public_url) {
+      setCoverImagePreviewUrl(initialValues.cover_image.public_url);
+      hasCoverImageRef.current = true;
+    } else {
+      setCoverImagePreviewUrl(null);
+      hasCoverImageRef.current = false;
+    }
+    setCoverImageChanged(false);
+    setCoverImageRemoved(false);
   };
 
   return (
@@ -303,6 +393,15 @@ export default function BattleForm({
           
           if (posterRemoved) {
             formData.set("remove_poster", "true");
+          }
+
+          formData.set("cover_image_alt_text", data.cover_image?.alt_text || "");
+          formData.set("cover_image_caption", data.cover_image?.caption || "");
+          formData.set("cover_image_credit", data.cover_image?.credit || "");
+          formData.set("cover_image_source_url", data.cover_image?.source_url || "");
+          
+          if (coverImageRemoved) {
+            formData.set("remove_cover_image", "true");
           }
           
           if (mode === "edit" && initialValues.id) {
@@ -344,6 +443,16 @@ export default function BattleForm({
                 updatePosterPreview={updatePosterPreview}
                 removePoster={removePoster}
                 posterRemoved={posterRemoved}
+              />
+
+              <BattleCoverImageFields 
+                coverImageInputRef={coverImageInputRef}
+                coverImagePreviewUrl={coverImagePreviewUrl}
+                isCoverImageDragging={isCoverImageDragging}
+                setIsCoverImageDragging={setIsCoverImageDragging}
+                updateCoverImagePreview={updateCoverImagePreview}
+                removeCoverImage={removeCoverImage}
+                coverImageRemoved={coverImageRemoved}
               />
             </>
           )}

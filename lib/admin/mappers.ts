@@ -20,7 +20,8 @@ export const battleSelectQuery = `
   battle_participants(id, emcee_id, team_side, billed_as, representing_organization_id, is_unofficial, emcee:emcees(id, stage_name, real_name, slug)),
   battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at)),
   battle_judgments(id, voted_for_team, judge_id, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name))),
-  poster:images!poster_id(id, public_url, alt_text, caption, credit, source_url)
+  poster:images!poster_id(id, public_url, alt_text, caption, credit, source_url),
+  cover_image:images!cover_image_id(id, public_url, alt_text, caption, credit, source_url)
 `;
 
 export function mapBattleRow(row: any): BattleRow {
@@ -133,6 +134,9 @@ export function mapBattleRow(row: any): BattleRow {
   const posterRowRaw = row.poster;
   const posterRow = Array.isArray(posterRowRaw) ? posterRowRaw[0] : posterRowRaw;
 
+  const coverImageRowRaw = row.cover_image;
+  const coverImageRow = Array.isArray(coverImageRowRaw) ? coverImageRowRaw[0] : coverImageRowRaw;
+
   return {
     ...row,
     tournament_id: tournamentRow?.id || null,
@@ -175,6 +179,13 @@ export function mapBattleRow(row: any): BattleRow {
       caption: posterRow.caption,
       credit: posterRow.credit,
       source_url: posterRow.source_url,
+    } : null,
+    cover_image: coverImageRow ? {
+      public_url: coverImageRow.public_url,
+      alt_text: coverImageRow.alt_text,
+      caption: coverImageRow.caption,
+      credit: coverImageRow.credit,
+      source_url: coverImageRow.source_url,
     } : null,
     battle_judgments: (row.battle_judgments || []).map((j: any) => ({
       ...j,

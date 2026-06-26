@@ -32,6 +32,13 @@ export type BattleRow = {
       } | null;
     } | null;
   } | null;
+  cover_image?: {
+    public_url: string;
+    alt_text?: string | null;
+    caption?: string | null;
+    credit?: string | null;
+    source_url?: string | null;
+  } | null;
   tournament?: { id: string; name: string | null; slug: string | null; year: number | null } | null;
   division?: { name: string | null } | null;
   host?: { stage_name: string | null } | null;

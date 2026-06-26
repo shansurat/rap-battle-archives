@@ -34,6 +34,7 @@ export default async function BattlePage({
     .select(`
       *,
       poster:poster_id(*),
+      cover_image:cover_image_id(*),
       event:event_id(id, event_name, slug, city, country, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
       tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug))),
       division:division_id(id, name, slug),
@@ -212,8 +213,9 @@ export default async function BattlePage({
   const scoreDisplay = teamList.length === 2 
     ? `${score[Object.keys(teams).sort()[0]] || 0} - ${score[Object.keys(teams).sort()[1]] || 0}`
     : null;
-  const heroThumbnail = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/maxresdefault.jpg` : null;
-  const heroThumbnailFallback = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null;
+  const coverImageUrl = battle.cover_image?.public_url || null;
+  const heroThumbnail = coverImageUrl || (primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/maxresdefault.jpg` : null);
+  const heroThumbnailFallback = coverImageUrl ? null : (primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null);
 
   // Calculate matchup text for JSON-LD
   const matchupText = teamList.map(team => team.map((p: any) => p.billed_as || p.emcee?.stage_name).join(" / ")).join(" vs ");

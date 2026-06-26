@@ -28,6 +28,16 @@ function posterMetadataFromForm(formData: FormData) {
   };
 }
 
+function coverImageMetadataFromForm(formData: FormData) {
+  return {
+    alt_text: String(formData.get("cover_image_alt_text") || "").trim(),
+    caption: String(formData.get("cover_image_caption") || "").trim(),
+    credit: String(formData.get("cover_image_credit") || "").trim(),
+    source_url: String(formData.get("cover_image_source_url") || "").trim(),
+  };
+}
+
+
 function validateMetadata(metadata: ReturnType<typeof posterMetadataFromForm>) {
   return !!metadata.alt_text && !!metadata.caption && !!metadata.credit && !!metadata.source_url;
 }
@@ -220,6 +230,16 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     };
   }
 
+  const coverImageFile = formData.get("cover_image_image") as File | null;
+  const coverImageMetadata = coverImageMetadataFromForm(formData);
+
+  if (coverImageFile && coverImageFile.size > 0 && !validateMetadata(coverImageMetadata)) {
+    return {
+      ok: false,
+      error: "All cover image metadata fields are required when uploading a cover image.",
+    };
+  }
+
   const payload: Record<string, unknown> = {
     slug,
     event_id,
@@ -370,6 +390,59 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     }
   }
 
+  if (coverImageFile && coverImageFile.size > 0) {
+    const resolvedBattleId = createdBattle.id;
+    const baseFileName = sanitizeForStorageFileName(name || slug) || resolvedBattleId;
+    const fileExt = coverImageFile.name.split(".").pop()?.toLowerCase() || "jpg";
+    const filePath = `battles/${resolvedBattleId}/cover/${baseFileName}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("images")
+      .upload(filePath, coverImageFile, {
+        contentType: coverImageFile.type || "image/jpeg",
+        upsert: true,
+      });
+
+    if (uploadError) {
+      return { ok: false, error: uploadError.message || "Unable to upload battle cover image." };
+    }
+
+    const { data: publicUrlData } = supabase.storage.from("images").getPublicUrl(filePath);
+
+    const { data: imageRecord, error: imageInsertError } = await supabase
+      .from("images")
+      .upsert(
+        [
+          {
+            file_name: `${baseFileName}.${fileExt}`,
+            storage_path: filePath,
+            public_url: publicUrlData.publicUrl,
+            file_size_bytes: coverImageFile.size || null,
+            alt_text: coverImageMetadata.alt_text || null,
+            caption: coverImageMetadata.caption || null,
+            credit: coverImageMetadata.credit || null,
+            source_url: coverImageMetadata.source_url || null,
+          },
+        ],
+        { onConflict: "storage_path" },
+      )
+      .select("id")
+      .single();
+
+    if (imageInsertError || !imageRecord) {
+      return { ok: false, error: imageInsertError?.message || "Unable to save cover image metadata." };
+    }
+
+    const { error: coverUpdateError } = await supabase
+      .from("battles")
+      .update({ cover_image_id: imageRecord.id })
+      .eq("id", resolvedBattleId);
+
+    if (coverUpdateError) {
+      return { ok: false, error: coverUpdateError.message || "Unable to link battle cover image." };
+    }
+  }
+
   return { ok: true, id: createdBattle.id };
 }
 
@@ -408,7 +481,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
 
   const { data: existingBattle, error: existingBattleError } = await supabase
     .from("battles")
-    .select("id, poster_id")
+    .select("id, poster_id, cover_image_id")
     .eq("id", battle_id)
     .single();
 
@@ -420,6 +493,11 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
   const removePoster = formData.get("remove_poster") === "true";
   const posterMetadata = posterMetadataFromForm(formData);
   let posterImageId: string | null = null;
+
+  const coverImageFile = formData.get("cover_image_image") as File | null;
+  const removeCoverImage = formData.get("remove_cover_image") === "true";
+  const coverImageMetadata = coverImageMetadataFromForm(formData);
+  let coverImageId: string | null = null;
 
   if (removePoster && existingBattle.poster_id) {
     const { data: oldImage } = await supabase
@@ -543,6 +621,128 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     }
   }
 
+  if (removeCoverImage && existingBattle.cover_image_id) {
+    const { data: oldImage } = await supabase
+      .from("images")
+      .select("storage_path")
+      .eq("id", existingBattle.cover_image_id)
+      .single();
+
+    if (oldImage?.storage_path) {
+      await supabase.storage.from("images").remove([oldImage.storage_path]);
+    }
+
+    await supabase.from("images").delete().eq("id", existingBattle.cover_image_id);
+  }
+
+  if (!removeCoverImage && existingBattle.cover_image_id && (!coverImageFile || coverImageFile.size === 0)) {
+    if (!validateMetadata(coverImageMetadata)) {
+      return { ok: false, error: "All cover image metadata fields are required." };
+    }
+
+    const { error: metadataUpdateError } = await supabase
+      .from("images")
+      .update({
+        alt_text: coverImageMetadata.alt_text,
+        caption: coverImageMetadata.caption,
+        credit: coverImageMetadata.credit,
+        source_url: coverImageMetadata.source_url,
+      })
+      .eq("id", existingBattle.cover_image_id);
+
+    if (metadataUpdateError) {
+      return { ok: false, error: "Unable to update cover image metadata." };
+    }
+  }
+
+  if (!removeCoverImage && coverImageFile && coverImageFile.size > 0) {
+    if (!validateMetadata(coverImageMetadata)) {
+      return {
+        ok: false,
+        error: "All cover image metadata fields are required when uploading a cover image.",
+      };
+    }
+
+    let oldStoragePath: string | null = null;
+    if (existingBattle.cover_image_id) {
+      const { data: oldImage } = await supabase
+        .from("images")
+        .select("storage_path")
+        .eq("id", existingBattle.cover_image_id)
+        .single();
+      oldStoragePath = oldImage?.storage_path || null;
+    }
+
+    const baseFileName = sanitizeForStorageFileName(name || slug) || battle_id;
+    const fileExt = coverImageFile.name.split(".").pop()?.toLowerCase() || "jpg";
+    const filePath = `battles/${battle_id}/cover/${baseFileName}.${fileExt}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from("images")
+      .upload(filePath, coverImageFile, {
+        contentType: coverImageFile.type || "image/jpeg",
+        upsert: true,
+      });
+
+    if (uploadError) {
+      return { ok: false, error: uploadError.message || "Unable to upload battle cover image." };
+    }
+
+    if (oldStoragePath && oldStoragePath !== filePath) {
+      await supabase.storage.from("images").remove([oldStoragePath]);
+    }
+
+    const { data: publicUrlData } = supabase.storage.from("images").getPublicUrl(filePath);
+
+    if (existingBattle.cover_image_id) {
+      const { data: imageRecord, error: imageUpdateError } = await supabase
+        .from("images")
+        .update({
+          file_name: `${baseFileName}.${fileExt}`,
+          storage_path: filePath,
+          public_url: publicUrlData.publicUrl,
+          file_size_bytes: coverImageFile.size || null,
+          alt_text: coverImageMetadata.alt_text || null,
+          caption: coverImageMetadata.caption || null,
+          credit: coverImageMetadata.credit || null,
+          source_url: coverImageMetadata.source_url || null,
+        })
+        .eq("id", existingBattle.cover_image_id)
+        .select("id")
+        .single();
+
+      if (imageUpdateError || !imageRecord) {
+        return { ok: false, error: imageUpdateError?.message || "Unable to save cover image metadata." };
+      }
+      coverImageId = imageRecord.id;
+    } else {
+      const { data: imageRecord, error: imageInsertError } = await supabase
+        .from("images")
+        .upsert(
+          [
+            {
+              file_name: `${baseFileName}.${fileExt}`,
+              storage_path: filePath,
+              public_url: publicUrlData.publicUrl,
+              file_size_bytes: coverImageFile.size || null,
+              alt_text: coverImageMetadata.alt_text || null,
+              caption: coverImageMetadata.caption || null,
+              credit: coverImageMetadata.credit || null,
+              source_url: coverImageMetadata.source_url || null,
+            },
+          ],
+          { onConflict: "storage_path" },
+        )
+        .select("id")
+        .single();
+
+      if (imageInsertError || !imageRecord) {
+        return { ok: false, error: imageInsertError?.message || "Unable to save cover image metadata." };
+      }
+      coverImageId = imageRecord.id;
+    }
+  }
+
   const payload: Record<string, unknown> = {
     slug,
     event_id,
@@ -559,6 +759,8 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     winner,
     ...(removePoster && existingBattle.poster_id ? { poster_id: null } : {}),
     ...(posterImageId ? { poster_id: posterImageId } : {}),
+    ...(removeCoverImage && existingBattle.cover_image_id ? { cover_image_id: null } : {}),
+    ...(coverImageId ? { cover_image_id: coverImageId } : {}),
   };
 
   const { error: updateError } = await supabase

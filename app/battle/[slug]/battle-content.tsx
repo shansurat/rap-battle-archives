@@ -153,6 +153,7 @@ export function BattleContent({
       .select(`
         *,
         poster:poster_id(*),
+        cover_image:cover_image_id(*),
         event:event_id(id, event_name, slug, city, country, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
         tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug))),
         division:division_id(id, name, slug),
@@ -247,6 +248,16 @@ export function BattleContent({
 
   const [activeTab, setActiveTab] = useState("overview");
   const [judgeStats, setJudgeStats] = useState<Record<string, { fought: number; judged: number }>>({});
+
+  const computedCoverImageUrl = battle?.cover_image?.public_url || null;
+  const computedPrimaryVideo = useMemo(() => {
+    const parts = (battle?.battle_youtube_parts || []).sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
+    const firstPart = parts[0] || null;
+    return firstPart?.youtube_video ? (Array.isArray(firstPart.youtube_video) ? firstPart.youtube_video[0] : firstPart.youtube_video) : null;
+  }, [battle?.battle_youtube_parts]);
+  
+  const computedHeroThumbnail = computedCoverImageUrl || (computedPrimaryVideo ? `https://img.youtube.com/vi/${computedPrimaryVideo.youtube_id}/maxresdefault.jpg` : heroThumbnail);
+  const computedHeroThumbnailFallback = computedCoverImageUrl ? null : (computedPrimaryVideo ? `https://img.youtube.com/vi/${computedPrimaryVideo.youtube_id}/hqdefault.jpg` : heroThumbnailFallback);
 
   useEffect(() => {
     if (!battle?.battle_judgments) return;
@@ -838,11 +849,11 @@ export function BattleContent({
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background">
       <BattleBackdrop 
-        heroThumbnail={heroThumbnail}
-        heroThumbnailFallback={heroThumbnailFallback}
+        heroThumbnail={computedHeroThumbnail}
+        heroThumbnailFallback={computedHeroThumbnailFallback}
       />
 
-      <main className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pt-[30vh] md:pt-[400px] pb-12 transition-all duration-300">
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pt-[30vh] md:pt-[425px] pb-12 transition-all duration-300">
         <div className="flex flex-col md:flex-row gap-6 md:gap-8">
           
           {/* Left Column: Poster & Quick Stats */}
@@ -850,8 +861,8 @@ export function BattleContent({
             <div className="relative aspect-[4/5] w-full bg-card border border-border rounded-none flex items-center justify-center overflow-hidden shadow-2xl z-20">
                {posterSrc ? (
                  <Image src={posterSrc} alt="Battle Event Poster" fill unoptimized className="object-cover" />
-               ) : heroThumbnail ? (
-                 <Image src={heroThumbnail} alt="Battle YouTube Thumbnail" fill unoptimized className="object-cover" />
+               ) : computedHeroThumbnail ? (
+                <Image src={computedHeroThumbnail} alt="Battle Thumbnail" fill unoptimized className="object-cover" />
                ) : (
                  <Calendar className="size-10 text-muted-foreground" />
                )}
