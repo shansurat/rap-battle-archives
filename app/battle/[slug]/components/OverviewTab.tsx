@@ -107,7 +107,7 @@ export function OverviewTab({
                             "text-base font-bold text-foreground truncate transition-colors tracking-tight",
                             nameTintClasses
                           )}>
-                            {p.emcee?.stage_name}
+                            {p.billed_as || p.emcee?.stage_name}
                           </span>
                           {isWinner && (
                             <Trophy className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
@@ -190,7 +190,7 @@ export function OverviewTab({
                             {avatarPath ? (
                               <Image
                                 src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}`}
-                                alt={p.emcee?.stage_name || p.billed_as || "Winner"}
+                                alt={p.billed_as || p.emcee?.stage_name || "Winner"}
                                 fill
                                 className="object-cover"
                               />
@@ -227,7 +227,7 @@ export function OverviewTab({
               <div className={cn("flex flex-col justify-center gap-8 min-w-0", !scoreDisplay && "md:col-span-2")}>
                 {teamList.map((team, tIdx) => {
                   const side = String(team[0]?.team_side || tIdx + 1);
-                  const teamName = team.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown").join(" / ");
+                  const teamName = team.map((p: any) => p.billed_as || p.emcee?.stage_name || "Unknown").join(" / ");
                   const judgesForSide = judgments.filter((j: any) => String(j.voted_for_team) === side);
 
                   return (

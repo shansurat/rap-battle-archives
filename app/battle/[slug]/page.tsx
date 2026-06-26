@@ -216,7 +216,7 @@ export default async function BattlePage({
   const heroThumbnailFallback = primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null;
 
   // Calculate matchup text for JSON-LD
-  const matchupText = teamList.map(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ")).join(" vs ");
+  const matchupText = teamList.map(team => team.map((p: any) => p.billed_as || p.emcee?.stage_name).join(" / ")).join(" vs ");
   const orgName = battle.event?.organization?.name || "RBA";
   const eventName = battle.event?.event_name || "Rap Battle";
   const defaultUrl = getBaseUrl();
@@ -346,7 +346,7 @@ export async function generateMetadata(
   const teams = participants.reduce((acc: any, p: any) => {
     const side = p.team_side || "1";
     if (!acc[side]) acc[side] = [];
-    acc[side].push(p.emcee?.stage_name || p.billed_as || "");
+    acc[side].push(p.billed_as || p.emcee?.stage_name || "");
     return acc;
   }, {});
 
@@ -378,7 +378,7 @@ export async function generateMetadata(
   else if (winnersArray.length > 0) {
     const winners = participants.filter((p: any) => winnersArray.includes(p.team_side) && !p.is_unofficial);
     if (winners.length > 0) {
-      winnerDisplay = winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
+      winnerDisplay = winners.map((w: any) => w.billed_as || w.emcee?.stage_name || "Unknown").join(" / ");
     }
   }
   if (!winnerDisplay) winnerDisplay = scoreDisplay ? "Draw" : "Unjudged";
@@ -464,7 +464,7 @@ export async function generateMetadata(
     if (p.is_unofficial) return; // Skip unofficial participants
     const side = p.team_side;
     if (!officialTeams[side]) officialTeams[side] = [];
-    officialTeams[side].push(p.emcee?.stage_name || p.billed_as || "Unknown");
+    officialTeams[side].push(p.billed_as || p.emcee?.stage_name || "Unknown");
   });
 
   const teamNamesLists = Object.keys(officialTeams).sort().map(side => officialTeams[side]);

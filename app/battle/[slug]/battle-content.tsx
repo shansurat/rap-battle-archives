@@ -462,7 +462,7 @@ export function BattleContent({
   }, [judgments, teamList]);
 
   const matchupString = useMemo(() => {
-    return teamList.map(team => team.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown").join(" / ")).join(" vs ");
+    return teamList.map(team => team.map((p: any) => p.billed_as || p.emcee?.stage_name || "Unknown").join(" / ")).join(" vs ");
   }, [teamList]);
 
   const matchupTitle = useMemo(() => {
@@ -472,7 +472,7 @@ export function BattleContent({
           <span key={tIdx} className="inline-flex items-center flex-wrap gap-x-2">
             {team.map((p: any, pIdx: number) => (
               <span key={p.id || pIdx} className="inline-flex items-center gap-x-2">
-                <span>{p.emcee?.stage_name || p.billed_as || "Unknown"}</span>
+                <span>{p.billed_as || p.emcee?.stage_name || "Unknown"}</span>
                 {pIdx < team.length - 1 && <span className="text-muted-foreground/60 font-light mx-0.5">/</span>}
               </span>
             ))}
@@ -617,7 +617,7 @@ export function BattleContent({
       const participants = battle.battle_participants || [];
       const winners = participants.filter((p: any) => winnersArray.includes(p.team_side) && !p.is_unofficial);
       if (winners.length > 0) {
-        return winners.map((w: any) => w.emcee?.stage_name || w.billed_as || "Unknown").join(" / ");
+        return winners.map((w: any) => w.billed_as || w.emcee?.stage_name || "Unknown").join(" / ");
       }
     }
     return scoreDisplay ? "Draw" : "Unjudged";
@@ -692,7 +692,7 @@ export function BattleContent({
 
     // Filter out unofficial participants for the narrative text
     const officialTeamList = teamList.map((t: any) => t.filter((p: any) => !p.is_unofficial));
-    const teamNamesLists = officialTeamList.map((t: any) => t.map((p: any) => p.emcee?.stage_name || p.billed_as || "Unknown"));
+    const teamNamesLists = officialTeamList.map((t: any) => t.map((p: any) => p.billed_as || p.emcee?.stage_name || "Unknown"));
     
     let formattedMatchup = "";
     if (teamNamesLists.length === 2) {

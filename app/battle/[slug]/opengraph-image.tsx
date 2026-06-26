@@ -49,8 +49,8 @@ export default async function Image({ params }: { params: Promise<{ slug: string
 
   const teamList = Object.keys(teams).sort().map(side => teams[side]);
   
-  const team1Name = teamList[0]?.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ") || "Team 1";
-  const team2Name = teamList[1]?.map((p: any) => p.emcee?.stage_name || p.billed_as).join(" / ") || "Team 2";
+  const team1Name = teamList[0]?.map((p: any) => p.billed_as || p.emcee?.stage_name).join(" / ") || "Team 1";
+  const team2Name = teamList[1]?.map((p: any) => p.billed_as || p.emcee?.stage_name).join(" / ") || "Team 2";
   
   const orgName = battle.event?.organization?.name || "RBA";
   const eventName = battle.event?.event_name || "Official Match";
