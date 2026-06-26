@@ -42,6 +42,99 @@ export function OverviewTab({
 
   return (
     <div className="flex flex-col gap-10">
+      {/* Key Details */}
+      <section className="flex flex-col gap-6">
+        {/* League, Event, Tournament, Division Box */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 bg-card/50 p-6 rounded-md border border-border/50">
+          {battle.event?.organization && (
+            <div className="flex items-center gap-3">
+              {battle.event.organization.logo?.storage_path && (
+                <div className="relative w-8 h-8 rounded-full overflow-hidden shrink-0 border border-border bg-card">
+                  <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}`} alt={battle.event.organization.name} fill className="object-cover" />
+                </div>
+              )}
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">League</span>
+                <Link href={`/leagues/${battle.event.organization.slug}`} className="text-sm font-bold text-foreground hover:text-blue-400 transition-colors">
+                  {battle.event.organization.name}
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {battle.event && (
+            <div className="flex items-center gap-3">
+              {(battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path || battle.event.poster?.storage_path) && (
+                <div className="relative w-8 h-8 rounded-sm overflow-hidden shrink-0 border border-border bg-card">
+                  <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path || battle.event.poster?.storage_path}`} alt={battle.event.event_name || "Event"} fill className="object-cover" />
+                </div>
+              )}
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Event</span>
+                <Link href={`/events/${battle.event.slug}`} className="text-sm font-bold text-foreground hover:text-blue-400 transition-colors truncate max-w-[200px] md:max-w-[250px]">
+                  {battle.event.event_name || "Official Event"}
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {battle.tournament && (
+            <div className="flex items-center gap-3">
+              {battle.tournament.logo?.storage_path && (
+                <div className="relative w-8 h-8 rounded-sm overflow-hidden shrink-0 border border-border bg-card">
+                  <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}`} alt={battle.tournament.name} fill className="object-cover" />
+                </div>
+              )}
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Tournament</span>
+                <Link href={`/tournaments/${battle.tournament.slug}`} className="text-sm font-bold text-foreground hover:text-blue-400 transition-colors truncate max-w-[200px] md:max-w-[250px]">
+                  {battle.tournament.name} {battle.tournament_stage && <span className="text-muted-foreground font-normal">({battle.tournament_stage})</span>}
+                </Link>
+              </div>
+            </div>
+          )}
+
+          {battle.division && (
+            <div className="flex items-center gap-3">
+              {/* Optional: Add a generic icon or rely on the text structure */}
+              <div className="flex flex-col gap-0.5">
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Division</span>
+                <span className="text-sm font-bold text-foreground">
+                  {battle.division.name}
+                </span>
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Venue, Host Row */}
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 px-2">
+          {battle.event?.venue_name && (
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Venue</span>
+              <span className="text-sm font-medium text-foreground truncate">
+                {battle.event.venue_name}
+              </span>
+            </div>
+          )}
+
+          {(battle.host || battle.guest_host_name) && (
+            <div className="flex flex-col gap-1">
+              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Host</span>
+              {battle.host?.slug ? (
+                <Link href={`/emcee/${battle.host.slug}`} className="text-sm font-medium text-foreground hover:text-blue-400 transition-colors truncate">
+                  {battle.host.stage_name}
+                </Link>
+              ) : (
+                <span className="text-sm font-medium text-foreground truncate">
+                  {battle.host?.stage_name || battle.guest_host_name}
+                </span>
+              )}
+            </div>
+          )}
+        </div>
+      </section>
+
       {/* Featured Emcees (Cast) */}
       {teamList.length > 0 && (
         <section className="flex flex-col gap-3">
@@ -343,49 +436,7 @@ export function OverviewTab({
         );
       })()}
 
-      {/* Key Details (Crew) */}
-      <section className="flex flex-col gap-3">
-        <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50 pb-2">
-          Details
-        </h3>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-          {battle.event?.organization && (
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">League</span>
-              <Link href={`/leagues/${battle.event.organization.slug}`} className="text-sm font-medium text-foreground hover:text-blue-400 transition-colors">
-                {battle.event.organization.name}
-              </Link>
-            </div>
-          )}
-
-          {battle.event && (
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Event</span>
-              <Link href={`/events/${battle.event.slug}`} className="text-sm font-medium text-foreground hover:text-blue-400 transition-colors truncate">
-                {battle.event.event_name || "Official Event"}
-              </Link>
-            </div>
-          )}
-
-          {battle.event?.venue_name && (
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Venue</span>
-              <span className="text-sm font-medium text-foreground truncate">
-                {battle.event.venue_name}
-              </span>
-            </div>
-          )}
-
-          {battle.division && (
-            <div className="flex flex-col gap-1">
-              <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Division</span>
-              <span className="text-sm font-medium text-foreground">
-                {battle.division.name}
-              </span>
-            </div>
-          )}
-        </div>
-      </section>
+      {/* End of OverviewTab */}
     </div>
   );
 }
