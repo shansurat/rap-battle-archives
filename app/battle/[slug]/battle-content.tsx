@@ -786,10 +786,10 @@ export function BattleContent({
                )}
             </div>
             
-             <div className="flex flex-col gap-0 text-xs font-semibold text-muted-foreground mt-2 px-2">
-                <div className="flex justify-between py-1.5 border-b border-border/50">
-                  <span>Views</span>
-                  <span className="text-card-foreground">{(battle.view_count || 0).toLocaleString()}</span>
+             <div className="grid grid-cols-2 gap-y-6 gap-x-2 mt-4 px-2">
+                <div className="flex flex-col items-center justify-center text-center">
+                  <span className="text-xl font-black text-foreground tracking-tight">{(battle.view_count || 0).toLocaleString()}</span>
+                  <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Views</span>
                 </div>
                 
                 {battle.battle_youtube_parts && battle.battle_youtube_parts.length > 0 && (() => {
@@ -798,34 +798,35 @@ export function BattleContent({
                      const mins = Math.floor(totalDuration / 60);
                      const secs = totalDuration % 60;
                      return (
-                       <div className="flex justify-between py-1.5 border-b border-border/50">
-                         <span>Duration</span>
-                         <span className="text-card-foreground">{mins}:{secs.toString().padStart(2, '0')}</span>
-                       </div>
+                        <div className="flex flex-col items-center justify-center text-center">
+                          <span className="text-xl font-black text-foreground tracking-tight">{mins}:{secs.toString().padStart(2, '0')}</span>
+                          <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Duration</span>
+                        </div>
                      );
                    }
                    return null;
                 })()}
 
                 {(battle.event?.date || battle.effective_date) && (
-                  <div className="flex justify-between py-1.5 border-b border-border/50">
-                    <span>Battle Date</span>
-                    <span className="text-card-foreground">
-                       {new Date(battle.event?.date || battle.effective_date).toLocaleDateString()}
+                  <div className="flex flex-col items-center justify-center text-center col-span-2 mt-2">
+                    <span className="text-base font-black text-foreground tracking-tight">
+                       {new Date(battle.event?.date || battle.effective_date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                     </span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Battle Date</span>
                   </div>
                 )}
 
                 {battle.youtube_published_at && (
-                  <div className="flex justify-between py-1.5 border-b border-border/50">
-                    <span>Broadcast</span>
-                    <span className="text-card-foreground">
-                       {new Date(battle.youtube_published_at).toLocaleDateString()}
+                  <div className="flex flex-col items-center justify-center text-center col-span-2">
+                    <span className="text-base font-black text-foreground tracking-tight">
+                       {new Date(battle.youtube_published_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
                     </span>
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium mt-0.5">Broadcast Date</span>
                   </div>
                 )}
+             </div>
 
-                <div className="flex flex-wrap gap-2 mt-3">
+             <div className="flex flex-wrap justify-center gap-2 mt-2">
                   {battle.match_format && (
                     <span className="bg-muted/50 text-muted-foreground border border-border/50 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">
                       {formatMatchFormat(battle.match_format)}
@@ -840,7 +841,6 @@ export function BattleContent({
                   {battle.is_promo && <span className="bg-red-500/5 text-red-500/80 border border-red-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">Promo</span>}
                   {battle.is_tryout && <span className="bg-blue-500/5 text-blue-500/80 border border-blue-500/10 px-2 py-0.5 text-[10px] font-medium uppercase tracking-wider">Tryout</span>}
                 </div>
-            </div>
           </div>
 
           {/* Right Column: Main Info & Tabs */}
