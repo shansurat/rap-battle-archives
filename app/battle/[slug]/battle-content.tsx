@@ -16,7 +16,6 @@ import { BattleTabs } from "./components/BattleTabs";
 import { OverviewTab } from "./components/OverviewTab";
 import { WatchTab } from "./components/WatchTab";
 import { IntelTab } from "./components/IntelTab";
-import { EmceesTab } from "./components/EmceesTab";
 
 import { JudgementTab } from "./components/JudgementTab";
 import { PlayerState, OrgStats } from "./components/types";
@@ -609,7 +608,6 @@ export function BattleContent({
     { id: "overview", label: "Overview", icon: AlignLeft },
     { id: "intel", label: "Intel", icon: Info },
     ...(isUploaded ? [{ id: "watch", label: "Watch", icon: SquarePlay }] : []),
-    { id: "emcees", label: "Emcees", icon: SquareUser },
     ...(hasJudgments ? [{ id: "judgement", label: "Judgement", icon: ListChecks }] : []),
   ];
 
@@ -743,9 +741,6 @@ export function BattleContent({
                       />
                     )}
 
-                    {activeTab === "emcees" && (
-                      <EmceesTab teamList={teamList} winner={battle.winner} />
-                    )}
 
                     {activeTab === "judgement" && (
                       <JudgementTab 

@@ -1,7 +1,11 @@
+"use client";
+
+import { useState } from "react";
 import { BattleData } from "./types";
-import { formatMatchFormat } from "@/lib/utils";
+import { formatMatchFormat, cn } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
+import { SquareUser, Trophy } from "@/components/ui/icons";
 
 interface OverviewTabProps {
   battle: BattleData;
@@ -20,6 +24,8 @@ export function OverviewTab({
   hasJudgments,
   winnerDisplay,
 }: OverviewTabProps) {
+  const [hoveredTeam, setHoveredTeam] = useState<number | null>(null);
+
   // Extract all emcees from teamList to show in the "Cast" section
   const allEmcees = teamList.flat().filter(p => p.emcee);
 
@@ -100,44 +106,95 @@ export function OverviewTab({
       </section>
 
       {/* Featured Emcees (Cast) */}
-      {allEmcees.length > 0 && (
+      {teamList.length > 0 && (
         <section className="flex flex-col gap-3">
           <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50 pb-2">
             Emcees
           </h3>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4 mt-2">
-            {allEmcees.map((p: any) => (
-              <Link
-                key={p.id}
-                href={`/emcees/${p.emcee?.slug}`}
-                className="flex items-center gap-3 group bg-card border border-border/50 hover:border-foreground/30 hover:bg-muted transition-all p-2 rounded"
-              >
-                <div className="w-12 h-12 relative rounded-sm overflow-hidden shrink-0 border border-border bg-black/50">
-                  {p.emcee?.avatar?.storage_path ? (
-                    <Image
-                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${p.emcee.avatar.storage_path}`}
-                      alt={p.emcee.stage_name}
-                      fill
-                      className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      unoptimized
-                    />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-xs font-bold uppercase">
-                      {p.emcee?.stage_name?.substring(0, 2) || "??"}
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-col min-w-0">
-                  <span className="text-sm font-semibold text-foreground truncate group-hover:text-blue-400 transition-colors">
-                    {p.emcee?.stage_name || p.billed_as}
-                  </span>
-                  {p.billed_as && p.billed_as !== p.emcee?.stage_name && (
-                    <span className="text-[10px] text-muted-foreground truncate">
-                      as {p.billed_as}
-                    </span>
-                  )}
-                </div>
-              </Link>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+            {teamList.map((team: any, tIdx: number) => (
+              <div key={tIdx} className="space-y-4">
+                {team.map((p: any, pIdx: number) => {
+                  const isWinner = battle.winner && Array.isArray(battle.winner) && battle.winner.includes(p.team_side);
+                  const isTeam1 = tIdx === 0;
+                  const isTeam2 = tIdx === 1;
+                  const isTeammateHovered = hoveredTeam === tIdx;
+
+                  // Border and Hover-specific styles (only applies to the exact card hovered)
+                  const cardHoverClasses = isTeam1
+                    ? "hover:border-blue-500/30"
+                    : isTeam2
+                    ? "hover:border-red-500/30"
+                    : "hover:border-foreground/30";
+
+                  // Background tint (applies to ALL cards in the team if ANY card in the team is hovered)
+                  const teamBgClass = isTeammateHovered
+                    ? (isTeam1 ? "bg-blue-500/5" : isTeam2 ? "bg-red-500/5" : "bg-muted")
+                    : "bg-card";
+
+                  const nameTintClasses = isTeam1
+                    ? "group-hover:text-blue-400"
+                    : isTeam2
+                    ? "group-hover:text-red-400"
+                    : "group-hover:text-foreground";
+
+                  return (
+                    <Link
+                      key={pIdx}
+                      href={`/emcee/${p.emcee?.slug}`}
+                      onMouseEnter={() => setHoveredTeam(tIdx)}
+                      onMouseLeave={() => setHoveredTeam(null)}
+                      className={cn(
+                        "group relative flex items-center gap-4 p-3 border border-border/50 rounded-md transition-all",
+                        cardHoverClasses,
+                        teamBgClass
+                      )}
+                    >
+                      <div className="relative w-14 h-14 flex-shrink-0 rounded-sm overflow-hidden border border-border bg-black/50">
+                        {p.emcee?.avatar?.storage_path ? (
+                          <Image
+                            src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${p.emcee.avatar.storage_path}`}
+                            alt={p.emcee.stage_name}
+                            fill
+                            className="object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
+                            <SquareUser className="w-6 h-6" />
+                          </div>
+                        )}
+                      </div>
+                      <div className="flex flex-col flex-1 min-w-0 justify-center">
+                        <div className="flex items-center gap-2">
+                          <span className={cn(
+                            "text-base font-bold text-foreground truncate transition-colors tracking-tight",
+                            nameTintClasses
+                          )}>
+                            {p.emcee?.stage_name}
+                          </span>
+                          {isWinner && (
+                            <Trophy className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
+                          )}
+                        </div>
+                        {p.billed_as && (
+                          <div className="text-[10px] text-muted-foreground italic truncate mt-0.5">
+                            Billed as {p.billed_as}
+                          </div>
+                        )}
+                        {p.battle_participant_crews && p.battle_participant_crews.length > 0 && (
+                          <div className="flex flex-wrap gap-1.5 mt-1.5">
+                            {p.battle_participant_crews.map((c: any) => (
+                              <span key={c.crew?.id} className="text-[8px] font-bold text-muted-foreground uppercase tracking-widest bg-background border border-border/50 px-1.5 py-0.5 rounded-sm">
+                                {c.crew?.name}
+                              </span>
+                            ))}
+                          </div>
+                        )}
+                      </div>
+                    </Link>
+                  );
+                })}
+              </div>
             ))}
           </div>
         </section>
