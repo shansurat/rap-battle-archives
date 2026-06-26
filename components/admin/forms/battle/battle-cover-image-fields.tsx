@@ -30,7 +30,7 @@ export function BattleCoverImageFields({
   return (
     <section className="space-y-6">
       <div className="border-b border-neutral-800 pb-2">
-        <h2 className="text-base font-semibold text-neutral-100">CoverImage</h2>
+        <h2 className="text-base font-semibold text-neutral-100">Cover Image</h2>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         <AdminImageDropzone

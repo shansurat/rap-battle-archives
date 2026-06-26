@@ -39,7 +39,7 @@ export function BattlePublishingFields({ mode, originalSlug, setHasManuallyEdite
           errors={errors.slug}
           watchValue={watchedSlug || undefined}
           table="battles"
-          pathname="/battles"
+          pathname="/battle"
           mode={mode}
           originalSlug={originalSlug}
           description="Unique URL slug for this battle."

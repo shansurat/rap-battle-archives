@@ -42,7 +42,7 @@ export function BattlePosterFields({
           onRemove={removePoster}
           aspectRatio="aspect-[4/5]"
           helperText="Drag and drop poster here, or click to browse."
-          description="Use a 3:4 ratio poster for best presentation."
+          description="Use a 4:5 ratio poster for best presentation."
           inputId="poster_image"
         />
 

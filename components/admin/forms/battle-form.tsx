@@ -413,6 +413,10 @@ export default function BattleForm({
                 : "Battle created successfully.",
             );
             reset(data);
+            setPosterChanged(false);
+            setPosterRemoved(false);
+            setCoverImageChanged(false);
+            setCoverImageRemoved(false);
             return;
           }
 

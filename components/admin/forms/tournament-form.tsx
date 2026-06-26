@@ -612,7 +612,7 @@ export default function TournamentForm({
                   onRemove={removePoster}
                   aspectRatio="aspect-[4/5]"
                   helperText="Drag and drop poster here, or click to browse."
-                  description="Recommended ratio: 2:3 for poster and social previews."
+                  description="Recommended ratio: 4:5 for poster and social previews."
                   inputId="poster_image"
                 />
                 <input type="hidden" name="remove_poster" value={posterRemoved ? "true" : "false"} />
