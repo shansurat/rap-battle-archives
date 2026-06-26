@@ -138,9 +138,9 @@ export function OverviewTab({
       {/* Featured Emcees (Cast) */}
       {teamList.length > 0 && (
         <section className="flex flex-col gap-3">
-          <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50 pb-2">
+          <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50 pb-2">
             Emcees
-          </h3>
+          </h2>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
             {teamList.map((team: any, tIdx: number) => (
               <div key={tIdx} className="space-y-4">
@@ -262,9 +262,9 @@ export function OverviewTab({
 
         return (
           <section className="flex flex-col gap-3 mt-4">
-            <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50 pb-2">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50 pb-2">
               Verdict
-            </h3>
+            </h2>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-2">
               {/* Column 1: Final Verdict */}

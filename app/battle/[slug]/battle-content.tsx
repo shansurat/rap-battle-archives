@@ -8,6 +8,7 @@ import useSWR from "swr";
 import { createClient } from "@/lib/supabase/client";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
 import Link from "next/link";
+import Image from "next/image";
 import { Eye, Heart, Clock as LucideClock, AlignLeft } from "lucide-react";
 
 // Sub-components
@@ -776,11 +777,11 @@ export function BattleContent({
           
           {/* Left Column: Poster & Quick Stats */}
           <div className="w-full md:w-[230px] shrink-0 flex flex-col gap-4">
-            <div className="aspect-[4/5] w-full bg-card border border-border rounded-none flex items-center justify-center overflow-hidden shadow-2xl z-20">
+            <div className="relative aspect-[4/5] w-full bg-card border border-border rounded-none flex items-center justify-center overflow-hidden shadow-2xl z-20">
                {posterSrc ? (
-                 <img src={posterSrc} className="w-full h-full object-cover" />
+                 <Image src={posterSrc} alt="Battle Event Poster" fill unoptimized className="object-cover" />
                ) : heroThumbnail ? (
-                 <img src={heroThumbnail} className="w-full h-full object-cover" />
+                 <Image src={heroThumbnail} alt="Battle YouTube Thumbnail" fill unoptimized className="object-cover" />
                ) : (
                  <Calendar className="size-10 text-muted-foreground" />
                )}
@@ -976,7 +977,7 @@ export function BattleContent({
                  {/* Winner/Score */}
                  <div className="flex flex-col gap-3">
                    <div className="flex items-center gap-2 border-b border-border pb-2">
-                     <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">Results</h3>
+                     <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">Results</h2>
                    </div>
                    <div className="text-sm font-bold text-card-foreground">
                       {formattedScoreDisplay ? `Score: ${formattedScoreDisplay}` : (winnerDisplay || "Unjudged")}
@@ -985,7 +986,7 @@ export function BattleContent({
                  {/* Transcription */}
                  <div className="flex flex-col gap-3">
                    <div className="flex items-center gap-2 border-b border-border pb-2">
-                     <h3 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">Transcription</h3>
+                     <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">Transcription</h2>
                    </div>
                    <div className="flex items-center gap-2 text-sm font-bold text-card-foreground">
                       <div className={cn("w-1.5 h-1.5 rounded-none", (transcriptions.length > 0 || rawTranscription) ? "bg-green-500" : "bg-muted")} />

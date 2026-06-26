@@ -291,6 +291,7 @@ export function WatchTab({
                     <button
                       key={idx}
                       onClick={() => setActiveVideoIndex(idx)}
+                      aria-label={`Play Part ${part.part_index || idx + 1}`}
                       className={cn(
                         "w-8 h-8 rounded-none flex items-center justify-center text-[10px] font-black transition-all",
                         activeVideoIndex === idx
@@ -333,6 +334,7 @@ export function WatchTab({
                     isImmersionMode ? "bg-white text-black" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
                   )}
                   title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
+                  aria-label={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
                 >
                   <Captions className="w-4 h-4" />
                 </button>
@@ -343,6 +345,7 @@ export function WatchTab({
                     isWordSyncEnabled ? "bg-white text-black" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
                   )}
                   title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
+                  aria-label={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
                 >
                   <AudioLines className="w-4 h-4" />
                 </button>
