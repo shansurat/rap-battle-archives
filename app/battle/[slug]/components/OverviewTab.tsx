@@ -45,7 +45,7 @@ export function OverviewTab({
       {/* Key Details */}
       <section className="flex flex-col gap-6">
         {/* League, Event, Tournament, Division Box */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 bg-card/50 p-6 rounded-md">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 bg-card/60 p-6 rounded-md">
           {battle.event?.organization && (
             <div className="flex items-center gap-3">
               {battle.event.organization.logo?.storage_path && (
@@ -137,11 +137,11 @@ export function OverviewTab({
 
       {/* Featured Emcees (Cast) */}
       {teamList.length > 0 && (
-        <section className="flex flex-col gap-3">
-          <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50 pb-2">
+        <section className="flex flex-col gap-4">
+          <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
             Emcees
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mt-2">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             {teamList.map((team: any, tIdx: number) => (
               <div key={tIdx} className="space-y-4">
                 {team.map((p: any, pIdx: number) => {
@@ -159,7 +159,7 @@ export function OverviewTab({
                   // Background tint (applies to ALL cards in the team if ANY card in the team is hovered)
                   const teamBgClass = isTeammateHovered
                     ? (isTeam1 ? "bg-blue-500/5" : isTeam2 ? "bg-red-500/5" : "bg-muted")
-                    : "bg-card/50";
+                    : "bg-card/60";
                   
                   const nameTintClasses = tIdx === 0
                     ? "group-hover:text-blue-400"
@@ -272,15 +272,15 @@ export function OverviewTab({
         }
 
         return (
-          <section className="flex flex-col gap-3 mt-4">
-            <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground border-b border-border/50 pb-2">
+          <section className="flex flex-col gap-4">
+            <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
               Verdict
             </h2>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-2">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Column 1: Final Verdict */}
               {(scoreDisplay || winnerDisplay) && (
-                <div className="flex flex-col justify-center items-center p-8 bg-card/50 rounded-md text-center h-full">
+                <div className="flex flex-col justify-center items-center p-8 bg-card/60 rounded-md text-center h-full">
                   {winningTeam.length > 0 ? (
                     <div className="flex justify-center -space-x-3 mb-4 relative">
                       {winningTeam.map((p: any, idx: number) => {
@@ -375,7 +375,7 @@ export function OverviewTab({
                             const cardContent = (
                               <>
                                 <div className={cn(
-                                  "relative w-14 h-14 md:w-16 md:h-16 rounded-md overflow-hidden shrink-0 bg-card/50 transition-colors",
+                                  "relative w-14 h-14 md:w-16 md:h-16 rounded-md overflow-hidden shrink-0 bg-card/60 transition-colors",
                                   (avatarPath || guestImg) ? "border border-border group-hover:border-neutral-500" : "border border-transparent group-hover:border-neutral-500"
                                 )}>
                                   {avatarPath || guestImg ? (
