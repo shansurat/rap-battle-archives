@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
 import Link from "next/link";
 import Image from "next/image";
-import { Eye, Heart, Clock as LucideClock, AlignLeft } from "lucide-react";
+import { Heart, Clock as LucideClock, AlignLeft, Ticket, MonitorPlay } from "lucide-react";
 
 // Sub-components
 import { BattleBackdrop } from "./components/BattleBackdrop";
@@ -23,8 +23,8 @@ function RatingWidget() {
   const [hoveredRating, setHoveredRating] = useState(0);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-1.5 p-3 border-b border-border/50 hover:bg-muted transition-colors">
-      <span className="font-medium tracking-wide text-[10px] text-muted-foreground transition-colors">Rate</span>
+    <div className="flex flex-col items-center justify-center gap-2 p-4 border-b border-black hover:bg-muted transition-colors">
+      <span className="font-medium text-[11px] text-muted-foreground transition-colors">Rate</span>
       <div 
         className="flex gap-1 relative" 
         onMouseLeave={() => setHoveredRating(0)}
@@ -36,10 +36,10 @@ function RatingWidget() {
             const isHalf = hoveredRating === star - 0.5;
             
             return (
-              <div key={star} className="relative w-5 h-5">
-                <AppStarIcon variant="filled" className={`w-5 h-5 absolute inset-0 transition-colors ${isFull ? 'text-foreground' : 'text-muted-foreground/20'}`} />
+              <div key={star} className="relative w-8 h-8">
+                <AppStarIcon variant="filled" className={`w-8 h-8 absolute inset-0 transition-all ${isFull ? 'text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]' : 'text-muted-foreground/20'}`} />
                 {isHalf && (
-                  <AppStarIcon variant="filled" className="w-5 h-5 absolute inset-0 text-foreground transition-colors" style={{ clipPath: 'inset(0 50% 0 0)' }} />
+                  <AppStarIcon variant="filled" className="w-8 h-8 absolute inset-0 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)] transition-all" style={{ clipPath: 'inset(0 50% 0 0)' }} />
                 )}
               </div>
             );
@@ -939,20 +939,24 @@ export function BattleContent({
               <div className="w-full lg:w-[230px] shrink-0 flex flex-col gap-8 lg:sticky lg:top-24 self-start">
                  
                  {/* Rating Form Placeholder */}
-                 <div className="bg-card border border-border/50 rounded-none flex flex-col text-card-foreground text-xs shadow-md">
+                 <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden">
                    {/* Top Icons */}
-                   <div className="grid grid-cols-3 border-b border-border/50">
-                     <button className="flex flex-col justify-center items-center gap-1.5 py-3 hover:bg-muted transition-colors group">
-                        <Eye className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
-                        <span className="text-[10px] text-muted-foreground group-hover:text-foreground font-medium tracking-wide">Watch</span>
+                   <div className="grid grid-cols-2 border-b border-black">
+                     <button className="flex flex-col justify-center items-center gap-2 py-4 hover:bg-muted transition-colors group border-b border-r border-black">
+                        <Ticket className="w-6 h-6 text-muted-foreground group-hover:text-amber-500 transition-colors" />
+                        <span className="text-[11px] font-medium text-muted-foreground group-hover:text-amber-500 transition-colors">Live</span>
                      </button>
-                     <button className="flex flex-col justify-center items-center gap-1.5 py-3 border-x border-border/50 hover:bg-muted transition-colors group">
-                        <Heart className="w-5 h-5 text-muted-foreground group-hover:text-red-500 transition-colors" />
-                        <span className="text-[10px] text-muted-foreground group-hover:text-foreground font-medium tracking-wide">Like</span>
+                     <button className="flex flex-col justify-center items-center gap-2 py-4 border-b border-black hover:bg-muted transition-colors group">
+                        <MonitorPlay className="w-6 h-6 text-muted-foreground group-hover:text-cyan-500 transition-colors" />
+                        <span className="text-[11px] font-medium text-muted-foreground group-hover:text-cyan-500 transition-colors">Online</span>
                      </button>
-                     <button className="flex flex-col justify-center items-center gap-1.5 py-3 hover:bg-muted transition-colors group">
-                        <LucideClock className="w-5 h-5 text-muted-foreground group-hover:text-foreground transition-colors" />
-                        <span className="text-[10px] text-muted-foreground group-hover:text-foreground font-medium tracking-wide">Watchlist</span>
+                     <button className="flex flex-col justify-center items-center gap-2 py-4 border-r border-black hover:bg-muted transition-colors group">
+                        <Heart className="w-6 h-6 text-muted-foreground group-hover:text-rose-500 transition-colors" />
+                        <span className="text-[11px] font-medium text-muted-foreground group-hover:text-rose-500 transition-colors">Like</span>
+                     </button>
+                     <button className="flex flex-col justify-center items-center gap-2 py-4 hover:bg-muted transition-colors group">
+                        <LucideClock className="w-6 h-6 text-muted-foreground group-hover:text-emerald-500 transition-colors" />
+                        <span className="text-[11px] font-medium text-muted-foreground group-hover:text-emerald-500 transition-colors">Watchlist</span>
                      </button>
                    </div>
                    
@@ -960,17 +964,17 @@ export function BattleContent({
                    <RatingWidget />
                    
                    {/* Review / Log */}
-                   <button className="w-full text-center p-3 hover:bg-muted hover:text-foreground transition-colors text-muted-foreground font-medium tracking-wide border-b border-border/50">
+                   <button className="w-full text-center p-4 hover:bg-muted hover:text-foreground transition-colors text-muted-foreground font-medium border-b border-black text-sm">
                      Review or log...
                    </button>
                    
                    {/* Add to list */}
-                   <button className="w-full text-center p-3 hover:bg-muted hover:text-foreground transition-colors text-muted-foreground font-medium tracking-wide border-b border-border/50">
+                   <button className="w-full text-center p-4 hover:bg-muted hover:text-foreground transition-colors text-muted-foreground font-medium border-b border-black text-sm">
                      Add to list...
                    </button>
                    
                    {/* Share */}
-                   <button className="w-full text-center p-3 hover:bg-muted hover:text-foreground transition-colors text-muted-foreground font-medium tracking-wide">
+                   <button className="w-full text-center p-4 hover:bg-muted hover:text-foreground transition-colors text-muted-foreground font-medium text-sm">
                      Share...
                    </button>
                  </div>
