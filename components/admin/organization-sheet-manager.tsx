@@ -79,10 +79,7 @@ export function OrganizationSheetManager() {
               credit,
               source_url
             ),
-            organization_socials (
-              platform_name,
-              url
-            )
+            socials
           `)
           .eq("id", editId)
           .single();
@@ -91,9 +88,9 @@ export function OrganizationSheetManager() {
           setInitialData({
             ...data,
             aliases: Array.isArray(data.aliases) ? data.aliases.join(", ") : data.aliases || "",
-            socials: (data.organization_socials || []).map((s: any) => ({
-              platform: s.platform_name,
-              url: s.url,
+            socials: Object.entries(data.socials || {}).map(([platform, url]) => ({
+              platform,
+              url,
             })),
             logo: data.logo_image
               ? {

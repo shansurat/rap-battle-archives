@@ -70,7 +70,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
           slug
         )
       ),
-      emcee_socials (platform_name, url)
+      socials
     `)
     .eq("slug", slug)
     .eq("status", "published")
@@ -83,7 +83,10 @@ async function EmceeDetail({ slug }: { slug: string }) {
   const emcee = data;
   const crews = emcee.emcee_crews || [];
   const leagues = emcee.emcee_leagues || [];
-  const socials = emcee.emcee_socials || [];
+  const socials = Object.entries((emcee.socials || {}) as Record<string, string>).map(([platform_name, url]) => ({
+    platform_name,
+    url,
+  }));
   const aliases = typeof emcee.aliases === "string"
     ? emcee.aliases.split(",").map((a: string) => a.trim()).filter(Boolean)
     : Array.isArray(emcee.aliases)

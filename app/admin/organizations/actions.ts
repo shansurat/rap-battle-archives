@@ -128,6 +128,10 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
         year_established,
         organization_type,
         operating_status,
+        socials: parseSocials(formData.get("socials_json")).reduce((acc, curr) => {
+          acc[curr.platform_name] = curr.url;
+          return acc;
+        }, {} as Record<string, string>),
       },
     ])
     .select("id")
@@ -187,17 +191,6 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
 
     if (logoUpdateError) {
       return { ok: false, error: logoUpdateError.message || "Unable to link organization logo." };
-    }
-  }
-
-  const socials = parseSocials(formData.get("socials_json"));
-  if (socials.length > 0) {
-    const { error: socialsInsertError } = await supabase
-      .from("organization_socials")
-      .insert(socials.map((social) => ({ ...social, organization_id: createdLeague.id })));
-
-    if (socialsInsertError) {
-      return { ok: false, error: socialsInsertError.message || "Unable to save social links." };
     }
   }
 
@@ -400,6 +393,10 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
     year_established,
     organization_type,
     operating_status,
+    socials: parseSocials(formData.get("socials_json")).reduce((acc, curr) => {
+      acc[curr.platform_name] = curr.url;
+      return acc;
+    }, {} as Record<string, string>),
   };
 
   if (removeLogo && existingLeague.logo_id) {
@@ -416,26 +413,6 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
 
   if (leagueUpdateError) {
     return { ok: false, error: leagueUpdateError.message || "Unable to update organization." };
-  }
-
-  const socials = parseSocials(formData.get("socials_json"));
-  const { error: socialsDeleteError } = await supabase
-    .from("organization_socials")
-    .delete()
-    .eq("organization_id", organization_id);
-
-  if (socialsDeleteError) {
-    return { ok: false, error: socialsDeleteError.message || "Unable to update social links." };
-  }
-
-  if (socials.length > 0) {
-    const { error: socialsInsertError } = await supabase
-      .from("organization_socials")
-      .insert(socials.map((social) => ({ ...social, organization_id })));
-
-    if (socialsInsertError) {
-      return { ok: false, error: socialsInsertError.message || "Unable to update social links." };
-    }
   }
 
   return { ok: true };

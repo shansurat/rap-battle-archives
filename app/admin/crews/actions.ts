@@ -82,6 +82,10 @@ export async function createCrewAction(formData: FormData): Promise<CrewActionRe
     country: country || null,
     founded_year,
     is_active,
+    socials: parseSocials(formData.get("socials_json")).reduce((acc, curr) => {
+      acc[curr.platform] = curr.url;
+      return acc;
+    }, {} as Record<string, string>),
   };
 
   const { data: createdCrew, error: crewInsertError } = await supabase
@@ -147,17 +151,6 @@ export async function createCrewAction(formData: FormData): Promise<CrewActionRe
 
     if (logoUpdateError) {
       return { ok: false, error: logoUpdateError.message || "Unable to link crew logo." };
-    }
-  }
-
-  const socials = parseSocials(formData.get("socials_json"));
-  if (socials.length > 0) {
-    const { error: socialsInsertError } = await supabase
-      .from("crew_socials")
-      .insert(socials.map((social) => ({ ...social, crew_id })));
-
-    if (socialsInsertError) {
-      return { ok: false, error: socialsInsertError.message || "Unable to save social links." };
     }
   }
 
@@ -335,6 +328,10 @@ export async function updateCrewAction(formData: FormData): Promise<CrewActionRe
     description: description || null,
     founded_year,
     is_active,
+    socials: parseSocials(formData.get("socials_json")).reduce((acc, curr) => {
+      acc[curr.platform] = curr.url;
+      return acc;
+    }, {} as Record<string, string>),
   };
 
   if (removeLogo && existingCrew.logo_id) {
@@ -351,26 +348,6 @@ export async function updateCrewAction(formData: FormData): Promise<CrewActionRe
 
   if (crewUpdateError) {
     return { ok: false, error: crewUpdateError.message || "Unable to update crew." };
-  }
-
-  const socials = parseSocials(formData.get("socials_json"));
-  const { error: socialsDeleteError } = await supabase
-    .from("crew_socials")
-    .delete()
-    .eq("crew_id", crew_id);
-
-  if (socialsDeleteError) {
-    return { ok: false, error: socialsDeleteError.message || "Unable to update social links." };
-  }
-
-  if (socials.length > 0) {
-    const { error: socialsInsertError } = await supabase
-      .from("crew_socials")
-      .insert(socials.map((social) => ({ ...social, crew_id })));
-
-    if (socialsInsertError) {
-      return { ok: false, error: socialsInsertError.message || "Unable to update social links." };
-    }
   }
 
   return { ok: true };
@@ -401,15 +378,6 @@ export async function deleteCrewAction(crewId: string): Promise<CrewActionResult
 
   if (emceeCrewsDeleteError) {
     return { ok: false, error: emceeCrewsDeleteError.message || "Unable to delete crew member connections." };
-  }
-
-  const { error: socialsDeleteError } = await supabase
-    .from("crew_socials")
-    .delete()
-    .eq("crew_id", id);
-
-  if (socialsDeleteError) {
-    return { ok: false, error: socialsDeleteError.message || "Unable to delete crew social links." };
   }
 
   if (crew.logo_id) {

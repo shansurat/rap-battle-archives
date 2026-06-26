@@ -94,7 +94,7 @@ const emceeSelectQuery = `
           logo_image:logo_id (public_url)
         )
       ),
-      emcee_socials (platform_name, url)
+      socials
     `;
 
 function mapEmceeRow(row: any): EmceeRow {
@@ -129,7 +129,10 @@ function mapEmceeRow(row: any): EmceeRow {
       organization: leagueLink.organization || null,
       division: leagueLink.division || null,
     })),
-    socials: row.emcee_socials || [],
+    socials: Object.entries(row.socials || {}).map(([platform, url]) => ({
+      platform,
+      url,
+    })),
   };
 }
 

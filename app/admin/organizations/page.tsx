@@ -95,7 +95,7 @@ export default function AdminLeaguesPage() {
       .select(
         `
       id, name, aliases, slug, description, status, founder, country, year_established, organization_type, operating_status, logo_id, created_at, updated_at,
-      organization_socials (platform_name, url),
+      socials,
       logo_image:logo_id (id, public_url, alt_text, caption, credit, source_url)
     `,
       )
@@ -108,9 +108,9 @@ export default function AdminLeaguesPage() {
     return (data as any[]).map((row) => ({
       ...row,
       aliases: Array.isArray(row.aliases) ? row.aliases.join(", ") : row.aliases || "",
-      socials: (row.organization_socials || []).map((social: any) => ({
-        platform: social.platform_name,
-        url: social.url,
+      socials: Object.entries(row.socials || {}).map(([platform_name, url]) => ({
+        platform: platform_name,
+        url,
       })),
       logo: row.logo_image
         ? {

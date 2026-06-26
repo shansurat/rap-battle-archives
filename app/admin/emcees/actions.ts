@@ -110,6 +110,10 @@ export async function createEmceeAction(formData: FormData): Promise<EmceeAction
     death_date: death_date || null,
     gender_identity: gender_identity || null,
     status,
+    socials: parseSocials(formData.get("socials_json")).reduce((acc, curr) => {
+      acc[curr.platform_name] = curr.url;
+      return acc;
+    }, {} as Record<string, string>),
   };
 
   const { data: createdEmcee, error: emceeInsertError } = await supabase
@@ -181,17 +185,6 @@ export async function createEmceeAction(formData: FormData): Promise<EmceeAction
 
     if (avatarUpdateError) {
       return { ok: false, error: avatarUpdateError.message || "Unable to link avatar." };
-    }
-  }
-
-  const socials = parseSocials(formData.get("socials_json"));
-  if (socials.length > 0) {
-    const { error: socialsInsertError } = await supabase
-      .from("emcee_socials")
-      .insert(socials.map((social) => ({ ...social, emcee_id: createdEmcee.id })));
-
-    if (socialsInsertError) {
-      return { ok: false, error: socialsInsertError.message || "Unable to save social links." };
     }
   }
 
@@ -390,6 +383,10 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
     death_date: death_date || null,
     gender_identity: gender_identity || null,
     status,
+    socials: parseSocials(formData.get("socials_json")).reduce((acc, curr) => {
+      acc[curr.platform_name] = curr.url;
+      return acc;
+    }, {} as Record<string, string>),
   };
 
   if (removeAvatar && existingEmcee.avatar_id) {
@@ -406,26 +403,6 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
 
   if (emceeUpdateError) {
     return { ok: false, error: emceeUpdateError.message || "Unable to update emcee." };
-  }
-
-  const socials = parseSocials(formData.get("socials_json"));
-  const { error: socialsDeleteError } = await supabase
-    .from("emcee_socials")
-    .delete()
-    .eq("emcee_id", emcee_id);
-
-  if (socialsDeleteError) {
-    return { ok: false, error: socialsDeleteError.message || "Unable to update social links." };
-  }
-
-  if (socials.length > 0) {
-    const { error: socialsInsertError } = await supabase
-      .from("emcee_socials")
-      .insert(socials.map((social) => ({ ...social, emcee_id })));
-
-    if (socialsInsertError) {
-      return { ok: false, error: socialsInsertError.message || "Unable to update social links." };
-    }
   }
 
   const crewLinks = parseCrewLinks(formData.get("crews_json"));
@@ -617,27 +594,29 @@ export async function mergeEmceesAction(formData: FormData): Promise<MergeEmcees
   }
 
   // 6. Transfer socials
-  const { data: sourceSocials } = await supabase
-    .from("emcee_socials")
-    .select("platform_name, url")
-    .eq("emcee_id", sourceId);
+  const { data: sourceSocialsRow } = await supabase
+    .from("emcees")
+    .select("socials")
+    .eq("id", sourceId)
+    .single();
 
-  if (sourceSocials && sourceSocials.length > 0) {
-    // Delete source socials first, then insert for target (avoiding duplicates)
-    await supabase.from("emcee_socials").delete().eq("emcee_id", sourceId);
+  const sourceSocialsObj = sourceSocialsRow?.socials as Record<string, string> | undefined;
 
-    const { data: targetSocials } = await supabase
-      .from("emcee_socials")
-      .select("platform_name, url")
-      .eq("emcee_id", targetId);
+  if (sourceSocialsObj && Object.keys(sourceSocialsObj).length > 0) {
+    const { data: targetSocialsRow } = await supabase
+      .from("emcees")
+      .select("socials")
+      .eq("id", targetId)
+      .single();
 
-    const existingUrls = new Set((targetSocials || []).map((s) => s.url));
-    const newSocials = sourceSocials.filter((s) => !existingUrls.has(s.url));
-    if (newSocials.length > 0) {
-      await supabase
-        .from("emcee_socials")
-        .insert(newSocials.map((s) => ({ emcee_id: targetId, platform_name: s.platform_name, url: s.url })));
-    }
+    const targetSocialsObj = targetSocialsRow?.socials as Record<string, string> | undefined || {};
+
+    const mergedSocials = { ...sourceSocialsObj, ...targetSocialsObj }; // target overrides source if conflict
+    
+    await supabase
+      .from("emcees")
+      .update({ socials: mergedSocials })
+      .eq("id", targetId);
   }
 
   // 7. Soft-delete the source emcee (set to draft since check constraint only allows published/unlisted/draft)
@@ -700,8 +679,6 @@ export async function deleteEmceeAction(emceeId: string): Promise<EmceeActionRes
     return { ok: false, error: "Cannot delete an emcee that is a battle host." };
   }
 
-  // Clean up child tables
-  await supabase.from("emcee_socials").delete().eq("emcee_id", emceeId);
   await supabase.from("emcee_crews").delete().eq("emcee_id", emceeId);
   await supabase.from("emcee_tags").delete().eq("emcee_id", emceeId);
   await supabase.from("transcriptions").delete().eq("emcee_id", emceeId);

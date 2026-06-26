@@ -209,7 +209,7 @@ export default function CrewsManagementPage() {
         `
       id, name, slug, status, aliases, logo_id, description, region, country, founded_year, is_active, created_at, updated_at,
       logo_image:logo_id (id, public_url, alt_text, caption, credit, source_url),
-      crew_socials (platform, url),
+      socials,
       emcee_crews (
         is_active_member,
         emcees (id, stage_name, slug, avatar:images (public_url))
@@ -237,7 +237,10 @@ export default function CrewsManagementPage() {
       aliases: Array.isArray(row.aliases)
         ? row.aliases.join(", ")
         : row.aliases || "",
-      socials: row.crew_socials || [],
+      socials: Object.entries(row.socials || {}).map(([platform, url]) => ({
+        platform,
+        url,
+      })),
       members: row.emcee_crews?.map((ec: any) => ({
         id: ec.emcees.id,
         stage_name: ec.emcees.stage_name,
