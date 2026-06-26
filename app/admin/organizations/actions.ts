@@ -44,7 +44,7 @@ function metadataFromForm(formData: FormData) {
 }
 
 function validateMetadata(metadata: ReturnType<typeof metadataFromForm>) {
-  return !!metadata.alt_text && !!metadata.caption && !!metadata.credit && !!metadata.source_url;
+  return !!metadata.credit && !!metadata.source_url;
 }
 
 function validateStatus(status: string) {
@@ -110,7 +110,7 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
   if (imageFile && imageFile.size > 0 && !validateMetadata(metadata)) {
     return {
       ok: false,
-      error: "All logo metadata fields are required when uploading a logo.",
+      error: "Logo credit and source URL are required when uploading a logo.",
     };
   }
 
@@ -273,7 +273,7 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
 
   if (!removeLogo && existingLeague.logo_id && (!imageFile || imageFile.size === 0)) {
     if (!validateMetadata(metadata)) {
-      return { ok: false, error: "All logo metadata fields are required." };
+      return { ok: false, error: "Logo credit and source URL are required." };
     }
 
     const { error: metadataUpdateError } = await supabase
@@ -295,7 +295,7 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
     if (!validateMetadata(metadata)) {
       return {
         ok: false,
-        error: "All logo metadata fields are required when uploading a logo.",
+        error: "Logo credit and source URL are required when uploading a logo.",
       };
     }
 

@@ -39,7 +39,7 @@ function coverImageMetadataFromForm(formData: FormData) {
 
 
 function validateMetadata(metadata: ReturnType<typeof posterMetadataFromForm>) {
-  return !!metadata.alt_text && !!metadata.caption && !!metadata.credit && !!metadata.source_url;
+  return !!metadata.credit && !!metadata.source_url;
 }
 
 async function getOrCreateJudge(
@@ -226,7 +226,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
   if (posterFile && posterFile.size > 0 && !validateMetadata(posterMetadata)) {
     return {
       ok: false,
-      error: "All poster metadata fields are required when uploading a poster.",
+      error: "Poster credit and source URL are required when uploading a poster.",
     };
   }
 
@@ -236,7 +236,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
   if (coverImageFile && coverImageFile.size > 0 && !validateMetadata(coverImageMetadata)) {
     return {
       ok: false,
-      error: "All cover image metadata fields are required when uploading a cover image.",
+      error: "Cover image credit and source URL are required when uploading a cover image.",
     };
   }
 
@@ -515,7 +515,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
 
   if (!removePoster && existingBattle.poster_id && (!posterFile || posterFile.size === 0)) {
     if (!validateMetadata(posterMetadata)) {
-      return { ok: false, error: "All poster metadata fields are required." };
+      return { ok: false, error: "Poster credit and source URL are required." };
     }
 
     const { error: metadataUpdateError } = await supabase
@@ -537,7 +537,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     if (!validateMetadata(posterMetadata)) {
       return {
         ok: false,
-        error: "All poster metadata fields are required when uploading a poster.",
+        error: "Poster credit and source URL are required when uploading a poster.",
       };
     }
 
@@ -637,7 +637,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
 
   if (!removeCoverImage && existingBattle.cover_image_id && (!coverImageFile || coverImageFile.size === 0)) {
     if (!validateMetadata(coverImageMetadata)) {
-      return { ok: false, error: "All cover image metadata fields are required." };
+      return { ok: false, error: "Cover image credit and source URL are required." };
     }
 
     const { error: metadataUpdateError } = await supabase
@@ -659,7 +659,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     if (!validateMetadata(coverImageMetadata)) {
       return {
         ok: false,
-        error: "All cover image metadata fields are required when uploading a cover image.",
+        error: "Cover image credit and source URL are required when uploading a cover image.",
       };
     }
 

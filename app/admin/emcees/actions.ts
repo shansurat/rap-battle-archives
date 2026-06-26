@@ -67,7 +67,7 @@ function metadataFromForm(formData: FormData) {
 }
 
 function validateMetadata(metadata: ReturnType<typeof metadataFromForm>) {
-  return !!metadata.alt_text && !!metadata.caption && !!metadata.credit && !!metadata.source_url;
+  return !!metadata.credit && !!metadata.source_url;
 }
 
 function validateStatus(status: string) {
@@ -132,7 +132,7 @@ export async function createEmceeAction(formData: FormData): Promise<EmceeAction
     if (!validateMetadata(metadata)) {
       return {
         ok: false,
-        error: "All avatar metadata fields are required when uploading an avatar.",
+        error: "Avatar credit and source URL are required when uploading an avatar.",
       };
     }
 
@@ -263,7 +263,7 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
 
   if (!removeAvatar && existingEmcee.avatar_id && (!imageFile || imageFile.size === 0)) {
     if (!validateMetadata(metadata)) {
-      return { ok: false, error: "All avatar metadata fields are required." };
+      return { ok: false, error: "Avatar credit and source URL are required." };
     }
 
     const { error: metadataUpdateError } = await supabase
@@ -285,7 +285,7 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
     if (!validateMetadata(metadata)) {
       return {
         ok: false,
-        error: "All avatar metadata fields are required when uploading an avatar.",
+        error: "Avatar credit and source URL are required when uploading an avatar.",
       };
     }
 

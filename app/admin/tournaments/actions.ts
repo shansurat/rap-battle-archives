@@ -64,7 +64,7 @@ function posterMetadataFromForm(formData: FormData) {
 }
 
 function validateMetadata(metadata: ReturnType<typeof metadataFromForm>) {
-  return !!metadata.alt_text && !!metadata.caption && !!metadata.credit && !!metadata.source_url;
+  return !!metadata.credit && !!metadata.source_url;
 }
 
 function sanitizeForStorageFileName(value: string) {
@@ -155,14 +155,14 @@ export async function createTournamentAction(
   if (imageFile && imageFile.size > 0 && !validateMetadata(metadata)) {
     return {
       ok: false,
-      error: "All logo metadata fields are required when uploading a logo.",
+      error: "Logo credit and source URL are required when uploading a logo.",
     };
   }
 
   if (posterFile && posterFile.size > 0 && !validateMetadata(posterMetadata)) {
     return {
       ok: false,
-      error: "All poster metadata fields are required when uploading a poster.",
+      error: "Poster credit and source URL are required when uploading a poster.",
     };
   }
 
@@ -401,7 +401,7 @@ export async function updateTournamentAction(
 
   if (!removeLogo && existingTournament.logo_id && (!imageFile || imageFile.size === 0)) {
     if (!validateMetadata(metadata)) {
-      return { ok: false, error: "All logo metadata fields are required." };
+      return { ok: false, error: "Logo credit and source URL are required." };
     }
 
     const { error: metadataUpdateError } = await supabase
@@ -423,7 +423,7 @@ export async function updateTournamentAction(
     if (!validateMetadata(metadata)) {
       return {
         ok: false,
-        error: "All logo metadata fields are required when uploading a logo.",
+        error: "Logo credit and source URL are required when uploading a logo.",
       };
     }
 
@@ -527,7 +527,7 @@ export async function updateTournamentAction(
 
   if (!removePoster && existingTournament.poster_id && (!posterFile || posterFile.size === 0)) {
     if (!validateMetadata(posterMetadata)) {
-      return { ok: false, error: "All poster metadata fields are required." };
+      return { ok: false, error: "Poster credit and source URL are required." };
     }
 
     const { error: metadataUpdateError } = await supabase
@@ -549,7 +549,7 @@ export async function updateTournamentAction(
     if (!validateMetadata(posterMetadata)) {
       return {
         ok: false,
-        error: "All poster metadata fields are required when uploading a poster.",
+        error: "Poster credit and source URL are required when uploading a poster.",
       };
     }
 

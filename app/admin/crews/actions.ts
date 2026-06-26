@@ -44,7 +44,7 @@ function metadataFromForm(formData: FormData) {
 }
 
 function validateMetadata(metadata: ReturnType<typeof metadataFromForm>) {
-  return !!metadata.alt_text && !!metadata.caption && !!metadata.credit && !!metadata.source_url;
+  return !!metadata.credit && !!metadata.source_url;
 }
 
 export async function createCrewAction(formData: FormData): Promise<CrewActionResult> {
@@ -69,7 +69,7 @@ export async function createCrewAction(formData: FormData): Promise<CrewActionRe
   const metadata = metadataFromForm(formData);
 
   if (imageFile && imageFile.size > 0 && !validateMetadata(metadata)) {
-    return { ok: false, error: "All logo metadata fields are required when uploading a logo." };
+    return { ok: false, error: "Logo credit and source URL are required when uploading a logo." };
   }
 
   const crewPayload: Record<string, unknown> = {
@@ -211,7 +211,7 @@ export async function updateCrewAction(formData: FormData): Promise<CrewActionRe
 
   if (!removeLogo && existingCrew.logo_id && (!imageFile || imageFile.size === 0)) {
     if (!validateMetadata(metadata)) {
-      return { ok: false, error: "All logo metadata fields are required." };
+      return { ok: false, error: "Logo credit and source URL are required." };
     }
 
     const { error: metadataUpdateError } = await supabase
@@ -231,7 +231,7 @@ export async function updateCrewAction(formData: FormData): Promise<CrewActionRe
 
   if (!removeLogo && imageFile && imageFile.size > 0) {
     if (!validateMetadata(metadata)) {
-      return { ok: false, error: "All logo metadata fields are required when uploading a logo." };
+      return { ok: false, error: "Logo credit and source URL are required when uploading a logo." };
     }
 
     let oldStoragePath: string | null = null;

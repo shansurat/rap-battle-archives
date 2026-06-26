@@ -40,7 +40,7 @@ function metadataFromForm(formData: FormData) {
 }
 
 function validateMetadata(metadata: ReturnType<typeof metadataFromForm>) {
-  return !!metadata.alt_text && !!metadata.caption && !!metadata.credit && !!metadata.source_url;
+  return !!metadata.credit && !!metadata.source_url;
 }
 
 function sanitizeForStorageFileName(value: string) {
@@ -146,7 +146,7 @@ export async function createTournamentSeriesAction(
   if (imageFile && imageFile.size > 0 && !validateMetadata(metadata)) {
     return {
       ok: false,
-      error: "All logo metadata fields are required when uploading a logo.",
+      error: "Logo credit and source URL are required when uploading a logo.",
     };
   }
 
@@ -238,7 +238,7 @@ export async function updateTournamentSeriesAction(
   if (imageFile && imageFile.size > 0 && !validateMetadata(metadata)) {
     return {
       ok: false,
-      error: "All logo metadata fields are required when uploading a logo.",
+      error: "Logo credit and source URL are required when uploading a logo.",
     };
   }
 
