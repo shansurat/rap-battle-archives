@@ -467,19 +467,31 @@ export function BattleContent({
 
   const matchupTitle = useMemo(() => {
     return (
-      <span className="inline-flex items-center flex-wrap gap-x-2 gap-y-1">
+      <>
         {teamList.map((team, tIdx) => (
-          <span key={tIdx} className="inline-flex items-center flex-wrap gap-x-2">
+          <span key={tIdx}>
             {team.map((p: any, pIdx: number) => (
-              <span key={p.id || pIdx} className="inline-flex items-center gap-x-2">
-                <span>{p.billed_as || p.emcee?.stage_name || "Unknown"}</span>
-                {pIdx < team.length - 1 && <span className="text-muted-foreground/60 font-light mx-0.5">/</span>}
+              <span key={p.id || pIdx}>
+                <span className="whitespace-nowrap">{p.billed_as || p.emcee?.stage_name || "Unknown"}</span>
+                {pIdx < team.length - 1 && (
+                  <>
+                    {" "}
+                    <span className="text-muted-foreground/60 font-light">/</span>
+                    {" "}
+                  </>
+                )}
               </span>
             ))}
-            {tIdx < teamList.length - 1 && <span className="text-muted-foreground/60 font-medium italic lowercase mx-1">vs</span>}
+            {tIdx < teamList.length - 1 && (
+              <>
+                {" "}
+                <span className="text-muted-foreground/60 font-medium italic lowercase">vs</span>
+                {" "}
+              </>
+            )}
           </span>
         ))}
-      </span>
+      </>
     );
   }, [teamList]);
 
@@ -791,20 +803,20 @@ export function BattleContent({
           <div className="flex-1 flex flex-col z-10">
             
             {/* Header Row */}
-            <div className="flex flex-wrap items-baseline gap-x-3 mb-6">
-               <h1 className="text-3xl md:text-4xl font-black text-foreground tracking-tighter leading-none shadow-black/50 drop-shadow-md mr-1">{matchupTitle}</h1>
-               <div>
-                 <span className="text-sm md:text-base font-normal text-muted-foreground hover:text-foreground transition-colors border-b border-border hover:border-foreground cursor-pointer">
-                   {new Date(battle.effective_date || battle.created_at).getFullYear()}
-                 </span>
-               </div>
-               <div className="text-sm md:text-base font-normal text-muted-foreground ml-1">
+            <div className="mb-6 leading-[1.4] md:leading-[1.4]">
+               <h1 className="inline text-3xl md:text-4xl font-black text-foreground tracking-tighter shadow-black/50 drop-shadow-md mr-3">
+                 {matchupTitle}
+               </h1>
+               <span className="inline-block text-sm md:text-base font-normal text-muted-foreground hover:text-foreground transition-colors border-b border-border hover:border-foreground cursor-pointer mr-3 align-baseline">
+                 {new Date(battle.effective_date || battle.created_at).getFullYear()}
+               </span>
+               <span className="inline-block text-sm md:text-base font-normal text-muted-foreground align-baseline">
                  Produced by <span className="text-foreground">
                    {battle.event?.organization ? (
                      <Link href={`/leagues/${battle.event.organization.slug}`} className="hover:text-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground">{battle.event.organization.name}</Link>
                    ) : "Independent"}
                  </span>
-               </div>
+               </span>
             </div>
 
             {/* Body Split */}
