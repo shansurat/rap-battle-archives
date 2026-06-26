@@ -766,7 +766,7 @@ export function BattleContent({
   };
 
   return (
-    <div className="flex flex-col min-h-[100dvh] bg-black">
+    <div className="flex flex-col min-h-[100dvh] bg-background">
       <BattleBackdrop 
         heroThumbnail={heroThumbnail}
         heroThumbnailFallback={heroThumbnailFallback}

@@ -295,7 +295,7 @@ export function WatchTab({
                       className={cn(
                         "w-8 h-8 rounded-none flex items-center justify-center text-[10px] font-black transition-all",
                         activeVideoIndex === idx
-                          ? "bg-white text-black  -purple-900/20"
+                          ? "bg-primary text-primary-foreground"
                           : "bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
                       )}
                     >
@@ -331,7 +331,7 @@ export function WatchTab({
                   onClick={() => setIsImmersionMode(!isImmersionMode)}
                   className={cn(
                     "w-8 h-8 rounded-none flex items-center justify-center transition-all",
-                    isImmersionMode ? "bg-white text-black" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
+                    isImmersionMode ? "bg-primary text-primary-foreground" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
                   )}
                   title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
                   aria-label={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
@@ -342,7 +342,7 @@ export function WatchTab({
                   onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
                   className={cn(
                     "w-8 h-8 rounded-none flex items-center justify-center transition-all",
-                    isWordSyncEnabled ? "bg-white text-black" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
+                    isWordSyncEnabled ? "bg-primary text-primary-foreground" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
                   )}
                   title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
                   aria-label={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
@@ -504,7 +504,7 @@ export function WatchTab({
                         setIsSynced(true);
                         scrollToActiveLine('smooth');
                       }}
-                      className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-white text-black hover:bg-neutral-200 px-4 py-2 rounded-none text-[10px] font-black uppercase tracking-[0.15em] -purple-950/50 hover:-purple-600/20 border border-purple-500/30 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300 z-30 transition-all"
+                      className="absolute bottom-6 left-1/2 -translate-x-1/2 bg-primary text-primary-foreground hover:bg-primary/90 px-4 py-2 rounded-none text-[10px] font-black uppercase tracking-[0.15em] border border-primary/30 flex items-center gap-2 animate-in fade-in slide-in-from-bottom-2 duration-300 z-30 transition-all"
                     >
                       <AudioLines className="w-3.5 h-3.5 animate-pulse" />
                       Sync with Video
@@ -532,7 +532,7 @@ export function WatchTab({
                           className={cn(
                             "w-full text-left p-4 rounded-none border-b transition-all flex items-center justify-between gap-4 group/chapter",
                             isActive
-                              ? (chapter.chapter_type === "round" ? "bg-purple-600 text-foreground border-purple-600" : "bg-white text-black border-white")
+                              ? (chapter.chapter_type === "round" ? "bg-purple-600 text-foreground border-purple-600" : "bg-primary text-primary-foreground border-primary")
                               : (chapter.chapter_type === "round" ? "bg-purple-900/10 border-border hover:bg-purple-900/30 text-foreground" : "bg-transparent border-border hover:bg-muted/50 text-muted-foreground hover:text-foreground")
                           )}
                         >

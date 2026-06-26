@@ -45,7 +45,7 @@ export function OverviewTab({
       {/* Key Details */}
       <section className="flex flex-col gap-6">
         {/* League, Event, Tournament, Division Box */}
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 bg-card/50 p-6 rounded-md border border-border/50">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 bg-card/50 p-6 rounded-md">
           {battle.event?.organization && (
             <div className="flex items-center gap-3">
               {battle.event.organization.logo?.storage_path && (
@@ -149,7 +149,6 @@ export function OverviewTab({
                   const isTeam1 = tIdx === 0;
                   const isTeam2 = tIdx === 1;
                   const isTeammateHovered = hoveredTeam === tIdx;
-
                   // Border and Hover-specific styles (only applies to the exact card hovered)
                   const cardHoverClasses = isTeam1
                     ? "hover:border-blue-500/30"
@@ -160,13 +159,19 @@ export function OverviewTab({
                   // Background tint (applies to ALL cards in the team if ANY card in the team is hovered)
                   const teamBgClass = isTeammateHovered
                     ? (isTeam1 ? "bg-blue-500/5" : isTeam2 ? "bg-red-500/5" : "bg-muted")
-                    : "bg-card";
-
-                  const nameTintClasses = isTeam1
+                    : "bg-card/50";
+                  
+                  const nameTintClasses = tIdx === 0
                     ? "group-hover:text-blue-400"
-                    : isTeam2
+                    : tIdx === 1
                       ? "group-hover:text-red-400"
                       : "group-hover:text-foreground";
+
+                  const avatarTintClasses = isTeam1
+                    ? "group-hover:bg-blue-500/20 group-hover:text-blue-400"
+                    : isTeam2
+                      ? "group-hover:bg-red-500/20 group-hover:text-red-400"
+                      : "group-hover:bg-muted group-hover:text-foreground";
 
                   return (
                     <Link
@@ -175,12 +180,15 @@ export function OverviewTab({
                       onMouseEnter={() => setHoveredTeam(tIdx)}
                       onMouseLeave={() => setHoveredTeam(null)}
                       className={cn(
-                        "group relative flex items-center gap-4 p-3 border border-border/50 rounded-md transition-all",
+                        "group relative flex items-center gap-4 p-4 rounded-md transition-all cursor-pointer border border-transparent",
                         cardHoverClasses,
                         teamBgClass
                       )}
                     >
-                      <div className="relative w-14 h-14 flex-shrink-0 rounded-sm overflow-hidden border border-border bg-black/50">
+                      <div className={cn(
+                        "relative w-14 h-14 flex-shrink-0 rounded-sm overflow-hidden bg-black/50 transition-colors",
+                        p.emcee?.avatar?.storage_path && "border border-border"
+                      )}>
                         {p.emcee?.avatar?.storage_path ? (
                           <Image
                             src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${p.emcee.avatar.storage_path}`}
@@ -189,8 +197,11 @@ export function OverviewTab({
                             className="object-cover transition-transform duration-300 group-hover:scale-105"
                           />
                         ) : (
-                          <div className="w-full h-full flex items-center justify-center text-muted-foreground/30">
-                            <SquareUser className="w-6 h-6" />
+                          <div className={cn(
+                            "w-full h-full flex items-center justify-center text-muted-foreground/30 text-xl font-black uppercase transition-colors",
+                            avatarTintClasses
+                          )}>
+                            {(p.billed_as || p.emcee?.stage_name || "?").charAt(0)}
                           </div>
                         )}
                       </div>
@@ -269,17 +280,20 @@ export function OverviewTab({
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8 mt-2">
               {/* Column 1: Final Verdict */}
               {(scoreDisplay || winnerDisplay) && (
-                <div className="flex flex-col justify-center items-center p-8 bg-card/50 border border-border/50 rounded-sm text-center h-full">
+                <div className="flex flex-col justify-center items-center p-8 bg-card/50 rounded-md text-center h-full">
                   {winningTeam.length > 0 ? (
                     <div className="flex justify-center -space-x-3 mb-4 relative">
                       {winningTeam.map((p: any, idx: number) => {
                         const avatarPath = p.emcee?.avatar?.storage_path;
                         return (
-                          <div
-                            key={idx}
-                            className="relative w-20 h-20 rounded-none overflow-hidden border-2 border-background bg-card shrink-0"
-                            style={{ zIndex: winningTeam.length - idx }}
-                          >
+                            <div
+                              key={idx}
+                              className={cn(
+                                "relative w-20 h-20 rounded-none overflow-hidden bg-card shrink-0",
+                                avatarPath && "border-2 border-background"
+                              )}
+                              style={{ zIndex: winningTeam.length - idx }}
+                            >
                             {avatarPath ? (
                               <Image
                                 src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}`}
@@ -288,8 +302,8 @@ export function OverviewTab({
                                 className="object-cover"
                               />
                             ) : (
-                              <div className="w-full h-full flex items-center justify-center">
-                                <SquareUser className="w-8 h-8 text-muted-foreground/30" />
+                              <div className="w-full h-full flex items-center justify-center text-muted-foreground/30 text-3xl font-black uppercase">
+                                {(p.billed_as || p.emcee?.stage_name || "?").charAt(0)}
                               </div>
                             )}
                           </div>
@@ -345,7 +359,7 @@ export function OverviewTab({
                     <>
                       {teamsWithVotes.map(({ side, teamName, judgesForSide }) => (
                     <div key={side} className="space-y-4">
-                      <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground border-b border-border/50 pb-2">
+                      <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">
                         <span className="text-foreground">{judgesForSide.length}</span> voted for <span className="text-foreground normal-case ml-1 font-bold text-sm tracking-tight">{teamName}</span>
                       </div>
 
@@ -360,7 +374,10 @@ export function OverviewTab({
 
                             const cardContent = (
                               <>
-                                <div className="relative w-14 h-14 md:w-16 md:h-16 rounded-none overflow-hidden border border-border group-hover:border-neutral-500 shrink-0 bg-card transition-colors">
+                                <div className={cn(
+                                  "relative w-14 h-14 md:w-16 md:h-16 rounded-md overflow-hidden shrink-0 bg-card/50 transition-colors",
+                                  (avatarPath || guestImg) ? "border border-border group-hover:border-neutral-500" : "border border-transparent group-hover:border-neutral-500"
+                                )}>
                                   {avatarPath || guestImg ? (
                                     <Image
                                       src={avatarPath ? `https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}` : guestImg}
@@ -370,13 +387,13 @@ export function OverviewTab({
                                       unoptimized={!avatarPath}
                                     />
                                   ) : (
-                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/30 text-[10px] font-black uppercase">
+                                    <div className="w-full h-full flex items-center justify-center text-muted-foreground/30 text-[10px] font-black uppercase group-hover:bg-muted group-hover:text-foreground transition-colors">
                                       {judgeName.charAt(0)}
                                     </div>
                                   )}
                                 </div>
                                 <div className="flex flex-col items-center text-center">
-                                  <span className="text-xs font-bold text-foreground group-hover:text-foreground transition-colors tracking-tight line-clamp-1">
+                                  <span className="text-xs font-bold text-foreground group-hover:text-foreground transition-colors tracking-tight max-w-[80px] break-words">
                                     {judgeName}
                                   </span>
                                   <div className="flex items-center gap-2.5 text-[10px] font-bold font-mono text-muted-foreground mt-1 select-none opacity-0 group-hover:opacity-100 transition-opacity duration-300">
@@ -422,7 +439,7 @@ export function OverviewTab({
                   ))}
                       {teamsWithZeroVotes.length > 0 && (
                         <div className="space-y-4">
-                          <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground border-b border-border/50 pb-2">
+                          <div className="text-[10px] font-black uppercase tracking-widest text-muted-foreground mb-1">
                             <span className="text-foreground">0</span> voted for <span className="text-foreground normal-case ml-1 font-bold text-sm tracking-tight">{formatNamesList(teamsWithZeroVotes)}</span>
                           </div>
                         </div>
