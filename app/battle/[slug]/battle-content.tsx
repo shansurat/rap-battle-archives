@@ -761,7 +761,13 @@ export function BattleContent({
     const venue = battle.event?.venue_name;
     const locationStr = league && event ? ` at ${league}'s ${event}` : (event ? ` at ${event}` : "");
     const venueStr = venue ? `, held at ${venue}` : "";
-    const dateStr = battle.event?.date ? ` on ${new Date(battle.event.date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : "";
+    
+    const eventDate = battle.event?.date ? new Date(battle.event.date) : null;
+    const isUpcoming = eventDate ? eventDate > new Date() : false;
+    
+    const dateStr = eventDate 
+      ? (isUpcoming ? " scheduled for " : " on ") + eventDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) 
+      : "";
 
     const tournament = battle.tournament;
     const division = battle.division;
@@ -810,6 +816,12 @@ export function BattleContent({
       if (lowerScore === 0) decisionText = ` in a unanimous ${formattedScore} decision`;
       else if (higherScore === lowerScore) decisionText = ` in a ${formattedScore} tie`;
       else decisionText = ` by a ${formattedScore} split decision`;
+    }
+
+    if (isUpcoming) {
+      return (
+        <>An upcoming {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
+      );
     }
 
     if (!winnerDisplay || winnerDisplay === "Unjudged") {

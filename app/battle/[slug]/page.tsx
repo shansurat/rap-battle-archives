@@ -415,7 +415,13 @@ export async function generateMetadata(
   const venueName = (battle.event as any)?.venue_name;
   const locationStr = orgName && eventName ? ` at ${orgName}'s ${eventName}` : (eventName ? ` at ${eventName}` : "");
   const venueStr = venueName ? `, held at ${venueName}` : "";
-  const dateStr = (battle.event as any)?.date ? ` on ${new Date((battle.event as any).date).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}` : "";
+  
+  const eventDate = (battle.event as any)?.date ? new Date((battle.event as any).date) : null;
+  const isUpcoming = eventDate ? eventDate > new Date() : false;
+  
+  const dateStr = eventDate 
+    ? (isUpcoming ? " scheduled for " : " on ") + eventDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) 
+    : "";
 
   const trnBattles = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
   const tournament = trnBattles?.tournament;
@@ -485,7 +491,9 @@ export async function generateMetadata(
   const winners = winnerDisplay && winnerDisplay !== "Draw" && winnerDisplay !== "Unjudged" ? winnerDisplay.split(" / ") : [];
   const losers = allEmceesNames.filter((name: string) => !winners.includes(name));
 
-  if (!winnerDisplay || winnerDisplay === "Unjudged") {
+  if (isUpcoming) {
+    description = `An upcoming ${adjectives} rap battle between ${formattedMatchup}${vocal}${locationStr}${venueStr}${dateStr}.${tournamentStr} View details on Rap Battle Archives.`;
+  } else if (!winnerDisplay || winnerDisplay === "Unjudged") {
     description = `The ${adjectives} rap battle between ${formattedMatchup}${vocal}${locationStr}${venueStr}${dateStr}.${tournamentStr} ${archivesSuffix}`;
   } else {
     // Explicit Draw check
