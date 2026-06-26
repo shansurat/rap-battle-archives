@@ -853,7 +853,7 @@ export function BattleContent({
         heroThumbnailFallback={computedHeroThumbnailFallback}
       />
 
-      <main className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pt-[30vh] md:pt-[425px] pb-12 transition-all duration-300">
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pt-[25vh] md:pt-[375px] pb-12 transition-all duration-300">
         <div className="flex flex-col md:flex-row gap-6 md:gap-8">
           
           {/* Left Column: Poster & Quick Stats */}

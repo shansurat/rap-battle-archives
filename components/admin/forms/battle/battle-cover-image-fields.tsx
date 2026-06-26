@@ -25,7 +25,7 @@ export function BattleCoverImageFields({
   removeCoverImage,
   coverImageRemoved,
 }: BattleCoverImageFieldsProps) {
-  const { register, watch } = useFormContext<BattleFormInitialValues>();
+  const { register, watch, formState: { errors } } = useFormContext<BattleFormInitialValues>();
 
   return (
     <section className="space-y-6">
@@ -97,9 +97,21 @@ export function BattleCoverImageFields({
               placeholder="Designer or source credit"
               className="h-11 border-neutral-800 bg-neutral-900 text-white"
               disabled={!coverImagePreviewUrl}
-              aria-required={!!coverImagePreviewUrl}
-              {...register("cover_image.credit")}
+              aria-invalid={!!errors.cover_image?.credit}
+              {...register("cover_image.credit", {
+                validate: (value) => {
+                  if (coverImagePreviewUrl && !value?.trim()) {
+                    return "Credit is required when cover image is set";
+                  }
+                  return true;
+                },
+              })}
             />
+            {errors.cover_image?.credit && (
+              <p className="text-xs text-neutral-300">
+                {errors.cover_image.credit.message}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -115,9 +127,21 @@ export function BattleCoverImageFields({
               placeholder="https://..."
               className="h-11 border-neutral-800 bg-neutral-900 text-white"
               disabled={!coverImagePreviewUrl}
-              aria-required={!!coverImagePreviewUrl}
-              {...register("cover_image.source_url")}
+              aria-invalid={!!errors.cover_image?.source_url}
+              {...register("cover_image.source_url", {
+                validate: (value) => {
+                  if (coverImagePreviewUrl && !value?.trim()) {
+                    return "Source URL is required when cover image is set";
+                  }
+                  return true;
+                },
+              })}
             />
+            {errors.cover_image?.source_url && (
+              <p className="text-xs text-neutral-300">
+                {errors.cover_image.source_url.message}
+              </p>
+            )}
           </div>
         </div>
       </div>

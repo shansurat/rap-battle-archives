@@ -25,7 +25,7 @@ export function BattlePosterFields({
   removePoster,
   posterRemoved,
 }: BattlePosterFieldsProps) {
-  const { register, watch } = useFormContext<BattleFormInitialValues>();
+  const { register, watch, formState: { errors } } = useFormContext<BattleFormInitialValues>();
 
   return (
     <section className="space-y-6">
@@ -99,9 +99,21 @@ export function BattlePosterFields({
               placeholder="Designer or source credit"
               className="h-11 border-neutral-800 bg-neutral-900 text-white"
               disabled={!posterPreviewUrl}
-              aria-required={!!posterPreviewUrl}
-              {...register("poster.credit")}
+              aria-invalid={!!errors.poster?.credit}
+              {...register("poster.credit", {
+                validate: (value) => {
+                  if (posterPreviewUrl && !value?.trim()) {
+                    return "Credit is required when poster is set";
+                  }
+                  return true;
+                },
+              })}
             />
+            {errors.poster?.credit && (
+              <p className="text-xs text-neutral-300">
+                {errors.poster.credit.message}
+              </p>
+            )}
           </div>
 
           <div className="space-y-1.5">
@@ -117,9 +129,21 @@ export function BattlePosterFields({
               placeholder="https://..."
               className="h-11 border-neutral-800 bg-neutral-900 text-white"
               disabled={!posterPreviewUrl}
-              aria-required={!!posterPreviewUrl}
-              {...register("poster.source_url")}
+              aria-invalid={!!errors.poster?.source_url}
+              {...register("poster.source_url", {
+                validate: (value) => {
+                  if (posterPreviewUrl && !value?.trim()) {
+                    return "Source URL is required when poster is set";
+                  }
+                  return true;
+                },
+              })}
             />
+            {errors.poster?.source_url && (
+              <p className="text-xs text-neutral-300">
+                {errors.poster.source_url.message}
+              </p>
+            )}
           </div>
         </div>
       </div>
