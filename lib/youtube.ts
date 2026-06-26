@@ -13,7 +13,7 @@ export async function getBatchYoutubeVideoDetails(youtubeIds: string[]) {
   const idsParam = youtubeIds.join(",");
   const url = `https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,statistics&id=${idsParam}&key=${apiKey}`;
 
-  const response = await fetch(url);
+  const response = await fetch(url, { cache: 'no-store' });
   
   if (!response.ok) {
     const errorData = await response.json().catch(() => ({}));
@@ -71,7 +71,7 @@ export async function getNewChannelVideos(channelId: string, stopDateStr: string
   while (!reachedStopDate) {
     const url = `https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&playlistId=${uploadsPlaylistId}&maxResults=50&key=${apiKey}${nextPageToken ? `&pageToken=${nextPageToken}` : ''}`;
     
-    const response = await fetch(url);
+    const response = await fetch(url, { cache: 'no-store' });
     if (!response.ok) {
       const errorData = await response.json().catch(() => ({}));
       throw new Error(`YouTube API playlistItems request failed: ${errorData.error?.message || response.statusText}`);
