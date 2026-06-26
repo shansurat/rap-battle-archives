@@ -127,3 +127,24 @@
   stroke-linejoin: miter !important;
   stroke-width: 1.5 !important;
 }
+
+/* Global override for Tailwind Forms focus outline */
+.focus\:outline-none:focus,
+[type='text']:focus,
+[type='email']:focus,
+[type='url']:focus,
+[type='password']:focus,
+[type='number']:focus,
+[type='date']:focus,
+[type='datetime-local']:focus,
+[type='month']:focus,
+[type='search']:focus,
+[type='tel']:focus,
+[type='time']:focus,
+[type='week']:focus,
+[multiple]:focus,
+textarea:focus,
+select:focus {
+  outline: none !important;
+  box-shadow: none !important;
+}

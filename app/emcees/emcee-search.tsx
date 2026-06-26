@@ -5,16 +5,16 @@ import { Search, X } from "@/components/ui/icons";
 import { useTransition, useState, useEffect } from "react";
 import { useDebouncedCallback } from "use-debounce";
 
-export function EmceeSearch({ 
-  defaultValue, 
-  redirectPath, 
-  searchOnChange = true, 
-  size = "default" 
-}: { 
-  defaultValue: string, 
-  redirectPath?: string, 
-  searchOnChange?: boolean, 
-  size?: "default" | "large" 
+export function EmceeSearch({
+  defaultValue,
+  redirectPath,
+  searchOnChange = true,
+  size = "default"
+}: {
+  defaultValue: string,
+  redirectPath?: string,
+  searchOnChange?: boolean,
+  size?: "default" | "large"
 }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -57,7 +57,7 @@ export function EmceeSearch({
   }, [defaultValue]);
 
   const inputSizeClass = size === "large" ? "pl-3 pr-8 py-[9px] text-xs rounded-none" : "pl-8 pr-8 py-1.5 text-[11px] rounded-none";
-  const bgClass = size === "large" ? "bg-muted/50 border-transparent hover:bg-muted/70 text-foreground" : "bg-muted/80 border-border text-foreground";
+  const bgClass = size === "large" ? "bg-muted/50 border-transparent focus:border-transparent hover:bg-muted/70 text-foreground" : "bg-muted/80 border-border focus:border-border text-foreground";
   const iconSizeClass = size === "large" ? "h-4 w-4" : "h-3.5 w-3.5";
   const iconRightPos = size === "large" ? "right-3" : "right-2";
 
@@ -80,7 +80,7 @@ export function EmceeSearch({
             }
           }}
           placeholder={size === "large" ? "Search the roster..." : "Search emcees..."}
-          className={`w-full border focus:outline-none focus:border-border transition-all placeholder:text-muted-foreground ${inputSizeClass} ${bgClass}`}
+          className={`w-full border focus:outline-none transition-all placeholder:text-muted-foreground ${inputSizeClass} ${bgClass}`}
         />
         {inputValue && (
           <button
