@@ -30,10 +30,10 @@ export function BattleBackdrop({
             fill
             unoptimized
             className="object-cover object-center transition-opacity duration-1000"
-            style={{
-              WebkitMaskImage: 'linear-gradient(to right, transparent 0px, black 20px, black calc(100% - 20px), transparent 100%)',
-              maskImage: 'linear-gradient(to right, transparent 0px, black 20px, black calc(100% - 20px), transparent 100%)'
-            }}
+            // style={{
+            //   WebkitMaskImage: 'linear-gradient(to right, transparent 0px, black 20px, black calc(100% - 20px), transparent 100%)',
+            //   maskImage: 'linear-gradient(to right, transparent 0px, black 20px, black calc(100% - 20px), transparent 100%)'
+            // }}
             onLoad={(e) => {
               const img = e.currentTarget;
               if (img.naturalWidth === 120 && imgSrc === heroThumbnail && heroThumbnailFallback) {
@@ -53,7 +53,7 @@ export function BattleBackdrop({
         )}
 
         {/* Dimmer overlay to darken the opaque image without making edges translucent */}
-        <div className="absolute inset-0 bg-background/40" />
+        {/* <div className="absolute inset-0 bg-background/20" /> */}
 
         {/* Physical Overlay Fades (Flawlessly hides edges against bg-background) */}
         <div className="absolute inset-x-0 top-0 h-[95px] bg-gradient-to-b from-background to-transparent" />

@@ -2,7 +2,8 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { AdminImageDropzone } from "./admin-image-dropzone";
 import Image from "next/image";
 import Compressor from "compressorjs";
 import { Check, Loader2, X, Plus, Trash2 } from "@/components/ui/icons";
@@ -203,15 +204,11 @@ export default function TournamentForm({
 
   const logoMetadataComplete =
     !logoPreviewUrl ||
-    (!!watchedLogoAlt?.trim() &&
-      !!watchedLogoCaption?.trim() &&
-      !!watchedLogoCredit?.trim() &&
+    (!!watchedLogoCredit?.trim() &&
       !!watchedLogoSource?.trim());
   const posterMetadataComplete =
     !posterPreviewUrl ||
-    (!!watchedPosterAlt?.trim() &&
-      !!watchedPosterCaption?.trim() &&
-      !!watchedPosterCredit?.trim() &&
+    (!!watchedPosterCredit?.trim() &&
       !!watchedPosterSource?.trim());
 
   const finalCanSubmit =
@@ -547,66 +544,36 @@ export default function TournamentForm({
 
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
               <div className="space-y-3">
-                <div
-                  onClick={() => logoInputRef.current?.click()}
-                  onDragOver={(e) => { e.preventDefault(); setIsLogoDragging(true); }}
-                  onDragLeave={(e) => { e.preventDefault(); setIsLogoDragging(false); }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setIsLogoDragging(false);
-                    const file = e.dataTransfer.files?.[0];
-                    if (file) updateLogoPreview(file);
+                <AdminImageDropzone
+                  previewUrl={logoPreviewUrl}
+                  inputRef={logoInputRef}
+                  isDragging={isLogoDragging}
+                  setIsDragging={setIsLogoDragging}
+                  onFileSelect={(file) => {
+                    updateLogoPreview(file);
                   }}
-                  className={cn(
-                    "relative aspect-square w-full cursor-pointer overflow-hidden rounded-none border border-dashed transition-colors",
-                    isLogoDragging ? "border-purple-500 bg-neutral-800" : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
-                  )}
-                >
-                  {logoPreviewUrl ? (
-                    <>
-                      <Image src={logoPreviewUrl} alt="Logo preview" fill className="object-cover" unoptimized />
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-center text-sm text-white opacity-0 transition-opacity hover:opacity-100">
-                        Drag and drop logo here, or click to browse.
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-                      <p className="text-sm text-neutral-400">Drag and drop logo here, or click to browse.</p>
-                    </div>
-                  )}
-                </div>
-                <p className="text-xs text-neutral-500">
-                  Use a clean square logo for best table and sheet presentation.
-                </p>
-                <input type="file" ref={logoInputRef} className="hidden" accept="image/*" name="image" onChange={(e) => { const file = e.target.files?.[0]; if (file) updateLogoPreview(file); }} />
+                  onRemove={removeLogo}
+                  aspectRatio="aspect-square"
+                  helperText="Drag and drop logo here, or click to browse."
+                  description="Use a clean square logo for best table and sheet presentation."
+                  inputId="image"
+                />
                 <input type="hidden" name="remove_logo" value={logoRemoved ? "true" : "false"} />
-
-                {logoPreviewUrl && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={removeLogo}
-                    className="h-8 w-full border-purple-500/30 text-xs text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300"
-                  >
-                    Remove Logo
-                  </Button>
-                )}
               </div>
 
               <div className="space-y-5">
                 <div className="space-y-1.5">
                   <Label htmlFor="logo_alt_text" className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
-                    Alt Text {logoPreviewUrl && <span className="text-neutral-300">*</span>}
+                    Alt Text
                   </Label>
-                  <Input id="logo_alt_text" placeholder="Description of the logo" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!logoPreviewUrl} {...register("logo.alt_text", { required: logoPreviewUrl ? "Alt text is required" : false })} />
+                  <Input id="logo_alt_text" placeholder="Description of the logo" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!logoPreviewUrl} {...register("logo.alt_text")} />
                   {errors.logo?.alt_text && <p className="text-xs text-neutral-300">{errors.logo.alt_text.message}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="logo_caption" className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
-                    Caption {logoPreviewUrl && <span className="text-neutral-300">*</span>}
+                    Caption
                   </Label>
-                  <Input id="logo_caption" placeholder="e.g. Tournament official logo" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!logoPreviewUrl} {...register("logo.caption", { required: logoPreviewUrl ? "Caption is required" : false })} />
+                  <Input id="logo_caption" placeholder="e.g. Tournament official logo" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!logoPreviewUrl} {...register("logo.caption")} />
                   {errors.logo?.caption && <p className="text-xs text-neutral-300">{errors.logo.caption.message}</p>}
                 </div>
                 <div className="space-y-1.5">
@@ -634,66 +601,36 @@ export default function TournamentForm({
 
             <div className="grid grid-cols-1 gap-8 md:grid-cols-2">
               <div className="space-y-3">
-                <div
-                  onClick={() => posterInputRef.current?.click()}
-                  onDragOver={(e) => { e.preventDefault(); setIsPosterDragging(true); }}
-                  onDragLeave={(e) => { e.preventDefault(); setIsPosterDragging(false); }}
-                  onDrop={(e) => {
-                    e.preventDefault();
-                    setIsPosterDragging(false);
-                    const file = e.dataTransfer.files?.[0];
-                    if (file) updatePosterPreview(file);
+                <AdminImageDropzone
+                  previewUrl={posterPreviewUrl}
+                  inputRef={posterInputRef}
+                  isDragging={isPosterDragging}
+                  setIsDragging={setIsPosterDragging}
+                  onFileSelect={(file) => {
+                    updatePosterPreview(file);
                   }}
-                  className={cn(
-                    "relative aspect-[4/5] w-full cursor-pointer overflow-hidden rounded-none border border-dashed transition-colors",
-                    isPosterDragging ? "border-purple-500 bg-neutral-800" : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
-                  )}
-                >
-                  {posterPreviewUrl ? (
-                    <>
-                      <Image src={posterPreviewUrl} alt="Poster preview" fill className="object-cover" unoptimized />
-                      <div className="absolute inset-0 flex items-center justify-center bg-black/70 text-center text-sm text-white opacity-0 transition-opacity hover:opacity-100">
-                        Drag and drop poster here, or click to browse.
-                      </div>
-                    </>
-                  ) : (
-                    <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-                      <p className="text-sm text-neutral-400">Drag and drop poster here, or click to browse.</p>
-                    </div>
-                  )}
-                </div>
-                <p className="text-xs text-neutral-500">
-                  Recommended ratio: 2:3 for poster and social previews.
-                </p>
-                <input type="file" ref={posterInputRef} className="hidden" accept="image/*" name="poster_image" onChange={(e) => { const file = e.target.files?.[0]; if (file) updatePosterPreview(file); }} />
+                  onRemove={removePoster}
+                  aspectRatio="aspect-[4/5]"
+                  helperText="Drag and drop poster here, or click to browse."
+                  description="Recommended ratio: 2:3 for poster and social previews."
+                  inputId="poster_image"
+                />
                 <input type="hidden" name="remove_poster" value={posterRemoved ? "true" : "false"} />
-
-                {posterPreviewUrl && (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={removePoster}
-                    className="h-8 w-full border-purple-500/30 text-xs text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300"
-                  >
-                    Remove Poster
-                  </Button>
-                )}
               </div>
 
               <div className="space-y-5">
                 <div className="space-y-1.5">
                   <Label htmlFor="poster_alt_text" className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
-                    Alt Text {posterPreviewUrl && <span className="text-neutral-300">*</span>}
+                    Alt Text
                   </Label>
-                  <Input id="poster_alt_text" placeholder="Description of the poster" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!posterPreviewUrl} {...register("poster.alt_text", { required: posterPreviewUrl ? "Alt text is required" : false })} />
+                  <Input id="poster_alt_text" placeholder="Description of the poster" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!posterPreviewUrl} {...register("poster.alt_text")} />
                   {errors.poster?.alt_text && <p className="text-xs text-neutral-300">{errors.poster.alt_text.message}</p>}
                 </div>
                 <div className="space-y-1.5">
                   <Label htmlFor="poster_caption" className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
-                    Caption {posterPreviewUrl && <span className="text-neutral-300">*</span>}
+                    Caption
                   </Label>
-                  <Input id="poster_caption" placeholder="e.g. Tournament official poster" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!posterPreviewUrl} {...register("poster.caption", { required: posterPreviewUrl ? "Caption is required" : false })} />
+                  <Input id="poster_caption" placeholder="e.g. Tournament official poster" className="h-11 border-neutral-800 bg-neutral-900 text-white" disabled={!posterPreviewUrl} {...register("poster.caption")} />
                   {errors.poster?.caption && <p className="text-xs text-neutral-300">{errors.poster.caption.message}</p>}
                 </div>
                 <div className="space-y-1.5">

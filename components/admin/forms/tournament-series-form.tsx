@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
+import { AdminImageDropzone } from "./admin-image-dropzone";
 import Image from "next/image";
 import Compressor from "compressorjs";
 import { Check, Loader2, X } from "@/components/ui/icons";
@@ -128,9 +129,7 @@ export default function TournamentSeriesForm({
 
   const logoMetadataComplete =
     !logoPreviewUrl ||
-    (!!watchedAltText?.trim() &&
-      !!watchedCaption?.trim() &&
-      !!watchedCredit?.trim() &&
+    (!!watchedCredit?.trim() &&
       !!watchedSourceUrl?.trim());
 
   const isFormEffectivelyDirty = isDirty || logoChanged || logoRemoved;
@@ -365,90 +364,28 @@ export default function TournamentSeriesForm({
             <div className="flex items-center gap-2">
               <h2 className="text-base font-semibold text-neutral-100">Logo</h2>
             </div>
-            {logoPreviewUrl && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={removeLogo}
-                className="border-purple-500/30 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300 text-xs"
-              >
-                Remove Logo
-              </Button>
-            )}
           </div>
 
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            <div className="space-y-1.5">
-              <div
-                onClick={() => logoInputRef.current?.click()}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setIsLogoDragging(true);
-                }}
-                onDragLeave={(event) => {
-                  event.preventDefault();
-                  setIsLogoDragging(false);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setIsLogoDragging(false);
-                  const file = event.dataTransfer.files?.[0];
-                  if (file) {
-                    updateLogoPreview(file);
-                  }
-                }}
-                className={`relative aspect-square w-full cursor-pointer overflow-hidden rounded-none border border-dashed transition-colors ${isLogoDragging
-                  ? "border-purple-500 bg-neutral-800"
-                  : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
-                  }`}
-              >
-                {logoPreviewUrl ? (
-                  <>
-                    <Image
-                      src={logoPreviewUrl}
-                      alt="Tournament series logo preview"
-                      fill
-                      unoptimized
-                      className="object-contain p-4"
-                    />
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/80 opacity-0 transition-opacity hover:opacity-100">
-                      <p className="text-sm font-medium text-white">
-                        Drag and drop logo here, or click to browse.
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <div className="flex h-full w-full items-center justify-center p-4 text-center">
-                    <p className="text-sm text-neutral-400">
-                      Drag and drop logo here, or click to browse.
-                    </p>
-                  </div>
-                )}
-              </div>
-              <p className="text-xs text-neutral-500">
-                Square artwork works best for tournament series thumbnails.
-              </p>
-              <input
-                id="image"
-                name="image"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                ref={logoInputRef}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    updateLogoPreview(file);
-                  }
-                }}
-              />
-              <input
-                type="hidden"
-                name="remove_logo"
-                value={logoRemoved ? "true" : "false"}
-              />
-            </div>
+            <AdminImageDropzone
+              previewUrl={logoPreviewUrl}
+              inputRef={logoInputRef}
+              isDragging={isLogoDragging}
+              setIsDragging={setIsLogoDragging}
+              onFileSelect={(file) => {
+                updateLogoPreview(file);
+              }}
+              onRemove={removeLogo}
+              aspectRatio="aspect-square"
+              helperText="Drag and drop logo here, or click to browse."
+              description="Square artwork works best for tournament series thumbnails."
+              inputId="image"
+            />
+            <input
+              type="hidden"
+              name="remove_logo"
+              value={logoRemoved ? "true" : "false"}
+            />
 
             <div className="space-y-5">
               <div className="space-y-1.5">
@@ -456,24 +393,15 @@ export default function TournamentSeriesForm({
                   htmlFor="alt_text"
                   className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
-                  Alt Text{" "}
-                  {logoPreviewUrl && <span className="text-neutral-300">*</span>}
+                  Alt Text
                 </Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the logo"
                   className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!logoPreviewUrl}
-                  aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
-                  {...register("logo.alt_text", {
-                    validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Alt text is required when logo is set";
-                      }
-                      return true;
-                    },
-                  })}
+                  {...register("logo.alt_text")}
                 />
                 {errors.logo?.alt_text && (
                   <p className="text-xs text-neutral-300">
@@ -487,24 +415,15 @@ export default function TournamentSeriesForm({
                   htmlFor="caption"
                   className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
-                  Caption{" "}
-                  {logoPreviewUrl && <span className="text-neutral-300">*</span>}
+                  Caption
                 </Label>
                 <Input
                   id="caption"
                   placeholder="e.g. Tournament series logo"
                   className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!logoPreviewUrl}
-                  aria-required={!!logoPreviewUrl}
                   aria-invalid={!!errors.logo?.caption}
-                  {...register("logo.caption", {
-                    validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Caption is required when logo is set";
-                      }
-                      return true;
-                    },
-                  })}
+                  {...register("logo.caption")}
                 />
                 {errors.logo?.caption && (
                   <p className="text-xs text-neutral-300">

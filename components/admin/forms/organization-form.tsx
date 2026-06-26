@@ -2,7 +2,8 @@ import { toast } from "@/components/ui/sonner";
 import { cn, showErrorToast } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useFieldArray, useForm, Controller } from "react-hook-form";
+import { AdminImageDropzone } from "./admin-image-dropzone";
 import Image from "next/image";
 import Compressor from "compressorjs";
 import { Check, Loader2, X } from "@/components/ui/icons";
@@ -165,9 +166,7 @@ export default function LeagueForm({
   const watchedSourceUrl = watch("logo.source_url");
   const logoMetadataComplete =
     !previewUrl ||
-    (!!watchedAltText?.trim() &&
-      !!watchedCaption?.trim() &&
-      !!watchedCredit?.trim() &&
+    (!!watchedCredit?.trim() &&
       !!watchedSourceUrl?.trim());
 
   const updatedAtLabel = initialValues.updated_at
@@ -465,112 +464,42 @@ export default function LeagueForm({
         <section className="space-y-6">
           <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
             <h2 className="text-base font-semibold text-neutral-100">Logo</h2>
-            {previewUrl && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={removeLogo}
-                className="border-purple-500/30 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300 text-xs"
-              >
-                Remove Logo
-              </Button>
-            )}
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <div
-                onClick={() => inputRef.current?.click()}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={(event) => {
-                  event.preventDefault();
-                  setIsDragging(false);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setIsDragging(false);
-                  const file = event.dataTransfer.files?.[0];
-                  if (file) {
-                    updatePreview(file);
-                  }
-                }}
-                className={`relative w-full aspect-square border border-dashed rounded-none cursor-pointer transition-colors overflow-hidden ${isDragging
-                    ? "border-purple-500 bg-neutral-800"
-                    : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
-                  }`}
-              >
-                {previewUrl ? (
-                  <>
-                    <Image
-                      src={previewUrl}
-                      alt="Organization logo preview"
-                      fill
-                      unoptimized
-                      className="object-contain p-4"
-                    />
-                    <div className="absolute inset-0 bg-black/80 opacity-0 hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
-                      <p className="text-sm text-white font-medium">
-                        Drag and drop logo here, or click to browse.
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <div className="h-full w-full p-4 flex items-center justify-center text-center">
-                    <p className="text-sm text-neutral-400">
-                      Drag and drop logo here, or click to browse.
-                    </p>
-                  </div>
-                )}
-              </div>
-              <p className="text-xs text-neutral-500">
-                Square image works best for consistent organization thumbnails.
-              </p>
-              <input
-                id="image"
-                name="image"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                ref={inputRef}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    setLogoRemoved(false);
-                    updatePreview(file);
-                  }
-                }}
-              />
+            <AdminImageDropzone
+              previewUrl={previewUrl}
+              inputRef={inputRef}
+              isDragging={isDragging}
+              setIsDragging={setIsDragging}
+              onFileSelect={(file) => {
+                setLogoRemoved(false);
+                updatePreview(file);
+              }}
+              onRemove={removeLogo}
+              aspectRatio="aspect-square"
+              helperText="Drag and drop logo here, or click to browse."
+              description="Square image works best for consistent organization thumbnails."
+              inputId="image"
+            />
               <input
                 type="hidden"
                 name="remove_logo"
                 value={logoRemoved ? "true" : "false"}
               />
-            </div>
 
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <Label htmlFor="alt_text" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
-                  Alt Text {previewUrl && <span className="text-neutral-300">*</span>}
+                  Alt Text
                 </Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
                   className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
-                  aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.alt_text}
-                  {...register("logo.alt_text", {
-                    validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Alt text is required when logo is set";
-                      }
-                      return true;
-                    },
-                  })}
+                  {...register("logo.alt_text")}
                 />
                 {errors.logo?.alt_text && (
                   <p className="text-xs text-neutral-300">{errors.logo.alt_text.message}</p>
@@ -582,23 +511,15 @@ export default function LeagueForm({
 
               <div className="space-y-1.5">
                 <Label htmlFor="caption" className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}>
-                  Caption {previewUrl && <span className="text-neutral-300">*</span>}
+                  Caption
                 </Label>
                 <Input
                   id="caption"
                   placeholder="e.g. FlipTop official logo"
                   className="h-11 border-neutral-800 bg-neutral-900 text-white"
                   disabled={!previewUrl}
-                  aria-required={!!previewUrl}
                   aria-invalid={!!errors.logo?.caption}
-                  {...register("logo.caption", {
-                    validate: (value) => {
-                      if (hasLogoRef.current && !value?.trim()) {
-                        return "Caption is required when logo is set";
-                      }
-                      return true;
-                    },
-                  })}
+                  {...register("logo.caption")}
                 />
                 {errors.logo?.caption && (
                   <p className="text-xs text-neutral-300">{errors.logo.caption.message}</p>

@@ -200,16 +200,12 @@ export default function BattleForm({
 
   const posterMetadataComplete =
     !posterPreviewUrl ||
-    (!!watch("poster.alt_text")?.trim() &&
-      !!watch("poster.caption")?.trim() &&
-      !!watch("poster.credit")?.trim() &&
+    (!!watch("poster.credit")?.trim() &&
       !!watch("poster.source_url")?.trim());
 
   const coverImageMetadataComplete =
     !coverImagePreviewUrl ||
-    (!!watch("cover_image.alt_text")?.trim() &&
-      !!watch("cover_image.caption")?.trim() &&
-      !!watch("cover_image.credit")?.trim() &&
+    (!!watch("cover_image.credit")?.trim() &&
       !!watch("cover_image.source_url")?.trim());
 
   function removePoster() {

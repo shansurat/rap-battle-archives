@@ -2,7 +2,8 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState, useCallback } from "react";
-import { useForm, useFieldArray } from "react-hook-form";
+import { useForm, useFieldArray, Controller } from "react-hook-form";
+import { AdminImageDropzone } from "./admin-image-dropzone";
 import { Loader2 } from "@/components/ui/icons";
 import Image from "next/image";
 import Compressor from "compressorjs";
@@ -553,113 +554,42 @@ export default function EmceeForm({
         <section className="space-y-6">
           <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
             <h2 className="text-base font-semibold text-neutral-100">Avatar</h2>
-            {previewUrl && (
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={removeAvatar}
-                className="border-purple-500/30 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300 text-xs"
-              >
-                Remove Avatar
-              </Button>
-            )}
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <div className="space-y-1.5">
-              <div
-                onClick={() => inputRef.current?.click()}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setIsDragging(true);
-                }}
-                onDragLeave={(event) => {
-                  event.preventDefault();
-                  setIsDragging(false);
-                }}
-                onDrop={(event) => {
-                  event.preventDefault();
-                  setIsDragging(false);
-                  const file = event.dataTransfer.files?.[0];
-                  if (file) {
-                    updatePreview(file);
-                  }
-                }}
-                className={`relative w-full aspect-square border border-dashed rounded-none cursor-pointer transition-colors overflow-hidden ${
-                  isDragging
-                    ? "border-purple-500 bg-neutral-800"
-                    : "border-neutral-700 bg-neutral-900 hover:border-neutral-500"
-                }`}
-              >
-                {previewUrl ? (
-                  <>
-                    <Image
-                      src={previewUrl}
-                      alt="Avatar preview"
-                      fill
-                      unoptimized
-                      className="object-cover"
-                    />
-                    <div className="absolute inset-0 bg-black/80 opacity-0 hover:opacity-100 transition-opacity flex flex-col items-center justify-center gap-2">
-                      <p className="text-sm text-white font-medium">
-                        Drag and drop avatar here, or click to browse.
-                      </p>
-                    </div>
-                  </>
-                ) : (
-                  <div className="h-full w-full p-4 flex flex-col items-center justify-center text-center gap-3">
-                    <p className="text-sm text-neutral-400">
-                      Drag and drop avatar here, or click to browse.
-                    </p>
-                  </div>
-                )}
-              </div>
-              <p className="text-xs text-neutral-500">
-                Square image works best for consistent roster thumbnails.
-              </p>
-              <input
-                id="image"
-                name="image"
-                type="file"
-                accept="image/*"
-                className="hidden"
-                ref={inputRef}
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) {
-                    setAvatarRemoved(false);
-                    updatePreview(file);
-                  }
-                }}
-              />
+            <AdminImageDropzone
+              previewUrl={previewUrl}
+              inputRef={inputRef}
+              isDragging={isDragging}
+              setIsDragging={setIsDragging}
+              onFileSelect={(file) => {
+                setAvatarRemoved(false);
+                updatePreview(file);
+              }}
+              onRemove={removeAvatar}
+              aspectRatio="aspect-square"
+              helperText="Drag and drop avatar here, or click to browse."
+              description="Square image works best for consistent roster thumbnails."
+              inputId="image"
+            />
               <input
                 type="hidden"
                 name="remove_avatar"
                 value={avatarRemoved ? "true" : "false"}
               />
-            </div>
             <div className="space-y-5">
               <div className="space-y-1.5">
                 <Label
                   htmlFor="alt_text"
                   className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
-                  Alt Text{" "}
-                  {previewUrl && <span className="text-neutral-300">*</span>}
+                  Alt Text
                 </Label>
                 <Input
                   id="alt_text"
                   placeholder="Description of the image"
                   disabled={!previewUrl}
-                  aria-required={!!previewUrl}
                   aria-invalid={!!errors.avatar?.alt_text}
-                  {...register("avatar.alt_text", {
-                    validate: (value) => {
-                      if (hasAvatarRef.current && !value?.trim())
-                        return "Alt text is required when avatar is set";
-                      return true;
-                    },
-                  })}
+                  {...register("avatar.alt_text")}
                 />
                 <p className="text-xs text-neutral-500">
                   Descriptive text for accessibility.
@@ -675,22 +605,14 @@ export default function EmceeForm({
                   htmlFor="caption"
                   className={`text-sm ${!previewUrl ? "text-neutral-600" : "text-neutral-300"}`}
                 >
-                  Caption{" "}
-                  {previewUrl && <span className="text-neutral-300">*</span>}
+                  Caption
                 </Label>
                 <Input
                   id="caption"
                   placeholder="e.g. Loonie at the 2020 Championship"
                   disabled={!previewUrl}
-                  aria-required={!!previewUrl}
                   aria-invalid={!!errors.avatar?.caption}
-                  {...register("avatar.caption", {
-                    validate: (value) => {
-                      if (hasAvatarRef.current && !value?.trim())
-                        return "Caption is required when avatar is set";
-                      return true;
-                    },
-                  })}
+                  {...register("avatar.caption")}
                 />
                 <p className="text-xs text-neutral-500">
                   Caption to display with the image.
