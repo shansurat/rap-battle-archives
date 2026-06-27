@@ -363,7 +363,7 @@ export default function EventForm({
       quality: 0.8,
       width: 1440,
       height: 1440,
-      resize: "contain",
+      resize: "cover",
       mimeType: "image/webp",
       success(result) {
         if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
@@ -411,9 +411,8 @@ export default function EventForm({
 
     new Compressor(file, {
       quality: 0.84,
-      width: 1800,
-      height: 2400,
-      resize: "contain",
+      maxWidth: 1800,
+      maxHeight: 2400,
       mimeType: "image/webp",
       success(result) {
         if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {

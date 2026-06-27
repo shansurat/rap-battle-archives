@@ -263,7 +263,7 @@ export default function LeagueForm({
       quality: 0.8,
       width: 1080,
       height: 1080,
-      resize: "contain",
+      resize: "cover",
       mimeType: "image/webp",
       success(result) {
         if (previewUrl && previewUrl.startsWith("blob:")) {

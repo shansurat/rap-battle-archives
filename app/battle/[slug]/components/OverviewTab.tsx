@@ -50,7 +50,7 @@ export function OverviewTab({
             <div className="flex items-center gap-4">
               {battle.event.organization.logo?.storage_path && (
                 <div className="relative w-14 h-14 rounded-full overflow-hidden shrink-0 border border-border bg-card">
-                  <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}`} alt={battle.event.organization.name} fill className="object-cover" />
+                  <img src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}`} alt={battle.event.organization.name} className="absolute inset-0 w-full h-full object-cover" />
                 </div>
               )}
               <div className="flex flex-col gap-0.5">
@@ -66,7 +66,21 @@ export function OverviewTab({
             <div className="flex items-center gap-4">
               {(battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path || battle.event.poster?.storage_path) && (
                 <div className="relative w-14 h-14 rounded-md overflow-hidden shrink-0 border border-border bg-card">
-                  <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path || battle.event.poster?.storage_path}`} alt={battle.event.event_name || "Event"} fill className="object-cover" />
+                  {battle.event?.logo?.storage_path || battle.event?.parent_event?.logo?.storage_path ? (
+                    <Image
+                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path}`}
+                      alt={battle.event.event_name || "Event"}
+                      fill
+                      className="object-cover"
+                    />
+                  ) : (
+                    <Image
+                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.poster?.storage_path}`}
+                      alt={battle.event.event_name || "Event"}
+                      fill
+                      className="object-cover"
+                    />
+                  )}
                 </div>
               )}
               <div className="flex flex-col gap-0.5">
@@ -390,12 +404,10 @@ export function OverviewTab({
                                   (avatarPath || guestImg) ? "border border-border group-hover:border-neutral-500" : "border border-transparent group-hover:border-neutral-500"
                                 )}>
                                   {avatarPath || guestImg ? (
-                                    <Image
+                                    <img
                                       src={avatarPath ? `https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}` : guestImg}
                                       alt={judgeName}
-                                      fill
-                                      className="object-cover transition-all duration-300 group-hover:scale-105 grayscale group-hover:grayscale-0"
-                                      unoptimized={!avatarPath}
+                                      className="absolute inset-0 w-full h-full object-cover transition-all duration-300 group-hover:scale-105 grayscale group-hover:grayscale-0"
                                     />
                                   ) : (
                                     <div className="w-full h-full flex items-center justify-center text-muted-foreground/30 text-[10px] font-black uppercase group-hover:bg-muted group-hover:text-foreground transition-colors">

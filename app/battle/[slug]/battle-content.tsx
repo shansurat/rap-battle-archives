@@ -195,141 +195,6 @@ function CountdownTimer({ targetDate, className }: { targetDate: string; classNa
   );
 }
 
-function useTrimmedImage(src: string | null) {
-  const [trimmedSrc, setTrimmedSrc] = useState<string | null>(src);
-
-  useEffect(() => {
-    if (!src) {
-      setTrimmedSrc(null);
-      return;
-    }
-
-    if (typeof window === "undefined") return;
-
-    // Only attempt to trim for supabase storage images (avoiding CORS issues on YouTube or other third-party images)
-    if (!src.includes("supabase.co")) {
-      setTrimmedSrc(src);
-      return;
-    }
-
-    const img = new window.Image();
-    img.crossOrigin = "anonymous";
-    img.src = src;
-
-    img.onload = () => {
-      try {
-        const canvas = document.createElement("canvas");
-        canvas.width = img.width;
-        canvas.height = img.height;
-        const ctx = canvas.getContext("2d");
-        if (!ctx) {
-          setTrimmedSrc(src);
-          return;
-        }
-
-        ctx.drawImage(img, 0, 0);
-        const imgData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-        const data = imgData.data;
-
-        // Find minY (top to bottom)
-        let minY = 0;
-        let found = false;
-        for (let y = 0; y < canvas.height; y++) {
-          for (let x = 0; x < canvas.width; x++) {
-            if (data[(y * canvas.width + x) * 4 + 3] > 10) {
-              minY = y;
-              found = true;
-              break;
-            }
-          }
-          if (found) break;
-        }
-
-        if (!found) {
-          setTrimmedSrc(src);
-          return;
-        }
-
-        // Find maxY (bottom to top)
-        let maxY = canvas.height - 1;
-        found = false;
-        for (let y = canvas.height - 1; y >= 0; y--) {
-          for (let x = 0; x < canvas.width; x++) {
-            if (data[(y * canvas.width + x) * 4 + 3] > 10) {
-              maxY = y;
-              found = true;
-              break;
-            }
-          }
-          if (found) break;
-        }
-
-        // Find minX (left to right)
-        let minX = 0;
-        found = false;
-        for (let x = 0; x < canvas.width; x++) {
-          for (let y = 0; y < canvas.height; y++) {
-            if (data[(y * canvas.width + x) * 4 + 3] > 10) {
-              minX = x;
-              found = true;
-              break;
-            }
-          }
-          if (found) break;
-        }
-
-        // Find maxX (right to left)
-        let maxX = canvas.width - 1;
-        found = false;
-        for (let x = canvas.width - 1; x >= 0; x--) {
-          for (let y = 0; y < canvas.height; y++) {
-            if (data[(y * canvas.width + x) * 4 + 3] > 10) {
-              maxX = x;
-              found = true;
-              break;
-            }
-          }
-          if (found) break;
-        }
-
-        const cropWidth = maxX - minX + 1;
-        const cropHeight = maxY - minY + 1;
-
-        if (cropWidth < canvas.width || cropHeight < canvas.height) {
-          const croppedCanvas = document.createElement("canvas");
-          croppedCanvas.width = cropWidth;
-          croppedCanvas.height = cropHeight;
-          const croppedCtx = croppedCanvas.getContext("2d");
-          if (croppedCtx) {
-            croppedCtx.drawImage(
-              canvas,
-              minX,
-              minY,
-              cropWidth,
-              cropHeight,
-              0,
-              0,
-              cropWidth,
-              cropHeight
-            );
-            setTrimmedSrc(croppedCanvas.toDataURL());
-            return;
-          }
-        }
-        setTrimmedSrc(src);
-      } catch (err) {
-        console.error("Error trimming image:", err);
-        setTrimmedSrc(src);
-      }
-    };
-
-    img.onerror = () => {
-      setTrimmedSrc(src);
-    };
-  }, [src]);
-
-  return trimmedSrc;
-}
 
 export function BattleContent({
   battle: initialBattle,
@@ -1065,8 +930,7 @@ export function BattleContent({
     );
   };
 
-  const trimmedPosterSrc = useTrimmedImage(posterSrc);
-  const trimmedHeroThumbnail = useTrimmedImage(computedHeroThumbnail);
+
 
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background">
@@ -1085,17 +949,17 @@ export function BattleContent({
           <div className="w-full md:w-[230px] shrink-0 flex flex-col gap-4 md:sticky md:top-24 self-start">
             <div className={cn(
               "relative w-full bg-card border border-border rounded-none flex items-center justify-center overflow-hidden shadow-2xl z-20",
-              (!trimmedPosterSrc && !trimmedHeroThumbnail) && "aspect-[4/5]"
+              (!posterSrc && !computedHeroThumbnail) && "aspect-[4/5]"
             )}>
-              {trimmedPosterSrc ? (
+              {posterSrc ? (
                 <img
-                  src={trimmedPosterSrc}
+                  src={posterSrc}
                   alt="Battle Event Poster"
                   className="w-full h-auto block"
                 />
-              ) : trimmedHeroThumbnail ? (
+              ) : computedHeroThumbnail ? (
                 <img
-                  src={trimmedHeroThumbnail}
+                  src={computedHeroThumbnail}
                   alt="Battle Thumbnail"
                   className="w-full h-auto block"
                 />

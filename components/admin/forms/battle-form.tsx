@@ -237,9 +237,8 @@ export default function BattleForm({
 
     new Compressor(file, {
       quality: 0.84,
-      width: 1800,
-      height: 2400,
-      resize: "contain",
+      maxWidth: 1800,
+      maxHeight: 2400,
       mimeType: "image/webp",
       success(result) {
         if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
@@ -300,7 +299,7 @@ export default function BattleForm({
       quality: 0.84,
       width: 1920,
       height: 1080,
-      resize: "contain",
+      resize: "cover",
       mimeType: "image/webp",
       success(result) {
         if (coverImagePreviewUrl && coverImagePreviewUrl.startsWith("blob:")) {

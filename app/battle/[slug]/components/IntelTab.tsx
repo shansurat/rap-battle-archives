@@ -42,7 +42,6 @@ export function IntelTab({
                       alt={battle.event.organization.name}
                       fill
                       className="object-cover"
-                      unoptimized
                     />
                   </div>
                 )}
@@ -63,7 +62,6 @@ export function IntelTab({
                       alt={battle.tournament.name}
                       fill
                       className="object-cover"
-                      unoptimized
                     />
                   </div>
                 )}
@@ -84,7 +82,6 @@ export function IntelTab({
                       alt={battle.event.event_name}
                       fill
                       className="object-cover"
-                      unoptimized
                     />
                   </div>
                 )}

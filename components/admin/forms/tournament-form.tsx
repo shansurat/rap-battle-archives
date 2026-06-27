@@ -288,7 +288,7 @@ export default function TournamentForm({
       quality: 0.8,
       width: 1440,
       height: 1440,
-      resize: "contain",
+      resize: "cover",
       mimeType: "image/webp",
       success(result) {
         if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) URL.revokeObjectURL(logoPreviewUrl);
@@ -312,9 +312,8 @@ export default function TournamentForm({
     if (!file.type.startsWith("image/")) return;
     new Compressor(file, {
       quality: 0.84,
-      width: 1800,
-      height: 2400,
-      resize: "contain",
+      maxWidth: 1800,
+      maxHeight: 2400,
       mimeType: "image/webp",
       success(result) {
         if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) URL.revokeObjectURL(posterPreviewUrl);

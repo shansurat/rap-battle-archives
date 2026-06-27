@@ -20,7 +20,7 @@ export function BattleBackdrop({
 
   return (
     <div className="absolute inset-x-0 top-0 z-0 h-[450px] md:h-[575px] w-full bg-black pointer-events-none flex justify-center">
-      <div className="relative w-full max-w-[1600px] h-full overflow-hidden">
+      <div className="relative w-full max-w-[1440px] h-full overflow-hidden">
         {imgSrc ? (
           <>
             <Image
@@ -53,12 +53,12 @@ export function BattleBackdrop({
             <div className="absolute inset-x-0 top-0 h-[95px] bg-gradient-to-b from-black to-transparent" />
             <div className="absolute inset-x-0 bottom-0 h-[200px] bg-gradient-to-t from-black to-transparent" />
             <div
-              className="absolute inset-y-0 left-0 w-[400px]"
-              style={{ background: 'linear-gradient(to right, #000000 0px, #000000 150px, transparent 100%)' }}
+              className="absolute inset-y-0 left-0 w-[5%] md:w-[100px]"
+              style={{ background: 'linear-gradient(to right, #000000 0%, #000000 25%, transparent 100%)' }}
             />
             <div
-              className="absolute inset-y-0 right-0 w-[400px]"
-              style={{ background: 'linear-gradient(to left, #000000 0px, #000000 150px, transparent 100%)' }}
+              className="absolute inset-y-0 right-0 w-[5%] md:w-[100px]"
+              style={{ background: 'linear-gradient(to left, #000000 0%, #000000 25%, transparent 100%)' }}
             />
           </>
         ) : (
