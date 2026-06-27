@@ -7,35 +7,17 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const supabase = await createClient();
 
-  // Fetch slugs for battles and emcees (limit to recent or all if size is manageable)
-  // For now we'll fetch up to 10,000 for a single sitemap limit, ordered by updated_at
-  const [{ data: battles }, { data: emcees }] = await Promise.all([
-    supabase
-      .from("battles")
-      .select("slug, updated_at")
-      .eq("status", "PUBLISHED") // Assuming status exists, but let's fall back gracefully if it fails
-      .order("updated_at", { ascending: false })
-      .limit(10000),
-    supabase
-      .from("emcees")
-      .select("slug, updated_at")
-      .eq("status", "PUBLISHED")
-      .order("updated_at", { ascending: false })
-      .limit(5000),
-  ]);
-
-  // If status="PUBLISHED" fails because status column doesn't exist, we might get an error.
-  // Let's do a safe fetch
+  // Helper function to safely fetch records
   const fetchSafe = async (table: string) => {
     let { data, error } = await supabase
       .from(table)
       .select("slug, updated_at")
-      .eq("status", "PUBLISHED")
+      .eq("status", "published")
       .order("updated_at", { ascending: false })
       .limit(10000);
 
     if (error) {
-      // Fallback if 'status' column doesn't exist or other error
+      // Fallback if 'status' column doesn't exist or other database error
       const res = await supabase
         .from(table)
         .select("slug, updated_at")
