@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Info, SquarePlay, SquareUser, ListChecks, Calendar, AppStarIcon, AppLiveIcon, AppOnlineIcon, AppHeartIcon, AppWatchlistIcon, AppFireIcon, Clock, Eye, Play, Video } from "@/components/ui/icons";
+import { Info, SquarePlay, SquareUser, ListChecks, Calendar, AppStarIcon, AppLiveIcon, AppOnlineIcon, AppHeartIcon, AppWatchlistIcon, AppFireIcon, Clock, Eye, Play, Video, MoreHorizontal } from "@/components/ui/icons";
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn, formatMatchFormat } from "@/lib/utils";
 import useSWR from "swr";
@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
 import Link from "next/link";
 import Image from "next/image";
-import { AlignLeft } from "lucide-react";
+import { AlignLeft, User } from "lucide-react";
 
 // Sub-components
 import { BattleBackdrop } from "./components/BattleBackdrop";
@@ -62,12 +62,67 @@ function RatingWidget() {
   );
 }
 
-function RatingSidebarCard() {
+function RatingSidebarCard({ variant = "desktop" }: { variant?: "desktop" | "mobile" }) {
   const [hoveredAction, setHoveredAction] = useState<"live" | "online" | "like" | "watchlist" | null>(null);
   const [isWatchedLive, setIsWatchedLive] = useState(false);
   const [isWatchedOnline, setIsWatchedOnline] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
   const [isWatchlisted, setIsWatchlisted] = useState(false);
+  
+  const [session, setSession] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.auth.getSession().then(({ data: { session } }) => {
+      setSession(session);
+      setLoading(false);
+    });
+    
+    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
+      setSession(session);
+    });
+    
+    return () => subscription.unsubscribe();
+  }, []);
+
+  if (loading) return null;
+
+  if (!session) {
+    if (variant === "mobile") return null;
+
+    return (
+      <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden">
+        <div className="p-6 flex flex-col items-center justify-center text-center gap-2 border-b border-black">
+          <span className="text-muted-foreground font-medium text-[13px]">Sign in to log, rate or review</span>
+        </div>
+        <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium text-sm">
+          Share...
+        </button>
+      </div>
+    );
+  }
+
+  if (variant === "mobile") {
+    const avatarUrl = session.user?.user_metadata?.avatar_url;
+    return (
+      <button className="w-full bg-card hover:bg-accent transition-colors rounded-md py-2 px-3 flex items-center justify-between shadow-xl shadow-black/40">
+        <div className="flex items-center gap-2.5">
+          <div className="w-5 h-5 rounded-full bg-black/20 overflow-hidden shadow-inner flex items-center justify-center shrink-0">
+             {avatarUrl ? (
+               <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+             ) : (
+               <User className="w-3.5 h-3.5 text-muted-foreground" />
+             )}
+          </div>
+          <span className="text-[11px] font-medium text-card-foreground tracking-wide">Rate, log, review, add to list + more</span>
+        </div>
+        <div className="flex items-center justify-center text-muted-foreground shrink-0">
+          <MoreHorizontal className="w-4 h-4" />
+        </div>
+      </button>
+    );
+  }
 
   return (
     <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden">
@@ -1214,7 +1269,7 @@ export function BattleContent({
 
           {/* Ratings & Watched By */}
           <div className="mt-2">
-             <RatingSidebarCard />
+             <RatingSidebarCard variant="mobile" />
           </div>
 
           {/* Tabs Area */}
@@ -1281,7 +1336,7 @@ export function BattleContent({
 
               {/* Right Side: Activity/Meta Sidebar */}
               <div className="w-full lg:w-[230px] shrink-0 flex flex-col gap-8 lg:sticky lg:top-24 self-start">
-                <RatingSidebarCard />
+                <RatingSidebarCard variant="desktop" />
               </div>
             </div>
           </div>
