@@ -19,7 +19,7 @@ export function BattleBackdrop({
   }, [heroThumbnail]);
 
   return (
-    <div className="absolute inset-x-0 top-0 z-0 h-[450px] md:h-[575px] w-full bg-black pointer-events-none flex justify-center">
+    <div className="absolute inset-x-0 top-0 z-0 h-[300px] md:h-[575px] w-full bg-black pointer-events-none flex justify-center">
       <div className="relative w-full max-w-[1300px] h-full overflow-hidden">
         {imgSrc ? (
           <>
@@ -50,14 +50,14 @@ export function BattleBackdrop({
               }}
             />
             {/* Physical Overlay Fades (Flawlessly hides edges against pure black background) */}
-            <div className="absolute inset-x-0 top-0 h-[95px] bg-gradient-to-b from-black to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-[200px] bg-gradient-to-t from-black to-transparent" />
+            <div className="hidden md:block absolute inset-x-0 top-0 h-[95px] bg-gradient-to-b from-black to-transparent" />
+            <div className="absolute inset-x-0 bottom-0 h-[90px] md:h-[200px] bg-gradient-to-t from-black to-transparent" />
             <div
-              className="absolute inset-y-0 left-0 w-[10%] md:w-[200px] w-[300px]"
+              className="hidden md:block absolute inset-y-0 left-0 w-[10%] md:w-[200px] lg:w-[300px]"
               style={{ background: 'linear-gradient(to right, #000000 0%, transparent 100%)' }}
             />
             <div
-              className="absolute inset-y-0 right-0 w-[10%] md:w-[200px] w-[300px]"
+              className="hidden md:block absolute inset-y-0 right-0 w-[10%] md:w-[200px] lg:w-[300px]"
               style={{ background: 'linear-gradient(to left, #000000 0%, transparent 100%)' }}
             />
           </>
