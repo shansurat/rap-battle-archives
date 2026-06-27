@@ -1225,13 +1225,13 @@ export function BattleContent({
       )}>
         
         {/* --- MOBILE LAYOUT (Letterboxd Style) --- */}
-        <div className="flex flex-col md:hidden gap-6 relative z-20">
+        <div className="flex flex-col md:hidden relative z-20">
           
           {/* Header Row: Title/Meta/Actions (Left) & Poster (Right, overlapping backdrop) */}
           <div className="flex items-start justify-between gap-4">
             
             {/* Left Column */}
-            <div className="flex-1 flex flex-col justify-start gap-4 mt-0">
+            <div className="flex-1 flex flex-col justify-start gap-3 mt-0">
               
               {/* Title & Meta */}
               <div className="flex flex-col">
@@ -1257,23 +1257,23 @@ export function BattleContent({
             </div>
             
             {/* Poster sitting naturally below backdrop */}
-            <div className="w-[120px] shrink-0 z-20 shadow-2xl rounded-sm overflow-hidden border border-white/10 bg-card">
+            <div className="w-[100px] xs:w-[120px] shrink-0 z-20 shadow-2xl rounded-sm overflow-hidden border border-white/10 bg-card">
               {posterElementChunk}
             </div>
           </div>
 
           {/* Synopsis */}
-          <p className="text-[13px] text-muted-foreground/90 leading-relaxed line-clamp-4">
+          <p className="mt-5 text-[13px] text-muted-foreground/90 leading-relaxed line-clamp-4">
             {getNaturalSynopsis()}
           </p>
 
           {/* Ratings & Watched By */}
-          <div className="mt-2">
+          <div className="mt-4">
              <RatingSidebarCard variant="mobile" />
           </div>
 
           {/* Tabs Area */}
-          <div className="mt-2">
+          <div className="mt-6">
              {tabsAreaChunk}
           </div>
           
