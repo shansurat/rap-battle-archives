@@ -12,6 +12,14 @@ import { BrowseDropdowns } from "../browse-dropdowns";
 export const metadata: Metadata = {
   title: "All Emcees",
   description: "Browse the full roster of battle rappers.",
+  openGraph: {
+    title: "All Emcees ▪ RBA",
+    description: "Browse the full roster of battle rappers.",
+  },
+  twitter: {
+    title: "All Emcees ▪ RBA",
+    description: "Browse the full roster of battle rappers.",
+  }
 };
 
 async function EmceeBrowser({

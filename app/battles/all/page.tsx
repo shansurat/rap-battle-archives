@@ -11,6 +11,14 @@ import { BattleSearch } from "../battle-search";
 export const metadata: Metadata = {
   title: "All Battles",
   description: "Explore the archive of all battle rap matchups.",
+  openGraph: {
+    title: "All Battles ▪ RBA",
+    description: "Explore the archive of all battle rap matchups.",
+  },
+  twitter: {
+    title: "All Battles ▪ RBA",
+    description: "Explore the archive of all battle rap matchups.",
+  }
 };
 
 async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: string }> }) {

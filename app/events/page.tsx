@@ -11,6 +11,14 @@ import { Calendar, MapPin, Shield, ArrowRight, Music, Users, ExternalLink } from
 export const metadata: Metadata = {
   title: "Events",
   description: "Explore the live events, regional cards, and landmark battle nights.",
+  openGraph: {
+    title: "Events ▪ RBA",
+    description: "Explore the live events, regional cards, and landmark battle nights.",
+  },
+  twitter: {
+    title: "Events ▪ RBA",
+    description: "Explore the live events, regional cards, and landmark battle nights.",
+  }
 };
 
 function formatDate(dateString: string) {

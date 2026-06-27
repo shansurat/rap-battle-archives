@@ -413,6 +413,11 @@ export async function generateMetadata(
       description,
       type: "profile",
     },
+    twitter: {
+      card: "summary_large_image",
+      title: `${data.stage_name} ▪ RBA`,
+      description,
+    }
   };
 }
 

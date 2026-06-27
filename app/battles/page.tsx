@@ -15,6 +15,14 @@ import { BrowseDropdowns } from "./browse-dropdowns";
 export const metadata: Metadata = {
   title: "Battles",
   description: "Explore the archive of battle rap matchups and recordings.",
+  openGraph: {
+    title: "Battles ▪ RBA",
+    description: "Explore the archive of battle rap matchups and recordings.",
+  },
+  twitter: {
+    title: "Battles ▪ RBA",
+    description: "Explore the archive of battle rap matchups and recordings.",
+  }
 };
 
 async function BattlesGrid() {

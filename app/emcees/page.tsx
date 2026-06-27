@@ -13,6 +13,14 @@ import { EmceeCard } from "./emcee-card";
 export const metadata: Metadata = {
   title: "Roster",
   description: "A comprehensive archive of battle rappers — the roster.",
+  openGraph: {
+    title: "Roster ▪ RBA",
+    description: "A comprehensive archive of battle rappers — the roster.",
+  },
+  twitter: {
+    title: "Roster ▪ RBA",
+    description: "A comprehensive archive of battle rappers — the roster.",
+  }
 };
 
 async function EmceeGrid() {

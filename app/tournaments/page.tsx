@@ -11,6 +11,14 @@ import { Trophy, Calendar, Shield, ArrowRight, Users, LayoutGrid } from "@/compo
 export const metadata: Metadata = {
   title: "Tournaments",
   description: "Explore the different tournaments organized by leagues across the years.",
+  openGraph: {
+    title: "Tournaments ▪ RBA",
+    description: "Explore the different tournaments organized by leagues across the years.",
+  },
+  twitter: {
+    title: "Tournaments ▪ RBA",
+    description: "Explore the different tournaments organized by leagues across the years.",
+  }
 };
 
 async function TournamentsGrid() {

@@ -227,9 +227,9 @@ export default async function BattlePage({
   const videoObjectJsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
-    name: `${matchupText} | ${orgName} ${eventName}`,
+    name: `${matchupText} ▪ ${orgName} ${eventName}`,
     description: `Watch the full video, official judge decision, and synced lyrics for ${matchupText}.`,
-    thumbnailUrl: heroThumbnail ? [heroThumbnail, heroThumbnailFallback] : [],
+    thumbnailUrl: [heroThumbnail, heroThumbnailFallback].filter(Boolean) as string[],
     uploadDate: battle.youtube_published_at || battle.effective_date || battle.created_at,
     embedUrl: primaryVideo ? `https://www.youtube.com/embed/${primaryVideo.youtube_id}` : undefined,
     duration: primaryVideo?.duration_seconds ? `PT${primaryVideo.duration_seconds}S` : undefined,
@@ -320,6 +320,7 @@ export async function generateMetadata(
     .from("battles")
     .select(`
       *,
+      cover_image:cover_image_id(public_url),
       event:event_id(event_name, venue_name, organization:organization_id(name)),
       division:division_id(name),
       tournament_battles(stage, tournament:tournaments(name, year)),
@@ -329,6 +330,7 @@ export async function generateMetadata(
         emcee:emcee_id(stage_name)
       ),
       battle_youtube_parts(
+        part_index,
         youtube_video:youtube_video_id(youtube_id, view_count, youtube_video_transcriptions(id))
       ),
       battle_judgments(voted_for_team)
@@ -369,7 +371,7 @@ export async function generateMetadata(
   // 3. Metadata Context
   const orgName = (battle.event as any)?.organization?.name;
   const eventName = (battle.event as any)?.event_name;
-  const contextSuffix = orgName && eventName ? ` | ${orgName} ${eventName}` : "";
+  const contextSuffix = orgName && eventName ? ` ▪ ${orgName} ${eventName}` : "";
   const title = `${matchupText}${contextSuffix}`;
   const absoluteTitle = `${title} ▪ RBA`;
 
@@ -511,8 +513,14 @@ export async function generateMetadata(
     }
   }
 
-  // 5. OpenGraph Images are automatically handled by opengraph-image.tsx
-  // We don't need to specify them here unless we want to fallback
+  // 5. Setup dynamic openGraph and twitter images using cover image or YouTube thumbnail
+  const coverImageUrl = battle.cover_image?.public_url || null;
+  const videoParts = (battle.battle_youtube_parts || [])
+    .sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
+  const primaryPart = videoParts[0] || null;
+  const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
+  const heroThumbnail = coverImageUrl || (primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/maxresdefault.jpg` : null);
+  const heroThumbnailFallback = coverImageUrl ? null : (primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null);
 
   return {
     title,
@@ -524,11 +532,27 @@ export async function generateMetadata(
       title: absoluteTitle,
       description,
       type: "video.other",
+      images: heroThumbnail ? [
+        {
+          url: heroThumbnail,
+          width: 1200,
+          height: 630,
+          alt: matchupText,
+        }
+      ] : (heroThumbnailFallback ? [
+        {
+          url: heroThumbnailFallback,
+          width: 480,
+          height: 360,
+          alt: matchupText,
+        }
+      ] : []),
     },
     twitter: {
       card: "summary_large_image",
       title: absoluteTitle,
       description,
+      images: heroThumbnail ? [heroThumbnail] : (heroThumbnailFallback ? [heroThumbnailFallback] : []),
     }
   };
 }
