@@ -1176,11 +1176,11 @@ export function BattleContent({
           <div className="flex items-start justify-between gap-4">
             
             {/* Left Column */}
-            <div className="flex-1 flex flex-col justify-start gap-4 mt-1.5">
+            <div className="flex-1 flex flex-col justify-start gap-4 mt-0">
               
               {/* Title & Meta */}
               <div className="flex flex-col">
-                <h1 className="text-2xl font-black text-foreground tracking-tighter shadow-black/50 drop-shadow-md leading-[1.1] mb-1">
+                <h1 className="text-[22px] font-black text-foreground tracking-tighter shadow-black/50 drop-shadow-md leading-[1.15] mb-1">
                   {matchupTitle}
                 </h1>
                 <div className="mt-1 text-muted-foreground/80 text-[9px] font-bold tracking-[0.15em] uppercase">
@@ -1202,7 +1202,7 @@ export function BattleContent({
             </div>
             
             {/* Poster sitting naturally below backdrop */}
-            <div className="w-[110px] shrink-0 z-20 shadow-2xl rounded-sm overflow-hidden border border-white/10 bg-card">
+            <div className="w-[120px] shrink-0 z-20 shadow-2xl rounded-sm overflow-hidden border border-white/10 bg-card">
               {posterElementChunk}
             </div>
           </div>
