@@ -19,7 +19,7 @@ export function BattleBackdrop({
   }, [heroThumbnail]);
 
   return (
-    <div className="absolute inset-x-0 top-0 z-0 h-[300px] md:h-[575px] w-full bg-black pointer-events-none flex justify-center">
+    <div className="relative md:absolute inset-x-0 top-0 z-0 h-[300px] md:h-[575px] w-full bg-black pointer-events-none flex justify-center">
       <div className="relative w-full max-w-[1300px] h-full overflow-hidden">
         {imgSrc ? (
           <>

@@ -1166,7 +1166,7 @@ export function BattleContent({
 
       <main className={cn(
         "w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-12 transition-all duration-300",
-        computedHeroThumbnail ? "pt-[210px] md:pt-[375px]" : "pt-6 md:pt-28"
+        computedHeroThumbnail ? "-mt-[90px] md:mt-0 md:pt-[375px]" : "pt-6 md:pt-28"
       )}>
         
         {/* --- MOBILE LAYOUT (Letterboxd Style) --- */}

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { Swords, Search, SquareUser, LogOut, Settings, LayoutDashboard } from "@/components/ui/icons";
+import { User } from "lucide-react";
 import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
@@ -95,11 +96,11 @@ export function SiteHeader() {
           isMobileMenuOpen 
             ? "border-transparent bg-transparent"
             : isTransparentRoute && !isScrolled
-              ? "border-transparent bg-transparent"
+              ? "border-b border-neutral-900 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40 md:border-transparent md:bg-transparent md:backdrop-blur-none supports-[backdrop-filter]:md:bg-transparent"
               : "border-b border-neutral-900 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40"
         )}
       >
-        <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-14 sm:h-20 flex items-center justify-between">
+        <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-12 sm:h-20 flex items-center justify-between">
         <div className="flex items-center gap-12">
           <Link href="/" className="flex items-center space-x-3 group transition-transform">
             <span className="inline-block font-black uppercase tracking-tighter text-xl text-white group-hover:text-neutral-300 transition-colors">
@@ -147,15 +148,10 @@ export function SiteHeader() {
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <button className={cn(
-                    "flex items-center justify-center rounded-none outline-none transition-all hover:ring-2",
-                    isTransparentRoute && !isScrolled ? "hover:ring-white/50" : "hover:ring-neutral-800"
+                    "hidden md:flex items-center justify-center w-10 h-10 outline-none transition-colors",
+                    isTransparentRoute && !isScrolled ? "text-white hover:text-neutral-300" : "text-foreground hover:text-neutral-400"
                   )}>
-                    <Avatar className={cn("h-8 w-8 border", isTransparentRoute && !isScrolled ? "border-white/30" : "border-neutral-800")}>
-                      <AvatarImage src="" alt="User avatar" />
-                      <AvatarFallback className="bg-neutral-900 text-neutral-400">
-                        <SquareUser className="h-4 w-4" />
-                      </AvatarFallback>
-                    </Avatar>
+                    <User className="w-5 h-5" />
                   </button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent className="w-56 bg-black/95 border-neutral-800 backdrop-blur-xl" align="end" sideOffset={8}>
@@ -187,18 +183,14 @@ export function SiteHeader() {
               </DropdownMenu>
             ) : (
               <button onClick={() => { setAuthModalTab("login"); setIsAuthModalOpen(true); }} className={cn(
-                "flex items-center justify-center rounded-none outline-none transition-all hover:ring-2",
-                isTransparentRoute && !isScrolled ? "hover:ring-white/50" : "hover:ring-neutral-800"
+                "hidden md:flex items-center justify-center w-10 h-10 outline-none transition-colors",
+                isTransparentRoute && !isScrolled ? "text-white hover:text-neutral-300" : "text-foreground hover:text-neutral-400"
               )}>
-                <Avatar className={cn("h-8 w-8 border", isTransparentRoute && !isScrolled ? "border-white/30" : "border-neutral-800")}>
-                  <AvatarFallback className="bg-neutral-900 text-neutral-400">
-                    <SquareUser className="h-4 w-4" />
-                  </AvatarFallback>
-                </Avatar>
+                <User className="w-5 h-5" />
               </button>
             )
           ) : (
-            <div className="h-8 w-8 rounded-none bg-neutral-900/50 animate-pulse border border-neutral-800" />
+            <div className="hidden md:block h-8 w-8 rounded-none bg-neutral-900/50 animate-pulse border border-neutral-800" />
           )}
 
           <button
@@ -298,6 +290,14 @@ export function SiteHeader() {
                     >
                       <LayoutDashboard className="w-5 h-5" />
                       Admin Dashboard
+                    </Link>
+                    
+                    <Link
+                      href="/settings"
+                      className="flex items-center gap-3 px-4 py-4 rounded-none text-sm font-bold uppercase tracking-widest text-neutral-300 active:bg-neutral-900/50 transition-colors"
+                    >
+                      <Settings className="w-5 h-5" />
+                      Settings
                     </Link>
                     
                     <button
