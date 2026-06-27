@@ -273,7 +273,7 @@ export function BattleContent({
         *,
         poster:poster_id(*),
         cover_image:cover_image_id(*),
-        event:event_id(id, event_name, slug, city, country, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
+        event:event_id(id, event_name, slug, city, country, venue_name, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, venue_name, city, country, logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
         tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug))),
         division:division_id(id, name, slug),
         host:host_id(id, stage_name, slug),
@@ -885,7 +885,7 @@ export function BattleContent({
 
     const league = battle.event?.organization?.name;
     const event = battle.event?.event_name;
-    const venue = battle.event?.venue_name;
+    const venue = battle.event?.venue_name || battle.event?.parent_event?.venue_name;
     const locationStr = league && event ? ` at ${league}'s ${event}` : (event ? ` at ${event}` : "");
     const venueStr = venue ? `, held at ${venue}` : "";
 
@@ -1202,10 +1202,16 @@ export function BattleContent({
         )}
 
         {activeTab === "intel" && (
-          <IntelTab
-            battle={battle}
+          <IntelTab 
+            battle={battle} 
+            isUploaded={isUploaded}
+            videoParts={videoParts}
+            heroThumbnailFallback={heroThumbnailFallback}
             orgStats={initialOrgStats}
-            primaryVideo={primaryVideo}
+            judgments={judgments}
+            judgeStats={judgeStats}
+            winnerDisplay={winnerDisplay}
+            scoreDisplay={formattedScoreDisplay}
             teamList={teamList}
           />
         )}

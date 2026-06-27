@@ -5,38 +5,55 @@ import Image from "next/image";
 import { formatMatchFormat } from "@/lib/utils";
 import { BattleData, OrgStats } from "./types";
 import { formatDate } from "./utils";
+import { SquareUser } from "@/components/ui/icons";
 
 interface IntelTabProps {
   battle: BattleData;
   orgStats: OrgStats;
   primaryVideo: any;
   teamList: any[][];
+  judgments?: any[];
+  judgeStats?: any;
+  winnerDisplay?: any;
+}
+
+function IntelRow({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex flex-col sm:flex-row sm:items-start gap-1 sm:gap-4 py-2 sm:py-2.5 border-b border-border/30 last:border-0 min-w-0">
+      <div className="w-full sm:w-[100px] md:w-[110px] shrink-0 text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:mt-0.5">
+        {label}
+      </div>
+      <div className="flex-1 text-[13px] text-foreground leading-relaxed min-w-0">
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export function IntelTab({
   battle,
-  orgStats,
-  primaryVideo,
-  teamList
-}: IntelTabProps) {
-  const videoParts = [...(battle.battle_youtube_parts || [])].sort(
-    (a: any, b: any) => (a.part_index || 0) - (b.part_index || 0)
-  );
-  const isUploaded = videoParts.length > 0;
+  isUploaded,
+  videoParts = [],
+  heroThumbnailFallback,
+  orgStats = { battles: 0, events: 0, tournaments: 0 },
+  judgments = [],
+  judgeStats = {},
+  winnerDisplay,
+  scoreDisplay,
+  teamList = []
+}: any) {
 
   return (
     <div className="mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300 pb-20">
-      <div className="flex flex-col gap-10 max-w-3xl pt-2">
+      <div className="flex flex-col md:max-w-xl lg:max-w-[600px] pt-2">
 
-        {/* Details Grid */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-y-8 gap-x-12">
-          {/* League */}
-          {battle.event?.organization && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground border-b border-border/50 pb-1 mb-2">League</div>
-              <Link href={`/leagues/${battle.event.organization.slug}`} className="text-sm font-normal text-foreground hover:text-muted-foreground transition-colors flex flex-col gap-3 group">
-                {battle.event.organization.logo?.storage_path && (
-                  <div className="relative w-20 h-20 rounded-none overflow-hidden shrink-0 border border-border bg-card group-hover:border-foreground/30 transition-colors">
+        {/* League */}
+        {battle.event?.organization && (
+          <IntelRow label="League">
+            <div className="flex items-center gap-3">
+              {battle.event.organization.logo?.storage_path && (
+                <Link href={`/leagues/${battle.event.organization.slug}`} className="shrink-0 group">
+                  <div className="relative w-10 h-10 rounded-sm overflow-hidden bg-card border border-border group-hover:border-foreground/30 transition-colors">
                     <Image
                       src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}`}
                       alt={battle.event.organization.name}
@@ -44,19 +61,67 @@ export function IntelTab({
                       className="object-cover"
                     />
                   </div>
+                </Link>
+              )}
+              <div className="flex flex-col gap-1">
+                <Link href={`/leagues/${battle.event.organization.slug}`} className="hover:text-muted-foreground transition-colors font-medium w-fit">
+                  {battle.event.organization.name}
+                </Link>
+                {orgStats && orgStats.battles > 0 && (
+                  <div className="text-[11px] text-muted-foreground/80 leading-snug flex items-center gap-1.5 flex-wrap">
+                    <span><strong className="text-foreground/90 font-semibold">{orgStats.battles}</strong> battles</span>
+                    <div className="w-[3px] h-[3px] bg-white/40 shrink-0" />
+                    <span><strong className="text-foreground/90 font-semibold">{orgStats.events}</strong> events</span>
+                    {orgStats.tournaments > 0 && (
+                      <>
+                        <div className="w-[3px] h-[3px] bg-white/40 shrink-0" />
+                        <span><strong className="text-foreground/90 font-semibold">{orgStats.tournaments}</strong> tournaments</span>
+                      </>
+                    )}
+                  </div>
                 )}
-                <span>{battle.event.organization.name}</span>
-              </Link>
+              </div>
             </div>
-          )}
+          </IntelRow>
+        )}
 
-          {/* Tournament */}
-          {battle.tournament && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground border-b border-border/50 pb-1 mb-2">Tournament</div>
-              <Link href={`/tournaments/${battle.tournament.slug}`} className="text-sm font-normal text-foreground hover:text-muted-foreground transition-colors flex flex-col gap-3 group">
-                {battle.tournament.logo?.storage_path && (
-                  <div className="relative w-20 h-20 rounded-none overflow-hidden shrink-0 border border-border bg-card group-hover:border-foreground/30 transition-colors">
+        {/* Event */}
+        {battle.event && (
+          <IntelRow label="Event">
+            <div className="flex items-center gap-3">
+              {(battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path) && (
+                <Link href={`/events/${battle.event.slug}`} className="shrink-0 group">
+                  <div className="relative w-10 h-10 rounded-none overflow-hidden bg-card border border-border group-hover:border-foreground/30 transition-colors">
+                    <Image
+                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path}`}
+                      alt={battle.event.event_name || "Official Event"}
+                      fill
+                      className="object-cover"
+                    />
+                  </div>
+                </Link>
+              )}
+              <div className="flex flex-col gap-1">
+                <Link href={`/events/${battle.event.slug}`} className="hover:text-muted-foreground transition-colors font-medium w-fit">
+                  {battle.event.event_name || "Official Event"}
+                </Link>
+                {orgStats?.eventBattles !== undefined && orgStats.eventBattles > 0 && (
+                  <div className="text-[11px] text-muted-foreground/80 leading-snug flex items-center gap-1.5 flex-wrap">
+                    <span><strong className="text-foreground/90 font-semibold">{orgStats.eventBattles}</strong> battles</span>
+                  </div>
+                )}
+              </div>
+            </div>
+          </IntelRow>
+        )}
+
+        {/* Tournament */}
+        {battle.tournament && (
+          <IntelRow label="Tournament">
+            <div className="flex items-center gap-3">
+              {battle.tournament.logo?.storage_path && (
+                <Link href={`/tournaments/${battle.tournament.slug}`} className="shrink-0 group">
+                  <div className="relative w-10 h-10 rounded-none overflow-hidden bg-card border border-border group-hover:border-foreground/30 transition-colors">
                     <Image
                       src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}`}
                       alt={battle.tournament.name}
@@ -64,121 +129,223 @@ export function IntelTab({
                       className="object-cover"
                     />
                   </div>
-                )}
-                <span>{battle.tournament.name} {battle.tournament_stage && `— ${battle.tournament_stage}`}</span>
-              </Link>
-            </div>
-          )}
-
-          {/* Event */}
-          {battle.event && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground border-b border-border/50 pb-1 mb-2">Event</div>
-              <Link href={`/events/${battle.event.slug}`} className="text-sm font-normal text-foreground hover:text-muted-foreground transition-colors flex flex-col gap-3 group">
-                {(battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path) && (
-                  <div className="relative w-20 h-20 rounded-none overflow-hidden shrink-0 border border-border bg-card group-hover:border-foreground/30 transition-colors">
-                    <Image
-                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path}`}
-                      alt={battle.event.event_name}
-                      fill
-                      className="object-cover"
-                    />
+                </Link>
+              )}
+              <div className="flex flex-col gap-1">
+                <Link href={`/tournaments/${battle.tournament.slug}`} className="hover:text-muted-foreground transition-colors font-medium w-fit">
+                  {battle.tournament.name} {battle.tournament_stage && <span className="text-muted-foreground ml-1 font-normal">({battle.tournament_stage})</span>}
+                </Link>
+                {orgStats?.tournamentBattles !== undefined && orgStats.tournamentBattles > 0 && (
+                  <div className="text-[11px] text-muted-foreground/80 leading-snug flex items-center gap-1.5 flex-wrap">
+                    <span><strong className="text-foreground/90 font-semibold">{orgStats.tournamentBattles}</strong> battles</span>
                   </div>
                 )}
-                <span>{battle.event.event_name || "Official Event"}</span>
-              </Link>
-            </div>
-          )}
-
-          {/* Date */}
-          {battle.event?.date && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground border-b border-border/50 pb-1 mb-2">Date</div>
-              <div className="text-sm font-normal text-foreground">
-                {formatDate(battle.event.date)}
               </div>
             </div>
-          )}
+          </IntelRow>
+        )}
 
-          {/* Location */}
-          {(battle.event?.venue_name || battle.event?.city) && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground border-b border-border/50 pb-1 mb-2">Location</div>
-              <div className="text-sm font-normal text-foreground">
-                {[battle.event.venue_name, battle.event.city].filter(Boolean).join(", ")}
-              </div>
-            </div>
-          )}
+        {/* Date Held */}
+        {battle.event?.date && (
+          <IntelRow label="Date Held">
+            {formatDate(battle.event.date)}
+          </IntelRow>
+        )}
 
-          {/* Format */}
-          <div className="space-y-1">
-            <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground border-b border-border/50 pb-1 mb-2">Format</div>
-            <div className="text-sm font-normal text-foreground">
-              {formatMatchFormat(battle.match_format || "1v1")} ({battle.vocal_format?.replace('_', ' ') || "A Cappella"})
-            </div>
-          </div>
+        {/* Venue */}
+        {(battle.event?.venue_name || battle.event?.parent_event?.venue_name) && (
+          <IntelRow label="Venue">
+            {battle.event?.venue_name || battle.event?.parent_event?.venue_name}
+          </IntelRow>
+        )}
 
-          {/* Host */}
-          {(battle.host || battle.guest_host_name) && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground border-b border-border/50 pb-1 mb-2">Official Host</div>
-              <div className="text-sm font-normal text-foreground">
-                {battle.host?.stage_name || battle.guest_host_name}
-              </div>
-            </div>
-          )}
+        {/* Location */}
+        {(battle.event?.city || battle.event?.parent_event?.city) && (
+          <IntelRow label="Location">
+            {battle.event?.city || battle.event?.parent_event?.city}
+          </IntelRow>
+        )}
 
-          {/* Language */}
-          {battle.primary_language && (
-            <div className="space-y-1">
-              <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground border-b border-border/50 pb-1 mb-2">Language</div>
-              <div className="text-sm font-normal text-foreground">
-                {battle.primary_language}
-              </div>
+        {/* Format */}
+        <IntelRow label="Format">
+          {formatMatchFormat(battle.match_format || "1v1")} <span className="text-muted-foreground ml-1">({battle.vocal_format?.replace('_', ' ') || "A Cappella"})</span>
+        </IntelRow>
+
+        {/* Host */}
+        {(battle.host || battle.guest_host_name) && (
+          <IntelRow label="Official Host">
+            {battle.host?.stage_name || battle.guest_host_name}
+          </IntelRow>
+        )}
+
+        {/* Language */}
+        {battle.primary_language && (
+          <IntelRow label="Language">
+            {battle.primary_language}
+          </IntelRow>
+        )}
+
+        {/* Result */}
+        {winnerDisplay && (
+          <IntelRow label="Result">
+            <div className="font-bold text-foreground">
+              {winnerDisplay} {scoreDisplay && <span className="text-muted-foreground ml-1">({scoreDisplay})</span>}
             </div>
-          )}
-        </div>
+          </IntelRow>
+        )}
+
+        {/* Judges Grouped */}
+        {judgments && judgments.length > 0 && (() => {
+          const groups: Record<string, any[]> = {};
+          judgments.forEach((j: any) => {
+            let votedText = "Tie";
+            if (j.voted_for_team && j.voted_for_team !== "Tie") {
+              const targetTeam = teamList.find((team: any) => team[0]?.team_side === j.voted_for_team);
+              if (targetTeam) {
+                votedText = targetTeam.map((p: any) => p.billed_as || p.emcee?.stage_name).join(" & ");
+              } else {
+                votedText = j.voted_for_team;
+              }
+            }
+            if (!groups[votedText]) groups[votedText] = [];
+            groups[votedText].push(j);
+          });
+
+          return Object.entries(groups).map(([voteText, groupJudgments], groupIdx) => {
+            const labelText = voteText === "Tie" ? "Voted Tie" : `Voted ${voteText}`;
+            return (
+              <IntelRow key={groupIdx} label={labelText}>
+                <div className="flex flex-col gap-3 mt-0.5">
+                  {groupJudgments.map((j: any, i: number) => {
+                    const judge = j.judge;
+                    if (!judge) return null;
+                    const stats = judgeStats?.[judge.id];
+                    
+                    const stageName = judge.emcee?.stage_name || judge.guest_name || "Unknown Judge";
+                    const slug = judge.emcee?.slug || "";
+                    const avatarPath = judge.emcee?.avatar?.storage_path;
+                    const guestAvatarUrl = judge.guest_image_url;
+
+                    return (
+                      <div key={i} className="flex items-center gap-3 group min-w-0">
+                        {slug ? (
+                          <Link href={`/emcees/${slug}`} className="relative w-10 h-10 rounded-none overflow-hidden shrink-0 bg-card border border-border group-hover:border-foreground/40 transition-colors">
+                            {avatarPath ? (
+                              <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}`} alt={stageName} fill className="object-cover" />
+                            ) : guestAvatarUrl ? (
+                              <img src={guestAvatarUrl} alt={stageName} className="absolute inset-0 w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full bg-neutral-800 flex items-center justify-center transition-colors">
+                                <SquareUser size={14} className="text-neutral-500" />
+                              </div>
+                            )}
+                          </Link>
+                        ) : (
+                          <div className="relative w-10 h-10 rounded-none overflow-hidden shrink-0 bg-card border border-border transition-colors">
+                            {guestAvatarUrl ? (
+                              <img src={guestAvatarUrl} alt={stageName} className="absolute inset-0 w-full h-full object-cover" />
+                            ) : (
+                              <div className="w-full h-full bg-neutral-800 flex items-center justify-center transition-colors">
+                                <SquareUser size={14} className="text-neutral-500" />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                        
+                        <div className="flex flex-col gap-1 min-w-0">
+                          {slug ? (
+                            <Link href={`/emcees/${slug}`} className="text-[13px] sm:text-sm font-medium text-foreground/90 hover:text-foreground transition-colors truncate">
+                              {stageName}
+                            </Link>
+                          ) : (
+                            <span className="text-[13px] sm:text-sm font-medium truncate text-foreground/90">
+                              {stageName}
+                            </span>
+                          )}
+                          
+                          {stats && (
+                            <div className="flex items-center flex-wrap gap-1.5 text-[11px] text-muted-foreground/80 leading-snug">
+                              <span><strong className="text-foreground/90 font-semibold">{stats.fought}</strong> battles</span>
+                              <div className="w-[3px] h-[3px] bg-white/40 shrink-0" />
+                              <span><strong className="text-foreground/90 font-semibold">{stats.judged}</strong> judged</span>
+                            </div>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </IntelRow>
+            );
+          });
+        })()}
 
         {/* Video Releases Section */}
         {isUploaded && (
-          <div className="mt-4">
-            <div className="text-[10px] font-medium uppercase tracking-[0.1em] text-muted-foreground border-b border-border/50 pb-1 mb-4">Video Releases</div>
-            <div className="space-y-4">
+          <IntelRow label="Releases">
+            <div className="flex flex-col gap-2.5 mt-1 sm:mt-0">
               {videoParts.map((part: any, idx: number) => {
                 const video = part.youtube_video;
                 if (!video) return null;
 
-                const viewCount = video.view_count ? 
-                  (video.view_count > 1000000 
-                    ? `${(video.view_count / 1000000).toFixed(1)}M` 
-                    : `${(video.view_count / 1000).toFixed(0)}K`) 
-                  : "0";
+                const viewCountStr = video.view_count ? new Intl.NumberFormat('en-US').format(video.view_count) : "0";
+                
+                const formatDuration = (seconds: number) => {
+                  if (!seconds) return "";
+                  const h = Math.floor(seconds / 3600);
+                  const m = Math.floor((seconds % 3600) / 60);
+                  const s = seconds % 60;
+                  if (h > 0) return `${h}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+                  return `${m}:${s.toString().padStart(2, '0')}`;
+                };
+
+                const dateStr = video.published_at 
+                  ? new Date(video.published_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
+                  : "";
 
                 return (
-                  <div key={video.id || idx} className="flex flex-col sm:flex-row sm:items-baseline justify-between gap-1 group">
-                    <a
-                      href={`https://youtube.com/watch?v=${video.youtube_id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="text-sm font-normal text-foreground hover:text-muted-foreground transition-colors truncate"
-                    >
-                      {videoParts.length > 1 ? <span className="text-muted-foreground mr-1">{part.part_label || `Part ${part.part_index || idx + 1}`}:</span> : null}
-                      {video.youtube_title || "Official Video Release"}
-                    </a>
-                    <div className="text-xs text-muted-foreground shrink-0 flex items-center gap-2 font-mono">
-                      {viewCount} views
-                      {video.published_at && (
-                        <>
-                          <span className="opacity-50">•</span>
-                          <span>{new Date(video.published_at).getFullYear()}</span>
-                        </>
-                      )}
+                  <a 
+                    key={video.id || idx}
+                    href={`https://youtube.com/watch?v=${video.youtube_id}`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex items-center gap-3 group w-fit min-w-0"
+                  >
+                    <div className="relative h-10 aspect-video rounded-sm overflow-hidden shrink-0 bg-card border border-border group-hover:border-foreground/40 transition-colors">
+                      <img 
+                        src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
+                        alt={video.youtube_title || "Video"}
+                        className="absolute inset-0 w-full h-full object-cover"
+                      />
                     </div>
-                  </div>
+
+                    <div className="flex flex-col gap-1 min-w-0">
+                      <div className="font-medium text-[13px] sm:text-sm text-foreground/90 group-hover:text-foreground transition-colors truncate">
+                        {videoParts.length > 1 ? <span className="text-muted-foreground mr-1.5 font-normal">{part.part_label || `Part ${part.part_index || idx + 1}`}:</span> : null}
+                        {video.youtube_title || "Official Video Release"}
+                      </div>
+                      
+                      <div className="flex items-center flex-wrap gap-1.5 text-[11px] text-muted-foreground/80 leading-snug">
+                        {video.view_count > 0 && (
+                          <>
+                            <span><strong className="text-foreground/90 font-semibold">{viewCountStr}</strong> views</span>
+                            <div className="w-[3px] h-[3px] bg-white/40 shrink-0" />
+                          </>
+                        )}
+                        {video.duration_seconds > 0 && (
+                          <>
+                            <span><strong className="text-foreground/90 font-semibold">{formatDuration(video.duration_seconds)}</strong></span>
+                            {dateStr && <div className="w-[3px] h-[3px] bg-white/40 shrink-0" />}
+                          </>
+                        )}
+                        {dateStr && <span>{dateStr}</span>}
+                      </div>
+                    </div>
+                  </a>
                 );
               })}
             </div>
-          </div>
+          </IntelRow>
         )}
 
       </div>

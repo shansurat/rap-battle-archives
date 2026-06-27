@@ -125,20 +125,23 @@ export function OverviewTab({
 
         {/* Venue, Host Row */}
         <div className="grid grid-cols-2 sm:grid-cols-3 gap-6 px-2">
-          {battle.event?.venue_name && (
+          {(battle.event?.venue_name || battle.event?.parent_event?.venue_name) && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Venue</span>
               <span className="text-sm font-medium text-foreground truncate">
-                {battle.event.venue_name}
+                {battle.event?.venue_name || battle.event?.parent_event?.venue_name}
               </span>
             </div>
           )}
 
-          {(battle.event?.city || battle.event?.country) && (
+          {(battle.event?.city || battle.event?.country || battle.event?.parent_event?.city || battle.event?.parent_event?.country) && (
             <div className="flex flex-col gap-1">
               <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">Location</span>
               <span className="text-sm font-medium text-foreground truncate">
-                {[battle.event.city, battle.event.country].filter(Boolean).join(", ")}
+                {[
+                  battle.event?.city || battle.event?.parent_event?.city,
+                  battle.event?.country || battle.event?.parent_event?.country
+                ].filter(Boolean).join(", ")}
               </span>
             </div>
           )}
