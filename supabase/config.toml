@@ -219,7 +219,7 @@ host = "smtp.resend.com"
 port = 465
 user = "resend"
 pass = "env(RESEND_API_KEY)"
-admin_email = "team@rapbattlearchives.site"
+admin_email = "hello@rapbattlearchives.site"
 sender_name = "Rap Battle Archives"
 
 # Uncomment to customize email template

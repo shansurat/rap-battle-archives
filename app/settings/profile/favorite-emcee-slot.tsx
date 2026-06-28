@@ -69,14 +69,22 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
 
   return (
     <>
-      <button
-        type="button"
+      <div
+        role="button"
+        tabIndex={0}
         onClick={() => {
           setSearch("");
           setOpen(true);
         }}
+        onKeyDown={(e) => {
+          if (e.key === "Enter" || e.key === " ") {
+            e.preventDefault();
+            setSearch("");
+            setOpen(true);
+          }
+        }}
         className={cn(
-          "relative w-full h-auto aspect-[2/3] overflow-hidden rounded-sm border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 group flex items-center justify-center",
+          "relative w-full h-auto aspect-[2/3] overflow-hidden rounded-sm border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 group flex items-center justify-center cursor-pointer",
           !selectedEmcee && "border-dashed"
         )}
       >
@@ -119,7 +127,7 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
         ) : (
           <Plus className="h-8 w-8 text-neutral-600 group-hover:text-neutral-400 transition-colors" strokeWidth={1} />
         )}
-      </button>
+      </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent 
