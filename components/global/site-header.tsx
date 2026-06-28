@@ -18,6 +18,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { createClient } from "@/lib/supabase/client";
 import { AnimatePresence, motion } from "framer-motion";
 import { AuthModal } from "@/components/auth-modal";
+import { GlobalSearch } from "./global-search";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -141,7 +142,7 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-4">
-          {/* Search removed for now */}
+          <GlobalSearch />
 
           {authLoaded ? (
             userEmail ? (

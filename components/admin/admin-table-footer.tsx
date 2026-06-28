@@ -9,6 +9,7 @@ type AdminTableFooterProps = {
   pageSize: number;
   pageSizeOptions: number[];
   totalItems: number;
+  itemName?: string;
   onPageChange: (nextPage: number) => void;
   onPageSizeChange: (nextPageSize: number) => void;
 };
@@ -19,6 +20,7 @@ export default function AdminTableFooter({
   pageSize,
   pageSizeOptions,
   totalItems,
+  itemName,
   onPageChange,
   onPageSizeChange,
 }: AdminTableFooterProps) {

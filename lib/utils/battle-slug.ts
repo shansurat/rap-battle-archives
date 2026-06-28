@@ -55,8 +55,8 @@ export function cleanName(raw: string): string {
   // Remove common decorators (like official video tags)
   name = name.replace(/\[\s*official\s*video\s*\]/i, "");
   
-  // Split on hyphens surrounded by spaces, or pipes/parentheses/asterisks
-  const parts = name.split(/\s+[-–—]\s+|[|*()]/);
+  // Split on hyphens surrounded by spaces, or pipes/parentheses/asterisks/brackets
+  const parts = name.split(/\s+[-–—]\s+|[|*()\[\]]/);
   name = parts[0].trim();
   
   name = name.replace(/^\((.+)\)$/, "$1");
@@ -76,7 +76,7 @@ export function splitBattleSides(title: string): string[] {
   let clean = (title || "").trim();
   clean = clean.split(/\s*@\s*/)[0];
   
-  const commaSplit = clean.split(/,\s*(?=[A-Z][a-z]+|\d{4}|Semifinals|Finals|Quarterfinals|Battle|Conference|League|Tournament)/);
+  const commaSplit = clean.split(/,\s*/);
   clean = commaSplit[0].trim();
 
   const titlePrefixRegex = /^(?:FlipTop\s+-\s+|FlipTop\s*-|English:|Anygma:|Freestyle:|Beatbox:|Emcee:|Written:|Promo:)\s*(.*)/i;
