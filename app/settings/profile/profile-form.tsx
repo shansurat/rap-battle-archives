@@ -388,38 +388,41 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
       </form>
 
       <Dialog open={showPasswordModal} onOpenChange={(open) => !isVerifying && setShowPasswordModal(open)}>
-        <DialogContent className="bg-[#465463] border-none text-white max-w-[420px] p-0 gap-0 overflow-hidden sm:rounded-md [&>button]:text-white/50 hover:[&>button]:text-white [&>button]:right-4 [&>button]:top-4 [&>button]:opacity-100">
-          <div className="p-8 pb-6 flex flex-col items-center text-center space-y-4">
-            <Lock className="w-10 h-10 text-white/40 mb-1" strokeWidth={2.5} />
-            <DialogHeader className="space-y-2">
+        <DialogContent 
+          className="bg-neutral-950 border-neutral-800 text-white max-w-[450px] p-6 [&>button]:right-6 [&>button]:top-6 data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-1/2 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=open]:zoom-in-[105%] data-[state=closed]:zoom-out-[105%] data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 transition-all duration-200 ease-out gap-0"
+        >
+          <div className="flex flex-col mb-4">
+            <Lock className="w-8 h-8 text-neutral-500 mb-4" strokeWidth={1.5} />
+            <DialogHeader className="mb-6 space-y-1">
               <DialogTitle className="text-xl font-bold tracking-tight text-white">
                 Authentication Required
               </DialogTitle>
-              <p className="text-slate-200 text-[15px] leading-snug">
-                Please enter your password to<br />change your email address.
+              <p className="text-sm text-neutral-400">
+                Please enter your password to change your email address.
               </p>
             </DialogHeader>
 
-            <form id="password-form" onSubmit={handlePasswordSubmit} className="w-full text-left space-y-2 pt-2">
-              <Label className="text-white text-[13px] font-medium">Current password</Label>
-              <Input
-                type="password"
-                value={passwordInput}
-                onChange={(e) => setPasswordInput(e.target.value)}
-                className="h-10 border-none bg-white text-black font-sans focus-visible:ring-2 focus-visible:ring-white/20"
-                required
+            <form id="password-form" onSubmit={handlePasswordSubmit} className="space-y-4">
+              <div className="space-y-1.5">
+                <Label className="text-sm font-medium text-white">Current password</Label>
+                <Input
+                  type="password"
+                  value={passwordInput}
+                  onChange={(e) => setPasswordInput(e.target.value)}
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white focus-visible:ring-1 focus-visible:ring-neutral-700 w-full rounded-md px-3"
+                  required
+                  disabled={isVerifying}
+                />
+              </div>
+              <Button
+                type="submit"
                 disabled={isVerifying}
-              />
+                className="w-full h-11 uppercase tracking-widest font-bold mt-2"
+              >
+                {isVerifying ? "Verifying..." : "Save Changes"}
+              </Button>
             </form>
           </div>
-          <button
-            type="submit"
-            form="password-form"
-            disabled={isVerifying}
-            className="w-full bg-[#16a34a] hover:bg-[#15803d] text-white font-bold tracking-[0.08em] text-sm uppercase py-4 transition-colors disabled:opacity-50"
-          >
-            {isVerifying ? "Verifying..." : "Save Changes"}
-          </button>
         </DialogContent>
       </Dialog>
     </>
