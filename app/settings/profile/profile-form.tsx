@@ -259,7 +259,20 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             </div>
           </div>
 
-
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label className="text-neutral-300 text-sm">Email address</Label>
+              {user.new_email && (
+                <span className="text-[11px] font-medium text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-sm border border-amber-500/20">
+                  Pending confirmation: {user.new_email}
+                </span>
+              )}
+            </div>
+            <Input
+              {...form.register("email")}
+              className="h-11 border-neutral-800 bg-neutral-900 text-white"
+            />
+          </div>
 
           <div className="grid grid-cols-2 gap-5">
             <div className="space-y-1.5">
