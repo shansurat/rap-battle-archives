@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
-import { Info, SquarePlay, SquareUser, ListChecks, Calendar, AppStarIcon, AppLiveIcon, AppOnlineIcon, AppHeartIcon, AppWatchlistIcon, AppFireIcon, Clock, Eye, Play, Video, MoreHorizontal } from "@/components/ui/icons";
+import { Info, SquarePlay, SquareUser, ListChecks, Calendar, AppStarIcon, AppLiveIcon, AppOnlineIcon, AppHeartIcon, AppWatchlistIcon, Clock, Eye, Play, Video, MoreHorizontal } from "@/components/ui/icons";
 import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn, formatMatchFormat } from "@/lib/utils";
 import useSWR from "swr";
@@ -152,8 +152,8 @@ function RatingSidebarCard({ variant = "desktop" }: { variant?: "desktop" | "mob
           onClick={() => setIsLiked(!isLiked)}
           className="flex flex-col justify-center items-center gap-2 py-4 border-r border-black transition-colors group"
         >
-          <AppFireIcon variant={isLiked || hoveredAction === "like" ? "colored" : "lineal"} className={`w-6 h-6 transition-colors ${isLiked || hoveredAction === "like" ? "" : "text-muted-foreground/50"}`} />
-          <span className={`text-sm font-medium transition-colors ${isLiked || hoveredAction === "like" ? "text-orange-500" : "text-muted-foreground/50"}`}>Fire</span>
+          <AppHeartIcon variant={isLiked || hoveredAction === "like" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isLiked || hoveredAction === "like" ? "" : "text-muted-foreground/50"}`} />
+          <span className={`text-sm font-medium transition-colors ${isLiked || hoveredAction === "like" ? "text-red-500" : "text-muted-foreground/50"}`}>Love</span>
         </button>
         <button
           onMouseEnter={() => setHoveredAction("watchlist")}
