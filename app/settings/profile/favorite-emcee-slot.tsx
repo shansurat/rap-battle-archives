@@ -70,13 +70,15 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
   return (
     <>
       <div
-        role="button"
-        tabIndex={0}
+        role={selectedEmcee ? undefined : "button"}
+        tabIndex={selectedEmcee ? -1 : 0}
         onClick={() => {
+          if (selectedEmcee) return;
           setSearch("");
           setOpen(true);
         }}
         onKeyDown={(e) => {
+          if (selectedEmcee) return;
           if (e.key === "Enter" || e.key === " ") {
             e.preventDefault();
             setSearch("");
@@ -84,8 +86,8 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
           }
         }}
         className={cn(
-          "relative w-full h-auto aspect-[2/3] overflow-hidden rounded-sm border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 group flex items-center justify-center cursor-pointer",
-          !selectedEmcee && "border-dashed"
+          "relative w-full h-auto aspect-[2/3] overflow-hidden rounded-sm border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 group flex items-center justify-center",
+          !selectedEmcee ? "border-dashed cursor-pointer" : ""
         )}
       >
         {selectedEmcee ? (
@@ -115,7 +117,7 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
             </div>
             <button
               type="button"
-              className="absolute top-2 right-2 text-white/80 opacity-0 group-hover:opacity-100 transition-all hover:text-red-500 hover:scale-110 z-20 drop-shadow-[0_0_8px_rgba(0,0,0,0.8)]"
+              className="absolute top-0 right-0 p-2 text-white/80 opacity-0 group-hover:opacity-100 transition-all hover:text-red-500 hover:scale-110 z-20 drop-shadow-[0_0_8px_rgba(0,0,0,0.8)]"
               onClick={(e) => {
                 e.stopPropagation();
                 onValueChange("");
