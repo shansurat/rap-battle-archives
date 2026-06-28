@@ -210,7 +210,7 @@ max_frequency = "1s"
 # Number of characters used in the email OTP.
 otp_length = 6
 # Number of seconds before the email OTP expires (defaults to 1 hour).
-otp_expiry = 3600
+otp_expiry = 900
 
 # Use a production-ready SMTP server
 [auth.email.smtp]
@@ -221,6 +221,18 @@ user = "resend"
 pass = "env(RESEND_API_KEY)"
 admin_email = "hello@rapbattlearchives.site"
 sender_name = "Rap Battle Archives"
+
+[auth.email.template.confirmation]
+subject = "Confirm your Rap Battle Archives account"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your password"
+content_path = "./supabase/templates/recovery.html"
+
+[auth.email.template.email_change]
+subject = "Confirm your email change"
+content_path = "./supabase/templates/email_change.html"
 
 # Uncomment to customize email template
 # [auth.email.template.invite]
