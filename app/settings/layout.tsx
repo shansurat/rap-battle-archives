@@ -1,6 +1,6 @@
 "use client";
 
-import { ReactNode } from "react";
+import { ReactNode, Suspense } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -58,7 +58,9 @@ export default function SettingsLayout({
           </button>
         </nav>
 
-        {children}
+        <Suspense fallback={<div className="text-neutral-500 text-sm py-4">Loading...</div>}>
+          {children}
+        </Suspense>
       </main>
 
       <SiteFooter />
