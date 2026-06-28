@@ -82,7 +82,7 @@ export function AuthForm({ user }: { user: any }) {
           <Input
             type="password"
             {...form.register("currentPassword")}
-            className="h-11 border-neutral-800 bg-neutral-900 text-white"
+            className="h-10 border-neutral-800 bg-neutral-900 text-white"
           />
           {form.formState.errors.currentPassword && (
             <p className="text-red-500 text-xs mt-1">{form.formState.errors.currentPassword.message}</p>
@@ -94,7 +94,7 @@ export function AuthForm({ user }: { user: any }) {
           <Input
             type="password"
             {...form.register("newPassword")}
-            className="h-11 border-neutral-800 bg-neutral-900 text-white"
+            className="h-10 border-neutral-800 bg-neutral-900 text-white"
           />
           {form.formState.errors.newPassword && (
             <p className="text-red-500 text-xs mt-1">{form.formState.errors.newPassword.message}</p>
@@ -106,7 +106,7 @@ export function AuthForm({ user }: { user: any }) {
           <Input
             type="password"
             {...form.register("confirmPassword")}
-            className="h-11 border-neutral-800 bg-neutral-900 text-white"
+            className="h-10 border-neutral-800 bg-neutral-900 text-white"
           />
           {form.formState.errors.confirmPassword && (
             <p className="text-red-500 text-xs mt-1">{form.formState.errors.confirmPassword.message}</p>
@@ -117,7 +117,7 @@ export function AuthForm({ user }: { user: any }) {
           <Button
             type="submit"
             disabled={isPending || !form.formState.isValid}
-            className="uppercase tracking-widest font-bold"
+            className="font-semibold"
           >
             {isPending ? "Changing..." : "Change"}
           </Button>

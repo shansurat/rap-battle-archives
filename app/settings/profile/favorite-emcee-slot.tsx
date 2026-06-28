@@ -144,7 +144,7 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="h-11 border-neutral-800 bg-neutral-900 text-white focus-visible:ring-1 focus-visible:ring-neutral-700 w-full rounded-md px-3"
+              className="h-10 border-neutral-800 bg-neutral-900 text-white focus-visible:ring-1 focus-visible:ring-neutral-700 w-full rounded-md px-3"
               autoFocus
               spellCheck={false}
             />

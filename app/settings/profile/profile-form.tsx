@@ -235,7 +235,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             <Label className="text-neutral-300 text-sm">Username</Label>
             <Input
               {...form.register("username")}
-              className="h-11 border-neutral-800 bg-neutral-900 text-white"
+              className="h-10 border-neutral-800 bg-neutral-900 text-white"
             />
             {form.formState.errors.username && (
               <p className="text-red-500 text-xs mt-1">{form.formState.errors.username.message}</p>
@@ -247,14 +247,14 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
               <Label className="text-neutral-300 text-sm">Given name</Label>
               <Input
                 {...form.register("given_name")}
-                className="h-11 border-neutral-800 bg-neutral-900 text-white"
+                className="h-10 border-neutral-800 bg-neutral-900 text-white"
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-neutral-300 text-sm">Family name</Label>
               <Input
                 {...form.register("family_name")}
-                className="h-11 border-neutral-800 bg-neutral-900 text-white"
+                className="h-10 border-neutral-800 bg-neutral-900 text-white"
               />
             </div>
           </div>
@@ -270,7 +270,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             </div>
             <Input
               {...form.register("email")}
-              className="h-11 border-neutral-800 bg-neutral-900 text-white"
+              className="h-10 border-neutral-800 bg-neutral-900 text-white"
             />
           </div>
 
@@ -279,14 +279,14 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
               <Label className="text-neutral-300 text-sm">Location</Label>
               <Input
                 {...form.register("location")}
-                className="h-11 border-neutral-800 bg-neutral-900 text-white"
+                className="h-10 border-neutral-800 bg-neutral-900 text-white"
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-neutral-300 text-sm">Website</Label>
               <Input
                 {...form.register("website")}
-                className="h-11 border-neutral-800 bg-neutral-900 text-white"
+                className="h-10 border-neutral-800 bg-neutral-900 text-white"
               />
             </div>
           </div>
@@ -309,7 +309,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
                 </div>
                 <select
                   {...form.register("pronoun")}
-                  className="flex h-11 w-full min-w-0 rounded-none border border-neutral-800 bg-neutral-900 px-3 py-1 text-base text-white shadow-sm transition-colors outline-none focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm appearance-none"
+                  className="flex h-10 w-full min-w-0 rounded-none border border-neutral-800 bg-neutral-900 px-3 py-1 text-base text-white shadow-sm transition-colors outline-none focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm appearance-none"
                 >
                   <option value="They / their" className="bg-neutral-900">They / their</option>
                   <option value="He / his" className="bg-neutral-900">He / his</option>
@@ -345,7 +345,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             <Button
               type="submit"
               disabled={isPending || !hasChanges}
-              className="uppercase tracking-widest font-bold"
+              className="font-semibold"
             >
               {isPending ? "Saving..." : "Save Changes"}
             </Button>
@@ -391,38 +391,40 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
         <DialogContent 
           className="bg-neutral-950 border-neutral-800 text-white max-w-[450px] p-6 [&>button]:right-6 [&>button]:top-6 data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-1/2 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=open]:zoom-in-[105%] data-[state=closed]:zoom-out-[105%] data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 transition-all duration-200 ease-out gap-0"
         >
-          <div className="flex flex-col mb-4">
-            <Lock className="w-8 h-8 text-neutral-500 mb-4" strokeWidth={1.5} />
-            <DialogHeader className="mb-6 space-y-1">
-              <DialogTitle className="text-xl font-bold tracking-tight text-white">
+          <div className="flex flex-col items-center mb-6">
+            <div className="bg-neutral-900 border border-neutral-800 rounded-full p-3 mb-4">
+              <Lock className="w-5 h-5 text-neutral-400" strokeWidth={1.5} />
+            </div>
+            <DialogHeader className="space-y-1 text-center">
+              <DialogTitle className="text-xl font-bold tracking-tight text-white text-center">
                 Authentication Required
               </DialogTitle>
-              <p className="text-sm text-neutral-400">
+              <p className="text-sm text-neutral-400 text-center">
                 Please enter your password to change your email address.
               </p>
             </DialogHeader>
-
-            <form id="password-form" onSubmit={handlePasswordSubmit} className="space-y-4">
-              <div className="space-y-1.5">
-                <Label className="text-sm font-medium text-white">Current password</Label>
-                <Input
-                  type="password"
-                  value={passwordInput}
-                  onChange={(e) => setPasswordInput(e.target.value)}
-                  className="h-11 border-neutral-800 bg-neutral-900 text-white focus-visible:ring-1 focus-visible:ring-neutral-700 w-full rounded-md px-3"
-                  required
-                  disabled={isVerifying}
-                />
-              </div>
-              <Button
-                type="submit"
-                disabled={isVerifying}
-                className="w-full h-11 uppercase tracking-widest font-bold mt-2"
-              >
-                {isVerifying ? "Verifying..." : "Save Changes"}
-              </Button>
-            </form>
           </div>
+
+          <form id="password-form" onSubmit={handlePasswordSubmit} className="space-y-4">
+            <div className="space-y-1.5">
+              <Label className="text-sm font-medium text-white">Current password</Label>
+              <Input
+                type="password"
+                value={passwordInput}
+                onChange={(e) => setPasswordInput(e.target.value)}
+                className="h-10 border-neutral-800 bg-neutral-900 text-white focus-visible:ring-1 focus-visible:ring-neutral-700 w-full rounded-md px-3"
+                required
+                disabled={isVerifying}
+              />
+            </div>
+            <Button
+              type="submit"
+              disabled={isVerifying}
+              className="w-full h-10 font-semibold"
+            >
+              {isVerifying ? "Verifying..." : "Save Changes"}
+            </Button>
+          </form>
         </DialogContent>
       </Dialog>
     </>
