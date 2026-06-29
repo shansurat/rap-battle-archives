@@ -22,7 +22,11 @@ export async function POST(req: Request) {
       headers[key] = value;
     });
 
-    const wh = new Webhook(secret);
+    let formattedSecret = secret;
+    if (formattedSecret.startsWith("v1,")) {
+      formattedSecret = formattedSecret.substring(3);
+    }
+    const wh = new Webhook(formattedSecret);
     
     let payload;
     try {
