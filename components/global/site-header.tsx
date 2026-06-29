@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
 import { Swords, Search, SquareUser, LogOut, Settings, LayoutDashboard } from "@/components/ui/icons";
 import { User, BadgeCheck, ChevronDown } from "lucide-react";
@@ -149,11 +150,15 @@ export function SiteHeader({
       >
         <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-12 sm:h-20 flex items-center justify-between">
         <div className="flex items-center gap-8 lg:gap-12">
-          <Link href="/" className="flex items-center space-x-3 group transition-transform">
-            <span className="inline-block font-black uppercase tracking-tighter text-xl text-white group-hover:text-neutral-300 transition-colors">
-              <span className="lg:hidden">RBA</span>
-              <span className="hidden lg:inline-block">RAP BATTLE ARCHIVES</span>
-            </span>
+          <Link href="/" className="flex items-center group transition-transform">
+            <Image 
+              src="/rba.svg" 
+              alt="Rap Battle Archives" 
+              width={110} 
+              height={40} 
+              className="w-[80px] lg:w-[110px] h-auto group-hover:opacity-80 transition-opacity"
+              priority
+            />
           </Link>
 
           <nav className="hidden lg:flex items-center gap-1">

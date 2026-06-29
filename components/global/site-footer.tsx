@@ -1,14 +1,15 @@
 "use client";
 import Link from "next/link";
+import Image from "next/image";
 
 export function SiteFooter() {
   return (
     <footer className="w-full border-t border-neutral-800 bg-black flex py-8 sm:py-12 mt-auto">
       <div className="container mx-auto max-w-7xl px-4 sm:px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
-        <div className="flex flex-col gap-1">
-          <p className="text-sm font-semibold text-neutral-300 tracking-wider uppercase">
-            Rap Battle Archives
-          </p>
+        <div className="flex flex-col gap-2">
+          <Link href="/" className="inline-block hover:opacity-80 transition-opacity">
+            <Image src="/rba.svg" alt="Rap Battle Archives" width={90} height={32} className="w-[80px] h-auto opacity-70" />
+          </Link>
           <p className="text-xs text-neutral-500">
             &copy; 2026 All rights reserved. Built for the culture.
           </p>

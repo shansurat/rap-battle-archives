@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import {
   LogOut,
@@ -114,8 +115,11 @@ export function AdminSidebar({
     >
       <div className="h-[56px] shrink-0 border-b border-neutral-900 flex items-center">
         <div className="flex w-full items-center justify-center gap-2">
-          <h1 className="text-xl font-black text-white md:text-2xl leading-none">RBA</h1>
-
+          {collapsed ? (
+            <Image src="/rba.svg" alt="RBA" width={55} height={20} className="w-[50px] h-auto opacity-90" />
+          ) : (
+            <Image src="/rba.svg" alt="RBA" width={90} height={32} className="w-[80px] h-auto opacity-90" />
+          )}
         </div>
       </div>
 
