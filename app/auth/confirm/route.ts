@@ -17,8 +17,12 @@ export async function GET(request: NextRequest) {
       token_hash,
     });
     if (!error) {
-      // redirect user to specified redirect URL or root of app
-      redirect(next);
+      // For recovery (password reset), redirect directly to the update form
+      if (type === "recovery") {
+        redirect(next);
+      }
+      // For all other types, show the success page with a countdown redirect
+      redirect(`/auth/success?type=${type}&next=${encodeURIComponent(next)}`);
     } else {
       // redirect the user to an error page with some instructions
       redirect(`/auth/error?error=${error?.message}`);

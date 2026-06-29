@@ -1,0 +1,75 @@
+import { createClient } from "@supabase/supabase-js";
+import { createClient as createServerClient } from "@/lib/supabase/server";
+import { NextRequest, NextResponse } from "next/server";
+
+export async function POST(req: NextRequest) {
+  try {
+    const { username, password } = await req.json();
+
+    if (!username || !password) {
+      return NextResponse.json(
+        { error: "Username and password are required" },
+        { status: 400 }
+      );
+    }
+
+    // Use service role client to look up the user's email by username
+    const adminClient = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
+
+    // Look up the profile by username to get the user ID
+    const { data: profile, error: profileError } = await adminClient
+      .from("profiles")
+      .select("id")
+      .eq("username", username)
+      .single();
+
+    if (profileError || !profile) {
+      return NextResponse.json(
+        { error: "Invalid username or password" },
+        { status: 401 }
+      );
+    }
+
+    // Look up the user's email from auth.users using the profile ID
+    const { data: authUser, error: authUserError } =
+      await adminClient.auth.admin.getUserById(profile.id);
+
+    if (authUserError || !authUser?.user?.email) {
+      return NextResponse.json(
+        { error: "Invalid username or password" },
+        { status: 401 }
+      );
+    }
+
+    // Now sign in using the cookie-aware server client so session cookies are set
+    const supabase = await createServerClient();
+
+    const { data: signInData, error: signInError } =
+      await supabase.auth.signInWithPassword({
+        email: authUser.user.email,
+        password,
+      });
+
+    if (signInError) {
+      // Use a generic message to avoid leaking info
+      return NextResponse.json(
+        { error: "Invalid username or password" },
+        { status: 401 }
+      );
+    }
+
+    return NextResponse.json({
+      success: true,
+      session: signInData.session,
+    });
+  } catch (error) {
+    console.error("Login error:", error);
+    return NextResponse.json(
+      { error: "An unexpected error occurred" },
+      { status: 500 }
+    );
+  }
+}

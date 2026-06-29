@@ -20,7 +20,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AuthModal } from "@/components/auth-modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LoginForm } from "@/components/login-form";
-import { GlobalSearch } from "./global-search";
 
 export function SiteHeader() {
   const pathname = usePathname();
@@ -103,11 +102,11 @@ export function SiteHeader() {
         )}
       >
         <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-12 sm:h-20 flex items-center justify-between">
-        <div className="flex items-center gap-12">
+        <div className="flex items-center gap-8 lg:gap-12">
           <Link href="/" className="flex items-center space-x-3 group transition-transform">
             <span className="inline-block font-black uppercase tracking-tighter text-xl text-white group-hover:text-neutral-300 transition-colors">
-              <span className="sm:hidden">RBA</span>
-              <span className="hidden sm:inline-block">RAP BATTLE ARCHIVES</span>
+              <span className="lg:hidden">RBA</span>
+              <span className="hidden lg:inline-block">RAP BATTLE ARCHIVES</span>
             </span>
           </Link>
 
@@ -143,8 +142,6 @@ export function SiteHeader() {
         </div>
 
         <div className="flex items-center gap-4">
-          <GlobalSearch />
-
           {authLoaded ? (
             userEmail ? (
               <DropdownMenu>
@@ -184,23 +181,39 @@ export function SiteHeader() {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <Popover open={isSignInPopoverOpen} onOpenChange={setIsSignInPopoverOpen}>
-                <PopoverTrigger asChild>
-                  <button className={cn(
-                    "hidden md:flex items-center justify-center w-10 h-10 outline-none transition-colors",
-                    isTransparentRoute && !isScrolled ? "text-white hover:text-neutral-300" : "text-foreground hover:text-neutral-400"
-                  )}>
-                    <User className="w-5 h-5" />
-                  </button>
-                </PopoverTrigger>
-                <PopoverContent 
-                  align="end"
-                  sideOffset={8}
-                  className="w-[90vw] sm:w-[600px] p-6 bg-neutral-950 border border-neutral-800 text-white rounded-none"
+              <div className="hidden md:flex items-center gap-0 pl-2">
+                <Popover open={isSignInPopoverOpen} onOpenChange={setIsSignInPopoverOpen}>
+                  <PopoverTrigger asChild>
+                    <button className={cn(
+                      "px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] transition-colors outline-none",
+                      isTransparentRoute && !isScrolled 
+                        ? "text-neutral-200 hover:text-white drop-shadow-md" 
+                        : "text-neutral-500 hover:text-neutral-200"
+                    )}>
+                      Log In
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent 
+                    align="end"
+                    sideOffset={18}
+                    className="w-[90vw] sm:w-[480px] p-3.5 bg-neutral-950 border border-neutral-800 text-white rounded-none shadow-2xl"
+                  >
+                    <LoginForm />
+                  </PopoverContent>
+                </Popover>
+
+                <button 
+                  onClick={() => setIsSignUpModalOpen(true)}
+                  className={cn(
+                    "px-4 py-2 text-[11px] font-black uppercase tracking-[0.2em] transition-colors outline-none",
+                    isTransparentRoute && !isScrolled 
+                      ? "text-neutral-200 hover:text-white drop-shadow-md" 
+                      : "text-neutral-500 hover:text-neutral-200"
+                  )}
                 >
-                  <LoginForm />
-                </PopoverContent>
-              </Popover>
+                  Join
+                </button>
+              </div>
             )
           ) : (
             <div className="hidden md:block h-8 w-8 rounded-none bg-neutral-900/50 animate-pulse border border-neutral-800" />

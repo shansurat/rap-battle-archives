@@ -266,9 +266,29 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             <div className="flex items-center justify-between">
               <Label className="text-neutral-300 text-sm">Email address</Label>
               {user.new_email && (
-                <span className="text-[11px] font-medium text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-sm border border-amber-500/20">
-                  Pending confirmation
-                </span>
+                <div className="flex items-center gap-2">
+                  <span className="text-[11px] font-medium text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-sm border border-amber-500/20">
+                    Pending confirmation
+                  </span>
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const supabase = (await import("@/lib/supabase/client")).createClient();
+                      const { error } = await supabase.auth.resend({
+                        type: "email_change",
+                        email: user.email!,
+                      });
+                      if (error) {
+                        alert("Failed to resend: " + error.message);
+                      } else {
+                        alert("Confirmation email resent! Check your inbox.");
+                      }
+                    }}
+                    className="text-[11px] font-medium text-neutral-400 hover:text-white transition-colors underline underline-offset-2"
+                  >
+                    Resend
+                  </button>
+                </div>
               )}
             </div>
             <Input

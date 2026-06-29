@@ -72,19 +72,8 @@ export function GlobalSearch() {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="hidden md:flex items-center gap-2 px-3 py-1.5 text-sm text-neutral-400 bg-neutral-900/50 hover:bg-neutral-800 border border-neutral-800 rounded-none transition-colors"
-      >
-        <Search className="w-4 h-4" />
-        <span className="hidden lg:inline-block">Search...</span>
-        <kbd className="hidden lg:inline-flex items-center gap-1 ml-2 font-sans text-[10px] uppercase tracking-widest px-1.5 py-0.5 bg-neutral-800 text-neutral-500">
-          <span className="text-xs">⌘</span>K
-        </kbd>
-      </button>
-
-      {/* For mobile icon only if desired */}
-      <button
-        onClick={() => setOpen(true)}
-        className="md:hidden flex items-center justify-center w-10 h-10 text-neutral-400 hover:text-white transition-colors"
+        className="flex items-center justify-center w-10 h-10 text-neutral-400 hover:text-white transition-colors outline-none"
+        aria-label="Search (⌘K)"
       >
         <Search className="w-5 h-5" />
       </button>

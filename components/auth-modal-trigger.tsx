@@ -22,7 +22,7 @@ export function AuthModalTrigger() {
           <PopoverContent 
             align="end"
             sideOffset={12}
-            className="w-[90vw] sm:w-[600px] p-6 bg-neutral-950 border border-neutral-800 text-white rounded-none"
+            className="w-[90vw] sm:w-[480px] p-3.5 bg-neutral-950 border border-neutral-800 text-white rounded-none shadow-2xl"
           >
             <LoginForm />
           </PopoverContent>
