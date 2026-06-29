@@ -73,17 +73,7 @@ function RatingSidebarCard({ variant = "desktop", serverUser }: { variant?: "des
 
   if (!session) {
     if (variant === "mobile") return null;
-
-    return (
-      <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden border border-white/10">
-        <div className="p-6 flex flex-col items-center justify-center text-center gap-2 border-b border-white/10">
-          <span className="text-muted-foreground font-medium text-[13px]">Sign in to log, rate or review</span>
-        </div>
-        <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium text-sm">
-          Share...
-        </button>
-      </div>
-    );
+    // We will show the same UI, but wrapped in a disabled state or just as-is
   }
 
   if (variant === "mobile") {

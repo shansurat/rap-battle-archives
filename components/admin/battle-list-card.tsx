@@ -9,6 +9,8 @@ export interface BattleListCardBattle {
   title: string;
   status?: string;
   youtube_id?: string | null;
+  cover_image?: { public_url: string } | null;
+  poster?: { public_url: string } | null;
   match_format?: string | null;
   battle_tags?: string[];
   participants?: {
@@ -67,11 +69,24 @@ function ParticipantDisplay({ participants }: { participants: BattleListCardBatt
 export function BattleListCard({ battle, onUnlink, viewHref }: BattleListCardProps) {
   return (
     <div className="flex items-center p-2.5 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/50 transition-colors">
-      {/* Thumbnail */}
       <div className="relative w-24 h-16 shrink-0 rounded-none overflow-hidden mr-3 bg-black border border-neutral-800">
-        {battle.youtube_id ? (
+        {battle.cover_image?.public_url ? (
+          <Image
+            src={battle.cover_image.public_url}
+            alt={battle.title}
+            fill
+            className="object-cover"
+          />
+        ) : battle.youtube_id ? (
           <Image
             src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
+            alt={battle.title}
+            fill
+            className="object-cover"
+          />
+        ) : battle.poster?.public_url ? (
+          <Image
+            src={battle.poster.public_url}
             alt={battle.title}
             fill
             className="object-cover"

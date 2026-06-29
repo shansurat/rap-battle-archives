@@ -114,28 +114,24 @@ export function SiteHeader({
     setUserEmail(null);
     setUserProfile(null);
 
-    // If on a restricted page, redirect to home. Otherwise retain current page.
     const shouldRedirect = pathname.startsWith("/settings") || pathname.startsWith("/admin");
     
     try {
-      // Perform the server logout FIRST, as it's the most reliable
-      await fetch("/api/auth/logout", { method: "POST" });
-      
-      // Clear Supabase client session (don't await to avoid hanging)
       const supabase = createClient();
-      supabase.auth.signOut().catch(() => {});
+      await supabase.auth.signOut();
+      await fetch("/api/auth/logout", { method: "POST" });
       
       toast.success("Signed out successfully");
       
+      // Hard refresh to completely wipe in-memory SWR caches and stale Supabase singleton state
       if (shouldRedirect) {
-        router.push("/");
+        window.location.href = "/";
       } else {
-        router.refresh();
+        window.location.reload();
       }
     } catch (err) {
       toast.error("Failed to sign out completely");
-      // Fallback reload
-      router.refresh();
+      window.location.reload();
     }
   };
 

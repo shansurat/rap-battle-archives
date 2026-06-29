@@ -28,19 +28,24 @@ export const fetchBattles = async (): Promise<BattleRow[]> => {
   let to = PAGE_SIZE - 1;
   let hasMore = true;
 
+  console.log("Realtime Debug: fetchBattles started!");
   while (hasMore) {
-    const { data, error } = await supabase
-      .from("battles")
-      .select(battleSelectQuery)
-      .order("created_at", { ascending: false })
-      .range(from, to);
+    console.log(`Realtime Debug: Fetching from ${from} to ${to}...`);
+    try {
+      const { data, error } = await supabase
+        .from("battles")
+        .select(battleSelectQuery)
+        .order("created_at", { ascending: false })
+        .range(from, to);
 
-    if (error) {
-      throw new Error(error.message || "Unable to fetch battles.");
-    }
+      console.log(`Realtime Debug: Fetch returned. Error:`, error ? error.message : null, `Data length:`, data ? data.length : 0);
 
-    if (data && data.length > 0) {
-      allData = [...allData, ...data];
+      if (error) {
+        throw new Error(error.message || "Unable to fetch battles.");
+      }
+
+      if (data && data.length > 0) {
+        allData = [...allData, ...data];
       if (data.length < PAGE_SIZE) {
         hasMore = false;
       } else {
@@ -50,8 +55,13 @@ export const fetchBattles = async (): Promise<BattleRow[]> => {
     } else {
       hasMore = false;
     }
+    } catch (err) {
+      console.error("Realtime Debug: Catch block error:", err);
+      throw err;
+    }
   }
 
+  console.log("Realtime Debug: fetchBattles completed! Total items:", allData.length);
   return allData.map(mapBattleRow);
 };
 

@@ -189,16 +189,21 @@ export default function EmceesManagementPage() {
     let to = PAGE_SIZE - 1;
     let hasMore = true;
 
+    console.log("Realtime Debug: fetchEmcees started!");
     while (hasMore) {
-      const { data, error } = await supabase
-        .from("emcees")
-        .select(emceeSelectQuery)
-        .order("created_at", { ascending: false })
-        .range(from, to);
+      console.log(`Realtime Debug: Fetching emcees from ${from} to ${to}...`);
+      try {
+        const { data, error } = await supabase
+          .from("emcees")
+          .select(emceeSelectQuery)
+          .order("created_at", { ascending: false })
+          .range(from, to);
 
-      if (error) {
-        throw new Error(error.message || "Unable to fetch emcees.");
-      }
+        console.log(`Realtime Debug: Emcee Fetch returned. Error:`, error ? error.message : null, `Data length:`, data ? data.length : 0);
+
+        if (error) {
+          throw new Error(error.message || "Unable to fetch emcees.");
+        }
 
       if (data && data.length > 0) {
         allData = [...allData, ...data];
@@ -211,8 +216,13 @@ export default function EmceesManagementPage() {
       } else {
         hasMore = false;
       }
+      } catch (err) {
+        console.error("Realtime Debug: Emcee catch block error:", err);
+        throw err;
+      }
     }
 
+    console.log("Realtime Debug: fetchEmcees completed! Total items:", allData.length);
     return allData.map(mapEmceeRow);
   };
 
