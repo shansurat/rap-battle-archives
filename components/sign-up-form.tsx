@@ -8,19 +8,20 @@ import { Label } from "@/components/ui/label";
 import { useState } from "react";
 import { CheckSquare } from "@/components/ui/icons";
 import { Checkbox } from "@/components/ui/checkbox";
+import { Eye, EyeOff } from "lucide-react";
 
 interface SignUpFormProps extends React.ComponentPropsWithoutRef<"div"> {
-  onSwitch?: () => void;
 }
 
 export function SignUpForm({
   className,
-  onSwitch,
   ...props
 }: SignUpFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
+  const [showRepeatPassword, setShowRepeatPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -76,11 +77,6 @@ export function SignUpForm({
 
   return (
     <div className={cn("flex flex-col gap-6 w-full text-white", className)} {...props}>
-      <div className="flex flex-col space-y-1">
-        <h1 className="text-2xl font-black uppercase tracking-tighter text-white">
-          Join The Archives
-        </h1>
-      </div>
       <form onSubmit={handleSignUp}>
         <div className="flex flex-col gap-5">
           <div className="grid gap-2">
@@ -98,27 +94,45 @@ export function SignUpForm({
             <div className="flex items-center">
               <Label htmlFor="password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Password</Label>
             </div>
-            <Input
-              id="password"
-              type="password"
-              required
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
-            />
+            <div className="relative">
+              <Input
+                id="password"
+                type={showPassword ? "text" : "password"}
+                required
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 pr-10 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors"
+              >
+                {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           <div className="grid gap-2">
             <div className="flex items-center">
               <Label htmlFor="repeat-password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Repeat Password</Label>
             </div>
-            <Input
-              id="repeat-password"
-              type="password"
-              required
-              value={repeatPassword}
-              onChange={(e) => setRepeatPassword(e.target.value)}
-              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
-            />
+            <div className="relative">
+              <Input
+                id="repeat-password"
+                type={showRepeatPassword ? "text" : "password"}
+                required
+                value={repeatPassword}
+                onChange={(e) => setRepeatPassword(e.target.value)}
+                className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 pr-10 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
+              />
+              <button
+                type="button"
+                onClick={() => setShowRepeatPassword(!showRepeatPassword)}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors"
+              >
+                {showRepeatPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+              </button>
+            </div>
           </div>
           
           <div className="flex flex-col gap-4 mt-2">
@@ -158,19 +172,10 @@ export function SignUpForm({
             <Button 
               type="submit" 
               disabled={isLoading}
-              className="bg-white text-black hover:bg-neutral-200 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
+              className="w-full bg-white text-black hover:bg-neutral-200 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
             >
               {isLoading ? "Wait..." : "Sign Up"}
             </Button>
-            {onSwitch && (
-              <button 
-                type="button" 
-                onClick={onSwitch}
-                className="text-xs text-neutral-500 hover:text-white transition-colors underline-offset-4 hover:underline"
-              >
-                Already have an account? Sign in
-              </button>
-            )}
           </div>
         </div>
       </form>

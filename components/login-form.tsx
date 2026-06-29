@@ -8,18 +8,18 @@ import { Label } from "@/components/ui/label";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
+import { Eye, EyeOff } from "lucide-react";
 
 interface LoginFormProps extends React.ComponentPropsWithoutRef<"div"> {
-  onSwitch?: () => void;
 }
 
 export function LoginForm({
   className,
-  onSwitch,
   ...props
 }: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isUnconfirmed, setIsUnconfirmed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
@@ -82,79 +82,75 @@ export function LoginForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6 w-full text-white", className)} {...props}>
-      <div className="flex flex-col space-y-1">
-        <h1 className="text-2xl font-black uppercase tracking-tighter text-white">
-          Welcome Back
-        </h1>
-      </div>
-      <form onSubmit={handleLogin}>
-        <div className="flex flex-col gap-5">
-          <div className="grid gap-2">
-            <Label htmlFor="email" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Email address</Label>
-            <Input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
-            />
+    <div className={cn("flex flex-col gap-4 w-full text-white", className)} {...props}>
+      <form onSubmit={handleLogin} className="flex flex-col sm:flex-row gap-4 items-end w-full">
+        <div className="grid gap-2 w-full sm:flex-1">
+          <Label htmlFor="email" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Email address</Label>
+          <Input
+            id="email"
+            type="email"
+            required
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            className="bg-black border border-neutral-800 text-white rounded-none h-10 px-3 focus-visible:ring-1 focus-visible:ring-neutral-700 transition-colors w-full"
+          />
+        </div>
+        <div className="grid gap-2 w-full sm:flex-1 relative">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Password</Label>
+            <Link
+              href="/auth/forgot-password"
+              className="text-[10px] tracking-wider text-neutral-500 hover:text-white transition-colors"
+            >
+              FORGOTTEN?
+            </Link>
           </div>
-          <div className="grid gap-2">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Password</Label>
-              <Link
-                href="/auth/forgot-password"
-                className="text-xs text-neutral-500 hover:text-white transition-colors"
-              >
-                Forgot?
-              </Link>
-            </div>
+          <div className="relative">
             <Input
               id="password"
-              type="password"
+              type={showPassword ? "text" : "password"}
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
+              className="bg-black border border-neutral-800 text-white rounded-none h-10 px-3 pr-10 focus-visible:ring-1 focus-visible:ring-neutral-700 transition-colors w-full"
             />
-          </div>
-          
-          {error && <p className="text-sm text-neutral-400 font-medium">{error}</p>}
-          {resendSuccess && <p className="text-sm text-green-500 font-medium">Verification email sent! Please check your inbox.</p>}
-          
-          <div className="flex items-center gap-4 mt-2">
-            <Button 
-              type="submit" 
-              disabled={isLoading || isResending}
-              className="bg-white text-black hover:bg-neutral-200 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
+            <button
+              type="button"
+              onClick={() => setShowPassword(!showPassword)}
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors"
             >
-              {isLoading ? "Wait..." : "Sign In"}
-            </Button>
-            {isUnconfirmed && !resendSuccess && (
-              <Button
-                type="button"
-                onClick={handleResend}
-                disabled={isResending}
-                className="bg-transparent border border-white text-white hover:bg-white hover:text-black rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
-              >
-                {isResending ? "Sending..." : "Resend Email"}
-              </Button>
-            )}
-            {onSwitch && (
-              <button 
-                type="button" 
-                onClick={onSwitch}
-                className="text-xs text-neutral-500 hover:text-white transition-colors underline-offset-4 hover:underline"
-              >
-                Don&apos;t have an account? Sign up
-              </button>
-            )}
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
           </div>
         </div>
+        
+        <Button 
+          type="submit" 
+          disabled={isLoading || isResending}
+          className="bg-white text-black hover:bg-neutral-200 rounded-none h-10 text-[10px] tracking-widest uppercase font-bold transition-colors px-6 w-full sm:w-auto"
+        >
+          {isLoading ? "Wait..." : "Sign In"}
+        </Button>
       </form>
+      
+      {/* Error and Resend UI */}
+      {(error || resendSuccess) && (
+        <div className="flex flex-col sm:flex-row items-center gap-4 justify-between w-full border-t border-neutral-800 pt-4 mt-2">
+          {error && <p className="text-xs text-neutral-400 font-medium">{error}</p>}
+          {resendSuccess && <p className="text-xs text-green-500 font-medium">Verification email sent! Please check your inbox.</p>}
+          
+          {isUnconfirmed && !resendSuccess && (
+            <Button
+              type="button"
+              onClick={handleResend}
+              disabled={isResending}
+              className="bg-transparent border border-white text-white hover:bg-white hover:text-black rounded-none h-8 text-[10px] tracking-widest uppercase font-bold transition-colors px-4 w-full sm:w-auto"
+            >
+              {isResending ? "Sending..." : "Resend Email"}
+            </Button>
+          )}
+        </div>
+      )}
     </div>
   );
 }
-

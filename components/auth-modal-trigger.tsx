@@ -3,31 +3,37 @@
 import { useState } from "react";
 import { Button } from "./ui/button";
 import { AuthModal } from "./auth-modal";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { LoginForm } from "./login-form";
 
 export function AuthModalTrigger() {
-  const [isOpen, setIsOpen] = useState(false);
-  const [activeTab, setActiveTab] = useState<"login" | "sign-up">("login");
-
-  const handleOpen = (tab: "login" | "sign-up") => {
-    setActiveTab(tab);
-    setIsOpen(true);
-  };
+  const [isSignUpOpen, setIsSignUpOpen] = useState(false);
+  const [isSignInOpen, setIsSignInOpen] = useState(false);
 
   return (
     <>
       <div className="flex gap-2">
-        <Button size="sm" variant={"outline"} onClick={() => handleOpen("login")}>
-          Sign in
-        </Button>
-        <Button size="sm" variant={"default"} onClick={() => handleOpen("sign-up")}>
+        <Popover open={isSignInOpen} onOpenChange={setIsSignInOpen}>
+          <PopoverTrigger asChild>
+            <Button size="sm" variant={"outline"} className="rounded-none font-bold uppercase tracking-widest text-[10px]">
+              Sign in
+            </Button>
+          </PopoverTrigger>
+          <PopoverContent 
+            align="end"
+            sideOffset={12}
+            className="w-[90vw] sm:w-[600px] p-6 bg-neutral-950 border border-neutral-800 text-white rounded-none"
+          >
+            <LoginForm />
+          </PopoverContent>
+        </Popover>
+        <Button size="sm" variant={"default"} onClick={() => setIsSignUpOpen(true)} className="rounded-none font-bold uppercase tracking-widest text-[10px]">
           Sign up
         </Button>
       </div>
       <AuthModal 
-        isOpen={isOpen} 
-        onOpenChange={setIsOpen} 
-        activeTab={activeTab}
-        onTabChange={setActiveTab}
+        isOpen={isSignUpOpen} 
+        onOpenChange={setIsSignUpOpen} 
       />
     </>
   );
