@@ -97,9 +97,7 @@ export function AdminSidebar({
 
   const handleSignOut = async () => {
     try {
-      const { error } = await supabase.auth.signOut();
-      if (error) throw error;
-
+      await fetch("/api/auth/logout", { method: "POST" });
       router.push("/");
       router.refresh();
       toast.success("Signed out successfully");
