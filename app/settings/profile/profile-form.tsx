@@ -1,6 +1,6 @@
 "use client";
 
-import { updateProfile } from "./actions";
+import { updateProfile, updateEmail } from "./actions";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
@@ -183,26 +183,17 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
 
     setIsVerifying(true);
 
-    // Attempt re-auth
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email: user.email,
-      password: passwordInput,
-    });
+    // Perform re-auth and email update via Server Action
+    const { error } = await updateEmail(passwordInput, pendingData.email);
 
-    if (authError) {
+    if (error === "Incorrect password") {
       toast.error("Authentication failed", { description: "Incorrect password" });
       setIsVerifying(false);
       return;
     }
 
-    // Auth succeeded, update email instantly
-    const { error: updateError } = await supabase.auth.updateUser(
-      { email: pendingData.email },
-      { emailRedirectTo: `${window.location.origin}/settings/profile` }
-    );
-
-    if (updateError) {
-      toast.error("Failed to update email", { description: updateError.message });
+    if (error) {
+      toast.error("Failed to update email", { description: error });
       setIsVerifying(false);
       return;
     }
