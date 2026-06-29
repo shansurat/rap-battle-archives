@@ -68,7 +68,6 @@ Deno.serve(async (req) => {
               event_id: record.event_id,
               is_promo: record.is_promo,
               is_tryout: record.is_tryout,
-              view_count: record.view_count,
               winner: record.winner,
             }
           };

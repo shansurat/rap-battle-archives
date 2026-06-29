@@ -120,6 +120,7 @@ Deno.serve(async (req) => {
       const videoParts = Array.isArray(row.battle_youtube_parts)
         ? [...row.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
         : [];
+      
       const primaryPart = videoParts[0] || null;
       const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
       const youtubeId = primaryVideo?.youtube_id || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].youtube_id : null);

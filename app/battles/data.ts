@@ -73,7 +73,7 @@ export const getCachedBattles = unstable_cache(
 
     return data || [];
   },
-  ["battles-archive-list-v7"],
+  ["battles-archive-list-v10"],
   { revalidate: 3600, tags: ["battles"] }
 );
 

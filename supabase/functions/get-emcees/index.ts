@@ -74,7 +74,7 @@ Deno.serve(async (req) => {
         bpPromises.push(
           supabase
             .from("battle_participants")
-            .select("emcee_id, team_side, is_unofficial, battle:battle_id(id, winner, match_format, view_count, is_tryout, tournament_battles(tournament_id, stage), battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at)))")
+            .select("emcee_id, team_side, is_unofficial, battle:battle_id(id, winner, match_format, is_tryout, tournament_battles(tournament_id, stage), battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at, view_count)))")
             .range(i * SUPABASE_PAGE_SIZE, (i + 1) * SUPABASE_PAGE_SIZE - 1)
         );
       }
@@ -108,8 +108,15 @@ Deno.serve(async (req) => {
         if (battle?.id) {
           if (!battleCounts.get(row.emcee_id)!.has(battle.id)) {
             battleCounts.get(row.emcee_id)!.add(battle.id);
-            if (battle.view_count) {
-              totalViews.set(row.emcee_id, (totalViews.get(row.emcee_id) || 0) + battle.view_count);
+            // Sum view_count from youtube_videos via battle_youtube_parts
+            const parts = Array.isArray(battle.battle_youtube_parts) ? battle.battle_youtube_parts : [];
+            let battleViews = 0;
+            for (const part of parts) {
+              const video = Array.isArray(part?.youtube_video) ? part.youtube_video[0] : part?.youtube_video;
+              if (video?.view_count) battleViews += Number(video.view_count) || 0;
+            }
+            if (battleViews > 0) {
+              totalViews.set(row.emcee_id, (totalViews.get(row.emcee_id) || 0) + battleViews);
             }
             const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
             if (!row.is_unofficial && !battle.is_tryout) {
