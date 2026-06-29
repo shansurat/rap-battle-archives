@@ -351,111 +351,27 @@ export function useEmceeOptions(search: string = "", shouldFetch: boolean = true
   return useSWR(
     shouldFetch ? `dropdown-emcee-options-${search}` : null,
     async () => {
-      const supabase = createClient();
-      let query = supabase
-        .from("emcees")
-        .select(`
-          id,
-          stage_name,
-          real_name,
-          status,
-          images:avatar_id (
-            public_url,
-            alt_text
-          ),
-          battle_participants (
-            battle:battle_id (
-              event:event_id (organization_id),
-              tournament_battles (
-                tournament:tournament_id (organization_id)
-              ),
-              division:division_id (organization_id)
-            )
-          ),
-          emcee_crews (
-            count
-          )
-        `, { count: "exact" })
-        .neq("status", "merged");
+      // Import dynamically to avoid circular dependencies or client/server boundary issues
+      const { loadMoreEmcees } = await import("@/app/emcees/actions");
+      const { emcees, totalCount } = await loadMoreEmcees({ searchQuery: search });
+      
+      const emceeOptionsMapped = emcees.map((emcee: any) => ({
+        id: emcee.id,
+        stage_name: emcee.stageName || null,
+        real_name: emcee.realName || null,
+        avatar_url: emcee.avatarUrl || null,
+        avatar_alt_text: emcee.avatarAltText || null,
+        battle_count: emcee.battlesCount || 0,
+        organization_count: 0, // Fallback for UI
+        crew_count: emcee.crews?.length || 0,
+      })) as EmceeOption[];
 
-      const isSearching = !!(search && search.trim());
-      if (isSearching) {
-        query = query.or(`stage_name.ilike.%${search}%,real_name.ilike.%${search}%`);
-      }
-
-      query = query.order("stage_name", { ascending: true });
-
-      if (isSearching) {
-        query = query.limit(5);
-      }
-
-      const { data, error, count } = await query;
-
-      if (error || !data) {
-        console.error("Error loading emcees:", error);
-        return { emcees: [], totalCount: 0 };
-      }
-
-      interface EmceeQueryResult {
-        id: string;
-        stage_name: string | null;
-        real_name: string | null;
-        status: string | null;
-        images: {
-          public_url: string | null;
-          alt_text: string | null;
-        } | null;
-        battle_participants: Array<{
-          battle: {
-            event: { organization_id: string | null } | null;
-            tournament_battles: Array<{ tournament: { organization_id: string | null } | null }> | null;
-            division: { organization_id: string | null } | null;
-          } | null;
-        }> | null;
-        emcee_crews: Array<{ count: number }> | null;
-      }
-
-      const emceeData = data as unknown as EmceeQueryResult[];
-
-      const emceeOptionsMapped = emceeData.map((emcee) => {
-        // Calculate battle count
-        const battle_count = emcee.battle_participants?.length || 0;
-
-        // Calculate crew count
-        const crew_count = emcee.emcee_crews?.[0]?.count || 0;
-
-        // Calculate distinct organization count
-        const orgIds = new Set<string>();
-        emcee.battle_participants?.forEach((bp) => {
-          const b = bp.battle;
-          if (!b) return;
-          const eventOrg = b.event?.organization_id;
-          const divOrg = b.division?.organization_id;
-          if (eventOrg) orgIds.add(eventOrg);
-          if (divOrg) orgIds.add(divOrg);
-          b.tournament_battles?.forEach((tb: any) => {
-             if (tb.tournament?.organization_id) {
-                orgIds.add(tb.tournament.organization_id);
-             }
-          });
-        });
-        const organization_count = orgIds.size;
-
-        return {
-          id: emcee.id,
-          stage_name: emcee.stage_name || null,
-          real_name: emcee.real_name || null,
-          avatar_url: emcee.images?.public_url || null,
-          avatar_alt_text: emcee.images?.alt_text || null,
-          battle_count,
-          organization_count,
-          crew_count,
-        };
-      }) as EmceeOption[];
-
+      // Apply limit
+      const limit = search && search.trim() ? 5 : 20;
+      
       return {
-        emcees: emceeOptionsMapped,
-        totalCount: count ?? emceeOptionsMapped.length,
+        emcees: emceeOptionsMapped.slice(0, limit),
+        totalCount: totalCount,
       };
     },
     { revalidateOnFocus: false, dedupingInterval: 300000 }
@@ -466,86 +382,22 @@ export function useSelectedEmcee(emceeId: string | null, shouldFetch: boolean = 
   return useSWR(
     shouldFetch && emceeId ? `selected-emcee-${emceeId}` : null,
     async () => {
-      const supabase = createClient();
-      const { data, error } = await supabase
-        .from("emcees")
-        .select(`
-          id,
-          stage_name,
-          real_name,
-          status,
-          images:avatar_id (
-            public_url,
-            alt_text
-          ),
-          battle_participants (
-            battle:battle_id (
-              event:event_id (organization_id),
-              tournament_battles (
-                tournament:tournament_id (organization_id)
-              ),
-              division:division_id (organization_id)
-            )
-          ),
-          emcee_crews (
-            count
-          )
-        `)
-        .eq("id", emceeId)
-        .single();
-
-      if (error || !data) return null;
-
-      interface EmceeSingleResult {
-        id: string;
-        stage_name: string | null;
-        real_name: string | null;
-        status: string | null;
-        images: {
-          public_url: string | null;
-          alt_text: string | null;
-        } | null;
-        battle_participants: Array<{
-          battle: {
-            event: { organization_id: string | null } | null;
-            tournament_battles: Array<{ tournament: { organization_id: string | null } | null }> | null;
-            division: { organization_id: string | null } | null;
-          } | null;
-        }> | null;
-        emcee_crews: Array<{ count: number }> | null;
-      }
-
-      const emcee = data as unknown as EmceeSingleResult;
-
-      // Calculate counts for selected emcee
-      const battle_count = emcee.battle_participants?.length || 0;
-      const crew_count = emcee.emcee_crews?.[0]?.count || 0;
-
-      const orgIds = new Set<string>();
-      emcee.battle_participants?.forEach((bp) => {
-        const b = bp.battle;
-        if (!b) return;
-        const eventOrg = b.event?.organization_id;
-        const divOrg = b.division?.organization_id;
-        if (eventOrg) orgIds.add(eventOrg);
-        if (divOrg) orgIds.add(divOrg);
-        b.tournament_battles?.forEach((tb: any) => {
-           if (tb.tournament?.organization_id) {
-              orgIds.add(tb.tournament.organization_id);
-           }
-        });
-      });
-      const organization_count = orgIds.size;
+      if (!emceeId) return null;
+      
+      const { getEmceeById } = await import("@/app/emcees/actions");
+      const emcee = await getEmceeById(emceeId);
+      
+      if (!emcee) return null;
 
       return {
         id: emcee.id,
-        stage_name: emcee.stage_name || null,
-        real_name: emcee.real_name || null,
-        avatar_url: emcee.images?.public_url || null,
-        avatar_alt_text: emcee.images?.alt_text || null,
-        battle_count,
-        organization_count,
-        crew_count,
+        stage_name: emcee.stageName || null,
+        real_name: emcee.realName || null,
+        avatar_url: emcee.avatarUrl || null,
+        avatar_alt_text: emcee.avatarAltText || null,
+        battle_count: emcee.battlesCount || 0,
+        organization_count: 0,
+        crew_count: emcee.crews?.length || 0,
       } as EmceeOption;
     },
     { revalidateOnFocus: false, dedupingInterval: 300000 }

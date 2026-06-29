@@ -6,9 +6,10 @@ type Props = {
   id: number;
   value: string;
   onValueChange: (val: string) => void;
+  disabledIds?: string[];
 };
 
-export function SortableEmceeSlot({ id, value, onValueChange }: Props) {
+export function SortableEmceeSlot({ id, value, onValueChange, disabledIds }: Props) {
   const {
     attributes,
     listeners,
@@ -34,7 +35,7 @@ export function SortableEmceeSlot({ id, value, onValueChange }: Props) {
       className={`touch-none cursor-grab active:cursor-grabbing ${isDragging ? 'opacity-60 scale-105 shadow-xl' : ''}`}
     >
       <div className={isDragging ? 'pointer-events-none' : ''}>
-        <FavoriteEmceeSlot value={value} onValueChange={onValueChange} />
+        <FavoriteEmceeSlot value={value} onValueChange={onValueChange} disabledIds={disabledIds} />
       </div>
     </div>
   );

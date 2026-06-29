@@ -172,3 +172,13 @@ export async function loadMoreEmcees({
     hasNextPage: to + 1 < count,
   };
 }
+
+export async function getEmceeById(id: string) {
+  try {
+    const mappedEmcees = await getCachedEmcees();
+    return mappedEmcees.find(e => e.id === id) || null;
+  } catch (error) {
+    console.error("Failed to fetch emcee by ID", error);
+    return null;
+  }
+}

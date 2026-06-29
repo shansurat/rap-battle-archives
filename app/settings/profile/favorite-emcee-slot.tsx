@@ -51,15 +51,16 @@ const emceeDisplayName = (emcee: { stage_name: string | null; real_name: string 
 type FavoriteEmceeSlotProps = {
   value: string;
   onValueChange: (emceeId: string) => void;
+  disabledIds?: string[];
 };
 
-export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotProps) {
+export function FavoriteEmceeSlot({ value, onValueChange, disabledIds }: FavoriteEmceeSlotProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch] = useDebounce(search, 250);
 
   const { data: selectedEmceeData } = useSelectedEmcee(value, !!value);
-  const { data, isLoading: internalLoading } = useEmceeOptions(debouncedSearch, open);
+  const { data, isLoading: internalLoading } = useEmceeOptions(debouncedSearch, open && debouncedSearch.trim().length > 0);
 
   const internalEmceeOptions = data?.emcees || [];
   const displayOptions = internalEmceeOptions.slice(0, 5);
@@ -174,17 +175,24 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
               </div>
             ) : (
               <div className="flex flex-col">
-                {displayOptions.map((emcee) => (
+                {displayOptions.map((emcee) => {
+                  const isSelected = value === emcee.id;
+                  const isAlreadyPicked = disabledIds?.includes(emcee.id) && !isSelected;
+                  
+                  return (
                   <button
                     key={emcee.id}
                     type="button"
+                    disabled={isAlreadyPicked}
                     onClick={() => {
+                      if (isAlreadyPicked) return;
                       onValueChange(emcee.id);
                       setOpen(false);
                     }}
                     className={cn(
                       "flex items-center gap-3 w-full px-6 py-2 rounded-none hover:bg-neutral-900 transition-colors text-left",
-                      value === emcee.id && "bg-neutral-900"
+                      isSelected && "bg-neutral-900",
+                      isAlreadyPicked && "opacity-50 cursor-not-allowed hover:bg-transparent"
                     )}
                   >
                     {emcee.avatar_url ? (
@@ -211,12 +219,13 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
                         {emceeDisplayName(emcee)}
                       </span>
                       <span className="text-sm text-neutral-400 mt-0.5">
-                        {emcee.battle_count} {emcee.battle_count === 1 ? "battle" : "battles"}
+                        {isAlreadyPicked ? "Already selected" : `${emcee.battle_count} ${emcee.battle_count === 1 ? "battle" : "battles"}`}
                       </span>
                     </div>
-                    {value === emcee.id && <Check className="h-4 w-4 text-white ml-auto" />}
+                    {isSelected && <Check className="h-4 w-4 text-white ml-auto" />}
                   </button>
-                ))}
+                  );
+                })}
               </div>
             )}
           </div>

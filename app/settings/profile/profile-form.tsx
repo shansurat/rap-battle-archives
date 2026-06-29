@@ -1,9 +1,10 @@
 "use client";
 
+import { updateProfile } from "./actions";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useState } from "react";
+import { useState, useId } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { HelpCircle } from "lucide-react";
@@ -37,6 +38,7 @@ const profileFormSchema = z.object({
   favorite_emcee_2_id: z.string().nullable().optional(),
   favorite_emcee_3_id: z.string().nullable().optional(),
   favorite_emcee_4_id: z.string().nullable().optional(),
+  favorite_emcee_5_id: z.string().nullable().optional(),
 });
 
 type ProfileFormValues = z.infer<typeof profileFormSchema>;
@@ -45,11 +47,12 @@ import { useRouter } from "next/navigation";
 
 export function ProfileForm({ user, profile }: { user: any; profile: any }) {
   const [isPending, setIsPending] = useState(false);
-  const [slotOrder, setSlotOrder] = useState([1, 2, 3, 4]);
+  const [slotOrder, setSlotOrder] = useState([1, 2, 3, 4, 5]);
   const [showPasswordModal, setShowPasswordModal] = useState(false);
   const [passwordInput, setPasswordInput] = useState("");
   const [isVerifying, setIsVerifying] = useState(false);
   const [pendingData, setPendingData] = useState<ProfileFormValues | null>(null);
+  const dndId = useId();
 
   const supabase = createClient();
   const router = useRouter();
@@ -59,14 +62,30 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
     useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
   );
 
+  function compactSlots(currentOrder: number[], overrides: Record<string, string | null> = {}) {
+    // 1. Extract values to see which slots are filled
+    const getValue = (slotNum: number) => {
+      const key = `favorite_emcee_${slotNum}_id`;
+      return overrides[key] !== undefined ? overrides[key] : form.getValues(key as any);
+    };
+
+    // 2. Separate filled slots and empty slots to maintain "flush left"
+    const filled = currentOrder.filter(slotNum => !!getValue(slotNum));
+    const empty = currentOrder.filter(slotNum => !getValue(slotNum));
+    
+    // 3. Reorder the visual slots so empty ones are pushed to the back
+    const newOrder = [...filled, ...empty];
+    setSlotOrder(newOrder);
+  }
+
   function handleDragEnd(event: any) {
     const { active, over } = event;
     if (over && active.id !== over.id) {
-      setSlotOrder((items) => {
-        const oldIndex = items.indexOf(active.id);
-        const newIndex = items.indexOf(over.id);
-        return arrayMove(items, oldIndex, newIndex);
-      });
+      const oldIndex = slotOrder.indexOf(active.id);
+      const newIndex = slotOrder.indexOf(over.id);
+      const newOrder = arrayMove(slotOrder, oldIndex, newIndex);
+      // Compact the dragged order to flush left
+      compactSlots(newOrder);
     }
   }
 
@@ -84,6 +103,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
       favorite_emcee_2_id: profile?.favorite_emcee_2_id || null,
       favorite_emcee_3_id: profile?.favorite_emcee_3_id || null,
       favorite_emcee_4_id: profile?.favorite_emcee_4_id || null,
+      favorite_emcee_5_id: profile?.favorite_emcee_5_id || null,
     },
   });
 
@@ -92,6 +112,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
       username: data.username,
       given_name: data.given_name,
       family_name: data.family_name,
+      email: data.email,
       location: data.location,
       website: data.website,
       bio: data.bio,
@@ -99,15 +120,17 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
       favorite_emcee_2_id: (data as any)[`favorite_emcee_${slotOrder[1]}_id`] || null,
       favorite_emcee_3_id: (data as any)[`favorite_emcee_${slotOrder[2]}_id`] || null,
       favorite_emcee_4_id: (data as any)[`favorite_emcee_${slotOrder[3]}_id`] || null,
+      favorite_emcee_5_id: (data as any)[`favorite_emcee_${slotOrder[4]}_id`] || null,
     };
 
     const updates: any = {};
     for (const key in newProfileData) {
+      if (key === "email") continue; // Email is handled by Supabase Auth, not the profiles table
+      
       let originalValue = profile?.[key] ?? "";
       const newValue = newProfileData[key] ?? "";
 
       if (originalValue !== newValue) {
-        console.log("hasChanges triggered by:", key, "original:", originalValue, "new:", newValue);
         updates[key] = newValue === "" ? null : newValue;
       }
     }
@@ -123,21 +146,20 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
 
     try {
       if (!user?.id) throw new Error("User ID is missing.");
-
-      const { error } = await supabase
-        .from("profiles")
-        .update(updates)
-        .eq("id", user.id);
+      
+      const { error } = await updateProfile(user.id, updates);
 
       if (error) {
-        toast.error("Failed to update profile", { description: error.message });
+        toast.error("Failed to update profile", { description: error });
         return;
       }
 
       toast.success("Profile updated successfully");
+      form.reset(newProfileData);
+      setSlotOrder([1, 2, 3, 4, 5]);
       router.refresh();
     } catch (err: any) {
-      console.error(err);
+      console.error("Error in executeProfileUpdate:", err);
       toast.error("An unexpected error occurred", { description: err?.message || "Unknown error" });
     } finally {
       setIsPending(false);
@@ -197,7 +219,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
   }
 
   const { isDirty } = form.formState;
-  const isOrderDirty = slotOrder.join() !== "1,2,3,4";
+  const isOrderDirty = slotOrder.join() !== "1,2,3,4,5";
   const hasChanges = isDirty || isOrderDirty;
 
   return (
@@ -324,10 +346,19 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
                 Favorite Emcees
               </h2>
             </div>
-            <DndContext sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
+            <DndContext id={dndId} sensors={sensors} collisionDetection={closestCenter} onDragEnd={handleDragEnd}>
               <SortableContext items={slotOrder} strategy={horizontalListSortingStrategy}>
-                <div className="grid grid-cols-4 gap-2">
-                  {slotOrder.map((slotNum) => (
+                <div className="grid grid-cols-5 gap-2">
+                  {slotOrder.map((slotNum) => {
+                    const selectedEmceeIds = [
+                      form.watch("favorite_emcee_1_id"),
+                      form.watch("favorite_emcee_2_id"),
+                      form.watch("favorite_emcee_3_id"),
+                      form.watch("favorite_emcee_4_id"),
+                      form.watch("favorite_emcee_5_id"),
+                    ].filter(Boolean) as string[];
+
+                    return (
                     <Controller
                       key={slotNum}
                       control={form.control}
@@ -336,16 +367,21 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
                         <SortableEmceeSlot
                           id={slotNum}
                           value={field.value || ""}
-                          onValueChange={field.onChange}
+                          disabledIds={selectedEmceeIds}
+                          onValueChange={(val) => {
+                            field.onChange(val);
+                            compactSlots(slotOrder, { [`favorite_emcee_${slotNum}_id`]: val });
+                          }}
                         />
                       )}
                     />
-                  ))}
+                    );
+                  })}
                 </div>
               </SortableContext>
             </DndContext>
             <p className="text-[11px] text-neutral-500">
-              Click a slot to search. Drag to reorder your Mount Rushmore.
+              Click a slot to search. Drag to reorder your top 5.
             </p>
           </div>
 
