@@ -63,8 +63,8 @@ export const getFeaturedEmcees = unstable_cache(
     
     return [...mappedEmcees]
       .sort((a, b) => (b.latestBattlePublishedMs || 0) - (a.latestBattlePublishedMs || 0))
-      .slice(0, 4);
+      .slice(0, 5);
   },
-  ["emcees-featured-v2"],
+  ["emcees-featured-v3"],
   { revalidate: 3600, tags: ["emcees"] }
 );

@@ -19,9 +19,9 @@ export function BrowseDropdowns({
     <div className="flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3 w-full sm:w-auto">
       <span className="hidden sm:inline-block text-[11px] font-bold uppercase tracking-widest text-muted-foreground shrink-0">Browse by</span>
 
-      <div className="grid grid-cols-2 sm:flex sm:items-center w-full sm:w-auto gap-px bg-border border border-border rounded-none sm:overflow-hidden">
+      <div className="grid grid-cols-2 sm:flex sm:items-center w-full sm:w-auto gap-px bg-neutral-800 border border-neutral-700/50 rounded-none sm:overflow-hidden">
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex items-center justify-between sm:justify-center gap-1 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground bg-background hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors shrink-0 outline-none cursor-pointer border-none">
+          <DropdownMenuTrigger className="flex items-center justify-between sm:justify-center gap-1 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-300 bg-neutral-900/80 hover:bg-neutral-800 hover:text-white data-[state=open]:bg-neutral-800 data-[state=open]:text-white transition-colors shrink-0 outline-none cursor-pointer border-none">
             Crew
             <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </DropdownMenuTrigger>
@@ -41,7 +41,7 @@ export function BrowseDropdowns({
         </DropdownMenu>
 
         <DropdownMenu>
-          <DropdownMenuTrigger className="flex items-center justify-between sm:justify-center gap-1 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-muted-foreground bg-background hover:bg-muted hover:text-foreground data-[state=open]:bg-muted data-[state=open]:text-foreground transition-colors shrink-0 outline-none cursor-pointer border-none">
+          <DropdownMenuTrigger className="flex items-center justify-between sm:justify-center gap-1 sm:gap-2 px-3 py-2 sm:px-4 sm:py-2 text-[11px] font-bold uppercase tracking-widest text-neutral-300 bg-neutral-900/80 hover:bg-neutral-800 hover:text-white data-[state=open]:bg-neutral-800 data-[state=open]:text-white transition-colors shrink-0 outline-none cursor-pointer border-none">
             Battles
             <ChevronDown className="w-3.5 h-3.5 opacity-50 shrink-0" />
           </DropdownMenuTrigger>

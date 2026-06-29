@@ -37,7 +37,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
   const upcoming = upcomingParam || "show";
   const fadeUnreleased = fadeUnreleasedParam === "true";
 
-  const PAGE_SIZE = 12;
+  const PAGE_SIZE = 15;
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 

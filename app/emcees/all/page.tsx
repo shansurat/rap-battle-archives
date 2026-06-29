@@ -180,7 +180,7 @@ async function EmceeBrowser({
     });
   }
 
-  const PAGE_SIZE = 12;
+  const PAGE_SIZE = 15;
   const initialEmcees = filtered.slice(0, PAGE_SIZE);
 
   return (
