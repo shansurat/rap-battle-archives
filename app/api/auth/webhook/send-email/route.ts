@@ -31,16 +31,15 @@ export async function POST(req: Request) {
     if (formattedSecret.startsWith("v1,")) {
       formattedSecret = formattedSecret.substring(3);
     }
-    // TEMPORARY BYPASS FOR DEBUGGING
-    // const wh = new Webhook(formattedSecret);
+    // RE-ENABLE SIGNATURE VERIFICATION
+    const wh = new Webhook(formattedSecret);
     
     let payload;
     try {
-      payload = JSON.parse(rawBody);
-      // payload = wh.verify(rawBody, headers) as any;
+      payload = wh.verify(rawBody, headers) as any;
     } catch (err) {
-      console.error("Payload parsing failed:", err);
-      return NextResponse.json({ error: "Invalid JSON" }, { status: 400 });
+      console.error("Webhook signature verification failed:", err);
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { user, email_data } = payload;
@@ -91,7 +90,7 @@ export async function POST(req: Request) {
     }
 
     const { data, error } = await resend.emails.send({
-      from: "The Archives <noreply@rapbattlearchives.com>",
+      from: "The Archives <noreply@rapbattlearchives.site>",
       to: [user.email],
       subject: subject,
       react: AuthEmail({
