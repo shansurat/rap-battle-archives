@@ -47,8 +47,11 @@ export async function POST(req: Request) {
     const actionType = email_data.email_action_type;
     const tokenHash = email_data.token_hash;
     const redirectTo = email_data.redirect_to;
-    // We assume the site_url in Supabase settings is properly set to the frontend URL
-    const siteUrl = email_data.site_url;
+    // Use the host from the incoming request to ensure it points to the Next.js frontend,
+    // since Supabase's internal site_url might be misconfigured to point to its own API.
+    const host = req.headers.get("x-forwarded-host") || req.headers.get("host");
+    const protocol = req.headers.get("x-forwarded-proto") || "https";
+    const siteUrl = `${protocol}://${host}`;
 
     const confirmUrl = `${siteUrl}/auth/confirm?token_hash=${tokenHash}&type=${actionType}&next=${encodeURIComponent(redirectTo)}`;
 
