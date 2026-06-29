@@ -18,6 +18,8 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { createClient } from "@/lib/supabase/client";
 import { AnimatePresence, motion } from "framer-motion";
 import { AuthModal } from "@/components/auth-modal";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { LoginForm } from "@/components/login-form";
 import { GlobalSearch } from "./global-search";
 
 export function SiteHeader() {
@@ -25,8 +27,8 @@ export function SiteHeader() {
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [authLoaded, setAuthLoaded] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
-  const [authModalTab, setAuthModalTab] = useState<"login" | "sign-up">("login");
+  const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
+  const [isSignInPopoverOpen, setIsSignInPopoverOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
 
   const isTransparentRoute = pathname.startsWith('/battle/') || pathname.startsWith('/events/');
@@ -182,12 +184,23 @@ export function SiteHeader() {
                 </DropdownMenuContent>
               </DropdownMenu>
             ) : (
-              <button onClick={() => { setAuthModalTab("login"); setIsAuthModalOpen(true); }} className={cn(
-                "hidden md:flex items-center justify-center w-10 h-10 outline-none transition-colors",
-                isTransparentRoute && !isScrolled ? "text-white hover:text-neutral-300" : "text-foreground hover:text-neutral-400"
-              )}>
-                <User className="w-5 h-5" />
-              </button>
+              <Popover open={isSignInPopoverOpen} onOpenChange={setIsSignInPopoverOpen}>
+                <PopoverTrigger asChild>
+                  <button className={cn(
+                    "hidden md:flex items-center justify-center w-10 h-10 outline-none transition-colors",
+                    isTransparentRoute && !isScrolled ? "text-white hover:text-neutral-300" : "text-foreground hover:text-neutral-400"
+                  )}>
+                    <User className="w-5 h-5" />
+                  </button>
+                </PopoverTrigger>
+                <PopoverContent 
+                  align="end"
+                  sideOffset={8}
+                  className="w-[90vw] sm:w-[600px] p-6 bg-neutral-950 border border-neutral-800 text-white rounded-none"
+                >
+                  <LoginForm />
+                </PopoverContent>
+              </Popover>
             )
           ) : (
             <div className="hidden md:block h-8 w-8 rounded-none bg-neutral-900/50 animate-pulse border border-neutral-800" />
@@ -310,11 +323,11 @@ export function SiteHeader() {
                   </div>
                 ) : (
                   <button
-                    onClick={() => { setIsMobileMenuOpen(false); setAuthModalTab("login"); setIsAuthModalOpen(true); }}
+                    onClick={() => { setIsMobileMenuOpen(false); setIsSignUpModalOpen(true); }}
                     className="flex items-center justify-center gap-3 w-full py-4 rounded-none bg-neutral-900 text-sm font-bold uppercase tracking-widest text-white active:bg-neutral-800 transition-colors"
                   >
                     <SquareUser className="w-5 h-5" />
-                    Sign In
+                    Sign Up
                   </button>
                 )
               ) : (
@@ -325,10 +338,8 @@ export function SiteHeader() {
         )}
       </AnimatePresence>
       <AuthModal 
-        isOpen={isAuthModalOpen} 
-        onOpenChange={setIsAuthModalOpen} 
-        activeTab={authModalTab}
-        onTabChange={setAuthModalTab}
+        isOpen={isSignUpModalOpen} 
+        onOpenChange={setIsSignUpModalOpen} 
       />
     </>
   );
