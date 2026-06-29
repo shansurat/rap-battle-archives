@@ -245,9 +245,9 @@ export function SiteHeader({
                   </Link>
                   <div className="bg-neutral-800 h-[1px] my-1 mx-0" />
                   {userProfile?.role === 'admin' || userProfile?.role === 'superadmin' ? (
-                    <Link href="/admin/emcees" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                    <a href="/admin/emcees" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
                       Admin Dashboard
-                    </Link>
+                    </a>
                   ) : null}
                   <Link href="/settings" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
                     Settings
@@ -397,13 +397,13 @@ export function SiteHeader({
                     </div>
                     
                     {(userProfile?.role === 'admin' || userProfile?.role === 'superadmin') && (
-                      <Link
+                      <a
                         href="/admin/emcees"
                         className="flex items-center gap-3 px-4 py-4 rounded-none text-sm font-bold uppercase tracking-widest text-neutral-300 active:bg-neutral-900/50 transition-colors"
                       >
                         <LayoutDashboard className="w-5 h-5" />
                         Admin Dashboard
-                      </Link>
+                      </a>
                     )}
                     
                     <Link
