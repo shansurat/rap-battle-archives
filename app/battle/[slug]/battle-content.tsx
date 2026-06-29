@@ -77,7 +77,7 @@ function RatingSidebarCard({ variant = "desktop", serverUser }: { variant?: "des
   }
 
   if (variant === "mobile") {
-    const avatarUrl = session.user?.user_metadata?.avatar_url;
+    const avatarUrl = session?.user?.user_metadata?.avatar_url;
     return (
       <button className="w-full bg-card hover:bg-accent transition-colors rounded-md py-2 px-3 flex items-center justify-between shadow-xl shadow-black/40 border border-white/10">
         <div className="flex items-center gap-2.5">
