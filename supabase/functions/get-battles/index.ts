@@ -126,8 +126,8 @@ Deno.serve(async (req) => {
       const youtubeId = primaryVideo?.youtube_id || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].youtube_id : null);
       const poster = Array.isArray(row.poster) ? row.poster[0] : row.poster;
       const coverImage = Array.isArray(row.cover_image) ? row.cover_image[0] : row.cover_image;
-      const isPoster = !youtubeId && !!poster?.public_url;
-      const thumbnailUrl = coverImage?.public_url || (youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : (poster?.public_url || null));
+      const isPoster = !youtubeId && !coverImage?.public_url && !!poster?.public_url;
+      const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : (coverImage?.public_url || poster?.public_url || null);
       const youtubePublishedAt = primaryVideo?.published_at || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].published_at : null);
       const safeEventDate = event?.date ? (typeof event.date === 'string' ? event.date.replace(" ", "T") : event.date) : null;
       const safeYoutubeDate = youtubePublishedAt ? (typeof youtubePublishedAt === 'string' ? youtubePublishedAt.replace(" ", "T") : youtubePublishedAt) : null;

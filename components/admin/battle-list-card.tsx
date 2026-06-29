@@ -70,16 +70,16 @@ export function BattleListCard({ battle, onUnlink, viewHref }: BattleListCardPro
   return (
     <div className="flex items-center p-2.5 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/50 transition-colors">
       <div className="relative w-24 h-16 shrink-0 rounded-none overflow-hidden mr-3 bg-black border border-neutral-800">
-        {battle.cover_image?.public_url ? (
+        {battle.youtube_id ? (
           <Image
-            src={battle.cover_image.public_url}
+            src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
             alt={battle.title}
             fill
             className="object-cover"
           />
-        ) : battle.youtube_id ? (
+        ) : battle.cover_image?.public_url ? (
           <Image
-            src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
+            src={battle.cover_image.public_url}
             alt={battle.title}
             fill
             className="object-cover"
