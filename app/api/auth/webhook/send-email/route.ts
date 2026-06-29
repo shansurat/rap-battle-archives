@@ -60,7 +60,7 @@ export async function POST(req: Request) {
     switch (actionType) {
       case "signup":
         subject = "Confirm your signup";
-        title = "Welcome to The Archives";
+        title = "Welcome to Rap Battle Archives";
         actionText = "Confirm your email";
         description = "You're one step away from joining Rap Battle Archives. Click the button below to verify your email address.";
         break;
@@ -90,7 +90,7 @@ export async function POST(req: Request) {
     }
 
     const { data, error } = await resend.emails.send({
-      from: "The Archives <noreply@rapbattlearchives.site>",
+      from: "Rap Battle Archives <noreply@rapbattlearchives.site>",
       to: [user.email],
       subject: subject,
       react: AuthEmail({
