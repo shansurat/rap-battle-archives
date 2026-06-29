@@ -77,7 +77,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
       username: profile?.username || "",
       given_name: profile?.given_name || "",
       family_name: profile?.family_name || "",
-      email: user?.email || "",
+      email: user?.new_email || user?.email || "",
       location: profile?.location || "",
       website: profile?.website || "",
       bio: profile?.bio || "",
@@ -138,8 +138,10 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
     router.refresh();
   }
 
+  const originalEmail = user?.new_email || user?.email || "";
+
   async function onSubmit(data: ProfileFormValues) {
-    if (data.email && data.email !== user.email) {
+    if (data.email && data.email !== originalEmail) {
       setPendingData(data);
       setShowPasswordModal(true);
       return;
@@ -190,7 +192,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
   const currentFormValues = form.watch();
 
   let hasChanges = false;
-  if (currentFormValues.email !== user.email) {
+  if (currentFormValues.email !== originalEmail) {
     hasChanges = true;
   } else {
     const newProfileData: any = {
@@ -264,7 +266,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
               <Label className="text-neutral-300 text-sm">Email address</Label>
               {user.new_email && (
                 <span className="text-[11px] font-medium text-amber-500 bg-amber-500/10 px-2 py-0.5 rounded-sm border border-amber-500/20">
-                  Pending confirmation: {user.new_email}
+                  Pending confirmation
                 </span>
               )}
             </div>
