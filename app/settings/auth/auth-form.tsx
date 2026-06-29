@@ -4,8 +4,8 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useState } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
+import { updatePasswordAction } from "./actions";
 import { useRouter } from "next/navigation";
 
 import { Input } from "@/components/ui/input";
@@ -27,7 +27,6 @@ type AuthFormValues = z.infer<typeof authFormSchema>;
 
 export function AuthForm({ user }: { user: any }) {
   const [isPending, setIsPending] = useState(false);
-  const supabase = createClient();
   const router = useRouter();
 
   const form = useForm<AuthFormValues>({
@@ -43,25 +42,15 @@ export function AuthForm({ user }: { user: any }) {
   async function onSubmit(data: AuthFormValues) {
     setIsPending(true);
 
-    // 1. Verify current password
-    const { error: authError } = await supabase.auth.signInWithPassword({
-      email: user.email,
-      password: data.currentPassword,
-    });
+    // Process entirely on the secure backend Server Action
+    const { error } = await updatePasswordAction(data.currentPassword, data.newPassword);
 
-    if (authError) {
-      toast.error("Authentication failed", { description: "Incorrect current password." });
-      setIsPending(false);
-      return;
-    }
-
-    // 2. Update to new password
-    const { error: updateError } = await supabase.auth.updateUser({
-      password: data.newPassword,
-    });
-
-    if (updateError) {
-      toast.error("Failed to update password", { description: updateError.message });
+    if (error) {
+      if (error === "Incorrect current password.") {
+        toast.error("Authentication failed", { description: error });
+      } else {
+        toast.error("Failed to update password", { description: error });
+      }
       setIsPending(false);
       return;
     }
