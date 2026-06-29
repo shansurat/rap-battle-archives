@@ -22,6 +22,11 @@ export async function POST(req: Request) {
       headers[key] = value;
     });
 
+    console.log("--- WEBHOOK DEBUG ---");
+    console.log("Headers:", JSON.stringify(headers, null, 2));
+    console.log("Raw Body:", rawBody);
+    console.log("---------------------");
+
     let formattedSecret = secret;
     if (formattedSecret.startsWith("v1,")) {
       formattedSecret = formattedSecret.substring(3);
