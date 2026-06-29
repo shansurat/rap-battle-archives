@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Suspense } from "react";
 import { Geist } from "next/font/google";
 import { ThemeProvider } from "next-themes";
 import "./globals.css";
@@ -75,9 +76,11 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
-          <HeaderWrapper>
-            <ServerSiteHeader />
-          </HeaderWrapper>
+          <Suspense>
+            <HeaderWrapper>
+              <ServerSiteHeader />
+            </HeaderWrapper>
+          </Suspense>
           {children}
           <Toaster richColors />
         </ThemeProvider>
