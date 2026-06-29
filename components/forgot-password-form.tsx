@@ -84,7 +84,7 @@ export function ForgotPasswordForm({
         <div className="mt-6 text-center text-xs">
           <span className="text-neutral-500">Already have an account? </span>
           <Link
-            href="/"
+            href="/emcees"
             className="text-neutral-400 hover:text-white transition-colors underline-offset-4 hover:underline"
           >
             Return to Home
