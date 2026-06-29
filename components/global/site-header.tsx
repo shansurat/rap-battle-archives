@@ -215,12 +215,16 @@ export function SiteHeader({
                         {userProfile?.username ? userProfile.username.charAt(0).toUpperCase() : "U"}
                       </AvatarFallback>
                     </Avatar>
-                    <span className="text-[11px] font-bold uppercase tracking-[0.2em] hidden lg:block">
-                      {userProfile?.username || "USER"}
-                    </span>
-                    {userProfile?.is_verified && (
-                      <BadgeCheck className="w-3.5 h-3.5 text-blue-400" />
-                    )}
+                    <div className="hidden lg:flex flex-col items-start leading-none justify-center">
+                      <span className="text-[11px] font-bold uppercase tracking-[0.2em]">
+                        {userProfile?.username || "USER"}
+                      </span>
+                      {userProfile && !userProfile.is_verified && (
+                        <span className="text-[9px] text-neutral-500 uppercase tracking-widest mt-0.5">
+                          Unverified
+                        </span>
+                      )}
+                    </div>
                   </div>
                   <ChevronDown className="w-3.5 h-3.5 text-neutral-500 group-hover/user-menu:text-neutral-300 ml-2" />
                 </button>
@@ -383,12 +387,16 @@ export function SiteHeader({
                         </AvatarFallback>
                       </Avatar>
                       <div className="flex flex-col flex-1 min-w-0 gap-1">
-                        <div className="flex items-center gap-1.5">
+                        <div className="flex items-center gap-1.5 flex-wrap">
                           <span className="text-sm font-bold text-neutral-200">{userProfile?.username || "User"}</span>
-                          {userProfile?.is_verified && <BadgeCheck className="w-4 h-4 text-blue-400" />}
                           {(userProfile?.role === 'admin' || userProfile?.role === 'superadmin') && (
                             <span className="px-1.5 py-0.5 rounded-sm bg-neutral-800 text-[9px] font-bold tracking-widest text-neutral-300 uppercase">
                               {userProfile.role}
+                            </span>
+                          )}
+                          {userProfile && !userProfile.is_verified && (
+                            <span className="text-[9px] text-neutral-500 uppercase tracking-widest">
+                              Unverified
                             </span>
                           )}
                         </div>
