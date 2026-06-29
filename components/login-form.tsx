@@ -21,7 +21,10 @@ export function LoginForm({
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
+  const [isUnconfirmed, setIsUnconfirmed] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
+  const [isResending, setIsResending] = useState(false);
+  const [resendSuccess, setResendSuccess] = useState(false);
 
   const router = useRouter();
 
@@ -30,20 +33,51 @@ export function LoginForm({
     const supabase = createClient();
     setIsLoading(true);
     setError(null);
+    setIsUnconfirmed(false);
+    setResendSuccess(false);
 
     try {
       const { error } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
-      if (error) throw error;
+      if (error) {
+        if (error.message.toLowerCase().includes("email not confirmed")) {
+          setIsUnconfirmed(true);
+        }
+        throw error;
+      }
       // Redirect to admin dashboard
       router.push("/admin/organizations");
 
-    } catch (error: unknown) {
-      setError(error instanceof Error ? error.message : "An error occurred");
+    } catch (error: any) {
+      setError(error.message || "An error occurred");
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const handleResend = async () => {
+    const supabase = createClient();
+    setIsResending(true);
+    setResendSuccess(false);
+    setError(null);
+
+    try {
+      const { error } = await supabase.auth.resend({
+        type: 'signup',
+        email,
+        options: {
+          emailRedirectTo: `${window.location.origin}/admin/organizations`
+        }
+      });
+      
+      if (error) throw error;
+      setResendSuccess(true);
+    } catch (error: any) {
+      setError(error.message || "Failed to resend email");
+    } finally {
+      setIsResending(false);
     }
   };
 
@@ -88,15 +122,26 @@ export function LoginForm({
           </div>
           
           {error && <p className="text-sm text-neutral-400 font-medium">{error}</p>}
+          {resendSuccess && <p className="text-sm text-green-500 font-medium">Verification email sent! Please check your inbox.</p>}
           
           <div className="flex items-center gap-4 mt-2">
             <Button 
               type="submit" 
-              disabled={isLoading}
+              disabled={isLoading || isResending}
               className="bg-white text-black hover:bg-neutral-200 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
             >
               {isLoading ? "Wait..." : "Sign In"}
             </Button>
+            {isUnconfirmed && !resendSuccess && (
+              <Button
+                type="button"
+                onClick={handleResend}
+                disabled={isResending}
+                className="bg-transparent border border-white text-white hover:bg-white hover:text-black rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
+              >
+                {isResending ? "Sending..." : "Resend Email"}
+              </Button>
+            )}
             {onSwitch && (
               <button 
                 type="button" 
