@@ -1,10 +1,10 @@
 "use client";
 
 import { useState, useRef, useCallback, useEffect } from "react";
-import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
+import { uploadAvatarAction, removeAvatarAction } from "../profile/actions";
 import { Loader2, ZoomIn, ZoomOut, RotateCw } from "lucide-react";
 import Cropper from "react-easy-crop";
 
@@ -54,7 +54,6 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
   }, []);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const supabase = createClient();
   const router = useRouter();
 
   // Reset optimistic state when the actual server profile updates
@@ -158,37 +157,15 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
       
       if (!croppedFile) throw new Error("Failed to crop image.");
 
-      // 2. Cleanup old avatars to prevent bucket bloat
-      const { data: oldFiles } = await supabase.storage.from("avatars").list(user.id);
-      if (oldFiles && oldFiles.length > 0) {
-        const filesToRemove = oldFiles.map((x) => `${user.id}/${x.name}`);
-        await supabase.storage.from("avatars").remove(filesToRemove);
-      }
+      // 2. Offload upload & db operations to the backend
+      const formData = new FormData();
+      formData.append("file", new File([croppedFile], "avatar.webp", { type: "image/webp" }));
 
-      // 3. Upload to storage
-      const fileExt = "webp"; // getCroppedImg returns webp blob
-      const fileName = `${user.id}/avatar_${Date.now()}.${fileExt}`;
+      const { error, publicUrl } = await uploadAvatarAction(formData);
 
-      const { error: uploadError } = await supabase.storage
-        .from("avatars")
-        .upload(fileName, croppedFile, { upsert: true });
+      if (error) throw new Error(error);
 
-      if (uploadError) throw uploadError;
-
-      // 4. Get public URL
-      const { data: { publicUrl } } = supabase.storage
-        .from("avatars")
-        .getPublicUrl(fileName);
-
-      // 5. Update profile
-      const { error: updateError } = await supabase
-        .from("profiles")
-        .update({ avatar_url: publicUrl })
-        .eq("id", user.id);
-
-      if (updateError) throw updateError;
-
-      // 6. Update UI Optimistically BEFORE refreshing
+      // 3. Update UI Optimistically BEFORE refreshing
       setOptimisticAvatarUrl(publicUrl);
       toast.success("Avatar updated successfully");
       router.refresh();
@@ -210,20 +187,9 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
   async function handleRemove() {
     setIsRemoving(true);
     try {
-      // 1. Cleanup old avatars in storage
-      const { data: oldFiles } = await supabase.storage.from("avatars").list(user.id);
-      if (oldFiles && oldFiles.length > 0) {
-        const filesToRemove = oldFiles.map((x) => `${user.id}/${x.name}`);
-        await supabase.storage.from("avatars").remove(filesToRemove);
-      }
+      const { error } = await removeAvatarAction();
 
-      // 2. Update profile
-      const { error: updateError } = await supabase
-        .from("profiles")
-        .update({ avatar_url: null })
-        .eq("id", user.id);
-
-      if (updateError) throw updateError;
+      if (error) throw new Error(error);
       
       setOptimisticAvatarUrl(null); // Optimistic UI update
       toast.success("Avatar removed");
@@ -251,22 +217,22 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`relative w-full h-[320px] md:h-[500px] flex items-center justify-center transition-all duration-300 cursor-pointer group border-2 ${
-                isDragging ? "border-white/80 bg-[#111111]" : "border-transparent bg-[#050505] hover:bg-[#0a0a0a]"
-              }`}
+              className="relative min-h-[400px] md:min-h-[500px] flex flex-col items-center justify-center p-8 transition-colors duration-200 bg-[#050505] hover:bg-[#0a0a0a] cursor-pointer group"
               style={{
                 backgroundImage: 'radial-gradient(#262626 1px, transparent 1px)',
                 backgroundSize: '24px 24px',
               }}
             >
-              {isDragging && (
-                <div className="absolute inset-0 bg-black/60 z-20 flex items-center justify-center backdrop-blur-sm transition-all duration-200 pointer-events-none">
-                  <span className="text-2xl font-bold text-white tracking-widest uppercase">Drop Image to Upload</span>
-                </div>
-              )}
+              <div className={`absolute inset-0 z-20 flex items-center justify-center pointer-events-none transition-all duration-200 ${
+                isDragging ? "bg-black/90 opacity-100 ring-1 ring-inset ring-neutral-600" : "bg-transparent opacity-0"
+              }`}>
+                <span className={`text-lg font-medium text-neutral-300 transition-opacity duration-200 ${
+                  isDragging ? "opacity-100" : "opacity-0"
+                }`}>Drop image here</span>
+              </div>
               {/* Avatar Circle */}
-              <div className={`pointer-events-none relative z-10 w-56 h-56 md:w-72 md:h-72 rounded-full border overflow-hidden shadow-2xl bg-black flex items-center justify-center transition-all duration-300 border-neutral-800 group-hover:border-neutral-600 ${
-                isDragging ? "border-white scale-105" : ""
+              <div className={`pointer-events-none relative z-10 w-56 h-56 md:w-72 md:h-72 rounded-full border overflow-hidden shadow-2xl bg-black flex items-center justify-center transition-all duration-300 group-hover:border-neutral-600 ${
+                isDragging ? "border-neutral-500 scale-105" : "border-neutral-800"
               }`}>
                 {isUploading || isRemoving ? (
                   <div className="flex flex-col items-center justify-center text-neutral-400">
@@ -446,7 +412,7 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
 
       <div className="mt-6 text-center">
         <p className="text-[13px] text-neutral-400 font-medium max-w-xl mx-auto">
-          Avatars must be JPEG, PNG, or WEBP format with a maximum size of 2MB. Your avatar will be displayed publicly on your profile, battles, and crew pages.
+          Avatars must be JPEG, PNG, or WEBP format with a maximum size of 2MB. Your avatar will be displayed publicly on your profile and alongside your reviews.
         </p>
       </div>
     </div>
