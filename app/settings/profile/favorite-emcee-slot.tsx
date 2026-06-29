@@ -70,26 +70,29 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
   return (
     <>
       <div
-        role={selectedEmcee ? undefined : "button"}
-        tabIndex={selectedEmcee ? -1 : 0}
-        onClick={() => {
-          if (selectedEmcee) return;
-          setSearch("");
-          setOpen(true);
-        }}
-        onKeyDown={(e) => {
-          if (selectedEmcee) return;
-          if (e.key === "Enter" || e.key === " ") {
-            e.preventDefault();
+        className="w-full flex flex-col gap-1.5 group"
+      >
+        <div
+          role={selectedEmcee ? undefined : "button"}
+          tabIndex={selectedEmcee ? -1 : 0}
+          onClick={() => {
+            if (selectedEmcee) return;
             setSearch("");
             setOpen(true);
-          }
-        }}
-        className={cn(
-          "relative w-full h-auto aspect-[2/3] overflow-hidden rounded-sm border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 group flex items-center justify-center",
-          !selectedEmcee ? "border-dashed cursor-pointer" : ""
-        )}
-      >
+          }}
+          onKeyDown={(e) => {
+            if (selectedEmcee) return;
+            if (e.key === "Enter" || e.key === " ") {
+              e.preventDefault();
+              setSearch("");
+              setOpen(true);
+            }
+          }}
+          className={cn(
+            "relative w-full h-auto aspect-[2/3] overflow-hidden rounded-sm border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800 transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400 flex items-center justify-center",
+            !selectedEmcee ? "border-dashed cursor-pointer" : ""
+          )}
+        >
         {selectedEmcee ? (
           <>
             {selectedEmcee.avatar_url ? (
@@ -109,12 +112,6 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
                 {getInitial(selectedEmcee.stage_name || selectedEmcee.real_name || "E")}
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent opacity-90" />
-            <div className="absolute bottom-0 left-0 w-full p-1 md:p-2 text-center z-10">
-              <span className="block truncate text-[10px] md:text-xs lg:text-sm font-bold text-white drop-shadow-md">
-                {selectedEmcee.stage_name || selectedEmcee.real_name}
-              </span>
-            </div>
             <button
               type="button"
               className="absolute top-0 right-0 p-2 text-white/80 opacity-0 group-hover:opacity-100 transition-all hover:text-red-500 hover:scale-110 z-20 drop-shadow-[0_0_8px_rgba(0,0,0,0.8)]"
@@ -123,11 +120,20 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
                 onValueChange("");
               }}
             >
-              <X className="h-3.5 w-3.5" />
+              <X className="h-4 w-4" />
             </button>
           </>
         ) : (
           <Plus className="h-8 w-8 text-neutral-600 group-hover:text-neutral-400 transition-colors" strokeWidth={1} />
+        )}
+        </div>
+
+        {selectedEmcee && (
+          <div className="px-0.5 text-center">
+            <span className="block truncate text-xs md:text-sm font-bold text-neutral-300 transition-colors group-hover:text-white">
+              {selectedEmcee.stage_name || selectedEmcee.real_name}
+            </span>
+          </div>
         )}
       </div>
 
