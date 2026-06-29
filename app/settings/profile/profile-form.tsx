@@ -4,7 +4,7 @@ import { updateProfile, updateEmail } from "./actions";
 import { useForm, Controller } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
-import { useState, useId } from "react";
+import { useState, useId, useMemo } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { HelpCircle } from "lucide-react";
@@ -106,6 +106,19 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
       favorite_emcee_5_id: profile?.favorite_emcee_5_id || null,
     },
   });
+
+  const watchedEmceeIds = form.watch([
+    "favorite_emcee_1_id",
+    "favorite_emcee_2_id",
+    "favorite_emcee_3_id",
+    "favorite_emcee_4_id",
+    "favorite_emcee_5_id",
+  ]);
+
+  const selectedEmceeIds = useMemo(
+    () => watchedEmceeIds.filter(Boolean) as string[],
+    [watchedEmceeIds]
+  );
 
   async function executeProfileUpdate(data: ProfileFormValues) {
     const newProfileData: any = {
@@ -341,14 +354,6 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
               <SortableContext items={slotOrder} strategy={horizontalListSortingStrategy}>
                 <div className="grid grid-cols-5 gap-2">
                   {slotOrder.map((slotNum) => {
-                    const selectedEmceeIds = [
-                      form.watch("favorite_emcee_1_id"),
-                      form.watch("favorite_emcee_2_id"),
-                      form.watch("favorite_emcee_3_id"),
-                      form.watch("favorite_emcee_4_id"),
-                      form.watch("favorite_emcee_5_id"),
-                    ].filter(Boolean) as string[];
-
                     return (
                     <Controller
                       key={slotNum}
