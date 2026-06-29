@@ -46,7 +46,7 @@ export function LoginForm({
       // The server-side route already set the session cookies.
       // Refresh the client-side auth state by refreshing the page.
       router.refresh();
-      window.location.href = "/emcees";
+      window.location.reload();
 
     } catch (error: any) {
       setError(error.message || "An error occurred");

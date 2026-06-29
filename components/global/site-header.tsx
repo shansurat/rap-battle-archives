@@ -21,6 +21,7 @@ import { AnimatePresence, motion } from "framer-motion";
 import { AuthModal } from "@/components/auth-modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LoginForm } from "@/components/login-form";
+import { toast } from "sonner";
 
 export function SiteHeader({ 
   initialUserEmail = null, 
@@ -113,18 +114,29 @@ export function SiteHeader({
     setUserEmail(null);
     setUserProfile(null);
 
-    // Optimistically navigate to home immediately for a fast, snappy feel
-    router.push("/");
+    // If on a restricted page, redirect to home. Otherwise retain current page.
+    const shouldRedirect = pathname.startsWith("/settings") || pathname.startsWith("/admin");
     
-    // Clear Supabase client session (triggers onAuthStateChange)
-    const supabase = createClient();
-    await supabase.auth.signOut();
-
-    // Perform the server logout in the background
-    await fetch("/api/auth/logout", { method: "POST" });
-    
-    // Update the server components state to reflect the logged out status
-    router.refresh();
+    try {
+      // Perform the server logout FIRST, as it's the most reliable
+      await fetch("/api/auth/logout", { method: "POST" });
+      
+      // Clear Supabase client session (don't await to avoid hanging)
+      const supabase = createClient();
+      supabase.auth.signOut().catch(() => {});
+      
+      toast.success("Signed out successfully");
+      
+      if (shouldRedirect) {
+        router.push("/");
+      } else {
+        router.refresh();
+      }
+    } catch (err) {
+      toast.error("Failed to sign out completely");
+      // Fallback reload
+      router.refresh();
+    }
   };
 
   const navItems = [

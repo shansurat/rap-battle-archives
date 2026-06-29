@@ -289,6 +289,8 @@ async function BattlePageFetcher({
 
   const jsonLd = [breadcrumbJsonLd, videoObjectJsonLd];
 
+  const { data: { user } } = await supabase.auth.getUser();
+
   return (
     <div className="min-h-[100dvh] bg-black text-white selection:bg-white text-black/30 font-sans">
       {/* JSON-LD Structured Data */}
@@ -302,6 +304,7 @@ async function BattlePageFetcher({
       
       <BattleContent 
         battle={battle}
+        user={user}
         teamList={teamList}
         judgments={judgments}
         transcriptions={transcriptions}

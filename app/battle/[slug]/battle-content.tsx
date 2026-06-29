@@ -23,7 +23,7 @@ function RatingWidget() {
   const [hoveredRating, setHoveredRating] = useState(0);
 
   return (
-    <div className="flex flex-col items-center justify-center gap-2 p-4 border-b border-black transition-colors">
+    <div className="flex flex-col items-center justify-center gap-2 p-4 border-b border-white/10 transition-colors">
       <span className="font-medium text-sm text-muted-foreground/50 transition-colors">Rate</span>
       <div
         className="flex gap-1 relative"
@@ -37,7 +37,7 @@ function RatingWidget() {
 
             return (
               <div key={star} className="relative w-8 h-8">
-                <AppStarIcon variant="filled" className={`w-8 h-8 absolute inset-0 transition-all ${isFull ? 'text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]' : 'text-muted-foreground/20'}`} />
+                <AppStarIcon variant="filled" className={`w-8 h-8 absolute inset-0 transition-all ${isFull ? 'text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]' : 'text-white/30'}`} />
                 {isHalf && (
                   <AppStarIcon variant="filled" className="w-8 h-8 absolute inset-0 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)] transition-all" style={{ clipPath: 'inset(0 50% 0 0)' }} />
                 )}
@@ -62,38 +62,21 @@ function RatingWidget() {
   );
 }
 
-function RatingSidebarCard({ variant = "desktop" }: { variant?: "desktop" | "mobile" }) {
+function RatingSidebarCard({ variant = "desktop", serverUser }: { variant?: "desktop" | "mobile", serverUser?: any }) {
   const [hoveredAction, setHoveredAction] = useState<"live" | "online" | "like" | "watchlist" | null>(null);
   const [isWatchedLive, setIsWatchedLive] = useState(false);
   const [isWatchedOnline, setIsWatchedOnline] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
   const [isWatchlisted, setIsWatchlisted] = useState(false);
   
-  const [session, setSession] = useState<any>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    const supabase = createClient();
-    supabase.auth.getUser().then(({ data: { user } }) => {
-      setSession(user ? { user } : null);
-      setLoading(false);
-    });
-    
-    const { data: { subscription } } = supabase.auth.onAuthStateChange((_event, session) => {
-      setSession(session);
-    });
-    
-    return () => subscription.unsubscribe();
-  }, []);
-
-  if (loading) return null;
+  const session = serverUser ? { user: serverUser } : null;
 
   if (!session) {
     if (variant === "mobile") return null;
 
     return (
-      <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden">
-        <div className="p-6 flex flex-col items-center justify-center text-center gap-2 border-b border-black">
+      <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden border border-white/10">
+        <div className="p-6 flex flex-col items-center justify-center text-center gap-2 border-b border-white/10">
           <span className="text-muted-foreground font-medium text-[13px]">Sign in to log, rate or review</span>
         </div>
         <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium text-sm">
@@ -106,9 +89,9 @@ function RatingSidebarCard({ variant = "desktop" }: { variant?: "desktop" | "mob
   if (variant === "mobile") {
     const avatarUrl = session.user?.user_metadata?.avatar_url;
     return (
-      <button className="w-full bg-card hover:bg-accent transition-colors rounded-md py-2 px-3 flex items-center justify-between shadow-xl shadow-black/40">
+      <button className="w-full bg-card hover:bg-accent transition-colors rounded-md py-2 px-3 flex items-center justify-between shadow-xl shadow-black/40 border border-white/10">
         <div className="flex items-center gap-2.5">
-          <div className="w-5 h-5 rounded-full bg-black/20 overflow-hidden shadow-inner flex items-center justify-center shrink-0">
+          <div className="w-5 h-5 rounded-full bg-black/20 overflow-hidden shadow-inner flex items-center justify-center shrink-0 border border-white/10">
              {avatarUrl ? (
                <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
              ) : (
@@ -125,14 +108,14 @@ function RatingSidebarCard({ variant = "desktop" }: { variant?: "desktop" | "mob
   }
 
   return (
-    <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden">
+    <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden border border-white/10">
       {/* Top Icons */}
-      <div className="grid grid-cols-2 border-b border-black">
+      <div className="grid grid-cols-2 border-b border-white/10">
         <button
           onMouseEnter={() => setHoveredAction("live")}
           onMouseLeave={() => setHoveredAction(null)}
           onClick={() => setIsWatchedLive(!isWatchedLive)}
-          className="flex flex-col justify-center items-center gap-2 py-4 transition-colors group border-b border-r border-black"
+          className="flex flex-col justify-center items-center gap-2 py-4 transition-colors group border-b border-r border-white/10"
         >
           <AppLiveIcon variant={isWatchedLive || hoveredAction === "live" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isWatchedLive || hoveredAction === "live" ? "text-amber-500" : "text-muted-foreground/50"}`} />
           <span className={`text-sm font-medium transition-colors ${isWatchedLive || hoveredAction === "live" ? "text-amber-500" : "text-muted-foreground/50"}`}>Live</span>
@@ -141,7 +124,7 @@ function RatingSidebarCard({ variant = "desktop" }: { variant?: "desktop" | "mob
           onMouseEnter={() => setHoveredAction("online")}
           onMouseLeave={() => setHoveredAction(null)}
           onClick={() => setIsWatchedOnline(!isWatchedOnline)}
-          className="flex flex-col justify-center items-center gap-2 py-4 border-b border-black transition-colors group"
+          className="flex flex-col justify-center items-center gap-2 py-4 border-b border-white/10 transition-colors group"
         >
           <AppOnlineIcon variant={isWatchedOnline || hoveredAction === "online" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isWatchedOnline || hoveredAction === "online" ? "text-cyan-500" : "text-muted-foreground/50"}`} />
           <span className={`text-sm font-medium transition-colors ${isWatchedOnline || hoveredAction === "online" ? "text-cyan-500" : "text-muted-foreground/50"}`}>Online</span>
@@ -150,7 +133,7 @@ function RatingSidebarCard({ variant = "desktop" }: { variant?: "desktop" | "mob
           onMouseEnter={() => setHoveredAction("like")}
           onMouseLeave={() => setHoveredAction(null)}
           onClick={() => setIsLiked(!isLiked)}
-          className="flex flex-col justify-center items-center gap-2 py-4 border-r border-black transition-colors group"
+          className="flex flex-col justify-center items-center gap-2 py-4 border-r border-white/10 transition-colors group"
         >
           <AppHeartIcon variant={isLiked || hoveredAction === "like" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isLiked || hoveredAction === "like" ? "" : "text-muted-foreground/50"}`} />
           <span className={`text-sm font-medium transition-colors ${isLiked || hoveredAction === "like" ? "text-red-500" : "text-muted-foreground/50"}`}>Love</span>
@@ -170,12 +153,12 @@ function RatingSidebarCard({ variant = "desktop" }: { variant?: "desktop" | "mob
       <RatingWidget />
 
       {/* Review / Log */}
-      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium border-b border-black text-sm">
+      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium border-b border-white/10 text-sm">
         Review or log...
       </button>
 
       {/* Add to list */}
-      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium border-b border-black text-sm">
+      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium border-b border-white/10 text-sm">
         Add to list...
       </button>
 
@@ -263,7 +246,8 @@ export function BattleContent({
   primaryVideo,
   heroThumbnail,
   heroThumbnailFallback,
-  orgStats: initialOrgStats = { battles: 0, events: 0, tournaments: 0 }
+  orgStats: initialOrgStats = { battles: 0, events: 0, tournaments: 0 },
+  user
 }: any) {
   const supabase = createClient();
   const { data: battle } = useSWR(`battle-${initialBattle.slug}`, async () => {
@@ -1275,7 +1259,7 @@ export function BattleContent({
 
           {/* Ratings & Watched By */}
           <div className="mt-4">
-             <RatingSidebarCard variant="mobile" />
+             <RatingSidebarCard variant="mobile" serverUser={user} />
           </div>
 
           {/* Tabs Area */}
@@ -1342,7 +1326,7 @@ export function BattleContent({
 
               {/* Right Side: Activity/Meta Sidebar */}
               <div className="w-full lg:w-[230px] shrink-0 flex flex-col gap-8 lg:sticky lg:top-24 self-start">
-                <RatingSidebarCard variant="desktop" />
+                <RatingSidebarCard variant="desktop" serverUser={user} />
               </div>
             </div>
           </div>
