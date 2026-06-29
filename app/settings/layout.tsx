@@ -6,11 +6,9 @@ import { SiteFooter } from "@/components/global/site-footer";
 import { SettingsTabs } from "./settings-tabs";
 import { MobileNav } from "./mobile-nav";
 
-export default async function SettingsLayout({
-  children,
-}: {
-  children: ReactNode;
-}) {
+import { Loader2 } from "lucide-react";
+
+async function SettingsContent({ children }: { children: ReactNode }) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
 
@@ -24,6 +22,18 @@ export default async function SettingsLayout({
     .eq("id", user.id)
     .single();
 
+  return (
+    <div className="md:block px-4 py-6 md:p-0">
+      {children}
+    </div>
+  );
+}
+
+export default function SettingsLayout({
+  children,
+}: {
+  children: ReactNode;
+}) {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
       <SiteHeader />
@@ -40,12 +50,9 @@ export default async function SettingsLayout({
         {/* Mobile View: Back Button & Title */}
         <MobileNav />
 
-        {/* Form Container */}
-        <div className="md:block px-4 py-6 md:p-0">
-          <Suspense fallback={<div className="text-neutral-500 text-sm py-4">Loading...</div>}>
-            {children}
-          </Suspense>
-        </div>
+        <Suspense fallback={<div className="flex justify-center p-8"><Loader2 className="animate-spin text-neutral-500 w-6 h-6" /></div>}>
+          <SettingsContent>{children}</SettingsContent>
+        </Suspense>
       </main>
 
       <SiteFooter />

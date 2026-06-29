@@ -2,7 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import { ProfileForm } from "./profile-form";
 import { redirect } from "next/navigation";
 
-export default async function ProfileSettingsPage() {
+import { Suspense } from "react";
+import { Loader2 } from "lucide-react";
+
+async function ProfileSettingsContent() {
   const supabase = await createClient();
 
   const {
@@ -19,9 +22,15 @@ export default async function ProfileSettingsPage() {
     .eq("id", user.id)
     .single();
 
+  return <ProfileForm user={user} profile={profile} />;
+}
+
+export default function ProfileSettingsPage() {
   return (
     <div>
-      <ProfileForm user={user} profile={profile} />
+      <Suspense fallback={<div className="flex justify-center p-8"><Loader2 className="animate-spin text-neutral-500 w-6 h-6" /></div>}>
+        <ProfileSettingsContent />
+      </Suspense>
     </div>
   );
 }
