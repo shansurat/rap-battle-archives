@@ -168,9 +168,10 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
     }
 
     // Auth succeeded, update email instantly
-    const { error: updateError } = await supabase.auth.updateUser({
-      email: pendingData.email,
-    });
+    const { error: updateError } = await supabase.auth.updateUser(
+      { email: pendingData.email },
+      { emailRedirectTo: `${window.location.origin}/settings/profile` }
+    );
 
     if (updateError) {
       toast.error("Failed to update email", { description: updateError.message });
