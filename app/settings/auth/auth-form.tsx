@@ -73,7 +73,7 @@ export function AuthForm({ user }: { user: any }) {
   }
 
   return (
-    <div className="max-w-md">
+    <div className="max-w-md w-full">
       <h2 className="text-xl text-neutral-300 font-sans mb-6">Change password</h2>
       
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
@@ -82,7 +82,7 @@ export function AuthForm({ user }: { user: any }) {
           <Input
             type="password"
             {...form.register("currentPassword")}
-            className="h-10 border-neutral-800 bg-neutral-900 text-white"
+            className="h-12 md:h-10 rounded-none border-neutral-800 bg-neutral-900/50 text-white focus:border-neutral-600 transition-colors"
           />
           {form.formState.errors.currentPassword && (
             <p className="text-red-500 text-xs mt-1">{form.formState.errors.currentPassword.message}</p>
@@ -94,7 +94,7 @@ export function AuthForm({ user }: { user: any }) {
           <Input
             type="password"
             {...form.register("newPassword")}
-            className="h-10 border-neutral-800 bg-neutral-900 text-white"
+            className="h-12 md:h-10 rounded-none border-neutral-800 bg-neutral-900/50 text-white focus:border-neutral-600 transition-colors"
           />
           {form.formState.errors.newPassword && (
             <p className="text-red-500 text-xs mt-1">{form.formState.errors.newPassword.message}</p>
@@ -106,18 +106,18 @@ export function AuthForm({ user }: { user: any }) {
           <Input
             type="password"
             {...form.register("confirmPassword")}
-            className="h-10 border-neutral-800 bg-neutral-900 text-white"
+            className="h-12 md:h-10 rounded-none border-neutral-800 bg-neutral-900/50 text-white focus:border-neutral-600 transition-colors"
           />
           {form.formState.errors.confirmPassword && (
             <p className="text-red-500 text-xs mt-1">{form.formState.errors.confirmPassword.message}</p>
           )}
         </div>
 
-        <div className={`pt-2 transition-opacity duration-300 ${form.formState.isValid ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+        <div className="pt-2">
           <Button
             type="submit"
             disabled={isPending || !form.formState.isValid}
-            className="font-semibold"
+            className="rounded-none font-semibold w-full md:w-auto h-12 md:h-10 bg-white text-black hover:bg-neutral-200"
           >
             {isPending ? "Changing..." : "Change"}
           </Button>

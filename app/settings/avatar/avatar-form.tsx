@@ -240,7 +240,7 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
       <h2 className="text-xl text-neutral-300 font-sans mb-6">Avatar</h2>
 
       {/* Main Container */}
-      <div className="rounded-sm border border-neutral-800 overflow-hidden bg-black">
+      <div className="rounded-none border border-neutral-900 overflow-hidden bg-black">
         
         {!selectedImage ? (
           // NORMAL MODE (Drop Zone & Preview)
@@ -251,7 +251,7 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
               onDragLeave={handleDragLeave}
               onDrop={handleDrop}
               onClick={() => fileInputRef.current?.click()}
-              className={`relative w-full h-[500px] flex items-center justify-center transition-all duration-300 cursor-pointer group border-2 ${
+              className={`relative w-full h-[320px] md:h-[500px] flex items-center justify-center transition-all duration-300 cursor-pointer group border-2 ${
                 isDragging ? "border-white/80 bg-[#111111]" : "border-transparent bg-[#050505] hover:bg-[#0a0a0a]"
               }`}
               style={{
@@ -265,7 +265,7 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
                 </div>
               )}
               {/* Avatar Circle */}
-              <div className={`pointer-events-none relative z-10 w-72 h-72 rounded-full border overflow-hidden shadow-2xl bg-black flex items-center justify-center transition-all duration-300 border-neutral-800 group-hover:border-neutral-600 ${
+              <div className={`pointer-events-none relative z-10 w-56 h-56 md:w-72 md:h-72 rounded-full border overflow-hidden shadow-2xl bg-black flex items-center justify-center transition-all duration-300 border-neutral-800 group-hover:border-neutral-600 ${
                 isDragging ? "border-white scale-105" : ""
               }`}>
                 {isUploading || isRemoving ? (
@@ -297,7 +297,7 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
                 <Button 
                   onClick={() => fileInputRef.current?.click()}
                   disabled={isUploading || isRemoving}
-                  className="font-semibold"
+                  className="rounded-none font-semibold bg-white text-black hover:bg-neutral-200"
                 >
                   Select New Avatar
                 </Button>
@@ -314,7 +314,7 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
                 <button
                   onClick={handleRemove}
                   disabled={isRemoving || isUploading}
-                  className="text-sm font-semibold text-neutral-400 hover:text-red-500 transition-colors"
+                  className="text-[11px] font-black uppercase tracking-widest text-neutral-500 hover:text-red-500 transition-colors"
                 >
                   {isRemoving ? "Removing..." : "Remove"}
                 </button>
@@ -325,11 +325,11 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
           // CROP MODE
           <div className="flex flex-col">
             {/* Split Panels */}
-            <div className="grid grid-cols-1 md:grid-cols-3 border-b border-neutral-800">
+            <div className="flex flex-col md:grid md:grid-cols-3 border-b border-neutral-800">
               
               {/* Left Panel: Cropper */}
               <div 
-                className="relative h-[400px] md:h-[500px] md:col-span-2 border-b md:border-b-0 md:border-r border-neutral-800 bg-[#050505]"
+                className="relative h-[300px] md:h-[500px] md:col-span-2 border-b md:border-b-0 md:border-r border-neutral-800 bg-[#050505]"
                 style={{
                   backgroundImage: 'radial-gradient(#262626 1px, transparent 1px)',
                   backgroundSize: '24px 24px',
@@ -357,7 +357,7 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
               </div>
 
               {/* Right Panel: Preview Context */}
-              <div className="flex flex-col items-center justify-center h-48 md:h-[500px] bg-[#080808] p-8">
+              <div className="flex flex-col items-center justify-center h-24 md:h-[500px] bg-[#080808] p-4 md:p-8 border-b md:border-b-0 border-neutral-800">
                  <div className="flex items-center space-x-3 w-full justify-center">
                     <div className="relative w-12 h-12 rounded-full overflow-hidden border border-neutral-700 bg-black flex-shrink-0 flex items-center justify-center shadow-lg">
                        {selectedImage ? (
@@ -417,18 +417,18 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
               </div>
 
               {/* Actions */}
-              <div className="flex items-center space-x-3 self-end md:self-auto">
+              <div className="flex flex-row items-center w-full md:w-auto gap-4 md:gap-3 md:space-x-3 self-end md:self-auto">
                 <button
                   onClick={handleCancelCrop}
                   disabled={isUploading}
-                  className="text-sm font-semibold text-neutral-400 hover:text-white transition-colors px-4"
+                  className="text-sm font-semibold text-neutral-400 hover:text-white transition-colors flex-1 h-12 md:h-10"
                 >
                   Cancel
                 </button>
                 <Button 
                   onClick={handleSaveAvatar}
                   disabled={isUploading}
-                  className="font-semibold min-w-[120px]"
+                  className="rounded-none font-semibold min-w-[120px] flex-1 md:w-auto md:flex-none h-12 md:h-10 bg-white text-black hover:bg-neutral-200"
                 >
                   {isUploading ? (
                     <Loader2 className="w-5 h-5 animate-spin" />

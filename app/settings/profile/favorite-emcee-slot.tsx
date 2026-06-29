@@ -109,9 +109,9 @@ export function FavoriteEmceeSlot({ value, onValueChange }: FavoriteEmceeSlotPro
                 {getInitial(selectedEmcee.stage_name || selectedEmcee.real_name || "E")}
               </div>
             )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent opacity-80" />
-            <div className="absolute bottom-0 left-0 w-full p-2 text-center z-10">
-              <span className="block truncate text-sm font-bold text-white drop-shadow-md">
+            <div className="absolute inset-0 bg-gradient-to-t from-black via-black/30 to-transparent opacity-90" />
+            <div className="absolute bottom-0 left-0 w-full p-1 md:p-2 text-center z-10">
+              <span className="block truncate text-[10px] md:text-xs lg:text-sm font-bold text-white drop-shadow-md">
                 {selectedEmcee.stage_name || selectedEmcee.real_name}
               </span>
             </div>

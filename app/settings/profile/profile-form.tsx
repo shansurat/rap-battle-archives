@@ -224,7 +224,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
           console.error("Form Validation Errors:", errors);
           toast.error("Please fill out all required fields correctly.");
         })}
-        className="grid grid-cols-1 lg:grid-cols-[1fr_560px] gap-20 max-w-7xl"
+        className="grid grid-cols-1 lg:grid-cols-[1fr_560px] gap-12 lg:gap-20 w-full"
       >
         {/* LEFT COLUMN: Basic Fields */}
         <div className="space-y-6">
@@ -235,26 +235,26 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             <Label className="text-neutral-300 text-sm">Username</Label>
             <Input
               {...form.register("username")}
-              className="h-10 border-neutral-800 bg-neutral-900 text-white"
+              className="h-12 md:h-10 rounded-none border-neutral-800 bg-neutral-900/50 text-white focus:border-neutral-600 transition-colors"
             />
             {form.formState.errors.username && (
               <p className="text-red-500 text-xs mt-1">{form.formState.errors.username.message}</p>
             )}
           </div>
 
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <Label className="text-neutral-300 text-sm">Given name</Label>
               <Input
                 {...form.register("given_name")}
-                className="h-10 border-neutral-800 bg-neutral-900 text-white"
+                className="h-12 md:h-10 rounded-none border-neutral-800 bg-neutral-900/50 text-white focus:border-neutral-600 transition-colors"
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-neutral-300 text-sm">Family name</Label>
               <Input
                 {...form.register("family_name")}
-                className="h-10 border-neutral-800 bg-neutral-900 text-white"
+                className="h-12 md:h-10 rounded-none border-neutral-800 bg-neutral-900/50 text-white focus:border-neutral-600 transition-colors"
               />
             </div>
           </div>
@@ -270,46 +270,45 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             </div>
             <Input
               {...form.register("email")}
-              className="h-10 border-neutral-800 bg-neutral-900 text-white"
+              className="h-12 md:h-10 rounded-none border-neutral-800 bg-neutral-900/50 text-white focus:border-neutral-600 transition-colors"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-5">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
               <Label className="text-neutral-300 text-sm">Location</Label>
               <Input
                 {...form.register("location")}
-                className="h-10 border-neutral-800 bg-neutral-900 text-white"
+                className="h-12 md:h-10 rounded-none border-neutral-800 bg-neutral-900/50 text-white focus:border-neutral-600 transition-colors"
               />
             </div>
             <div className="space-y-1.5">
               <Label className="text-neutral-300 text-sm">Website</Label>
               <Input
-                {...form.register("website")}
-                className="h-10 border-neutral-800 bg-neutral-900 text-white"
-              />
-            </div>
+              {...form.register("website")}
+              className="h-12 md:h-10 rounded-none border-neutral-800 bg-neutral-900/50 text-white focus:border-neutral-600 transition-colors"
+              placeholder="https://"
+            /></div>
           </div>
 
           <div className="space-y-1.5">
             <Label className="text-neutral-300 text-sm">Bio</Label>
             <Textarea
               {...form.register("bio")}
-              rows={4}
-              className="resize-none border-neutral-800 bg-neutral-900 text-white leading-6 min-h-[100px]"
+              className="min-h-[120px] rounded-none border-neutral-800 bg-neutral-900/50 text-white resize-none focus:border-neutral-600 transition-colors"
             />
           </div>
 
           <div className="space-y-4">
-            <div className="flex items-start space-x-4">
-              <div className="w-48 space-y-1.5">
+            <div className="flex flex-col md:flex-row md:items-start space-y-3 md:space-y-0 md:space-x-4">
+              <div className="w-full md:w-48 space-y-1.5">
                 <div className="flex items-center space-x-1">
                   <Label className="text-neutral-300 text-sm">Pronoun</Label>
                   <HelpCircle className="w-3.5 h-3.5 text-neutral-500" />
                 </div>
                 <select
                   {...form.register("pronoun")}
-                  className="flex h-10 w-full min-w-0 rounded-none border border-neutral-800 bg-neutral-900 px-3 py-1 text-base text-white shadow-sm transition-colors outline-none focus-visible:border-ring disabled:cursor-not-allowed disabled:opacity-50 md:text-sm appearance-none"
+                  className="flex h-12 md:h-10 w-full min-w-0 rounded-none border border-neutral-800 bg-neutral-900/50 px-3 py-1 text-base text-white shadow-sm transition-colors outline-none focus-visible:border-neutral-600 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm appearance-none"
                 >
                   <option value="They / their" className="bg-neutral-900">They / their</option>
                   <option value="He / his" className="bg-neutral-900">He / his</option>
@@ -323,7 +322,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
                   <option value="None" className="bg-neutral-900">None</option>
                 </select>
               </div>
-              <div className="pt-2 text-xs text-neutral-500 mt-7">
+              <div className="pt-0 md:pt-2 text-[13px] md:text-xs text-neutral-500 md:mt-7">
                 {(() => {
                   const given = form.watch("given_name")?.trim();
                   const family = form.watch("family_name")?.trim();
@@ -341,11 +340,12 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             </div>
           </div>
 
-          <div className={`pt-6 transition-opacity duration-300 ${hasChanges ? 'opacity-100' : 'opacity-0 pointer-events-none'}`}>
+          {/* Desktop Save Button */}
+          <div className="hidden lg:block pt-6">
             <Button
               type="submit"
               disabled={isPending || !hasChanges}
-              className="font-semibold"
+              className="rounded-none font-semibold w-full md:w-auto h-12 md:h-10 bg-white text-black hover:bg-neutral-200"
             >
               {isPending ? "Saving..." : "Save Changes"}
             </Button>
@@ -383,6 +383,17 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             <p className="text-[11px] text-neutral-500">
               Click a slot to search. Drag to reorder your Mount Rushmore.
             </p>
+          </div>
+
+          {/* Mobile Save Button */}
+          <div className="lg:hidden pt-6">
+            <Button
+              type="submit"
+              disabled={isPending || !hasChanges}
+              className="rounded-none font-semibold w-full h-12 bg-white text-black hover:bg-neutral-200"
+            >
+              {isPending ? "Saving..." : "Save Changes"}
+            </Button>
           </div>
         </div>
       </form>
