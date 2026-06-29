@@ -25,6 +25,18 @@ export default async function BattlePage({
 }: {
   params: Promise<{ slug: string }>;
 }) {
+  return (
+    <Suspense fallback={<LoadingState />}>
+      <BattlePageFetcher params={params} />
+    </Suspense>
+  );
+}
+
+async function BattlePageFetcher({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
   const { slug } = await params;
   const supabase = await createClient();
 
