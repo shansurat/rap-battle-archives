@@ -4,7 +4,6 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 
 import { notFound } from "next/navigation";
-import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import { Shield, Trophy, Languages } from "@/components/ui/icons";
 import Link from "next/link";
@@ -286,7 +285,6 @@ export default async function BattlePage({
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
       <Suspense fallback={<div className="h-20 border-b border-neutral-900 bg-black/70" />}>
-        <SiteHeader />
       </Suspense>
 
       

@@ -1,7 +1,6 @@
 import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import { getCachedEmcees } from "../data";
 import { getWinLossAccuracy } from "@/app/battles/data";
@@ -217,7 +216,6 @@ export default function AllEmceesPage({
 }) {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-background font-sans text-foreground selection:bg-muted selection:text-foreground">
-      <SiteHeader />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-4 sm:p-6">
         <EmceeViewProvider>

@@ -4,6 +4,8 @@ import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { getBaseUrl } from "@/lib/utils";
+import { HeaderWrapper } from "@/components/global/header-wrapper";
+import { ServerSiteHeader } from "@/components/global/server-site-header";
 
 const defaultUrl = getBaseUrl();
 
@@ -73,6 +75,9 @@ export default function RootLayout({
           enableSystem
           disableTransitionOnChange
         >
+          <HeaderWrapper>
+            <ServerSiteHeader />
+          </HeaderWrapper>
           {children}
           <Toaster richColors />
         </ThemeProvider>

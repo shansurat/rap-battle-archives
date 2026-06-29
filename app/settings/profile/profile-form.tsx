@@ -33,7 +33,6 @@ const profileFormSchema = z.object({
   location: z.string().optional(),
   website: z.string().optional(),
   bio: z.string().optional(),
-  pronoun: z.string().optional(),
   favorite_emcee_1_id: z.string().nullable().optional(),
   favorite_emcee_2_id: z.string().nullable().optional(),
   favorite_emcee_3_id: z.string().nullable().optional(),
@@ -81,7 +80,6 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
       location: profile?.location || "",
       website: profile?.website || "",
       bio: profile?.bio || "",
-      pronoun: profile?.pronoun || "He / his",
       favorite_emcee_1_id: profile?.favorite_emcee_1_id || null,
       favorite_emcee_2_id: profile?.favorite_emcee_2_id || null,
       favorite_emcee_3_id: profile?.favorite_emcee_3_id || null,
@@ -97,7 +95,6 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
       location: data.location,
       website: data.website,
       bio: data.bio,
-      pronoun: data.pronoun,
       favorite_emcee_1_id: (data as any)[`favorite_emcee_${slotOrder[0]}_id`] || null,
       favorite_emcee_2_id: (data as any)[`favorite_emcee_${slotOrder[1]}_id`] || null,
       favorite_emcee_3_id: (data as any)[`favorite_emcee_${slotOrder[2]}_id`] || null,
@@ -106,10 +103,12 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
 
     const updates: any = {};
     for (const key in newProfileData) {
-      const originalValue = profile?.[key] || null;
-      const newValue = newProfileData[key] || null;
+      let originalValue = profile?.[key] ?? "";
+      const newValue = newProfileData[key] ?? "";
+
       if (originalValue !== newValue) {
-        updates[key] = newValue;
+        console.log("hasChanges triggered by:", key, "original:", originalValue, "new:", newValue);
+        updates[key] = newValue === "" ? null : newValue;
       }
     }
 
@@ -122,20 +121,27 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
 
     setIsPending(true);
 
-    const { error } = await supabase
-      .from("profiles")
-      .update(updates)
-      .eq("id", user.id);
+    try {
+      if (!user?.id) throw new Error("User ID is missing.");
 
-    setIsPending(false);
+      const { error } = await supabase
+        .from("profiles")
+        .update(updates)
+        .eq("id", user.id);
 
-    if (error) {
-      toast.error("Failed to update profile", { description: error.message });
-      return;
+      if (error) {
+        toast.error("Failed to update profile", { description: error.message });
+        return;
+      }
+
+      toast.success("Profile updated successfully");
+      router.refresh();
+    } catch (err: any) {
+      console.error(err);
+      toast.error("An unexpected error occurred", { description: err?.message || "Unknown error" });
+    } finally {
+      setIsPending(false);
     }
-
-    toast.success("Profile updated successfully");
-    router.refresh();
   }
 
   const originalEmail = user?.new_email || user?.email || "";
@@ -190,35 +196,9 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
     setPendingData(null);
   }
 
-  const currentFormValues = form.watch();
-
-  let hasChanges = false;
-  if (currentFormValues.email !== originalEmail) {
-    hasChanges = true;
-  } else {
-    const newProfileData: any = {
-      username: currentFormValues.username,
-      given_name: currentFormValues.given_name,
-      family_name: currentFormValues.family_name,
-      location: currentFormValues.location,
-      website: currentFormValues.website,
-      bio: currentFormValues.bio,
-      pronoun: currentFormValues.pronoun,
-      favorite_emcee_1_id: (currentFormValues as any)[`favorite_emcee_${slotOrder[0]}_id`] || null,
-      favorite_emcee_2_id: (currentFormValues as any)[`favorite_emcee_${slotOrder[1]}_id`] || null,
-      favorite_emcee_3_id: (currentFormValues as any)[`favorite_emcee_${slotOrder[2]}_id`] || null,
-      favorite_emcee_4_id: (currentFormValues as any)[`favorite_emcee_${slotOrder[3]}_id`] || null,
-    };
-
-    for (const key in newProfileData) {
-      const originalValue = profile?.[key] || null;
-      const newValue = newProfileData[key] || null;
-      if (originalValue !== newValue) {
-        hasChanges = true;
-        break;
-      }
-    }
-  }
+  const { isDirty } = form.formState;
+  const isOrderDirty = slotOrder.join() !== "1,2,3,4";
+  const hasChanges = isDirty || isOrderDirty;
 
   return (
     <>
@@ -322,46 +302,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
             />
           </div>
 
-          <div className="space-y-4">
-            <div className="flex flex-col md:flex-row md:items-start space-y-3 md:space-y-0 md:space-x-4">
-              <div className="w-full md:w-48 space-y-1.5">
-                <div className="flex items-center space-x-1">
-                  <Label className="text-neutral-300 text-sm">Pronoun</Label>
-                  <HelpCircle className="w-3.5 h-3.5 text-neutral-500" />
-                </div>
-                <select
-                  {...form.register("pronoun")}
-                  className="flex h-12 md:h-10 w-full min-w-0 rounded-none border border-neutral-800 bg-neutral-900/50 px-3 py-1 text-base text-white shadow-sm transition-colors outline-none focus-visible:border-neutral-600 disabled:cursor-not-allowed disabled:opacity-50 md:text-sm appearance-none"
-                >
-                  <option value="They / their" className="bg-neutral-900">They / their</option>
-                  <option value="He / his" className="bg-neutral-900">He / his</option>
-                  <option value="He / their" className="bg-neutral-900">He / their</option>
-                  <option value="She / her" className="bg-neutral-900">She / her</option>
-                  <option value="She / their" className="bg-neutral-900">She / their</option>
-                  <option value="Xe / xyr" className="bg-neutral-900">Xe / xyr</option>
-                  <option value="Ze / hir" className="bg-neutral-900">Ze / hir</option>
-                  <option value="Ze / zir" className="bg-neutral-900">Ze / zir</option>
-                  <option value="It / its" className="bg-neutral-900">It / its</option>
-                  <option value="None" className="bg-neutral-900">None</option>
-                </select>
-              </div>
-              <div className="pt-0 md:pt-2 text-[13px] md:text-xs text-neutral-500 md:mt-7">
-                {(() => {
-                  const given = form.watch("given_name")?.trim();
-                  const family = form.watch("family_name")?.trim();
-                  const username = form.watch("username")?.trim() || "User";
-                  const displayName = (given || family) ? [given, family].filter(Boolean).join(" ") : username;
-                  const pronoun = (!form.watch("pronoun") || form.watch("pronoun") === "None") ? "their" : form.watch("pronoun")?.split("/")[1]?.trim();
 
-                  return (
-                    <>
-                      Example use: <span className="text-neutral-300 font-semibold">{displayName}</span> added <span className="text-neutral-300 font-semibold">Lux vs Calicoe</span> to <span className="text-neutral-300 font-semibold">{pronoun}</span> watchlist
-                    </>
-                  );
-                })()}
-              </div>
-            </div>
-          </div>
 
           {/* Desktop Save Button */}
           <div className="hidden lg:block pt-6">

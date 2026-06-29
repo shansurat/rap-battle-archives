@@ -74,8 +74,8 @@ function RatingSidebarCard({ variant = "desktop" }: { variant?: "desktop" | "mob
 
   useEffect(() => {
     const supabase = createClient();
-    supabase.auth.getSession().then(({ data: { session } }) => {
-      setSession(session);
+    supabase.auth.getUser().then(({ data: { user } }) => {
+      setSession(user ? { user } : null);
       setLoading(false);
     });
     

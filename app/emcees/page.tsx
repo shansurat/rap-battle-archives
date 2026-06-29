@@ -1,7 +1,6 @@
 import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -81,8 +80,7 @@ async function EmceeGrid() {
 
 export default function EmceesRosterPage() {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-background font-sans text-foreground selection:bg-muted selection:text-foreground">
-      <SiteHeader />
+    <div className="min-h-[100dvh] flex flex-col bg-gradient-to-t from-black to-neutral-950 font-sans text-foreground selection:bg-muted selection:text-foreground">
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
         <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">

@@ -9,10 +9,10 @@ export async function POST(request: Request) {
   try {
     // 1. Auth Check (Optional but recommended for Admin endpoints)
     const supabaseServer = await createClient();
-    const { data: { session } } = await supabaseServer.auth.getSession();
+    const { data: { user } } = await supabaseServer.auth.getUser();
     
     // You might want to check for admin role here if you have one
-    if (!session) {
+    if (!user) {
       // Also allow cron secret if needed
       const authHeader = request.headers.get("authorization");
       const cronSecret = process.env.CRON_SECRET;

@@ -5,18 +5,15 @@ import { createClient } from "@/lib/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { CheckSquare } from "@/components/ui/icons";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Eye, EyeOff } from "lucide-react";
+import { Eye, EyeOff, Loader2, Check, X } from "lucide-react";
 
-interface SignUpFormProps extends React.ComponentPropsWithoutRef<"div"> {
-}
+interface SignUpFormProps extends React.ComponentPropsWithoutRef<"div"> {}
 
-export function SignUpForm({
-  className,
-  ...props
-}: SignUpFormProps) {
+export function SignUpForm({ className, ...props }: SignUpFormProps) {
+  const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [repeatPassword, setRepeatPassword] = useState("");
@@ -24,15 +21,88 @@ export function SignUpForm({
   const [showRepeatPassword, setShowRepeatPassword] = useState(false);
   const [acceptedTerms, setAcceptedTerms] = useState(false);
   const [acceptedPrivacy, setAcceptedPrivacy] = useState(false);
+  
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+
+  // Username validation state
+  const [isCheckingUsername, setIsCheckingUsername] = useState(false);
+  const [usernameError, setUsernameError] = useState<string | null>(null);
+  const [isUsernameAvailable, setIsUsernameAvailable] = useState(false);
+
+  useEffect(() => {
+    if (!username) {
+      setUsernameError(null);
+      setIsUsernameAvailable(false);
+      setIsCheckingUsername(false);
+      return;
+    }
+
+    // Validate constraints immediately
+    const isValidFormat = /^[a-z0-9_]{1,15}$/.test(username);
+    if (!isValidFormat) {
+      setUsernameError("1-15 characters, letters, numbers, underscores only.");
+      setIsUsernameAvailable(false);
+      setIsCheckingUsername(false);
+      return;
+    }
+
+    setUsernameError(null);
+    setIsCheckingUsername(true);
+    setIsUsernameAvailable(false);
+
+    const checkUsername = async () => {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("profiles")
+          .select("username")
+          .eq("username", username)
+          .single();
+
+        if (data) {
+          setUsernameError("This username is already taken.");
+          setIsUsernameAvailable(false);
+        } else {
+          setUsernameError(null);
+          setIsUsernameAvailable(true);
+        }
+      } catch (err: any) {
+        setUsernameError("Network error. Please try again.");
+        setIsUsernameAvailable(false);
+      } finally {
+        setIsCheckingUsername(false);
+      }
+    };
+
+    const debounceTimer = setTimeout(() => {
+      checkUsername();
+    }, 500);
+
+    return () => clearTimeout(debounceTimer);
+  }, [username]);
+
+  // Derived validation states
+  const isUsernameValid = isUsernameAvailable && !usernameError && !isCheckingUsername;
+  const isEmailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  const isPasswordValid = password.length >= 6;
+  const isRepeatPasswordValid = password === repeatPassword && repeatPassword.length > 0;
+  const isTermsAccepted = acceptedTerms && acceptedPrivacy;
+  
+  const isFormValid = isUsernameValid && isEmailValid && isPasswordValid && isRepeatPasswordValid && isTermsAccepted;
 
   const handleSignUp = async (e: React.FormEvent) => {
     e.preventDefault();
     const supabase = createClient();
     setIsLoading(true);
     setError(null);
+
+    if (usernameError || !isUsernameAvailable) {
+      setError("Please choose a valid and available username.");
+      setIsLoading(false);
+      return;
+    }
 
     if (password !== repeatPassword) {
       setError("Passwords do not match");
@@ -47,14 +117,25 @@ export function SignUpForm({
     }
 
     try {
-      const { error } = await supabase.auth.signUp({
+      const { data, error } = await supabase.auth.signUp({
         email,
         password,
         options: {
           emailRedirectTo: `${window.location.origin}/settings`,
+          data: {
+            username: username,
+          },
         },
       });
       if (error) throw error;
+      
+      // Supabase "Email Enumeration Protection" fake success check
+      if (data.user && data.user.identities && data.user.identities.length === 0) {
+        setError("This email is already registered. Please sign in instead.");
+        setIsLoading(false);
+        return;
+      }
+      
       setIsSuccess(true);
     } catch (error: unknown) {
       setError(error instanceof Error ? error.message : "An error occurred");
@@ -80,6 +161,37 @@ export function SignUpForm({
       <form onSubmit={handleSignUp}>
         <div className="flex flex-col gap-5">
           <div className="grid gap-2">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="username" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Username</Label>
+              {username && (
+                <div className="flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase">
+                  {isCheckingUsername ? (
+                    <span className="text-neutral-500 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Checking...</span>
+                  ) : usernameError ? (
+                    <span className="text-red-500 flex items-center gap-1"><X className="h-3 w-3" /> {usernameError === "1-15 characters, letters, numbers, underscores only." ? "Invalid format" : "Taken"}</span>
+                  ) : isUsernameAvailable ? (
+                    <span className="text-green-500 flex items-center gap-1"><Check className="h-3 w-3" /> Available</span>
+                  ) : null}
+                </div>
+              )}
+            </div>
+            <Input
+              id="username"
+              type="text"
+              required
+              value={username}
+              onChange={(e) => setUsername(e.target.value.toLowerCase())}
+              className={cn(
+                "bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors",
+                usernameError && "border-red-500/50 focus-visible:border-red-500",
+                isUsernameAvailable && "border-green-500/50 focus-visible:border-green-500"
+              )}
+            />
+            {usernameError && usernameError === "1-15 characters, letters, numbers, underscores only." && (
+              <p className="text-[10px] text-red-400 mt-1">{usernameError}</p>
+            )}
+          </div>
+          <div className="grid gap-2">
             <Label htmlFor="email" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Email address</Label>
             <Input
               id="email"
@@ -87,8 +199,14 @@ export function SignUpForm({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
+              className={cn(
+                "bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors",
+                email && !isEmailValid && "border-red-500/50 focus-visible:border-red-500"
+              )}
             />
+            {email && !isEmailValid && (
+              <p className="text-[10px] text-red-400 mt-1">Invalid email format.</p>
+            )}
           </div>
           <div className="grid gap-2">
             <div className="flex items-center">
@@ -101,7 +219,10 @@ export function SignUpForm({
                 required
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
-                className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 pr-10 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
+                className={cn(
+                  "bg-black border border-neutral-800 text-white rounded-none h-12 px-4 pr-10 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors",
+                  password && !isPasswordValid && "border-red-500/50 focus-visible:border-red-500"
+                )}
               />
               <button
                 type="button"
@@ -111,6 +232,9 @@ export function SignUpForm({
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {password && !isPasswordValid && (
+              <p className="text-[10px] text-red-400 mt-1">Password must be at least 6 characters.</p>
+            )}
           </div>
           <div className="grid gap-2">
             <div className="flex items-center">
@@ -123,7 +247,10 @@ export function SignUpForm({
                 required
                 value={repeatPassword}
                 onChange={(e) => setRepeatPassword(e.target.value)}
-                className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 pr-10 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
+                className={cn(
+                  "bg-black border border-neutral-800 text-white rounded-none h-12 px-4 pr-10 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors",
+                  repeatPassword && !isRepeatPasswordValid && "border-red-500/50 focus-visible:border-red-500"
+                )}
               />
               <button
                 type="button"
@@ -133,6 +260,9 @@ export function SignUpForm({
                 {showRepeatPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {repeatPassword && !isRepeatPasswordValid && (
+              <p className="text-[10px] text-red-400 mt-1">Passwords do not match.</p>
+            )}
           </div>
           
           <div className="flex flex-col gap-4 mt-2">
@@ -171,8 +301,8 @@ export function SignUpForm({
           <div className="flex items-center gap-4 mt-2">
             <Button 
               type="submit" 
-              disabled={isLoading}
-              className="w-full bg-white text-black hover:bg-neutral-200 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
+              disabled={isLoading || !isFormValid || isCheckingUsername}
+              className="w-full bg-white text-black hover:bg-neutral-200 disabled:opacity-50 disabled:cursor-not-allowed rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
             >
               {isLoading ? "Wait..." : "Sign Up"}
             </Button>

@@ -5,7 +5,6 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import Link from "next/link";
-import { SiteHeader } from "@/components/global/site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 import { ChevronLeft, MapPin, Calendar, ExternalLink } from "@/components/ui/icons";
 import { getBaseUrl } from "@/lib/utils";
@@ -346,7 +345,6 @@ export default function EventPage({ params }: EventPageProps) {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
       <Suspense fallback={<div className="h-20 border-b border-neutral-900 bg-black/70" />}>
-        <SiteHeader />
       </Suspense>
       <main className="flex-1">
         <Suspense fallback={<LoadingState message="Loading..." />}>

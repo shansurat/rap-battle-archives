@@ -9,9 +9,9 @@ export const maxDuration = 300; // 5 mins max duration on Vercel Pro
 export async function POST(request: Request) {
   try {
     const supabaseServer = await createClient();
-    const { data: { session } } = await supabaseServer.auth.getSession();
+    const { data: { user } } = await supabaseServer.auth.getUser();
     
-    if (!session) {
+    if (!user) {
       const authHeader = request.headers.get("authorization");
       const cronSecret = process.env.CRON_SECRET;
       if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
