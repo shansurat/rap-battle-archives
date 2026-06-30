@@ -6,11 +6,13 @@ import Image from "next/image";
 interface BattleBackdropProps {
   heroThumbnail: string | null;
   heroThumbnailFallback?: string | null;
+  isWatchMode?: boolean;
 }
 
 export function BattleBackdrop({
   heroThumbnail,
   heroThumbnailFallback,
+  isWatchMode = false,
 }: BattleBackdropProps) {
   const [imgSrc, setImgSrc] = useState<string | null>(heroThumbnail);
 
@@ -19,7 +21,7 @@ export function BattleBackdrop({
   }, [heroThumbnail]);
 
   return (
-    <div className="relative md:absolute inset-x-0 top-0 z-0 h-[220px] md:h-[575px] w-full bg-black pointer-events-none flex justify-center">
+    <div className={`relative md:absolute inset-x-0 top-0 z-0 w-full bg-black pointer-events-none flex justify-center transition-all duration-700 ${isWatchMode ? 'h-[180px] md:h-[450px]' : 'h-[220px] md:h-[575px]'}`}>
       <div className="relative w-full max-w-[1300px] h-full overflow-hidden">
         {imgSrc ? (
           <>
@@ -29,10 +31,6 @@ export function BattleBackdrop({
               fill
               unoptimized
               className="object-cover object-center transition-opacity duration-1000"
-              // style={{
-              //   WebkitMaskImage: 'linear-gradient(to right, transparent 0px, black 20px, black calc(100% - 20px), transparent 100%)',
-              //   maskImage: 'linear-gradient(to right, transparent 0px, black 20px, black calc(100% - 20px), transparent 100%)'
-              // }}
               onLoad={(e) => {
                 const img = e.currentTarget;
                 if (img.naturalWidth === 120 && imgSrc === heroThumbnail && heroThumbnailFallback) {
@@ -51,7 +49,7 @@ export function BattleBackdrop({
             />
             {/* Physical Overlay Fades (Flawlessly hides edges against pure black background) */}
             <div className="hidden md:block absolute inset-x-0 top-0 h-[95px] bg-gradient-to-b from-black to-transparent" />
-            <div className="absolute inset-x-0 bottom-0 h-[90px] md:h-[200px] bg-gradient-to-t from-black to-transparent" />
+            <div className={`absolute inset-x-0 bottom-0 bg-gradient-to-t from-black to-transparent transition-all duration-700 ${isWatchMode ? 'h-[150px] md:h-[400px]' : 'h-[90px] md:h-[200px]'}`} />
             <div
               className="hidden md:block absolute inset-y-0 left-0 w-[10%] md:w-[200px] lg:w-[300px]"
               style={{ background: 'linear-gradient(to right, #000000 0%, transparent 100%)' }}

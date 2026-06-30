@@ -942,6 +942,7 @@ export function BattleContent({
       <BattleBackdrop
         heroThumbnail={computedHeroThumbnail}
         heroThumbnailFallback={computedHeroThumbnailFallback}
+        isWatchMode={activeTab === "watch"}
       />
 
       <main className={cn(
@@ -988,9 +989,11 @@ export function BattleContent({
           </div>
 
           {/* Synopsis */}
-          <p className="mt-5 text-[13px] text-muted-foreground/90 leading-relaxed line-clamp-4">
-            {getNaturalSynopsis()}
-          </p>
+          {activeTab !== "watch" && (
+            <p className="mt-5 text-[13px] text-muted-foreground/90 leading-relaxed line-clamp-4">
+              {getNaturalSynopsis()}
+            </p>
+          )}
 
           {/* Ratings & Watched By */}
           <div className="mt-4">
@@ -1016,14 +1019,16 @@ export function BattleContent({
         <div className="hidden md:flex flex-row gap-6 md:gap-8">
 
           {/* Left Column: Poster & Quick Stats */}
-          <div className="w-full md:w-[230px] shrink-0 flex flex-col gap-4 md:sticky md:top-24 self-start">
-            {posterElementChunk}
-            {quickStatsGridChunk}
-            {badgesWrapChunk}
-            <div className="mt-4">
-              {actionButtonElementChunk}
+          {activeTab !== "watch" && (
+            <div className="w-full md:w-[230px] shrink-0 flex flex-col gap-4 md:sticky md:top-24 self-start animate-in fade-in duration-300">
+              {posterElementChunk}
+              {quickStatsGridChunk}
+              {badgesWrapChunk}
+              <div className="mt-4">
+                {actionButtonElementChunk}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* Right Column: Main Info & Tabs */}
           <div className="flex-1 flex flex-col z-10">
@@ -1033,9 +1038,11 @@ export function BattleContent({
             <div className="flex flex-col lg:flex-row gap-8">
               {/* Left Side: Synopsis, Tabs & Content */}
               <div className="flex-1 min-w-0">
-                <p className="text-sm md:text-base text-muted-foreground leading-relaxed max-w-3xl mb-8">
-                  {getNaturalSynopsis()}
-                </p>
+                {activeTab !== "watch" && (
+                  <p className="text-sm md:text-base text-muted-foreground leading-relaxed max-w-3xl mb-8 animate-in fade-in duration-300">
+                    {getNaturalSynopsis()}
+                  </p>
+                )}
 
                 {isUpcoming && battle?.event?.date && (
                   <div className="mb-8 p-5 bg-amber-500 border border-amber-600 rounded-lg max-w-3xl flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-lg shadow-amber-500/15 text-neutral-950">
@@ -1060,9 +1067,11 @@ export function BattleContent({
               </div>
 
               {/* Right Side: Activity/Meta Sidebar */}
-              <div className="w-full lg:w-[230px] shrink-0 flex flex-col gap-8 lg:sticky lg:top-24 self-start">
-                <RatingSidebarCard variant="desktop" serverUser={user} />
-              </div>
+              {activeTab !== "watch" && (
+                <div className="w-full lg:w-[230px] shrink-0 flex flex-col gap-8 lg:sticky lg:top-24 self-start animate-in fade-in duration-300">
+                  <RatingSidebarCard variant="desktop" serverUser={user} />
+                </div>
+              )}
             </div>
           </div>
 

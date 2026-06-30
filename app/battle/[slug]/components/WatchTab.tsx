@@ -4,8 +4,8 @@ import { useState, useMemo, Fragment, useEffect, useRef, useCallback } from "rea
 import Link from "next/link";
 import {
   Play, Pause, RotateCcw, RotateCw, VolumeX, Volume2,
-  Captions, AudioLines, Maximize, SquarePlay, List
-} from "@/components/ui/icons";
+  Captions, AudioLines, Maximize, SquarePlay, List, Star
+} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { PlayerState } from "./types";
 import { formatTime } from "./utils";
@@ -182,19 +182,23 @@ export function WatchTab({
     return sections;
   }, [chapters, currentProcessedLines]);
 
+  const activeChapterTitle = activeChapterIndex !== -1 && chapters[activeChapterIndex]
+    ? chapters[activeChapterIndex].chapter_title
+    : null;
+
   return (
     <div className="animate-in fade-in slide-in-from-bottom-4 duration-300">
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
 
         {/* 1. Media Column (Video + Controls + Immersion Transcription) */}
         <div className={cn(
-          "flex flex-col gap-6 transition-all duration-300 ease-in-out",
+          "flex flex-col gap-4 transition-all duration-300 ease-in-out",
           !isImmersionMode ? "lg:col-span-8" : "lg:col-span-12"
         )}>
 
           {/* Container: Video Panel */}
           <div className={cn(
-            "relative bg-background rounded-none overflow-hidden border border-border  transition-all duration-300 ease-in-out aspect-video",
+            "relative bg-black rounded-none overflow-hidden transition-all duration-300 ease-in-out aspect-video",
             !isImmersionMode ? "w-full" : "lg:max-h-[calc(100vh-580px)] lg:min-h-[400px] lg:w-auto lg:mx-auto"
           )}>
             <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-neutral-800 rounded-none blur opacity-10"></div>
@@ -247,8 +251,8 @@ export function WatchTab({
           )}
 
           {/* Metadata & Toggle Bar (Always Visible) */}
-          <div className="flex items-center justify-between gap-8 px-2">
-            <div className="flex items-center gap-6 overflow-hidden">
+          <div className="flex items-center justify-between gap-4">
+            <div className="flex items-center gap-3 overflow-hidden">
               {videoParts.length > 1 && (
                 <div className="flex items-center gap-2 shrink-0">
                   {videoParts.map((part: any, idx: number) => (
@@ -257,102 +261,91 @@ export function WatchTab({
                       onClick={() => setActiveVideoIndex(idx)}
                       aria-label={`Play Part ${part.part_index || idx + 1}`}
                       className={cn(
-                        "w-8 h-8 rounded-none flex items-center justify-center text-[10px] font-black transition-all",
+                        "flex items-center justify-center transition-colors p-1 text-xs font-bold",
                         activeVideoIndex === idx
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-card text-muted-foreground hover:text-foreground hover:bg-muted"
+                          ? "text-primary"
+                          : "text-muted-foreground/50 hover:text-foreground"
                       )}
                     >
-                      {part.part_index || idx + 1}
+                      Pt. {part.part_index || idx + 1}
                     </button>
                   ))}
                 </div>
               )}
               <div className="flex items-center gap-3 overflow-hidden min-w-0">
-                {activeVideo?.youtube_title && (
-                  <span className="text-sm font-mono font-bold truncate transition-colors text-muted-foreground">
-                    {activeVideo.youtube_title}
+                {activeChapterTitle && (
+                  <span className="text-xs font-mono font-medium truncate transition-colors text-muted-foreground">
+                    {activeChapterTitle}
                   </span>
                 )}
               </div>
             </div>
 
             <div className="flex items-center gap-4 shrink-0">
-              <div className="text-[9px] font-black uppercase tracking-[0.2em]">
-                {isSwitching ? (
-                  <span className="text-foreground animate-pulse">Switching...</span>
-                ) : playerState.isBuffering ? (
-                  <span className="text-muted-foreground animate-pulse">Buffering...</span>
-                ) : playerState.paused ? (
-                  <span className="text-muted-foreground">Paused</span>
-                ) : null}
-              </div>
-              <div className="flex items-center gap-2 mr-2">
+              <div className="flex items-center gap-3">
                 <button
                   onClick={() => setIsImmersionMode(!isImmersionMode)}
                   className={cn(
-                    "w-8 h-8 rounded-none flex items-center justify-center transition-all",
-                    isImmersionMode ? "bg-primary text-primary-foreground" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
+                    "text-[10px] font-bold uppercase tracking-wider transition-colors",
+                    isImmersionMode ? "text-primary" : "text-muted-foreground/50 hover:text-foreground"
                   )}
                   title={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
                   aria-label={isImmersionMode ? "Exit Immersion Mode" : "Enter Immersion Mode"}
                 >
-                  <Captions className="w-4 h-4" />
+                  Immersion
                 </button>
                 <button
                   onClick={() => setIsWordSyncEnabled(!isWordSyncEnabled)}
                   className={cn(
-                    "w-8 h-8 rounded-none flex items-center justify-center transition-all",
-                    isWordSyncEnabled ? "bg-primary text-primary-foreground" : "opacity-30 hover:opacity-100 hover:bg-muted text-muted-foreground hover:text-foreground"
+                    "text-[10px] font-bold uppercase tracking-wider transition-colors",
+                    isWordSyncEnabled ? "text-primary" : "text-muted-foreground/50 hover:text-foreground"
                   )}
                   title={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
                   aria-label={isWordSyncEnabled ? "Disable Word Sync" : "Enable Word Sync"}
                 >
-                  <AudioLines className="w-4 h-4" />
+                  Auto-Sync
                 </button>
               </div>
-              </div>
+            </div>
           </div>
         </div>
 
-        {/* 2. Transcription Column (Bento Card) */}
+        {/* 2. Transcription Column (Borderless) */}
         {!isImmersionMode && (
           <div className="lg:col-span-4 relative min-h-[500px] lg:min-h-0">
-            <div className="lg:absolute lg:inset-0 bg-background rounded-none border border-border flex flex-col overflow-hidden">
+            <div className="lg:absolute lg:inset-0 flex flex-col overflow-hidden">
               {/* Tabs Header */}
-              <div className="flex items-center justify-between border-b border-border bg-background/80 backdrop-blur px-4 py-3 shrink-0">
-                <div className="flex gap-2">
+              {chapters.length > 0 && (
+                <div className="flex items-center justify-between pb-2 shrink-0">
+                  <div className="flex gap-4">
                   <button
                     onClick={() => setWatchPanelTab("transcript")}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold transition-all",
+                      "flex items-center gap-1.5 text-sm font-medium transition-all",
                       watchPanelTab === "transcript"
-                        ? "bg-card text-foreground"
+                        ? "text-foreground"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <AudioLines className="w-3.5 h-3.5" />
                     Lyrics
                   </button>
                   <button
                     onClick={() => setWatchPanelTab("chapters")}
                     className={cn(
-                      "flex items-center gap-1.5 px-3 py-1.5 rounded-none text-xs font-bold transition-all",
+                      "flex items-center gap-1.5 text-sm font-medium transition-all",
                       watchPanelTab === "chapters"
-                        ? "bg-card text-foreground"
+                        ? "text-foreground"
                         : "text-muted-foreground hover:text-foreground"
                     )}
                   >
-                    <List className="w-3.5 h-3.5" />
                     Chapters
-                    {chapters.length > 0 && (
-                      <span className="text-[10px] font-black bg-muted text-muted-foreground px-1.5 py-0.5 rounded-none leading-none">
-                        {chapters.length}
-                      </span>
-                    )}
+                    <span className="text-[10px] font-black bg-muted text-muted-foreground px-1.5 py-0.5 rounded-none leading-none">
+                      {chapters.length}
+                    </span>
                   </button>
                 </div>
               </div>
+            )}
 
               {watchPanelTab === "transcript" ? (
                 <div className="flex-1 relative flex flex-col min-h-0 overflow-hidden">
@@ -378,17 +371,17 @@ export function WatchTab({
                                     ytPlayerRef.current.play();
                                   }
                                 }}
-                                className={cn(
-                                  "sticky top-0 z-20 flex items-center gap-3 px-6 py-3 border-y cursor-pointer transition-all duration-300 shrink-0 backdrop-blur-md",
-                                  isChActive
-                                    ? "bg-background/90 border-border text-foreground hover:bg-card/90"
-                                    : "bg-background/90 border-border/40 text-muted-foreground hover:bg-card/90 hover:text-muted-foreground"
-                                )}
+                                  className={cn(
+                                    "flex items-center gap-3 py-4 cursor-pointer transition-all duration-300 shrink-0",
+                                    isChActive
+                                      ? "text-foreground opacity-100"
+                                      : "text-muted-foreground opacity-50 hover:opacity-100"
+                                  )}
                               >
                                 <List className={cn("w-3.5 h-3.5 shrink-0", isChActive ? "text-foreground" : "text-muted-foreground")} />
                                 <div className="flex items-center justify-between flex-1 gap-4 min-w-0">
                                   <span className={cn(
-                                    "text-[9px] font-black uppercase tracking-[0.2em] truncate",
+                                    "text-xs font-medium truncate",
                                     isChActive ? "text-foreground" : "text-muted-foreground"
                                   )}>
                                     {section.chapter.chapter_title}
@@ -411,16 +404,12 @@ export function WatchTab({
                                     }
                                   }}
                                   className={cn(
-                                    "group cursor-pointer transition-all duration-200 ease-out py-3 px-6",
+                                    "group cursor-pointer transition-all duration-200 ease-out py-3",
                                     isActive
                                       ? "opacity-100"
                                       : "opacity-40 hover:opacity-100"
                                   )}
                                 >
-                                  <div className="flex items-center justify-between gap-4 mb-2">
-                                    
-                                    
-                                  </div>
                                   <div className={cn(
                                     "text-sm font-mono leading-relaxed transition-colors flex flex-wrap gap-x-[0.3em]",
                                     isActive ? (isWordSyncEnabled ? "text-muted-foreground" : "text-foreground") : "text-muted-foreground"
@@ -468,7 +457,7 @@ export function WatchTab({
                     </button>
                   )}
                 </div>
-              ) : (
+              ) : watchPanelTab === "chapters" ? (
                 <div className="flex-1 overflow-y-auto p-0 scrollbar-hide mask-fade-edges">
                   {chapters.length > 0 ? (
                     chapters.map((chapter: any, idx: number) => {
@@ -485,18 +474,18 @@ export function WatchTab({
                             }
                           }}
                           className={cn(
-                            "w-full text-left p-4 rounded-none border-b transition-all flex items-center justify-between gap-4 group/chapter",
+                            "w-full text-left py-4 px-0 rounded-none border-b border-white/5 transition-all flex items-center justify-between gap-4 group/chapter",
                             isActive
-                              ? (chapter.chapter_type === "round" ? "bg-purple-600 text-foreground border-purple-600" : "bg-primary text-primary-foreground border-primary")
-                              : (chapter.chapter_type === "round" ? "bg-purple-900/10 border-border hover:bg-purple-900/30 text-foreground" : "bg-transparent border-border hover:bg-muted/50 text-muted-foreground hover:text-foreground")
+                              ? "text-foreground opacity-100"
+                              : "text-muted-foreground opacity-60 hover:opacity-100"
                           )}
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
                             <div className={cn(
-                              "w-8 h-8 rounded-none flex items-center justify-center shrink-0 text-xs font-mono font-bold uppercase",
+                              "w-8 h-8 rounded-none border border-white/10 flex items-center justify-center shrink-0 text-[10px] font-mono font-medium uppercase transition-colors",
                               isActive 
-                                ? (chapter.chapter_type === "round" ? "bg-white text-purple-900" : "bg-background text-foreground") 
-                                : (chapter.chapter_type === "round" ? "bg-purple-500/20 text-purple-400 group-hover/chapter:text-purple-300 group-hover/chapter:bg-purple-500/40" : "bg-muted/50 text-muted-foreground group-hover/chapter:text-foreground group-hover/chapter:bg-muted")
+                                ? "text-foreground border-white/30 bg-white/5" 
+                                : "text-muted-foreground group-hover/chapter:border-white/20"
                             )}>
                               {chapter.chapter_type === "round" ? "RD" :
                                chapter.chapter_type === "coin_toss" ? "CT" :
@@ -523,7 +512,7 @@ export function WatchTab({
                     </div>
                   )}
                 </div>
-              )}
+              ) : null}
             </div>
           </div>
         )}
