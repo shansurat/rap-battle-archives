@@ -2,7 +2,6 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-
 import { notFound } from "next/navigation";
 import { SiteFooter } from "@/components/global/site-footer";
 import { Shield, Trophy, Languages } from "@/components/ui/icons";

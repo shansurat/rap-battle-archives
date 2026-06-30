@@ -1044,7 +1044,8 @@ export function BattleContent({
           )}>
             <span className="text-xl font-black text-foreground tracking-tight">
               {(() => {
-                const views = battle.view_count || 0;
+                const totalViewsFallback = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.view_count || 0), 0) || 0;
+                const views = battle.view_count || totalViewsFallback || 0;
                 if (views >= 1000000) return `${(views / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
                 if (views >= 1000) return `${(views / 1000).toFixed(0)}K`;
                 return String(views);
