@@ -181,8 +181,9 @@ export default function EmceesManagementPage() {
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
 
+  const [supabase] = useState(() => createClient());
+
   const fetchEmcees = async (): Promise<EmceeRow[]> => {
-    const supabase = createClient();
     let allData: any[] = [];
     const PAGE_SIZE = 1000;
     let from = 0;

@@ -12,7 +12,7 @@ export function RealtimeBattles() {
     const supabase = createClient();
 
     const channel = supabase
-      .channel("battles_realtime")
+      .channel(`battles_realtime_${Math.random()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "battles" },

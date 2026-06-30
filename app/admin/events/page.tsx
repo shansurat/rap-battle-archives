@@ -277,7 +277,7 @@ export default function AdminEventsPage() {
     };
 
     const channel = supabase
-      .channel("admin-events-realtime")
+      .channel(`admin-events-realtime-${Math.random()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "events" },

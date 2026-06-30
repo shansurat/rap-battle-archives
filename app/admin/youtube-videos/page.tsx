@@ -123,8 +123,9 @@ export default function YoutubeVideosAdminPage() {
   const [page, setPage] = useState(1);
   const [initialTab, setInitialTab] = useState<"details" | "transcription" | "chapters">("details");
 
+  const [supabase] = useState(() => createClient());
+
   const fetchVideos = async (): Promise<VideoRow[]> => {
-    const supabase = createClient();
     let allData: any[] = [];
     const FETCH_CHUNK_SIZE = 1000;
     let from = 0;
@@ -169,7 +170,7 @@ export default function YoutubeVideosAdminPage() {
     // Set up Realtime subscription
     const supabase = createClient();
     const channel = supabase
-      .channel('youtube_videos_changes')
+      .channel(`youtube_videos_changes_${Math.random()}`)
       .on(
         'postgres_changes',
         {

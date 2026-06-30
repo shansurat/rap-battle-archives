@@ -434,7 +434,7 @@ export function useEventOptions() {
     console.log("Realtime: Initializing dropdown-event-options subscription...");
     
     const channel = supabase
-      .channel("dropdown-event-options-realtime")
+      .channel(`dropdown-event-options-realtime-${Math.random()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "events" },

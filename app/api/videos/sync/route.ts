@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getBatchYoutubeVideoDetails, getYoutubeVideoDetails } from "@/lib/youtube";
 import { createClient } from "@/lib/supabase/server";
+import { revalidateTag } from "next/cache";
 
 export const maxDuration = 300;
 
@@ -56,6 +57,9 @@ export async function POST(request: Request) {
         .single();
 
       if (updateError) throw updateError;
+
+      revalidateTag("battles", {});
+      revalidateTag("emcees", {});
 
       return NextResponse.json({
         message: "Video synced successfully",
@@ -117,6 +121,9 @@ export async function POST(request: Request) {
           results.errors.push(err.message);
         }
       }
+
+      revalidateTag("battles", {});
+      revalidateTag("emcees", {});
 
       return NextResponse.json({
         message: "Bulk sync completed",

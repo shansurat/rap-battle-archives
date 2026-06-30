@@ -117,7 +117,7 @@ export function useAdminBattles() {
     };
 
     const channel = supabase
-      .channel("admin-battles-realtime")
+      .channel(`admin-battles-realtime-${Math.random()}`)
       .on(
         "postgres_changes",
         { event: "*", schema: "public", table: "battles" },
