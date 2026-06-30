@@ -7,9 +7,9 @@ import {
   Captions, AudioLines, Maximize, SquarePlay, List
 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
-import { ArchivePlayer } from "@/components/global/archive-player";
 import { PlayerState } from "./types";
 import { formatTime } from "./utils";
+import { NativeYoutubePlayer } from "@/components/global/native-youtube-player";
 
 interface WatchTabProps {
   battle: any;
@@ -17,9 +17,6 @@ interface WatchTabProps {
   videoParts: any[];
   activeVideoIndex: number;
   setActiveVideoIndex: (idx: number) => void;
-  useNativeEmbed: boolean;
-  toggleNativeEmbed: (val: boolean) => void;
-  playerRef: any;
   ytPlayerRef: any;
   playerState: PlayerState;
   handleTimeUpdate: (time: number) => void;
@@ -32,14 +29,6 @@ interface WatchTabProps {
   currentProcessedLines: any[];
   activeLineIndex: number;
   feedRef: any;
-  volumeSliderRef: any;
-  progressSliderRef: any;
-  isDraggingVolume: boolean;
-  setIsDraggingVolume: (val: boolean) => void;
-  isDraggingProgress: boolean;
-  setIsDraggingProgress: (val: boolean) => void;
-  handleVolumeChange: (e: React.MouseEvent | MouseEvent) => void;
-  handleProgressChange: (e: React.MouseEvent | MouseEvent) => void;
   isSwitching?: boolean;
   setIsSwitching: (val: boolean) => void;
 }
@@ -50,9 +39,6 @@ export function WatchTab({
   videoParts,
   activeVideoIndex,
   setActiveVideoIndex,
-  useNativeEmbed,
-  toggleNativeEmbed,
-  playerRef,
   ytPlayerRef,
   playerState,
   handleTimeUpdate,
@@ -63,12 +49,6 @@ export function WatchTab({
   currentProcessedLines,
   activeLineIndex,
   feedRef,
-  volumeSliderRef,
-  progressSliderRef,
-  setIsDraggingVolume,
-  setIsDraggingProgress,
-  handleVolumeChange,
-  handleProgressChange,
   isSwitching = false,
   setIsSwitching,
 }: WatchTabProps) {
@@ -218,34 +198,18 @@ export function WatchTab({
             !isImmersionMode ? "w-full" : "lg:max-h-[calc(100vh-580px)] lg:min-h-[400px] lg:w-auto lg:mx-auto"
           )}>
             <div className="absolute -inset-1 bg-gradient-to-r from-purple-600 to-neutral-800 rounded-none blur opacity-10"></div>
-            <div className="relative w-full h-full">
-              {/* Native Player Container */}
-              <div className="w-full h-full z-50 relative">
-                <div id="native-youtube-player" className="w-full h-full" />
-              </div>
-
-              {/* Archive Player Container */}
-              <div
-                className={cn(
-                  "w-full h-full transition-all duration-300",
-                  useNativeEmbed
-                    ? "opacity-0 pointer-events-none absolute inset-0 z-0 invisible"
-                    : "opacity-100 z-10 visible"
-                )}
-              >
-                <ArchivePlayer
-                  key={activeVideo?.youtube_id}
-                  ref={playerRef}
-                  youtubeId={activeVideo?.youtube_id}
-                  title={battle.name}
+            
+            {/* Native Player Container */}
+            <div className="absolute inset-0 w-full h-full [&>iframe]:w-full [&>iframe]:h-full [&>iframe]:absolute [&>iframe]:inset-0">
+              {activeVideo?.youtube_id && (
+                <NativeYoutubePlayer
+                  ref={ytPlayerRef}
+                  youtubeId={activeVideo.youtube_id}
                   className="w-full h-full"
-                  showDefaultLayout={false}
-                  autoplay={!useNativeEmbed}
-                  onTimeUpdate={useNativeEmbed ? undefined : handleTimeUpdate}
-                  initialTime={playerState.currentTime}
+                  onTimeUpdate={handleTimeUpdate}
                   onReady={() => setIsSwitching(false)}
                 />
-              </div>
+              )}
             </div>
           </div>
 
@@ -306,10 +270,7 @@ export function WatchTab({
               )}
               <div className="flex items-center gap-3 overflow-hidden min-w-0">
                 {activeVideo?.youtube_title && (
-                  <span className={cn(
-                    "text-sm font-mono font-bold truncate transition-colors",
-                    useNativeEmbed ? "text-muted-foreground" : "text-foreground"
-                  )}>
+                  <span className="text-sm font-mono font-bold truncate transition-colors text-muted-foreground">
                     {activeVideo.youtube_title}
                   </span>
                 )}
@@ -412,11 +373,9 @@ export function WatchTab({
                                 onClick={(e) => {
                                   e.stopPropagation();
                                   const startSec = parseTimeToSeconds(section.chapter.timestamp_start);
-                                  if (useNativeEmbed && ytPlayerRef.current?.seekTo) {
-                                    ytPlayerRef.current.seekTo(startSec, true);
-                                  } else if (playerRef.current) {
-                                    playerRef.current.currentTime = startSec;
-                                    playerRef.current.play();
+                                  if (ytPlayerRef.current) {
+                                    ytPlayerRef.current.currentTime = startSec;
+                                    ytPlayerRef.current.play();
                                   }
                                 }}
                                 className={cn(
@@ -446,11 +405,9 @@ export function WatchTab({
                                   data-line-index={line.originalIdx}
                                   onClick={() => {
                                     const time = line.start / 1000;
-                                    if (useNativeEmbed && ytPlayerRef.current?.seekTo) {
-                                      ytPlayerRef.current.seekTo(time, true);
-                                    } else if (playerRef.current) {
-                                      playerRef.current.currentTime = time;
-                                      playerRef.current.play();
+                                    if (ytPlayerRef.current) {
+                                      ytPlayerRef.current.currentTime = time;
+                                      ytPlayerRef.current.play();
                                     }
                                   }}
                                   className={cn(
@@ -522,11 +479,9 @@ export function WatchTab({
                         <button
                           key={chapter.id || idx}
                           onClick={() => {
-                            if (useNativeEmbed && ytPlayerRef.current?.seekTo) {
-                              ytPlayerRef.current.seekTo(startSec, true);
-                            } else if (playerRef.current) {
-                              playerRef.current.currentTime = startSec;
-                              playerRef.current.play();
+                            if (ytPlayerRef.current) {
+                              ytPlayerRef.current.currentTime = startSec;
+                              ytPlayerRef.current.play();
                             }
                           }}
                           className={cn(

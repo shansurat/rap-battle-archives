@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Info, SquarePlay, SquareUser, ListChecks, Calendar, AppStarIcon, AppLiveIcon, AppOnlineIcon, AppHeartIcon, AppWatchlistIcon, Clock, Eye, Play, Video, MoreHorizontal } from "@/components/ui/icons";
-import { type MediaPlayerInstance } from "@vidstack/react";
 import { cn, formatMatchFormat } from "@/lib/utils";
 import useSWR from "swr";
 import { createClient } from "@/lib/supabase/client";
@@ -319,7 +318,6 @@ export function BattleContent({
     return data || initialBattle;
   }, { fallbackData: initialBattle, refreshInterval: 300000 });
 
-  const playerRef = useRef<MediaPlayerInstance>(null);
   const ytPlayerRef = useRef<any>(null);
   const [playerState, setPlayerState] = useState<PlayerState>({
     paused: true,
@@ -333,7 +331,6 @@ export function BattleContent({
   const [isImmersionMode, setIsImmersionMode] = useState(false);
   const [isWordSyncEnabled, setIsWordSyncEnabled] = useState(false);
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
-  const [useNativeEmbed, setUseNativeEmbed] = useState(true);
   const [isSwitching, setIsSwitching] = useState(false);
 
   const isInitialLoad = useRef(true);
@@ -417,56 +414,6 @@ export function BattleContent({
   };
 
 
-  const toggleNativeEmbed = (val: boolean) => {
-    setIsSwitching(true);
-    const wasPlaying = !playerState.paused;
-    const targetTime = currentTimeRef.current;
-
-    if (playerRef.current) {
-      try { playerRef.current.pause(); } catch (e) { }
-    }
-    if (ytPlayerRef.current && ytPlayerRef.current.pauseVideo) {
-      try { ytPlayerRef.current.pauseVideo(); } catch (e) { }
-    }
-
-    setUseNativeEmbed(val);
-    isInitialLoad.current = false;
-
-
-    // Handle seamless resumption and sync
-    setTimeout(() => {
-      if (val) {
-        // Switching TO Native
-        if (ytPlayerRef.current && ytPlayerRef.current.seekTo) {
-          ytPlayerRef.current.seekTo(targetTime, true);
-          if (wasPlaying) ytPlayerRef.current.playVideo();
-          setIsSwitching(false);
-        }
-      } else {
-        // Switching TO Archive
-        if (playerRef.current) {
-          try {
-            // Safely set time - check if player is actually ready for commands
-            if (playerRef.current.state) {
-              playerRef.current.currentTime = targetTime;
-
-              if (wasPlaying) {
-                playerRef.current.play().catch((err) => {
-                  console.warn("Archive play failed:", err);
-                });
-              }
-            }
-          } catch (e) {
-            console.error("Vidstack sync error:", e);
-          }
-          setIsSwitching(false);
-        } else {
-          setIsSwitching(false);
-        }
-      }
-    }, 200);
-  };
-
   const videoParts = useMemo(() => {
     return (battle?.battle_youtube_parts || [])
       .sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
@@ -501,17 +448,9 @@ export function BattleContent({
     currentTimeRef.current = time;
     setPlayerState(prev => ({
       ...prev,
-      currentTime: time,
-      // Only sync metadata from Vidstack if we are NOT in native mode
-      ...(!useNativeEmbed && playerRef.current ? {
-        duration: playerRef.current.duration,
-        paused: playerRef.current.paused,
-        muted: playerRef.current.muted,
-        volume: playerRef.current.volume,
-        isBuffering: playerRef.current.state?.waiting || false
-      } : {})
+      currentTime: time
     }));
-  }, [useNativeEmbed]);
+  }, []);
 
   useEffect(() => {
     return () => {
@@ -522,100 +461,7 @@ export function BattleContent({
     };
   }, [activeTab, activeVideo?.youtube_id]);
 
-  useEffect(() => {
-    // Pre-load YouTube API if on watch tab
-    if (activeTab === "watch" && !document.getElementById('youtube-api')) {
-      const tag = document.createElement('script');
-      tag.id = 'youtube-api';
-      tag.src = "https://www.youtube.com/iframe_api";
-      const firstScriptTag = document.getElementsByTagName('script')[0];
-      firstScriptTag.parentNode?.insertBefore(tag, firstScriptTag);
-    }
 
-    if (activeTab !== "watch" || !activeVideo?.youtube_id) {
-      return;
-    }
-
-    let interval: NodeJS.Timeout;
-
-    const setupInterval = () => {
-      if (interval) clearInterval(interval);
-      interval = setInterval(() => {
-        // ONLY sync time if Native mode is actually active
-        if (useNativeEmbed && ytPlayerRef.current && ytPlayerRef.current.getCurrentTime) {
-          try {
-            const time = ytPlayerRef.current.getCurrentTime();
-            if (time >= 0) setIsSwitching(false);
-            handleTimeUpdate(time);
-          } catch (e) { }
-        }
-      }, 200);
-    };
-
-    const initPlayer = () => {
-      // @ts-ignore
-      if (window.YT && window.YT.Player) {
-        const element = document.getElementById('native-youtube-player');
-        if (!element) return;
-
-        if (ytPlayerRef.current) {
-          // Player already exists, just restart sync
-          setupInterval();
-          return;
-        }
-
-        // @ts-ignore
-        ytPlayerRef.current = new window.YT.Player('native-youtube-player', {
-          videoId: activeVideo?.youtube_id,
-          playerVars: {
-            rel: 0,
-            modestbranding: 1,
-            enablejsapi: 1,
-            origin: window.location.origin
-          },
-          events: {
-            onReady: (event: any) => {
-              const duration = event.target.getDuration();
-              setPlayerState(prev => ({ ...prev, duration }));
-
-              if (playerState.currentTime > 0) {
-                event.target.seekTo(playerState.currentTime, true);
-              }
-
-              // Only autoplay on load if Native mode is the active mode
-              if (isInitialLoad.current && useNativeEmbed) {
-                event.target.playVideo();
-                isInitialLoad.current = false;
-              } else {
-                event.target.pauseVideo();
-              }
-
-              setupInterval();
-            },
-            onStateChange: (event: any) => {
-              // -1 = unstarted, 0 = ended, 1 = playing, 2 = paused, 3 = buffering, 5 = video cued
-              const isBuffering = event.data === 3 || event.data === -1;
-              setPlayerState(prev => ({
-                ...prev,
-                paused: event.data !== 1,
-                isBuffering,
-                duration: event.target.getDuration()
-              }));
-            }
-          }
-        });
-      } else {
-        setTimeout(initPlayer, 200);
-      }
-    };
-
-    const timer = setTimeout(initPlayer, 500);
-
-    return () => {
-      clearTimeout(timer);
-      if (interval) clearInterval(interval);
-    };
-  }, [activeTab, activeVideo?.youtube_id, handleTimeUpdate, useNativeEmbed]);
 
   const teamList = useMemo(() => {
     const participants = battle?.battle_participants || [];
@@ -683,68 +529,6 @@ export function BattleContent({
 
 
   const [isSticky, setIsSticky] = useState(false);
-  const [isDraggingVolume, setIsDraggingVolume] = useState(false);
-  const [isDraggingProgress, setIsDraggingProgress] = useState(false);
-  const volumeSliderRef = useRef<HTMLDivElement>(null);
-  const progressSliderRef = useRef<HTMLDivElement>(null);
-
-  const handleVolumeChange = (e: React.MouseEvent | MouseEvent) => {
-    if (!playerRef.current || !volumeSliderRef.current) return;
-    const rect = volumeSliderRef.current.getBoundingClientRect();
-    const x = (e as MouseEvent).clientX - rect.left;
-    const vol = Math.max(0, Math.min(1, x / rect.width));
-    playerRef.current.volume = vol;
-    playerRef.current.muted = false;
-  };
-
-  const handleProgressChange = (e: React.MouseEvent | MouseEvent) => {
-    if (!playerRef.current || !progressSliderRef.current) return;
-    const rect = progressSliderRef.current.getBoundingClientRect();
-    const x = (e as MouseEvent).clientX - rect.left;
-    const percentage = x / rect.width;
-    playerRef.current.currentTime = percentage * playerState.duration;
-  };
-
-  const volumeSliderCallback = useCallback((node: HTMLDivElement | null) => {
-    if (node) {
-      // @ts-ignore
-      volumeSliderRef.current = node;
-      const handleWheel = (e: WheelEvent) => {
-        if (!playerRef.current) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const delta = e.deltaY > 0 ? -0.05 : 0.05;
-        const newVol = Math.max(0, Math.min(1, playerRef.current.volume + delta));
-        playerRef.current.volume = newVol;
-        playerRef.current.muted = false;
-      };
-      node.addEventListener("wheel", handleWheel, { passive: false });
-    }
-  }, []);
-
-  useEffect(() => {
-    if (!isDraggingVolume) return;
-    const onMouseMove = (e: MouseEvent) => handleVolumeChange(e);
-    const onMouseUp = () => setIsDraggingVolume(false);
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
-    return () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
-    };
-  }, [isDraggingVolume]);
-
-  useEffect(() => {
-    if (!isDraggingProgress) return;
-    const onMouseMove = (e: MouseEvent) => handleProgressChange(e);
-    const onMouseUp = () => setIsDraggingProgress(false);
-    window.addEventListener("mousemove", onMouseMove);
-    window.addEventListener("mouseup", onMouseUp);
-    return () => {
-      window.removeEventListener("mousemove", onMouseMove);
-      window.removeEventListener("mouseup", onMouseUp);
-    };
-  }, [isDraggingProgress]);
 
   const activeLineIndex = useMemo(() => {
     if (currentProcessedLines.length === 0) return -1;
@@ -756,36 +540,7 @@ export function BattleContent({
 
   const feedRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (activeTab === "watch" && playerRef.current) {
-      playerRef.current.play().catch(() => { });
-    }
-  }, [activeTab, activeVideoIndex]);
 
-  useEffect(() => {
-    if (activeTab !== "watch") return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
-      if (!playerRef.current) return;
-      switch (e.key) {
-        case "ArrowRight":
-          e.preventDefault();
-          playerRef.current.currentTime += 5;
-          break;
-        case "ArrowLeft":
-          e.preventDefault();
-          playerRef.current.currentTime -= 5;
-          break;
-        case " ":
-          e.preventDefault();
-          if (playerRef.current.paused) playerRef.current.play();
-          else playerRef.current.pause();
-          break;
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [activeTab]);
 
   useEffect(() => {
     const handleScroll = () => {
@@ -1148,9 +903,6 @@ export function BattleContent({
             videoParts={videoParts}
             activeVideoIndex={activeVideoIndex}
             setActiveVideoIndex={setActiveVideoIndex}
-            useNativeEmbed={useNativeEmbed}
-            toggleNativeEmbed={toggleNativeEmbed}
-            playerRef={playerRef}
             ytPlayerRef={ytPlayerRef}
             playerState={playerState}
             handleTimeUpdate={handleTimeUpdate}
@@ -1163,14 +915,6 @@ export function BattleContent({
             currentProcessedLines={currentProcessedLines}
             activeLineIndex={activeLineIndex}
             feedRef={feedRef}
-            volumeSliderRef={volumeSliderCallback}
-            progressSliderRef={progressSliderRef}
-            isDraggingVolume={isDraggingVolume}
-            setIsDraggingVolume={setIsDraggingVolume}
-            isDraggingProgress={isDraggingProgress}
-            setIsDraggingProgress={setIsDraggingProgress}
-            handleVolumeChange={handleVolumeChange}
-            handleProgressChange={handleProgressChange}
             isSwitching={isSwitching}
             setIsSwitching={setIsSwitching}
           />

@@ -1,4 +1,3 @@
-import { MediaPlayerInstance } from "@vidstack/react";
 
 export interface BattleData {
   id: string;
