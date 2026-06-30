@@ -41,7 +41,7 @@ export function OverviewTab({
   }, {});
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-10 px-4 sm:px-8 md:px-0 pt-6 md:pt-0">
       {/* Key Details */}
       <section className="flex flex-col gap-6">
         {/* League, Event, Tournament, Division Box */}

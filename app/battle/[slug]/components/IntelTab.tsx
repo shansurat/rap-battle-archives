@@ -44,7 +44,7 @@ export function IntelTab({
 }: any) {
 
   return (
-    <div className="mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300 pb-20">
+    <div className="mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300 pb-20 px-4 sm:px-8 md:px-0 pt-6 md:pt-0">
       <div className="flex flex-col md:max-w-xl lg:max-w-[600px] pt-2">
 
         {/* League */}

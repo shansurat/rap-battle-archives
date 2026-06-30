@@ -1016,7 +1016,7 @@ export function BattleContent({
           </div>
 
           {/* Tabs Area */}
-          <div className="mt-6">
+          <div className="mt-6 -mx-4 sm:-mx-8 md:mx-0">
              {tabsAreaChunk}
           </div>
           

@@ -219,7 +219,7 @@ export function WatchTab({
 
           {/* Container: Immersion Transcription (Only in Immersion Mode) */}
           {isImmersionMode && (
-            <div className="py-8 flex items-center justify-center w-full">
+            <div className="py-8 flex items-center justify-center w-full px-4 sm:px-8 md:px-0">
               {activeLineIndex !== -1 ? (
                 <div
                   key={activeLineIndex}
@@ -259,7 +259,7 @@ export function WatchTab({
           )}
 
           {/* Metadata & Toggle Bar (Always Visible) */}
-          <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center justify-between gap-4 px-4 sm:px-8 md:px-0">
             <div className="flex items-center gap-3 overflow-hidden">
               {videoParts.length > 1 && (
                 <div className="flex items-center gap-2 shrink-0">
@@ -320,7 +320,7 @@ export function WatchTab({
 
         {/* 2. Transcription Column (Borderless) */}
         {!isImmersionMode && (
-          <div className="lg:col-span-4 relative min-h-[500px] lg:min-h-0">
+          <div className="lg:col-span-4 relative min-h-[500px] lg:min-h-0 px-4 sm:px-8 md:px-0">
             <div className="lg:absolute lg:inset-0 flex flex-col overflow-hidden">
               {/* Tabs Header */}
               {chapters.length > 0 && (
