@@ -11,7 +11,7 @@ export function MobileNav() {
   if (pathname === "/settings") return null;
 
   return (
-    <div className="md:hidden flex items-center bg-black p-4">
+    <div className="md:hidden flex items-center bg-black py-4">
       <Link 
         href="/settings" 
         className="flex items-center gap-1 text-neutral-400 hover:text-white transition-colors group"

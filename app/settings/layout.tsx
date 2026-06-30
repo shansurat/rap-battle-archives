@@ -16,7 +16,7 @@ async function SettingsContent({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="md:block px-4 py-6 md:p-0">
+    <div className="md:block py-6">
       {children}
     </div>
   );
@@ -30,7 +30,7 @@ export default function SettingsLayout({
   return (
     <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
 
-      <main className="flex-1 w-full max-w-7xl mx-auto px-0 md:px-4 sm:px-8 py-0 md:py-6 lg:py-8">
+      <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-0 md:py-6 lg:py-8">
         <div className="hidden md:block pb-2 mb-2">
           <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
             Account Settings

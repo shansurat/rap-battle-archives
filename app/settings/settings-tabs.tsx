@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { useEffect } from "react";
 import { cn } from "@/lib/utils";
 
 const tabs = [
@@ -12,6 +13,10 @@ const tabs = [
 
 export function SettingsTabs() {
   const pathname = usePathname();
+
+  useEffect(() => {
+    window.scrollTo(0, 0);
+  }, [pathname]);
 
   return (
     <nav className="hidden md:flex sticky top-[49px] sm:top-[81px] z-30 pt-2 items-center gap-6 border-b border-neutral-800 pb-px mb-6 overflow-x-auto bg-black [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
