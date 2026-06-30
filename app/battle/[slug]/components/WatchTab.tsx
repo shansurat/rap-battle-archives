@@ -289,7 +289,7 @@ export function WatchTab({
               </div>
             </div>
 
-            <div className="flex items-center gap-4 shrink-0">
+            <div className="hidden lg:flex items-center gap-4 shrink-0">
               <div className="flex items-center gap-3">
                 <button
                   onClick={() => setIsImmersionMode(!isImmersionMode)}

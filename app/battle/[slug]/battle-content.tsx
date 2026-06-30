@@ -333,6 +333,13 @@ export function BattleContent({
   const [activeVideoIndex, setActiveVideoIndex] = useState(0);
   const [isSwitching, setIsSwitching] = useState(false);
 
+  useEffect(() => {
+    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
+      setIsImmersionMode(true);
+      setIsWordSyncEnabled(true);
+    }
+  }, []);
+
   const isInitialLoad = useRef(true);
   const currentTimeRef = useRef(0);
 
