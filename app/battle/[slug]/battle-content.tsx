@@ -533,9 +533,17 @@ export function BattleContent({
   const activeLineIndex = useMemo(() => {
     if (currentProcessedLines.length === 0) return -1;
     const ms = playerState.currentTime * 1000;
-    return currentProcessedLines.findIndex((line: any) =>
+    // First, check if we're exactly within a line's time range
+    const exactIdx = currentProcessedLines.findIndex((line: any) =>
       ms >= line.start && ms <= line.end
     );
+    if (exactIdx !== -1) return exactIdx;
+    // If we're in a gap between lines, hold the last line that has already ended
+    // This prevents the loading dots from flashing between every line
+    for (let i = currentProcessedLines.length - 1; i >= 0; i--) {
+      if (ms > currentProcessedLines[i].end) return i;
+    }
+    return -1;
   }, [currentProcessedLines, playerState.currentTime]);
 
   const feedRef = useRef<HTMLDivElement>(null);
