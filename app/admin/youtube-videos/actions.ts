@@ -15,7 +15,7 @@ export async function refreshYoutubeVideoDetailsAction(videoId: string, youtubeI
 
   try {
     const details = await getYoutubeVideoDetails(youtubeId);
-    
+
     const payload = {
       youtube_title: details.title,
       youtube_description: details.description,
@@ -42,18 +42,22 @@ export async function refreshYoutubeVideoDetailsAction(videoId: string, youtubeI
 
 
 const WORD_BOOST = [
-  "bars", "rebuttal", "scheme", "battle", "emcee", "rounds", "freestyle", 
-  "written", "acapella", "multis", "punchline", "wordplay", "delivery", 
+  "bars", "rebuttal", "scheme", "battle", "emcee", "rounds", "freestyle",
+  "written", "acapella", "multis", "punchline", "wordplay", "delivery",
   "flow", "double time", "spit", "lyricism", "stanzas", "verses",
-  "FlipTop", "Sunugan", "Bahay Katay", "Motus", "G-Spot", "Ahon", 
+  "FlipTop", "Sunugan", "Bahay Katay", "Motus", "G-Spot", "Ahon",
   "Isabuhay", "Bwelta Balentong", "Unibersikulo", "Pakusganay", "Anygma",
   "lodi", "petmalu", "werpa", "resbak", "banat", "bara", "tugma", "lapat",
   "paspasan", "hataw", "malupit", "astig", "pamatay", "bitaw",
-  "Loonie", "Abra", "Smugglaz", "Shehyee", "Tipsy D", "Sinio", "Batas", 
-  "M-Zhayt", "Sixth Threat", "Pistolero", "Luxuria", "Goriong Talas", 
+  "Loonie", "Abra", "Smugglaz", "Shehyee", "Tipsy D", "Sinio", "Batas",
+  "M-Zhayt", "Sixth Threat", "Pistolero", "Luxuria", "Goriong Talas",
   "Invictus", "Lanzeta", "Zaito", "Bassilyo", "Crazy G", "Flict-G",
-  "Dello", "Target", "J-Skeet", "BLKD", "Shernan", "Hazky"
+  "Dello", "Target", "J-Skeet", "BLKD", "Shernan", "Hazky", "Ozarugami", "Oxsmugg",
+  "Langit Lupa", "Write Off Way", "Jabo", "Si7ick", "Diddle", "Baltz", "bisaya", "Kuwagaguhan",
+  "Floodway", "Raplines", "Ivar", "Tagalog", "Sak Maestro", "Process of Illumination", "Oza", "POI", "Katana", "Saint Ice", "Plazma", "Sur Henyo", "Marshall Bonifacio"
 ];
+
+// include nicknames of emcees, current battlers on the tournament, or event
 
 const aai = new AssemblyAI({
   apiKey: process.env.ASSEMBLYAI_API_KEY || "",
@@ -153,9 +157,9 @@ export async function deleteYoutubeVideoAction(id: string): Promise<VideoActionR
 
 export async function deleteTranscriptionAction(videoId: string): Promise<VideoActionResult> {
   const supabase = createAdminClient();
-  
+
   console.log(`[Delete] Attempting to delete transcription for video_id: ${videoId}`);
-  
+
   // 1. Delete from DB
   const { data, error } = await supabase
     .from("youtube_video_transcriptions")
@@ -167,9 +171,9 @@ export async function deleteTranscriptionAction(videoId: string): Promise<VideoA
     console.error(`[Delete] Error for ${videoId}:`, error.message);
     return { ok: false, error: error.message };
   }
-  
+
   console.log(`[Delete] Successfully deleted ${data?.length || 0} rows for ${videoId}`);
-  
+
   // 2. Invalidate cache
   try {
     const cacheKey = CACHE_KEYS.transcription(videoId);
@@ -178,13 +182,13 @@ export async function deleteTranscriptionAction(videoId: string): Promise<VideoA
   } catch (err) {
     console.warn("[Redis] Delete error:", err);
   }
-  
+
   return { ok: true };
 }
 
 export async function getTranscriptionAction(videoId: string) {
   const cacheKey = CACHE_KEYS.transcription(videoId);
-  
+
   try {
     // 1. Try Redis first
     const cached = await redis.get(cacheKey);
@@ -205,7 +209,7 @@ export async function getTranscriptionAction(videoId: string) {
     .maybeSingle();
 
   if (error) return { ok: false, error: error.message };
-  
+
   if (data && data.full_text) {
     try {
       // 3. Populate Redis for next time
@@ -234,7 +238,7 @@ export async function updateTranscriptionAction(videoId: string, payload: { full
       .select("*")
       .eq("video_id", videoId)
       .single();
-    
+
     if (updated) {
       await redis.set(CACHE_KEYS.transcription(videoId), updated, { ex: 3600 * 24 });
     }
@@ -247,7 +251,7 @@ export async function updateTranscriptionAction(videoId: string, payload: { full
 
 export async function checkTranscriptionStatusAction(assemblyId: string, recordId: string): Promise<VideoActionResult & { status?: string }> {
   const supabase = createAdminClient();
-  
+
   if (!process.env.ASSEMBLYAI_API_KEY) {
     return { ok: false, error: "AssemblyAI API Key not configured." };
   }
@@ -304,7 +308,7 @@ export async function checkTranscriptionStatusAction(assemblyId: string, recordI
           console.warn("[Database] Metadata update timed out or failed, but text was saved:", metaError.message);
           // We don't fail the whole process because the text IS saved.
         }
-        
+
         // Cache the completed transcript
         try {
           const { data: fullRecord } = await supabase
@@ -312,7 +316,7 @@ export async function checkTranscriptionStatusAction(assemblyId: string, recordI
             .select("*")
             .eq("assembly_id", assemblyId)
             .single();
-          
+
           if (fullRecord) {
             await redis.set(CACHE_KEYS.transcription(recordId), fullRecord, { ex: 3600 * 24 });
           }
@@ -331,10 +335,10 @@ export async function checkTranscriptionStatusAction(assemblyId: string, recordI
 
         if (video) {
           const storagePath = video.audio_storage_path || `youtube-audio/${video.youtube_id}.mp3`;
-          
+
           console.log(`[Cleanup] Deleting audio from storage: ${storagePath}`);
           await supabase.storage.from('audio').remove([storagePath]);
-          
+
           console.log(`[Cleanup] Clearing audio_storage_path in DB`);
           await supabase
             .from("youtube_videos")
@@ -408,14 +412,14 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
       if (!fileExists) {
         console.log(`[Storage] Fetching fresh audio URL from RapidAPI for ${targetYoutubeId}...`);
         const rapidAudioUrl = await getYoutubeAudioUrl(targetYoutubeId);
-        
+
         if (!rapidAudioUrl) {
           throw new Error("RapidAPI failed to provide a valid audio URL.");
         }
-        
+
         source = "rapidapi";
         console.log(`[Storage] Downloading audio from RapidAPI...`);
-        
+
         const audioResponse = await fetch(rapidAudioUrl, {
           headers: {
             'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
@@ -425,20 +429,20 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
         if (!audioResponse.ok) {
           throw new Error(`Failed to download audio from RapidAPI: ${audioResponse.status} ${audioResponse.statusText}`);
         }
-        
+
         const arrayBuffer = await audioResponse.arrayBuffer();
-        
+
         // Ensure new files go into the youtube-audio/ folder
-        const finalPath = storagePath.startsWith('youtube-audio/') 
-          ? storagePath 
+        const finalPath = storagePath.startsWith('youtube-audio/')
+          ? storagePath
           : `youtube-audio/${targetYoutubeId}.mp3`;
-        
+
         console.log(`[Storage] Uploading ${arrayBuffer.byteLength} bytes to Supabase: ${finalPath}`);
         const { error: uploadError } = await supabase.storage
           .from('audio')
-          .upload(finalPath, arrayBuffer, { 
+          .upload(finalPath, arrayBuffer, {
             contentType: 'audio/mpeg',
-            upsert: true 
+            upsert: true
           });
 
         if (uploadError) throw new Error(`Supabase Storage Upload Error: ${uploadError.message}`);
@@ -448,7 +452,7 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
           .from("youtube_videos")
           .update({ audio_storage_path: finalPath })
           .eq("id", videoId);
-        
+
         if (updateError) console.warn("[Storage] Failed to update DB path, but file is uploaded.");
 
         stableAudioUrl = await generateSignedUrl(supabase, finalPath);
@@ -512,17 +516,17 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
 
 export async function transcribeWithYoutubeTranscriptAction(videoId: string, youtubeId: string): Promise<VideoActionResult> {
   const supabase = createAdminClient();
-  
+
   try {
     console.log(`[YouTubeTranscript] Fetching for ${youtubeId}...`);
     const transcript = await YoutubeTranscript.fetchTranscript(youtubeId);
-    
+
     if (!transcript || transcript.length === 0) {
       return { ok: false, error: "No transcript found on YouTube for this video." };
     }
 
     const fullText = transcript.map(t => t.text).join(" ");
-    
+
     // Map to a format compatible with our 'words' or 'utterances' if needed
     // youtube-transcript returns { text, duration, offset } in milliseconds.
     // We split each segment's text into individual words and distribute their
@@ -536,11 +540,11 @@ export async function transcribeWithYoutubeTranscriptAction(videoId: string, you
       const start = t.offset;
       const duration = t.duration;
       const totalChars = segmentWords.reduce((acc, w) => acc + w.length, 0);
-      
+
       // Heuristic: Cap the effective duration for word timing to prevent 
       // slow-motion highlighting when YouTube captions linger on screen.
       // 75ms per character is roughly a moderate speaking rate.
-      const maxSpeechDuration = totalChars * 75; 
+      const maxSpeechDuration = totalChars * 75;
       const speechDuration = Math.min(duration, maxSpeechDuration);
 
       let currentOffset = start;
@@ -548,7 +552,7 @@ export async function transcribeWithYoutubeTranscriptAction(videoId: string, you
       for (let i = 0; i < segmentWords.length; i++) {
         const wordText = segmentWords[i];
         const wordDuration = (wordText.length / Math.max(1, totalChars)) * speechDuration;
-        
+
         words.push({
           text: wordText,
           start: Math.floor(currentOffset),
@@ -557,7 +561,7 @@ export async function transcribeWithYoutubeTranscriptAction(videoId: string, you
           speaker: "A",
           isLineBreak: i === segmentWords.length - 1
         });
-        
+
         currentOffset += wordDuration;
       }
     }
@@ -662,7 +666,7 @@ export async function getTranscriptionsAction() {
 
 export async function getMissingTranscriptionsAction() {
   const supabase = createAdminClient();
-  
+
   // Use a LEFT JOIN with count: 'none' to efficiently find videos without transcriptions.
   // This avoids the 1000-row limit of fetching IDs manually and bypasses slow count estimates.
   const { data, error } = await supabase
@@ -686,7 +690,7 @@ export async function getMissingTranscriptionsAction() {
  */
 export async function getYoutubeVideosCountEstimateAction(): Promise<{ ok: true; count: number } | { ok: false; error: string }> {
   const supabase = createAdminClient();
-  
+
   const { data, error } = await supabase
     .rpc('get_table_count_estimate', { table_name: 'youtube_videos' });
 
@@ -698,7 +702,7 @@ export async function getYoutubeVideosCountEstimateAction(): Promise<{ ok: true;
       .select('reltuples')
       .eq('relname', 'youtube_videos')
       .single();
-      
+
     if (pgError) return { ok: false, error: pgError.message };
     return { ok: true, count: Math.max(0, Math.floor(Number((pgData as any).reltuples))) };
   }
@@ -766,7 +770,7 @@ export async function batchCheckStatusesAction(
             if (fullRecord) {
               await redis.set(CACHE_KEYS.transcription(recordId), fullRecord, { ex: 3600 * 24 });
             }
-          } catch {}
+          } catch { }
         }
 
         // Cleanup audio
@@ -780,7 +784,7 @@ export async function batchCheckStatusesAction(
             await supabase.storage.from('audio').remove([storagePath]);
             await supabase.from("youtube_videos").update({ audio_storage_path: null }).eq("id", recordId);
           }
-        } catch {}
+        } catch { }
 
         results[assemblyId] = {
           status: transcript.status,
@@ -800,7 +804,7 @@ export async function batchCheckStatusesAction(
 
 export async function getOrphanedAudioAction() {
   const supabase = createAdminClient();
-  
+
   // Find videos that have an audio_storage_path AND already have a transcription (full_text not null)
   const { data, error } = await supabase
     .from("youtube_videos")
@@ -834,13 +838,13 @@ export async function cleanupOrphanedAudioAction(videoIds: string[]) {
       if (video && video.audio_storage_path) {
         // Delete from storage
         await supabase.storage.from('audio').remove([video.audio_storage_path]);
-        
+
         // Clear DB path
         await supabase
           .from("youtube_videos")
           .update({ audio_storage_path: null })
           .eq("id", id);
-          
+
         results.success++;
       }
     } catch (err: any) {
@@ -866,7 +870,7 @@ export async function getVideoChaptersAction(videoId: string) {
 
 export async function createVideoChapterAction(formData: FormData): Promise<VideoActionResult> {
   const supabase = await createClient();
-  
+
   const video_id = String(formData.get("video_id") || "").trim();
   const chapter_title = String(formData.get("chapter_title") || "").trim();
   const chapter_type = String(formData.get("chapter_type") || "").trim();
@@ -895,7 +899,7 @@ export async function createVideoChapterAction(formData: FormData): Promise<Vide
 
 export async function updateVideoChapterAction(formData: FormData): Promise<VideoActionResult> {
   const supabase = await createClient();
-  
+
   const id = String(formData.get("id") || "").trim();
   const chapter_title = String(formData.get("chapter_title") || "").trim();
   const chapter_type = String(formData.get("chapter_type") || "").trim();
@@ -929,11 +933,11 @@ export async function deleteVideoChapterAction(id: string): Promise<VideoActionR
   return { ok: true };
 }
 
-async function doMagicLoadChapters(videoId: string, analysisData: any, emcees: string[], source: 'utterances' | 'youtube') {
+async function doMagicLoadChapters(videoId: string, analysisData: any, emcees: string[], judges: string[], source: 'utterances' | 'youtube') {
   try {
     let generatedChapters;
     if (source === 'utterances') {
-      generatedChapters = await generateChaptersWithGemini(analysisData, emcees);
+      generatedChapters = await generateChaptersWithGemini(analysisData, emcees, judges);
     } else {
       generatedChapters = await getChaptersFromYoutubeLink(analysisData);
     }
@@ -943,14 +947,14 @@ async function doMagicLoadChapters(videoId: string, analysisData: any, emcees: s
     }
 
     const adminSupabase = await createAdminClient();
-    
+
     // Delete all current chapters for this video
     await adminSupabase.from("video_chapters").delete().eq("video_id", videoId);
 
     // Insert new chapters
     const chaptersToInsert = generatedChapters.map((ch: any) => {
       let chapterType = String(ch.chapter_type || '').toLowerCase().trim();
-      
+
       const typeMap: Record<string, string> = {
         'decision': 'judging',
         'verdict': 'judging',
@@ -961,11 +965,11 @@ async function doMagicLoadChapters(videoId: string, analysisData: any, emcees: s
         'shoutout': 'promo',
         'shoutouts': 'promo',
       };
-      
+
       if (typeMap[chapterType]) {
         chapterType = typeMap[chapterType];
       }
-      
+
       const validTypes = ["coin_toss", "round", "judging", "interview", "promo"];
       if (!validTypes.includes(chapterType)) {
         chapterType = "promo"; // default fallback
@@ -1058,7 +1062,7 @@ export async function magicLoadChaptersAction(videoId: string, source: 'utteranc
   if (vError || !video) return { ok: false, error: "Video not found." };
 
   let analysisData: any;
-  
+
   if (source === 'utterances') {
     // Fetch transcription data directly to ensure we get utterances from AssemblyAI
     const { data: transcription, error: tError } = await supabase
@@ -1086,6 +1090,13 @@ export async function magicLoadChaptersAction(videoId: string, source: 'utteranc
         battle_participants(
           billed_as,
           emcee:emcees(stage_name)
+        ),
+        battle_judgments(
+          voted_for_team,
+          judge:judges(
+            guest_name,
+            emcee:emcees(stage_name)
+          )
         )
       )
     `)
@@ -1106,6 +1117,23 @@ export async function magicLoadChaptersAction(videoId: string, source: 'utteranc
     }
   }
 
+  const judges: string[] = [];
+  if (parts) {
+    for (const part of parts) {
+      const battle = part.battle as any;
+      if (battle?.battle_judgments) {
+        for (const p of battle.battle_judgments) {
+          const name = p.judge?.guest_name || p.judge?.emcee?.stage_name;
+          if (name && !judges.includes(name)) {
+            judges.push(name);
+          }
+        }
+      }
+    }
+  }
+
+  console.log({ emcees, judges });
+
   // Set processing state in Redis
   try {
     await redis.set(
@@ -1121,11 +1149,11 @@ export async function magicLoadChaptersAction(videoId: string, source: 'utteranc
   try {
     const { after } = require('next/server');
     after(async () => {
-      await doMagicLoadChapters(videoId, analysisData, emcees, source);
+      await doMagicLoadChapters(videoId, analysisData, emcees, judges, source);
     });
   } catch {
     (async () => {
-      await doMagicLoadChapters(videoId, analysisData, emcees, source);
+      await doMagicLoadChapters(videoId, analysisData, emcees, judges, source);
     })();
   }
 
@@ -1161,7 +1189,7 @@ export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: 
   let from = 0;
   let to = FETCH_CHUNK_SIZE - 1;
   let hasMore = true;
-  
+
   try {
     while (hasMore) {
       const { data: chunk, error } = await supabase
@@ -1184,7 +1212,7 @@ export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: 
     }
   } catch (rpcErr: any) {
     console.warn("[RPC Fallback] RPC failed or range failed, falling back to query:", rpcErr.message);
-    
+
     // Fallback if RPC doesn't exist yet
     const fallbackData: any[] = [];
     let fFrom = 0;
@@ -1205,7 +1233,7 @@ export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: 
             video_chapters!video_chapters_video_id_fkey(id)
           `)
           .range(fFrom, fTo);
-          
+
         if (fallbackError) return { ok: false, error: fallbackError.message };
 
         if (chunk && chunk.length > 0) {
@@ -1235,13 +1263,13 @@ export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: 
       const keys = videos.map((v: any) => CACHE_KEYS.chapterStatus(v.id));
       const CHUNK_SIZE = 500;
       const RedisStatuses: any[] = [];
-      
+
       for (let i = 0; i < keys.length; i += CHUNK_SIZE) {
         const chunk = keys.slice(i, i + CHUNK_SIZE);
         const res = await redis.mget<any[]>(...chunk);
         RedisStatuses.push(...res);
       }
-      
+
       videos = videos.map((v: any, index: number) => {
         const cached = RedisStatuses[index];
         return {
@@ -1254,14 +1282,14 @@ export async function getMissingChaptersAction(): Promise<{ ok: boolean, data?: 
       console.warn("Failed to check chapter statuses from Redis:", err);
     }
   }
-  
+
   return { ok: true, data: videos };
 }
 
 function extractYoutubeId(input: string): string | null {
   const trimmed = input.trim();
   if (!trimmed) return null;
-  
+
   if (/^[a-zA-Z0-9_-]{11}$/.test(trimmed)) {
     return trimmed;
   }
@@ -1286,7 +1314,7 @@ export async function fetchYoutubeVideoDetailsAction(
     }
 
     const details = await getYoutubeVideoDetails(youtubeId);
-    
+
     // Check if it already exists in our database
     const supabase = createAdminClient();
     const { data: existing } = await supabase
@@ -1294,7 +1322,7 @@ export async function fetchYoutubeVideoDetailsAction(
       .select("id")
       .eq("youtube_id", youtubeId)
       .maybeSingle();
-    
+
     return {
       ok: true,
       data: {
