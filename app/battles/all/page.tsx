@@ -96,7 +96,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
   if (promo === "hide") {
     filtered = filtered.filter(b => !b.isPromo);
   }
-  
+
   if (judged === "hide") {
     filtered = filtered.filter(b => !b.judgeCount || b.judgeCount === 0);
   }
@@ -188,7 +188,7 @@ export default function AllBattlesPage({
 }) {
 
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white bg-gradient-to-t from-black to-neutral-950">
       <main className="flex-1 w-full max-w-7xl mx-auto p-4 sm:p-8">
 
         <Suspense fallback={<LoadingState message="Loading..." />}>

@@ -133,7 +133,7 @@ export function InfiniteBattlesGrid({
         ...p,
         label: getParticipantLetter(idx),
       }));
-      
+
       const isUnreleased = !battle.youtubeId;
       const fadeClass = fadeUnreleased && isUnreleased ? "opacity-30 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300" : "";
 
@@ -144,7 +144,7 @@ export function InfiniteBattlesGrid({
           </div>
         );
       }
-      
+
       if (viewMode === "compact") {
         return (
           <div key={battle.id} className={fadeClass}>
@@ -168,7 +168,7 @@ export function InfiniteBattlesGrid({
     return (
       <div className="mb-12 last:mb-0">
         {title && (
-          <h3 className="text-[12px] font-black uppercase tracking-[0.2em] text-neutral-500 mb-6 border-b border-neutral-900 pb-2">
+          <h3 className="text-xl text-neutral-300 font-sans tracking-[0.2em] mb-6">
             {title}
           </h3>
         )}
@@ -194,7 +194,7 @@ export function InfiniteBattlesGrid({
   // Build query string helper for links
   const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: boolean }) => {
     const search = new URLSearchParams();
-    
+
     const q = 'q' in params ? params.q : searchQuery;
     const sBy = 'sort' in params ? params.sort : sortBy;
     const sOrder = 'order' in params ? params.order : sortOrder;
@@ -238,7 +238,7 @@ export function InfiniteBattlesGrid({
 
   return (
     <div className="flex flex-col gap-8">
-      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] z-40 backdrop-blur-xl py-3 sm:py-1.5 border-b border-neutral-900 bg-black/80 -mx-4 sm:-mx-8 px-4 sm:px-8">
+      <div className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] z-40 backdrop-blur-xl py-3 sm:py-1.5 border-b border-neutral-900 bg-black/80 sm:-mx-8 px-4 sm:px-8">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-3">
           {/* Top Row: Title + Mobile Icons */}
           <div className="flex items-center justify-between w-full sm:w-auto">
@@ -550,12 +550,12 @@ export function InfiniteBattlesGrid({
                       className="data-[state=checked]:bg-neutral-600"
                     />
                   </div>
-                  
+
                   <div className="flex flex-col bg-neutral-700/50 pb-1 pt-1">
                     <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-neutral-500">
                       Content Filters
                     </DropdownMenuLabel>
-                    
+
                     <DropdownMenuItem asChild className="cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-b border-neutral-700/50 last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-neutral-300">
                       <Link href={`/battles/all${buildQuery({ page: 1, promo: promo === "show" ? "hide" : "show" })}`} scroll={false} className="w-full">
                         {promo === "show" ? "Hide promo battles" : "Show promo battles"}
@@ -637,15 +637,15 @@ export function InfiniteBattlesGrid({
             const nowMs = Date.now();
             const upcomingBattles = battles.filter(b => b.dateMs && b.dateMs > nowMs);
             const recentBattles = battles.filter(b => !b.dateMs || b.dateMs <= nowMs);
-            
+
             return (
               <>
-                {renderBattleGrid(upcomingBattles, "Upcoming Events")}
+                {renderBattleGrid(upcomingBattles, "Upcoming Battles")}
                 {renderBattleGrid(recentBattles, "Recent Battles")}
               </>
             );
           }
-          
+
           return renderBattleGrid(battles);
         })()
       )}
