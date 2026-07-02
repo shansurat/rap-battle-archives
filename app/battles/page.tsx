@@ -27,7 +27,7 @@ export const metadata: Metadata = {
 async function BattlesGrid() {
   let metadataObj: any = {};
   let featured: any[] = [];
-  
+
   try {
     [metadataObj, featured] = await Promise.all([
       getBattlesMetadata(),
@@ -113,11 +113,11 @@ export default function BattlesPage() {
     <div className="min-h-[100dvh] flex flex-col bg-gradient-to-t from-black to-neutral-950 font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
-        <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
+        {/* <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
           <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
             Until the end of time — <span className="text-neutral-400">the Philippine battle rap archive.</span>
           </h1>
-        </div>
+        </div> */}
 
         <Suspense fallback={<LoadingState message="Loading..." />}>
           <BattlesSection />

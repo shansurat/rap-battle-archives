@@ -67,7 +67,7 @@ function RatingSidebarCard({ variant = "desktop", serverUser }: { variant?: "des
   const [isWatchedOnline, setIsWatchedOnline] = useState(false);
   const [isLiked, setIsLiked] = useState(false);
   const [isWatchlisted, setIsWatchlisted] = useState(false);
-  
+
   const session = serverUser ? { user: serverUser } : null;
 
   if (!session) {
@@ -81,11 +81,11 @@ function RatingSidebarCard({ variant = "desktop", serverUser }: { variant?: "des
       <button className="w-full bg-card hover:bg-accent transition-colors rounded-md py-2 px-3 flex items-center justify-between shadow-xl shadow-black/40 border border-white/10">
         <div className="flex items-center gap-2.5">
           <div className="w-5 h-5 rounded-full bg-black/20 overflow-hidden shadow-inner flex items-center justify-center shrink-0 border border-white/10">
-             {avatarUrl ? (
-               <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
-             ) : (
-               <User className="w-3.5 h-3.5 text-muted-foreground" />
-             )}
+            {avatarUrl ? (
+              <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
+            ) : (
+              <User className="w-3.5 h-3.5 text-muted-foreground" />
+            )}
           </div>
           <span className="text-[11px] font-medium text-card-foreground tracking-wide">Rate, log, review, add to list + more</span>
         </div>
@@ -734,7 +734,7 @@ export function BattleContent({
 
   const posterElementChunk = (
     <div className={cn(
-      "relative w-full bg-card border border-border rounded-none flex items-center justify-center overflow-hidden shadow-2xl z-20",
+      "relative w-full bg-card border rounded-none flex items-center justify-center overflow-hidden shadow-2xl z-20",
       (!posterSrc && !computedHeroThumbnail) && "aspect-[4/5]"
     )}>
       {posterSrc ? (
@@ -936,8 +936,8 @@ export function BattleContent({
         )}
 
         {activeTab === "intel" && (
-          <IntelTab 
-            battle={battle} 
+          <IntelTab
+            battle={battle}
             isUploaded={isUploaded}
             videoParts={videoParts}
             heroThumbnailFallback={heroThumbnailFallback}
@@ -964,23 +964,16 @@ export function BattleContent({
         "w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-12 transition-all duration-300",
         computedHeroThumbnail ? "-mt-[40px] md:mt-0 md:pt-[375px]" : "pt-6 md:pt-28"
       )}>
-        
-        {/* --- MOBILE LAYOUT (Letterboxd Style) --- */}
+
         <div className="flex flex-col md:hidden relative z-20">
-          
-          {/* Header Row: Title/Meta/Actions (Left) & Poster (Right, overlapping backdrop) */}
           <div className="flex items-start justify-between gap-4">
-            
-            {/* Left Column */}
             <div className="flex-1 flex flex-col justify-start gap-3 mt-0">
-              
-              {/* Title & Meta */}
               <div className="flex flex-col">
                 <h1 className="text-[22px] font-black text-foreground tracking-tighter shadow-black/50 drop-shadow-md leading-[1.15] mb-1">
                   {matchupTitle}
                 </h1>
                 <div className="mt-1 text-muted-foreground/80 text-[9px] font-bold tracking-[0.15em] uppercase">
-                  {new Date(battle.effective_date || battle.created_at).getFullYear()} • DIRECTED BY
+                  {new Date(battle.effective_date || battle.created_at).getFullYear()} • Produced by
                 </div>
                 <div className="text-foreground/90 text-[11px] font-semibold mt-0.5">
                   {battle.event?.organization?.name || "Independent"}
@@ -996,7 +989,7 @@ export function BattleContent({
               </div>
 
             </div>
-            
+
             {/* Poster sitting naturally below backdrop */}
             <div className="w-[100px] xs:w-[120px] shrink-0 z-20 shadow-2xl rounded-sm overflow-hidden border border-white/10 bg-card">
               {posterElementChunk}
@@ -1012,20 +1005,20 @@ export function BattleContent({
 
           {/* Ratings & Watched By */}
           <div className="mt-4">
-             <RatingSidebarCard variant="mobile" serverUser={user} />
+            <RatingSidebarCard variant="mobile" serverUser={user} />
           </div>
 
           {/* Tabs Area */}
           <div className="mt-6 -mx-4 sm:-mx-8 md:mx-0">
-             {tabsAreaChunk}
+            {tabsAreaChunk}
           </div>
-          
+
           {/* Footer Stats / Badges */}
           <div className="mt-8 border-t border-border/30 pt-6">
-             <div className="mb-4">
-               {badgesWrapChunk}
-             </div>
-             {quickStatsGridChunk}
+            <div className="mb-4">
+              {badgesWrapChunk}
+            </div>
+            {quickStatsGridChunk}
           </div>
 
         </div>

@@ -23,11 +23,11 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { LoginForm } from "@/components/login-form";
 import { toast } from "sonner";
 
-export function SiteHeader({ 
-  initialUserEmail = null, 
+export function SiteHeader({
+  initialUserEmail = null,
   initialProfile = null,
   initialAuthLoaded = true
-}: { 
+}: {
   initialUserEmail?: string | null;
   initialProfile?: { username: string | null; avatar_url: string | null; is_verified: boolean; role: string | null } | null;
   initialAuthLoaded?: boolean;
@@ -115,14 +115,14 @@ export function SiteHeader({
     setUserProfile(null);
 
     const shouldRedirect = pathname.startsWith("/settings") || pathname.startsWith("/admin");
-    
+
     try {
       const supabase = createClient();
       await supabase.auth.signOut();
       await fetch("/api/auth/logout", { method: "POST" });
-      
+
       toast.success("Signed out successfully");
-      
+
       // Hard refresh to completely wipe in-memory SWR caches and stale Supabase singleton state
       if (shouldRedirect) {
         window.location.href = "/";
@@ -146,10 +146,10 @@ export function SiteHeader({
 
   return (
     <>
-      <header 
+      <header
         className={cn(
           "sticky top-0 left-0 right-0 z-50 w-full transition-all duration-300",
-          isMobileMenuOpen 
+          isMobileMenuOpen
             ? "border-transparent bg-transparent"
             : isTransparentRoute && !isScrolled
               ? "border-b border-neutral-900 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40 md:border-transparent md:bg-transparent md:backdrop-blur-none supports-[backdrop-filter]:md:bg-transparent"
@@ -157,174 +157,174 @@ export function SiteHeader({
         )}
       >
         <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-12 sm:h-20 flex items-center justify-between">
-        <div className="flex items-center gap-8 lg:gap-12">
-          <Link href="/" className="flex items-center group transition-transform">
-            <Image 
-              src="/rba.svg" 
-              alt="Rap Battle Archives" 
-              width={110} 
-              height={40} 
-              className="w-[80px] lg:w-[110px] h-auto group-hover:opacity-80 transition-opacity"
-              priority
-            />
-          </Link>
+          <div className="flex items-center gap-8 lg:gap-12">
+            <Link href="/" className="flex items-center group transition-transform">
+              <Image
+                src="/bersus.svg"
+                alt="Rap Battle Archives"
+                width={110}
+                height={40}
+                className="w-[80px] lg:w-[110px] h-auto group-hover:opacity-80 transition-opacity"
+                priority
+              />
+            </Link>
 
-          <nav className="hidden lg:flex items-center gap-1">
-            {navItems.map((item) => {
-              const isActive = pathname.startsWith(item.href);
-              return (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={cn(
-                    "relative px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-all duration-300 rounded-none group",
-                    isActive
-                      ? "text-white"
-                      : isTransparentRoute && !isScrolled 
-                        ? "text-neutral-200 hover:text-white drop-shadow-md" 
-                        : "text-neutral-500 hover:text-neutral-200"
-                  )}
-                >
-                  {isActive && (
-                    <div className="absolute inset-0 bg-neutral-900/50 rounded-none -z-10 animate-in fade-in zoom-in-95 duration-300" />
-                  )}
-                  <span className="relative">
-                    {item.name}
-                    {isActive && (
-                      <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-white text-black rounded-none -[0_0_8px_rgba(220,38,38,0.8)]" />
+            <nav className="hidden lg:flex items-center gap-1">
+              {navItems.map((item) => {
+                const isActive = pathname.startsWith(item.href);
+                return (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={cn(
+                      "relative px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-all duration-300 rounded-none group",
+                      isActive
+                        ? "text-white"
+                        : isTransparentRoute && !isScrolled
+                          ? "text-neutral-200 hover:text-white drop-shadow-md"
+                          : "text-neutral-500 hover:text-neutral-200"
                     )}
-                  </span>
-                </Link>
-              );
-            })}
-          </nav>
-        </div>
-
-        <div className="flex items-center gap-4">
-          {authLoaded ? (
-            userEmail ? (
-              <div className="relative group/user-menu h-10 min-w-[12rem]">
-                <button className={cn(
-                  "hidden md:flex items-center justify-between w-full h-full px-4 outline-none group-hover/user-menu:bg-neutral-900 group-hover/user-menu:text-neutral-200",
-                  isTransparentRoute && !isScrolled ? "text-neutral-200 hover:text-white drop-shadow-md group-hover/user-menu:text-white" : "text-neutral-500 hover:text-neutral-200"
-                )}>
-                  <div className="flex items-center gap-2">
-                    <Avatar className="h-7 w-7 border border-neutral-800">
-                      {userProfile?.avatar_url && <AvatarImage src={userProfile.avatar_url} alt={userProfile.username || ""} />}
-                      <AvatarFallback className={cn("text-white text-xs font-bold", getAvatarColor(userProfile?.username))}>
-                        {userProfile?.username ? userProfile.username.charAt(0).toUpperCase() : "U"}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="hidden lg:flex flex-col items-start leading-none justify-center">
-                      <span className="text-[11px] font-bold uppercase tracking-[0.2em]">
-                        {userProfile?.username || "USER"}
-                      </span>
-                      {userProfile && !userProfile.is_verified && (
-                        <span className="text-[9px] text-neutral-500 uppercase tracking-widest mt-0.5">
-                          Unverified
-                        </span>
+                  >
+                    {isActive && (
+                      <div className="absolute inset-0 bg-neutral-900/50 rounded-none -z-10 animate-in fade-in zoom-in-95 duration-300" />
+                    )}
+                    <span className="relative">
+                      {item.name}
+                      {isActive && (
+                        <span className="absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-1 h-1 bg-white text-black rounded-none -[0_0_8px_rgba(220,38,38,0.8)]" />
                       )}
+                    </span>
+                  </Link>
+                );
+              })}
+            </nav>
+          </div>
+
+          <div className="flex items-center gap-4">
+            {authLoaded ? (
+              userEmail ? (
+                <div className="relative group/user-menu h-10 min-w-[12rem]">
+                  <button className={cn(
+                    "hidden md:flex items-center justify-between w-full h-full px-4 outline-none group-hover/user-menu:bg-neutral-900 group-hover/user-menu:text-neutral-200",
+                    isTransparentRoute && !isScrolled ? "text-neutral-200 hover:text-white drop-shadow-md group-hover/user-menu:text-white" : "text-neutral-500 hover:text-neutral-200"
+                  )}>
+                    <div className="flex items-center gap-2">
+                      <Avatar className="h-7 w-7 border border-neutral-800">
+                        {userProfile?.avatar_url && <AvatarImage src={userProfile.avatar_url} alt={userProfile.username || ""} />}
+                        <AvatarFallback className={cn("text-white text-xs font-bold", getAvatarColor(userProfile?.username))}>
+                          {userProfile?.username ? userProfile.username.charAt(0).toUpperCase() : "U"}
+                        </AvatarFallback>
+                      </Avatar>
+                      <div className="hidden lg:flex flex-col items-start leading-none justify-center">
+                        <span className="text-[11px] font-bold uppercase tracking-[0.2em]">
+                          {userProfile?.username || "USER"}
+                        </span>
+                        {userProfile && !userProfile.is_verified && (
+                          <span className="text-[9px] text-neutral-500 uppercase tracking-widest mt-0.5">
+                            Unverified
+                          </span>
+                        )}
+                      </div>
                     </div>
+                    <ChevronDown className="w-3.5 h-3.5 text-neutral-500 group-hover/user-menu:text-neutral-300 ml-2" />
+                  </button>
+                  <div className="absolute top-full right-0 w-full bg-neutral-900 hidden group-hover/user-menu:flex flex-col py-1 border-t border-neutral-800 rounded-none shadow-2xl z-50">
+                    <Link href="/" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                      Home
+                    </Link>
+                    <Link href={`/emcees/${userProfile?.username || ""}`} className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                      Profile
+                    </Link>
+                    <Link href="/reviews" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                      Reviews
+                    </Link>
+                    <Link href="/watchlist" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                      Watchlist
+                    </Link>
+                    <Link href="/lists" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                      Lists
+                    </Link>
+                    <Link href="/likes" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                      Likes
+                    </Link>
+                    <div className="bg-neutral-800 h-[1px] my-1 mx-0" />
+                    {userProfile?.role === 'admin' || userProfile?.role === 'superadmin' ? (
+                      <a href="/admin/emcees" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                        Admin Dashboard
+                      </a>
+                    ) : null}
+                    <Link href="/settings" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                      Settings
+                    </Link>
+                    <button onClick={handleLogout} className="cursor-pointer text-left text-neutral-400 hover:text-red-400 hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                      Sign Out
+                    </button>
                   </div>
-                  <ChevronDown className="w-3.5 h-3.5 text-neutral-500 group-hover/user-menu:text-neutral-300 ml-2" />
-                </button>
-                <div className="absolute top-full right-0 w-full bg-neutral-900 hidden group-hover/user-menu:flex flex-col py-1 border-t border-neutral-800 rounded-none shadow-2xl z-50">
-                  <Link href="/" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
-                    Home
-                  </Link>
-                  <Link href={`/emcees/${userProfile?.username || ""}`} className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
-                    Profile
-                  </Link>
-                  <Link href="/reviews" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
-                    Reviews
-                  </Link>
-                  <Link href="/watchlist" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
-                    Watchlist
-                  </Link>
-                  <Link href="/lists" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
-                    Lists
-                  </Link>
-                  <Link href="/likes" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
-                    Likes
-                  </Link>
-                  <div className="bg-neutral-800 h-[1px] my-1 mx-0" />
-                  {userProfile?.role === 'admin' || userProfile?.role === 'superadmin' ? (
-                    <a href="/admin/emcees" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
-                      Admin Dashboard
-                    </a>
-                  ) : null}
-                  <Link href="/settings" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
-                    Settings
-                  </Link>
-                  <button onClick={handleLogout} className="cursor-pointer text-left text-neutral-400 hover:text-red-400 hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
-                    Sign Out
+                </div>
+              ) : (
+                <div className="hidden md:flex items-center gap-0 pl-2">
+                  <Popover open={isSignInPopoverOpen} onOpenChange={setIsSignInPopoverOpen}>
+                    <PopoverTrigger asChild>
+                      <button className={cn(
+                        "px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors outline-none",
+                        isTransparentRoute && !isScrolled
+                          ? "text-neutral-200 hover:text-white drop-shadow-md"
+                          : "text-neutral-500 hover:text-neutral-200"
+                      )}>
+                        Log In
+                      </button>
+                    </PopoverTrigger>
+                    <PopoverContent
+                      align="end"
+                      sideOffset={18}
+                      className="w-[90vw] sm:w-[480px] p-3.5 bg-neutral-950 border border-neutral-800 text-white rounded-none shadow-2xl"
+                    >
+                      <LoginForm />
+                    </PopoverContent>
+                  </Popover>
+
+                  <button
+                    onClick={() => setIsSignUpModalOpen(true)}
+                    className={cn(
+                      "px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors outline-none",
+                      isTransparentRoute && !isScrolled
+                        ? "text-neutral-200 hover:text-white drop-shadow-md"
+                        : "text-neutral-500 hover:text-neutral-200"
+                    )}
+                  >
+                    Join
                   </button>
                 </div>
-              </div>
+              )
             ) : (
-              <div className="hidden md:flex items-center gap-0 pl-2">
-                <Popover open={isSignInPopoverOpen} onOpenChange={setIsSignInPopoverOpen}>
-                  <PopoverTrigger asChild>
-                    <button className={cn(
-                      "px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors outline-none",
-                      isTransparentRoute && !isScrolled 
-                        ? "text-neutral-200 hover:text-white drop-shadow-md" 
-                        : "text-neutral-500 hover:text-neutral-200"
-                    )}>
-                      Log In
-                    </button>
-                  </PopoverTrigger>
-                  <PopoverContent 
-                    align="end"
-                    sideOffset={18}
-                    className="w-[90vw] sm:w-[480px] p-3.5 bg-neutral-950 border border-neutral-800 text-white rounded-none shadow-2xl"
-                  >
-                    <LoginForm />
-                  </PopoverContent>
-                </Popover>
+              <div className="hidden md:block h-8 w-8 rounded-none bg-neutral-900/50 animate-pulse border border-neutral-800" />
+            )}
 
-                <button 
-                  onClick={() => setIsSignUpModalOpen(true)}
-                  className={cn(
-                    "px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors outline-none",
-                    isTransparentRoute && !isScrolled 
-                      ? "text-neutral-200 hover:text-white drop-shadow-md" 
-                      : "text-neutral-500 hover:text-neutral-200"
-                  )}
-                >
-                  Join
-                </button>
-              </div>
-            )
-          ) : (
-            <div className="hidden md:block h-8 w-8 rounded-none bg-neutral-900/50 animate-pulse border border-neutral-800" />
-          )}
-
-          <button
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            className="lg:hidden z-50 p-2 flex justify-center items-center w-10 h-10 group outline-none ml-2 relative"
-            aria-label="Toggle mobile menu"
-          >
-            <span
-              className={cn(
-                "w-5 h-[2px] bg-white transition-all duration-300 absolute",
-                isMobileMenuOpen ? "rotate-45" : "-translate-y-1.5"
-              )}
-            />
-            <span
-              className={cn(
-                "w-5 h-[2px] bg-white transition-all duration-300 absolute",
-                isMobileMenuOpen ? "opacity-0" : "opacity-100"
-              )}
-            />
-            <span
-              className={cn(
-                "w-5 h-[2px] bg-white transition-all duration-300 absolute",
-                isMobileMenuOpen ? "-rotate-45" : "translate-y-1.5"
-              )}
-            />
-          </button>
-        </div>
+            <button
+              onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+              className="lg:hidden z-50 p-2 flex justify-center items-center w-10 h-10 group outline-none ml-2 relative"
+              aria-label="Toggle mobile menu"
+            >
+              <span
+                className={cn(
+                  "w-5 h-[2px] bg-white transition-all duration-300 absolute",
+                  isMobileMenuOpen ? "rotate-45" : "-translate-y-1.5"
+                )}
+              />
+              <span
+                className={cn(
+                  "w-5 h-[2px] bg-white transition-all duration-300 absolute",
+                  isMobileMenuOpen ? "opacity-0" : "opacity-100"
+                )}
+              />
+              <span
+                className={cn(
+                  "w-5 h-[2px] bg-white transition-all duration-300 absolute",
+                  isMobileMenuOpen ? "-rotate-45" : "translate-y-1.5"
+                )}
+              />
+            </button>
+          </div>
         </div>
       </header>
 
@@ -403,7 +403,7 @@ export function SiteHeader({
                         <span className="text-xs text-neutral-500 truncate">{userEmail}</span>
                       </div>
                     </div>
-                    
+
                     {(userProfile?.role === 'admin' || userProfile?.role === 'superadmin') && (
                       <a
                         href="/admin/emcees"
@@ -413,7 +413,7 @@ export function SiteHeader({
                         Admin Dashboard
                       </a>
                     )}
-                    
+
                     <Link
                       href="/settings"
                       className="flex items-center gap-3 px-4 py-4 rounded-none text-sm font-bold uppercase tracking-widest text-neutral-300 active:bg-neutral-900/50 transition-colors"
@@ -421,7 +421,7 @@ export function SiteHeader({
                       <Settings className="w-5 h-5" />
                       Settings
                     </Link>
-                    
+
                     <button
                       onClick={handleLogout}
                       className="flex items-center gap-3 px-4 py-4 rounded-none text-sm font-bold uppercase tracking-widest text-neutral-300 active:bg-neutral-900 transition-colors w-full text-left"
@@ -446,9 +446,9 @@ export function SiteHeader({
           </motion.div>
         )}
       </AnimatePresence>
-      <AuthModal 
-        isOpen={isSignUpModalOpen} 
-        onOpenChange={setIsSignUpModalOpen} 
+      <AuthModal
+        isOpen={isSignUpModalOpen}
+        onOpenChange={setIsSignUpModalOpen}
       />
     </>
   );
