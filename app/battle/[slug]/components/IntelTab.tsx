@@ -220,7 +220,7 @@ export function IntelTab({
                     const judge = j.judge;
                     if (!judge) return null;
                     const stats = judgeStats?.[judge.id];
-                    
+
                     const stageName = judge.emcee?.stage_name || judge.guest_name || "Unknown Judge";
                     const slug = judge.emcee?.slug || "";
                     const avatarPath = judge.emcee?.avatar?.storage_path;
@@ -229,7 +229,7 @@ export function IntelTab({
                     return (
                       <div key={i} className="flex items-center gap-3 group min-w-0">
                         {slug ? (
-                          <Link href={`/emcees/${slug}`} className="relative w-10 h-10 rounded-none overflow-hidden shrink-0 bg-card border border-border group-hover:border-foreground/40 transition-colors">
+                          <Link href={`/emcee/${slug}`} className="relative w-10 h-10 rounded-none overflow-hidden shrink-0 bg-card border border-border group-hover:border-foreground/40 transition-colors">
                             {avatarPath ? (
                               <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}`} alt={stageName} fill className="object-cover" />
                             ) : guestAvatarUrl ? (
@@ -251,10 +251,10 @@ export function IntelTab({
                             )}
                           </div>
                         )}
-                        
+
                         <div className="flex flex-col gap-1 min-w-0">
                           {slug ? (
-                            <Link href={`/emcees/${slug}`} className="text-[13px] sm:text-sm font-medium text-foreground/90 hover:text-foreground transition-colors truncate">
+                            <Link href={`/emcee/${slug}`} className="text-[13px] sm:text-sm font-medium text-foreground/90 hover:text-foreground transition-colors truncate">
                               {stageName}
                             </Link>
                           ) : (
@@ -262,7 +262,7 @@ export function IntelTab({
                               {stageName}
                             </span>
                           )}
-                          
+
                           {stats && (
                             <div className="flex items-center flex-wrap gap-1.5 text-[11px] text-muted-foreground/80 leading-snug">
                               <span><strong className="text-foreground/90 font-semibold">{stats.fought}</strong> battles</span>
@@ -289,7 +289,7 @@ export function IntelTab({
                 if (!video) return null;
 
                 const viewCountStr = video.view_count ? new Intl.NumberFormat('en-US').format(video.view_count) : "0";
-                
+
                 const formatDuration = (seconds: number) => {
                   if (!seconds) return "";
                   const h = Math.floor(seconds / 3600);
@@ -299,12 +299,12 @@ export function IntelTab({
                   return `${m}:${s.toString().padStart(2, '0')}`;
                 };
 
-                const dateStr = video.published_at 
+                const dateStr = video.published_at
                   ? new Date(video.published_at).toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' })
                   : "";
 
                 return (
-                  <a 
+                  <a
                     key={video.id || idx}
                     href={`https://youtube.com/watch?v=${video.youtube_id}`}
                     target="_blank"
@@ -312,7 +312,7 @@ export function IntelTab({
                     className="flex items-center gap-3 group w-fit min-w-0"
                   >
                     <div className="relative h-10 aspect-video rounded-sm overflow-hidden shrink-0 bg-card border border-border group-hover:border-foreground/40 transition-colors">
-                      <img 
+                      <img
                         src={`https://img.youtube.com/vi/${video.youtube_id}/mqdefault.jpg`}
                         alt={video.youtube_title || "Video"}
                         className="absolute inset-0 w-full h-full object-cover"
@@ -324,7 +324,7 @@ export function IntelTab({
                         {videoParts.length > 1 ? <span className="text-muted-foreground mr-1.5 font-normal">{part.part_label || `Part ${part.part_index || idx + 1}`}:</span> : null}
                         {video.youtube_title || "Official Video Release"}
                       </div>
-                      
+
                       <div className="flex items-center flex-wrap gap-1.5 text-[11px] text-muted-foreground/80 leading-snug">
                         {video.view_count > 0 && (
                           <>
