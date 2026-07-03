@@ -1,17 +1,8 @@
 import Link from "next/link";
 import Image from "next/image";
-import { cn } from "@/lib/utils";
+import { cn, formatDate } from "@/lib/utils";
 import { Eye, Clock, Trophy, Flame, Activity, Gavel, PlayIcon } from "@/components/ui/icons";
 import { MarqueeText } from "@/components/ui/marquee-text";
-
-function formatDate(dateString: string) {
-  return new Date(dateString).toLocaleDateString("en-US", {
-    month: "short",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-}
 
 function formatViews(count: number) {
   if (count >= 1000000) {
@@ -37,9 +28,9 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
   return (
     <Link href={`/battle/${battle.slug}`} className="block group h-full">
       <article className="group relative h-full flex flex-col gap-2 bg-black border border-neutral-900 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700/50 transform-gpu">
-        
-        
-        
+
+
+
         {/* Thumbnail */}
         <figure className="relative aspect-video w-full overflow-hidden bg-neutral-900">
           {battle.thumbnailUrl ? (
@@ -49,8 +40,8 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
               fill
               className={cn(
                 "absolute inset-0 w-full h-full transition-all duration-300 ease-out group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0",
-                battle.isPoster 
-                  ? "object-cover scale-100 " 
+                battle.isPoster
+                  ? "object-cover scale-100 "
                   : "object-cover scale-[1.4] group-hover:scale-[1.50]"
               )}
             />
@@ -59,14 +50,14 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
               <span className="font-mono text-[8px] uppercase tracking-[0.2em] text-neutral-700">No Signal</span>
             </div>
           )}
-          
+
           <div className="absolute inset-0 bg-gradient-to-t from-black via-black/80 to-transparent pointer-events-none" />
         </figure>
 
         <div className="flex flex-col flex-1 p-2 pt-0 -mt-12 z-10 gap-1">
           <div className="flex items-end justify-between gap-2 h-[40px] overflow-hidden">
             <h2 className="text-sm font-bold leading-tight text-white group-hover:text-neutral-300 transition-colors flex-1 overflow-hidden w-full flex">
-              <MarqueeText 
+              <MarqueeText
                 className="w-full"
                 separator={<span className="text-[10px] font-black uppercase text-neutral-500 italic opacity-60">vs</span>}
               >
@@ -106,7 +97,7 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
                 })()}
               </MarqueeText>
             </h2>
-            <div 
+            <div
               className={cn(
                 "p-1 -mb-[2px] rounded-none bg-black/40 backdrop-blur-md  transition-opacity opacity-80 group-hover:opacity-100 shrink-0",
                 battle.battleClass === "tournament"
@@ -120,9 +111,9 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
               title={battle.battleClass === "non_tournament_judged" ? "Judged" : battle.battleClass ? battle.battleClass.replace(/_/g, " ") : "Judged"}
             >
               {battle.battleClass === "tournament" ? <Trophy className="w-3 h-3" /> :
-               battle.battleClass === "promo" ? <Flame className="w-3 h-3" /> :
-               battle.battleClass === "tryout" ? <Activity className="w-3 h-3" /> :
-               <Gavel className="w-3 h-3" />}
+                battle.battleClass === "promo" ? <Flame className="w-3 h-3" /> :
+                  battle.battleClass === "tryout" ? <Activity className="w-3 h-3" /> :
+                    <Gavel className="w-3 h-3" />}
             </div>
           </div>
 
@@ -133,7 +124,7 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
                 <span>{formatViews(battle.viewCount)}</span>
               </div>
             )}
-            
+
             {battle.youtubePublishedAt && (
               <div className="flex items-center gap-1 shrink-0">
                 <Clock className="w-3 h-3 text-neutral-600" />

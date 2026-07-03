@@ -4,7 +4,7 @@ import { memo, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 
-import { cn, formatMatchFormat } from "@/lib/utils";
+import { cn, formatDate, formatMatchFormat } from "@/lib/utils";
 import { Calendar, Trophy, Eye, Shield, ArrowRight, SquarePlay, Gavel, AlignLeft, LayoutGrid, PlayIcon } from "@/components/ui/icons";
 import { motion, AnimatePresence } from "framer-motion";
 import { useBattleView } from "./battle-view-context";
@@ -30,15 +30,6 @@ export function FallbackAvatar({ name, className = "w-12 h-12 text-base" }: { na
       {initial}
     </div>
   );
-}
-
-function formatDate(dateString: string) {
-  return new Date(dateString).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-    timeZone: "UTC",
-  });
 }
 
 function formatViews(count: number) {

@@ -11,14 +11,6 @@ import { BattleContent } from "./battle-content";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
 import { getBaseUrl, formatMatchFormat } from "@/lib/utils";
 
-function formatDate(dateString: string) {
-  return new Date(dateString).toLocaleDateString("en-US", {
-    month: "long",
-    day: "numeric",
-    year: "numeric",
-  });
-}
-
 export default async function BattlePage({
   params,
 }: {
@@ -106,15 +98,15 @@ async function BattlePageFetcher({
 
   // Fetch total stats for the organization in parallel for better performance
   let orgStats = { battles: 0, events: 0, tournaments: 0, eventBattles: 0, tournamentBattles: 0, tournamentEmcees: 0 };
-  
+
   if (battle.event?.organization?.id) {
     const orgId = battle.event.organization.id;
     const eventId = battle.event.id;
-    
+
     const tournamentBattlesRow = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
     const tournament = tournamentBattlesRow?.tournament;
     const tournamentId = tournament?.id;
-    
+
     // Add tournament details to battle for compatibility
     battle.tournament = tournament;
     battle.tournament_stage = tournamentBattlesRow?.stage || null;
@@ -141,9 +133,9 @@ async function BattlePageFetcher({
       battleCount = count || 0;
     }
 
-    orgStats = { 
-      battles: battleCount, 
-      events: eventCount || 0, 
+    orgStats = {
+      battles: battleCount,
+      events: eventCount || 0,
       tournaments: tournamentCount || 0,
       eventBattles: eventBattleCount || 0,
       tournamentBattles: 0,
@@ -156,7 +148,7 @@ async function BattlePageFetcher({
         .select("battle_id")
         .eq("tournament_id", tournamentId)
         .not("battle_id", "is", null);
-      
+
       if (trnBattles && trnBattles.length > 0) {
         orgStats.tournamentBattles = trnBattles.length;
         const { count: emceeCount } = await supabase
@@ -182,7 +174,7 @@ async function BattlePageFetcher({
   const participants = battle.battle_participants || [];
   const judgments = battle.battle_judgments || [];
   const transcriptions = battle.transcriptions || [];
-  
+
   // If no curated transcriptions, try to use raw YouTube transcripts
   let rawTranscription = null;
   let processedLines: any[] = [];
@@ -190,7 +182,7 @@ async function BattlePageFetcher({
   if (transcriptions.length === 0 && primaryVideo?.youtube_video_transcriptions) {
     const ytTrans = primaryVideo.youtube_video_transcriptions;
     rawTranscription = Array.isArray(ytTrans) ? ytTrans[0] : ytTrans;
-    
+
     if (rawTranscription?.words) {
       const isYoutube = rawTranscription.words.some((w: any) => w.isLineBreak !== undefined);
       processedLines = isYoutube
@@ -200,7 +192,7 @@ async function BattlePageFetcher({
   } else if (transcriptions.length > 0) {
     processedLines = transcriptions;
   }
-  
+
   // Group by team
   const teams = participants.reduce((acc: any, p: any) => {
     const side = p.team_side || "1";
@@ -219,7 +211,7 @@ async function BattlePageFetcher({
       score[side] = (score[side] || 0) + 1;
     }
   });
-  
+
   const scoreDisplay = (teamList.length === 2 && judgments.length > 0)
     ? `${score[Object.keys(teams).sort()[0]] || 0} - ${score[Object.keys(teams).sort()[1]] || 0}`
     : null;
@@ -297,11 +289,8 @@ async function BattlePageFetcher({
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
       />
-      <Suspense fallback={<div className="h-20 border-b border-neutral-900 bg-black/70" />}>
-      </Suspense>
 
-      
-      <BattleContent 
+      <BattleContent
         battle={battle}
         user={user}
         teamList={teamList}
@@ -402,21 +391,21 @@ export async function generateMetadata(
   // 4. Description Composition
   const isPromo = battle.is_promo;
   const isTryout = battle.is_tryout;
-  
+
   // Check if battle explicitly has a No Show winner OR any participant is marked unofficial
   const isNoShowWinner = winnersArray.includes("No Show");
   const hasUnofficial = battle.battle_participants?.some((p: any) => p.is_unofficial);
   const isNoShow = isNoShowWinner || hasUnofficial;
-  
+
   // Aggregate view count from all youtube parts
   const totalViews = (battle.battle_youtube_parts || []).reduce((acc: number, p: any) => acc + (p.youtube_video?.view_count || 0), 0);
   const isViral = totalViews > 1000000;
-  
+
   const isClassic = battle.effective_date && (new Date().getFullYear() - new Date(battle.effective_date).getFullYear()) >= 10;
   const language = battle.primary_language ? battle.primary_language : "";
   const format = battle.match_format ? formatMatchFormat(battle.match_format) : "1v1";
   const vocal = battle.vocal_format ? ` (${battle.vocal_format.replace('_', ' ').toLowerCase()})` : "";
-  
+
   const adjectives = [
     isClassic ? "classic" : "",
     isViral ? "viral" : "",
@@ -429,18 +418,18 @@ export async function generateMetadata(
   const venueName = (battle.event as any)?.venue_name;
   const locationStr = orgName && eventName ? ` at ${orgName}'s ${eventName}` : (eventName ? ` at ${eventName}` : "");
   const venueStr = venueName ? `, held at ${venueName}` : "";
-  
+
   const eventDate = (battle.event as any)?.date ? new Date((battle.event as any).date) : null;
   const isUpcoming = eventDate ? eventDate > new Date() : false;
-  
-  const dateStr = eventDate 
-    ? (isUpcoming ? " scheduled for " : " on ") + eventDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' }) 
+
+  const dateStr = eventDate
+    ? (isUpcoming ? " scheduled for " : " on ") + eventDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
     : "";
 
   const trnBattles = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
   const tournament = trnBattles?.tournament;
   const division = battle.division;
-  
+
   let tournamentStr = "";
   if (tournament) {
     const stage = trnBattles?.stage ? `${trnBattles.stage} matchup` : "matchup";
@@ -454,9 +443,9 @@ export async function generateMetadata(
 
   // Check for transcriptions
   const hasTranscriptions = (battle.battle_youtube_parts || []).some((p: any) => p.youtube_video?.youtube_video_transcriptions && p.youtube_video.youtube_video_transcriptions.length > 0);
-  
+
   const scoreStr = scoreDisplay ? `official judge decisions` : `official judge decisions`;
-  const archivesSuffix = hasTranscriptions 
+  const archivesSuffix = hasTranscriptions
     ? `View full battle statistics, ${scoreStr}, and lyric transcriptions on Rap Battle Archives.`
     : `View full battle statistics and ${scoreStr} on Rap Battle Archives.`;
 

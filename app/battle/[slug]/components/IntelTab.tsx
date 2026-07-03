@@ -2,9 +2,8 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { formatMatchFormat } from "@/lib/utils";
+import { formatDate, formatMatchFormat } from "@/lib/utils";
 import { BattleData, OrgStats } from "./types";
-import { formatDate } from "./utils";
 import { SquareUser } from "@/components/ui/icons";
 
 interface IntelTabProps {

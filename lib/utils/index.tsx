@@ -95,3 +95,30 @@ export function getAvatarColor(username: string | null | undefined): string {
   hash = Math.abs(hash);
   return colors[hash % colors.length];
 }
+
+export function formatDate(dateString: string, options?: { timeZone?: string }) {
+  if (!dateString) return "Unknown";
+  const safeDateString = typeof dateString === 'string' ? dateString.replace(" ", "T") : dateString;
+  return new Date(safeDateString).toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: options?.timeZone || "UTC",
+  });
+}
+
+export function formatViews(count: number) {
+  if (count >= 1000000) return (count / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
+  if (count >= 1000) return (count / 1000).toFixed(0) + "K";
+  return count.toLocaleString();
+}
+
+export function formatDurationISO(seconds: number): string {
+  const m = Math.floor(seconds / 60);
+  const s = seconds % 60;
+  return `PT${m}M${s}S`;
+}
+
+export function getStorageUrl(path: string): string {
+  return `${process.env.NEXT_PUBLIC_SUPABASE_URL}/storage/v1/object/public/images/${path}`;
+}

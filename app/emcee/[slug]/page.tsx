@@ -89,8 +89,8 @@ async function EmceeDetail({ slug }: { slug: string }) {
   const aliases = typeof emcee.aliases === "string"
     ? emcee.aliases.split(",").map((a: string) => a.trim()).filter(Boolean)
     : Array.isArray(emcee.aliases)
-    ? emcee.aliases.filter(Boolean)
-    : [];
+      ? emcee.aliases.filter(Boolean)
+      : [];
 
   const avatarImage = Array.isArray(emcee.avatar_image) ? emcee.avatar_image[0] : emcee.avatar_image;
   const avatarUrl = avatarImage?.public_url;
@@ -266,23 +266,24 @@ async function EmceeDetail({ slug }: { slug: string }) {
                       .map((crew: any) => {
                         const logoImage = Array.isArray(crew.crew?.logo_image) ? crew.crew?.logo_image[0] : crew.crew?.logo_image;
                         return (
-                        <Link
-                          key={crew.crew_id}
-                          href={`/crew/${crew.crew?.slug}` || "#"}
-                          className="inline-flex items-center gap-2 px-4 py-2 rounded-none border border-neutral-800 bg-neutral-900 text-xs font-bold uppercase tracking-wider text-neutral-400 hover:border-neutral-700 hover:bg-neutral-800 transition-all"
-                        >
-                          {logoImage?.public_url && (
-                            <Image
-                              src={logoImage.public_url}
-                              alt={crew.crew.name || ""}
-                              width={16}
-                              height={16}
-                              className="rounded-none"
-                            />
-                          )}
-                          {crew.crew?.name}
-                        </Link>
-                      )})}
+                          <Link
+                            key={crew.crew_id}
+                            href={`/crew/${crew.crew?.slug}` || "#"}
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-none border border-neutral-800 bg-neutral-900 text-xs font-bold uppercase tracking-wider text-neutral-400 hover:border-neutral-700 hover:bg-neutral-800 transition-all"
+                          >
+                            {logoImage?.public_url && (
+                              <Image
+                                src={logoImage.public_url}
+                                alt={crew.crew.name || ""}
+                                width={16}
+                                height={16}
+                                className="rounded-none"
+                              />
+                            )}
+                            {crew.crew?.name}
+                          </Link>
+                        )
+                      })}
                   </div>
                 </div>
               )}
@@ -410,7 +411,7 @@ export async function generateMetadata(
     openGraph: {
       title: `${data.stage_name} ▪ RBA`,
       description,
-      type: "profile",
+      type: "profile"
     },
     twitter: {
       card: "summary_large_image",
