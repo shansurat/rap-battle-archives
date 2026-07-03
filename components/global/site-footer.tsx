@@ -1,4 +1,5 @@
 "use client";
+
 import Link from "next/link";
 import Image from "next/image";
 
@@ -26,9 +27,6 @@ export function SiteFooter() {
           </Link> */}
           <Link href="/battles" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Battles
-          </Link>
-          <Link href="/admin/emcees" className="text-xs text-neutral-400 hover:text-white transition-colors uppercase tracking-wider font-semibold">
-            Admin Access
           </Link>
         </div>
       </div>
