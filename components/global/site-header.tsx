@@ -232,10 +232,10 @@ export function SiteHeader({
                     <Link href="/" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
                       Home
                     </Link>
-                    <Link href={`/emcees/${userProfile?.username || ""}`} className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                    <Link href={`/@${userProfile?.username || ""}`} className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
                       Profile
                     </Link>
-                    <Link href="/reviews" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
+                    {/* <Link href="/reviews" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
                       Reviews
                     </Link>
                     <Link href="/watchlist" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
@@ -246,7 +246,7 @@ export function SiteHeader({
                     </Link>
                     <Link href="/likes" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
                       Likes
-                    </Link>
+                    </Link> */}
                     <div className="bg-neutral-800 h-[1px] my-1 mx-0" />
                     {userProfile?.role === 'admin' || userProfile?.role === 'superadmin' ? (
                       <a href="/admin/emcees" className="cursor-pointer text-neutral-300 hover:text-white hover:bg-neutral-800 rounded-none px-4 py-2 text-sm font-medium transition-colors">
