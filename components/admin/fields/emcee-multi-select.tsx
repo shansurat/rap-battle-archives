@@ -125,6 +125,29 @@ export default function EmceeMultiSelect({
       const bSelected = values.includes(b.id);
       if (aSelected && !bSelected) return -1;
       if (!aSelected && bSelected) return 1;
+      
+      if (query) {
+        const aName = (a.stage_name || "").toLowerCase();
+        const bName = (b.stage_name || "").toLowerCase();
+        
+        const aExact = aName === query;
+        const bExact = bName === query;
+        if (aExact && !bExact) return -1;
+        if (!aExact && bExact) return 1;
+        
+        const aStarts = aName.startsWith(query);
+        const bStarts = bName.startsWith(query);
+        if (aStarts && !bStarts) return -1;
+        if (!aStarts && bStarts) return 1;
+        
+        const aWordStarts = aName.includes(` ${query}`);
+        const bWordStarts = bName.includes(` ${query}`);
+        if (aWordStarts && !bWordStarts) return -1;
+        if (!aWordStarts && bWordStarts) return 1;
+        
+        return aName.localeCompare(bName);
+      }
+      
       return 0;
     }).slice(0, 7);
   }, [options, search, values]);

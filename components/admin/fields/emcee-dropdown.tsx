@@ -129,10 +129,30 @@ export default function EmceeDropdown({
       return emceeOptions;
     }
 
-    return emceeOptions.filter((emcee) =>
+    return [...emceeOptions].filter((emcee) =>
       (emcee.stage_name || "").toLowerCase().includes(query) ||
       (emcee.real_name || "").toLowerCase().includes(query)
-    );
+    ).sort((a, b) => {
+      const aName = (a.stage_name || "").toLowerCase();
+      const bName = (b.stage_name || "").toLowerCase();
+      
+      const aExact = aName === query;
+      const bExact = bName === query;
+      if (aExact && !bExact) return -1;
+      if (!aExact && bExact) return 1;
+      
+      const aStarts = aName.startsWith(query);
+      const bStarts = bName.startsWith(query);
+      if (aStarts && !bStarts) return -1;
+      if (!aStarts && bStarts) return 1;
+      
+      const aWordStarts = aName.includes(` ${query}`);
+      const bWordStarts = bName.includes(` ${query}`);
+      if (aWordStarts && !bWordStarts) return -1;
+      if (!aWordStarts && bWordStarts) return 1;
+
+      return aName.localeCompare(bName);
+    });
   }, [emceeOptions, search]);
 
   const visibleEmceeOptions = useMemo(() => {

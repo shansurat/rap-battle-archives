@@ -105,7 +105,29 @@ export async function loadMoreEmcees({
 
   const dir = sortOrder === "asc" ? 1 : -1;
   if (sortBy === "name") {
-    filtered.sort((a, b) => dir * a.stageName.localeCompare(b.stageName));
+    filtered.sort((a, b) => {
+      if (searchQuery) {
+        const q = searchQuery.toLowerCase().trim();
+        const aName = (a.stageName || "").toLowerCase();
+        const bName = (b.stageName || "").toLowerCase();
+        
+        const aExact = aName === q;
+        const bExact = bName === q;
+        if (aExact && !bExact) return -1 * dir;
+        if (!aExact && bExact) return 1 * dir;
+        
+        const aStarts = aName.startsWith(q);
+        const bStarts = bName.startsWith(q);
+        if (aStarts && !bStarts) return -1 * dir;
+        if (!aStarts && bStarts) return 1 * dir;
+        
+        const aWordStarts = aName.includes(` ${q}`);
+        const bWordStarts = bName.includes(` ${q}`);
+        if (aWordStarts && !bWordStarts) return -1 * dir;
+        if (!aWordStarts && bWordStarts) return 1 * dir;
+      }
+      return dir * a.stageName.localeCompare(b.stageName);
+    });
   } else if (sortBy === "battles") {
     filtered.sort((a, b) => dir * ((a.battlesCount || 0) - (b.battlesCount || 0)));
   } else if (sortBy === "tournaments") {
