@@ -143,8 +143,8 @@ export async function createTournamentAction(
     return { ok: false, error: "Organization is required." };
   }
 
-  if (!year || !Number.isInteger(year) || year < 1) {
-    return { ok: false, error: "Year must be a positive whole number." };
+  if (series_id && (!year || !Number.isInteger(year) || year < 1)) {
+    return { ok: false, error: "Year is required for child tournaments." };
   }
 
 
@@ -363,8 +363,8 @@ export async function updateTournamentAction(
     return { ok: false, error: "Organization is required." };
   }
 
-  if (!year || !Number.isInteger(year) || year < 1) {
-    return { ok: false, error: "Year must be a positive whole number." };
+  if (series_id && (!year || !Number.isInteger(year) || year < 1)) {
+    return { ok: false, error: "Year is required for child tournaments." };
   }
 
 

@@ -57,11 +57,11 @@ const tournamentSelectQuery = `
       status,
       created_at,
       updated_at,
-      series:tournament_series!tournaments_series_id_fkey(
+      series:series_id(
         id,
         name,
-        logo:images!tournament_series_logo_id_fkey(public_url, alt_text),
-        organization:organizations!tournament_series_organization_id_fkey(
+        logo:images!tournaments_logo_id_fkey(public_url, alt_text),
+        organization:organizations!tournaments_organization_id_fkey(
           id,
           name,
           logo:images!leagues_logo_id_fkey(public_url, alt_text)

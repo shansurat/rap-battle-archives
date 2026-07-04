@@ -53,11 +53,6 @@ const sidebarGroups = [
     title: "TOURNAMENTS",
     links: [
       { href: "/admin/tournaments", label: "Tournaments", icon: Trophy },
-      {
-        href: "/admin/tournament-series",
-        label: "Tournament Series",
-        icon: Network,
-      },
     ],
   },
   {

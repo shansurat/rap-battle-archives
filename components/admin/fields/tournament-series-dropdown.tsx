@@ -75,7 +75,7 @@ export default function TournamentSeriesDropdown({
   disabled,
   onDisabledStateChange,
   ariaInvalid,
-  placeholder = "Select series",
+  placeholder = "Select root tournament",
   triggerClassName,
 }: TournamentSeriesDropdownProps) {
   const [open, setOpen] = useState(false);
@@ -328,14 +328,15 @@ export function useTournamentSeriesOptions() {
       const supabase = createClient();
       const [seriesRes, tournamentsRes] = await Promise.all([
         supabase
-          .from("tournament_series")
+          .from("tournaments")
           .select(`
             id,
             organization_id,
             name,
-            organization:organizations!tournament_series_organization_id_fkey(name),
-            logo:images!tournament_series_logo_id_fkey(public_url, alt_text)
+            organization:organizations!tournaments_organization_id_fkey(name),
+            logo:images!tournaments_logo_id_fkey(public_url, alt_text)
           `)
+          .is("series_id", null)
           .order("name", { ascending: true })
           .limit(1000),
         supabase

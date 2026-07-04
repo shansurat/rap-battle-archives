@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import Image from "next/image";
@@ -163,6 +163,7 @@ export default function AdminTournamentsPage() {
   const [sortBy, setSortBy] = useState<SortKey>("year");
   const [sortAsc, setSortAsc] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
@@ -183,11 +184,11 @@ export default function AdminTournamentsPage() {
           status,
           created_at,
           updated_at,
-          series:tournament_series!tournaments_series_id_fkey(
+          series:series_id(
             id,
             name,
-            logo:images!tournament_series_logo_id_fkey(public_url, alt_text),
-            organization:organizations!tournament_series_organization_id_fkey(
+            logo:images!tournaments_logo_id_fkey(public_url, alt_text),
+            organization:organizations!tournaments_organization_id_fkey(
               id,
               name,
               slug,
@@ -388,17 +389,23 @@ export default function AdminTournamentsPage() {
     );
   });
 
-  const sorted = [...filtered].sort((a, b) => {
-    const aVal = getSortValue(a, sortBy);
-    const bVal = getSortValue(b, sortBy);
-    if (aVal < bVal) return sortAsc ? -1 : 1;
-    if (aVal > bVal) return sortAsc ? 1 : -1;
-    return 0;
-  });
+  const sorted = useMemo(() => {
+    return [...filtered].sort((a, b) => {
+      const aVal = getSortValue(a, sortBy);
+      const bVal = getSortValue(b, sortBy);
+      if (aVal < bVal) return sortAsc ? -1 : 1;
+      if (aVal > bVal) return sortAsc ? 1 : -1;
+      return 0;
+    });
+  }, [filtered, sortBy, sortAsc]);
 
   const totalPages = sorted.length ? Math.ceil(sorted.length / pageSize) : 1;
   const currentPage = Math.min(page, totalPages);
-  const paginatedTournaments = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const paginatedTournaments = useMemo(() => {
+    const startIndex = (currentPage - 1) * pageSize;
+    return sorted.slice(startIndex, startIndex + pageSize);
+  }, [sorted, currentPage, pageSize]);
   const skeletonRowCount = Math.max(Math.min(pageSize, 20), 10);
 
   if (error) {
@@ -550,7 +557,7 @@ export default function AdminTournamentsPage() {
             </tr>
           </thead>
           <tbody className="divide-y divide-neutral-800">
-            {paginatedTournaments.map((t) => (
+            {paginatedTournaments.map((t: TournamentRow) => (
                   <tr key={t.id} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50">
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
                       <div className="absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
@@ -665,7 +672,7 @@ export default function AdminTournamentsPage() {
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                        {t.champion && t.champion.length > 0 ? (
                         <div className="flex flex-col gap-1.5 py-1">
-                          {t.champion.map((c) => (
+                          {t.champion.map((c: any) => (
                             <div key={c.id} className="flex items-center gap-2">
                               {c.avatar?.public_url && (
                                 <div className="h-6 w-6 rounded-none overflow-hidden border border-neutral-700 shrink-0"><Image src={c.avatar.public_url} alt="" width={24} height={24} className="object-cover" /></div>
@@ -679,7 +686,7 @@ export default function AdminTournamentsPage() {
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                        {t.runner_up && t.runner_up.length > 0 ? (
                         <div className="flex flex-col gap-1.5 py-1">
-                          {t.runner_up.map((r) => (
+                          {t.runner_up.map((r: any) => (
                             <div key={r.id} className="flex items-center gap-2">
                               {r.avatar?.public_url && (
                                 <div className="h-6 w-6 rounded-none overflow-hidden border border-neutral-700 shrink-0"><Image src={r.avatar.public_url} alt="" width={24} height={24} className="object-cover" /></div>

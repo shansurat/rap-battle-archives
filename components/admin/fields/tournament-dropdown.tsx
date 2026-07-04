@@ -305,7 +305,7 @@ export function useTournamentOptions() {
             name, 
             year,
             organization:organizations!tournaments_organization_id_fkey(name),
-            series:tournament_series!tournaments_series_id_fkey(name),
+            series:series_id(name),
             logo:images!tournaments_logo_id_fkey(public_url, alt_text)
           `)
           .order("year", { ascending: false, nullsFirst: false }),

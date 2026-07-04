@@ -438,15 +438,24 @@ export default function TournamentForm({
               </div>
 
               <div className="space-y-1.5">
-                <Label htmlFor="series_id" className="text-sm font-medium text-neutral-300">
-                  Tournament Series
-                </Label>
-                <input type="hidden" {...register("series_id")} />
-                <TournamentSeriesDropdown
-                  id="series_id"
-                  value={selectedSeriesId || ""}
-                  leagueId={selectedLeagueId || ""}
-                  onValueChange={(val) => setValue("series_id", val, { shouldDirty: true, shouldValidate: true })}
+                <Label htmlFor="series_id">Tournament Series (Optional)</Label>
+                <Controller
+                  name="series_id"
+                  control={control}
+                  render={({ field }) => (
+                    <TournamentSeriesDropdown
+                      id="series_id"
+                      value={field.value}
+                      onValueChange={field.onChange}
+                      leagueId={selectedLeagueId}
+                      disabled={!selectedLeagueId}
+                      placeholder={
+                        !selectedLeagueId
+                          ? "Select an organization first"
+                          : "Select tournament series"
+                      }
+                    />
+                  )}
                 />
                 {errors.series_id && (
                   <p className="text-xs text-neutral-300">{errors.series_id.message}</p>

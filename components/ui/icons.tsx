@@ -12,6 +12,7 @@ import {
   GearIcon, LockClosedIcon, MixerHorizontalIcon, SquareIcon as RadixSquareIcon, PersonIcon, SunIcon,
   Crosshair2Icon, TrashIcon, StarFilledIcon, AvatarIcon, VideoIcon, Cross2Icon, ExclamationTriangleIcon,
   Pencil1Icon, MixIcon, LayersIcon, CounterClockwiseClockIcon, ReloadIcon, PauseIcon, SpeakerOffIcon,
+  EyeClosedIcon, CornerBottomRightIcon,
   BarChartIcon, EnterFullScreenIcon, CircleIcon, ImageIcon, Link1Icon, BookmarkIcon, ArchiveIcon,
   UploadIcon, MagicWandIcon, TrackPreviousIcon, TrackNextIcon, BookmarkFilledIcon, DesktopIcon,
   DotsVerticalIcon, Pencil2Icon, DownloadIcon, BorderAllIcon, CheckCircledIcon, CrossCircledIcon,
@@ -62,6 +63,8 @@ export const Database = createIcon(ArchiveIcon);
 export const Edit2 = createIcon(Pencil2Icon);
 export const ExternalLink = createIcon(ExternalLinkIcon);
 export const Eye = createIcon(EyeOpenIcon);
+export const EyeOff = createIcon(EyeClosedIcon);
+export const CornerDownRight = createIcon(CornerBottomRightIcon);
 export const FileText = createIcon(FileTextIcon);
 export const Flag = createIcon(BookmarkFilledIcon);
 export const Flame = createIcon(LightningBoltIcon);
