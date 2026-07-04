@@ -3,7 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { createPortal } from "react-dom";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import Image from "next/image";
 import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
@@ -289,12 +289,194 @@ export default function AdminTournamentsPage() {
     }));
   };
 
-  const { data: tournaments = [], error, isLoading } = useSWR<TournamentRow[]>("admin-tournaments", fetchTournaments, {
+  const { data: tournaments = [], error, isLoading, mutate } = useSWR<TournamentRow[]>("admin-tournaments", fetchTournaments, {
     dedupingInterval: 30_000,
     revalidateOnFocus: false,
     revalidateOnReconnect: true,
     keepPreviousData: true,
   });
+
+  const { mutate: globalMutate } = useSWRConfig();
+
+  const mapTournamentRow = (row: any): TournamentRow => ({
+    ...row,
+    series: (() => {
+      const seriesRow = Array.isArray(row.series) ? row.series[0] : row.series;
+      if (!seriesRow) return null;
+      return {
+        id: seriesRow.id,
+        name: seriesRow.name,
+        logo: seriesRow.logo ? { public_url: seriesRow.logo.public_url, alt_text: seriesRow.logo.alt_text || undefined } : null,
+        organization: (() => {
+          const leagueRow = Array.isArray(seriesRow.organization) ? seriesRow.organization[0] : seriesRow.organization;
+          if (!leagueRow) return null;
+          return {
+            id: leagueRow.id,
+            name: leagueRow.name,
+            slug: leagueRow.slug,
+            logo: leagueRow.logo ? { public_url: leagueRow.logo.public_url, alt_text: leagueRow.logo.alt_text || undefined } : null,
+          };
+        })(),
+      };
+    })(),
+    organization: (() => {
+      const leagueRow = Array.isArray(row.organization) ? row.organization[0] : row.organization;
+      if (!leagueRow) return null;
+      return {
+        id: leagueRow.id,
+        name: leagueRow.name,
+        slug: leagueRow.slug,
+        logo: leagueRow.logo ? { public_url: leagueRow.logo.public_url, alt_text: leagueRow.logo.alt_text || undefined } : null,
+      };
+    })(),
+    champion: (() => {
+      const p = row.placements?.find((p: any) => p.placement === 1);
+      if (!p || !p.emcee) return null;
+      const emcees = Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+      return emcees.map((e: any) => ({
+        id: e.id,
+        stage_name: e.stage_name,
+        real_name: e.real_name,
+        avatar: e.avatar ? { public_url: e.avatar.public_url, alt_text: e.avatar.alt_text || undefined } : null,
+      }));
+    })(),
+    runner_up: (() => {
+      const p = row.placements?.find((p: any) => p.placement === 2);
+      if (!p || !p.emcee) return null;
+      const emcees = Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+      return emcees.map((e: any) => ({
+        id: e.id,
+        stage_name: e.stage_name,
+        real_name: e.real_name,
+        avatar: e.avatar ? { public_url: e.avatar.public_url, alt_text: e.avatar.alt_text || undefined } : null,
+      }));
+    })(),
+    poster: row.poster ? {
+      id: row.poster.id,
+      public_url: row.poster.public_url,
+      alt_text: row.poster.alt_text || undefined,
+      caption: row.poster.caption || undefined,
+      credit: row.poster.credit || undefined,
+      source_url: row.poster.source_url || undefined,
+    } : null,
+    logo: row.logo ? {
+      id: row.logo.id,
+      public_url: row.logo.public_url,
+      alt_text: row.logo.alt_text || undefined,
+      caption: row.logo.caption || undefined,
+      credit: row.logo.credit || undefined,
+      source_url: row.logo.source_url || undefined,
+    } : null,
+  });
+
+  const fetchSingleTournament = async (tournamentId: string): Promise<TournamentRow | null> => {
+    const supabase = createClient();
+    const { data, error } = await supabase
+      .from("tournaments")
+      .select(`
+          id,
+          name,
+          slug,
+          organization_id,
+          year,
+          series_id,
+          poster_id,
+          status,
+          created_at,
+          updated_at,
+          series:series_id(
+            id,
+            name,
+            logo:images!tournaments_logo_id_fkey(public_url, alt_text),
+            organization:organizations!tournaments_organization_id_fkey(
+              id,
+              name,
+              slug,
+              logo:images!leagues_logo_id_fkey(public_url, alt_text)
+            )
+          ),
+          organization:organizations!tournaments_organization_id_fkey(
+            id,
+            name,
+            slug,
+            logo:images!leagues_logo_id_fkey(public_url, alt_text)
+          ),
+          placements:tournament_placements(
+            placement,
+            emcee:emcees(
+              id,
+              stage_name,
+              real_name,
+              avatar:images!emcees_avatar_id_fkey(public_url, alt_text)
+            )
+          ),
+          logo:images!tournaments_logo_id_fkey(id, public_url, alt_text, caption, credit, source_url),
+          poster:images!tournaments_poster_id_fkey(id, public_url, alt_text, caption, credit, source_url)
+        `)
+      .eq("id", tournamentId)
+      .single();
+
+    if (error || !data) return null;
+    return mapTournamentRow(data);
+  };
+
+  useEffect(() => {
+    const supabase = createClient();
+    console.log("Realtime: Initializing tournaments subscription...");
+
+    const handleRealtimeChange = async (tournamentId: string, isDelete: boolean) => {
+      console.log(`Realtime: Processing update for tournament ${tournamentId} (isDelete: ${isDelete})`);
+      if (isDelete) {
+        mutate((current) => {
+          if (!current) return [];
+          return current.filter((t) => t.id !== tournamentId);
+        }, false);
+      } else {
+        const updated = await fetchSingleTournament(tournamentId);
+        if (updated) {
+          mutate((current) => {
+            if (!current) return [updated];
+            const exists = current.some((t) => t.id === tournamentId);
+            if (exists) {
+              return current.map((t) => (t.id === tournamentId ? updated : t));
+            } else {
+              return [updated, ...current];
+            }
+          }, false);
+        } else {
+          mutate((current) => {
+            if (!current) return [];
+            return current.filter((t) => t.id !== tournamentId);
+          }, false);
+        }
+      }
+
+      // Also invalidate dropdowns so they re-fetch fresh options
+      globalMutate("dropdown-tournament-series-options");
+    };
+
+    const channel = supabase
+      .channel(`admin-tournaments-realtime-${Math.random()}`)
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tournaments" },
+        (payload) => {
+          console.log("Realtime: Change received on tournaments table:", payload);
+          const tournamentId = payload.eventType === "DELETE" ? payload.old?.id : payload.new?.id;
+          if (tournamentId) {
+            handleRealtimeChange(tournamentId, payload.eventType === "DELETE");
+          }
+        }
+      )
+      .subscribe((status, err) => {
+        console.log(`Realtime: Subscription status is ${status}`, err || "");
+      });
+
+    return () => {
+      console.log("Realtime: Cleaning up tournaments subscription...");
+      supabase.removeChannel(channel);
+    };
+  }, [mutate, globalMutate]);
 
   useEffect(() => {
     setMounted(true);

@@ -149,7 +149,7 @@ export function TournamentSheetManager() {
   const { mutate } = useSWRConfig();
 
   const viewId = searchParams.get("view");
-  const editId = (viewId?.startsWith("trn-") ? viewId : null) || searchParams.get("edit-tournament");
+  const editId = (viewId?.startsWith("trn-") || viewId?.startsWith("tns-") ? viewId : null) || searchParams.get("edit-tournament");
   const isAdding = searchParams.get("add-tournament") === "true";
   const isOpen = !!editId || isAdding;
 
