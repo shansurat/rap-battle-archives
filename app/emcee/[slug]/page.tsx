@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import Link from "next/link";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { ChevronLeft, ExternalLink } from "@/components/ui/icons";
 import { getBaseUrl, formatDate } from "@/lib/utils";
 
@@ -429,7 +429,7 @@ export default function EmceePage({ params }: EmceePageProps) {
           <EmceeDetailWrapper params={params} />
         </Suspense>
       </main>
-      <SiteFooter />
+
     </div>
   );
 }

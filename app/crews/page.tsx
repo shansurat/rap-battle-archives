@@ -1,6 +1,6 @@
 import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { CrewsListClient } from "./crews-list-client";
 import { fetchCrewsPage } from "./actions";
 import { Metadata } from "next";
@@ -32,7 +32,7 @@ export default function CrewsPage() {
         </Suspense>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

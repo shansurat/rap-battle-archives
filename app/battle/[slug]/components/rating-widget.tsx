@@ -14,7 +14,6 @@ export function RatingWidget() {
         className="flex gap-1 relative"
         onMouseLeave={() => setHoveredRating(0)}
       >
-        {/* Visual Stars */}
         <div className="flex gap-1 pointer-events-none">
           {[1, 2, 3, 4, 5].map((star) => {
             const isFull = hoveredRating >= star;
@@ -31,7 +30,6 @@ export function RatingWidget() {
           })}
         </div>
 
-        {/* 10 Interaction Hitboxes */}
         <div className="absolute inset-0 flex">
           {[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((val) => (
             <div
@@ -56,9 +54,8 @@ export function RatingSidebarCard({ variant = "desktop", serverUser }: { variant
 
   const session = serverUser ? { user: serverUser } : null;
 
-  if (!session) {
-    if (variant === "mobile") return null;
-    // We will show the same UI, but wrapped in a disabled state or just as-is
+  if (!session && variant === "mobile") {
+    return null;
   }
 
   if (variant === "mobile") {

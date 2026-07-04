@@ -1,7 +1,7 @@
 import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { fetchEventsPage } from "./actions";
 import { EventsListClient } from "./events-list-client";
 
@@ -40,7 +40,7 @@ export default function EventsPage() {
         </Suspense>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

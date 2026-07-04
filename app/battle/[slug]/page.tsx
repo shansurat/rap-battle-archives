@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { Shield, Trophy, Languages } from "@/components/ui/icons";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
@@ -306,7 +306,7 @@ async function BattlePageFetcher({
         orgStats={orgStats}
       />
 
-      <SiteFooter />
+
     </div>
   );
 }
@@ -458,7 +458,7 @@ export async function generateMetadata(
   const videoParts = (battle.battle_youtube_parts || [])
     .sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
   const primaryPart = videoParts[0] || null;
-  const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
+  const primaryVideo = primaryPart?.youtube_video || null;
   const heroThumbnail = coverImageUrl || (primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/maxresdefault.jpg` : null);
   const heroThumbnailFallback = coverImageUrl ? null : (primaryVideo ? `https://img.youtube.com/vi/${primaryVideo.youtube_id}/hqdefault.jpg` : null);
 

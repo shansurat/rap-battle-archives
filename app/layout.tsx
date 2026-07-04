@@ -7,6 +7,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { getBaseUrl } from "@/lib/utils";
 import { HeaderWrapper } from "@/components/global/header-wrapper";
 import { ServerSiteHeader } from "@/components/global/server-site-header";
+import { SiteFooter } from "@/components/global/site-footer";
 
 const defaultUrl = getBaseUrl();
 
@@ -69,7 +70,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased`} suppressHydrationWarning>
+      <body className={`${geistSans.className} antialiased min-h-[100dvh] flex flex-col bg-black text-neutral-100 selection:bg-neutral-800 selection:text-white`} suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"
@@ -81,7 +82,10 @@ export default function RootLayout({
               <ServerSiteHeader />
             </HeaderWrapper>
           </Suspense>
-          {children}
+          <div className="flex-1 flex flex-col">
+            {children}
+          </div>
+          <SiteFooter />
           <Toaster richColors />
         </ThemeProvider>
       </body>

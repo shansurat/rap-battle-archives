@@ -1,7 +1,7 @@
 import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { getEmceesMetadata, getFeaturedEmcees } from "./data";
@@ -94,7 +94,7 @@ export default function EmceesRosterPage() {
         </Suspense>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

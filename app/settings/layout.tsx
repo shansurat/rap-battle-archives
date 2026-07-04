@@ -1,7 +1,7 @@
 import { ReactNode, Suspense } from "react";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { SettingsTabs } from "./settings-tabs";
 import { MobileNav } from "./mobile-nav";
 
@@ -47,7 +47,7 @@ export default function SettingsLayout({
         </Suspense>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

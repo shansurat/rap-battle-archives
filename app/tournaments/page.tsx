@@ -2,7 +2,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 import { Trophy, Calendar, Shield, ArrowRight, Users, LayoutGrid } from "@/components/ui/icons";
@@ -125,7 +125,7 @@ export default function TournamentsPage() {
         </Suspense>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

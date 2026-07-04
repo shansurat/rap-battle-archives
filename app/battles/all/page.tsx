@@ -1,7 +1,7 @@
 import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { BattleViewProvider } from "../battle-view-context";
 import { InfiniteBattlesGrid } from "../infinite-battles-grid";
 import { getCachedBattles } from "../data";
@@ -195,7 +195,7 @@ export default function AllBattlesPage({
           <AllBattlesGrid searchParams={searchParams} />
         </Suspense>
       </main>
-      <SiteFooter />
+
     </div>
   );
 }

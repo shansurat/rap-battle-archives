@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import Link from "next/link";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { ChevronLeft, ExternalLink, MapPin, Calendar, Users } from "@/components/ui/icons";
 import { getBaseUrl } from "@/lib/utils";
 
@@ -362,7 +362,7 @@ export default function CrewPage({ params }: CrewPageProps) {
           <CrewDetailWrapper params={params} />
         </Suspense>
       </main>
-      <SiteFooter />
+
     </div>
   );
 }

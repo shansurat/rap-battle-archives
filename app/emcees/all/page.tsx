@@ -1,7 +1,7 @@
 import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { getCachedEmcees } from "../data";
 import { getWinLossAccuracy } from "@/app/battles/data";
 import { InfiniteEmceesGrid } from "../infinite-emcees-grid";
@@ -229,7 +229,7 @@ export default function AllEmceesPage({
         </EmceeViewProvider>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

@@ -2,7 +2,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { Metadata } from "next";
 import Link from "next/link";
 
@@ -131,7 +131,7 @@ export default function LeaguesPage() {
         </Suspense>
       </main>
 
-      <SiteFooter />
+
     </div>
   );
 }

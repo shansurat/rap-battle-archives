@@ -5,7 +5,7 @@ import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import Link from "next/link";
-import { SiteFooter } from "@/components/global/site-footer";
+
 import { ChevronLeft, Calendar, Trophy } from "@/components/ui/icons";
 import { getBaseUrl } from "@/lib/utils";
 import { PublicTournamentBracket } from "./client-bracket";
@@ -305,7 +305,7 @@ export default function TournamentPage({ params }: TournamentPageProps) {
           <TournamentDetailWrapper params={params} />
         </Suspense>
       </main>
-      <SiteFooter />
+
     </div>
   );
 }

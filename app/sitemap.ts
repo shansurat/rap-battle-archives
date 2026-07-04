@@ -7,70 +7,60 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const supabase = await createClient();
 
-  // Helper function to safely fetch records
-  const fetchSafe = async (table: string) => {
-    let { data, error } = await supabase
+  const fetchSlugs = async (table: string) => {
+    let { data } = await supabase
       .from(table)
       .select("slug, updated_at")
       .eq("status", "published")
       .order("updated_at", { ascending: false })
       .limit(10000);
 
-    if (error) {
-      // Fallback if 'status' column doesn't exist or other database error
-      const res = await supabase
-        .from(table)
-        .select("slug, updated_at")
-        .order("updated_at", { ascending: false })
-        .limit(10000);
-      data = res.data;
-    }
     return data || [];
   };
 
-  const safeBattles = await fetchSafe("battles");
-  const safeEmcees = await fetchSafe("emcees");
-  const safeEvents = await fetchSafe("events");
-  const safeLeagues = await fetchSafe("organizations");
-  const safeCrews = await fetchSafe("crews");
-  const safeTournaments = await fetchSafe("tournaments");
+  const battles = await fetchSlugs("battles");
+  const emcees = await fetchSlugs("emcees");
+  const events = await fetchSlugs("events");
+  const leagues = await fetchSlugs("organizations");
+  const crews = await fetchSlugs("crews");
+  const tournaments = await fetchSlugs("tournaments");
 
-  const battleUrls: MetadataRoute.Sitemap = safeBattles.map((battle) => ({
+  const battleUrls: MetadataRoute.Sitemap = battles.map((battle) => ({
     url: `${defaultUrl}/battle/${battle.slug}`,
     lastModified: battle.updated_at ? new Date(battle.updated_at) : new Date(),
     changeFrequency: "weekly",
     priority: 0.8,
   }));
 
-  const emceeUrls: MetadataRoute.Sitemap = safeEmcees.map((emcee) => ({
+  const emceeUrls: MetadataRoute.Sitemap = emcees.map((emcee) => ({
     url: `${defaultUrl}/emcee/${emcee.slug}`,
     lastModified: emcee.updated_at ? new Date(emcee.updated_at) : new Date(),
     changeFrequency: "weekly",
     priority: 0.6,
   }));
 
-  const eventUrls: MetadataRoute.Sitemap = safeEvents.map((event) => ({
+  const eventUrls: MetadataRoute.Sitemap = events.map((event) => ({
     url: `${defaultUrl}/events/${event.slug}`,
     lastModified: event.updated_at ? new Date(event.updated_at) : new Date(),
     changeFrequency: "monthly",
     priority: 0.5,
   }));
 
-  const leagueUrls: MetadataRoute.Sitemap = safeLeagues.map((league) => ({
+  const leagueUrls: MetadataRoute.Sitemap = leagues.map((league) => ({
     url: `${defaultUrl}/leagues/${league.slug}`,
     lastModified: league.updated_at ? new Date(league.updated_at) : new Date(),
     changeFrequency: "monthly",
     priority: 0.7,
   }));
 
-  const crewUrls: MetadataRoute.Sitemap = safeCrews.map((crew) => ({
+  const crewUrls: MetadataRoute.Sitemap = crews.map((crew) => ({
     url: `${defaultUrl}/crews/${crew.slug}`,
     lastModified: crew.updated_at ? new Date(crew.updated_at) : new Date(),
     changeFrequency: "monthly",
     priority: 0.5,
   }));
 
-  const tournamentUrls: MetadataRoute.Sitemap = safeTournaments.map((tournament) => ({
+  const tournamentUrls: MetadataRoute.Sitemap = tournaments.map((tournament) => ({
     url: `${defaultUrl}/tournaments/${tournament.slug}`,
     lastModified: tournament.updated_at ? new Date(tournament.updated_at) : new Date(),
     changeFrequency: "monthly",
