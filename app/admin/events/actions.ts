@@ -67,17 +67,16 @@ export async function createEventAction(formData: FormData): Promise<EventAction
   const event_name = String(formData.get("event_name") || "").trim();
   const slug = stringOrNull(formData.get("slug"));
   const organization_id = stringOrNull(formData.get("organization_id"));
-  const series_id = stringOrNull(formData.get("series_id"));
+  const parent_event_id = stringOrNull(formData.get("parent_event_id"));
+  const series_id = parent_event_id ? null : stringOrNull(formData.get("series_id"));
   const venue_name = stringOrNull(formData.get("venue_name"));
   const address = stringOrNull(formData.get("address"));
   const google_maps_url = stringOrNull(formData.get("google_maps_url"));
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
   const date = stringOrNull(formData.get("date"));
-
-
+  const year = intOrNull(formData.get("year"));
   const status = String(formData.get("status") || "published").trim().toLowerCase();
-  const parent_event_id = stringOrNull(formData.get("parent_event_id"));
 
   if (!event_name) {
     return { ok: false, error: "Event name is required." };
@@ -129,6 +128,7 @@ export async function createEventAction(formData: FormData): Promise<EventAction
         city,
         country,
         date,
+        year,
         status,
         parent_event_id,
       },
@@ -269,15 +269,16 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
   const event_name = String(formData.get("event_name") || "").trim();
   const slug = stringOrNull(formData.get("slug"));
   const organization_id = stringOrNull(formData.get("organization_id"));
-  const series_id = stringOrNull(formData.get("series_id"));
+  const parent_event_id = stringOrNull(formData.get("parent_event_id"));
+  const series_id = parent_event_id ? null : stringOrNull(formData.get("series_id"));
   const venue_name = stringOrNull(formData.get("venue_name"));
   const address = stringOrNull(formData.get("address"));
   const google_maps_url = stringOrNull(formData.get("google_maps_url"));
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
   const date = stringOrNull(formData.get("date"));
+  const year = intOrNull(formData.get("year"));
   const status = String(formData.get("status") || "published").trim().toLowerCase();
-  const parent_event_id = stringOrNull(formData.get("parent_event_id"));
 
   if (!event_name) {
     return { ok: false, error: "Event name is required." };
@@ -580,6 +581,7 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
       city,
       country,
       date,
+      year,
       status,
       parent_event_id,
       ...(removeLogo && existingEvent.logo_id ? { logo_id: null } : {}),

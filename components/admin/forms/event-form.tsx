@@ -45,6 +45,7 @@ export interface EventFormInitialValues {
   country?: string;
   description?: string;
   date?: string;
+  year?: number;
 
   status?: string;
   logo?: {
@@ -65,6 +66,7 @@ export interface EventFormInitialValues {
   } | null;
   parent_event_id?: string | null;
   updated_at?: string;
+  is_series_root?: boolean;
 }
 
 const publishingStatusOptions = [
@@ -197,7 +199,13 @@ export default function EventForm({
   const selectedSeriesId = watch("series_id");
   const selectedLeagueId = watch("organization_id");
 
+  const watchedParentEventId = watch("parent_event_id");
 
+  useEffect(() => {
+    if (watchedParentEventId) {
+      setValue("series_id", "", { shouldDirty: true, shouldValidate: true });
+    }
+  }, [watchedParentEventId, setValue]);
   const logoMetadataComplete =
     !logoPreviewUrl ||
     (!!watchedLogoCredit?.trim() &&
@@ -481,6 +489,9 @@ export default function EventForm({
 
 
 
+        formData.set("organization_id", data.organization_id || "");
+        formData.set("series_id", data.series_id || "");
+        formData.set("date", data.date || "");
         formData.set("parent_event_id", data.parent_event_id || "");
 
         const result = await action(formData);
@@ -602,6 +613,19 @@ export default function EventForm({
             </div>
 
             <div className="space-y-1.5">
+              <Label htmlFor="year" className="text-neutral-300 text-sm">
+                Year
+              </Label>
+              <Input
+                id="year"
+                type="number"
+                placeholder="e.g. 2024"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white"
+                {...register("year", { valueAsNumber: true })}
+              />
+            </div>
+
+            <div className="space-y-1.5">
               <Label htmlFor="series_id" className="text-neutral-300 text-sm">
                 Series
               </Label>
@@ -609,6 +633,7 @@ export default function EventForm({
               <EventSeriesDropdown
                 id="series_id"
                 value={watch("series_id") || ""}
+                disabled={!!watchedParentEventId || !!initialValues.is_series_root}
                 leagueId={selectedLeagueId || ""}
                 ariaInvalid={!!errors.series_id}
                 onValueChange={(seriesId) => {
@@ -618,6 +643,11 @@ export default function EventForm({
                   });
                 }}
               />
+              {!!initialValues.is_series_root && (
+                <p className="text-[11px] text-neutral-500 mt-1">
+                  This event is a series root and cannot be assigned to another series.
+                </p>
+              )}
               {errors.series_id && (
                 <p className="text-xs text-neutral-300">
                   {errors.series_id.message}

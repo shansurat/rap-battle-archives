@@ -9,7 +9,6 @@ import { BattleSheetManager } from "@/components/admin/battle-sheet-manager";
 import { EmceeSheetManager } from "@/components/admin/emcee-sheet-manager";
 import { TournamentSheetManager } from "@/components/admin/tournament-sheet-manager";
 import { TournamentSeriesSheetManager } from "@/components/admin/tournament-series-sheet-manager";
-import { EventSeriesSheetManager } from "@/components/admin/event-series-sheet-manager";
 import { MergeEmceesSheet } from "@/components/admin/merge-emcees-sheet";
 
 type AdminShellProps = {
@@ -122,12 +121,7 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       };
     }
 
-    if (path === "/admin/event-series") {
-      return {
-        title: "Event Series",
-        description: "Manage recurring event series and publishing state.",
-      };
-    }
+
 
     if (path === "/admin/tournament-series") {
       return {
@@ -196,7 +190,6 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
       <EmceeSheetManager />
       <TournamentSheetManager />
       <TournamentSeriesSheetManager />
-      <EventSeriesSheetManager />
       <MergeEmceesSheet />
     </main>
   );

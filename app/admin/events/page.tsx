@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { createPortal } from "react-dom";
 import useSWR, { useSWRConfig } from "swr";
 import Image from "next/image";
@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { LoadingState } from "@/components/ui/loading-state";
+import { CornerDownRight, EyeOff, Eye } from "lucide-react";
 import {
   ArrowDown,
   ArrowUp,
@@ -31,6 +32,7 @@ type EventRow = {
   city: string | null;
   country: string | null;
   date: string | null;
+  year: number | null;
 
   parent_event_id: string | null;
   logo_id: string | null;
@@ -48,6 +50,7 @@ type EventRow = {
     } | null;
   } | null;
   series?: { id: string; name: string | null; logo?: { public_url: string } | null } | null;
+  parent_event?: { id: string; name: string | null; logo?: { public_url: string } | null } | null;
   logo?: {
     id: string;
     public_url: string;
@@ -58,9 +61,10 @@ type EventRow = {
     public_url: string;
     alt_text?: string;
   } | null;
+  is_series_root?: boolean;
 };
 
-type SortKey = keyof EventRow | "league_name" | "series_name";
+type SortKey = keyof EventRow | "league_name" | "series_name" | "parent_event_name" | "year";
 
 const formatHumanReadableDate = (value: string | null | undefined) => {
   if (!value) return "-";
@@ -86,6 +90,7 @@ export default function AdminEventsPage() {
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
+  const [hideChildEvents, setHideChildEvents] = useState(false);
   const pageSizeOptions = [50, 100, 200];
 
   const fetchEvents = async (): Promise<EventRow[]> => {
@@ -105,6 +110,7 @@ export default function AdminEventsPage() {
           city,
           country,
           date,
+          year,
 
           parent_event_id,
           logo_id,
@@ -117,15 +123,19 @@ export default function AdminEventsPage() {
             slug,
             logo_image:logo_id(id, public_url, alt_text)
           ),
-          series:event_series!events_series_id_fkey(
+          series:series_id(
             id, 
-            name,
-            organization:organizations!event_series_organization_id_fkey(
-              logo_image:logo_id(public_url)
-            )
+            event_name,
+            logo_image:images!events_logo_id_fkey(public_url)
+          ),
+          parent_event:parent_event_id(
+            id, 
+            event_name,
+            logo_image:images!events_logo_id_fkey(public_url)
           ),
           logo_image:images!events_logo_id_fkey(id, public_url, alt_text),
-          poster_image:images!events_poster_id_fkey(id, public_url, alt_text)
+          poster_image:images!events_poster_id_fkey(id, public_url, alt_text),
+          child_series_events:events!series_id(count)
         `)
       .order("created_at", { ascending: false });
 
@@ -133,6 +143,7 @@ export default function AdminEventsPage() {
 
     return (data || []).map((row: any) => ({
       ...row,
+      is_series_root: Array.isArray(row.child_series_events) && row.child_series_events.length > 0 ? (row.child_series_events[0].count > 0) : false,
       organization: (() => {
         const leagueRow = Array.isArray(row.organization) ? row.organization[0] : row.organization;
         if (!leagueRow) return null;
@@ -146,12 +157,21 @@ export default function AdminEventsPage() {
       series: (() => {
         const seriesRow = Array.isArray(row.series) ? row.series[0] : row.series;
         if (!seriesRow) return null;
-        const seriesOrg = Array.isArray(seriesRow.organization) ? seriesRow.organization[0] : seriesRow.organization;
-        const seriesLogo = seriesOrg?.logo_image ? (Array.isArray(seriesOrg.logo_image) ? seriesOrg.logo_image[0] : seriesOrg.logo_image) : null;
+        const seriesLogo = seriesRow.logo_image ? (Array.isArray(seriesRow.logo_image) ? seriesRow.logo_image[0] : seriesRow.logo_image) : null;
         return {
           id: seriesRow.id,
-          name: seriesRow.name,
+          name: seriesRow.event_name,
           logo: seriesLogo ? { public_url: seriesLogo.public_url } : null,
+        };
+      })(),
+      parent_event: (() => {
+        const parentEventRow = Array.isArray(row.parent_event) ? row.parent_event[0] : row.parent_event;
+        if (!parentEventRow) return null;
+        const parentEventLogo = parentEventRow.logo_image ? (Array.isArray(parentEventRow.logo_image) ? parentEventRow.logo_image[0] : parentEventRow.logo_image) : null;
+        return {
+          id: parentEventRow.id,
+          name: parentEventRow.event_name,
+          logo: parentEventLogo ? { public_url: parentEventLogo.public_url } : null,
         };
       })(),
       logo: row.logo_image ? { id: row.logo_image.id, public_url: row.logo_image.public_url, alt_text: row.logo_image.alt_text || undefined } : null,
@@ -185,6 +205,7 @@ export default function AdminEventsPage() {
           city,
           country,
           date,
+          year,
 
           parent_event_id,
           logo_id,
@@ -197,15 +218,19 @@ export default function AdminEventsPage() {
             slug,
             logo_image:logo_id(id, public_url, alt_text)
           ),
-          series:event_series!events_series_id_fkey(
+          series:series_id(
             id, 
-            name,
-            organization:organizations!event_series_organization_id_fkey(
-              logo_image:logo_id(public_url)
-            )
+            event_name,
+            logo_image:images!events_logo_id_fkey(public_url)
+          ),
+          parent_event:parent_event_id(
+            id, 
+            event_name,
+            logo_image:images!events_logo_id_fkey(public_url)
           ),
           logo_image:images!events_logo_id_fkey(id, public_url, alt_text),
-          poster_image:images!events_poster_id_fkey(id, public_url, alt_text)
+          poster_image:images!events_poster_id_fkey(id, public_url, alt_text),
+          child_series_events:events!series_id(count)
         `)
       .eq("id", eventId)
       .single();
@@ -215,6 +240,7 @@ export default function AdminEventsPage() {
     const row = data as any;
     return {
       ...row,
+      is_series_root: Array.isArray(row.child_series_events) && row.child_series_events.length > 0 ? (row.child_series_events[0].count > 0) : false,
       organization: (() => {
         const leagueRow = Array.isArray(row.organization) ? row.organization[0] : row.organization;
         if (!leagueRow) return null;
@@ -228,12 +254,21 @@ export default function AdminEventsPage() {
       series: (() => {
         const seriesRow = Array.isArray(row.series) ? row.series[0] : row.series;
         if (!seriesRow) return null;
-        const seriesOrg = Array.isArray(seriesRow.organization) ? seriesRow.organization[0] : seriesRow.organization;
-        const seriesLogo = seriesOrg?.logo_image ? (Array.isArray(seriesOrg.logo_image) ? seriesOrg.logo_image[0] : seriesOrg.logo_image) : null;
+        const seriesLogo = seriesRow.logo_image ? (Array.isArray(seriesRow.logo_image) ? seriesRow.logo_image[0] : seriesRow.logo_image) : null;
         return {
           id: seriesRow.id,
-          name: seriesRow.name,
+          name: seriesRow.event_name,
           logo: seriesLogo ? { public_url: seriesLogo.public_url } : null,
+        };
+      })(),
+      parent_event: (() => {
+        const parentEventRow = Array.isArray(row.parent_event) ? row.parent_event[0] : row.parent_event;
+        if (!parentEventRow) return null;
+        const parentEventLogo = parentEventRow.logo_image ? (Array.isArray(parentEventRow.logo_image) ? parentEventRow.logo_image[0] : parentEventRow.logo_image) : null;
+        return {
+          id: parentEventRow.id,
+          name: parentEventRow.event_name,
+          logo: parentEventLogo ? { public_url: parentEventLogo.public_url } : null,
         };
       })(),
       logo: row.logo_image ? { id: row.logo_image.id, public_url: row.logo_image.public_url, alt_text: row.logo_image.alt_text || undefined } : null,
@@ -333,9 +368,11 @@ export default function AdminEventsPage() {
     { label: "Slug", value: "slug" },
     { label: "Organization", value: "league_name" },
     { label: "Event Series", value: "series_name" },
+    { label: "Parent Event", value: "parent_event_name" },
     { label: "Venue", value: "venue_name" },
     { label: "City", value: "city" },
     { label: "Date", value: "date" },
+    { label: "Year", value: "year" },
     { label: "Status", value: "status" },
     { label: "Updated At", value: "updated_at" },
   ];
@@ -353,6 +390,7 @@ export default function AdminEventsPage() {
   const getSortValue = (row: EventRow, key: SortKey): string | number => {
     if (key === "league_name") return row.organization?.name?.toLowerCase() || "";
     if (key === "series_name") return row.series?.name?.toLowerCase() || "";
+    if (key === "parent_event_name") return row.parent_event?.name?.toLowerCase() || "";
     const value = row[key as keyof EventRow];
     if (value === null || value === undefined) return "";
     if (typeof value === "string") return value.toLowerCase();
@@ -369,21 +407,92 @@ export default function AdminEventsPage() {
       e.slug?.toLowerCase().includes(q) ||
       e.organization?.name?.toLowerCase().includes(q) ||
       e.series?.name?.toLowerCase().includes(q) ||
+      e.parent_event?.name?.toLowerCase().includes(q) ||
       e.city?.toLowerCase().includes(q)
     );
   });
 
-  const sorted = [...filtered].sort((a, b) => {
-    const aVal = getSortValue(a, sortBy);
-    const bVal = getSortValue(b, sortBy);
-    if (aVal < bVal) return sortAsc ? -1 : 1;
-    if (aVal > bVal) return sortAsc ? 1 : -1;
-    return 0;
-  });
+  const groupedAndSorted = useMemo(() => {
+    // 1. Group events
+    const groups: Record<string, EventRow[]> = {};
+    filtered.forEach(e => {
+      const groupId = e.parent_event_id || e.id;
+      if (!groups[groupId]) groups[groupId] = [];
+      groups[groupId].push(e);
+    });
 
-  const totalPages = sorted.length ? Math.ceil(sorted.length / pageSize) : 1;
+    // 2. Calculate group sort values
+    const groupSortValues: Record<string, string | number> = {};
+    for (const [groupId, groupEvents] of Object.entries(groups)) {
+      if (sortBy === "date") {
+        let earliest = "9999-12-31";
+        let hasDate = false;
+        for (const ge of groupEvents) {
+          if (ge.date) {
+            hasDate = true;
+            if (ge.date < earliest) earliest = ge.date;
+          }
+        }
+        if (!hasDate) earliest = sortAsc ? "9999-12-31" : "";
+        groupSortValues[groupId] = earliest;
+      } else {
+        const parentEvent = groupEvents.find(ge => ge.id === groupId) || groupEvents[0];
+        groupSortValues[groupId] = getSortValue(parentEvent, sortBy);
+      }
+    }
+
+    // 3. Sort groups
+    const sortedGroupIds = Object.keys(groups).sort((a, b) => {
+      const aVal = groupSortValues[a];
+      const bVal = groupSortValues[b];
+      if (aVal < bVal) return sortAsc ? -1 : 1;
+      if (aVal > bVal) return sortAsc ? 1 : -1;
+      return 0;
+    });
+
+    return { groups, sortedGroupIds };
+  }, [filtered, sortBy, sortAsc]);
+
+  const totalPages = groupedAndSorted.sortedGroupIds.length ? Math.ceil(groupedAndSorted.sortedGroupIds.length / pageSize) : 1;
   const currentPage = Math.min(page, totalPages);
-  const paginatedEvents = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+
+  const paginatedEvents = useMemo(() => {
+    const { groups, sortedGroupIds } = groupedAndSorted;
+    const startIndex = (currentPage - 1) * pageSize;
+    const endIndex = startIndex + pageSize;
+    const pageGroupIds = sortedGroupIds.slice(startIndex, endIndex);
+    
+    const pageEvents: EventRow[] = [];
+    for (const groupId of pageGroupIds) {
+      const groupEvents = [...groups[groupId]];
+      
+      // Intra-group sort: Parent first, then children sorted
+      groupEvents.sort((a, b) => {
+        if (a.id === groupId) return -1;
+        if (b.id === groupId) return 1;
+        
+        const aVal = getSortValue(a, sortBy);
+        const bVal = getSortValue(b, sortBy);
+        if (aVal < bVal) return sortAsc ? -1 : 1;
+        if (aVal > bVal) return sortAsc ? 1 : -1;
+        return 0;
+      });
+
+      pageEvents.push(...groupEvents.filter(e => !(hideChildEvents && e.parent_event_id)));
+    }
+    return pageEvents;
+  }, [groupedAndSorted, currentPage, pageSize, sortBy, sortAsc, hideChildEvents]);
+
+  const totalRecords = filtered.length;
+  const totalEvents = groupedAndSorted.sortedGroupIds.length;
+  const totalSeries = useMemo(() => {
+    const seriesSet = new Set<string>();
+    filtered.forEach((e) => {
+      if (e.is_series_root) seriesSet.add(e.id);
+      if (e.series_id) seriesSet.add(e.series_id);
+    });
+    return seriesSet.size;
+  }, [filtered]);
 
   if (error) {
     return (
@@ -424,6 +533,18 @@ export default function AdminEventsPage() {
           </div>
         )}
       </div>
+      <button
+        type="button"
+        onClick={() => { setHideChildEvents(!hideChildEvents); setPage(1); }}
+        className={`flex h-8 w-8 items-center justify-center rounded-none border transition-colors ${
+          hideChildEvents 
+            ? "border-neutral-500 bg-neutral-800 text-white" 
+            : "border-neutral-700 bg-neutral-900 text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
+        }`}
+        title={hideChildEvents ? "Show child events" : "Hide child events"}
+      >
+        {hideChildEvents ? <EyeOff size={16} /> : <Eye size={16} />}
+      </button>
       <input
         type="text"
         value={filter}
@@ -493,6 +614,7 @@ export default function AdminEventsPage() {
                   {renderSortIndicator("series_name")}
                 </div>
               </th>
+
               <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("venue_name")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("venue_name")}>Venue</span>
@@ -511,6 +633,12 @@ export default function AdminEventsPage() {
                   {renderSortIndicator("date")}
                 </div>
               </th>
+              <th className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("year")}>
+                <div className="flex w-full items-center justify-between gap-2 uppercase">
+                  <span className={renderColumnLabelColor("year")}>Year</span>
+                  {renderSortIndicator("year")}
+                </div>
+              </th>
               <th className="sticky right-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer border-l border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("status")}>
                 <div className="flex w-full items-center justify-between gap-2 uppercase">
                   <span className={renderColumnLabelColor("status")}>Status</span>
@@ -523,7 +651,12 @@ export default function AdminEventsPage() {
             {paginatedEvents.map((e) => (
                   <tr key={e.id} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50">
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className="absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      <div className={`absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 ${e.parent_event_id ? "pl-8" : ""}`}>
+                        {e.parent_event_id && (
+                          <div className="text-neutral-500 mr-1 flex items-center justify-center shrink-0 w-3">
+                            <CornerDownRight size={14} />
+                          </div>
+                        )}
                         {e.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-neutral-800">
                             <Image src={e.logo.public_url} alt="" fill className="object-cover" />
@@ -625,7 +758,7 @@ export default function AdminEventsPage() {
                            )}
                            <div className="min-w-0 flex-1">
                              <Link 
-                               href={`?edit-series=${e.series.id}`} 
+                               href={`?edit-event=${e.series.id}`} 
                                className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-neutral-300 transition-colors"
                              >
                                {e.series.name}
@@ -639,10 +772,14 @@ export default function AdminEventsPage() {
                         <span className="text-neutral-500">—</span>
                       )}
                     </td>
+
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 truncate group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">{e.venue_name || <span className="text-neutral-500">—</span>}</td>
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">{e.city || <span className="text-neutral-500">—</span>}</td>
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                       {e.date ? formatHumanReadableDate(e.date) : <span className="text-neutral-500">—</span>}
+                    </td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {e.year || <span className="text-neutral-500">—</span>}
                     </td>
                     <td className="sticky right-0 z-30 min-w-[120px] w-[120px] p-0">
                       <div className="absolute inset-0 flex items-center px-3 py-2 border-l border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
@@ -665,7 +802,16 @@ export default function AdminEventsPage() {
         totalPages={totalPages}
         pageSize={pageSize}
         pageSizeOptions={pageSizeOptions}
-        totalItems={sorted.length}
+        totalItems={groupedAndSorted.sortedGroupIds.length}
+        customDetails={
+          <>
+            <span>{totalRecords} records</span>
+            <span className="mx-1.5">·</span>
+            <span>{totalEvents} events</span>
+            <span className="mx-1.5">·</span>
+            <span>{totalSeries} series</span>
+          </>
+        }
         onPageChange={setPage}
         onPageSizeChange={(nextSize) => { setPageSize(nextSize); setPage(1); }}
       />

@@ -10,6 +10,7 @@ type AdminTableFooterProps = {
   pageSizeOptions: number[];
   totalItems: number;
   itemName?: string;
+  customDetails?: React.ReactNode;
   onPageChange: (nextPage: number) => void;
   onPageSizeChange: (nextPageSize: number) => void;
 };
@@ -21,6 +22,7 @@ export default function AdminTableFooter({
   pageSizeOptions,
   totalItems,
   itemName,
+  customDetails,
   onPageChange,
   onPageSizeChange,
 }: AdminTableFooterProps) {
@@ -135,7 +137,9 @@ export default function AdminTableFooter({
         </div>
 
         <span className="text-xs text-neutral-400">
-          {totalItems} record{totalItems === 1 ? "" : "s"}
+          {customDetails !== undefined ? customDetails : (
+            <>{totalItems} record{totalItems === 1 ? "" : "s"}</>
+          )}
         </span>
       </div>
     </div>

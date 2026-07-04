@@ -35,6 +35,7 @@ type EventSeriesDropdownProps = {
   leagueId: string;
   onValueChange: (seriesId: string) => void;
   ariaInvalid?: boolean;
+  disabled?: boolean;
   placeholder?: string;
   triggerClassName?: string;
 };
@@ -68,6 +69,7 @@ export default function EventSeriesDropdown({
   leagueId,
   onValueChange,
   ariaInvalid,
+  disabled,
   placeholder = "Select series",
   triggerClassName,
 }: EventSeriesDropdownProps) {
@@ -149,7 +151,7 @@ export default function EventSeriesDropdown({
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
-          disabled={!leagueId || loading}
+          disabled={disabled || !leagueId || loading}
           className={cn(
             "h-11 w-full justify-between border-neutral-800 bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
             triggerClassName,
@@ -293,9 +295,11 @@ export function useSeriesOptions() {
       const supabase = createClient();
       const [seriesRes, eventsRes] = await Promise.all([
         supabase
-          .from("event_series")
-          .select("id, name, organization_id, organization:organizations(name)")
-          .order("name", { ascending: true })
+          .from("events")
+          .select("id, event_name, organization_id, organization:organizations(name)")
+          .is("series_id", null)
+          .is("parent_event_id", null)
+          .order("event_name", { ascending: true })
           .limit(1000),
         supabase
           .from("events")
@@ -336,7 +340,7 @@ export function useSeriesOptions() {
 
       return seriesRes.data.map((row: any) => ({
         id: row.id,
-        name: row.name || row.id,
+        name: row.event_name || row.id,
         organization_id: row.organization_id || null,
         organization_name: row.organization?.name || null,
         event_count: eventsBySeries.get(row.id)?.count || 0,

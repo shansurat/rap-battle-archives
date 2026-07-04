@@ -6,6 +6,7 @@ import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { getBaseUrl } from "@/lib/utils";
 import { HeaderWrapper } from "@/components/global/header-wrapper";
+import { FooterWrapper } from "@/components/global/footer-wrapper";
 import { ServerSiteHeader } from "@/components/global/server-site-header";
 import { SiteFooter } from "@/components/global/site-footer";
 
@@ -85,7 +86,9 @@ export default function RootLayout({
           <div className="flex-1 flex flex-col">
             {children}
           </div>
-          <SiteFooter />
+          <FooterWrapper>
+            <SiteFooter />
+          </FooterWrapper>
           <Toaster richColors />
         </ThemeProvider>
       </body>
