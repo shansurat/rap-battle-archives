@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { BattleData } from "./types";
-import { formatMatchFormat, cn } from "@/lib/utils";
+import { formatMatchFormat, cn, getStorageUrl } from "@/lib/utils";
 import Link from "next/link";
 import Image from "next/image";
 import { SquareUser, Trophy, Swords, Gavel, Shield } from "@/components/ui/icons";
@@ -50,7 +50,7 @@ export function OverviewTab({
             <div className="flex items-center gap-4">
               {battle.event.organization.logo?.storage_path && (
                 <div className="relative w-14 h-14 rounded-full overflow-hidden shrink-0 border border-border bg-card">
-                  <img src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}`} alt={battle.event.organization.name} className="absolute inset-0 w-full h-full object-cover" />
+                  <img src={getStorageUrl(battle.event.organization.logo.storage_path)} alt={battle.event.organization.name} className="absolute inset-0 w-full h-full object-cover" />
                 </div>
               )}
               <div className="flex flex-col gap-0.5">
@@ -68,14 +68,14 @@ export function OverviewTab({
                 <div className="relative w-14 h-14 rounded-md overflow-hidden shrink-0 border border-border bg-card">
                   {battle.event?.logo?.storage_path || battle.event?.parent_event?.logo?.storage_path ? (
                     <Image
-                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path}`}
+                      src={getStorageUrl(battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path)}
                       alt={battle.event.event_name || "Event"}
                       fill
                       className="object-cover"
                     />
                   ) : (
                     <Image
-                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.poster?.storage_path}`}
+                      src={getStorageUrl(battle.event.poster?.storage_path)}
                       alt={battle.event.event_name || "Event"}
                       fill
                       className="object-cover"
@@ -96,7 +96,7 @@ export function OverviewTab({
             <div className="flex items-center gap-4">
               {battle.tournament.logo?.storage_path && (
                 <div className="relative w-14 h-14 rounded-md overflow-hidden shrink-0 border border-border bg-card">
-                  <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}`} alt={battle.tournament.name} fill className="object-cover" />
+                  <Image src={getStorageUrl(battle.tournament.logo.storage_path)} alt={battle.tournament.name} fill className="object-cover" />
                 </div>
               )}
               <div className="flex flex-col gap-0.5">
@@ -219,7 +219,7 @@ export function OverviewTab({
                       )}>
                         {p.emcee?.avatar?.storage_path ? (
                           <Image
-                            src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${p.emcee.avatar.storage_path}`}
+                            src={getStorageUrl(p.emcee.avatar.storage_path)}
                             alt={p.emcee.stage_name}
                             fill
                             className="object-cover transition-transform duration-300 group-hover:scale-105"
@@ -245,7 +245,7 @@ export function OverviewTab({
                             <Trophy className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
                           )}
                         </div>
-                        {p.billed_as && (
+                        {p.billed_as && p.billed_as !== p.emcee?.stage_name && (
                           <div className="text-[10px] text-muted-foreground italic truncate mt-0.5">
                             Billed as {p.billed_as}
                           </div>
@@ -324,7 +324,7 @@ export function OverviewTab({
                             >
                             {avatarPath ? (
                               <Image
-                                src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}`}
+                                src={getStorageUrl(avatarPath)}
                                 alt={p.billed_as || p.emcee?.stage_name || "Winner"}
                                 fill
                                 className="object-cover"
@@ -408,7 +408,7 @@ export function OverviewTab({
                                 )}>
                                   {avatarPath || guestImg ? (
                                     <img
-                                      src={avatarPath ? `https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}` : guestImg}
+                                      src={avatarPath ? getStorageUrl(avatarPath) : guestImg}
                                       alt={judgeName}
                                       className="absolute inset-0 w-full h-full object-cover transition-all duration-300 group-hover:scale-105 grayscale group-hover:grayscale-0"
                                     />

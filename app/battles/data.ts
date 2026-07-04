@@ -26,9 +26,9 @@ export const BATTLES_SELECT = `
   ),
     winner,
     battle_participants(
-      id,team_side,
-    billed_as,
+      id,
       team_side,
+      billed_as,
       emcee:emcees(id, stage_name, real_name, slug),
     organization:representing_organization_id(id, name, slug)
   ),

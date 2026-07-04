@@ -30,6 +30,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   const safeBattles = await fetchSafe("battles");
   const safeEmcees = await fetchSafe("emcees");
+  const safeEvents = await fetchSafe("events");
+  const safeLeagues = await fetchSafe("organizations");
+  const safeCrews = await fetchSafe("crews");
+  const safeTournaments = await fetchSafe("tournaments");
 
   const battleUrls: MetadataRoute.Sitemap = safeBattles.map((battle) => ({
     url: `${defaultUrl}/battle/${battle.slug}`,
@@ -42,6 +46,34 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     url: `${defaultUrl}/emcee/${emcee.slug}`,
     lastModified: emcee.updated_at ? new Date(emcee.updated_at) : new Date(),
     changeFrequency: "weekly",
+    priority: 0.6,
+  }));
+
+  const eventUrls: MetadataRoute.Sitemap = safeEvents.map((event) => ({
+    url: `${defaultUrl}/events/${event.slug}`,
+    lastModified: event.updated_at ? new Date(event.updated_at) : new Date(),
+    changeFrequency: "monthly",
+    priority: 0.5,
+  }));
+
+  const leagueUrls: MetadataRoute.Sitemap = safeLeagues.map((league) => ({
+    url: `${defaultUrl}/leagues/${league.slug}`,
+    lastModified: league.updated_at ? new Date(league.updated_at) : new Date(),
+    changeFrequency: "monthly",
+    priority: 0.7,
+  }));
+
+  const crewUrls: MetadataRoute.Sitemap = safeCrews.map((crew) => ({
+    url: `${defaultUrl}/crews/${crew.slug}`,
+    lastModified: crew.updated_at ? new Date(crew.updated_at) : new Date(),
+    changeFrequency: "monthly",
+    priority: 0.5,
+  }));
+
+  const tournamentUrls: MetadataRoute.Sitemap = safeTournaments.map((tournament) => ({
+    url: `${defaultUrl}/tournaments/${tournament.slug}`,
+    lastModified: tournament.updated_at ? new Date(tournament.updated_at) : new Date(),
+    changeFrequency: "monthly",
     priority: 0.6,
   }));
 
@@ -60,5 +92,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: route === "" ? 1 : 0.9,
   }));
 
-  return [...staticRoutes, ...battleUrls, ...emceeUrls];
+  return [...staticRoutes, ...battleUrls, ...emceeUrls, ...eventUrls, ...leagueUrls, ...crewUrls, ...tournamentUrls];
 }

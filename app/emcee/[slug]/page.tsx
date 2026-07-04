@@ -7,7 +7,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SiteFooter } from "@/components/global/site-footer";
 import { ChevronLeft, ExternalLink } from "@/components/ui/icons";
-import { getBaseUrl } from "@/lib/utils";
+import { getBaseUrl, formatDate } from "@/lib/utils";
 
 interface EmceePageProps {
   params: Promise<{
@@ -96,15 +96,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
   const avatarUrl = avatarImage?.public_url;
   const avatarAlt = avatarImage?.alt_text || emcee.stage_name || "Emcee Avatar";
 
-  const formatDate = (dateStr: string | null) => {
-    if (!dateStr) return null;
-    const date = new Date(dateStr);
-    return date.toLocaleDateString("en-US", {
-      year: "numeric",
-      month: "long",
-      day: "numeric",
-    });
-  };
+
 
   const defaultUrl = getBaseUrl();
   const emceeUrl = `${defaultUrl}/emcee/${slug}`;
@@ -386,7 +378,11 @@ export async function generateMetadata(
 
   const { data } = await supabase
     .from("emcees")
-    .select("stage_name, bio_markdown")
+    .select(`
+      stage_name, 
+      bio_markdown,
+      avatar_image:avatar_id(public_url)
+    `)
     .eq("slug", slug)
     .eq("status", "published")
     .single();
@@ -402,6 +398,8 @@ export async function generateMetadata(
     data.bio_markdown?.substring(0, 160)?.concat("...") ||
     `Learn more about ${data.stage_name}, a rapper in the RBA.`;
 
+  const avatarImg = Array.isArray(data.avatar_image) ? data.avatar_image[0]?.public_url : (data.avatar_image as any)?.public_url;
+
   return {
     title: data.stage_name,
     description,
@@ -411,12 +409,14 @@ export async function generateMetadata(
     openGraph: {
       title: `${data.stage_name} ▪ RBA`,
       description,
-      type: "profile"
+      type: "profile",
+      images: avatarImg ? [avatarImg] : []
     },
     twitter: {
       card: "summary_large_image",
       title: `${data.stage_name} ▪ RBA`,
       description,
+      images: avatarImg ? [avatarImg] : []
     }
   };
 }
@@ -424,8 +424,6 @@ export async function generateMetadata(
 export default function EmceePage({ params }: EmceePageProps) {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
-      <Suspense fallback={<div className="h-20 border-b border-neutral-900 bg-black/70" />}>
-      </Suspense>
       <main className="flex-1">
         <Suspense fallback={<LoadingState message="Loading..." />}>
           <EmceeDetailWrapper params={params} />

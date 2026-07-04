@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { formatDate, formatMatchFormat } from "@/lib/utils";
+import { formatDate, formatMatchFormat, getStorageUrl } from "@/lib/utils";
 import { BattleData, OrgStats } from "./types";
 import { SquareUser } from "@/components/ui/icons";
 
@@ -54,7 +54,7 @@ export function IntelTab({
                 <Link href={`/leagues/${battle.event.organization.slug}`} className="shrink-0 group">
                   <div className="relative w-10 h-10 rounded-sm overflow-hidden bg-card border border-border group-hover:border-foreground/30 transition-colors">
                     <Image
-                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.organization.logo.storage_path}`}
+                      src={getStorageUrl(battle.event.organization.logo.storage_path)}
                       alt={battle.event.organization.name}
                       fill
                       className="object-cover"
@@ -92,7 +92,7 @@ export function IntelTab({
                 <Link href={`/events/${battle.event.slug}`} className="shrink-0 group">
                   <div className="relative w-10 h-10 rounded-none overflow-hidden bg-card border border-border group-hover:border-foreground/30 transition-colors">
                     <Image
-                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path}`}
+                      src={getStorageUrl(battle.event.logo?.storage_path || battle.event.parent_event?.logo?.storage_path)}
                       alt={battle.event.event_name || "Official Event"}
                       fill
                       className="object-cover"
@@ -122,7 +122,7 @@ export function IntelTab({
                 <Link href={`/tournaments/${battle.tournament.slug}`} className="shrink-0 group">
                   <div className="relative w-10 h-10 rounded-none overflow-hidden bg-card border border-border group-hover:border-foreground/30 transition-colors">
                     <Image
-                      src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${battle.tournament.logo.storage_path}`}
+                      src={getStorageUrl(battle.tournament.logo.storage_path)}
                       alt={battle.tournament.name}
                       fill
                       className="object-cover"
@@ -230,7 +230,7 @@ export function IntelTab({
                         {slug ? (
                           <Link href={`/emcee/${slug}`} className="relative w-10 h-10 rounded-none overflow-hidden shrink-0 bg-card border border-border group-hover:border-foreground/40 transition-colors">
                             {avatarPath ? (
-                              <Image src={`https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${avatarPath}`} alt={stageName} fill className="object-cover" />
+                              <Image src={getStorageUrl(avatarPath)} alt={stageName} fill className="object-cover" />
                             ) : guestAvatarUrl ? (
                               <img src={guestAvatarUrl} alt={stageName} className="absolute inset-0 w-full h-full object-cover" />
                             ) : (

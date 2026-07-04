@@ -1,5 +1,3 @@
-"use client";
-
 import Link from "next/link";
 import Image from "next/image";
 
@@ -19,14 +17,20 @@ export function SiteFooter() {
           <Link href="/emcees" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             The Roster
           </Link>
-          {/* <Link href="/crews" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
+          <Link href="/crews" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Crews
           </Link>
           <Link href="/leagues" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Leagues
-          </Link> */}
+          </Link>
           <Link href="/battles" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
             Battles
+          </Link>
+          <Link href="/tournaments" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
+            Tournaments
+          </Link>
+          <Link href="/events" className="text-xs text-neutral-400 hover:text-neutral-300 transition-colors uppercase tracking-wider font-semibold">
+            Events
           </Link>
         </div>
       </div>

@@ -31,7 +31,7 @@ export default function EventsPage() {
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
         <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
           <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
-            The Events — <span className="text-neutral-400">from regional showcases to stadium-sized landmark cards.</span>
+            Events
           </h1>
         </div>
 

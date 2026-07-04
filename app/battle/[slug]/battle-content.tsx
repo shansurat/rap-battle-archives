@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Info, SquarePlay, SquareUser, ListChecks, Calendar, AppStarIcon, AppLiveIcon, AppOnlineIcon, AppHeartIcon, AppWatchlistIcon, Clock, Eye, Play, Video, MoreHorizontal } from "@/components/ui/icons";
-import { cn, formatMatchFormat } from "@/lib/utils";
+import { cn, formatMatchFormat, getStorageUrl } from "@/lib/utils";
 import useSWR from "swr";
 import { createClient } from "@/lib/supabase/client";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
@@ -17,147 +17,9 @@ import { OverviewTab } from "./components/OverviewTab";
 import { WatchTab } from "./components/WatchTab";
 import { IntelTab } from "./components/IntelTab";
 import { PlayerState, OrgStats } from "./components/types";
+import { RatingSidebarCard } from "./components/RatingWidget";
 
-function RatingWidget() {
-  const [hoveredRating, setHoveredRating] = useState(0);
 
-  return (
-    <div className="flex flex-col items-center justify-center gap-2 p-4 border-b border-white/10 transition-colors">
-      <span className="font-medium text-sm text-muted-foreground/50 transition-colors">Rate</span>
-      <div
-        className="flex gap-1 relative"
-        onMouseLeave={() => setHoveredRating(0)}
-      >
-        {/* Visual Stars */}
-        <div className="flex gap-1 pointer-events-none">
-          {[1, 2, 3, 4, 5].map((star) => {
-            const isFull = hoveredRating >= star;
-            const isHalf = hoveredRating === star - 0.5;
-
-            return (
-              <div key={star} className="relative w-8 h-8">
-                <AppStarIcon variant="filled" className={`w-8 h-8 absolute inset-0 transition-all ${isFull ? 'text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)]' : 'text-white/30'}`} />
-                {isHalf && (
-                  <AppStarIcon variant="filled" className="w-8 h-8 absolute inset-0 text-yellow-400 drop-shadow-[0_0_8px_rgba(250,204,21,0.5)] transition-all" style={{ clipPath: 'inset(0 50% 0 0)' }} />
-                )}
-              </div>
-            );
-          })}
-        </div>
-
-        {/* 10 Interaction Hitboxes */}
-        <div className="absolute inset-0 flex">
-          {[0.5, 1, 1.5, 2, 2.5, 3, 3.5, 4, 4.5, 5].map((val) => (
-            <div
-              key={val}
-              className="flex-1 h-full cursor-pointer z-10"
-              onMouseEnter={() => setHoveredRating(val)}
-              title={`Rate ${val} stars`}
-            />
-          ))}
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function RatingSidebarCard({ variant = "desktop", serverUser }: { variant?: "desktop" | "mobile", serverUser?: any }) {
-  const [hoveredAction, setHoveredAction] = useState<"live" | "online" | "like" | "watchlist" | null>(null);
-  const [isWatchedLive, setIsWatchedLive] = useState(false);
-  const [isWatchedOnline, setIsWatchedOnline] = useState(false);
-  const [isLiked, setIsLiked] = useState(false);
-  const [isWatchlisted, setIsWatchlisted] = useState(false);
-
-  const session = serverUser ? { user: serverUser } : null;
-
-  if (!session) {
-    if (variant === "mobile") return null;
-    // We will show the same UI, but wrapped in a disabled state or just as-is
-  }
-
-  if (variant === "mobile") {
-    const avatarUrl = session?.user?.user_metadata?.avatar_url;
-    return (
-      <button className="w-full bg-card hover:bg-accent transition-colors rounded-md py-2 px-3 flex items-center justify-between shadow-xl shadow-black/40 border border-white/10">
-        <div className="flex items-center gap-2.5">
-          <div className="w-5 h-5 rounded-full bg-black/20 overflow-hidden shadow-inner flex items-center justify-center shrink-0 border border-white/10">
-            {avatarUrl ? (
-              <img src={avatarUrl} alt="Avatar" className="w-full h-full object-cover" />
-            ) : (
-              <User className="w-3.5 h-3.5 text-muted-foreground" />
-            )}
-          </div>
-          <span className="text-[11px] font-medium text-card-foreground tracking-wide">Rate, log, review, add to list + more</span>
-        </div>
-        <div className="flex items-center justify-center text-muted-foreground shrink-0">
-          <MoreHorizontal className="w-4 h-4" />
-        </div>
-      </button>
-    );
-  }
-
-  return (
-    <div className="bg-card rounded-md flex flex-col text-card-foreground text-xs shadow-xl shadow-black/40 overflow-hidden border border-white/10">
-      {/* Top Icons */}
-      <div className="grid grid-cols-2 border-b border-white/10">
-        <button
-          onMouseEnter={() => setHoveredAction("live")}
-          onMouseLeave={() => setHoveredAction(null)}
-          onClick={() => setIsWatchedLive(!isWatchedLive)}
-          className="flex flex-col justify-center items-center gap-2 py-4 transition-colors group border-b border-r border-white/10"
-        >
-          <AppLiveIcon variant={isWatchedLive || hoveredAction === "live" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isWatchedLive || hoveredAction === "live" ? "text-amber-500" : "text-muted-foreground/50"}`} />
-          <span className={`text-sm font-medium transition-colors ${isWatchedLive || hoveredAction === "live" ? "text-amber-500" : "text-muted-foreground/50"}`}>Live</span>
-        </button>
-        <button
-          onMouseEnter={() => setHoveredAction("online")}
-          onMouseLeave={() => setHoveredAction(null)}
-          onClick={() => setIsWatchedOnline(!isWatchedOnline)}
-          className="flex flex-col justify-center items-center gap-2 py-4 border-b border-white/10 transition-colors group"
-        >
-          <AppOnlineIcon variant={isWatchedOnline || hoveredAction === "online" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isWatchedOnline || hoveredAction === "online" ? "text-cyan-500" : "text-muted-foreground/50"}`} />
-          <span className={`text-sm font-medium transition-colors ${isWatchedOnline || hoveredAction === "online" ? "text-cyan-500" : "text-muted-foreground/50"}`}>Online</span>
-        </button>
-        <button
-          onMouseEnter={() => setHoveredAction("like")}
-          onMouseLeave={() => setHoveredAction(null)}
-          onClick={() => setIsLiked(!isLiked)}
-          className="flex flex-col justify-center items-center gap-2 py-4 border-r border-white/10 transition-colors group"
-        >
-          <AppHeartIcon variant={isLiked || hoveredAction === "like" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isLiked || hoveredAction === "like" ? "" : "text-muted-foreground/50"}`} />
-          <span className={`text-sm font-medium transition-colors ${isLiked || hoveredAction === "like" ? "text-red-500" : "text-muted-foreground/50"}`}>Love</span>
-        </button>
-        <button
-          onMouseEnter={() => setHoveredAction("watchlist")}
-          onMouseLeave={() => setHoveredAction(null)}
-          onClick={() => setIsWatchlisted(!isWatchlisted)}
-          className="flex flex-col justify-center items-center gap-2 py-4 transition-colors group"
-        >
-          <AppWatchlistIcon variant={isWatchlisted || hoveredAction === "watchlist" ? "filled" : "lineal"} className={`w-6 h-6 transition-colors ${isWatchlisted || hoveredAction === "watchlist" ? "text-emerald-500" : "text-muted-foreground/50"}`} />
-          <span className={`text-sm font-medium transition-colors ${isWatchlisted || hoveredAction === "watchlist" ? "text-emerald-500" : "text-muted-foreground/50"}`}>Watchlist</span>
-        </button>
-      </div>
-
-      {/* Rate Row */}
-      <RatingWidget />
-
-      {/* Review / Log */}
-      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium border-b border-white/10 text-sm">
-        Review or log...
-      </button>
-
-      {/* Add to list */}
-      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium border-b border-white/10 text-sm">
-        Add to list...
-      </button>
-
-      {/* Share */}
-      <button className="w-full text-center p-4 hover:text-foreground transition-colors text-muted-foreground/50 font-medium text-sm">
-        Share...
-      </button>
-    </div>
-  );
-}
 
 function CountdownTimer({ targetDate, className }: { targetDate: string; className?: string }) {
   const [timeLeft, setTimeLeft] = useState<{
@@ -593,7 +455,7 @@ export function BattleContent({
     || battle.event?.organization?.logo?.storage_path;
 
   const posterSrc = posterStoragePath
-    ? `https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/${posterStoragePath}`
+    ? getStorageUrl(posterStoragePath)
     : (battle.poster?.public_url || battle.event?.poster?.public_url || battle.event?.organization?.logo?.public_url);
 
   const formattedScoreDisplay = useMemo(() => {
@@ -603,57 +465,22 @@ export function BattleContent({
   }, [scoreDisplay]);
 
   const getNaturalSynopsis = () => {
-    const isPromo = battle.is_promo;
-    const isTryout = battle.is_tryout;
     const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
 
     // Check if battle explicitly has a No Show winner OR any participant is marked unofficial
     const isNoShowWinner = winnersArray.includes("No Show");
     const hasUnofficial = battle.battle_participants?.some((p: any) => p.is_unofficial);
     const isNoShow = isNoShowWinner || hasUnofficial;
-    const totalViews = (battle.battle_youtube_parts || []).reduce((acc: number, p: any) => acc + (p.youtube_video?.view_count || 0), 0);
-    const isViral = totalViews > 1000000;
-    const isClassic = battle.effective_date && (new Date().getFullYear() - new Date(battle.effective_date).getFullYear()) >= 10;
-    const language = battle.primary_language ? battle.primary_language : "";
-    const format = battle.match_format ? formatMatchFormat(battle.match_format) : "1v1";
-    const vocal = battle.vocal_format ? ` (${battle.vocal_format.replace('_', ' ').toLowerCase()})` : "";
-
-    const adjectives = [
-      isClassic ? "classic" : "",
-      isViral ? "viral" : "",
-      isPromo ? "promotional" : "",
-      isTryout ? "tryout" : "",
-      language,
-      format
-    ].filter(Boolean).join(" ");
 
     const league = battle.event?.organization?.name;
     const event = battle.event?.event_name;
-    const venue = battle.event?.venue_name || battle.event?.parent_event?.venue_name;
     const locationStr = league && event ? ` at ${league}'s ${event}` : (event ? ` at ${event}` : "");
-    const venueStr = venue ? `, held at ${venue}` : "";
 
     const eventDate = battle.event?.date ? new Date(battle.event.date) : null;
     const isUpcoming = eventDate ? eventDate > new Date() : false;
-
     const dateStr = eventDate
       ? (isUpcoming ? " scheduled for " : " on ") + eventDate.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })
       : "";
-
-    const tournament = battle.tournament;
-    const division = battle.division;
-    let tournamentStr = "";
-    if (tournament) {
-      const stage = battle.tournament_stage ? `${battle.tournament_stage} matchup` : "matchup";
-      const tournamentYearStr = tournament.year && !tournament.name.includes(String(tournament.year)) ? ` ${tournament.year}` : "";
-      tournamentStr = ` This was a ${stage} in the ${tournament.name}${tournamentYearStr} tournament`;
-      if (division) {
-        tournamentStr += ` (${division.name} Division)`;
-      }
-      tournamentStr += ".";
-    } else if (division) {
-      tournamentStr = ` This was a ${division.name} Division matchup.`;
-    }
 
     const formatNamesList = (names: string[]) => {
       if (!names || names.length === 0) return "";
@@ -684,28 +511,28 @@ export function BattleContent({
       const lowerScore = Math.min(score1, score2);
       const formattedScore = `${higherScore}-${lowerScore}`;
 
-      if (lowerScore === 0) decisionText = ` in a unanimous ${formattedScore} decision`;
-      else if (higherScore === lowerScore) decisionText = ` in a ${formattedScore} tie`;
-      else decisionText = ` by a ${formattedScore} split decision`;
+      if (lowerScore === 0) decisionText = `, ${formattedScore}`;
+      else if (higherScore === lowerScore) decisionText = `, ${formattedScore} tie`;
+      else decisionText = `, ${formattedScore} split`;
     }
 
     if (isUpcoming) {
       return (
-        <>An upcoming {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
+        <>An upcoming matchup between <span className="font-semibold text-foreground">{formattedMatchup}</span>{locationStr}{dateStr}.</>
       );
     }
 
     if (!winnerDisplay || winnerDisplay === "Unjudged") {
       return (
-        <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
+        <>A matchup between <span className="font-semibold text-foreground">{formattedMatchup}</span>{locationStr}{dateStr}.</>
       );
     }
 
     if (winnerDisplay === "Draw") {
       let drawText = "";
-      if (scoreDisplay) drawText = ` resulting in a ${scoreDisplay} tie`;
+      if (scoreDisplay) drawText = ` (${scoreDisplay})`;
       return (
-        <><span className="font-semibold text-foreground">A Draw</span> between <span className="font-semibold text-foreground">{formattedMatchup}</span>{drawText} in a {adjectives} rap battle{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
+        <><span className="font-semibold text-foreground">A Draw</span> between <span className="font-semibold text-foreground">{formattedMatchup}</span>{drawText}{locationStr}{dateStr}.</>
       );
     }
 
@@ -716,16 +543,16 @@ export function BattleContent({
     if (winners.length > 0 && losers.length > 0) {
       if (isNoShow) {
         return (
-          <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> won by default (no-show) against <span className="font-semibold text-foreground">{formatNamesList(losers)}</span> in a {adjectives} rap battle{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
+          <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> won by default (no-show) against <span className="font-semibold text-foreground">{formatNamesList(losers)}</span>{locationStr}{dateStr}.</>
         );
       }
       return (
-        <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> defeated <span className="font-semibold text-foreground">{formatNamesList(losers)}</span>{decisionText} in a {adjectives} rap battle{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
+        <><span className="font-semibold text-foreground">{formatNamesList(winners)}</span> defeated <span className="font-semibold text-foreground">{formatNamesList(losers)}</span>{decisionText}{locationStr}{dateStr}.</>
       );
     }
 
     return (
-      <>The {adjectives} rap battle between <span className="font-semibold text-foreground">{formattedMatchup}</span>{vocal}{locationStr}{venueStr}{dateStr}.{tournamentStr}</>
+      <>A matchup between <span className="font-semibold text-foreground">{formattedMatchup}</span>{locationStr}{dateStr}.</>
     );
   };
 

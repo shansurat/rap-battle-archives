@@ -3,6 +3,13 @@ import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import Image from "next/image";
 import { SiteFooter } from "@/components/global/site-footer";
+import { Metadata } from "next";
+import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Rap Battle Leagues & Organizations",
+  description: "Explore the leagues and organizations shaping the global battle rap ecosystem.",
+};
 
 async function LeaguesGrid() {
   const supabase = await createClient();
@@ -55,53 +62,54 @@ async function LeaguesGrid() {
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {leagues.map((league) => (
-        <article
-          key={league.id}
-          className="group flex h-full flex-col overflow-hidden rounded-none border border-neutral-800 bg-black transition-all duration-300 hover:border-neutral-700"
-        >
-          <figure className="relative aspect-square w-full overflow-hidden bg-neutral-900 m-0">
-            {league.logoUrl ? (
-              <Image
-                src={league.logoUrl}
-                alt={league.logoAlt}
-                fill
-                className="object-cover transition-all duration-300 ease-in-out group-hover:opacity-90 grayscale group-hover:grayscale-0"
-                sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
-              />
-            ) : (
-              <div className="absolute inset-0 flex items-center justify-center bg-neutral-900">
-                <span className="font-mono text-xs uppercase tracking-widest text-neutral-700">No Logo</span>
+        <Link key={league.id} href={`/leagues/${league.slug}`}>
+          <article
+            className="group flex h-full flex-col overflow-hidden rounded-none border border-neutral-800 bg-black transition-all duration-300 hover:border-neutral-700"
+          >
+            <figure className="relative aspect-square w-full overflow-hidden bg-neutral-900 m-0">
+              {league.logoUrl ? (
+                <Image
+                  src={league.logoUrl}
+                  alt={league.logoAlt}
+                  fill
+                  className="object-cover transition-all duration-300 ease-in-out group-hover:opacity-90 grayscale group-hover:grayscale-0"
+                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
+                />
+              ) : (
+                <div className="absolute inset-0 flex items-center justify-center bg-neutral-900">
+                  <span className="font-mono text-xs uppercase tracking-widest text-neutral-700">No Logo</span>
+                </div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
+            </figure>
+
+            <div className="relative z-10 -mt-20 flex flex-1 flex-col p-6 pt-0">
+              <h2 className="mb-1 line-clamp-2 text-3xl font-black tracking-tighter text-white transition-colors group-hover:text-neutral-300">
+                {league.name}
+              </h2>
+
+              <p className="mb-5 text-xs font-bold uppercase tracking-widest text-neutral-300 line-clamp-1">
+                {league.country || "Unknown country"}
+                {league.yearEstablished ? ` • est. ${league.yearEstablished}` : ""}
+              </p>
+
+              <div className="mt-auto flex flex-col gap-1.5 opacity-80 transition-opacity group-hover:opacity-100">
+                {league.founder ? (
+                  <p className="text-sm text-neutral-300">
+                    <span className="mr-2 text-xs font-bold tracking-wider text-neutral-600">FOUNDER</span>
+                    {league.founder}
+                  </p>
+                ) : null}
+                {league.slug ? (
+                  <p className="line-clamp-1 text-sm text-neutral-300 font-mono">
+                    <span className="mr-2 text-xs font-bold tracking-wider text-neutral-600">PATH</span>
+                    /leagues/{league.slug}
+                  </p>
+                ) : null}
               </div>
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
-          </figure>
-
-          <div className="relative z-10 -mt-20 flex flex-1 flex-col p-6 pt-0">
-            <h2 className="mb-1 line-clamp-2 text-3xl font-black tracking-tighter text-white transition-colors group-hover:text-neutral-300">
-              {league.name}
-            </h2>
-
-            <p className="mb-5 text-xs font-bold uppercase tracking-widest text-neutral-300 line-clamp-1">
-              {league.country || "Unknown country"}
-              {league.yearEstablished ? ` • est. ${league.yearEstablished}` : ""}
-            </p>
-
-            <div className="mt-auto flex flex-col gap-1.5 opacity-80 transition-opacity group-hover:opacity-100">
-              {league.founder ? (
-                <p className="text-sm text-neutral-300">
-                  <span className="mr-2 text-xs font-bold tracking-wider text-neutral-600">FOUNDER</span>
-                  {league.founder}
-                </p>
-              ) : null}
-              {league.slug ? (
-                <p className="line-clamp-1 text-sm text-neutral-300 font-mono">
-                  <span className="mr-2 text-xs font-bold tracking-wider text-neutral-600">PATH</span>
-                  /leagues/{league.slug}
-                </p>
-              ) : null}
             </div>
-          </div>
-        </article>
+          </article>
+        </Link>
       ))}
     </div>
   );
@@ -114,7 +122,7 @@ export default function LeaguesPage() {
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
         <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
           <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
-            The Leagues — <span className="text-neutral-400">explore the organizations shaping the battle rap ecosystem.</span>
+            Leagues
           </h1>
         </div>
 

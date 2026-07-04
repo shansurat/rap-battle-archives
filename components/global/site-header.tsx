@@ -137,11 +137,11 @@ export function SiteHeader({
 
   const navItems = [
     { name: "Roster", href: "/emcees" },
-    // { name: "Crews", href: "/crews" },
-    // { name: "Leagues", href: "/leagues" },
+    { name: "Crews", href: "/crews" },
+    { name: "Leagues", href: "/leagues" },
     { name: "Battles", href: "/battles" },
-    // { name: "Tournaments", href: "/tournaments" },
-    // { name: "Events", href: "/events" },
+    { name: "Tournaments", href: "/tournaments" },
+    { name: "Events", href: "/events" },
   ];
 
   return (
@@ -339,15 +339,6 @@ export function SiteHeader({
             className="fixed inset-0 z-40 bg-black/95 backdrop-blur-3xl flex flex-col pt-20 px-6 pb-8 overflow-y-auto lg:hidden"
           >
             <div className="flex-1 flex flex-col gap-6">
-              {/* Mobile Search */}
-              <div className="flex items-center gap-3 px-4 py-3 bg-neutral-900/50 border border-neutral-800 rounded-none focus-within:border-neutral-600 transition-all">
-                <Search className="w-5 h-5 text-neutral-500" />
-                <input
-                  type="text"
-                  placeholder="Search archives..."
-                  className="bg-transparent border-none text-sm font-bold uppercase tracking-widest text-neutral-300 placeholder:text-neutral-600 w-full outline-none"
-                />
-              </div>
 
               {/* Mobile Navigation Links */}
               <nav className="flex flex-col gap-2 mt-4">
