@@ -17,7 +17,7 @@ import { OverviewTab } from "./components/OverviewTab";
 import { WatchTab } from "./components/WatchTab";
 import { IntelTab } from "./components/IntelTab";
 import { PlayerState, OrgStats } from "./components/types";
-import { RatingSidebarCard } from "./components/RatingWidget";
+import { RatingSidebarCard } from "./components/rating-widget";
 
 
 
