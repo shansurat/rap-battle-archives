@@ -32,7 +32,7 @@ export function BattleCardPoster({ battle, participantsWithLabels }: { battle: a
               {pIdx > 0 && (
                 <span className="text-[10px] font-black uppercase text-neutral-600 px-1 italic opacity-80">/</span>
               )}
-              {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
+              {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || ""}
             </span>
           ))}
         </span>
@@ -43,7 +43,7 @@ export function BattleCardPoster({ battle, participantsWithLabels }: { battle: a
   return (
     <Link href={`/battle/${battle.slug}`} className="block group h-full">
       <article className="group relative w-full aspect-[4/5] flex flex-col bg-neutral-900 border border-neutral-800 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-500 transform-gpu">
-        
+
         {hasPoster ? (
           <Image
             src={battle.posterUrl}
@@ -61,7 +61,7 @@ export function BattleCardPoster({ battle, participantsWithLabels }: { battle: a
             )}
           </div>
         )}
-        
+
         {/* Subtle inner ring overlay */}
         <div className="absolute inset-0 pointer-events-none ring-1 ring-inset ring-white/5 group-hover:ring-white/20 transition-all duration-300" />
       </article>

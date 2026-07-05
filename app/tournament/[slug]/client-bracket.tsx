@@ -43,7 +43,7 @@ export function PublicTournamentBracket({
 
         let sideA = b.battle_participants.filter((p: any) => p.team_side === 'A' || p.team_side === 'a');
         let sideB = b.battle_participants.filter((p: any) => p.team_side === 'B' || p.team_side === 'b');
-        
+
         if (sideA.length === 0 && sideB.length === 0 && b.battle_participants.length > 0) {
           const mid = Math.ceil(b.battle_participants.length / 2);
           sideA = b.battle_participants.slice(0, mid);
@@ -51,18 +51,18 @@ export function PublicTournamentBracket({
         }
 
         const formatTitle = (participants: any[]) => {
-          if (participants.length === 0) return "TBD";
+          if (participants.length === 0) return "";
           return participants.map((p: any) => p.billed_as || p.emcee?.stage_name || "Unknown").join(" & ");
         };
 
         const winnersArray = Array.isArray(b.winner) ? b.winner : (b.winner ? [b.winner] : []);
-        
+
         const isWinner = (teamSideStr: string) => winnersArray.map((w: string) => w.toLowerCase()).includes(teamSideStr.toLowerCase());
 
         matches.push({
           roundIndex,
           order: index,
-          matchStatus: b.status === "published" ? undefined : "TBD",
+          matchStatus: b.status === "published" ? undefined : "",
           _slug: b.slug,
           sides: [
             { title: formatTitle(sideA), isWinner: isWinner('a') },
@@ -82,7 +82,7 @@ export function PublicTournamentBracket({
     if (bracketInstanceRef.current && typeof bracketInstanceRef.current.uninstall === 'function') {
       bracketInstanceRef.current.uninstall();
     }
-    
+
     // Clear container
     containerRef.current.innerHTML = '';
 
@@ -107,14 +107,14 @@ export function PublicTournamentBracket({
         }
       },
     });
-    
+
     bracketInstanceRef.current = bracket;
 
     return () => {
-       if (bracketInstanceRef.current && typeof bracketInstanceRef.current.uninstall === 'function') {
-           bracketInstanceRef.current.uninstall();
-           bracketInstanceRef.current = null;
-       }
+      if (bracketInstanceRef.current && typeof bracketInstanceRef.current.uninstall === 'function') {
+        bracketInstanceRef.current.uninstall();
+        bracketInstanceRef.current = null;
+      }
     };
   }, [bracketData, router]);
 
@@ -138,7 +138,7 @@ export function PublicTournamentBracket({
           border-color: #52525b !important;
         }
       `}</style>
-      
+
       <div className="w-full h-full min-h-[600px] overflow-hidden">
         <div ref={containerRef} className="w-full h-full min-h-[600px] bracketry-container" />
       </div>

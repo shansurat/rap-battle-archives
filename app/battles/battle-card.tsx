@@ -89,7 +89,7 @@ const BattleCardInner = memo(function BattleCardInner({
               </>
             )}
             <span className={cn((p.isUnofficial || p.is_unofficial) && "text-neutral-400")}>
-              {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || "TBD"}
+              {p.billedAs || p.billed_as || p.emceeName || p.emcee_name || ""}
               {(p.isUnofficial || p.is_unofficial) && (
                 <span className="text-neutral-500 font-bold tracking-widest uppercase text-[0.6em] ml-1.5 align-middle border border-neutral-800 rounded-none px-1 py-0.5 bg-neutral-900">
                   Unofficial

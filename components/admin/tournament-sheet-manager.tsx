@@ -208,6 +208,8 @@ export function TournamentSheetManager() {
     }
   }, [isOpen]);
 
+  const [refreshTrigger, setRefreshTrigger] = useState(0);
+
   useEffect(() => {
     if (editId) {
       const fetchTournament = async () => {
@@ -232,7 +234,7 @@ export function TournamentSheetManager() {
       };
       fetchTournament();
     }
-  }, [editId]);
+  }, [editId, refreshTrigger]);
 
   const { data: tournamentBattles, isLoading: loadingBattles } = useSWR(
     editId && (activeTab === "battles" || activeTab === "bracket")
@@ -469,6 +471,7 @@ export function TournamentSheetManager() {
       if (result.ok) {
         setGenerateResult({ assigned: result.assigned, skipped: result.skipped });
         mutate(["tournament_battles", editId]);
+        setRefreshTrigger((prev) => prev + 1);
         // Auto-close dialog after a short delay on success
         setTimeout(() => {
           setShowGenerateDialog(false);

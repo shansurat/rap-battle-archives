@@ -1023,6 +1023,48 @@ export async function generateBracketAction(
     }
   }
 
+  // 9. Auto-assign Tournament Placements based on Finals
+  // First, always clear existing Rank 1 and 2 placements to maintain consistency
+  const { error: clearPlacementsError } = await supabase
+    .from("tournament_placements")
+    .delete()
+    .eq("tournament_id", tournamentId)
+    .in("placement", [1, 2]);
+
+  if (clearPlacementsError) {
+    console.error("Failed to clear old placements:", clearPlacementsError);
+  }
+
+  // Find the Finals match
+  const finalsUpdate = updates.find((u) => u.stage === "Finals");
+  if (finalsUpdate) {
+    const finalsNode = eligible.find((n) => n.tbId === finalsUpdate.tbId);
+    if (finalsNode && finalsNode.winningEmceeIds.length > 0) {
+      const newPlacements = [
+        ...finalsNode.winningEmceeIds.map((id) => ({
+          tournament_id: tournamentId,
+          emcee_id: id,
+          placement: 1,
+        })),
+        ...finalsNode.losingEmceeIds.map((id) => ({
+          tournament_id: tournamentId,
+          emcee_id: id,
+          placement: 2,
+        })),
+      ];
+
+      if (newPlacements.length > 0) {
+        const { error: insertPlacementsError } = await supabase
+          .from("tournament_placements")
+          .insert(newPlacements);
+
+        if (insertPlacementsError) {
+          console.error("Failed to insert new placements:", insertPlacementsError);
+        }
+      }
+    }
+  }
+
   return {
     ok: true,
     assigned: eligible.length,

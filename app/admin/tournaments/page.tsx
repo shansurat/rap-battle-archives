@@ -247,9 +247,9 @@ export default function AdminTournamentsPage() {
         };
       })(),
       champion: (() => {
-        const p = row.placements?.find((p: any) => p.placement === 1);
-        if (!p || !p.emcee) return null;
-        const emcees = Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+        const ps = row.placements?.filter((p: any) => p.placement === 1);
+        if (!ps || ps.length === 0) return null;
+        const emcees = ps.flatMap((p: any) => Array.isArray(p.emcee) ? p.emcee : [p.emcee]).filter(Boolean);
         return emcees.map((e: any) => ({
           id: e.id,
           stage_name: e.stage_name,
@@ -258,9 +258,9 @@ export default function AdminTournamentsPage() {
         }));
       })(),
       runner_up: (() => {
-        const p = row.placements?.find((p: any) => p.placement === 2);
-        if (!p || !p.emcee) return null;
-        const emcees = Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+        const ps = row.placements?.filter((p: any) => p.placement === 2);
+        if (!ps || ps.length === 0) return null;
+        const emcees = ps.flatMap((p: any) => Array.isArray(p.emcee) ? p.emcee : [p.emcee]).filter(Boolean);
         return emcees.map((e: any) => ({
           id: e.id,
           stage_name: e.stage_name,
@@ -328,9 +328,9 @@ export default function AdminTournamentsPage() {
       };
     })(),
     champion: (() => {
-      const p = row.placements?.find((p: any) => p.placement === 1);
-      if (!p || !p.emcee) return null;
-      const emcees = Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+      const ps = row.placements?.filter((p: any) => p.placement === 1);
+      if (!ps || ps.length === 0) return null;
+      const emcees = ps.flatMap((p: any) => Array.isArray(p.emcee) ? p.emcee : [p.emcee]).filter(Boolean);
       return emcees.map((e: any) => ({
         id: e.id,
         stage_name: e.stage_name,
@@ -339,9 +339,9 @@ export default function AdminTournamentsPage() {
       }));
     })(),
     runner_up: (() => {
-      const p = row.placements?.find((p: any) => p.placement === 2);
-      if (!p || !p.emcee) return null;
-      const emcees = Array.isArray(p.emcee) ? p.emcee : [p.emcee];
+      const ps = row.placements?.filter((p: any) => p.placement === 2);
+      if (!ps || ps.length === 0) return null;
+      const emcees = ps.flatMap((p: any) => Array.isArray(p.emcee) ? p.emcee : [p.emcee]).filter(Boolean);
       return emcees.map((e: any) => ({
         id: e.id,
         stage_name: e.stage_name,
@@ -463,6 +463,18 @@ export default function AdminTournamentsPage() {
           const tournamentId = payload.eventType === "DELETE" ? payload.old?.id : payload.new?.id;
           if (tournamentId) {
             handleRealtimeChange(tournamentId, payload.eventType === "DELETE");
+          }
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "tournament_placements" },
+        (payload) => {
+          console.log("Realtime: Change received on tournament_placements table:", payload);
+          const tournamentId = payload.old?.tournament_id || payload.new?.tournament_id;
+          if (tournamentId) {
+            // We just need to refetch the tournament to get updated placements
+            handleRealtimeChange(tournamentId, false);
           }
         }
       )
@@ -851,7 +863,7 @@ export default function AdminTournamentsPage() {
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 font-semibold">{t.year || <span className="text-neutral-500 font-sans">—</span>}</td>
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                        {t.champion && t.champion.length > 0 ? (
-                        <div className="flex flex-col gap-1.5 py-1">
+                        <div className="flex flex-row flex-wrap gap-2 py-1">
                           {t.champion.map((c: any) => (
                             <div key={c.id} className="flex items-center gap-2">
                               {c.avatar?.public_url && (
@@ -865,7 +877,7 @@ export default function AdminTournamentsPage() {
                     </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                        {t.runner_up && t.runner_up.length > 0 ? (
-                        <div className="flex flex-col gap-1.5 py-1">
+                        <div className="flex flex-row flex-wrap gap-2 py-1">
                           {t.runner_up.map((r: any) => (
                             <div key={r.id} className="flex items-center gap-2">
                               {r.avatar?.public_url && (

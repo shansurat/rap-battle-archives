@@ -197,7 +197,7 @@ function computeBracketData(tournamentBattles: any[]) {
       }
 
       const formatTitle = (participants: any[]) => {
-        if (!participants || participants.length === 0) return "TBD";
+        if (!participants || participants.length === 0) return "";
         return participants.map((p: any) => p.billedAs || p.emceeName || "Unknown").join(" / ");
       };
 
@@ -208,18 +208,18 @@ function computeBracketData(tournamentBattles: any[]) {
       matches.push({
         roundIndex,
         order: index,
-        matchStatus: b.isEmpty ? "TBD" : undefined,
+        matchStatus: b.isEmpty ? "" : undefined,
         _tb_id: b.tb_id, // Custom data for our click handler
         _stage: b.stage,
         _match_number: b.match_number,
         sides: [
-          { 
-            title: formatTitle(sideA), 
+          {
+            title: formatTitle(sideA),
             isWinner: isWinner(sideA),
             ...(battleHasVotes && { scores: [{ mainScore: sideA[0]?.judgeVotes || 0 }] })
           },
-          { 
-            title: formatTitle(sideB), 
+          {
+            title: formatTitle(sideB),
             isWinner: isWinner(sideB),
             ...(battleHasVotes && { scores: [{ mainScore: sideB[0]?.judgeVotes || 0 }] })
           }
@@ -466,7 +466,7 @@ export function TournamentBracket({
                               <>
                                 <div className="flex flex-col items-center gap-1">
                                   <div className={`text-base font-black text-center tracking-tight leading-tight ${isWinnerA ? 'text-[#a855f7]' : 'text-white'}`}>
-                                    {sideA.length > 0 ? sideA.map((p: any) => p.billedAs || p.emceeName || "TBD").join(" / ") : "TBD"}
+                                    {sideA.length > 0 ? sideA.map((p: any) => p.billedAs || p.emceeName || "").join(" / ") : ""}
                                   </div>
                                   {battleHasVotes && (
                                     <span className="text-[10px] text-neutral-500 font-medium leading-none text-center">
@@ -482,7 +482,7 @@ export function TournamentBracket({
                                     </span>
                                   )}
                                   <div className={`text-base font-black text-center tracking-tight leading-tight ${isWinnerB ? 'text-[#a855f7]' : 'text-white'}`}>
-                                    {sideB.length > 0 ? sideB.map((p: any) => p.billedAs || p.emceeName || "TBD").join(" / ") : "TBD"}
+                                    {sideB.length > 0 ? sideB.map((p: any) => p.billedAs || p.emceeName || "").join(" / ") : ""}
                                   </div>
                                 </div>
                               </>
