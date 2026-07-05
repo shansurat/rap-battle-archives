@@ -9,6 +9,8 @@ import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/l
 import Link from "next/link";
 import Image from "next/image";
 import { AlignLeft, User } from "lucide-react";
+import { formatDistanceToNow } from "date-fns";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 // Sub-components
 import { BattleBackdrop } from "./components/BattleBackdrop";
@@ -132,6 +134,7 @@ export function BattleContent({
             view_count, 
             duration_seconds,
             published_at,
+            updated_at,
             youtube_video_transcriptions(full_text, utterances, words),
             video_chapters(*)
           )
@@ -632,24 +635,44 @@ export function BattleContent({
         </div>
       ) : (
         <>
-          <div className={cn(
-            "bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1",
-            !(() => {
-              const totalDuration = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0) || 0;
-              return totalDuration > 0;
-            })() && "col-span-2"
-          )}>
-            <span className="text-xl font-black text-foreground tracking-tight">
+          <TooltipProvider>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <div 
+                  className={cn(
+                    "bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1 cursor-default",
+                    !(() => {
+                      const totalDuration = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0) || 0;
+                      return totalDuration > 0;
+                    })() && "col-span-2"
+                  )}
+                >
+                  <span className="text-xl font-black text-foreground tracking-tight">
+                    {(() => {
+                      const totalViewsFallback = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.view_count || 0), 0) || 0;
+                      const views = battle.view_count || totalViewsFallback || 0;
+                      if (views >= 1000000) return `${(views / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+                      if (views >= 1000) return `${(views / 1000).toFixed(0)}K`;
+                      return String(views);
+                    })()}
+                  </span>
+                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Views</span>
+                </div>
+              </TooltipTrigger>
               {(() => {
-                const totalViewsFallback = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.view_count || 0), 0) || 0;
-                const views = battle.view_count || totalViewsFallback || 0;
-                if (views >= 1000000) return `${(views / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
-                if (views >= 1000) return `${(views / 1000).toFixed(0)}K`;
-                return String(views);
+                const primaryVid = battle.battle_youtube_parts?.[0]?.youtube_video;
+                const vid = Array.isArray(primaryVid) ? primaryVid[0] : primaryVid;
+                if (vid?.updated_at) {
+                  return (
+                    <TooltipContent side="bottom" className="bg-neutral-900 border border-neutral-700 text-neutral-300 shadow-xl rounded-md text-[10px] font-medium px-2.5 py-1.5">
+                      <p>Last updated {formatDistanceToNow(new Date(vid.updated_at))} ago</p>
+                    </TooltipContent>
+                  );
+                }
+                return null;
               })()}
-            </span>
-            <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Views</span>
-          </div>
+            </Tooltip>
+          </TooltipProvider>
 
           {(() => {
             const totalDuration = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0) || 0;
