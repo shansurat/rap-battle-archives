@@ -42,6 +42,7 @@ type EmceeMultiSelectProps = {
   options?: EmceeOption[];
   loading?: boolean;
   side?: string;
+  onSearchChange?: (search: string) => void;
 };
 
 const getSideColor = (side: string) => {
@@ -99,6 +100,7 @@ export default function EmceeMultiSelect({
   options = [],
   loading = false,
   side = "A",
+  onSearchChange,
 }: EmceeMultiSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
@@ -108,8 +110,9 @@ export default function EmceeMultiSelect({
   useEffect(() => {
     if (!open) {
       setSearch("");
+      if (onSearchChange) onSearchChange("");
     }
-  }, [open]);
+  }, [open, onSearchChange]);
 
   const filteredOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -202,7 +205,10 @@ export default function EmceeMultiSelect({
           <CommandInput
             placeholder="Search emcees..."
             value={search}
-            onValueChange={setSearch}
+            onValueChange={(val) => {
+              setSearch(val);
+              if (onSearchChange) onSearchChange(val);
+            }}
             className="h-11 border-0 ring-0 focus:outline-none focus-visible:outline-none"
           />
           <CommandList

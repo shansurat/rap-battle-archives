@@ -25,8 +25,6 @@ type TournamentRow = {
   organization_id: string | null;
   series_id: string | null;
   year: number | null;
-  champion_id: string | null;
-  runner_up_id: string | null;
   poster_id: string | null;
   status: string;
   created_at: string;

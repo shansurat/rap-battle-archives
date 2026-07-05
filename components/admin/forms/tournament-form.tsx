@@ -508,18 +508,17 @@ export default function TournamentForm({
               {placementsFields.map((field, index) => {
                 const currentEmceeIds = watch(`placements.${index}.emcee_ids`) || [];
                 return (
-                  <div key={field.id} className="flex flex-row items-center gap-4 rounded-none border border-neutral-800 bg-black p-4">
-                    <div className="w-16 shrink-0 space-y-1.5">
-                      <Label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Rank</Label>
+                  <div key={field.id} className="flex flex-row items-center gap-3 py-1">
+                    <div className="flex items-center gap-2 w-24 shrink-0">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-neutral-500">Rank</span>
                       <Input
                         type="number"
                         {...register(`placements.${index}.placement`, { valueAsNumber: true, required: true })}
-                        className="h-11 border-neutral-800 bg-neutral-900 text-center text-white"
+                        className="h-10 border-neutral-800 bg-neutral-900 text-center text-white font-mono text-sm"
                         min={1}
                       />
                     </div>
-                    <div className="flex-1 space-y-1.5 min-w-0">
-                      <Label className="text-[10px] font-semibold uppercase tracking-wider text-neutral-400">Emcees</Label>
+                    <div className="flex-1 min-w-0">
                       <input type="hidden" {...register(`placements.${index}.emcee_ids`)} />
                       <EmceeChiplist
                         id={`placement-emcees-${index}`}
@@ -528,17 +527,15 @@ export default function TournamentForm({
                         placeholder="Search and add emcees..."
                       />
                     </div>
-                    <div className="shrink-0 mt-[22px]">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => removePlacement(index)}
-                        className="h-11 w-11 text-neutral-500 hover:text-neutral-400 hover:bg-neutral-900"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
-                    </div>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => removePlacement(index)}
+                      className="h-10 w-10 shrink-0 text-neutral-500 hover:text-neutral-400 hover:bg-neutral-900"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
                   </div>
                 )
               })}

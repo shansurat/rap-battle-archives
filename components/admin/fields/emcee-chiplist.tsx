@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { useDebounce } from "use-debounce";
 import EmceeMultiSelect from "./emcee-multi-select";
 import { useEmceeOptions, useSelectedEmcees } from "./emcee-dropdown";
 
@@ -23,9 +24,11 @@ export default function EmceeChiplist({
   triggerClassName,
   side = "A",
 }: EmceeChiplistProps) {
-  // We'll pass an empty string to useEmceeOptions so it fetches the initial top list of emcees.
-  // The MultiSelect handles filtering the options on the client side based on its own search input.
-  const { data: optionsData, isLoading: optionsLoading } = useEmceeOptions("", true);
+  const [search, setSearch] = useState("");
+  const [debouncedSearch] = useDebounce(search, 250);
+
+  // Pass the debounced search to useEmceeOptions so it fetches matching emcees dynamically from the server.
+  const { data: optionsData, isLoading: optionsLoading } = useEmceeOptions(debouncedSearch, true);
   
   // We must fetch the selected emcees in case they are not in the top 5 default options.
   const { data: selectedEmceesData, isLoading: selectedLoading } = useSelectedEmcees(values, values.length > 0);
@@ -58,6 +61,7 @@ export default function EmceeChiplist({
       options={mergedOptions}
       loading={loading}
       side={side}
+      onSearchChange={setSearch}
     />
   );
 }
