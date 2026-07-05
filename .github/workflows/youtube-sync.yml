@@ -1,0 +1,74 @@
+name: YouTube Metadata Sync
+
+on:
+  schedule:
+    - cron: '0 * * * *'      # Hourly (0 to 1 day old)
+    - cron: '0 */3 * * *'    # Every 3 hours (1 to 3 days old)
+    - cron: '0 */12 * * *'   # Every 12 hours (3 days to 1 week old)
+    - cron: '0 0 */2 * *'    # Every 2 days (1 week to 1 month old)
+    - cron: '0 0 */3 * *'    # Every 3 days (1 month to 6 months old)
+    - cron: '0 0 * * 0'      # Every week on Sunday (6 months to 1 year old)
+    - cron: '0 0 1,15 * *'   # Every 2 weeks (1 year to 3 years old)
+    - cron: '0 0 1 * *'      # Every month on the 1st (Older than 3 years)
+  workflow_dispatch:
+    inputs:
+      age:
+        description: 'Age bracket to sync'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - 1d
+          - 3d
+          - 1w
+          - 1m
+          - 6m
+          - 1y
+          - 3y
+          - older
+          - all
+
+jobs:
+  sync-videos:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Determine Age Bracket
+        id: determine-age
+        run: |
+          # If triggered manually, use the input. Otherwise, map the cron schedule to the age bracket.
+          if [ "${{ github.event_name }}" == "workflow_dispatch" ]; then
+            echo "AGE=${{ github.event.inputs.age }}" >> $GITHUB_ENV
+          else
+            case "${{ github.event.schedule }}" in
+              "0 * * * *")      echo "AGE=1d" >> $GITHUB_ENV ;;
+              "0 */3 * * *")    echo "AGE=3d" >> $GITHUB_ENV ;;
+              "0 */12 * * *")   echo "AGE=1w" >> $GITHUB_ENV ;;
+              "0 0 */2 * *")    echo "AGE=1m" >> $GITHUB_ENV ;;
+              "0 0 */3 * *")    echo "AGE=6m" >> $GITHUB_ENV ;;
+              "0 0 * * 0")      echo "AGE=1y" >> $GITHUB_ENV ;;
+              "0 0 1,15 * *")   echo "AGE=3y" >> $GITHUB_ENV ;;
+              "0 0 1 * *")      echo "AGE=older" >> $GITHUB_ENV ;;
+              *)                echo "AGE=all" >> $GITHUB_ENV ;;
+            esac
+          fi
+
+      - name: Trigger YouTube Sync API
+        env:
+          PRODUCTION_URL: "${{ secrets.PRODUCTION_URL }}"
+          CRON_SECRET: "${{ secrets.CRON_SECRET }}"
+        run: |
+          if [ -z "$PRODUCTION_URL" ]; then
+            echo "Error: PRODUCTION_URL secret is not set."
+            exit 1
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo "Error: CRON_SECRET secret is not set."
+            exit 1
+          fi
+          
+          echo "Running metadata sync for videos with age bracket: $AGE"
+          curl -X POST "$PRODUCTION_URL/api/videos/sync" \
+          -H "Authorization: Bearer $CRON_SECRET" \
+          -H "Content-Type: application/json" \
+          -d "{\"age\": \"$AGE\"}" \
+          --fail-with-body

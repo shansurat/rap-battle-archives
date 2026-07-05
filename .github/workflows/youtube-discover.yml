@@ -1,19 +1,18 @@
-name: Daily YouTube Sync
+name: YouTube Discovery Sync
 
 on:
   schedule:
     - cron: '0 0 * * *' # Every day at 00:00 UTC
-  workflow_dispatch: # Allows manual triggering from GitHub UI
+  workflow_dispatch:
 
 jobs:
-  sync-videos:
+  discover-videos:
     runs-on: ubuntu-latest
     steps:
-      - name: Trigger YouTube Sync API
+      - name: Trigger YouTube Discovery API
         env:
           PRODUCTION_URL: "${{ secrets.PRODUCTION_URL }}"
           CRON_SECRET: "${{ secrets.CRON_SECRET }}"
-
         run: |
           if [ -z "$PRODUCTION_URL" ]; then
             echo "Error: PRODUCTION_URL secret is not set."
@@ -29,11 +28,3 @@ jobs:
           -H "Authorization: Bearer $CRON_SECRET" \
           -H "Content-Type: application/json" \
           --fail-with-body
-          
-          echo "Running metadata sync for existing videos..."
-          curl -X POST "$PRODUCTION_URL/api/videos/sync" \
-          -H "Authorization: Bearer $CRON_SECRET" \
-          -H "Content-Type: application/json" \
-          -d '{"all": true}' \
-          --fail-with-body
-

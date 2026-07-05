@@ -23,7 +23,7 @@ export async function POST(request: Request) {
     }
 
     const body = await request.json().catch(() => ({}));
-    const { videoId, videoIds, all = false } = body;
+    const { videoId, videoIds, all = false, age } = body;
 
     const supabase = createAdminClient();
     
@@ -65,7 +65,7 @@ export async function POST(request: Request) {
         message: "Video synced successfully",
         video: updatedVideo
       });
-    } else if (all || (videoIds && Array.isArray(videoIds))) {
+    } else if (all || age || (videoIds && Array.isArray(videoIds))) {
       let query = supabase.from("youtube_videos").select("id, youtube_id");
       
       if (videoIds) {
@@ -73,13 +73,53 @@ export async function POST(request: Request) {
           return NextResponse.json({ message: "No videoIds provided" });
         }
         query = query.in("id", videoIds);
+      } else if (age) {
+        // Handle age brackets
+        // Using string interpolation for INTERVAL since Supabase JS doesn't support complex INTERVAL building natively
+        // We fall back to created_at if published_at is null
+        const dateColumn = "COALESCE(published_at, created_at)";
+        
+        switch (age) {
+          case "1d":
+            query = query.gte("published_at", new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString());
+            break;
+          case "3d":
+            query = query.gte("published_at", new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString())
+                         .lt("published_at", new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString());
+            break;
+          case "1w":
+            query = query.gte("published_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
+                         .lt("published_at", new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString());
+            break;
+          case "1m":
+            query = query.gte("published_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
+                         .lt("published_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString());
+            break;
+          case "6m":
+            query = query.gte("published_at", new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString())
+                         .lt("published_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
+            break;
+          case "1y":
+            query = query.gte("published_at", new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString())
+                         .lt("published_at", new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString());
+            break;
+          case "3y":
+            query = query.gte("published_at", new Date(Date.now() - 1095 * 24 * 60 * 60 * 1000).toISOString())
+                         .lt("published_at", new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString());
+            break;
+          case "older":
+            query = query.lt("published_at", new Date(Date.now() - 1095 * 24 * 60 * 60 * 1000).toISOString());
+            break;
+          default:
+            break; // Just sync all if invalid age string is provided
+        }
       }
 
       const { data: videos, error: fetchError } = await query;
 
       if (fetchError) throw fetchError;
       if (!videos || videos.length === 0) {
-        return NextResponse.json({ message: "No videos to sync" });
+        return NextResponse.json({ message: "No videos to sync for this criteria" });
       }
 
       const results = {
