@@ -116,6 +116,7 @@ export default function EventForm({
     country: string;
     description: string;
     date: string;
+    year?: number;
 
     status: string;
     logo: {
@@ -145,6 +146,7 @@ export default function EventForm({
       country: initialValues.country || "Philippines",
       description: initialValues.description || "",
       date: initialValues.date || "",
+      year: initialValues.year || undefined,
 
       status: initialValues.status || "published",
       logo: {
