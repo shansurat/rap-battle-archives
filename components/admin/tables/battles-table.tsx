@@ -99,6 +99,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
+  const [missingJudgesFilter, setMissingJudgesFilter] = useState(false);
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
 
   const pageSizeOptions = [50, 100, 200];
@@ -133,15 +134,27 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
 
   const renderColumnLabelColor = (column: SortKey) => (sortBy === column ? "text-neutral-400" : "");
 
-  let filteredBattles = filter.trim() === "" ? battles : battles.filter((battle) => {
+  let filteredBattles = battles;
+
+  if (missingJudgesFilter) {
+    filteredBattles = filteredBattles.filter((battle) => {
+      const hasWinner = battle.winner_name && battle.winner_name !== "Draw" && battle.winner_name !== "Unjudged";
+      const hasJudges = (battle as any).battle_judgments?.length > 0 || (battle.tally_str && battle.tally_str !== "0 - 0");
+      return hasWinner && !hasJudges;
+    });
+  }
+
+  if (filter.trim() !== "") {
     const q = filter.toLowerCase();
-    return (
-      (battle.visual_title && battle.visual_title.toLowerCase().includes(q)) ||
-      (battle.slug && battle.slug.toLowerCase().includes(q)) ||
-      (battle.event?.event_name && battle.event.event_name.toLowerCase().includes(q)) ||
-      (battle.tournament?.name && battle.tournament.name.toLowerCase().includes(q))
-    );
-  });
+    filteredBattles = filteredBattles.filter((battle) => {
+      return (
+        (battle.visual_title && battle.visual_title.toLowerCase().includes(q)) ||
+        (battle.slug && battle.slug.toLowerCase().includes(q)) ||
+        (battle.event?.event_name && battle.event.event_name.toLowerCase().includes(q)) ||
+        (battle.tournament?.name && battle.tournament.name.toLowerCase().includes(q))
+      );
+    });
+  }
 
   filteredBattles = [...filteredBattles].sort((a, b) => {
     let aVal: any; let bVal: any;
@@ -220,6 +233,14 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
         )}
       </div>
       <input type="text" value={filter} onChange={(e) => { setFilter(e.target.value); setPage(1); }} placeholder="Filter battles..." className="rounded-none border border-neutral-700 bg-neutral-900 text-neutral-200 text-sm px-3 py-1.5 focus:outline-none min-w-[180px]" />
+      <button 
+        type="button" 
+        onClick={() => { setMissingJudgesFilter(!missingJudgesFilter); setPage(1); }} 
+        className={`px-3 py-1.5 rounded-none text-sm font-semibold transition-colors border ${missingJudgesFilter ? "bg-purple-900/40 text-purple-400 border-purple-800" : "bg-neutral-900 text-neutral-400 border-neutral-700 hover:bg-neutral-800 hover:text-neutral-300"}`}
+        title="Show battles that have a winner assigned but no judge votes"
+      >
+        Missing Judges
+      </button>
       <button type="button" onClick={openAddSheet} className="bg-white text-black px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-neutral-200 transition-colors">Add New Battle</button>
     </div>
   );
