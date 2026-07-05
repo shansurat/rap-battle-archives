@@ -818,12 +818,15 @@ export async function generateBracketAction(
     }
 
     const winnerArr: string[] = Array.isArray(battle.winner) ? battle.winner : [];
-    if (winnerArr.length === 0) {
+    const participants = battle.battle_participants || [];
+
+    if (participants.length === 0) {
+      // If there are no participants, it's a completely empty match (or TBD vs TBD).
+      // We can skip this as we cannot topologically sort it without participants.
       skipped.push(tb.id);
       continue;
     }
 
-    const participants = battle.battle_participants || [];
     const participantsByTeam = new Map<string, string[]>();
     const allEmceeIds: string[] = [];
 
@@ -862,7 +865,7 @@ export async function generateBracketAction(
   }
 
   if (eligible.length === 0) {
-    return { ok: false, error: "No battles with winner data found. Cannot generate bracket." };
+    return { ok: false, error: "No battles with participants found. Cannot generate bracket." };
   }
 
   // 3. Map emcees to their matches
@@ -891,19 +894,23 @@ export async function generateBracketAction(
     visited.add(battleId);
 
     const node = byBattleId.get(battleId)!;
-    let maxLoserWinScore = 0;
+    let maxPreviousScore = 0;
 
-    for (const loserId of node.losingEmceeIds) {
-      const loserWins = winsByEmcee.get(loserId) || [];
-      for (const winNode of loserWins) {
+    // If a match has winners, we trace back through the losers to avoid cyclic dependencies.
+    // If a match has NO winners (future match), we trace back through ALL participants.
+    const emceesToCheck = node.winners.length > 0 ? node.losingEmceeIds : node.allParticipantEmceeIds;
+
+    for (const emceeId of emceesToCheck) {
+      const emceeWins = winsByEmcee.get(emceeId) || [];
+      for (const winNode of emceeWins) {
         const score = getRoundScore(winNode.battleId, visited);
-        if (score > maxLoserWinScore) {
-          maxLoserWinScore = score;
+        if (score > maxPreviousScore) {
+          maxPreviousScore = score;
         }
       }
     }
 
-    const score = maxLoserWinScore + 1;
+    const score = maxPreviousScore + 1;
     roundScore.set(battleId, score);
     visited.delete(battleId);
     return score;
@@ -941,18 +948,25 @@ export async function generateBracketAction(
     }
   }
 
-  // 6. Determine stage names (optional, but good for backwards compatibility)
-  // We can determine the "depth from Finals" by reversing the RoundScore.
-  const maxScore = Math.max(0, ...Array.from(roundScore.values()));
+  // 6. Determine stage names
+  // We determine the true "depth from Finals" by calculating the theoretical size of the tournament
+  // based on its widest round (e.g., 8 matches in Round 1 means it's a 16-person, 4-round tournament).
+  const scoreCounts = new Map<number, number>();
+  for (const score of roundScore.values()) {
+    scoreCounts.set(score, (scoreCounts.get(score) || 0) + 1);
+  }
+  const maxWidth = Math.max(0, ...Array.from(scoreCounts.values()));
+  const expectedMaxScore = maxWidth > 0 ? Math.ceil(Math.log2(maxWidth)) + 1 : 1;
   
   const updates: { tbId: string; stage: string; next_match_id: string | null }[] = [];
 
   for (const node of eligible) {
     const score = roundScore.get(node.battleId)!;
-    const distanceToFinal = maxScore - score; // 0 = Finals, 1 = Semis, etc.
+    // Calculate distance from the theoretical Finals (not just the deepest match currently played)
+    const distanceToFinal = expectedMaxScore - score; 
     
     let stageName = "Round of " + Math.pow(2, distanceToFinal + 1);
-    if (distanceToFinal === 0) stageName = "Finals";
+    if (distanceToFinal <= 0) stageName = "Finals";
     if (distanceToFinal === 1) stageName = "Semifinals";
     if (distanceToFinal === 2) stageName = "Quarterfinals";
 

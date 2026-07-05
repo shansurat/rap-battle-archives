@@ -6,6 +6,8 @@ import { useSWRConfig } from "swr";
 import useSWR from "swr";
 import { useDebounce } from "use-debounce";
 import { createClient } from "@/lib/supabase/client";
+import { BracketReorderDialog } from "./bracket-reorder-dialog";
+import { ListOrdered } from "lucide-react";
 import {
   Sheet,
   SheetContent,
@@ -172,6 +174,7 @@ export function TournamentSheetManager() {
 
   // Generate bracket state
   const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [showReorderDialog, setShowReorderDialog] = useState(false);
   const [isGenerating, setIsGenerating] = useState(false);
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generateResult, setGenerateResult] = useState<{ assigned: number; skipped: number } | null>(null);
@@ -614,7 +617,25 @@ export function TournamentSheetManager() {
                     Battles in this Tournament ({tournamentBattles ? tournamentBattles.filter((b: any) => !b.isEmpty).length : 0})
                   </h3>
 
-                  <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
+                  <div className="flex items-center gap-2">
+                    {tournamentBattles?.some((b: any) => b.isEmpty) && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (confirm("Are you sure you want to delete all empty placeholder slots?")) {
+                            const emptyTbIds = tournamentBattles.filter((b: any) => b.isEmpty).map((b: any) => b.tb_id);
+                            const supabase = createClient();
+                            await supabase.from("tournament_battles").delete().in("id", emptyTbIds);
+                            mutate(["tournament_battles", editId]);
+                          }
+                        }}
+                        className="rounded-none bg-red-500/10 text-red-400 hover:bg-red-500/20 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all"
+                      >
+                        <Trash2 className="w-3.5 h-3.5" />
+                        Clean Empty Slots
+                      </button>
+                    )}
+                    <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
                     <PopoverTrigger asChild>
                       <button
                         type="button"
@@ -687,6 +708,7 @@ export function TournamentSheetManager() {
                     </PopoverContent>
                   </Popover>
                 </div>
+              </div>
 
                 {loadingBattles ? (
                   <div className="space-y-3">
@@ -764,6 +786,15 @@ export function TournamentSheetManager() {
                 <div className="flex items-center gap-2">
                   <button
                     type="button"
+                    onClick={() => setShowReorderDialog(true)}
+                    disabled={!tournamentBattles || tournamentBattles.length === 0}
+                    className="rounded-none bg-neutral-900 border border-neutral-700 text-neutral-200 hover:bg-neutral-800 hover:border-neutral-600 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <ListOrdered className="w-3.5 h-3.5" />
+                    Reorder Layout
+                  </button>
+                  <button
+                    type="button"
                     onClick={() => {
                       setGenerateError(null);
                       setGenerateResult(null);
@@ -784,6 +815,14 @@ export function TournamentSheetManager() {
                   onEditSlot={handleEditSlot}
                 />
               </div>
+
+              {/* Reorder Layout Dialog */}
+              <BracketReorderDialog 
+                open={showReorderDialog}
+                onOpenChange={setShowReorderDialog}
+                tournamentBattles={tournamentBattles || []}
+                tournamentId={editId as string}
+              />
 
               {/* Generate Bracket Confirmation Dialog */}
               <Dialog open={showGenerateDialog} onOpenChange={(open) => !isGenerating && setShowGenerateDialog(open)}>

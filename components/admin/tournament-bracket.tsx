@@ -93,26 +93,70 @@ export function TournamentBracket({
 
     roots.forEach((root, idx) => assignComputedMatchNumber(root, idx + 1));
 
-    // 4. Group by stage
+    // 4. Compute Topological Depth
+    const depthMap = new Map<string, number>();
+
+    function getDepth(tb_id: string): number {
+      if (depthMap.has(tb_id)) return depthMap.get(tb_id)!;
+      
+      const node = battleByTbId.get(tb_id);
+      if (!node || !node.next_match_id) {
+        depthMap.set(tb_id, 0);
+        return 0;
+      }
+
+      const nextDepth = getDepth(node.next_match_id);
+      const depth = nextDepth + 1;
+      depthMap.set(tb_id, depth);
+      return depth;
+    }
+
+    tournamentBattles.forEach(b => {
+      if (b.tb_id && b.stage !== "Unlinked") {
+        getDepth(b.tb_id);
+      }
+    });
+
+    const maxDepth = Math.max(0, ...Array.from(depthMap.values()));
+
+    // 5. Group by topological round index
     const grouped = tournamentBattles.reduce((acc: any, b: any) => {
-      if (b.stage === "Unlinked") return acc; // Ignore Unlinked stages from visual bracket
-      const s = b.stage || "Unknown";
-      if (!acc[s]) acc[s] = [];
-      acc[s].push(b);
+      if (b.stage === "Unlinked" || !b.tb_id) return acc;
+      const d = getDepth(b.tb_id);
+      const roundIdx = maxDepth - d; // Leftmost round is 0
+      
+      if (!acc[roundIdx]) acc[roundIdx] = [];
+      acc[roundIdx].push(b);
       return acc;
     }, {});
 
-    const stageList = Object.keys(grouped).map((key) => ({
-      name: key,
-      battles: grouped[key].sort((a: any, b: any) => (a.computed_match_number || a.match_number || 0) - (b.computed_match_number || b.match_number || 0)),
-    }));
+    const stageList = Object.keys(grouped).map((key) => {
+      const battles = grouped[key];
+      // Find the most common stage name in this group
+      const nameCounts = battles.reduce((counts: any, b: any) => {
+        const n = b.stage || "Unknown";
+        counts[n] = (counts[n] || 0) + 1;
+        return counts;
+      }, {});
+      
+      let bestName = "Unknown";
+      let maxCount = 0;
+      for (const [name, count] of Object.entries(nameCounts)) {
+        if ((count as number) > maxCount) {
+          maxCount = count as number;
+          bestName = name;
+        }
+      }
 
-    // Sort stages by maximum computed_match_number descending (e.g. 8 -> 4 -> 2 -> 1)
-    const sortedStages = stageList.sort((a, b) => {
-      const maxA = Math.max(0, ...a.battles.map((x: any) => x.computed_match_number || x.match_number || 0));
-      const maxB = Math.max(0, ...b.battles.map((x: any) => x.computed_match_number || x.match_number || 0));
-      return maxB - maxA;
+      return {
+        roundIdx: parseInt(key),
+        name: bestName,
+        battles: battles.sort((a: any, b: any) => (a.computed_match_number || a.match_number || 0) - (b.computed_match_number || b.match_number || 0)),
+      };
     });
+
+    // Sort stages purely by roundIdx
+    const sortedStages = stageList.sort((a, b) => a.roundIdx - b.roundIdx);
 
     const rounds = sortedStages.map(s => ({ name: s.name }));
     const matches: any[] = [];
@@ -136,6 +180,29 @@ export function TournamentBracket({
           const mid = Math.ceil(b.participants.length / 2);
           sideA = b.participants.slice(0, mid);
           sideB = b.participants.slice(mid);
+        }
+
+        // --- DYNAMIC PARTICIPANT ALIGNMENT ---
+        // Ensure that the participant in sideA (top slot) visually corresponds to the top feeder match,
+        // so that the lines never cross in the bracket visualizer.
+        if (b.tb_id) {
+          const children = childrenByParent.get(b.tb_id) || [];
+          children.sort(sortNodes); // Ensure they are sorted by bubble-up order
+
+          if (children.length > 0) {
+            const topFeeder = children[0];
+            const topFeederNames = (topFeeder.participants || []).map((p: any) => p.billedAs || p.emceeName);
+
+            const sideBCameFromTop = sideB.some((p: any) => topFeederNames.includes(p.billedAs || p.emceeName));
+            const sideACameFromTop = sideA.some((p: any) => topFeederNames.includes(p.billedAs || p.emceeName));
+
+            // If sideB (bottom slot) came from the top feeder, but sideA didn't, swap them!
+            if (sideBCameFromTop && !sideACameFromTop) {
+              const temp = sideA;
+              sideA = sideB;
+              sideB = temp;
+            }
+          }
         }
 
         const formatTitle = (participants: any[]) => {
