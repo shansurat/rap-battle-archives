@@ -100,7 +100,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
-  
+
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
@@ -145,7 +145,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
 
   filteredBattles = [...filteredBattles].sort((a, b) => {
     let aVal: any; let bVal: any;
-    
+
     if (sortBy === "tally_str" || sortBy === "winner_name") {
       const getScoreTallySortValue = (battle: BattleRow) => {
         if (battle.is_promo) return "Unavailable";
@@ -165,7 +165,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
     else if (sortBy === "tournament_name") { aVal = a.tournament?.name || ""; bVal = b.tournament?.name || ""; }
     else if (sortBy === "league_name") { aVal = a.event?.organization?.name || ""; bVal = b.event?.organization?.name || ""; }
     else { aVal = a[sortBy as keyof BattleRow] ?? ""; bVal = b[sortBy as keyof BattleRow] ?? ""; }
-    
+
     // Push empty string values (mostly missing standard columns) to the bottom safely
     if (typeof aVal === 'string' && typeof bVal === 'string') {
       const aEmpty = aVal === "";
@@ -173,7 +173,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
       if (aEmpty && !bEmpty) return sortAsc ? 1 : 1; // Always push empty to bottom
       if (!aEmpty && bEmpty) return sortAsc ? -1 : -1;
     }
-    
+
     // Priority Sorting for Score Tally 
     if (sortBy === "tally_str" || sortBy === "winner_name") {
       const getPriority = (val: string) => {
@@ -224,7 +224,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
   return (
     <div className="w-full flex h-full flex-col">
       {mounted && headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
-      
+
       {isLoading ? (
         <div className="flex flex-1 items-center justify-center bg-neutral-900 border border-neutral-800 min-h-[300px]">
           <LoadingState message="Loading Battles..." />
@@ -238,7 +238,6 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
               <thead className="bg-neutral-800 text-neutral-400 text-xs uppercase font-bold">
                 <tr>
                   <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-xs hover:text-white transition-colors uppercase font-bold text-neutral-400" onClick={() => handleHeaderSort("visual_title")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("visual_title")}>Battle</span>{renderSortIndicator("visual_title")}</div></th>
-                  <th className="sticky top-0 z-40 min-w-[200px] w-[200px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors" onClick={() => handleHeaderSort("slug")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("slug")}>Slug</span>{renderSortIndicator("slug")}</div></th>
                   <th className="sticky top-0 z-40 min-w-[320px] w-[320px] bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-left"><div className="flex w-full items-center gap-3 uppercase text-left"><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("event_name")}><span className={renderColumnLabelColor("event_name")}>Event</span>{renderSortIndicator("event_name")}</div><div className="text-neutral-600">•</div><div className="flex items-center gap-1.5 cursor-pointer hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}><span className={renderColumnLabelColor("league_name")}>League</span>{renderSortIndicator("league_name")}</div></div></th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("event_date")}><div className="flex w-full items-center justify-between gap-2 uppercase text-left"><span className={renderColumnLabelColor("event_date")}>Battle Date</span>{renderSortIndicator("event_date")}</div></th>
                   <th className="sticky top-0 z-40 min-w-[150px] w-[150px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white text-left transition-colors" onClick={() => handleHeaderSort("broadcast_date")}><div className="flex w-full items-center justify-between gap-2 uppercase text-left"><span className={renderColumnLabelColor("broadcast_date")}>Broadcast Date</span>{renderSortIndicator("broadcast_date")}</div></th>
@@ -269,7 +268,15 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                             <button type="button" className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300" onClick={() => openEditSheet(battle)}>
                               {battle.visual_title || "—"}
                             </button>
-                            <div className="truncate text-[9px] font-mono font-light text-neutral-500 mt-0.5">{battle.id}</div>
+                            <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                              {battle.slug ? (
+                                <span className="truncate text-[10px] font-mono text-neutral-400">{battle.slug}</span>
+                              ) : (
+                                <span className="truncate text-[10px] font-mono text-neutral-600 italic">no-slug</span>
+                              )}
+                              <span className="text-neutral-600 text-[18px]">•</span>
+                              <span className="truncate text-[9px] font-mono font-light text-neutral-600 shrink-0">{battle.id}</span>
+                            </div>
                           </div>
                         </div>
                         {battle.slug ? (
@@ -279,9 +286,6 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                         )}
                       </div>
                     </td>
-                    <td className="min-w-[200px] w-[200px] px-3 border-r border-neutral-600/50 text-xs text-neutral-300 font-mono text-[10px] group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                      {battle.slug || <span className="text-neutral-500 font-sans">—</span>}
-                    </td>
                     <td className="min-w-[320px] w-[320px] p-0 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 relative z-0">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2">
                         {(() => {
@@ -289,19 +293,19 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                           const hasLeague = !!battle.event?.organization;
                           const hasEvent = !!battle.event;
                           if (!hasLeague && !hasEvent) return <div className="text-neutral-500">—</div>;
-                          
+
                           const mainText = isLeagueSort ? (battle.event?.organization?.name || "—") : (battle.event?.event_name || "—");
                           const subText = isLeagueSort ? (battle.event?.event_name || "—") : (battle.event?.organization?.name || "—");
-                          
+
                           // Links to open Edit sheet (for league) vs no-op (for event)
                           const mainId = isLeagueSort ? battle.event?.organization?.id : null;
                           const mainSlug = isLeagueSort ? battle.event?.organization?.slug : battle.event?.slug;
                           const mainLink = isLeagueSort ? `/leagues/${mainSlug}` : `/events/${mainSlug}`;
-                          
+
                           // Logo logic: Use the league logo if available. Otherwise use initial of the Main Text.
                           const logoUrl = battle.event?.organization?.logo?.public_url;
                           const initial = mainText.charAt(0) || "E";
-                          
+
                           return (
                             <>
                               {logoUrl ? (
@@ -321,7 +325,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                                 ) : (
                                   <div className="truncate text-sm font-medium text-neutral-200 group-hover:underline underline-offset-2">{mainText}</div>
                                 )}
-                                <div className="truncate text-[9px] font-mono text-neutral-500 opacity-70">{subText}</div>
+                                <div className="truncate text-[10px] font-mono text-neutral-400">{subText}</div>
                               </div>
                               {mainSlug ? (
                                 <Link href={mainLink} target="_blank" className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100" title={`View ${isLeagueSort ? 'League' : 'Event'} profile`}><ExternalLink size={13} /></Link>
