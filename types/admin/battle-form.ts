@@ -64,7 +64,7 @@ export interface BattleFormInitialValues {
   }[];
   battle_judgments?: {
     id?: string;
-    judge_type: "emcee" | "guest";
+    judge_type: "emcee" | "guest" | "unknown" | "crowd";
     emcee_id: string;
     guest_name: string;
     voted_for_team: string;

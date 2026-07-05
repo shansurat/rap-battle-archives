@@ -187,14 +187,25 @@ export function mapBattleRow(row: any): BattleRow {
       credit: coverImageRow.credit,
       source_url: coverImageRow.source_url,
     } : null,
-    battle_judgments: (row.battle_judgments || []).map((j: any) => ({
-      ...j,
-      id: j.id,
-      judge_type: j.judge?.emcee_id ? "emcee" : "guest",
-      emcee_id: j.judge?.emcee_id || "",
-      guest_name: j.judge?.guest_name || "",
-      voted_for_team: j.voted_for_team || "a",
-      emcee_name: j.judge?.emcee?.stage_name || "",
-    })),
+    battle_judgments: (row.battle_judgments || []).map((j: any) => {
+      let judgeType = "guest";
+      if (j.judge?.emcee_id) {
+        judgeType = "emcee";
+      } else if (j.judge?.guest_name === "Unknown") {
+        judgeType = "unknown";
+      } else if (j.judge?.guest_name === "Crowd") {
+        judgeType = "crowd";
+      }
+
+      return {
+        ...j,
+        id: j.id,
+        judge_type: judgeType,
+        emcee_id: j.judge?.emcee_id || "",
+        guest_name: j.judge?.guest_name || "",
+        voted_for_team: j.voted_for_team || "a",
+        emcee_name: j.judge?.emcee?.stage_name || "",
+      };
+    }),
   };
 }

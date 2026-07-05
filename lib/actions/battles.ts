@@ -95,7 +95,7 @@ function parseJudgments(
   value: FormDataEntryValue | null,
 ): Array<{
   id?: string;
-  judge_type: "emcee" | "guest";
+  judge_type: "emcee" | "guest" | "unknown" | "crowd";
   emcee_id?: string | null;
   guest_name?: string | null;
   voted_for_team: string;
@@ -111,13 +111,13 @@ function parseJudgments(
         const judgment = (j || {}) as Record<string, unknown>;
         return {
           id: judgment.id ? String(judgment.id) : undefined,
-          judge_type: judgment.judge_type === "emcee" ? "emcee" : "guest" as "emcee" | "guest",
+          judge_type: (["emcee", "guest", "unknown", "crowd"].includes(judgment.judge_type as string) ? judgment.judge_type : "guest") as "emcee" | "guest" | "unknown" | "crowd",
           emcee_id: judgment.emcee_id ? String(judgment.emcee_id).trim() : null,
           guest_name: judgment.guest_name ? String(judgment.guest_name).trim() : null,
           voted_for_team: String(judgment.voted_for_team || "a").trim().toLowerCase(),
         };
       })
-      .filter((j) => j.voted_for_team && (j.emcee_id || j.guest_name));
+      .filter((j) => j.voted_for_team && (j.emcee_id || j.guest_name || j.judge_type === "unknown" || j.judge_type === "crowd"));
   } catch {
     return [];
   }
@@ -855,7 +855,9 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     for (const j of judgments) {
       const judgeId = await getOrCreateJudge(supabase, {
         emcee_id: j.judge_type === "emcee" ? j.emcee_id : null,
-        guest_name: j.judge_type === "guest" ? j.guest_name : null,
+        guest_name: j.judge_type === "guest" ? j.guest_name : 
+                    j.judge_type === "unknown" ? "Unknown" :
+                    j.judge_type === "crowd" ? "Crowd" : null,
       });
       if (judgeId) {
         jPayload.push({

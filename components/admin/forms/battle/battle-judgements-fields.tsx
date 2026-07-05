@@ -53,11 +53,10 @@ export function BattleJudgementsFields({ sideNames, setEmceeNames }: BattleJudge
             return (
               <div
                 key={field.id}
-                className="grid grid-cols-1 md:grid-cols-[5fr,4fr,auto] gap-4 items-end bg-neutral-900/40 p-4 rounded-none border border-neutral-800/50 hover:bg-neutral-800/30 transition-all duration-300"
+                className="flex items-center gap-3"
               >
                 {/* Judge */}
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Judge</Label>
+                <div className="flex-1 min-w-0">
                   <JudgeField
                     judgeType={judgeType}
                     emceeId={watch(`battle_judgments.${index}.emcee_id`) || ""}
@@ -79,9 +78,12 @@ export function BattleJudgementsFields({ sideNames, setEmceeNames }: BattleJudge
                   />
                 </div>
 
+                <div className="shrink-0 text-[10px] font-normal text-neutral-500 uppercase tracking-widest px-1">
+                  voted for
+                </div>
+
                 {/* Voted For Side Selection */}
-                <div className="space-y-1.5">
-                  <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Voted For</Label>
+                <div className="flex-1 min-w-0">
                   <Select
                     value={watch(`battle_judgments.${index}.voted_for_team`) || "a"}
                     onValueChange={(val) => {
@@ -102,7 +104,7 @@ export function BattleJudgementsFields({ sideNames, setEmceeNames }: BattleJudge
                 </div>
 
                 {/* Remove Button */}
-                <div className="flex items-center justify-end self-center pb-0.5">
+                <div className="shrink-0">
                   <Button
                     type="button"
                     variant="ghost"

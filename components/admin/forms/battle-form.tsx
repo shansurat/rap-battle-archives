@@ -156,7 +156,7 @@ export default function BattleForm({
       
       return {
         value: side,
-        label: `Side ${side.toUpperCase()} (${names || "Empty"})`,
+        label: names || `Side ${side.toUpperCase()}`,
       };
     });
   }, [watchedParticipantsForSides, emceeNames]);
