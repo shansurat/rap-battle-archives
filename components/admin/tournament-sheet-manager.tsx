@@ -767,7 +767,7 @@ export function TournamentSheetManager() {
                         key={battle.tb_id || battle.id}
                         battle={battle}
                         onUnlink={() => handleRemoveBattle(battle.tb_id)}
-                        viewHref={`/admin/battles?view=${battle.id}`}
+                        viewHref={`?${new URLSearchParams({ ...Object.fromEntries(searchParams.entries()), "edit-battle": battle.id }).toString()}`}
                       />
                     )
                   )

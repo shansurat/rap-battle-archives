@@ -461,7 +461,7 @@ export function EventSheetManager() {
                         key={battle.id}
                         battle={battle}
                         onUnlink={() => handleRemoveBattle(battle.id)}
-                        viewHref={`/admin/battles?view=${battle.id}`}
+                        viewHref={`?${new URLSearchParams({ ...Object.fromEntries(searchParams.entries()), "edit-battle": battle.id }).toString()}`}
                       />
                     ))
                   ) : (
