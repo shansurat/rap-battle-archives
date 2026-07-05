@@ -86,9 +86,11 @@ export default function RootLayout({
           <div className="flex-1 flex flex-col">
             {children}
           </div>
-          <FooterWrapper>
-            <SiteFooter />
-          </FooterWrapper>
+          <Suspense fallback={null}>
+            <FooterWrapper>
+              <SiteFooter />
+            </FooterWrapper>
+          </Suspense>
           <Toaster richColors />
         </ThemeProvider>
       </body>
