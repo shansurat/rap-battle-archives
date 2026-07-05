@@ -1,6 +1,8 @@
+import { useState } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
 import { Plus, X, ListChecks, GripVertical } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -156,10 +158,33 @@ export function BattleJudgementsFields({ sideNames, setEmceeNames }: BattleJudge
     append: appendJudgment,
     remove: removeJudgment,
     move: moveJudgment,
+    replace: replaceJudgments,
   } = useFieldArray({
     control,
     name: "battle_judgments",
   });
+
+  const [quickScores, setQuickScores] = useState<Record<string, number>>({});
+
+  const handleQuickGenerate = () => {
+    const newJudgments: any[] = [];
+    let orderIndex = 0;
+    
+    sideNames.forEach(side => {
+      const score = quickScores[side.value] || 0;
+      for (let i = 0; i < score; i++) {
+        newJudgments.push({
+          judge_type: "unknown",
+          emcee_id: "",
+          guest_name: "Unknown",
+          voted_for_team: side.value,
+          sort_order: orderIndex++,
+        });
+      }
+    });
+
+    replaceJudgments(newJudgments);
+  };
 
   const sensors = useSensors(
     useSensor(PointerSensor),
@@ -237,6 +262,39 @@ export function BattleJudgementsFields({ sideNames, setEmceeNames }: BattleJudge
             <Plus size={16} className="mr-2 text-neutral-600 group-hover/add:text-neutral-400" />
             Add Judgement Vote
           </Button>
+        </div>
+
+        <div className="pt-4 border-t border-neutral-800">
+          <div className="flex flex-col gap-3 p-4 bg-neutral-900/50 rounded-md border border-neutral-800">
+            <h3 className="text-xs font-semibold text-neutral-400 uppercase tracking-widest">Quick Generate Score</h3>
+            <div className="flex items-end gap-4">
+              {sideNames.map(side => (
+                <div key={side.value} className="flex flex-col gap-1.5">
+                  <Label className="text-xs text-neutral-300">{side.label}</Label>
+                  <input
+                    type="number"
+                    min="0"
+                    max="20"
+                    className="w-16 h-9 bg-black border border-neutral-700 text-sm text-neutral-200 px-2 rounded-none outline-none focus:ring-1 focus:ring-purple-500"
+                    value={quickScores[side.value] === undefined ? "" : quickScores[side.value]}
+                    onChange={(e) => {
+                      const val = e.target.value === "" ? undefined : parseInt(e.target.value);
+                      setQuickScores(prev => ({ ...prev, [side.value]: val || 0 }));
+                    }}
+                  />
+                </div>
+              ))}
+              <Button
+                type="button"
+                variant="default"
+                className="h-9 bg-neutral-800 hover:bg-neutral-700 text-white rounded-none ml-2"
+                onClick={handleQuickGenerate}
+              >
+                Generate
+              </Button>
+            </div>
+            <p className="text-[10px] text-neutral-500">Note: Generating a score will replace any existing judgments.</p>
+          </div>
         </div>
       </div>
     </section>
