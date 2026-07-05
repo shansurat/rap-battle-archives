@@ -683,3 +683,335 @@ export async function updateTournamentAction(
 
   return { ok: true };
 }
+
+// ---------------------------------------------------------------------------
+// Generate Bracket – auto-assign stage + match_number to tournament_battles
+// ---------------------------------------------------------------------------
+
+type GenerateBracketResult =
+  | { ok: true; assigned: number; skipped: number }
+  | { ok: false; error: string };
+
+/**
+ * Maps a round size (number of matches in that round) to the standard
+ * tournament round name.
+ *
+ *   1 → Finals
+ *   2 → Semifinals
+ *   4 → Quarterfinals
+ *   8 → Round of 16   (each match eliminates one, so 8 matches = 16 entrants)
+ *  16 → Round of 32
+ *  32 → Round of 64
+ *  ...and so on
+ */
+function roundNameForSize(size: number): string {
+  if (size === 1) return "Finals";
+  if (size === 2) return "Semifinals";
+  if (size === 4) return "Quarterfinals";
+  // For larger rounds the convention is "Round of <entrants>" where entrants = 2 × matches
+  return `Round of ${size * 2}`;
+}
+
+/**
+ * Decompose a total number of matches into a bracket of descending round sizes.
+ *
+ * The largest power-of-two that fits becomes the first round, the remainder
+ * is recursively decomposed.
+ *
+ * Examples:
+ *   15 → [8, 4, 2, 1]
+ *    7 → [4, 2, 1]
+ *    4 → [4]  — but that's just 4 QF matches with no subsequent rounds, which
+ *              doesn't make sense.  We actually want [2, 1, 1] or similar.
+ *
+ * Actually, for a single-elim bracket the round sizes are always powers of 2
+ * halving down to 1.  We pick the smallest bracket that can contain all
+ * eligible battles.
+ *
+ * A bracket of depth D has  2^0 + 2^1 + ... + 2^(D-1) = 2^D - 1  total matches.
+ * So we find the smallest D such that 2^D - 1 >= totalBattles, then distribute
+ * from the largest round downward until we've placed all battles.
+ */
+function decomposeIntoRounds(total: number): number[] {
+  if (total <= 0) return [];
+  if (total === 1) return [1];
+
+  // Find the smallest bracket depth where sum of rounds >= total
+  let depth = 1;
+  while ((1 << depth) - 1 < total) {
+    depth += 1;
+    if (depth > 10) break; // safety: max 1023 battles
+  }
+
+  // Build rounds from largest to smallest: [2^(D-1), 2^(D-2), ..., 2, 1]
+  const rounds: number[] = [];
+  let remaining = total;
+
+  for (let r = depth - 1; r >= 0 && remaining > 0; r -= 1) {
+    const idealSize = 1 << r; // 2^r
+    const toPlace = Math.min(idealSize, remaining);
+    rounds.push(toPlace);
+    remaining -= toPlace;
+  }
+
+  return rounds;
+}
+
+export async function generateBracketAction(
+  tournamentId: string,
+): Promise<GenerateBracketResult> {
+  const supabase = await createClient();
+
+  if (!tournamentId) {
+    return { ok: false, error: "Tournament ID is required." };
+  }
+
+  // 1. Fetch all tournament_battles with winner + participant data
+  const { data: rawBattles, error: fetchError } = await supabase
+    .from("tournament_battles")
+    .select(`
+      id,
+      battle_id,
+      stage,
+      match_number,
+      battle:battle_id(
+        id,
+        winner,
+        battle_participants(
+          team_side,
+          emcee_id
+        )
+      )
+    `)
+    .eq("tournament_id", tournamentId);
+
+  if (fetchError) {
+    return { ok: false, error: fetchError.message || "Failed to fetch tournament battles." };
+  }
+
+  if (!rawBattles || rawBattles.length === 0) {
+    return { ok: false, error: "No battles linked to this tournament." };
+  }
+
+
+
+  // 2. Separate eligible (has winner) from skipped (no winner)
+  type BattleNode = {
+    tbId: string;
+    battleId: string;
+    winners: string[];  // winning team_side values e.g. ["a"]
+    winningEmceeIds: string[];
+    losingEmceeIds: string[];
+    allParticipantEmceeIds: string[];
+    participantsByTeam: Map<string, string[]>; // team_side → emcee_ids
+  };
+
+  const eligible: BattleNode[] = [];
+  const skipped: string[] = [];
+  const emptySlotsToDelete: string[] = [];
+
+  for (const tb of rawBattles) {
+    const battle = Array.isArray(tb.battle) ? tb.battle[0] : tb.battle;
+    if (!battle) {
+      emptySlotsToDelete.push(tb.id);
+      continue;
+    }
+
+    const winnerArr: string[] = Array.isArray(battle.winner) ? battle.winner : [];
+    if (winnerArr.length === 0) {
+      skipped.push(tb.id);
+      continue;
+    }
+
+    const participants = battle.battle_participants || [];
+    const participantsByTeam = new Map<string, string[]>();
+    const allEmceeIds: string[] = [];
+
+    for (const p of participants) {
+      const side = (p.team_side || "").toLowerCase();
+      if (!participantsByTeam.has(side)) participantsByTeam.set(side, []);
+      if (p.emcee_id) {
+        participantsByTeam.get(side)!.push(p.emcee_id);
+        allEmceeIds.push(p.emcee_id);
+      }
+    }
+
+    const normalizedWinners = winnerArr.map((w: string) => w.toLowerCase());
+    
+    // Determine the winning and losing emcee IDs
+    const winningEmceeIds: string[] = [];
+    const losingEmceeIds: string[] = [];
+    
+    for (const [side, emcees] of participantsByTeam.entries()) {
+      if (normalizedWinners.includes(side)) {
+        winningEmceeIds.push(...emcees);
+      } else {
+        losingEmceeIds.push(...emcees);
+      }
+    }
+
+    eligible.push({
+      tbId: tb.id,
+      battleId: battle.id,
+      winners: normalizedWinners,
+      winningEmceeIds,
+      losingEmceeIds,
+      allParticipantEmceeIds: allEmceeIds,
+      participantsByTeam,
+    });
+  }
+
+  if (eligible.length === 0) {
+    return { ok: false, error: "No battles with winner data found. Cannot generate bracket." };
+  }
+
+  // 3. Map emcees to their matches
+  const matchesByEmcee = new Map<string, BattleNode[]>();
+  const winsByEmcee = new Map<string, BattleNode[]>();
+
+  for (const node of eligible) {
+    for (const emceeId of node.allParticipantEmceeIds) {
+      if (!matchesByEmcee.has(emceeId)) matchesByEmcee.set(emceeId, []);
+      matchesByEmcee.get(emceeId)!.push(node);
+    }
+    for (const emceeId of node.winningEmceeIds) {
+      if (!winsByEmcee.has(emceeId)) winsByEmcee.set(emceeId, []);
+      winsByEmcee.get(emceeId)!.push(node);
+    }
+  }
+
+  // 4. Compute RoundScore for every match to chronologically sort them
+  const roundScore = new Map<string, number>();
+  const byBattleId = new Map<string, BattleNode>();
+  for (const node of eligible) byBattleId.set(node.battleId, node);
+
+  function getRoundScore(battleId: string, visited = new Set<string>()): number {
+    if (roundScore.has(battleId)) return roundScore.get(battleId)!;
+    if (visited.has(battleId)) return 1; // Cycle detected, fallback
+    visited.add(battleId);
+
+    const node = byBattleId.get(battleId)!;
+    let maxLoserWinScore = 0;
+
+    for (const loserId of node.losingEmceeIds) {
+      const loserWins = winsByEmcee.get(loserId) || [];
+      for (const winNode of loserWins) {
+        const score = getRoundScore(winNode.battleId, visited);
+        if (score > maxLoserWinScore) {
+          maxLoserWinScore = score;
+        }
+      }
+    }
+
+    const score = maxLoserWinScore + 1;
+    roundScore.set(battleId, score);
+    visited.delete(battleId);
+    return score;
+  }
+
+  for (const node of eligible) {
+    getRoundScore(node.battleId);
+  }
+
+  // 5. Sort matches chronologically for each emcee and link them
+  // nextMatchId maps tbId -> tbId (the match the winner advanced to)
+  const nextMatchMap = new Map<string, string | null>();
+  
+  // Initialize all to null
+  for (const node of eligible) {
+    nextMatchMap.set(node.tbId, null);
+  }
+
+  for (const [emceeId, matches] of matchesByEmcee.entries()) {
+    // Sort matches chronologically by RoundScore
+    matches.sort((a, b) => roundScore.get(a.battleId)! - roundScore.get(b.battleId)!);
+
+    // For every match EXCEPT the last one, it points to the NEXT match.
+    // However, we ONLY set next_match_id if the emcee WON the current match.
+    // (If they lost, they are eliminated, and they don't advance to their next match. 
+    // Wait, if they lost, they shouldn't HAVE a next match in a single-elim tournament!
+    // But if they do due to anomalies, we still only link their win to their next appearance).
+    for (let i = 0; i < matches.length - 1; i++) {
+      const current = matches[i];
+      const next = matches[i + 1];
+
+      if (current.winningEmceeIds.includes(emceeId)) {
+        nextMatchMap.set(current.tbId, next.tbId);
+      }
+    }
+  }
+
+  // 6. Determine stage names (optional, but good for backwards compatibility)
+  // We can determine the "depth from Finals" by reversing the RoundScore.
+  const maxScore = Math.max(0, ...Array.from(roundScore.values()));
+  
+  const updates: { tbId: string; stage: string; next_match_id: string | null }[] = [];
+
+  for (const node of eligible) {
+    const score = roundScore.get(node.battleId)!;
+    const distanceToFinal = maxScore - score; // 0 = Finals, 1 = Semis, etc.
+    
+    let stageName = "Round of " + Math.pow(2, distanceToFinal + 1);
+    if (distanceToFinal === 0) stageName = "Finals";
+    if (distanceToFinal === 1) stageName = "Semifinals";
+    if (distanceToFinal === 2) stageName = "Quarterfinals";
+
+    updates.push({
+      tbId: node.tbId,
+      stage: stageName,
+      next_match_id: nextMatchMap.get(node.tbId) || null,
+    });
+  }
+
+  // Add skipped matches with no changes just so we don't crash
+  for (const tbId of skipped) {
+    updates.push({
+      tbId,
+      stage: "Unlinked",
+      next_match_id: null,
+    });
+  }
+
+  // 7. Batch update tournament_battles
+  const updateErrors: string[] = [];
+
+  for (const update of updates) {
+    const { error: updateError } = await supabase
+      .from("tournament_battles")
+      .update({
+        stage: update.stage,
+        next_match_id: update.next_match_id,
+        match_number: null, // Clear out the legacy positional math
+      })
+      .eq("id", update.tbId);
+
+    if (updateError) {
+      updateErrors.push(`${update.tbId}: ${updateError.message}`);
+    }
+  }
+
+  if (updateErrors.length > 0) {
+    return {
+      ok: false,
+      error: `Updated ${updates.length - updateErrors.length} battles but ${updateErrors.length} failed: ${updateErrors.slice(0, 3).join("; ")}`,
+    };
+  }
+
+  // 8. Delete empty placeholder slots
+  if (emptySlotsToDelete.length > 0) {
+    const { error: deleteError } = await supabase
+      .from("tournament_battles")
+      .delete()
+      .in("id", emptySlotsToDelete);
+      
+    if (deleteError) {
+      console.error("Failed to delete empty slots:", deleteError);
+    }
+  }
+
+  return {
+    ok: true,
+    assigned: eligible.length,
+    skipped: skipped.length,
+  };
+}

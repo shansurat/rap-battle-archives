@@ -33,8 +33,9 @@ const TournamentBracket = dynamic(
   () => import("@/components/admin/tournament-bracket").then((mod) => mod.TournamentBracket),
   { ssr: false }
 );
-import { createTournamentAction, updateTournamentAction } from "@/app/admin/tournaments/actions";
-import { Loader2, FileText, Swords, ExternalLink, Plus, Layout } from "@/components/ui/icons";
+import { createTournamentAction, updateTournamentAction, generateBracketAction } from "@/app/admin/tournaments/actions";
+import { Loader2, FileText, Swords, ExternalLink, Plus, Layout, Sparkles, AlertTriangle, Trash2 } from "@/components/ui/icons";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import Link from "next/link";
 import Image from "next/image";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -169,6 +170,12 @@ export function TournamentSheetManager() {
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [editLogoPreview, setEditLogoPreview] = useState<string | null>(null);
 
+  // Generate bracket state
+  const [showGenerateDialog, setShowGenerateDialog] = useState(false);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generateError, setGenerateError] = useState<string | null>(null);
+  const [generateResult, setGenerateResult] = useState<{ assigned: number; skipped: number } | null>(null);
+
   const { isLoading: isLoadingOrgs } = useLeagueOptions();
   const { isLoading: isLoadingSeries } = useTournamentSeriesOptions();
   const { isLoading: isLoadingEvents } = useEventOptions();
@@ -234,6 +241,7 @@ export function TournamentSheetManager() {
           id,
           stage,
           match_number,
+          next_match_id,
           battle:battle_id(
             id,
             slug,
@@ -284,6 +292,7 @@ export function TournamentSheetManager() {
           tb_id: tb.id,
           stage: tb.stage,
           match_number: tb.match_number,
+          next_match_id: tb.next_match_id,
           id: battle.id,
           title: battle.slug
             ? battle.slug.split("-").map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(" ")
@@ -418,6 +427,48 @@ export function TournamentSheetManager() {
     mutate(["tournament_battles", editId]);
   };
 
+  // Count eligible vs skipped battles for the generate dialog
+  const eligibleBattleCount = useMemo(() => {
+    if (!tournamentBattles) return 0;
+    return tournamentBattles.filter((b: any) => {
+      if (b.isEmpty) return false;
+      // Check if the battle has participants with winner info
+      const hasWinners = b.participants?.some((p: any) => p.isWinner);
+      return hasWinners;
+    }).length;
+  }, [tournamentBattles]);
+
+  const skippedBattleCount = useMemo(() => {
+    if (!tournamentBattles) return 0;
+    return tournamentBattles.length - eligibleBattleCount;
+  }, [tournamentBattles, eligibleBattleCount]);
+
+  const handleGenerateBracket = async () => {
+    if (!editId) return;
+    setIsGenerating(true);
+    setGenerateError(null);
+    setGenerateResult(null);
+
+    try {
+      const result = await generateBracketAction(editId);
+      if (result.ok) {
+        setGenerateResult({ assigned: result.assigned, skipped: result.skipped });
+        mutate(["tournament_battles", editId]);
+        // Auto-close dialog after a short delay on success
+        setTimeout(() => {
+          setShowGenerateDialog(false);
+          setGenerateResult(null);
+        }, 2000);
+      } else {
+        setGenerateError(result.error);
+      }
+    } catch (err: any) {
+      setGenerateError(err?.message || "An unexpected error occurred.");
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const paginatedBattles = useMemo(() => {
     if (!tournamentBattles) return [];
     const battlesOnly = tournamentBattles.filter((b: any) => !b.isEmpty);
@@ -475,11 +526,11 @@ export function TournamentSheetManager() {
                 <div className="flex items-center gap-2 mt-0.5 min-w-0">
                   <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new tournament record." : (
-                      <div className="flex items-center gap-2">
+                      <span className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-neutral-700 font-bold">•</span>
                         <span>{editId}</span>
-                      </div>
+                      </span>
                     )}
                   </SheetDescription>
                 </div>
@@ -560,7 +611,7 @@ export function TournamentSheetManager() {
               <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
                 <div className="flex items-center justify-between pb-2 border-b border-neutral-900 shrink-0">
                   <h3 className="text-xs font-black uppercase tracking-widest text-neutral-400">
-                    Battles in this Tournament
+                    Battles in this Tournament ({tournamentBattles ? tournamentBattles.filter((b: any) => !b.isEmpty).length : 0})
                   </h3>
 
                   <Popover open={isSearchOpen} onOpenChange={setIsSearchOpen}>
@@ -640,16 +691,49 @@ export function TournamentSheetManager() {
                 {loadingBattles ? (
                   <div className="space-y-3">
                     <LoadingState message="Loading Data..." />
-</div>
-                ) : tournamentBattles && tournamentBattles.filter((b: any) => !b.isEmpty).length > 0 ? (
-                  paginatedBattles.filter((b: any) => !b.isEmpty).map((battle: any) => (
-                    <BattleListCard
-                      key={battle.tb_id || battle.id}
-                      battle={battle}
-                      onUnlink={() => handleRemoveBattle(battle.tb_id)}
-                      viewHref={`/admin/battles?view=${battle.id}`}
-                    />
-                  ))
+                  </div>
+                ) : tournamentBattles && tournamentBattles.length > 0 ? (
+                  paginatedBattles.map((battle: any) => 
+                    battle.isEmpty ? (
+                      <div key={battle.tb_id} className="flex items-center justify-between p-2.5 rounded-none border border-dashed border-neutral-800 bg-neutral-900/20">
+                        <div className="flex items-center gap-3">
+                          <div className="w-24 h-16 shrink-0 bg-neutral-900/50 flex items-center justify-center border border-dashed border-neutral-800">
+                            <span className="text-[10px] font-black uppercase tracking-widest text-neutral-600">Empty Slot</span>
+                          </div>
+                          <div>
+                            <div className="text-sm font-semibold text-neutral-500">Unlinked Bracket Slot</div>
+                            <div className="flex gap-2 mt-1">
+                              {battle.stage && (
+                                <span className="inline-flex items-center rounded-none border border-neutral-800 bg-neutral-900 px-1.5 py-0.5 text-[9px] font-semibold text-neutral-400">
+                                  {battle.stage}
+                                </span>
+                              )}
+                              {battle.match_number && (
+                                <span className="inline-flex items-center rounded-none border border-neutral-800 bg-neutral-900 px-1.5 py-0.5 text-[9px] font-semibold text-neutral-400">
+                                  Match {battle.match_number}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoveBattle(battle.tb_id)}
+                          className="p-2 text-neutral-600 hover:text-red-400 hover:bg-red-500/10 rounded-none transition-all mr-2"
+                          title="Delete empty slot"
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    ) : (
+                      <BattleListCard
+                        key={battle.tb_id || battle.id}
+                        battle={battle}
+                        onUnlink={() => handleRemoveBattle(battle.tb_id)}
+                        viewHref={`/admin/battles?view=${battle.id}`}
+                      />
+                    )
+                  )
                 ) : (
                   <div className="py-12 text-center text-neutral-500">No battles in this tournament yet.</div>
                 )}
@@ -661,7 +745,7 @@ export function TournamentSheetManager() {
                     totalPages={totalBattlePages}
                     pageSize={battlePageSize}
                     pageSizeOptions={[50, 100, 200]}
-                    totalItems={tournamentBattles.filter((b: any) => !b.isEmpty).length}
+                    totalItems={tournamentBattles.length}
                     onPageChange={setBattlePage}
                     onPageSizeChange={(nextSize) => {
                       setBattlePageSize(nextSize);
@@ -677,19 +761,131 @@ export function TournamentSheetManager() {
             <div className="flex flex-col h-full overflow-hidden">
               <div className="flex items-center justify-between p-6 pb-4 border-b border-neutral-900 shrink-0">
                 <h3 className="text-xs font-black uppercase tracking-widest text-neutral-400">Visual Tournament Bracket</h3>
-                <button type="button" onClick={handleCreateEmptySlot} className="rounded-none bg-white text-black hover:bg-neutral-200 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20">
-                  <Plus className="w-3.5 h-3.5" />
-                  Add Slot
-                </button>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setGenerateError(null);
+                      setGenerateResult(null);
+                      setShowGenerateDialog(true);
+                    }}
+                    disabled={!tournamentBattles || tournamentBattles.length === 0}
+                    className="rounded-none bg-neutral-900 border border-neutral-700 text-neutral-200 hover:bg-neutral-800 hover:border-neutral-600 px-3 py-1.5 text-xs font-semibold flex items-center gap-1.5 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  >
+                    <Sparkles className="w-3.5 h-3.5" />
+                    Generate Bracket
+                  </button>
+                </div>
               </div>
               <div className="flex-1 overflow-hidden flex">
                 <TournamentBracket
                   tournamentBattles={tournamentBattles || []}
                   onRemoveBattle={handleRemoveBattle}
-                  onAddSlot={handleCreateEmptySlot}
                   onEditSlot={handleEditSlot}
                 />
               </div>
+
+              {/* Generate Bracket Confirmation Dialog */}
+              <Dialog open={showGenerateDialog} onOpenChange={(open) => !isGenerating && setShowGenerateDialog(open)}>
+                <DialogContent className="sm:max-w-[460px] bg-black border-neutral-800 z-[200]">
+                  <DialogHeader>
+                    <DialogTitle className="text-neutral-100 flex items-center gap-2">
+                      <Sparkles className="w-5 h-5 text-neutral-400" />
+                      Generate Bracket
+                    </DialogTitle>
+                  </DialogHeader>
+
+                  {generateResult ? (
+                    <div className="pt-2 space-y-3">
+                      <div className="flex items-center gap-3 p-4 bg-emerald-950/30 border border-emerald-900/50 rounded-none">
+                        <div className="w-8 h-8 rounded-none bg-emerald-500/20 flex items-center justify-center shrink-0">
+                          <span className="text-emerald-400 text-lg">✓</span>
+                        </div>
+                        <div>
+                          <p className="text-sm font-semibold text-emerald-300">Bracket Generated</p>
+                          <p className="text-xs text-emerald-400/80 mt-0.5">
+                            {generateResult.assigned} battle{generateResult.assigned !== 1 ? "s" : ""} assigned to bracket positions.
+                            {generateResult.skipped > 0 && (
+                              <span> {generateResult.skipped} skipped (no winner data).</span>
+                            )}
+                          </p>
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="pt-2 space-y-4">
+                      <p className="text-sm text-neutral-400">
+                        Auto-assign stage names and match numbers to the battles in this tournament bracket using winner-based progression chaining.
+                      </p>
+
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between px-3 py-2 bg-neutral-900/50 border border-neutral-800 rounded-none">
+                          <span className="text-xs text-neutral-400">Battles with winners (will be assigned)</span>
+                          <span className="text-xs font-bold text-neutral-200">{eligibleBattleCount}</span>
+                        </div>
+                        {skippedBattleCount > 0 && (
+                          <div className="flex items-center justify-between px-3 py-2 bg-neutral-900/50 border border-neutral-800 rounded-none">
+                            <span className="text-xs text-neutral-400">Battles without winners (skipped)</span>
+                            <span className="text-xs font-bold text-amber-400">{skippedBattleCount}</span>
+                          </div>
+                        )}
+                      </div>
+
+                      {eligibleBattleCount === 0 && (
+                        <div className="flex items-center gap-2 p-3 bg-red-950/30 border border-red-900/50 rounded-none">
+                          <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
+                          <p className="text-xs text-red-300">
+                            No battles with winner data found. Add winner data to battles before generating.
+                          </p>
+                        </div>
+                      )}
+
+                      {eligibleBattleCount > 0 && (
+                        <div className="flex items-start gap-2 p-3 bg-amber-950/20 border border-amber-900/40 rounded-none">
+                          <AlertTriangle className="w-4 h-4 text-amber-400 shrink-0 mt-0.5" />
+                          <p className="text-xs text-amber-300/90">
+                            This will overwrite existing stage and match number assignments on all eligible battles.
+                          </p>
+                        </div>
+                      )}
+
+                      {generateError && (
+                        <div className="flex items-start gap-2 p-3 bg-red-950/30 border border-red-900/50 rounded-none">
+                          <AlertTriangle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+                          <p className="text-xs text-red-300">{generateError}</p>
+                        </div>
+                      )}
+
+                      <div className="flex gap-2 pt-2 border-t border-neutral-900">
+                        <button
+                          onClick={handleGenerateBracket}
+                          disabled={isGenerating || eligibleBattleCount === 0}
+                          className="flex-1 bg-white text-black hover:bg-neutral-200 disabled:bg-neutral-800 disabled:text-neutral-500 disabled:cursor-not-allowed rounded-none py-2 text-sm font-semibold transition-colors flex items-center justify-center gap-2"
+                        >
+                          {isGenerating ? (
+                            <>
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                              Generating...
+                            </>
+                          ) : (
+                            <>
+                              <Sparkles className="w-4 h-4" />
+                              Generate Bracket
+                            </>
+                          )}
+                        </button>
+                        <button
+                          onClick={() => setShowGenerateDialog(false)}
+                          disabled={isGenerating}
+                          className="px-4 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 disabled:opacity-50 rounded-none py-2 text-sm font-semibold transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </DialogContent>
+              </Dialog>
             </div>
           )}
         </div>

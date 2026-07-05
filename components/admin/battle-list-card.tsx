@@ -8,6 +8,7 @@ export interface BattleListCardBattle {
   id: string;
   title: string;
   status?: string;
+  stage?: string | null;
   youtube_id?: string | null;
   cover_image?: { public_url: string } | null;
   poster?: { public_url: string } | null;
@@ -103,6 +104,11 @@ export function BattleListCard({ battle, onUnlink, viewHref }: BattleListCardPro
         <ParticipantDisplay participants={battle.participants} />
 
         <div className="flex flex-wrap items-center gap-1.5">
+          {battle.stage && (
+            <span className="inline-flex items-center rounded-none border border-purple-900/50 bg-purple-950/30 px-1.5 py-0.5 text-[9px] font-semibold text-purple-400">
+              {battle.stage}
+            </span>
+          )}
           {battle.match_format && (
             <span className="inline-flex items-center rounded-none border border-neutral-700 bg-neutral-900/80 px-1.5 py-0.5 text-[9px] font-semibold uppercase tracking-wider text-neutral-400">
               {battle.match_format}

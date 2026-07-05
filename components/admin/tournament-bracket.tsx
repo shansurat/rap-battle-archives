@@ -1,21 +1,19 @@
 "use client";
 
 import React, { useMemo, useState, useEffect, useRef } from "react";
-import { Plus, Trash2 } from "@/components/ui/icons";
+import { Layout, Trash2 } from "@/components/ui/icons";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { createBracket } from 'bracketry';
 
 interface TournamentBracketProps {
   tournamentBattles: any[];
   onRemoveBattle: (tbId: string) => void;
-  onAddSlot: () => void;
   onEditSlot: (tbId: string, stage: string, matchNumber: number | null) => void;
 }
 
 export function TournamentBracket({
   tournamentBattles,
   onRemoveBattle,
-  onAddSlot,
   onEditSlot,
 }: TournamentBracketProps) {
   const containerRef = useRef<HTMLDivElement>(null);
@@ -27,7 +25,77 @@ export function TournamentBracket({
   const bracketData = useMemo(() => {
     if (!tournamentBattles || tournamentBattles.length === 0) return null;
 
+    // 1. Build adjacency lists
+    const childrenByParent = new Map<string, any[]>();
+    const battleByTbId = new Map<string, any>();
+    
+    tournamentBattles.forEach(b => {
+      if (b.tb_id) battleByTbId.set(b.tb_id, b);
+      if (!b.next_match_id) return;
+      if (!childrenByParent.has(b.next_match_id)) childrenByParent.set(b.next_match_id, []);
+      childrenByParent.get(b.next_match_id)!.push(b);
+    });
+
+    // 2. Identify roots
+    const roots = tournamentBattles.filter(b => !b.next_match_id && b.tb_id);
+    
+    // 3. Compute sort values bottom-up (Bubble Up algorithm)
+    const sortValueCache = new Map<string, number>();
+
+    function getSortValue(tb_id: string): number {
+      if (sortValueCache.has(tb_id)) return sortValueCache.get(tb_id)!;
+      
+      const node = battleByTbId.get(tb_id);
+      if (!node) return 999999;
+
+      // If user explicitly set a match number, that is the primary sort value!
+      if (node.match_number !== null && node.match_number !== undefined) {
+        sortValueCache.set(tb_id, node.match_number);
+        return node.match_number;
+      }
+
+      const children = childrenByParent.get(tb_id) || [];
+      if (children.length === 0) {
+        // No children, no match number. Fallback to a large number so numbered items come first.
+        return 999999;
+      }
+
+      // Inherit the minimum sort value from children
+      const childValues = children.map(c => getSortValue(c.tb_id));
+      const minChildValue = Math.min(...childValues);
+      
+      sortValueCache.set(tb_id, minChildValue);
+      return minChildValue;
+    }
+
+    function sortNodes(a: any, b: any) {
+      const valA = getSortValue(a.tb_id);
+      const valB = getSortValue(b.tb_id);
+      if (valA !== valB) return valA - valB;
+      // Tie-breaker
+      return (a.tb_id || "").localeCompare(b.tb_id || "");
+    }
+
+    // Sort roots by bubbled up sort values
+    roots.sort(sortNodes);
+
+    // 4. Assign computed_match_number
+    function assignComputedMatchNumber(node: any, pos: number) {
+      node.computed_match_number = pos;
+      const children = childrenByParent.get(node.tb_id) || [];
+      
+      // Sort children by bubbled up sort values
+      children.sort(sortNodes);
+      
+      if (children[0]) assignComputedMatchNumber(children[0], pos * 2 - 1);
+      if (children[1]) assignComputedMatchNumber(children[1], pos * 2);
+    }
+
+    roots.forEach((root, idx) => assignComputedMatchNumber(root, idx + 1));
+
+    // 4. Group by stage
     const grouped = tournamentBattles.reduce((acc: any, b: any) => {
+      if (b.stage === "Unlinked") return acc; // Ignore Unlinked stages from visual bracket
       const s = b.stage || "Unknown";
       if (!acc[s]) acc[s] = [];
       acc[s].push(b);
@@ -36,17 +104,31 @@ export function TournamentBracket({
 
     const stageList = Object.keys(grouped).map((key) => ({
       name: key,
-      battles: grouped[key].sort((a: any, b: any) => (a.match_number || 0) - (b.match_number || 0)),
+      battles: grouped[key].sort((a: any, b: any) => (a.computed_match_number || a.match_number || 0) - (b.computed_match_number || b.match_number || 0)),
     }));
 
-    // Bracketry expects rounds in order from Left to Right (Elimination -> Final)
-    const sortedStages = stageList.sort((a, b) => b.battles.length - a.battles.length);
+    // Sort stages by maximum computed_match_number descending (e.g. 8 -> 4 -> 2 -> 1)
+    const sortedStages = stageList.sort((a, b) => {
+      const maxA = Math.max(0, ...a.battles.map((x: any) => x.computed_match_number || x.match_number || 0));
+      const maxB = Math.max(0, ...b.battles.map((x: any) => x.computed_match_number || x.match_number || 0));
+      return maxB - maxA;
+    });
 
     const rounds = sortedStages.map(s => ({ name: s.name }));
     const matches: any[] = [];
 
     sortedStages.forEach((stage, roundIndex) => {
-      stage.battles.forEach((b: any, index: number) => {
+      // Pad the array with empty battles up to the maximum match_number
+      // This ensures that the array index exactly matches (match_number - 1)
+      // which is required for bracketry's Math.floor(index / 2) line drawing logic.
+      const expectedSize = Math.max(1, ...stage.battles.map((b: any) => b.computed_match_number || b.match_number || 0));
+      const paddedBattles = [];
+      for (let i = 1; i <= expectedSize; i++) {
+        const existing = stage.battles.find((b: any) => (b.computed_match_number || b.match_number) === i);
+        paddedBattles.push(existing || { isEmpty: true, stage: stage.name, computed_match_number: i, participants: [] });
+      }
+
+      paddedBattles.forEach((b: any, index: number) => {
         let sideA = b.participants.filter((p: any) => p.teamSide === 'A');
         let sideB = b.participants.filter((p: any) => p.teamSide === 'B');
         
@@ -126,15 +208,10 @@ export function TournamentBracket({
 
   if (!bracketData) {
     return (
-      <div className="py-12 text-center text-neutral-500 text-sm h-full flex flex-col items-center justify-center gap-4">
-        <p>No slots or battles added to bracket yet.</p>
-        <button
-          onClick={onAddSlot}
-          className="rounded-none bg-white text-black hover:bg-neutral-200 px-4 py-2 text-xs font-semibold flex items-center gap-1.5 transition-all -purple-950/20"
-        >
-          <Plus className="w-4 h-4" />
-          Add First Slot
-        </button>
+      <div className="w-full h-full flex flex-col items-center justify-center text-neutral-500">
+        <Layout className="w-12 h-12 mb-4 opacity-20" />
+        <p>No battles linked to this tournament yet.</p>
+        <p className="text-sm mt-2">Link battles in the Battles tab, then click Generate Bracket.</p>
       </div>
     );
   }
@@ -183,6 +260,7 @@ export function TournamentBracket({
             <div className="flex gap-2 pt-4 border-t border-neutral-900">
               <button 
                 onClick={() => {
+                  if (!editSlotData) return;
                   const mn = editMatchNumber.trim() ? parseInt(editMatchNumber, 10) : null;
                   onEditSlot(editSlotData._tb_id, editStage, isNaN(mn as number) ? null : mn);
                   setEditSlotData(null);
@@ -191,18 +269,21 @@ export function TournamentBracket({
               >
                 Save Changes
               </button>
-              <button 
-                onClick={() => {
-                  if (confirm("Are you sure you want to remove this slot from the bracket?")) {
-                    onRemoveBattle(editSlotData._tb_id);
-                    setEditSlotData(null);
-                  }
-                }}
-                className="px-4 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-neutral-400 rounded-none py-2 text-sm font-semibold transition-colors flex items-center justify-center"
-                title="Remove Slot"
-              >
-                <Trash2 className="w-4 h-4" />
-              </button>
+              {editSlotData?._tb_id && (
+                <button 
+                  onClick={() => {
+                    if (!editSlotData) return;
+                    if (confirm("Are you sure you want to remove this slot from the bracket?")) {
+                      onRemoveBattle(editSlotData._tb_id);
+                      setEditSlotData(null);
+                    }
+                  }}
+                  className="px-4 bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-neutral-400 rounded-none py-2 text-sm font-semibold transition-colors flex items-center justify-center"
+                  title="Remove Slot"
+                >
+                  <Trash2 className="w-4 h-4" />
+                </button>
+              )}
             </div>
           </div>
         </DialogContent>
