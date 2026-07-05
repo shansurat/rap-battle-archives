@@ -471,7 +471,7 @@ export default function AdminTournamentsPage() {
         { event: "*", schema: "public", table: "tournament_placements" },
         (payload) => {
           console.log("Realtime: Change received on tournament_placements table:", payload);
-          const tournamentId = payload.old?.tournament_id || payload.new?.tournament_id;
+          const tournamentId = (payload.old as any)?.tournament_id || (payload.new as any)?.tournament_id;
           if (tournamentId) {
             // We just need to refetch the tournament to get updated placements
             handleRealtimeChange(tournamentId, false);
