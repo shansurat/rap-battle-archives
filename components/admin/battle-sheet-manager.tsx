@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useSWRConfig } from "swr";
 import { createClient } from "@/lib/supabase/client";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -23,7 +23,7 @@ import { useTournamentOptions } from "@/components/admin/fields/tournament-dropd
 import { useDivisionOptions } from "@/components/admin/fields/division-dropdown";
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 import { mapBattleRow, battleSelectQuery } from "@/lib/admin/mappers";
-import { NativeYoutubePlayer } from "@/components/global/native-youtube-player";
+import { NativeYoutubePlayer, NativeYoutubePlayerHandle } from "@/components/global/native-youtube-player";
 
 
 export function BattleSheetManager() {
@@ -57,6 +57,30 @@ export function BattleSheetManager() {
   const [editSlug, setEditSlug] = useState<string>("");
 
   const [isDeleting, setIsDeleting] = useState(false);
+  const playerRef = useRef<NativeYoutubePlayerHandle>(null);
+
+  useEffect(() => {
+    if (activeTab !== "judgements" || !showVideo) return;
+    
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.target instanceof HTMLInputElement || e.target instanceof HTMLTextAreaElement) return;
+
+      if (e.key === "ArrowLeft") {
+        e.preventDefault();
+        if (playerRef.current) {
+          playerRef.current.currentTime = Math.max(0, playerRef.current.currentTime - 5);
+        }
+      } else if (e.key === "ArrowRight") {
+        e.preventDefault();
+        if (playerRef.current) {
+          playerRef.current.currentTime = Math.min(playerRef.current.duration, playerRef.current.currentTime + 5);
+        }
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [activeTab, showVideo]);
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
@@ -244,6 +268,7 @@ export function BattleSheetManager() {
               )}
               <div className="w-full aspect-video relative">
                 <NativeYoutubePlayer 
+                  ref={playerRef}
                   youtubeId={initialData.youtube_parts[selectedVideoPart]?.youtube_video?.youtube_id || initialData.youtube_parts[0]?.youtube_video?.youtube_id} 
                   className="absolute inset-0 w-full h-full"
                 />
