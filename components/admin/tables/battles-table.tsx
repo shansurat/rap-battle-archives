@@ -94,7 +94,7 @@ const sortColumns: Array<{ label: string; value: SortKey }> = [
 
 export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }: BattlesTableProps) {
   const [mounted, setMounted] = useState(false);
-  const [sortBy, setSortBy] = useState<SortKey>("created_at");
+  const [sortBy, setSortBy] = useState<SortKey>("broadcast_date");
   const [sortAsc, setSortAsc] = useState<boolean>(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
