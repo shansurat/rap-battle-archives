@@ -164,6 +164,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
     if (sortBy === "tally_str" || sortBy === "winner_name") {
       const getScoreTallySortValue = (battle: BattleRow) => {
         if (battle.is_promo) return "Unavailable";
+        if (battle.tally_str || battle.winner_name) return battle.tally_str || battle.winner_name;
         const hasVids = (battle.youtube_parts?.length ?? 0) > 0;
         if (!hasVids && (!battle.event_date || new Date(battle.event_date) < new Date())) return "Unreleased";
         if (!hasVids && battle.event_date && new Date(battle.event_date) > new Date()) return "Upcoming";
@@ -422,10 +423,10 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                         {battle.is_promo && (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-neutral-900 text-neutral-500 border-neutral-800 shrink-0">Unavailable</span>
                         )}
-                        {!battle.is_promo && !(battle.youtube_parts?.length ?? 0) && (!battle.event_date || new Date(battle.event_date) < new Date()) && (
+                        {!battle.is_promo && !battle.winner_name && !battle.tally_str && !(battle.youtube_parts?.length ?? 0) && (!battle.event_date || new Date(battle.event_date) < new Date()) && (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-amber-950/40 text-amber-500 border-amber-800/50 shrink-0">Unreleased</span>
                         )}
-                        {!battle.is_promo && !(battle.youtube_parts?.length ?? 0) && battle.event_date && new Date(battle.event_date) > new Date() && (
+                        {!battle.is_promo && !battle.winner_name && !battle.tally_str && !(battle.youtube_parts?.length ?? 0) && battle.event_date && new Date(battle.event_date) > new Date() && (
                           <span className="inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold font-mono tracking-widest border bg-sky-950/40 text-sky-400 border-sky-800/50 shrink-0">Upcoming</span>
                         )}
                         {!battle.is_promo && (battle.youtube_parts?.length ?? 0) > 0 && !battle.winner_name && !battle.tally_str && (
