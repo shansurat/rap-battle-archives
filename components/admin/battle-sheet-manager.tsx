@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import BattleForm from "@/components/admin/forms/battle-form";
 import { createBattleAction, updateBattleAction, deleteBattleAction } from "@/lib/actions/battles";
-import { Loader2, FileText, Users, SquarePlay, ExternalLink, ListChecks, Trash2 } from "@/components/ui/icons";
+import { Loader2, FileText, Users, SquarePlay, ExternalLink, ListChecks, Trash2, Video } from "@/components/ui/icons";
 import Link from "next/link";
 import Image from "next/image";
 import { useLeagueOptions } from "@/components/admin/fields/organization-dropdown";
@@ -23,6 +23,7 @@ import { useTournamentOptions } from "@/components/admin/fields/tournament-dropd
 import { useDivisionOptions } from "@/components/admin/fields/division-dropdown";
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 import { mapBattleRow, battleSelectQuery } from "@/lib/admin/mappers";
+import { NativeYoutubePlayer } from "@/components/global/native-youtube-player";
 
 
 export function BattleSheetManager() {
@@ -39,6 +40,9 @@ export function BattleSheetManager() {
   const [activeTab, setActiveTab] = useState<"details" | "participants" | "videos" | "judgements">("details");
   const [initialData, setInitialData] = useState<any>(null);
   const [isBattleLoading, setIsBattleLoading] = useState(false);
+  
+  const [showVideo, setShowVideo] = useState(false);
+  const [selectedVideoPart, setSelectedVideoPart] = useState<number>(0);
 
   const { isLoading: isLoadingOrgs } = useLeagueOptions();
   const { isLoading: isLoadingEvents } = useEventOptions();
@@ -91,6 +95,8 @@ export function BattleSheetManager() {
       setEditLogoPreview(null);
       setEditName("");
       setEditSlug("");
+      setShowVideo(false);
+      setSelectedVideoPart(0);
     }
   }, [isOpen]);
 
@@ -147,9 +153,19 @@ export function BattleSheetManager() {
                   </Link>
                 )}
                 {editId && (
-                  <button
-                    type="button"
-                    disabled={isDeleting}
+                  <>
+                    <button
+                      type="button"
+                      disabled={!(initialData?.youtube_parts?.length > 0)}
+                      onClick={() => setShowVideo(!showVideo)}
+                      className={`rounded-none h-9 w-9 flex items-center justify-center transition-all shrink-0 ${!(initialData?.youtube_parts?.length > 0) ? 'opacity-20 cursor-not-allowed text-neutral-600' : showVideo ? 'bg-white text-black opacity-100 hover:bg-neutral-200' : 'opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white'}`}
+                      title={!(initialData?.youtube_parts?.length > 0) ? "No video available" : showVideo ? "Hide Video" : "Show Video"}
+                    >
+                      <Video size={16} />
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeleting}
                     onClick={handleDelete}
                     className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-300 hover:bg-white text-black/10 shrink-0 disabled:opacity-20"
                     title="Delete Battle"
@@ -159,7 +175,8 @@ export function BattleSheetManager() {
                     ) : (
                       <Trash2 size={16} />
                     )}
-                  </button>
+                    </button>
+                  </>
                 )}
               </div>
             )}
@@ -206,6 +223,33 @@ export function BattleSheetManager() {
               </div>
             </div>
           </SheetHeader>
+
+          {showVideo && !isAdding && editId && (initialData?.youtube_parts?.length ?? 0) > 0 && (
+            <div className="border-b border-neutral-800 bg-black shrink-0 relative flex flex-col">
+              {initialData.youtube_parts.length > 1 && (
+                <div className="flex items-center justify-between px-3 py-1.5 border-b border-neutral-800 bg-neutral-950">
+                  <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-widest">Select Video Part</span>
+                  <select 
+                    className="bg-neutral-900 border border-neutral-700 text-xs text-neutral-200 px-2 py-1 rounded-none outline-none focus:ring-1 focus:ring-purple-500 max-w-[200px]"
+                    value={selectedVideoPart}
+                    onChange={(e) => setSelectedVideoPart(Number(e.target.value))}
+                  >
+                    {initialData.youtube_parts.map((part: any, idx: number) => (
+                      <option key={part.id} value={idx}>
+                        {part.part_label || `Part ${part.part_index || idx + 1}`}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              )}
+              <div className="w-full aspect-video relative">
+                <NativeYoutubePlayer 
+                  youtubeId={initialData.youtube_parts[selectedVideoPart]?.youtube_video?.youtube_id || initialData.youtube_parts[0]?.youtube_video?.youtube_id} 
+                  className="absolute inset-0 w-full h-full"
+                />
+              </div>
+            </div>
+          )}
 
           {!isAdding && editId && (
             <div className="flex border-b border-neutral-800 bg-black overflow-hidden relative shrink-0">
