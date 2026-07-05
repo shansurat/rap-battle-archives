@@ -67,19 +67,21 @@ export function BattleSheetManager() {
 
       if (e.key === "ArrowLeft") {
         e.preventDefault();
+        e.stopPropagation();
         if (playerRef.current) {
           playerRef.current.currentTime = Math.max(0, playerRef.current.currentTime - 5);
         }
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
+        e.stopPropagation();
         if (playerRef.current) {
           playerRef.current.currentTime = Math.min(playerRef.current.duration, playerRef.current.currentTime + 5);
         }
       }
     };
 
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
+    window.addEventListener("keydown", handleKeyDown, { capture: true });
+    return () => window.removeEventListener("keydown", handleKeyDown, { capture: true });
   }, [activeTab, showVideo]);
 
   const closeSheet = useCallback(() => {

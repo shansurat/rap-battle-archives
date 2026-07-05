@@ -2,7 +2,7 @@ import Link from "next/link";
 import { useState, useRef, useEffect } from "react";
 import { createPortal } from "react-dom";
 import { LoadingState } from "@/components/ui/loading-state";
-import { Video, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown, ExternalLink, Trophy, Play } from "@/components/ui/icons";
+import { Video, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown, ExternalLink, Trophy, Play, Gavel } from "@/components/ui/icons";
 import Image from "next/image";
 import { BattleRow, SortKey } from "@/types/admin";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
@@ -236,10 +236,10 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
       <button 
         type="button" 
         onClick={() => { setMissingJudgesFilter(!missingJudgesFilter); setPage(1); }} 
-        className={`px-3 py-1.5 rounded-none text-sm font-semibold transition-colors border ${missingJudgesFilter ? "bg-purple-900/40 text-purple-400 border-purple-800" : "bg-neutral-900 text-neutral-400 border-neutral-700 hover:bg-neutral-800 hover:text-neutral-300"}`}
-        title="Show battles that have a winner assigned but no judge votes"
+        className={`h-9 w-9 flex items-center justify-center shrink-0 rounded-none transition-colors border ${missingJudgesFilter ? "bg-purple-900/40 text-purple-400 border-purple-800" : "bg-neutral-900 text-neutral-400 border-neutral-700 hover:bg-neutral-800 hover:text-neutral-300"}`}
+        title="Toggle Missing Judges Filter (shows battles with a winner but no judge votes)"
       >
-        Missing Judges
+        <Gavel size={16} />
       </button>
       <button type="button" onClick={openAddSheet} className="bg-white text-black px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-neutral-200 transition-colors">Add New Battle</button>
     </div>
