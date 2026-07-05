@@ -193,6 +193,9 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
     return 0;
   });
 
+  const judgedCount = filteredBattles.filter((b) => (b as any).battle_judgments?.length > 0 || (b.tally_str && b.tally_str !== "0 - 0")).length;
+  const winnersCount = filteredBattles.filter((b) => b.winner_name && b.winner_name !== "Draw" && b.winner_name !== "Unjudged").length;
+
   const totalPages = filteredBattles.length ? Math.ceil(filteredBattles.length / pageSize) : 1;
   const currentPage = Math.min(page, totalPages);
   const paginatedBattles = filteredBattles.slice((currentPage - 1) * pageSize, currentPage * pageSize);
@@ -444,6 +447,13 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
             pageSize={pageSize}
             pageSizeOptions={pageSizeOptions}
             totalItems={filteredBattles.length}
+            customDetails={
+              <div className="flex items-center gap-3">
+                <span><span className="font-medium text-neutral-300">{judgedCount}</span> judged</span>
+                <span><span className="font-medium text-neutral-300">{winnersCount}</span> winners</span>
+                <span className="border-l border-neutral-700 pl-3"><span className="font-medium text-neutral-300">{filteredBattles.length}</span> records</span>
+              </div>
+            }
             onPageChange={setPage}
             onPageSizeChange={(nextPageSize) => {
               setPageSize(nextPageSize);
