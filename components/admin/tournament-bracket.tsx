@@ -9,6 +9,7 @@ interface TournamentBracketProps {
   tournamentBattles: any[];
   onRemoveBattle: (tbId: string) => void;
   onEditSlot: (tbId: string, stage: string, matchNumber: number | null) => void;
+  viewMode: "standard" | "split";
 }
 
 function computeBracketData(tournamentBattles: any[]) {
@@ -202,6 +203,8 @@ function computeBracketData(tournamentBattles: any[]) {
 
       const isWinner = (participants: any[]) => participants && participants.some((p: any) => p.isWinner);
 
+      const battleHasVotes = b.participants?.some((p: any) => (p.judgeVotes || 0) > 0);
+
       matches.push({
         roundIndex,
         order: index,
@@ -210,8 +213,16 @@ function computeBracketData(tournamentBattles: any[]) {
         _stage: b.stage,
         _match_number: b.match_number,
         sides: [
-          { title: formatTitle(sideA), isWinner: isWinner(sideA) },
-          { title: formatTitle(sideB), isWinner: isWinner(sideB) }
+          { 
+            title: formatTitle(sideA), 
+            isWinner: isWinner(sideA),
+            ...(battleHasVotes && { scores: [{ mainScore: sideA[0]?.judgeVotes || 0 }] })
+          },
+          { 
+            title: formatTitle(sideB), 
+            isWinner: isWinner(sideB),
+            ...(battleHasVotes && { scores: [{ mainScore: sideB[0]?.judgeVotes || 0 }] })
+          }
         ]
       });
     });
@@ -224,12 +235,12 @@ export function TournamentBracket({
   tournamentBattles,
   onRemoveBattle,
   onEditSlot,
+  viewMode
 }: TournamentBracketProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const leftContainerRef = useRef<HTMLDivElement>(null);
   const rightContainerRef = useRef<HTMLDivElement>(null);
 
-  const [viewMode, setViewMode] = useState<"standard" | "split">("standard");
   const [editSlotData, setEditSlotData] = useState<any>(null);
   const [editStage, setEditStage] = useState("");
   const [editMatchNumber, setEditMatchNumber] = useState("");
@@ -327,8 +338,8 @@ export function TournamentBracket({
     connectionLinesColor: '#3f3f46',
     connectionLinesWidth: 1,
     wrapperBorderColor: 'transparent',
-    highlightedPlayerTitleColor: '#ef4444',
-    highlightedConnectionLinesColor: '#ef4444',
+    highlightedPlayerTitleColor: '#a855f7',
+    highlightedConnectionLinesColor: '#a855f7',
     navButtonsPosition: 'hidden' as any,
     onMatchClick: (match: any) => {
       setEditSlotData(match);
@@ -385,10 +396,7 @@ export function TournamentBracket({
         }
         .bracket-rtl .player-title,
         .bracket-rtl .match-status,
-        .bracket-rtl .main-score,
-        .bracket-rtl .subscore,
-        .bracket-rtl .side-own-single-score,
-        .bracket-rtl .opponent-single-score,
+        .bracket-rtl .side-scores,
         .bracket-rtl .round-title {
           transform: scaleX(-1);
         }
@@ -402,24 +410,11 @@ export function TournamentBracket({
         }
       `}</style>
 
-      <div className="w-full h-full p-6 overflow-hidden relative">
-        <div className="absolute top-6 right-6 z-50 bg-neutral-900 border border-neutral-800 flex">
-          <button
-            onClick={() => setViewMode("standard")}
-            className={`px-3 py-1.5 text-xs font-semibold transition-colors ${viewMode === "standard" ? "bg-white text-black" : "text-neutral-400 hover:text-white"}`}
-          >
-            Standard View
-          </button>
-          <button
-            onClick={() => setViewMode("split")}
-            className={`px-3 py-1.5 text-xs font-semibold transition-colors border-l border-neutral-800 ${viewMode === "split" ? "bg-white text-black" : "text-neutral-400 hover:text-white"}`}
-          >
-            Split View
-          </button>
-        </div>
-
+      <div className="w-full h-full overflow-hidden relative">
         {viewMode === "standard" && (
-          <div ref={containerRef} className="w-full h-full min-h-[600px] bracketry-container" />
+          <div className="w-full h-full p-4 overflow-auto">
+            <div ref={containerRef} className="min-w-max min-h-[600px] bracketry-container" />
+          </div>
         )}
 
         {viewMode === "split" && (
@@ -431,8 +426,8 @@ export function TournamentBracket({
 
               <div className="w-64 shrink-0 bracket-root !border-none !bg-transparent relative z-10 px-4" style={{ minWidth: 0, minHeight: 0, height: '100%' }}>
                 {/* Simulated Round Title Area */}
-                <div className="round-titles-grid-item" style={{ gridColumn: '1 / -1', gridRow: 2, borderColor: 'transparent', paddingBottom: '1px' }}>
-                  <div className="round-title" style={{ fontFamily: 'inherit', color: '#a1a1aa', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.1em' }}>
+                <div className="round-titles-grid-item flex justify-center items-end w-full" style={{ gridColumn: '1 / -1', gridRow: 2, borderColor: 'transparent', paddingBottom: '1px' }}>
+                  <div className="round-title text-center font-bold" style={{ fontFamily: 'inherit', color: '#a855f7', fontSize: 11, textTransform: 'uppercase', letterSpacing: '0.1em', padding: '8px 20px' }}>
                     {splitData?.centerMatch?.stage || "Finals"}
                   </div>
                 </div>
@@ -459,6 +454,8 @@ export function TournamentBracket({
                       const isWinnerA = sideA.some((p: any) => p.isWinner);
                       const isWinnerB = sideB.some((p: any) => p.isWinner);
 
+                      const battleHasVotes = parts.some((p: any) => (p.judgeVotes || 0) > 0);
+
                       return (
                         <div className="rounded-lg p-5 w-full shadow-2xl relative">
                           <div className="absolute top-1/2 -translate-y-1/2 -left-4 w-4 h-px bg-neutral-600"></div>
@@ -467,12 +464,26 @@ export function TournamentBracket({
                           <div className="space-y-4">
                             {sideA.length > 0 || sideB.length > 0 ? (
                               <>
-                                <div className={`text-base font-black text-center tracking-tight leading-tight ${isWinnerA ? 'text-[#ef4444]' : 'text-white'}`}>
-                                  {sideA.length > 0 ? sideA.map((p: any) => p.billedAs || p.emceeName || "TBD").join(" / ") : "TBD"}
+                                <div className="flex flex-col items-center gap-1">
+                                  <div className={`text-base font-black text-center tracking-tight leading-tight ${isWinnerA ? 'text-[#a855f7]' : 'text-white'}`}>
+                                    {sideA.length > 0 ? sideA.map((p: any) => p.billedAs || p.emceeName || "TBD").join(" / ") : "TBD"}
+                                  </div>
+                                  {battleHasVotes && (
+                                    <span className="text-[10px] text-neutral-500 font-medium leading-none text-center">
+                                      {sideA[0]?.judgeVotes === 1 ? '1 vote' : `${sideA[0]?.judgeVotes || 0} votes`}
+                                    </span>
+                                  )}
                                 </div>
-                                <div className="text-[10px] text-neutral-700 text-center font-mono italic">VS</div>
-                                <div className={`text-base font-black text-center tracking-tight leading-tight ${isWinnerB ? 'text-[#ef4444]' : 'text-white'}`}>
-                                  {sideB.length > 0 ? sideB.map((p: any) => p.billedAs || p.emceeName || "TBD").join(" / ") : "TBD"}
+                                <div className="text-[10px] text-neutral-700 text-center font-mono italic my-1">VS</div>
+                                <div className="flex flex-col items-center gap-1">
+                                  {battleHasVotes && (
+                                    <span className="text-[10px] text-neutral-500 font-medium leading-none text-center">
+                                      {sideB[0]?.judgeVotes === 1 ? '1 vote' : `${sideB[0]?.judgeVotes || 0} votes`}
+                                    </span>
+                                  )}
+                                  <div className={`text-base font-black text-center tracking-tight leading-tight ${isWinnerB ? 'text-[#a855f7]' : 'text-white'}`}>
+                                    {sideB.length > 0 ? sideB.map((p: any) => p.billedAs || p.emceeName || "TBD").join(" / ") : "TBD"}
+                                  </div>
                                 </div>
                               </>
                             ) : (

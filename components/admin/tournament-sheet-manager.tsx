@@ -179,6 +179,8 @@ export function TournamentSheetManager() {
   const [generateError, setGenerateError] = useState<string | null>(null);
   const [generateResult, setGenerateResult] = useState<{ assigned: number; skipped: number } | null>(null);
 
+  const [bracketViewMode, setBracketViewMode] = useState<"standard" | "split">("standard");
+
   const { isLoading: isLoadingOrgs } = useLeagueOptions();
   const { isLoading: isLoadingSeries } = useTournamentSeriesOptions();
   const { isLoading: isLoadingEvents } = useEventOptions();
@@ -262,6 +264,9 @@ export function TournamentSheetManager() {
             battle_youtube_parts(
               part_index,
               youtube_video:youtube_videos(youtube_id)
+            ),
+            battle_judgments(
+              voted_for_team
             )
           )
         `)
@@ -304,12 +309,19 @@ export function TournamentSheetManager() {
           youtube_id: primaryVideo?.youtube_id || null,
           match_format: battle.match_format,
           battle_tags: (battle.battle_tags || []).map((t: any) => (Array.isArray(t.tag) ? t.tag[0]?.name : t.tag?.name)).filter(Boolean),
-          participants: (battle.battle_participants || []).map((p: any) => ({
-            billedAs: p.billed_as,
-            teamSide: p.team_side,
-            isWinner: Array.isArray(battle.winner) ? battle.winner.includes(p.team_side) : false,
-            emceeName: p.emcee?.stage_name || p.emcee?.real_name
-          })),
+          participants: (battle.battle_participants || []).map((p: any) => {
+            const judgeVotes = (battle.battle_judgments || []).filter(
+              (j: any) => j.voted_for_team?.toLowerCase() === p.team_side?.toLowerCase()
+            ).length;
+
+            return {
+              billedAs: p.billed_as,
+              teamSide: p.team_side,
+              isWinner: Array.isArray(battle.winner) ? battle.winner.includes(p.team_side) : false,
+              emceeName: p.emcee?.stage_name || p.emcee?.real_name,
+              judgeVotes
+            };
+          }),
           isEmpty: false,
         };
       });
@@ -781,9 +793,23 @@ export function TournamentSheetManager() {
 
           {activeTab === "bracket" && !isAdding && (
             <div className="flex flex-col h-full overflow-hidden">
-              <div className="flex items-center justify-between p-6 pb-4 border-b border-neutral-900 shrink-0">
+              <div className="flex items-center justify-between p-4 border-b border-neutral-900 shrink-0">
                 <h3 className="text-xs font-black uppercase tracking-widest text-neutral-400">Visual Tournament Bracket</h3>
                 <div className="flex items-center gap-2">
+                  <div className="bg-neutral-900 border border-neutral-800 flex mr-2">
+                    <button
+                      onClick={() => setBracketViewMode("standard")}
+                      className={`px-3 py-1.5 text-xs font-semibold transition-colors ${bracketViewMode === "standard" ? "bg-white text-black" : "text-neutral-400 hover:text-white"}`}
+                    >
+                      Standard View
+                    </button>
+                    <button
+                      onClick={() => setBracketViewMode("split")}
+                      className={`px-3 py-1.5 text-xs font-semibold transition-colors border-l border-neutral-800 ${bracketViewMode === "split" ? "bg-white text-black" : "text-neutral-400 hover:text-white"}`}
+                    >
+                      Split View
+                    </button>
+                  </div>
                   <button
                     type="button"
                     onClick={() => setShowReorderDialog(true)}
@@ -813,6 +839,7 @@ export function TournamentSheetManager() {
                   tournamentBattles={tournamentBattles || []}
                   onRemoveBattle={handleRemoveBattle}
                   onEditSlot={handleEditSlot}
+                  viewMode={bracketViewMode}
                 />
               </div>
 
