@@ -435,8 +435,8 @@ export function BattleContent({
 
   const tabs = [
     { id: "overview", label: "Overview", icon: AlignLeft },
-    { id: "intel", label: "Intel", icon: Info },
     ...(isUploaded ? [{ id: "watch", label: "Watch", icon: SquarePlay }] : []),
+    { id: "intel", label: "Full Details", icon: Info },
   ];
 
   const winnerDisplay = useMemo(() => {

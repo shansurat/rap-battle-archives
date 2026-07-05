@@ -24,7 +24,8 @@ export function BattleTabs({ tabs, activeTab, changeTab }: BattleTabsProps) {
             "relative pb-2 text-[11px] font-bold uppercase tracking-widest transition-colors whitespace-nowrap",
             activeTab === tab.id
               ? "text-foreground"
-              : "text-muted-foreground hover:text-foreground"
+              : "text-muted-foreground hover:text-foreground",
+            tab.id === "intel" && "ml-auto"
           )}
         >
           {tab.label}
