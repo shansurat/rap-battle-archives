@@ -5,6 +5,7 @@ import Image from "next/image";
 import { formatDate, formatMatchFormat, getStorageUrl } from "@/lib/utils";
 import { BattleData, OrgStats } from "./types";
 import { SquareUser } from "@/components/ui/icons";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface IntelTabProps {
   battle: BattleData;
@@ -14,9 +15,21 @@ interface IntelTabProps {
   judgments?: any[];
   judgeStats?: any;
   winnerDisplay?: any;
+  emceeLeagueStats?: Record<string, number>;
+  emceeOverallStats?: Record<string, number>;
 }
 
 import { IntelRow } from "@/components/ui/intel-row";
+
+// Helper for ordinal numbers with superscript
+function formatOrdinal(n: number) {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  const suffix = (s[(v - 20) % 10] || s[v] || s[0]);
+  return (
+    <>{n}<sup>{suffix}</sup></>
+  );
+}
 
 export function IntelTab({
   battle,
@@ -28,7 +41,9 @@ export function IntelTab({
   judgeStats = {},
   winnerDisplay,
   scoreDisplay,
-  teamList = []
+  teamList = [],
+  emceeLeagueStats = {},
+  emceeOverallStats = {}
 }: any) {
 
   return (
@@ -129,6 +144,82 @@ export function IntelTab({
                   </div>
                 )}
               </div>
+            </div>
+          </IntelRow>
+        )}
+
+        {/* Emcees */}
+        {teamList && teamList.length > 0 && (
+          <IntelRow label="Emcees">
+            <div className="flex flex-col gap-3 mt-0.5">
+              {teamList.map((team: any[], tIdx: number) => (
+                <div key={tIdx} className="flex flex-col gap-3">
+                  {team.map((p: any, pIdx: number) => {
+                    const stageName = p.billed_as || p.emcee?.stage_name || "Unknown";
+                    const slug = p.emcee?.slug;
+                    const avatarPath = p.emcee?.avatar?.storage_path;
+                    const stats = p.emcee?.id ? emceeLeagueStats[p.emcee.id] : null;
+                    const overallStats = p.emcee?.id ? emceeOverallStats[p.emcee.id] : null;
+
+                    return (
+                      <div key={pIdx} className="flex items-center gap-3 group min-w-0">
+                        {slug ? (
+                          <Link href={`/emcee/${slug}`} className="relative w-10 h-10 rounded-none overflow-hidden shrink-0 bg-card border border-border group-hover:border-foreground/40 transition-colors">
+                            {avatarPath ? (
+                              <Image src={getStorageUrl(avatarPath)} alt={stageName} fill className="object-cover" />
+                            ) : (
+                              <div className="w-full h-full bg-neutral-800 flex items-center justify-center transition-colors">
+                                <SquareUser size={14} className="text-neutral-500" />
+                              </div>
+                            )}
+                          </Link>
+                        ) : (
+                          <div className="relative w-10 h-10 rounded-none overflow-hidden shrink-0 bg-card border border-border transition-colors">
+                            <div className="w-full h-full bg-neutral-800 flex items-center justify-center transition-colors">
+                              <SquareUser size={14} className="text-neutral-500" />
+                            </div>
+                          </div>
+                        )}
+
+                        <div className="flex flex-col gap-1 min-w-0">
+                          <div className="flex items-center gap-1.5 flex-wrap">
+                            {slug ? (
+                              <Link href={`/emcee/${slug}`} className="text-[13px] sm:text-sm font-medium text-foreground/90 hover:text-foreground transition-colors truncate">
+                                {stageName}
+                              </Link>
+                            ) : (
+                              <span className="text-[13px] sm:text-sm font-medium truncate text-foreground/90">
+                                {stageName}
+                              </span>
+                            )}
+                            {stats !== undefined && stats !== null && stats > 0 && (
+                              <TooltipProvider delayDuration={200}>
+                                <Tooltip>
+                                  <TooltipTrigger asChild>
+                                    <span className="text-[11px] text-muted-foreground/60 cursor-help select-none">
+                                      ▪ {formatOrdinal(stats)} battle in the league
+                                      {overallStats !== undefined && overallStats !== null && overallStats > 0 && (
+                                        <>, {formatOrdinal(overallStats)} battle recorded</>
+                                      )}
+                                    </span>
+                                  </TooltipTrigger>
+                                  <TooltipContent side="right" sideOffset={8} className="bg-neutral-900 border border-neutral-700 text-neutral-300 shadow-xl rounded-md text-[10px] font-medium px-2.5 py-1.5">
+                                    <p>Tryout matches are not included in this count.</p>
+                                  </TooltipContent>
+                                </Tooltip>
+                              </TooltipProvider>
+                            )}
+
+                          </div>
+                        </div>
+                      </div>
+                    );
+                  })}
+                  {tIdx < teamList.length - 1 && (
+                    <div className="text-[10px] font-black text-muted-foreground/40 px-2 uppercase my-0.5 tracking-widest">vs</div>
+                  )}
+                </div>
+              ))}
             </div>
           </IntelRow>
         )}

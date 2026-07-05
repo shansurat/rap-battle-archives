@@ -210,6 +210,8 @@ export function BattleContent({
 
   const [activeTab, setActiveTab] = useState("overview");
   const [judgeStats, setJudgeStats] = useState<Record<string, { fought: number; judged: number }>>({});
+  const [emceeLeagueStats, setEmceeLeagueStats] = useState<Record<string, number>>({});
+  const [emceeOverallStats, setEmceeOverallStats] = useState<Record<string, number>>({});
 
   const computedCoverImageUrl = battle?.cover_image?.public_url || null;
   const computedPrimaryVideo = useMemo(() => {
@@ -281,6 +283,7 @@ export function BattleContent({
     fetchJudgeStats();
   }, [battle?.battle_judgments, supabase]);
 
+
   const changeTab = (tab: string) => {
     setActiveTab(tab);
   };
@@ -345,6 +348,78 @@ export function BattleContent({
     }, {});
     return Object.keys(teams).sort().map(side => teams[side]);
   }, [battle]);
+
+  useEffect(() => {
+    if (!battle || !battle.event?.organization?.id || !teamList) return;
+    
+    const emceeIds = teamList.flat().map((p: any) => p.emcee?.id).filter(Boolean);
+    if (emceeIds.length === 0) return;
+    
+    const orgId = battle.event.organization.id;
+    const currentDateStr = battle.event.date || battle.created_at;
+    const currentDate = new Date(typeof currentDateStr === 'string' ? currentDateStr.replace(" ", "T") : currentDateStr);
+
+    const fetchLeagueStats = async () => {
+      try {
+        const { data, error } = await supabase
+          .from("battle_participants")
+          .select(`
+            emcee_id,
+            battle:battle_id (
+              id,
+              is_tryout,
+              created_at,
+              event:event_id (
+                date,
+                organization_id,
+                parent_event:parent_event_id (
+                  organization_id
+                )
+              )
+            )
+          `)
+          .in("emcee_id", emceeIds);
+          
+        if (error) throw error;
+        
+        const leagueStats: Record<string, number> = {};
+        const overallStats: Record<string, number> = {};
+        
+        emceeIds.forEach((id: string) => {
+          const allMatches = (data || []).filter((row: any) => {
+            if (row.emcee_id !== id) return false;
+            const b = Array.isArray(row.battle) ? row.battle[0] : row.battle;
+            if (!b) return false;
+            
+            // Filter out tryouts
+            if (b.is_tryout) return false;
+            
+            // Only count battles that occurred on or before the current battle
+            const bDateStr = b.event?.date || b.created_at;
+            const bDate = new Date(typeof bDateStr === 'string' ? bDateStr.replace(" ", "T") : bDateStr);
+            return bDate <= currentDate;
+          });
+          
+          overallStats[id] = allMatches.length;
+
+          const leagueMatches = allMatches.filter((row: any) => {
+            const b = Array.isArray(row.battle) ? row.battle[0] : row.battle;
+            const bOrgId = b.event?.organization_id || b.event?.parent_event?.organization_id;
+            return bOrgId === orgId;
+          });
+          
+          leagueStats[id] = leagueMatches.length;
+        });
+        
+        setEmceeLeagueStats(leagueStats);
+        setEmceeOverallStats(overallStats);
+      } catch (err: any) {
+        console.error("Error fetching emcee league stats:", err);
+      }
+    };
+    
+    fetchLeagueStats();
+  }, [battle, teamList, supabase]);
 
   const judgments = useMemo(() => battle?.battle_judgments || [], [battle]);
 
@@ -635,44 +710,49 @@ export function BattleContent({
         </div>
       ) : (
         <>
-          <TooltipProvider>
-            <Tooltip>
-              <TooltipTrigger asChild>
-                <div 
-                  className={cn(
-                    "bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1 cursor-default",
-                    !(() => {
-                      const totalDuration = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0) || 0;
-                      return totalDuration > 0;
-                    })() && "col-span-2"
-                  )}
-                >
-                  <span className="text-xl font-black text-foreground tracking-tight">
-                    {(() => {
-                      const totalViewsFallback = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.view_count || 0), 0) || 0;
-                      const views = battle.view_count || totalViewsFallback || 0;
-                      if (views >= 1000000) return `${(views / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
-                      if (views >= 1000) return `${(views / 1000).toFixed(0)}K`;
-                      return String(views);
-                    })()}
-                  </span>
-                  <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Views</span>
-                </div>
-              </TooltipTrigger>
-              {(() => {
-                const primaryVid = battle.battle_youtube_parts?.[0]?.youtube_video;
-                const vid = Array.isArray(primaryVid) ? primaryVid[0] : primaryVid;
-                if (vid?.updated_at) {
-                  return (
-                    <TooltipContent side="bottom" className="bg-neutral-900 border border-neutral-700 text-neutral-300 shadow-xl rounded-md text-[10px] font-medium px-2.5 py-1.5">
-                      <p>Last updated {formatDistanceToNow(new Date(vid.updated_at))} ago</p>
-                    </TooltipContent>
-                  );
-                }
-                return null;
-              })()}
-            </Tooltip>
-          </TooltipProvider>
+          {(() => {
+            const primaryVid = battle.battle_youtube_parts?.[0]?.youtube_video;
+            const vid = Array.isArray(primaryVid) ? primaryVid[0] : primaryVid;
+            const hasUpdate = !!vid?.updated_at;
+            
+            const ViewsContent = (
+              <div 
+                className={cn(
+                  "bg-card/40 border border-border/30 rounded-md p-3 flex flex-col items-center justify-center gap-1 cursor-default",
+                  !(() => {
+                    const totalDuration = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0) || 0;
+                    return totalDuration > 0;
+                  })() && "col-span-2"
+                )}
+              >
+                <span className="text-xl font-black text-foreground tracking-tight">
+                  {(() => {
+                    const totalViewsFallback = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.view_count || 0), 0) || 0;
+                    const views = battle.view_count || totalViewsFallback || 0;
+                    if (views >= 1000000) return `${(views / 1000000).toFixed(1).replace(/\.0$/, "")}M`;
+                    if (views >= 1000) return `${(views / 1000).toFixed(0)}K`;
+                    return String(views);
+                  })()}
+                </span>
+                <span className="text-[9px] uppercase tracking-wider text-muted-foreground/60 font-medium">Views</span>
+              </div>
+            );
+
+            if (!hasUpdate) return ViewsContent;
+
+            return (
+              <TooltipProvider delayDuration={200}>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    {ViewsContent}
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="bg-neutral-900 border border-neutral-700 text-neutral-300 shadow-xl rounded-md text-[10px] font-medium px-2.5 py-1.5">
+                    <p>Last updated {formatDistanceToNow(new Date(vid.updated_at))} ago</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            );
+          })()}
 
           {(() => {
             const totalDuration = battle.battle_youtube_parts?.reduce((sum: number, p: any) => sum + (p.youtube_video?.duration_seconds || 0), 0) || 0;
@@ -797,6 +877,8 @@ export function BattleContent({
             winnerDisplay={winnerDisplay}
             scoreDisplay={formattedScoreDisplay}
             teamList={teamList}
+            emceeLeagueStats={emceeLeagueStats}
+            emceeOverallStats={emceeOverallStats}
           />
         )}
       </div>

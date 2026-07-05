@@ -18,6 +18,16 @@ interface OverviewTabProps {
   judgeStats?: Record<string, { fought: number; judged: number }>;
 }
 
+// Helper for ordinal numbers with superscript
+function formatOrdinal(n: number) {
+  const s = ["th", "st", "nd", "rd"];
+  const v = n % 100;
+  const suffix = (s[(v - 20) % 10] || s[v] || s[0]);
+  return (
+    <>{n}<sup>{suffix}</sup></>
+  );
+}
+
 export function OverviewTab({
   battle,
   teamList,
@@ -234,16 +244,18 @@ export function OverviewTab({
                         )}
                       </div>
                       <div className="flex flex-col flex-1 min-w-0 justify-center">
-                        <div className="flex items-center gap-2">
-                          <span className={cn(
-                            "text-base font-bold text-foreground truncate transition-colors tracking-tight",
-                            nameTintClasses
-                          )}>
-                            {p.billed_as || p.emcee?.stage_name}
-                          </span>
-                          {isWinner && (
-                            <Trophy className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
-                          )}
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <div className="flex items-center gap-1.5 min-w-0">
+                            <span className={cn(
+                              "text-base font-bold text-foreground truncate transition-colors tracking-tight",
+                              nameTintClasses
+                            )}>
+                              {p.billed_as || p.emcee?.stage_name}
+                            </span>
+                            {isWinner && (
+                              <Trophy className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
+                            )}
+                          </div>
                         </div>
                         {p.billed_as && p.billed_as !== p.emcee?.stage_name && (
                           <div className="text-[10px] text-muted-foreground italic truncate mt-0.5">
@@ -304,6 +316,12 @@ export function OverviewTab({
             <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
               Verdict
             </h2>
+
+            <div className="flex items-center gap-4 border-b border-border/30 pb-4">
+              <h2 className="text-sm font-black tracking-[0.2em] text-muted-foreground uppercase flex items-center gap-2">
+                Overview
+              </h2>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {/* Column 1: Final Verdict */}

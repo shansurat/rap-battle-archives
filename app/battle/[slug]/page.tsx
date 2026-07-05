@@ -61,6 +61,7 @@ async function BattlePageFetcher({
           view_count, 
           duration_seconds,
           published_at,
+          updated_at,
           youtube_video_transcriptions(full_text, utterances, words),
           video_chapters(*)
         )
