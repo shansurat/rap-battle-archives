@@ -326,6 +326,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
           battle_id: createdBattle.id,
           judge_id: judgeId,
           voted_for_team: j.voted_for_team,
+          sort_order: jPayload.length,
         });
       }
     }
@@ -864,6 +865,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
           battle_id,
           judge_id: judgeId,
           voted_for_team: j.voted_for_team,
+          sort_order: jPayload.length,
         });
       }
     }

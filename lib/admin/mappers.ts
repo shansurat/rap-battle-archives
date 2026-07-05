@@ -19,7 +19,7 @@ export const battleSelectQuery = `
   host:emcees(id, stage_name),
   battle_participants(id, emcee_id, team_side, billed_as, representing_organization_id, is_unofficial, emcee:emcees(id, stage_name, real_name, slug)),
   battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at)),
-  battle_judgments(id, voted_for_team, judge_id, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name))),
+  battle_judgments(id, voted_for_team, judge_id, sort_order, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name))),
   poster:images!poster_id(id, public_url, alt_text, caption, credit, source_url),
   cover_image:images!cover_image_id(id, public_url, alt_text, caption, credit, source_url)
 `;
@@ -205,7 +205,8 @@ export function mapBattleRow(row: any): BattleRow {
         guest_name: j.judge?.guest_name || "",
         voted_for_team: j.voted_for_team || "a",
         emcee_name: j.judge?.emcee?.stage_name || "",
+        sort_order: j.sort_order || 0,
       };
-    }),
+    }).sort((a: any, b: any) => (a.sort_order || 0) - (b.sort_order || 0)),
   };
 }

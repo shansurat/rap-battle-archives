@@ -1,7 +1,6 @@
 import { useFormContext, useFieldArray } from "react-hook-form";
-import { Plus, X, ListChecks } from "@/components/ui/icons";
+import { Plus, X, ListChecks, GripVertical } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
 import {
   Select,
   SelectContent,
@@ -12,22 +11,169 @@ import {
 import JudgeField from "@/components/admin/fields/judge-field";
 import { BattleFormInitialValues } from "@/types/admin/battle-form";
 
+import {
+  DndContext,
+  closestCenter,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragEndEvent,
+} from "@dnd-kit/core";
+import {
+  SortableContext,
+  sortableKeyboardCoordinates,
+  verticalListSortingStrategy,
+  useSortable,
+} from "@dnd-kit/sortable";
+import { CSS } from "@dnd-kit/utilities";
+
+interface SortableJudgeRowProps {
+  id: string;
+  index: number;
+  sideNames: { value: string; label: string }[];
+  setEmceeNames: React.Dispatch<React.SetStateAction<Record<string, string>>>;
+  removeJudgment: (index: number) => void;
+}
+
+function SortableJudgeRow({
+  id,
+  index,
+  sideNames,
+  setEmceeNames,
+  removeJudgment,
+}: SortableJudgeRowProps) {
+  const { watch, setValue } = useFormContext<BattleFormInitialValues>();
+  const judgeType = watch(`battle_judgments.${index}.judge_type`) || "emcee";
+
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    transform,
+    transition,
+    isDragging,
+  } = useSortable({ id });
+
+  const style = {
+    transform: CSS.Transform.toString(transform),
+    transition,
+    zIndex: isDragging ? 10 : 1,
+    opacity: isDragging ? 0.8 : 1,
+  };
+
+  return (
+    <div
+      ref={setNodeRef}
+      style={style}
+      className={`flex items-center gap-3 bg-neutral-950 p-2 rounded-md border ${
+        isDragging ? "border-purple-500/50" : "border-transparent"
+      }`}
+    >
+      {/* Drag Handle */}
+      <div
+        className="shrink-0 text-neutral-600 hover:text-neutral-400 cursor-grab active:cursor-grabbing p-1"
+        {...attributes}
+        {...listeners}
+      >
+        <GripVertical size={16} />
+      </div>
+
+      {/* Judge */}
+      <div className="flex-1 min-w-0">
+        <JudgeField
+          judgeType={judgeType}
+          emceeId={watch(`battle_judgments.${index}.emcee_id`) || ""}
+          guestName={watch(`battle_judgments.${index}.guest_name`) || ""}
+          onJudgeTypeChange={(type) => {
+            setValue(`battle_judgments.${index}.judge_type`, type, { shouldDirty: true });
+          }}
+          onEmceeIdChange={(val) => {
+            setValue(`battle_judgments.${index}.emcee_id`, val, { shouldDirty: true });
+          }}
+          onGuestNameChange={(val) => {
+            setValue(`battle_judgments.${index}.guest_name`, val, { shouldDirty: true });
+          }}
+          onEmceeSelect={(emcee) => {
+            if (emcee) {
+              setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
+            }
+          }}
+        />
+      </div>
+
+      <div className="shrink-0 text-[10px] font-normal text-neutral-500 uppercase tracking-widest px-1">
+        voted for
+      </div>
+
+      {/* Voted For Side Selection */}
+      <div className="flex-1 min-w-0">
+        <Select
+          value={watch(`battle_judgments.${index}.voted_for_team`) || "a"}
+          onValueChange={(val) => {
+            setValue(`battle_judgments.${index}.voted_for_team`, val, { shouldDirty: true });
+          }}
+        >
+          <SelectTrigger className="h-9 bg-black border-neutral-800 text-xs text-white">
+            <SelectValue placeholder="Vote Selection" />
+          </SelectTrigger>
+          <SelectContent className="z-[130]">
+            {sideNames.map((sideOpt) => (
+              <SelectItem key={sideOpt.value} value={sideOpt.value}>
+                {sideOpt.label}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      {/* Remove Button */}
+      <div className="shrink-0">
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          className="h-8 w-8 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 rounded-none transition-all"
+          onClick={() => removeJudgment(index)}
+        >
+          <X size={16} />
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 interface BattleJudgementsFieldsProps {
   sideNames: { value: string; label: string }[];
   setEmceeNames: React.Dispatch<React.SetStateAction<Record<string, string>>>;
 }
 
 export function BattleJudgementsFields({ sideNames, setEmceeNames }: BattleJudgementsFieldsProps) {
-  const { control, watch, setValue } = useFormContext<BattleFormInitialValues>();
+  const { control } = useFormContext<BattleFormInitialValues>();
 
   const {
     fields: judgmentFields,
     append: appendJudgment,
     remove: removeJudgment,
+    move: moveJudgment,
   } = useFieldArray({
     control,
     name: "battle_judgments",
   });
+
+  const sensors = useSensors(
+    useSensor(PointerSensor),
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+  );
+
+  const handleDragEnd = (event: DragEndEvent) => {
+    const { active, over } = event;
+    if (over && active.id !== over.id) {
+      const oldIndex = judgmentFields.findIndex((f) => f.id === active.id);
+      const newIndex = judgmentFields.findIndex((f) => f.id === over.id);
+      moveJudgment(oldIndex, newIndex);
+    }
+  };
 
   return (
     <section id="battle-form-judgments-section" className="space-y-6">
@@ -47,78 +193,31 @@ export function BattleJudgementsFields({ sideNames, setEmceeNames }: BattleJudge
           </div>
         )}
 
-        <div className="space-y-4">
-          {judgmentFields.map((field, index) => {
-            const judgeType = watch(`battle_judgments.${index}.judge_type`) || "emcee";
-            return (
-              <div
-                key={field.id}
-                className="flex items-center gap-3"
-              >
-                {/* Judge */}
-                <div className="flex-1 min-w-0">
-                  <JudgeField
-                    judgeType={judgeType}
-                    emceeId={watch(`battle_judgments.${index}.emcee_id`) || ""}
-                    guestName={watch(`battle_judgments.${index}.guest_name`) || ""}
-                    onJudgeTypeChange={(type) => {
-                      setValue(`battle_judgments.${index}.judge_type`, type, { shouldDirty: true });
-                    }}
-                    onEmceeIdChange={(val) => {
-                      setValue(`battle_judgments.${index}.emcee_id`, val, { shouldDirty: true });
-                    }}
-                    onGuestNameChange={(val) => {
-                      setValue(`battle_judgments.${index}.guest_name`, val, { shouldDirty: true });
-                    }}
-                    onEmceeSelect={(emcee) => {
-                      if (emcee) {
-                        setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
-                      }
-                    }}
+        {judgmentFields.length > 0 && (
+          <DndContext
+            sensors={sensors}
+            collisionDetection={closestCenter}
+            onDragEnd={handleDragEnd}
+          >
+            <SortableContext
+              items={judgmentFields.map((f) => f.id)}
+              strategy={verticalListSortingStrategy}
+            >
+              <div className="space-y-2">
+                {judgmentFields.map((field, index) => (
+                  <SortableJudgeRow
+                    key={field.id}
+                    id={field.id}
+                    index={index}
+                    sideNames={sideNames}
+                    setEmceeNames={setEmceeNames}
+                    removeJudgment={removeJudgment}
                   />
-                </div>
-
-                <div className="shrink-0 text-[10px] font-normal text-neutral-500 uppercase tracking-widest px-1">
-                  voted for
-                </div>
-
-                {/* Voted For Side Selection */}
-                <div className="flex-1 min-w-0">
-                  <Select
-                    value={watch(`battle_judgments.${index}.voted_for_team`) || "a"}
-                    onValueChange={(val) => {
-                      setValue(`battle_judgments.${index}.voted_for_team`, val, { shouldDirty: true });
-                    }}
-                  >
-                    <SelectTrigger className="h-9 bg-black border-neutral-800 text-xs text-white">
-                      <SelectValue placeholder="Vote Selection" />
-                    </SelectTrigger>
-                    <SelectContent className="z-[130]">
-                      {sideNames.map((sideOpt) => (
-                        <SelectItem key={sideOpt.value} value={sideOpt.value}>
-                          {sideOpt.label}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {/* Remove Button */}
-                <div className="shrink-0">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    className="h-8 w-8 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 rounded-none transition-all"
-                    onClick={() => removeJudgment(index)}
-                  >
-                    <X size={16} />
-                  </Button>
-                </div>
+                ))}
               </div>
-            );
-          })}
-        </div>
+            </SortableContext>
+          </DndContext>
+        )}
 
         <div className="pt-2">
           <Button
@@ -131,6 +230,7 @@ export function BattleJudgementsFields({ sideNames, setEmceeNames }: BattleJudge
                 emcee_id: "",
                 guest_name: "",
                 voted_for_team: sideNames[0]?.value || "a",
+                sort_order: judgmentFields.length,
               });
             }}
           >

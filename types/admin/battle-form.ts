@@ -69,6 +69,7 @@ export interface BattleFormInitialValues {
     guest_name: string;
     voted_for_team: string;
     emcee_name?: string | null;
+    sort_order?: number;
   }[];
   updated_at?: string;
 }
