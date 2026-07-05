@@ -151,7 +151,9 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
         (battle.visual_title && battle.visual_title.toLowerCase().includes(q)) ||
         (battle.slug && battle.slug.toLowerCase().includes(q)) ||
         (battle.event?.event_name && battle.event.event_name.toLowerCase().includes(q)) ||
-        (battle.tournament?.name && battle.tournament.name.toLowerCase().includes(q))
+        (battle.tournament?.name && battle.tournament.name.toLowerCase().includes(q)) ||
+        (battle.event_date && (battle.event_date.toLowerCase().includes(q) || formatHumanReadableDate(battle.event_date).toLowerCase().includes(q))) ||
+        (battle.broadcast_date && (battle.broadcast_date.toLowerCase().includes(q) || formatHumanReadableDate(battle.broadcast_date).toLowerCase().includes(q)))
       );
     });
   }
