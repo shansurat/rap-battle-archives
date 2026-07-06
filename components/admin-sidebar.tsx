@@ -19,6 +19,7 @@ import {
   Trophy,
   Users,
   SquarePlay,
+  Video,
   Circle,
   type LucideIcon,
 } from "@/components/ui/icons";
@@ -60,6 +61,7 @@ const sidebarGroups = [
     links: [
       { href: "/admin/battles", label: "Battles", icon: Swords },
       { href: "/admin/youtube-videos", label: "Videos", icon: SquarePlay },
+      { href: "/admin/youtube-channels", label: "Channels", icon: Video },
     ],
   },
   {
