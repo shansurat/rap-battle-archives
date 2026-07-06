@@ -1,5 +1,5 @@
 -- Create youtube_channels table
-CREATE TABLE public.youtube_channels (
+CREATE TABLE IF NOT EXISTS public.youtube_channels (
     id text NOT NULL DEFAULT generate_prefixed_id('ytc'::text, 8),
     channel_id text UNIQUE NOT NULL,
     channel_title text NOT NULL,
@@ -16,16 +16,19 @@ CREATE TABLE public.youtube_channels (
     CONSTRAINT youtube_channels_pkey PRIMARY KEY (id)
 );
 
--- Add trigger for updated_at
+-- Add trigger for updated_at (drop first to prevent duplicate trigger error)
+DROP TRIGGER IF EXISTS update_youtube_channels_updated_at ON public.youtube_channels;
 CREATE TRIGGER update_youtube_channels_updated_at BEFORE UPDATE ON public.youtube_channels FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
 -- Enable RLS
 ALTER TABLE public.youtube_channels ENABLE ROW LEVEL SECURITY;
 
--- Read policies for public
+-- Read policies for public (drop first to prevent duplicate policy error)
+DROP POLICY IF EXISTS "Allow public read access to youtube_channels" ON public.youtube_channels;
 CREATE POLICY "Allow public read access to youtube_channels" ON public.youtube_channels FOR SELECT USING (true);
 
--- Write policies for superadmin only
+-- Write policies for superadmin only (drop first to prevent duplicate policy error)
+DROP POLICY IF EXISTS "Superadmins access to youtube_channels" ON public.youtube_channels;
 CREATE POLICY "Superadmins access to youtube_channels" ON public.youtube_channels FOR ALL USING (
   EXISTS (
     SELECT 1 FROM public.profiles 
@@ -35,4 +38,5 @@ CREATE POLICY "Superadmins access to youtube_channels" ON public.youtube_channel
 );
 
 -- Link youtube_videos to youtube_channels
-ALTER TABLE public.youtube_videos ADD COLUMN youtube_channel_id text REFERENCES public.youtube_channels(id) ON DELETE SET NULL;
+ALTER TABLE public.youtube_videos ADD COLUMN IF NOT EXISTS youtube_channel_id text REFERENCES public.youtube_channels(id) ON DELETE SET NULL;
+
