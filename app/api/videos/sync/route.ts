@@ -11,7 +11,7 @@ export async function POST(request: Request) {
     // 1. Auth Check (Optional but recommended for Admin endpoints)
     const supabaseServer = await createClient();
     const { data: { user } } = await supabaseServer.auth.getUser();
-    
+
     // You might want to check for admin role here if you have one
     if (!user) {
       // Also allow cron secret if needed
@@ -26,7 +26,7 @@ export async function POST(request: Request) {
     const { videoId, videoIds, all = false, age } = body;
 
     const supabase = createAdminClient();
-    
+
     if (videoId) {
       // Sync specific video
       const { data: video, error: fetchError } = await supabase
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       }
 
       const youtubeData = await getYoutubeVideoDetails(video.youtube_id);
-      
+
       const payload = {
         youtube_title: youtubeData.title,
         youtube_description: youtubeData.description,
@@ -58,8 +58,8 @@ export async function POST(request: Request) {
 
       if (updateError) throw updateError;
 
-      revalidateTag("battles", {});
-      revalidateTag("emcees", {});
+      revalidateTag("battles", "max");
+      revalidateTag("emcees", "max");
 
       return NextResponse.json({
         message: "Video synced successfully",
@@ -67,7 +67,7 @@ export async function POST(request: Request) {
       });
     } else if (all || age || (videoIds && Array.isArray(videoIds))) {
       let query = supabase.from("youtube_videos").select("id, youtube_id");
-      
+
       if (videoIds) {
         if (videoIds.length === 0) {
           return NextResponse.json({ message: "No videoIds provided" });
@@ -77,35 +77,35 @@ export async function POST(request: Request) {
         // Handle age brackets
         // Using string interpolation for INTERVAL since Supabase JS doesn't support complex INTERVAL building natively
         // We fall back to created_at if published_at is null
-        const dateColumn = "COALESCE(published_at, created_at)";
-        
+        // const dateColumn = "COALESCE(published_at, created_at)";
+
         switch (age) {
           case "1d":
             query = query.gte("published_at", new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString());
             break;
           case "3d":
             query = query.gte("published_at", new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString())
-                         .lt("published_at", new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString());
+              .lt("published_at", new Date(Date.now() - 1 * 24 * 60 * 60 * 1000).toISOString());
             break;
           case "1w":
             query = query.gte("published_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString())
-                         .lt("published_at", new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString());
+              .lt("published_at", new Date(Date.now() - 3 * 24 * 60 * 60 * 1000).toISOString());
             break;
           case "1m":
             query = query.gte("published_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString())
-                         .lt("published_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString());
+              .lt("published_at", new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString());
             break;
           case "6m":
             query = query.gte("published_at", new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString())
-                         .lt("published_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
+              .lt("published_at", new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString());
             break;
           case "1y":
             query = query.gte("published_at", new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString())
-                         .lt("published_at", new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString());
+              .lt("published_at", new Date(Date.now() - 180 * 24 * 60 * 60 * 1000).toISOString());
             break;
           case "3y":
             query = query.gte("published_at", new Date(Date.now() - 1095 * 24 * 60 * 60 * 1000).toISOString())
-                         .lt("published_at", new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString());
+              .lt("published_at", new Date(Date.now() - 365 * 24 * 60 * 60 * 1000).toISOString());
             break;
           case "older":
             query = query.lt("published_at", new Date(Date.now() - 1095 * 24 * 60 * 60 * 1000).toISOString());
@@ -133,10 +133,10 @@ export async function POST(request: Request) {
       for (let i = 0; i < videos.length; i += BATCH_SIZE) {
         const batch = videos.slice(i, i + BATCH_SIZE);
         const batchYoutubeIds = batch.map(v => v.youtube_id);
-        
+
         try {
           const youtubeData = await getBatchYoutubeVideoDetails(batchYoutubeIds);
-          
+
           const updates = youtubeData.map((yt: any) => {
             const originalVideo = batch.find(v => v.youtube_id === yt.youtubeId);
             return {
@@ -151,10 +151,10 @@ export async function POST(request: Request) {
 
           const { error: updateError } = await supabase
             .from("youtube_videos")
-            .upsert(updates);
+            .upsert(updates, { onConflict: "id" });
 
           if (updateError) throw updateError;
-          
+
           results.updated += updates.length;
         } catch (err: any) {
           results.failed += batch.length;
@@ -162,8 +162,8 @@ export async function POST(request: Request) {
         }
       }
 
-      revalidateTag("battles", {});
-      revalidateTag("emcees", {});
+      revalidateTag("battles", "max");
+      revalidateTag("emcees", "max");
 
       return NextResponse.json({
         message: "Bulk sync completed",
