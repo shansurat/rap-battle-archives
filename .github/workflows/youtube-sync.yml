@@ -67,7 +67,7 @@ jobs:
           fi
           
           echo "Running metadata sync for videos with age bracket: $AGE"
-          curl -X POST "$PRODUCTION_URL/api/videos/sync" \
+          curl -i -L -X POST "$PRODUCTION_URL/api/videos/sync" \
           -H "Authorization: Bearer $CRON_SECRET" \
           -H "Content-Type: application/json" \
           -d "{\"age\": \"$AGE\"}" \
