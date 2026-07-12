@@ -1,7 +1,7 @@
 "use server";
 
 import { createAdminClient } from "@/lib/supabase/admin";
-import { getYoutubeChannelDetails, countChannelBattleVideos, getYoutubeVideoDetails } from "@/lib/youtube";
+import { getYoutubeChannelDetails, countChannelBattleVideos, getYoutubeVideoDetails, getBatchYoutubeVideoDetails } from "@/lib/youtube";
 import { splitBattleSides } from "@/lib/utils/battle-slug";
 
 export type ChannelActionResult =
@@ -276,6 +276,58 @@ export async function importMissingChannelVideoAction(
   } catch (err: any) {
     console.error("Error importing missing video:", err);
     return { ok: false, error: err.message || "Failed to import video." };
+  }
+}
+
+export async function importMultipleMissingChannelVideosAction(
+  dbChannelId: string,
+  youtubeIds: string[]
+): Promise<ChannelActionResult & { importedIds?: string[] }> {
+  const supabase = createAdminClient();
+
+  if (youtubeIds.length === 0) {
+    return { ok: true, importedIds: [] };
+  }
+
+  try {
+    // Split into chunks of 50 to respect YouTube API limits
+    const chunks: string[][] = [];
+    for (let i = 0; i < youtubeIds.length; i += 50) {
+      chunks.push(youtubeIds.slice(i, i + 50));
+    }
+
+    const allVideoDetails = (
+      await Promise.all(
+        chunks.map((chunk) => getBatchYoutubeVideoDetails(chunk))
+      )
+    ).flat();
+
+    const payloads = allVideoDetails.map((details) => ({
+      youtube_id: details.youtubeId,
+      youtube_title: details.title,
+      youtube_description: details.description || null,
+      duration_seconds: details.durationSeconds || null,
+      view_count: details.viewCount || 0,
+      published_at: details.publishedAt || null,
+      youtube_channel_id: dbChannelId,
+    }));
+
+    // Batch insert into the database
+    const { data, error } = await supabase
+      .from("youtube_videos")
+      .insert(payloads)
+      .select("youtube_id");
+
+    if (error) {
+      return { ok: false, error: error.message };
+    }
+
+    const importedIds = (data || []).map((v) => v.youtube_id);
+    return { ok: true, importedIds };
+  } catch (err: unknown) {
+    console.error("Error batch importing missing videos:", err);
+    const message = err instanceof Error ? err.message : "Failed to batch import videos.";
+    return { ok: false, error: message };
   }
 }
 

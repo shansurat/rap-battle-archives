@@ -2,8 +2,9 @@
 
 import React, { useState, useEffect } from "react";
 import { Loader2, Calendar, Check, AlertCircle } from "@/components/ui/icons";
-import { getMissingChannelBattlesAction, importMissingChannelVideoAction } from "@/app/admin/youtube-channels/actions";
+import { getMissingChannelBattlesAction, importMissingChannelVideoAction, importMultipleMissingChannelVideosAction } from "@/app/admin/youtube-channels/actions";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import Image from "next/image";
 import { format } from "date-fns";
 
@@ -33,6 +34,8 @@ export default function YoutubeChannelMissingBattlesTab({
   // Track IDs being imported or already imported in current session
   const [importingIds, setImportingIds] = useState<Set<string>>(new Set());
   const [importedIds, setImportedIds] = useState<Set<string>>(new Set());
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const [isBatchImporting, setIsBatchImporting] = useState(false);
 
   // Fetch initial batch
   useEffect(() => {
@@ -41,6 +44,7 @@ export default function YoutubeChannelMissingBattlesTab({
     async function loadInitial() {
       setLoading(true);
       setError(null);
+      setSelectedIds(new Set());
       try {
         const res = await getMissingChannelBattlesAction(youtubeChannelId);
         if (!active) return;
@@ -118,6 +122,49 @@ export default function YoutubeChannelMissingBattlesTab({
     }
   };
 
+  const handleBatchImport = async () => {
+    const idsToImport = Array.from(selectedIds).filter(
+      (id) => !importedIds.has(id) && !importingIds.has(id)
+    );
+    if (idsToImport.length === 0 || isBatchImporting) return;
+
+    setIsBatchImporting(true);
+    setImportingIds((prev) => {
+      const next = new Set(prev);
+      idsToImport.forEach((id) => next.add(id));
+      return next;
+    });
+
+    try {
+      const res = await importMultipleMissingChannelVideosAction(dbChannelId, idsToImport);
+      if (res.ok) {
+        const newlyImported = res.importedIds || [];
+        setImportedIds((prev) => {
+          const next = new Set(prev);
+          newlyImported.forEach((id) => next.add(id));
+          return next;
+        });
+        setSelectedIds((prev) => {
+          const next = new Set(prev);
+          newlyImported.forEach((id) => next.delete(id));
+          return next;
+        });
+      } else {
+        alert(res.error || "Failed to batch import videos.");
+      }
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "An error occurred during batch import.";
+      alert(message);
+    } finally {
+      setIsBatchImporting(false);
+      setImportingIds((prev) => {
+        const next = new Set(prev);
+        idsToImport.forEach((id) => next.delete(id));
+        return next;
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="flex flex-grow flex-col items-center justify-center py-20 text-neutral-400">
@@ -173,15 +220,56 @@ export default function YoutubeChannelMissingBattlesTab({
     <div className="flex flex-col flex-grow overflow-hidden h-full">
       {/* Scrollable List Container */}
       <div className="flex-grow overflow-y-auto px-6 py-4 space-y-4 min-h-0">
-        <div className="flex items-center justify-between border-b border-neutral-900 pb-2 mb-2">
-          <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">
-            Detected Matchups ({videos.length})
-          </span>
-          {error && (
-            <span className="text-[10px] text-red-400 truncate max-w-[200px]" title={error}>
-              Error: {error}
+        <div className="flex items-center justify-between border-b border-neutral-900 pb-2 mb-2 min-h-10">
+          <div className="flex items-center gap-3">
+            {(() => {
+              const nonImported = videos.filter((v) => !importedIds.has(v.youtubeId) && !importingIds.has(v.youtubeId));
+              const allChecked = nonImported.length > 0 && nonImported.every((v) => selectedIds.has(v.youtubeId));
+              const someChecked = nonImported.length > 0 && nonImported.some((v) => selectedIds.has(v.youtubeId)) && !allChecked;
+              return (
+                <Checkbox
+                  checked={allChecked ? true : someChecked ? "indeterminate" : false}
+                  onCheckedChange={(checked) => {
+                    if (checked === true) {
+                      setSelectedIds(new Set(nonImported.map((v) => v.youtubeId)));
+                    } else {
+                      setSelectedIds(new Set());
+                    }
+                  }}
+                  disabled={isBatchImporting || nonImported.length === 0}
+                />
+              );
+            })()}
+            <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">
+              Detected Matchups ({videos.length})
             </span>
-          )}
+          </div>
+
+          <div className="flex items-center gap-3">
+            {selectedIds.size > 0 && (
+              <Button
+                size="sm"
+                disabled={isBatchImporting}
+                onClick={handleBatchImport}
+                className="h-7 bg-purple-600 hover:bg-purple-700 disabled:bg-purple-950/40 text-white disabled:text-neutral-500 text-[10px] rounded-none uppercase font-bold tracking-wider px-3"
+              >
+                {isBatchImporting ? (
+                  <>
+                    <Loader2 className="mr-1.5 h-3 w-3 animate-spin text-white" />
+                    Importing {selectedIds.size}...
+                  </>
+                ) : (
+                  `Import Selected (${selectedIds.size})`
+                )}
+              </Button>
+            )}
+
+            {error && (
+              <span className="text-[10px] text-red-400 truncate max-w-[200px]" title={error}>
+                Error: {error}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="divide-y divide-neutral-900">
@@ -192,8 +280,29 @@ export default function YoutubeChannelMissingBattlesTab({
             return (
               <div 
                 key={video.youtubeId} 
-                className="flex gap-4 py-4 first:pt-0 last:pb-0 group"
+                className="flex gap-4 py-4 first:pt-0 last:pb-0 group items-center"
               >
+                {/* Selection Checkbox */}
+                <div className="flex items-center w-6 justify-center shrink-0">
+                  {!isImported && !isImporting && (
+                    <Checkbox
+                      checked={selectedIds.has(video.youtubeId)}
+                      disabled={isBatchImporting}
+                      onCheckedChange={(checked) => {
+                        setSelectedIds((prev) => {
+                          const next = new Set(prev);
+                          if (checked === true) {
+                            next.add(video.youtubeId);
+                          } else {
+                            next.delete(video.youtubeId);
+                          }
+                          return next;
+                        });
+                      }}
+                    />
+                  )}
+                </div>
+
                 {/* Video Thumbnail */}
                 <div className="relative aspect-video w-24 h-[54px] shrink-0 bg-neutral-950 border border-neutral-900 overflow-hidden">
                   {video.thumbnailUrl ? (
