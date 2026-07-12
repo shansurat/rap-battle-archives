@@ -9,8 +9,16 @@ const NEO4J_PASSWORD = Deno.env.get('NEO4J_PASSWORD') || '';
 const UPSTASH_REDIS_REST_URL = Deno.env.get('UPSTASH_REDIS_REST_URL') || '';
 const UPSTASH_REDIS_REST_TOKEN = Deno.env.get('UPSTASH_REDIS_REST_TOKEN') || '';
 
-// Initialize driver outside the request handler so it can be reused across invocations
-const driver = neo4j.driver(NEO4J_URI, neo4j.auth.basic(NEO4J_USERNAME, NEO4J_PASSWORD));
+let driver: neo4j.Driver | null = null;
+function getDriver() {
+  if (!driver) {
+    if (!NEO4J_URI || !NEO4J_USERNAME || !NEO4J_PASSWORD) {
+      throw new Error("Missing Neo4j environment variables (NEO4J_URI, NEO4J_USERNAME, NEO4J_PASSWORD)");
+    }
+    driver = neo4j.driver(NEO4J_URI, neo4j.auth.basic(NEO4J_USERNAME, NEO4J_PASSWORD));
+  }
+  return driver;
+}
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL') || '';
 const supabaseServiceKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') || '';
@@ -267,7 +275,7 @@ Deno.serve(async (req) => {
     
     console.log(`Received webhook for table ${table} with type ${type}`);
 
-    const session = driver.session();
+    const session = getDriver().session();
 
     try {
       if (table === 'emcees') {
