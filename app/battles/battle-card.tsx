@@ -106,7 +106,7 @@ const BattleCardInner = memo(function BattleCardInner({
     <Link href={`/battle/${battle.slug}`} className="block group h-full">
       <article
         className={cn(
-          "group relative h-full flex flex-col bg-black border border-neutral-900 rounded-none transition-all duration-300 transform-gpu",
+          "group relative h-full flex flex-col bg-black rounded-none transition-all duration-300 transform-gpu",
           isExpanded ? "shadow-2xl" : ""
         )}
       >
@@ -120,7 +120,7 @@ const BattleCardInner = memo(function BattleCardInner({
                 "absolute inset-0 w-full h-full transition-all duration-300 ease-out group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0",
                 battle.isPoster
                   ? "object-cover scale-100 "
-                  : "object-cover scale-[1.4] group-hover:scale-[1.50]"
+                  : "object-cover scale-[1.2] group-hover:scale-[1.3]"
               )}
             />
           ) : (
@@ -142,8 +142,8 @@ const BattleCardInner = memo(function BattleCardInner({
           </button>
         </figure>
 
-        <div className="flex flex-col flex-1 p-5 gap-5 pt-0 -mt-8 z-10">
-          <div className="space-y-2">
+        <div className="flex flex-col flex-1 p-3 gap-3 pt-0 -mt-8 z-10">
+          <div className="space-y-1">
             <div className="flex w-full">
               <h2 className="text-xl font-black tracking-normal text-white w-full leading-[25px]">
                 <div className={cn("w-full overflow-hidden", isExpanded ? "hidden" : "block")}>
@@ -160,20 +160,20 @@ const BattleCardInner = memo(function BattleCardInner({
               </h2>
             </div>
             <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500">
+              {battle.viewCount > 0 && (
+                <div className="flex items-center gap-1">
+                  <PlayIcon variant="lineal" className="w-3 h-3 text-neutral-700" />
+                  <span>{formatViews(battle.viewCount)}</span>
+                </div>
+              )}
+              {battle.viewCount > 0 && (battle.eventDate || battle.yearInt) && (
+                <div className="h-1 w-1 rounded-none bg-neutral-800" />
+              )}
               {battle.eventDate ? (
                 <span>{formatDate(battle.eventDate)}</span>
               ) : battle.yearInt ? (
                 <span>{battle.yearInt}</span>
               ) : null}
-              {battle.viewCount > 0 && (
-                <>
-                  <div className="h-1 w-1 rounded-none bg-neutral-800" />
-                  <div className="flex items-center gap-1">
-                    <PlayIcon variant="lineal" className="w-3 h-3 text-neutral-700" />
-                    <span>{formatViews(battle.viewCount)}</span>
-                  </div>
-                </>
-              )}
             </div>
           </div>
 
@@ -184,7 +184,7 @@ const BattleCardInner = memo(function BattleCardInner({
             className="overflow-hidden"
           >
             <div className="min-h-0">
-              <motion.div layout className={cn("flex", view === "logo" ? "flex-row items-center gap-2 mb-1" : "flex-col items-start gap-3")}>
+              <motion.div layout className={cn("flex", view === "logo" ? "flex-row items-center gap-2" : "flex-col items-start gap-3")}>
                 {battle.organizationName && (
                   <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-neutral-400")} title={view === "logo" ? battle.organizationName : undefined}>
                     <motion.div layout="position" className="shrink-0 w-12 h-12 relative overflow-hidden rounded-none">

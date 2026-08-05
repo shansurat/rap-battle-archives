@@ -96,11 +96,11 @@ export function getAvatarColor(username: string | null | undefined): string {
   return colors[hash % colors.length];
 }
 
-export function formatDate(dateString: string, options?: { timeZone?: string }) {
+export function formatDate(dateString: string, options?: { timeZone?: string; month?: "numeric" | "2-digit" | "long" | "short" | "narrow" }) {
   if (!dateString) return "Unknown";
   const safeDateString = typeof dateString === 'string' ? dateString.replace(" ", "T") : dateString;
   return new Date(safeDateString).toLocaleDateString("en-US", {
-    month: "long",
+    month: options?.month || "short",
     day: "numeric",
     year: "numeric",
     timeZone: options?.timeZone || "UTC",

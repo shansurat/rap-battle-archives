@@ -42,7 +42,7 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
                 "absolute inset-0 w-full h-full transition-all duration-300 ease-out group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0",
                 battle.isPoster
                   ? "object-cover scale-100 "
-                  : "object-cover scale-[1.4] group-hover:scale-[1.50]"
+                  : "object-cover scale-[1.2] group-hover:scale-[1.30]"
               )}
             />
           ) : (
