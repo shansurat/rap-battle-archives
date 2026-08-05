@@ -396,7 +396,7 @@ export async function generateMetadata(
 
   const description =
     data.bio_markdown?.substring(0, 160)?.concat("...") ||
-    `Learn more about ${data.stage_name}, a rapper in the RBA.`;
+    `Learn more about ${data.stage_name}, a rapper in Bersus.`;
 
   const avatarImg = Array.isArray(data.avatar_image) ? data.avatar_image[0]?.public_url : (data.avatar_image as any)?.public_url;
 
@@ -407,14 +407,14 @@ export async function generateMetadata(
       canonical: `/emcee/${slug}`,
     },
     openGraph: {
-      title: `${data.stage_name} ▪ RBA`,
+      title: `${data.stage_name} ▪ Bersus`,
       description,
       type: "profile",
       images: avatarImg ? [avatarImg] : []
     },
     twitter: {
       card: "summary_large_image",
-      title: `${data.stage_name} ▪ RBA`,
+      title: `${data.stage_name} ▪ Bersus`,
       description,
       images: avatarImg ? [avatarImg] : []
     }

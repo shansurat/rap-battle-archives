@@ -55,5 +55,5 @@ export default function AdminLayout({
 
 export const metadata = {
   title: "Admin",
-  description: "Administration dashboard for Rap Battle Archives",
+  description: "Administration dashboard for Bersus",
 };

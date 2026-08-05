@@ -161,7 +161,7 @@ export function SiteHeader({
             <Link href="/" className="flex items-center group transition-transform">
               <Image
                 src="/bersus.svg"
-                alt="Rap Battle Archives"
+                alt="Bersus"
                 width={110}
                 height={40}
                 className="w-[80px] lg:w-[110px] h-auto group-hover:opacity-80 transition-opacity"

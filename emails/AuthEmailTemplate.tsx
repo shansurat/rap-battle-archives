@@ -67,7 +67,7 @@ export const AuthEmail = ({
         <Body className="bg-black my-auto mx-auto font-sans py-10">
           <Container className="border border-[#222222] rounded-none my-10 mx-auto p-10 max-w-md bg-black">
             <Heading className="text-white text-2xl font-black uppercase tracking-tighter text-center p-0 my-4 mx-0">
-              RAP BATTLE ARCHIVES
+              BERSUS
             </Heading>
             <Text className="text-white text-base leading-6 font-bold uppercase tracking-widest text-center mb-8">
               {title}

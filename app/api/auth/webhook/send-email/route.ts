@@ -69,7 +69,7 @@ export async function POST(req: Request) {
         const confirmUrlOld = `${siteUrl}/auth/confirm?token_hash=${email_data.token_hash_new}&type=email_change&next=${encodeURIComponent(redirectTo)}`;
         emailPromises.push(
           resend.emails.send({
-            from: "Rap Battle Archives <noreply@rapbattlearchives.site>",
+            from: "Bersus <noreply@rapbattlearchives.site>",
             to: [user.email],
             subject: "Confirm Email Change Request",
             react: AuthEmail({
@@ -89,7 +89,7 @@ export async function POST(req: Request) {
       
       emailPromises.push(
         resend.emails.send({
-          from: "Rap Battle Archives <noreply@rapbattlearchives.site>",
+          from: "Bersus <noreply@rapbattlearchives.site>",
           to: [targetNewEmail],
           subject: "Verify Your New Email",
           react: AuthEmail({
@@ -97,7 +97,7 @@ export async function POST(req: Request) {
             previewText: "Verify Your New Email",
             actionUrl: confirmUrlNew,
             actionText: "Verify Email",
-            description: `Please verify that this is your new email address for Rap Battle Archives.`,
+            description: `Please verify that this is your new email address for Bersus.`,
           }) as React.ReactElement,
         })
       );
@@ -118,9 +118,9 @@ export async function POST(req: Request) {
     switch (actionType) {
       case "signup":
         subject = "Confirm your signup";
-        title = "Welcome to Rap Battle Archives";
+        title = "Welcome to Bersus";
         actionText = "Confirm your email";
-        description = "You're one step away from joining Rap Battle Archives. Click the button below to verify your email address.";
+        description = "You're one step away from joining Bersus. Click the button below to verify your email address.";
         break;
       case "recovery":
         subject = "Reset your password";
@@ -142,7 +142,7 @@ export async function POST(req: Request) {
     }
 
     const { data, error } = await resend.emails.send({
-      from: "Rap Battle Archives <noreply@rapbattlearchives.site>",
+      from: "Bersus <noreply@rapbattlearchives.site>",
       to: [user.email],
       subject: subject,
       react: AuthEmail({

@@ -14,7 +14,7 @@ function SuccessContent() {
   const messages: Record<string, { title: string; description: string }> = {
     signup: {
       title: "Account Confirmed",
-      description: "Your email has been verified. Welcome to Rap Battle Archives.",
+      description: "Your email has been verified. Welcome to Bersus.",
     },
     email_change: {
       title: "Email Updated",

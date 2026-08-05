@@ -340,13 +340,13 @@ export async function generateMetadata(
       canonical: `/crew/${slug}`,
     },
     openGraph: {
-      title: `${data.name} ▪ RBA`,
+      title: `${data.name} ▪ Bersus`,
       description,
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: `${data.name} ▪ RBA`,
+      title: `${data.name} ▪ Bersus`,
       description,
     }
   };

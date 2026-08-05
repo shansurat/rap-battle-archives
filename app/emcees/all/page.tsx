@@ -12,11 +12,11 @@ export const metadata: Metadata = {
   title: "All Emcees",
   description: "Browse the full roster of battle rappers.",
   openGraph: {
-    title: "All Emcees ▪ RBA",
+    title: "All Emcees ▪ Bersus",
     description: "Browse the full roster of battle rappers.",
   },
   twitter: {
-    title: "All Emcees ▪ RBA",
+    title: "All Emcees ▪ Bersus",
     description: "Browse the full roster of battle rappers.",
   }
 };

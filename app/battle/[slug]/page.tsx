@@ -222,7 +222,7 @@ async function BattlePageFetcher({
 
   // Calculate matchup text for JSON-LD
   const matchupText = teamList.map(team => team.map((p: any) => p.billed_as || p.emcee?.stage_name).join(" / ")).join(" vs ");
-  const orgName = battle.event?.organization?.name || "RBA";
+  const orgName = battle.event?.organization?.name || "Bersus";
   const eventName = battle.event?.event_name || "Rap Battle";
   const defaultUrl = getBaseUrl();
   const battleUrl = `${defaultUrl}/battle/${slug}`;
@@ -375,7 +375,7 @@ export async function generateMetadata(
   const eventName = (battle.event as any)?.event_name;
   const contextSuffix = orgName && eventName ? ` ▪ ${orgName} ${eventName}` : "";
   const title = `${matchupText}${contextSuffix}`;
-  const absoluteTitle = `${title} ▪ RBA`;
+  const absoluteTitle = `${title} ▪ Bersus`;
 
   const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
   let winnerDisplay: string | null = null;
@@ -440,18 +440,18 @@ export async function generateMetadata(
   if (isUpcoming) {
     description = `${matchupText} — upcoming. ${contextStr}.`;
   } else if (!winnerDisplay || winnerDisplay === "Unjudged") {
-    description = `${matchupText} — ${contextStr}. Watch on RBA.`;
+    description = `${matchupText} — ${contextStr}. Watch on Bersus.`;
   } else if (winnerDisplay === "Draw") {
-    description = `${matchupText} — Draw${decisionText}. ${contextStr}. Watch on RBA.`;
+    description = `${matchupText} — Draw${decisionText}. ${contextStr}. Watch on Bersus.`;
   } else if (winners.length > 0 && losers.length > 0) {
     const isNoShowWinner = winnersArray.includes("No Show");
     if (isNoShowWinner) {
-      description = `${formatNamesList(winners)} def. ${formatNamesList(losers)} (no-show). ${contextStr}. Watch on RBA.`;
+      description = `${formatNamesList(winners)} def. ${formatNamesList(losers)} (no-show). ${contextStr}. Watch on Bersus.`;
     } else {
-      description = `${formatNamesList(winners)} def. ${formatNamesList(losers)}${decisionText}. ${contextStr}. Watch on RBA.`;
+      description = `${formatNamesList(winners)} def. ${formatNamesList(losers)}${decisionText}. ${contextStr}. Watch on Bersus.`;
     }
   } else {
-    description = `${matchupText} — ${contextStr}. Watch on RBA.`;
+    description = `${matchupText} — ${contextStr}. Watch on Bersus.`;
   }
 
   // 5. Setup dynamic openGraph and twitter images using cover image or YouTube thumbnail

@@ -7,7 +7,7 @@ export function SiteFooter() {
       <div className="container mx-auto max-w-7xl px-4 sm:px-8 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
         <div className="flex flex-col gap-2">
           <Link href="/" className="inline-block hover:opacity-80 transition-opacity">
-            <Image src="/bersus.svg" alt="Rap Battle Archives" width={90} height={32} className="w-[80px] h-auto opacity-70" />
+            <Image src="/bersus.svg" alt="Bersus" width={90} height={32} className="w-[80px] h-auto opacity-70" />
           </Link>
           <p className="text-xs text-neutral-500">
             &copy; 2026 All rights reserved. Built for the culture.

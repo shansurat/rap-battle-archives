@@ -2,7 +2,7 @@ import { ImageResponse } from "next/og";
 
 export const runtime = "edge";
 
-export const alt = "Rap Battle Archives";
+export const alt = "Bersus";
 export const size = {
   width: 1200,
   height: 630,
@@ -22,7 +22,7 @@ export default async function Image() {
           backgroundColor: "#000000",
         }}
       >
-        {/* Render the RBA SVG directly */}
+        {/* Render the Bersus SVG directly */}
         <svg 
           width="800" 
           height="290" 

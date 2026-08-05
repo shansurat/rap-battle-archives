@@ -11,11 +11,11 @@ export const metadata: Metadata = {
   title: "Tournaments",
   description: "Explore the different tournaments organized by leagues across the years.",
   openGraph: {
-    title: "Tournaments ▪ RBA",
+    title: "Tournaments ▪ Bersus",
     description: "Explore the different tournaments organized by leagues across the years.",
   },
   twitter: {
-    title: "Tournaments ▪ RBA",
+    title: "Tournaments ▪ Bersus",
     description: "Explore the different tournaments organized by leagues across the years.",
   }
 };

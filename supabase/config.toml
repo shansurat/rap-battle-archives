@@ -220,10 +220,10 @@ port = 465
 user = "resend"
 pass = "env(RESEND_API_KEY)"
 admin_email = "hello@rapbattlearchives.site"
-sender_name = "Rap Battle Archives"
+sender_name = "Bersus"
 
 [auth.email.template.confirmation]
-subject = "Confirm your Rap Battle Archives account"
+subject = "Confirm your Bersus account"
 content_path = "./supabase/templates/confirmation.html"
 
 [auth.email.template.recovery]

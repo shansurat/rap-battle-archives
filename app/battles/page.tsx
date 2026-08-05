@@ -15,11 +15,11 @@ export const metadata: Metadata = {
   title: "Battles",
   description: "Explore the archive of battle rap matchups and recordings.",
   openGraph: {
-    title: "Battles ▪ RBA",
+    title: "Battles ▪ Bersus",
     description: "Explore the archive of battle rap matchups and recordings.",
   },
   twitter: {
-    title: "Battles ▪ RBA",
+    title: "Battles ▪ Bersus",
     description: "Explore the archive of battle rap matchups and recordings.",
   }
 };

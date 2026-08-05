@@ -329,13 +329,13 @@ export async function generateMetadata(
       canonical: `/event/${slug}`,
     },
     openGraph: {
-      title: `${data.event_name} ▪ RBA`,
+      title: `${data.event_name} ▪ Bersus`,
       description,
       type: "website",
     },
     twitter: {
       card: "summary_large_image",
-      title: `${data.event_name} ▪ RBA`,
+      title: `${data.event_name} ▪ Bersus`,
       description,
     }
   };

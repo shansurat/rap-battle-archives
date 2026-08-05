@@ -13,11 +13,11 @@ export const metadata: Metadata = {
   title: "Roster",
   description: "A comprehensive archive of battle rappers — the roster.",
   openGraph: {
-    title: "Roster ▪ RBA",
+    title: "Roster ▪ Bersus",
     description: "A comprehensive archive of battle rappers — the roster.",
   },
   twitter: {
-    title: "Roster ▪ RBA",
+    title: "Roster ▪ Bersus",
     description: "A comprehensive archive of battle rappers — the roster.",
   }
 };

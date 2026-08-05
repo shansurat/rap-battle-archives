@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/gemini";
+import { splitBattleSides, battleSlugFromTitle, extractBattleTitleAndPart } from "@/lib/utils/battle-slug";
 import { AssemblyAI } from "assemblyai";
 import { redis, CACHE_KEYS } from "@/lib/redis";
 import { getYoutubeAudioUrl } from "@/lib/rapidapi";
@@ -1388,9 +1389,181 @@ export async function getAllVideosAction(): Promise<{ ok: boolean, data?: any[],
       }
     }
     return { ok: true, data: allData };
-  } catch (err: any) {
-    console.error("[Database] Error fetching all videos:", err.message);
-    return { ok: false, error: err.message };
+  } catch (err: unknown) {
+    const message = err instanceof Error ? err.message : "An unexpected database error occurred.";
+    console.error("[Database] Error fetching all videos:", message);
+    return { ok: false, error: message };
+  }
+}
+
+export async function generateBattleForVideoAction(
+  videoId: string
+): Promise<VideoActionResult & { battleId?: string }> {
+  const supabase = createAdminClient();
+
+  try {
+    // 1. Get the video details
+    const { data: video, error: videoError } = await supabase
+      .from("youtube_videos")
+      .select("id, youtube_title")
+      .eq("id", videoId)
+      .single();
+
+    if (videoError || !video) {
+      return { ok: false, error: videoError?.message || "Video not found in database." };
+    }
+
+    const title = video.youtube_title || "";
+    const sides = splitBattleSides(title);
+
+    if (sides.length !== 2) {
+      return {
+        ok: false,
+        error: `Could not parse matchup from title: "${title}". Title must contain exactly two sides separated by "vs".`,
+      };
+    }
+
+    const battleSlug = battleSlugFromTitle(title);
+    if (!battleSlug) {
+      return { ok: false, error: "Could not generate a valid slug from the video title." };
+    }
+
+    // 2. Resolve or create Emcees
+    const emceeIds: string[] = [];
+    for (const name of sides) {
+      // Find existing emcee
+      const { data: existingEmcee } = await supabase
+        .from("emcees")
+        .select("id")
+        .ilike("stage_name", name)
+        .maybeSingle();
+
+      if (existingEmcee) {
+        emceeIds.push(existingEmcee.id);
+      } else {
+        // Create new draft emcee
+        let emceeSlug = name
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/^-|-$/g, "");
+
+        if (!emceeSlug) {
+          emceeSlug = `emcee-${Math.random().toString(36).substring(2, 7)}`;
+        }
+
+        // Check if emcee slug already exists
+        const { data: duplicateSlug } = await supabase
+          .from("emcees")
+          .select("id")
+          .eq("slug", emceeSlug)
+          .maybeSingle();
+
+        if (duplicateSlug) {
+          emceeSlug = `${emceeSlug}-${Math.random().toString(36).substring(2, 7)}`;
+        }
+
+        const { data: newEmcee, error: emceeError } = await supabase
+          .from("emcees")
+          .insert([
+            {
+              stage_name: name,
+              slug: emceeSlug,
+              status: "draft",
+            },
+          ])
+          .select("id")
+          .single();
+
+        if (emceeError || !newEmcee) {
+          return {
+            ok: false,
+            error: `Failed to create emcee "${name}": ${emceeError?.message || "Unknown error"}`,
+          };
+        }
+        emceeIds.push(newEmcee.id);
+      }
+    }
+
+    // 3. Resolve or create Battle
+    let battleId = "";
+    const { data: existingBattle } = await supabase
+      .from("battles")
+      .select("id")
+      .eq("slug", battleSlug)
+      .maybeSingle();
+
+    if (existingBattle) {
+      battleId = existingBattle.id;
+    } else {
+      const { data: newBattle, error: battleError } = await supabase
+        .from("battles")
+        .insert([
+          {
+            name: `${sides[0]} vs ${sides[1]}`,
+            slug: battleSlug,
+            status: "draft",
+            match_format: "1v1",
+            vocal_format: "a_cappella",
+            primary_language: "Tagalog",
+          },
+        ])
+        .select("id")
+        .single();
+
+      if (battleError || !newBattle) {
+        return {
+          ok: false,
+          error: `Failed to create battle record: ${battleError?.message || "Unknown error"}`,
+        };
+      }
+      battleId = newBattle.id;
+
+      // Create Battle Participants
+      const participantsPayload = [
+        { battle_id: battleId, emcee_id: emceeIds[0], team_side: "a" },
+        { battle_id: battleId, emcee_id: emceeIds[1], team_side: "b" },
+      ];
+
+      const { error: partError } = await supabase
+        .from("battle_participants")
+        .insert(participantsPayload);
+
+      if (partError) {
+        return { ok: false, error: `Failed to create battle participants: ${partError.message}` };
+      }
+    }
+
+    // 4. Associate the video to the battle in battle_youtube_parts
+    const { data: existingPart } = await supabase
+      .from("battle_youtube_parts")
+      .select("id")
+      .eq("battle_id", battleId)
+      .eq("youtube_video_id", videoId)
+      .maybeSingle();
+
+    if (!existingPart) {
+      const { partIndex } = extractBattleTitleAndPart(title);
+      const { error: linkError } = await supabase
+        .from("battle_youtube_parts")
+        .insert([
+          {
+            battle_id: battleId,
+            youtube_video_id: videoId,
+            part_index: partIndex,
+            part_label: partIndex > 1 ? `Part ${partIndex}` : null,
+          },
+        ]);
+
+      if (linkError) {
+        return { ok: false, error: `Failed to link video to battle: ${linkError.message}` };
+      }
+    }
+
+    return { ok: true, id: videoId, battleId };
+  } catch (err: unknown) {
+    console.error("Error generating battle for video:", err);
+    const message = err instanceof Error ? err.message : "Failed to generate battle.";
+    return { ok: false, error: message };
   }
 }
 

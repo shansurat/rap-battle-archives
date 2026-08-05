@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('has title on home page', async ({ page }) => {
   await page.goto('/');
-  await expect(page).toHaveTitle(/RBA/);
+  await expect(page).toHaveTitle(/Bersus/);
 });
 
 test('public pages are accessible', async ({ page }) => {
