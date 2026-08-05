@@ -305,7 +305,6 @@ export default function TournamentPage({ params }: TournamentPageProps) {
           <TournamentDetailWrapper params={params} />
         </Suspense>
       </main>
-
     </div>
   );
 }

@@ -351,7 +351,6 @@ export default function EventPage({ params }: EventPageProps) {
           <EventDetailWrapper params={params} />
         </Suspense>
       </main>
-
     </div>
   );
 }

@@ -215,7 +215,8 @@ export default function AllEmceesPage({
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-background font-sans text-foreground selection:bg-muted selection:text-foreground">
+    <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
+      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-neutral-950 via-black to-black pointer-events-none" />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-4 sm:p-6">
         <EmceeViewProvider>
@@ -228,8 +229,6 @@ export default function AllEmceesPage({
           </Suspense>
         </EmceeViewProvider>
       </main>
-
-
     </div>
   );
 }

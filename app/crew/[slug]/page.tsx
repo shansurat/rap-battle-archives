@@ -362,7 +362,6 @@ export default function CrewPage({ params }: CrewPageProps) {
           <CrewDetailWrapper params={params} />
         </Suspense>
       </main>
-
     </div>
   );
 }

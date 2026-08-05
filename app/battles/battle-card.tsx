@@ -106,7 +106,7 @@ const BattleCardInner = memo(function BattleCardInner({
     <Link href={`/battle/${battle.slug}`} className="block group h-full">
       <article
         className={cn(
-          "group relative h-full flex flex-col bg-black rounded-none transition-all duration-300 transform-gpu",
+          "group relative h-full flex flex-col bg-black border border-neutral-950 rounded-none transition-all duration-300 transform-gpu",
           isExpanded ? "shadow-2xl" : ""
         )}
       >

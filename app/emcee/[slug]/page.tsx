@@ -429,7 +429,6 @@ export default function EmceePage({ params }: EmceePageProps) {
           <EmceeDetailWrapper params={params} />
         </Suspense>
       </main>
-
     </div>
   );
 }

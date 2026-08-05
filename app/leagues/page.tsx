@@ -117,7 +117,8 @@ async function LeaguesGrid() {
 
 export default function LeaguesPage() {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
+    <div className="relative min-h-[100dvh] flex flex-col font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
+      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-neutral-950 via-black to-black pointer-events-none" />
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
         <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
@@ -130,8 +131,6 @@ export default function LeaguesPage() {
           <LeaguesGrid />
         </Suspense>
       </main>
-
-
     </div>
   );
 }

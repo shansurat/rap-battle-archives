@@ -437,7 +437,6 @@ export default function LeaguePage({ params }: LeaguePageProps) {
           <LeagueDetailWrapper params={params} />
         </Suspense>
       </main>
-
     </div>
   );
 }
