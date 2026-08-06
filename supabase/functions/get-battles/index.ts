@@ -193,6 +193,7 @@ Deno.serve(async (req) => {
         thumbnailUrl: thumbnailUrl,
         isPoster: isPoster,
         posterUrl: poster?.public_url || null,
+        coverImageUrl: coverImage?.public_url || null,
         isPromo: row.is_promo,
         youtubePublishedAt: safeYoutubeDate,
         participants: mappedParticipants,

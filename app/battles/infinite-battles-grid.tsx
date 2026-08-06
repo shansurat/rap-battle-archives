@@ -639,6 +639,7 @@ export function InfiniteBattlesGrid({
                   type="button"
                   className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "poster" ? "text-white" : "text-neutral-500 hover:text-white")}
                   onClick={() => setViewMode("poster")}
+                  title="Poster View"
                 >
                   <Grid3x3 className={cn("w-4 h-4 transition-colors", viewMode === "poster" ? "fill-current" : "")} />
                 </button>
@@ -646,13 +647,16 @@ export function InfiniteBattlesGrid({
                   type="button"
                   className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "compact" ? "text-white" : "text-neutral-500 hover:text-white")}
                   onClick={() => setViewMode("compact")}
+                  title="Compact View"
                 >
                   <LayoutGrid className={cn("w-4 h-4 transition-colors", viewMode === "compact" ? "fill-current" : "")} />
                 </button>
+
                 <button
                   type="button"
                   className={cn("flex items-center justify-center transition-colors outline-none", viewMode === "standard" ? "text-white" : "text-neutral-500 hover:text-white")}
                   onClick={() => setViewMode("standard")}
+                  title="Standard View"
                 >
                   <RectangleVertical className={cn("w-4 h-4 transition-colors", viewMode === "standard" ? "fill-current" : "")} />
                 </button>
