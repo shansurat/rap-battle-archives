@@ -278,7 +278,10 @@ export function InfiniteBattlesGrid({
         )}
       >
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
-          <div className="border-b border-neutral-900 py-3 sm:py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-3">
+          <div className={cn(
+            "py-3 sm:py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-3 border-b transition-colors duration-150",
+            isStuck ? "border-transparent" : "border-neutral-900"
+          )}>
             {/* Top Row: Title + Mobile Icons */}
             <div className="flex items-center justify-between w-full sm:w-auto">
               <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-neutral-500 flex items-center gap-2">
