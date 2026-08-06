@@ -233,7 +233,7 @@ export default function YoutubeChannelForm({
       )}
 
       {loadedData && mode === "add" && (
-        <div className="w-full bg-neutral-950 border-b border-neutral-900 px-6 py-4 flex items-center gap-4 shrink-0">
+        <div className="w-full bg-neutral-950 border-b border-neutral-950 px-6 py-4 flex items-center gap-4 shrink-0">
           {loadedData.thumbnailUrl && (
             <div className="h-16 w-16 relative overflow-hidden rounded-full border border-neutral-800 shrink-0">
               <Image
@@ -266,7 +266,7 @@ export default function YoutubeChannelForm({
         {(hasLoadedDetails || mode === "edit") && (
           <div className="space-y-5">
             {mode === "edit" && initialValues.thumbnail_url && (
-              <div className="flex items-center gap-4 pb-4 border-b border-neutral-900">
+              <div className="flex items-center gap-4 pb-4 border-b border-neutral-950">
                 <div className="h-16 w-16 relative overflow-hidden rounded-full border border-neutral-800 shrink-0">
                   <Image
                     src={initialValues.thumbnail_url}
@@ -357,7 +357,7 @@ export default function YoutubeChannelForm({
               />
             </div>
 
-            <div className="grid grid-cols-4 gap-4 pt-2 border-t border-neutral-900">
+            <div className="grid grid-cols-4 gap-4 pt-2 border-t border-neutral-950">
               <div className="space-y-1">
                 <span className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest block">Subscribers</span>
                 <Input
@@ -413,7 +413,7 @@ export default function YoutubeChannelForm({
         )}
       </div>
 
-      <div className="bg-black border-t border-neutral-900 px-6 py-4 flex items-center justify-end gap-3 shrink-0">
+      <div className="bg-black border-t border-neutral-950 px-6 py-4 flex items-center justify-end gap-3 shrink-0">
         {onClose && (
           <Button
             type="button"

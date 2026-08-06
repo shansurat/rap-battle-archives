@@ -206,7 +206,7 @@ export function AvatarForm({ user, profile }: { user: any; profile: any }) {
       <h2 className="text-xl text-neutral-300 font-sans mb-6">Avatar</h2>
 
       {/* Main Container */}
-      <div className="rounded-none border border-neutral-900 overflow-hidden bg-black">
+      <div className="rounded-none border border-neutral-950 overflow-hidden bg-black">
         
         {!selectedImage ? (
           // NORMAL MODE (Drop Zone & Preview)

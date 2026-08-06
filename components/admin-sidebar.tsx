@@ -106,10 +106,10 @@ export function AdminSidebar({
 
   return (
     <aside
-      className={`z-[70] h-full shrink-0 border-r border-neutral-900 bg-black flex flex-col transition-all duration-200 ${collapsed ? "w-[80px]" : "w-[250px]"
+      className={`z-[70] h-full shrink-0 border-r border-neutral-950 bg-black flex flex-col transition-all duration-200 ${collapsed ? "w-[80px]" : "w-[250px]"
         }`}
     >
-      <div className="h-[56px] shrink-0 border-b border-neutral-900 flex items-center">
+      <div className="h-[56px] shrink-0 border-b border-neutral-950 flex items-center">
         <div className="flex w-full items-center justify-center gap-2">
           {collapsed ? (
             <Image src="/bersus.svg" alt="Bersus" width={55} height={20} className="w-[50px] h-auto opacity-90" />
@@ -120,7 +120,7 @@ export function AdminSidebar({
       </div>
 
       {!collapsed && (
-        <div className="p-2 border-b border-neutral-900">
+        <div className="p-2 border-b border-neutral-950">
           <div className="flex items-center justify-between gap-2">
             <p className="text-xs font-bold text-neutral-400 truncatez">{userEmail}</p>
             <button
@@ -189,7 +189,7 @@ export function AdminSidebar({
         ))}
       </div>
 
-      <div className="mt-3 border-t border-neutral-900 py-2.5 flex items-center justify-center">
+      <div className="mt-3 border-t border-neutral-950 py-2.5 flex items-center justify-center">
         <button
           type="button"
           onClick={onToggle}

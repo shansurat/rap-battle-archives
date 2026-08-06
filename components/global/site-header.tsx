@@ -152,8 +152,8 @@ export function SiteHeader({
           isMobileMenuOpen
             ? "border-transparent bg-transparent"
             : isTransparentRoute && !isScrolled
-              ? "border-b border-neutral-900 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40 md:border-transparent md:bg-transparent md:backdrop-blur-none supports-[backdrop-filter]:md:bg-transparent"
-              : "border-b border-neutral-900 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40"
+              ? "border-b border-neutral-950 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40 md:border-transparent md:bg-transparent md:backdrop-blur-none supports-[backdrop-filter]:md:bg-transparent"
+              : "border-b border-neutral-950 bg-black/70 backdrop-blur-xl supports-[backdrop-filter]:bg-black/40"
         )}
       >
         <div className="relative z-50 container mx-auto max-w-7xl px-4 sm:px-8 h-12 sm:h-20 flex items-center justify-between">

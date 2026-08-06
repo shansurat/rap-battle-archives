@@ -61,7 +61,7 @@ async function TournamentsGrid() {
 
         return (
           <Link key={tournament.id} href={`/tournament/${tournament.slug}`} className="block h-full group">
-            <article className="relative h-full bg-black border border-neutral-900 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700/50 flex flex-col">
+            <article className="relative h-full bg-black border border-neutral-950 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700/50 flex flex-col">
               <div className="p-8 flex flex-col gap-6 flex-1">
                 <div className="flex justify-between items-start">
                   <div className="size-14 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center overflow-hidden relative">
@@ -88,7 +88,7 @@ async function TournamentsGrid() {
                 </div>
 
                 {series && (
-                  <div className="pt-4 border-t border-neutral-900 mt-auto">
+                  <div className="pt-4 border-t border-neutral-950 mt-auto">
                     <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600">
                       <LayoutGrid className="size-3" />
                       <span>Series: {series.name}</span>
@@ -97,7 +97,7 @@ async function TournamentsGrid() {
                 )}
               </div>
 
-              <div className="px-8 py-4 bg-neutral-900/30 border-t border-neutral-900 flex items-center justify-between group-hover:bg-neutral-900/50 transition-colors">
+              <div className="px-8 py-4 bg-neutral-900/30 border-t border-neutral-950 flex items-center justify-between group-hover:bg-neutral-900/50 transition-colors">
                 <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500 group-hover:text-neutral-300 transition-colors">View Tournament</span>
                 <ArrowRight className="size-4 text-neutral-700 group-hover:text-neutral-300 transition-all" />
               </div>

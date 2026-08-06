@@ -115,7 +115,7 @@ export function GlobalSearch() {
           )}
 
           {results.battles.length > 0 && (
-            <Command.Group heading={<div className="px-2 py-1.5 text-xs font-bold uppercase tracking-widest text-neutral-500 mt-2 border-t border-neutral-900 pt-3">Battles</div>}>
+            <Command.Group heading={<div className="px-2 py-1.5 text-xs font-bold uppercase tracking-widest text-neutral-500 mt-2 border-t border-neutral-950 pt-3">Battles</div>}>
               {results.battles.map((battle) => (
                 <Command.Item
                   key={battle.slug}
@@ -129,7 +129,7 @@ export function GlobalSearch() {
           )}
 
           {results.events.length > 0 && (
-            <Command.Group heading={<div className="px-2 py-1.5 text-xs font-bold uppercase tracking-widest text-neutral-500 mt-2 border-t border-neutral-900 pt-3">Events</div>}>
+            <Command.Group heading={<div className="px-2 py-1.5 text-xs font-bold uppercase tracking-widest text-neutral-500 mt-2 border-t border-neutral-950 pt-3">Events</div>}>
               {results.events.map((event) => (
                 <Command.Item
                   key={event.slug}
@@ -143,7 +143,7 @@ export function GlobalSearch() {
           )}
 
           {results.crews.length > 0 && (
-            <Command.Group heading={<div className="px-2 py-1.5 text-xs font-bold uppercase tracking-widest text-neutral-500 mt-2 border-t border-neutral-900 pt-3">Crews</div>}>
+            <Command.Group heading={<div className="px-2 py-1.5 text-xs font-bold uppercase tracking-widest text-neutral-500 mt-2 border-t border-neutral-950 pt-3">Crews</div>}>
               {results.crews.map((crew) => (
                 <Command.Item
                   key={crew.slug}

@@ -524,7 +524,7 @@ export default function YoutubeVideoTranscriptionTab({
 
   return (
     <div className="flex flex-col h-full bg-black">
-      <div className="flex shrink-0 items-center justify-between border-b border-neutral-900 bg-black/90 px-6 py-3 backdrop-blur-md sticky top-0 z-50">
+      <div className="flex shrink-0 items-center justify-between border-b border-neutral-950 bg-black/90 px-6 py-3 backdrop-blur-md sticky top-0 z-50">
         <h3 className="text-[11px] font-black uppercase tracking-[0.2em] text-neutral-100">{processedLines.length} Lines</h3>
 
         <div className="flex items-center gap-3">
@@ -706,7 +706,7 @@ export default function YoutubeVideoTranscriptionTab({
                   </p>
                 </div>
                 {editedLines.map((line: any, idx: number) => (
-                  <div key={idx} className="group flex flex-col gap-3 p-4 rounded-none border border-neutral-900 bg-black hover:border-neutral-700 transition-all">
+                  <div key={idx} className="group flex flex-col gap-3 p-4 rounded-none border border-neutral-950 bg-black hover:border-neutral-700 transition-all">
                     <div className="flex gap-4 items-center">
                       <div className="flex flex-col gap-2 w-20 shrink-0">
                         <div className="flex flex-col gap-1">

@@ -298,7 +298,7 @@ export async function generateMetadata(
 export default function TournamentPage({ params }: TournamentPageProps) {
   return (
     <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
-      <Suspense fallback={<div className="h-20 border-b border-neutral-900 bg-black/70" />}>
+      <Suspense fallback={<div className="h-20 border-b border-neutral-950 bg-black/70" />}>
       </Suspense>
       <main className="flex-1">
         <Suspense fallback={<LoadingState message="Loading..." />}>

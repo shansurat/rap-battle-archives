@@ -220,7 +220,7 @@ export default function YoutubeChannelMissingBattlesTab({
     <div className="flex flex-col flex-grow overflow-hidden h-full">
       {/* Scrollable List Container */}
       <div className="flex-grow overflow-y-auto px-6 py-4 space-y-4 min-h-0">
-        <div className="flex items-center justify-between border-b border-neutral-900 pb-2 mb-2 min-h-10">
+        <div className="flex items-center justify-between border-b border-neutral-950 pb-2 mb-2 min-h-10">
           <div className="flex items-center gap-3">
             {(() => {
               const nonImported = videos.filter((v) => !importedIds.has(v.youtubeId) && !importingIds.has(v.youtubeId));
@@ -304,7 +304,7 @@ export default function YoutubeChannelMissingBattlesTab({
                 </div>
 
                 {/* Video Thumbnail */}
-                <div className="relative aspect-video w-24 h-[54px] shrink-0 bg-neutral-950 border border-neutral-900 overflow-hidden">
+                <div className="relative aspect-video w-24 h-[54px] shrink-0 bg-neutral-950 border border-neutral-950 overflow-hidden">
                   {video.thumbnailUrl ? (
                     <Image
                       src={video.thumbnailUrl}

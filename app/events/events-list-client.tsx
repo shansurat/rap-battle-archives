@@ -83,7 +83,7 @@ export function EventsListClient({ initialEvents, initialCount }: { initialEvent
 
           return (
             <Link key={event.id} href={`/event/${event.slug}`} className="block h-full group">
-              <article className="relative h-full bg-black border border-neutral-900 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700 flex flex-col">
+              <article className="relative h-full bg-black border border-neutral-950 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700 flex flex-col">
                 <div className="p-8 flex flex-col gap-6 flex-1">
                   <div className="flex justify-between items-start">
                     <div className="size-14 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center overflow-hidden relative">
@@ -109,7 +109,7 @@ export function EventsListClient({ initialEvents, initialCount }: { initialEvent
                     </div>
                   </div>
 
-                  <div className="space-y-3 pt-6 border-t border-neutral-900/50 mt-auto">
+                  <div className="space-y-3 pt-6 border-t border-neutral-950/50 mt-auto">
                     <div className="flex items-center gap-3 text-neutral-400">
                       <Calendar className="size-3.5 text-neutral-700 shrink-0" />
                       <span className="text-xs font-semibold tabular-nums">{event.date ? formatDate(event.date) : "Unknown Date"}</span>
@@ -125,7 +125,7 @@ export function EventsListClient({ initialEvents, initialCount }: { initialEvent
                   </div>
                 </div>
 
-                <div className="px-8 py-4 bg-neutral-900/30 border-t border-neutral-900 flex items-center justify-between group-hover:bg-neutral-900 transition-colors">
+                <div className="px-8 py-4 bg-neutral-900/30 border-t border-neutral-950 flex items-center justify-between group-hover:bg-neutral-900 transition-colors">
                   <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500 group-hover:text-neutral-200 transition-colors">Event Details</span>
                   <ArrowRight className="size-4 text-neutral-700 group-hover:text-neutral-300 transition-all" />
                 </div>

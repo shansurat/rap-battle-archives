@@ -704,7 +704,7 @@ export function InfiniteBattlesGrid({
         )}
 
         {!hasMore && battles.length > 0 && (
-          <div className="flex items-center justify-center py-12 border-t border-neutral-900 mt-4">
+          <div className="flex items-center justify-center py-12 border-t border-neutral-950 mt-4">
             <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-600">End of Archives</span>
           </div>
         )}

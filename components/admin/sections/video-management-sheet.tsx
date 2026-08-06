@@ -401,7 +401,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
         <div className="flex flex-col h-full">
           {/* Player Container */}
           <div className={cn(
-            "w-full bg-black border-b border-neutral-900 transition-all duration-300 ease-in-out relative z-40  overflow-hidden",
+            "w-full bg-black border-b border-neutral-950 transition-all duration-300 ease-in-out relative z-40  overflow-hidden",
             isPlayerMinimized ? "h-16" : "h-auto"
           )}>
             <div className={cn(

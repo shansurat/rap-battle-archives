@@ -240,7 +240,7 @@ export default function YoutubeVideoForm({
         </div>
       )}
       {loadedData && mode === "add" && (
-        <div className="w-full bg-black border-b border-neutral-900 aspect-video relative overflow-hidden shrink-0">
+        <div className="w-full bg-black border-b border-neutral-950 aspect-video relative overflow-hidden shrink-0">
           <NativeYoutubePlayer
             youtubeId={loadedData.youtube_id}
             className="w-full h-full aspect-video bg-black"

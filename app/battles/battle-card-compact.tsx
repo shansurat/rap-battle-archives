@@ -27,7 +27,7 @@ function groupParticipantsByTeam(participants: any[]) {
 export function BattleCardCompact({ battle, participantsWithLabels }: { battle: any, participantsWithLabels: any }) {
   return (
     <Link href={`/battle/${battle.slug}`} className="block group h-full">
-      <article className="group relative h-full flex flex-col gap-2 bg-black border border-neutral-900 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700/50 transform-gpu">
+      <article className="group relative h-full flex flex-col gap-2 bg-black border border-neutral-950 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700/50 transform-gpu">
 
 
 

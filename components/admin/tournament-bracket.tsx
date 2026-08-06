@@ -510,7 +510,7 @@ export function TournamentBracket({
       </div>
 
       <Dialog open={!!editSlotData} onOpenChange={(open) => !open && setEditSlotData(null)}>
-        <DialogContent className="sm:max-w-[425px] bg-black border-neutral-900 z-[200]">
+        <DialogContent className="sm:max-w-[425px] bg-black border-neutral-950 z-[200]">
           <DialogHeader>
             <DialogTitle className="text-neutral-100">Edit Bracket Slot</DialogTitle>
           </DialogHeader>
@@ -536,7 +536,7 @@ export function TournamentBracket({
               />
             </div>
 
-            <div className="flex gap-2 pt-4 border-t border-neutral-900">
+            <div className="flex gap-2 pt-4 border-t border-neutral-950">
               <button
                 onClick={() => {
                   if (!editSlotData) return;

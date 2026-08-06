@@ -439,7 +439,7 @@ export function EventSheetManager() {
           {activeTab === "battles" && (
             <div className="flex flex-col h-full overflow-hidden">
                <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
-                  <div className="flex items-center justify-between pb-2 border-b border-neutral-900 shrink-0">
+                  <div className="flex items-center justify-between pb-2 border-b border-neutral-950 shrink-0">
                     <h3 className="text-xs font-black uppercase tracking-widest text-neutral-400">
                       Battles in this Event
                     </h3>

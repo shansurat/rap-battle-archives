@@ -560,7 +560,7 @@ export default function YoutubeChannelsAdminPage() {
         <Sheet open={isAddOpen} onOpenChange={setIsAddOpen}>
           <SheetContent side="right" className="h-dvh !w-[min(96vw,520px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100">
             <div className="flex h-full flex-col overflow-hidden">
-              <SheetHeader className="bg-neutral-950 border-b border-neutral-900 px-6 py-5 shrink-0">
+              <SheetHeader className="bg-neutral-950 border-b border-neutral-950 px-6 py-5 shrink-0">
                 <div className="flex items-center gap-4 min-w-0">
                   <div className="h-10 w-10 relative overflow-hidden bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">
                     <Video className="h-5 w-5 text-neutral-700" />
@@ -603,7 +603,7 @@ export default function YoutubeChannelsAdminPage() {
           <SheetContent side="right" className="h-dvh !w-[min(96vw,520px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100">
             {editingChannel && (
               <div className="flex h-full flex-col overflow-hidden">
-                <SheetHeader className="bg-neutral-950 border-b border-neutral-900 px-6 py-5 shrink-0">
+                <SheetHeader className="bg-neutral-950 border-b border-neutral-950 px-6 py-5 shrink-0">
                   <div className="flex items-center gap-4 min-w-0">
                     <div className="h-10 w-10 relative overflow-hidden rounded-full border border-neutral-800 flex items-center justify-center shrink-0">
                       {editingChannel.thumbnail_url ? (
