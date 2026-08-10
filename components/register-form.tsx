@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useState, useEffect } from "react";
-import { CheckSquare } from "@/components/ui/icons";
+import { CheckSquare, GoogleIcon } from "@/components/ui/icons";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, EyeOff, Loader2, Check, X } from "lucide-react";
 import { validateUsername } from "@/lib/utils/username";
@@ -107,6 +107,25 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
   
   const isFormValid = isUsernameValid && isEmailValid && isPasswordValid && isRepeatPasswordValid && isTermsAccepted;
 
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const currentPath = typeof window !== "undefined" ? window.location.pathname : "/";
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(currentPath)}`,
+        },
+      });
+      if (error) throw error;
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to sign in with Google");
+      setIsLoading(false);
+    }
+  };
+
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault();
     const supabase = createClient();
@@ -173,6 +192,25 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
 
   return (
     <div className={cn("flex flex-col gap-6 w-full text-white", className)} {...props}>
+      <Button
+        type="button"
+        onClick={handleGoogleSignIn}
+        disabled={isLoading}
+        className="w-full bg-black border border-neutral-800 hover:bg-neutral-900 hover:border-neutral-700 text-white rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-all flex items-center justify-center gap-3"
+      >
+        <GoogleIcon size={18} />
+        Continue with Google
+      </Button>
+
+      <div className="relative -my-1">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-neutral-800" />
+        </div>
+        <div className="relative flex justify-center text-[9px] uppercase tracking-widest">
+          <span className="bg-neutral-950 px-3 text-neutral-500 font-bold">Or register with</span>
+        </div>
+      </div>
+
       <form onSubmit={handleRegister}>
         <div className="flex flex-col gap-5">
           <div className="grid gap-2">

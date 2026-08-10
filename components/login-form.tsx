@@ -8,6 +8,8 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import Link from "next/link";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
+import { GoogleIcon } from "@/components/ui/icons";
+import { createClient } from "@/lib/supabase/client";
 
 interface LoginFormProps extends React.ComponentPropsWithoutRef<"div"> {
   onSuccess?: () => void;
@@ -29,6 +31,25 @@ export function LoginForm({
   const [isLoading, setIsLoading] = useState(false);
 
   const router = useRouter();
+
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true);
+    setError(null);
+    try {
+      const supabase = createClient();
+      const currentPath = typeof window !== "undefined" ? window.location.pathname : "/";
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: {
+          redirectTo: `${window.location.origin}/auth/callback?next=${encodeURIComponent(redirectTo || currentPath)}`,
+        },
+      });
+      if (error) throw error;
+    } catch (err: unknown) {
+      setError(err instanceof Error ? err.message : "Failed to sign in with Google");
+      setIsLoading(false);
+    }
+  };
 
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -135,6 +156,25 @@ export function LoginForm({
 
   return (
     <div className={cn("flex flex-col gap-6 w-full text-white", className)} {...props}>
+      <Button
+        type="button"
+        onClick={handleGoogleSignIn}
+        disabled={isLoading}
+        className="w-full bg-black border border-neutral-800 hover:bg-neutral-900 hover:border-neutral-700 text-white rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-all flex items-center justify-center gap-3"
+      >
+        <GoogleIcon size={18} />
+        Continue with Google
+      </Button>
+
+      <div className="relative -my-1">
+        <div className="absolute inset-0 flex items-center">
+          <span className="w-full border-t border-neutral-800" />
+        </div>
+        <div className="relative flex justify-center text-[9px] uppercase tracking-widest">
+          <span className="bg-neutral-950 px-3 text-neutral-500 font-bold">Or sign in with</span>
+        </div>
+      </div>
+
       <form onSubmit={handleLogin} className="flex flex-col gap-5">
         <div className="grid gap-2">
           <Label htmlFor="username" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">
