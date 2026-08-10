@@ -57,7 +57,7 @@ export async function updateSession(request: NextRequest) {
   
   if (isAdminPath && !user) {
     const url = request.nextUrl.clone();
-    url.pathname = "/auth/login";
+    url.pathname = "/login";
     // Optional: add a redirect parameter to bring them back after login
     url.searchParams.set("next", request.nextUrl.pathname);
     return NextResponse.redirect(url);

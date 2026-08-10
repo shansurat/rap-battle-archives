@@ -25,9 +25,18 @@ import { FavoriteEmceeSlot } from "./favorite-emcee-slot";
 import { DndContext, closestCenter, KeyboardSensor, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { arrayMove, SortableContext, sortableKeyboardCoordinates, horizontalListSortingStrategy } from "@dnd-kit/sortable";
 import { SortableEmceeSlot } from "./sortable-emcee-slot";
+import { validateUsername } from "@/lib/utils/username";
 
 const profileFormSchema = z.object({
-  username: z.string().min(1, "Username is required"),
+  username: z.string().superRefine((val, ctx) => {
+    const res = validateUsername(val);
+    if (!res.isValid && res.error) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: res.error,
+      });
+    }
+  }),
   given_name: z.string().optional(),
   family_name: z.string().optional(),
   email: z.string().optional(),
@@ -364,7 +373,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
                           id={slotNum}
                           value={field.value || ""}
                           disabledIds={selectedEmceeIds}
-                          onValueChange={(val) => {
+                          onValueChange={(val: string | null) => {
                             field.onChange(val);
                             compactSlots(slotOrder, { [`favorite_emcee_${slotNum}_id`]: val });
                           }}

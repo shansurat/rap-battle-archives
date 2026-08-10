@@ -158,6 +158,14 @@ select:focus {
   .animate-immersion-fade {
     animation: immersion-fade-in 400ms ease-out both;
   }
+
+  .animate-modal-expand-in {
+    animation: modal-expand-in 300ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .animate-modal-expand-out {
+    animation: modal-expand-out 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
 }
 
 @keyframes immersion-fade-in {
@@ -170,3 +178,26 @@ select:focus {
     transform: translateY(0);
   }
 }
+
+@keyframes modal-expand-in {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.8);
+  }
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+@keyframes modal-expand-out {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.88);
+  }
+}
+

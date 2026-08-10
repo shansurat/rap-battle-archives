@@ -3,7 +3,8 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter } from "next/navigation";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { Suspense } from "react";
 import { Swords, Search, SquareUser, LogOut, Settings, LayoutDashboard } from "@/components/ui/icons";
 import { User, BadgeCheck, ChevronDown } from "lucide-react";
 import { cn, getAvatarColor } from "@/lib/utils";
@@ -22,6 +23,29 @@ import { AuthModal } from "@/components/auth-modal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { LoginForm } from "@/components/login-form";
 import { toast } from "sonner";
+function AuthQueryListener({
+  closedAuthParamRef,
+  onAuthQuery,
+}: {
+  closedAuthParamRef: React.RefObject<string | null>;
+  onAuthQuery: (tab: "login" | "register") => void;
+}) {
+  const searchParams = useSearchParams();
+  const auth = searchParams.get("auth");
+
+  useEffect(() => {
+    if (!auth) {
+      closedAuthParamRef.current = null;
+      return;
+    }
+
+    if ((auth === "login" || auth === "register") && closedAuthParamRef.current !== auth) {
+      onAuthQuery(auth);
+    }
+  }, [auth, onAuthQuery, closedAuthParamRef]);
+
+  return null;
+}
 
 export function SiteHeader({
   initialUserEmail = null,
@@ -38,10 +62,48 @@ export function SiteHeader({
   const [userProfile, setUserProfile] = useState(initialProfile);
   const [authLoaded, setAuthLoaded] = useState(initialAuthLoaded);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isSignUpModalOpen, setIsSignUpModalOpen] = useState(false);
-  const [isSignInPopoverOpen, setIsSignInPopoverOpen] = useState(false);
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [authModalTab, setAuthModalTab] = useState<"login" | "register">("login");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const [isScrolled, setIsScrolled] = useState(false);
+
+  const closedAuthParamRef = useRef<string | null>(null);
+
+  const openAuthModal = (tab: "login" | "register") => {
+    closedAuthParamRef.current = null;
+    setAuthModalTab(tab);
+    setIsAuthModalOpen(true);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.set("auth", tab);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    }
+  };
+
+  const handleModalClose = (open: boolean) => {
+    setIsAuthModalOpen(open);
+    if (!open && typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      const currentAuth = params.get("auth");
+      if (currentAuth) {
+        closedAuthParamRef.current = currentAuth;
+        params.delete("auth");
+        const newQuery = params.toString();
+        const newUrl = newQuery ? `${pathname}?${newQuery}` : pathname;
+        router.replace(newUrl, { scroll: false });
+      }
+    }
+  };
+
+  const handleModalTabChange = (tab: "login" | "register") => {
+    closedAuthParamRef.current = null;
+    setAuthModalTab(tab);
+    if (typeof window !== "undefined") {
+      const params = new URLSearchParams(window.location.search);
+      params.set("auth", tab);
+      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+    }
+  };
   const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   const handleMouseEnter = () => {
@@ -263,28 +325,8 @@ export function SiteHeader({
                 </div>
               ) : (
                 <div className="hidden md:flex items-center gap-0 pl-2">
-                  <Popover open={isSignInPopoverOpen} onOpenChange={setIsSignInPopoverOpen}>
-                    <PopoverTrigger asChild>
-                      <button className={cn(
-                        "px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors outline-none",
-                        isTransparentRoute && !isScrolled
-                          ? "text-neutral-200 hover:text-white drop-shadow-md"
-                          : "text-neutral-500 hover:text-neutral-200"
-                      )}>
-                        Log In
-                      </button>
-                    </PopoverTrigger>
-                    <PopoverContent
-                      align="end"
-                      sideOffset={18}
-                      className="w-[90vw] sm:w-[480px] p-3.5 bg-neutral-950 border border-neutral-800 text-white rounded-none shadow-2xl"
-                    >
-                      <LoginForm />
-                    </PopoverContent>
-                  </Popover>
-
                   <button
-                    onClick={() => setIsSignUpModalOpen(true)}
+                    onClick={() => openAuthModal("login")}
                     className={cn(
                       "px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors outline-none",
                       isTransparentRoute && !isScrolled
@@ -292,7 +334,19 @@ export function SiteHeader({
                         : "text-neutral-500 hover:text-neutral-200"
                     )}
                   >
-                    Join
+                    Log In
+                  </button>
+
+                  <button
+                    onClick={() => openAuthModal("register")}
+                    className={cn(
+                      "px-4 py-2 text-[11px] font-bold uppercase tracking-[0.2em] transition-colors outline-none",
+                      isTransparentRoute && !isScrolled
+                        ? "text-neutral-200 hover:text-white drop-shadow-md"
+                        : "text-neutral-500 hover:text-neutral-200"
+                    )}
+                  >
+                    Register
                   </button>
                 </div>
               )
@@ -422,13 +476,21 @@ export function SiteHeader({
                     </button>
                   </div>
                 ) : (
-                  <button
-                    onClick={() => { setIsMobileMenuOpen(false); setIsSignUpModalOpen(true); }}
-                    className="flex items-center justify-center gap-3 w-full py-4 rounded-none bg-neutral-900 text-sm font-bold uppercase tracking-widest text-white active:bg-neutral-800 transition-colors"
-                  >
-                    <SquareUser className="w-5 h-5" />
-                    Sign Up
-                  </button>
+                  <div className="flex flex-col gap-2">
+                    <button
+                      onClick={() => { setIsMobileMenuOpen(false); openAuthModal("login"); }}
+                      className="flex items-center justify-center gap-3 w-full py-3.5 rounded-none bg-white text-black text-xs font-bold uppercase tracking-widest active:bg-neutral-200 transition-colors"
+                    >
+                      <SquareUser className="w-4 h-4" />
+                      Log In
+                    </button>
+                    <button
+                      onClick={() => { setIsMobileMenuOpen(false); openAuthModal("register"); }}
+                      className="flex items-center justify-center gap-3 w-full py-3.5 rounded-none bg-neutral-900 border border-neutral-800 text-xs font-bold uppercase tracking-widest text-neutral-300 active:bg-neutral-800 transition-colors"
+                    >
+                      Register
+                    </button>
+                  </div>
                 )
               ) : (
                 <div className="h-14 rounded-none bg-neutral-900/50 animate-pulse border border-neutral-800" />
@@ -437,9 +499,20 @@ export function SiteHeader({
           </motion.div>
         )}
       </AnimatePresence>
+      <Suspense fallback={null}>
+        <AuthQueryListener
+          closedAuthParamRef={closedAuthParamRef}
+          onAuthQuery={(tab) => {
+            setAuthModalTab(tab);
+            setIsAuthModalOpen(true);
+          }}
+        />
+      </Suspense>
       <AuthModal
-        isOpen={isSignUpModalOpen}
-        onOpenChange={setIsSignUpModalOpen}
+        isOpen={isAuthModalOpen}
+        onOpenChange={handleModalClose}
+        defaultTab={authModalTab}
+        onTabChange={handleModalTabChange}
       />
     </>
   );

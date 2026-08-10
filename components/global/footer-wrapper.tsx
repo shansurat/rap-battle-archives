@@ -7,7 +7,7 @@ export function FooterWrapper({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   
   // Hide the footer on specific routes like /admin or /auth
-  const hideFooter = pathname.startsWith("/admin") || pathname.startsWith("/auth") || pathname.startsWith("/login") || pathname.startsWith("/signup");
+  const hideFooter = pathname.startsWith("/admin") || pathname.startsWith("/login") || pathname.startsWith("/register");
 
   if (hideFooter) return null;
 
