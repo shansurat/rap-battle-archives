@@ -293,33 +293,33 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
             )}
           </div>
           
-          <div className="flex flex-col gap-4 mt-2">
-            <div className="flex items-start space-x-3">
+          <div className="flex flex-col gap-3 mt-2">
+            <div className="flex items-start gap-2.5">
               <Checkbox 
                 id="terms" 
                 checked={acceptedTerms}
                 onCheckedChange={(checked) => setAcceptedTerms(checked as boolean)}
-                className="mt-1 rounded-none border-neutral-700 bg-black data-[state=checked]:bg-white data-[state=checked]:text-black data-[state=checked]:border-white"
+                className="shrink-0 mt-0.5 rounded-none border-neutral-700 bg-black data-[state=checked]:bg-white data-[state=checked]:text-black data-[state=checked]:border-white"
               />
               <Label 
                 htmlFor="terms" 
-                className="text-xs text-neutral-400 leading-snug font-normal cursor-pointer"
+                className="block text-xs text-neutral-400 leading-normal font-normal cursor-pointer select-none"
               >
-                <span>I&apos;m at least 16 years old and accept the <span className="font-bold text-white">Terms of Use</span>.</span>
+                I&apos;m at least 16 years old and accept the <span className="font-bold text-white">Terms of Use</span>.
               </Label>
             </div>
-            <div className="flex items-start space-x-3">
+            <div className="flex items-start gap-2.5">
               <Checkbox 
                 id="privacy" 
                 checked={acceptedPrivacy}
                 onCheckedChange={(checked) => setAcceptedPrivacy(checked as boolean)}
-                className="mt-1 rounded-none border-neutral-700 bg-black data-[state=checked]:bg-white data-[state=checked]:text-black data-[state=checked]:border-white"
+                className="shrink-0 mt-0.5 rounded-none border-neutral-700 bg-black data-[state=checked]:bg-white data-[state=checked]:text-black data-[state=checked]:border-white"
               />
               <Label 
                 htmlFor="privacy" 
-                className="text-xs text-neutral-400 leading-snug font-normal cursor-pointer"
+                className="block text-xs text-neutral-400 leading-normal font-normal cursor-pointer select-none"
               >
-                <span>I accept the <span className="font-bold text-white">Privacy Policy</span> and consent to the processing of my personal information in accordance with it.</span>
+                I accept the <span className="font-bold text-white">Privacy Policy</span> and consent to the processing of my personal information in accordance with it.
               </Label>
             </div>
           </div>
