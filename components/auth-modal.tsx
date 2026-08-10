@@ -81,41 +81,13 @@ export function AuthModal({
         </div>
 
         {activeTab === "login" ? (
-          <div className="flex flex-col gap-4">
-            <LoginForm 
-              layout="full"
-              onSuccess={() => onOpenChange(false)}
-              redirectTo={redirectTo}
-            />
-            <div className="text-center pt-2 border-t border-neutral-900">
-              <p className="text-xs text-neutral-500">
-                Don&apos;t have an account?{" "}
-                <button
-                  type="button"
-                  onClick={() => handleTabSwitch("register")}
-                  className="text-white hover:underline font-medium"
-                >
-                  Register here
-                </button>
-              </p>
-            </div>
-          </div>
+          <LoginForm 
+            layout="full"
+            onSuccess={() => onOpenChange(false)}
+            redirectTo={redirectTo}
+          />
         ) : (
-          <div className="flex flex-col gap-4">
-            <RegisterForm />
-            <div className="text-center pt-2 border-t border-neutral-900">
-              <p className="text-xs text-neutral-500">
-                Already have an account?{" "}
-                <button
-                  type="button"
-                  onClick={() => handleTabSwitch("login")}
-                  className="text-white hover:underline font-medium"
-                >
-                  Sign In
-                </button>
-              </p>
-            </div>
-          </div>
+          <RegisterForm />
         )}
       </DialogContent>
     </Dialog>
