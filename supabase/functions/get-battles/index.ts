@@ -3,44 +3,6 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 
 export const SUPABASE_PAGE_SIZE = 1000;
 
-export const BATTLES_SELECT = `
-  id,
-  slug,
-  name,
-  match_format,
-  view_count,
-  vocal_format,
-  primary_language,
-  is_promo,
-  is_tryout,
-  guest_host_name,
-  created_at,
-  updated_at,
-  status,
-  battle_youtube_parts(
-    part_index,
-    timestamp_start,
-    timestamp_end,
-    part_label,
-    youtube_video:youtube_video_id(id, youtube_id, status, published_at, created_at)
-  ),
-  winner,
-  battle_participants(
-    team_side,
-    billed_as,
-    is_unofficial,
-    emcee:emcee_id(id, stage_name, slug),
-    organization:representing_organization_id(id, name, slug)
-  ),
-  battle_judgments(id),
-  host:host_id(id, stage_name, slug),
-  event:event_id(id, event_name, slug, city, country, venue_name, date, year, logo_id, logo:logo_id(public_url, storage_path), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
-  tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path)))),
-  division:division_id(id, name, slug),
-  poster:poster_id(public_url),
-  cover_image:cover_image_id(public_url)
-`;
-
 export function formatBattleTitle(slug: string | null) {
   if (!slug) return "Untitled Battle";
   try {
@@ -56,6 +18,44 @@ export function formatBattleTitle(slug: string | null) {
     return "Untitled Battle";
   }
 }
+
+export const BATTLES_SELECT = `
+  id,
+  slug,
+  name,
+  match_format,
+  vocal_format,
+  primary_language,
+  is_promo,
+  is_tryout,
+  guest_host_name,
+  event_id,
+  winner,
+  status,
+  host:host_id(id, stage_name, slug),
+  division:division_id(id, name, slug),
+  poster:poster_id(public_url),
+  cover_image:cover_image_id(public_url),
+  battle_youtube_parts(
+    part_index,
+    timestamp_start,
+    timestamp_end,
+    part_label,
+    youtube_video:youtube_video_id(id, youtube_id, status, published_at, created_at, view_count)
+  ),
+  battle_participants(
+    team_side,
+    billed_as,
+    is_unofficial,
+    emcee_id,
+    representing_organization_id
+  ),
+  tournament_battles(
+    stage,
+    tournament_id
+  ),
+  battle_judgments(id)
+`;
 
 Deno.serve(async (req) => {
   const corsHeaders = {
@@ -74,15 +74,41 @@ Deno.serve(async (req) => {
       { global: { headers: { Authorization: req.headers.get("Authorization")! } } }
     );
 
-    const { count, error: countError } = await supabase
-      .from("battles")
-      .select("*", { count: "exact", head: true })
-      .eq("status", "published");
+    // Fetch reference entities and battle count in parallel
+    const [eventsRes, tournamentsRes, orgsRes, emceesRes, battlesCountRes] = await Promise.all([
+      supabase
+        .from("events")
+        .select("id, event_name, slug, city, country, venue_name, date, year, logo:logo_id(public_url), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo:logo_id(public_url))"),
+      supabase
+        .from("tournaments")
+        .select("id, name, slug, year, logo:logo_id(public_url), organization:organization_id(id, name, slug, logo:logo_id(public_url))"),
+      supabase
+        .from("organizations")
+        .select("id, name, slug, logo:logo_id(public_url)"),
+      supabase
+        .from("emcees")
+        .select("id, stage_name, slug, images!avatar_id(public_url)"),
+      supabase
+        .from("battles")
+        .select("id", { count: "exact", head: true })
+        .eq("status", "published")
+    ]);
 
-    if (countError) throw countError;
+    if (eventsRes.error) throw eventsRes.error;
+    if (tournamentsRes.error) throw tournamentsRes.error;
+    if (orgsRes.error) throw orgsRes.error;
+    if (emceesRes.error) throw emceesRes.error;
+    if (battlesCountRes.error) throw battlesCountRes.error;
+
+    const count = battlesCountRes.count;
     if (count === null || count === 0) {
       return new Response(JSON.stringify([]), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
+
+    const eventMap = new Map((eventsRes.data || []).map(e => [e.id, e]));
+    const tournamentMap = new Map((tournamentsRes.data || []).map(t => [t.id, t]));
+    const orgMap = new Map((orgsRes.data || []).map(o => [o.id, o]));
+    const emceeMap = new Map((emceesRes.data || []).map(e => [e.id, e]));
 
     const pages = Math.ceil(count / SUPABASE_PAGE_SIZE);
     const promises = [];
@@ -106,38 +132,46 @@ Deno.serve(async (req) => {
 
     const mappedData = allData.map((row: any) => {
       const host = Array.isArray(row.host) ? row.host[0] : row.host;
-      const event = Array.isArray(row.event) ? row.event[0] : row.event;
+      const event = eventMap.get(row.event_id) || null;
+      const eventOrg = Array.isArray(event?.organization) ? event.organization[0] : event?.organization;
       
       const tournamentBattlesRow = Array.isArray(row.tournament_battles) ? row.tournament_battles[0] : row.tournament_battles;
-      const tournament = tournamentBattlesRow?.tournament;
+      const tournament = tournamentBattlesRow?.tournament_id ? tournamentMap.get(tournamentBattlesRow.tournament_id) : null;
+      const tournamentOrg = Array.isArray(tournament?.organization) ? tournament.organization[0] : tournament?.organization;
       const tournamentStage = tournamentBattlesRow?.stage || null;
 
-      const org = (event?.organization && (Array.isArray(event.organization) ? event.organization[0] : event.organization)) ||
-        (tournament?.organization && (Array.isArray(tournament.organization) ? tournament.organization[0] : tournament.organization));
+      const org = eventOrg || tournamentOrg || null;
 
-      const participants = row.battle_participants && Array.isArray(row.battle_participants) ? row.battle_participants : [];
+      const participants = Array.isArray(row.battle_participants) ? row.battle_participants : [];
       const battleTitle = row.name || (row.slug ? formatBattleTitle(row.slug) : "Untitled Battle");
+      
       const videoParts = Array.isArray(row.battle_youtube_parts)
         ? [...row.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
         : [];
       
       const primaryPart = videoParts[0] || null;
       const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
-      const youtubeId = primaryVideo?.youtube_id || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].youtube_id : null);
+      const youtubeId = primaryVideo?.youtube_id || null;
+      
+      let totalViews = 0;
+      for (const part of videoParts) {
+        const vid = Array.isArray(part.youtube_video) ? part.youtube_video[0] : part.youtube_video;
+        if (vid?.view_count) totalViews += Number(vid.view_count) || 0;
+      }
+
       const poster = Array.isArray(row.poster) ? row.poster[0] : row.poster;
       const coverImage = Array.isArray(row.cover_image) ? row.cover_image[0] : row.cover_image;
       const isPoster = !youtubeId && !coverImage?.public_url && !!poster?.public_url;
       const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : (coverImage?.public_url || poster?.public_url || null);
-      const youtubePublishedAt = primaryVideo?.published_at || (Array.isArray(row.youtube_videos) && row.youtube_videos.length > 0 ? row.youtube_videos[0].published_at : null);
+      const youtubePublishedAt = primaryVideo?.published_at || null;
       const safeEventDate = event?.date ? (typeof event.date === 'string' ? event.date.replace(" ", "T") : event.date) : null;
       const safeYoutubeDate = youtubePublishedAt ? (typeof youtubePublishedAt === 'string' ? youtubePublishedAt.replace(" ", "T") : youtubePublishedAt) : null;
       
       const mappedParticipants = participants.map((participant: any) => {
-        const emcee = participant.emcee && Array.isArray(participant.emcee) ? participant.emcee[0] : participant.emcee;
-        const organization = participant.organization && Array.isArray(participant.organization)
-          ? participant.organization[0]
-          : participant.organization;
-          
+        const emcee = participant.emcee_id ? emceeMap.get(participant.emcee_id) : null;
+        const participantOrg = participant.representing_organization_id ? orgMap.get(participant.representing_organization_id) : null;
+        const avatarImg = emcee?.images ? (Array.isArray(emcee.images) ? emcee.images[0] : emcee.images) : null;
+
         const pObj: any = {
           teamSide: participant.team_side || null,
           billedAs: participant.billed_as || null,
@@ -145,8 +179,9 @@ Deno.serve(async (req) => {
           isDraw: Array.isArray(row.winner) ? row.winner.includes('Draw') : false,
           emceeName: emcee?.stage_name || null,
           emceeSlug: emcee?.slug || null,
-          organizationName: organization?.name || null,
-          representing_organization_id: organization?.id || null,
+          emceeAvatar: avatarImg?.public_url || null,
+          organizationName: participantOrg?.name || null,
+          representing_organization_id: participant.representing_organization_id || null,
           is_unofficial: Boolean(participant.is_unofficial),
         };
         
@@ -158,6 +193,11 @@ Deno.serve(async (req) => {
         
         return pObj;
       });
+
+      const eventLogoUrl = (Array.isArray(event?.logo) ? event.logo[0] : event?.logo)?.public_url || 
+                           (Array.isArray(event?.parent_event?.logo) ? event.parent_event.logo[0] : event?.parent_event?.logo)?.public_url || null;
+      const orgLogoUrl = (Array.isArray(org?.logo) ? org.logo[0] : org?.logo)?.public_url || null;
+      const tournamentLogoUrl = (Array.isArray(tournament?.logo) ? tournament.logo[0] : tournament?.logo)?.public_url || null;
 
       const searchIndex = [
         battleTitle,
@@ -177,7 +217,7 @@ Deno.serve(async (req) => {
         slug: row.slug || null,
         battleFormat: row.match_format || "1v1",
         tournamentStage: tournamentStage || null,
-        viewCount: row.view_count || 0,
+        viewCount: totalViews,
         battleClass: row.is_promo && row.is_tryout ? "promo_tryout" : row.is_promo ? "promo" : row.is_tryout ? "tryout" : tournament ? "tournament" : "judged",
         eventName: event?.event_name || null,
         eventCity: event?.city || null,
@@ -185,9 +225,9 @@ Deno.serve(async (req) => {
         eventDate: safeEventDate,
         tournamentName: tournament?.name || null,
         organizationName: org?.name || null,
-        organizationLogo: org?.logo?.public_url || null,
-        eventLogo: event?.logo?.public_url || event?.parent_event?.logo?.public_url || null,
-        tournamentLogo: tournament?.logo?.public_url || null,
+        organizationLogo: orgLogoUrl,
+        eventLogo: eventLogoUrl,
+        tournamentLogo: tournamentLogoUrl,
         title: battleTitle,
         youtubeId: youtubeId,
         thumbnailUrl: thumbnailUrl,
