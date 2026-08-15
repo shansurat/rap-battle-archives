@@ -346,15 +346,35 @@ export function BattleSheetManager() {
                   action={async (formData) => {
                     const res = isAdding ? await createBattleAction(formData) : await updateBattleAction(formData);
                     if (res.ok) {
-                      mutate("admin-battles-v3");
-                      mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
                       if (isAdding && res.id) {
+                        mutate("admin-battles-v3");
+                        mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
                         const params = new URLSearchParams(searchParams.toString());
                         params.delete("add-battle");
                         params.set("edit-battle", res.id as string);
                         router.push(`${pathname}?${params.toString()}`, { scroll: false });
-                      } else if (editId) {
-                        await fetchBattle(editId);
+                      } else {
+                        const updatedBattle = res.data;
+                        if (updatedBattle) {
+                          // 1. Update in-memory SWR cache directly without triggering full 1,440-row refetch
+                          mutate(
+                            "admin-battles-v3",
+                            (current: any) => {
+                              if (!current) return current;
+                              return current.map((b: any) => (b.id === editId ? updatedBattle : b));
+                            },
+                            false
+                          );
+                          // 2. Revalidate scoped keys
+                          mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
+                          // 3. Immediately update sheet state
+                          setInitialData(updatedBattle);
+                          setEditName(updatedBattle.name || updatedBattle.visual_title || "");
+                          setEditSlug(updatedBattle.slug || "");
+                          setEditLogoPreview(updatedBattle.event?.organization?.logo?.public_url || null);
+                        } else if (editId) {
+                          await fetchBattle(editId);
+                        }
                       }
                     }
                     return res;

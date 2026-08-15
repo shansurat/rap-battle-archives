@@ -1,9 +1,10 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
+import { battleSelectQuery, mapBattleRow } from "@/lib/admin/mappers";
 
 type BattleActionResult =
-  | { ok: true; id?: string }
+  | { ok: true; id?: string; data?: any }
   | { ok: false; error: string };
 
 function validateStatus(status: string) {
@@ -37,58 +38,53 @@ function coverImageMetadataFromForm(formData: FormData) {
   };
 }
 
-
 function validateMetadata(metadata: ReturnType<typeof posterMetadataFromForm>) {
   return !!metadata.credit && !!metadata.source_url;
 }
 
-async function getOrCreateJudge(
+async function getOrCreateJudgesBatch(
   supabase: any,
-  judgeInput: { emcee_id?: string | null; guest_name?: string | null }
-): Promise<string | null> {
-  if (judgeInput.emcee_id) {
-    const { data: existing } = await supabase
+  judgments: Array<{ judge_type: string; emcee_id?: string | null; guest_name?: string | null }>
+): Promise<Map<string, string>> {
+  const emceeIds = Array.from(new Set(judgments.filter(j => j.judge_type === "emcee" && j.emcee_id).map(j => j.emcee_id!)));
+  const rawGuestNames = judgments.map(j => {
+    if (j.judge_type === "guest") return j.guest_name?.trim();
+    if (j.judge_type === "unknown") return "Unknown";
+    if (j.judge_type === "crowd") return "Crowd";
+    return null;
+  }).filter((n): n is string => Boolean(n));
+  const guestNames = Array.from(new Set(rawGuestNames));
+
+  const [existingEmceeRes, existingGuestRes] = await Promise.all([
+    emceeIds.length > 0 ? supabase.from("judges").select("id, emcee_id").in("emcee_id", emceeIds) : { data: [] },
+    guestNames.length > 0 ? supabase.from("judges").select("id, guest_name").in("guest_name", guestNames) : { data: [] },
+  ]);
+
+  const judgeMap = new Map<string, string>(); // key: `emcee:${id}` or `guest:${name.toLowerCase()}`
+  (existingEmceeRes.data || []).forEach((row: any) => {
+    if (row.emcee_id) judgeMap.set(`emcee:${row.emcee_id}`, row.id);
+  });
+  (existingGuestRes.data || []).forEach((row: any) => {
+    if (row.guest_name) judgeMap.set(`guest:${row.guest_name.toLowerCase().trim()}`, row.id);
+  });
+
+  const missingEmceeInserts = emceeIds.filter(id => !judgeMap.has(`emcee:${id}`)).map(emcee_id => ({ emcee_id }));
+  const missingGuestInserts = guestNames.filter(name => !judgeMap.has(`guest:${name.toLowerCase().trim()}`)).map(guest_name => ({ guest_name }));
+
+  const missingInserts = [...missingEmceeInserts, ...missingGuestInserts];
+  if (missingInserts.length > 0) {
+    const { data: newJudges, error: insErr } = await supabase
       .from("judges")
-      .select("id")
-      .eq("emcee_id", judgeInput.emcee_id)
-      .maybeSingle();
-
-    if (existing) return existing.id;
-
-    const { data: inserted, error: insertError } = await supabase
-      .from("judges")
-      .insert([{ emcee_id: judgeInput.emcee_id }])
-      .select("id")
-      .single();
-
-    if (insertError) {
-      console.error("Error inserting judge emcee:", insertError);
-      throw new Error(insertError.message);
-    }
-    return inserted.id;
-  } else if (judgeInput.guest_name && judgeInput.guest_name.trim()) {
-    const guestNameClean = judgeInput.guest_name.trim();
-    const { data: existing } = await supabase
-      .from("judges")
-      .select("id")
-      .ilike("guest_name", guestNameClean)
-      .maybeSingle();
-
-    if (existing) return existing.id;
-
-    const { data: inserted, error: insertError } = await supabase
-      .from("judges")
-      .insert([{ guest_name: guestNameClean }])
-      .select("id")
-      .single();
-
-    if (insertError) {
-      console.error("Error inserting guest judge:", insertError);
-      throw new Error(insertError.message);
-    }
-    return inserted.id;
+      .insert(missingInserts)
+      .select("id, emcee_id, guest_name");
+    if (insErr) throw new Error(insErr.message);
+    (newJudges || []).forEach((row: any) => {
+      if (row.emcee_id) judgeMap.set(`emcee:${row.emcee_id}`, row.id);
+      if (row.guest_name) judgeMap.set(`guest:${row.guest_name.toLowerCase().trim()}`, row.id);
+    });
   }
-  return null;
+
+  return judgeMap;
 }
 
 function parseJudgments(
@@ -266,18 +262,24 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     return { ok: false, error: insertError?.message || "Unable to create battle." };
   }
 
+  const participants = parseParticipants(formData.get("participants_json"));
+  const youtubeParts = parseYoutubeParts(formData.get("youtube_parts_json"));
+  const judgments = parseJudgments(formData.get("battle_judgments_json"));
+
+  const childInserts = [];
+
   if (tournament_id) {
-    const { error: tbError } = await supabase.from("tournament_battles").insert({
-      tournament_id,
-      battle_id: createdBattle.id,
-      stage: tournament_stage,
-    });
-    if (tbError) {
-      return { ok: false, error: tbError.message || "Unable to link to tournament." };
-    }
+    childInserts.push(
+      supabase.from("tournament_battles").insert({
+        tournament_id,
+        battle_id: createdBattle.id,
+        stage: tournament_stage,
+      }).then(({ error }: any) => {
+        if (error) throw new Error(error.message || "Unable to link to tournament.");
+      })
+    );
   }
 
-  const participants = parseParticipants(formData.get("participants_json"));
   if (participants.length > 0) {
     const pPayload = participants.map((p) => ({
       battle_id: createdBattle.id,
@@ -287,16 +289,13 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
       representing_organization_id: p.representing_organization_id,
       is_unofficial: p.is_unofficial ?? false,
     }));
-    
-    const { error: pError } = await supabase.from("battle_participants").insert(pPayload);
-    
-    if (pError) {
-      return { ok: false, error: pError.message || "Unable to save participants." };
-    }
+    childInserts.push(
+      supabase.from("battle_participants").insert(pPayload).then(({ error }: any) => {
+        if (error) throw new Error(error.message || "Unable to save participants.");
+      })
+    );
   }
 
-  // Save YouTube Parts
-  const youtubeParts = parseYoutubeParts(formData.get("youtube_parts_json"));
   if (youtubeParts.length > 0) {
     const ypPayload = youtubeParts.map(p => ({
       battle_id: createdBattle.id,
@@ -306,35 +305,45 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
       timestamp_start: p.timestamp_start,
       timestamp_end: p.timestamp_end,
     }));
-    const { error: ypError } = await supabase.from("battle_youtube_parts").insert(ypPayload);
-    if (ypError) {
-      return { ok: false, error: ypError.message || "Unable to save video parts." };
-    }
+    childInserts.push(
+      supabase.from("battle_youtube_parts").insert(ypPayload).then(({ error }: any) => {
+        if (error) throw new Error(error.message || "Unable to save video parts.");
+      })
+    );
   }
 
-  // Save Judgments
-  const judgments = parseJudgments(formData.get("battle_judgments_json"));
   if (judgments.length > 0) {
-    const jPayload = [];
-    for (const j of judgments) {
-      const judgeId = await getOrCreateJudge(supabase, {
-        emcee_id: j.judge_type === "emcee" ? j.emcee_id : null,
-        guest_name: j.judge_type === "guest" ? j.guest_name : null,
-      });
-      if (judgeId) {
-        jPayload.push({
-          battle_id: createdBattle.id,
-          judge_id: judgeId,
-          voted_for_team: j.voted_for_team,
-          sort_order: jPayload.length,
-        });
-      }
-    }
-    if (jPayload.length > 0) {
-      const { error: jError } = await supabase.from("battle_judgments").insert(jPayload);
-      if (jError) {
-        return { ok: false, error: jError.message || "Unable to save judgments." };
-      }
+    childInserts.push(
+      (async () => {
+        const judgeMap = await getOrCreateJudgesBatch(supabase, judgments);
+        const jPayload = [];
+        for (let idx = 0; idx < judgments.length; idx++) {
+          const j = judgments[idx];
+          const judgeKey = j.judge_type === "emcee" ? `emcee:${j.emcee_id}` :
+                           `guest:${(j.judge_type === "unknown" ? "Unknown" : j.judge_type === "crowd" ? "Crowd" : (j.guest_name || "")).toLowerCase().trim()}`;
+          const judgeId = judgeMap.get(judgeKey);
+          if (judgeId) {
+            jPayload.push({
+              battle_id: createdBattle.id,
+              judge_id: judgeId,
+              voted_for_team: j.voted_for_team,
+              sort_order: idx,
+            });
+          }
+        }
+        if (jPayload.length > 0) {
+          const { error: jError } = await supabase.from("battle_judgments").insert(jPayload);
+          if (jError) throw new Error(jError.message || "Unable to save judgments.");
+        }
+      })()
+    );
+  }
+
+  if (childInserts.length > 0) {
+    try {
+      await Promise.all(childInserts);
+    } catch (err: any) {
+      return { ok: false, error: err.message || "Unable to save battle records." };
     }
   }
 
@@ -773,111 +782,121 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     return { ok: false, error: updateError.message || "Unable to update battle." };
   }
 
-  // Update tournament_battles link
-  // First, delete existing
-  await supabase.from("tournament_battles").delete().eq("battle_id", battle_id);
-  if (tournament_id) {
-    const { error: tbError } = await supabase.from("tournament_battles").insert({
-      tournament_id,
-      battle_id,
-      stage: tournament_stage,
-    });
-    if (tbError) {
-      return { ok: false, error: tbError.message || "Unable to link to tournament." };
-    }
-  }
-
   const participants = parseParticipants(formData.get("participants_json"));
-  
-  // Update participants - delete all and reinsert
-  const { error: deleteError } = await supabase
-    .from("battle_participants")
-    .delete()
-    .eq("battle_id", battle_id);
-
-  if (deleteError) {
-    return { ok: false, error: deleteError.message || "Unable to clear old participants." };
-  }
-
-  if (participants.length > 0) {
-    const pPayload = participants.map((p) => {
-      const rec: any = {
-        battle_id,
-        emcee_id: p.emcee_id,
-        team_side: p.team_side,
-        billed_as: p.billed_as,
-        representing_organization_id: p.representing_organization_id,
-        is_unofficial: p.is_unofficial ?? false,
-      };
-      if (p.id && !p.id.startsWith("new_")) {
-         rec.id = p.id;
-      }
-      return rec;
-    });
-
-    const { error: pInsertError } = await supabase.from("battle_participants").insert(pPayload);
-
-    if (pInsertError) {
-      return { ok: false, error: pInsertError.message || "Unable to save participants." };
-    }
-  }
-
-  // Update YouTube Parts - delete and reinsert
   const youtubeParts = parseYoutubeParts(formData.get("youtube_parts_json"));
-  const { error: ypDeleteError } = await supabase.from("battle_youtube_parts").delete().eq("battle_id", battle_id);
-  if (ypDeleteError) {
-    return { ok: false, error: ypDeleteError.message || "Unable to clear old video parts." };
-  }
-
-  if (youtubeParts.length > 0) {
-    const ypPayload = youtubeParts.map(p => ({
-      battle_id,
-      youtube_video_id: p.youtube_video_id,
-      part_index: p.part_index,
-      part_label: p.part_label,
-      timestamp_start: p.timestamp_start,
-      timestamp_end: p.timestamp_end,
-    }));
-    const { error: ypInsertError } = await supabase.from("battle_youtube_parts").insert(ypPayload);
-    if (ypInsertError) {
-      return { ok: false, error: ypInsertError.message || "Unable to save video parts." };
-    }
-  }
-
-  // Update Judgments - delete and reinsert
   const judgments = parseJudgments(formData.get("battle_judgments_json"));
-  const { error: jDeleteError } = await supabase.from("battle_judgments").delete().eq("battle_id", battle_id);
-  if (jDeleteError) {
-    return { ok: false, error: jDeleteError.message || "Unable to clear old judgments." };
-  }
 
-  if (judgments.length > 0) {
-    const jPayload = [];
-    for (const j of judgments) {
-      const judgeId = await getOrCreateJudge(supabase, {
-        emcee_id: j.judge_type === "emcee" ? j.emcee_id : null,
-        guest_name: j.judge_type === "guest" ? j.guest_name : 
-                    j.judge_type === "unknown" ? "Unknown" :
-                    j.judge_type === "crowd" ? "Crowd" : null,
-      });
-      if (judgeId) {
-        jPayload.push({
+  const childUpdates = [
+    // 1. Tournament battles
+    (async () => {
+      await supabase.from("tournament_battles").delete().eq("battle_id", battle_id);
+      if (tournament_id) {
+        const { error: tbError } = await supabase.from("tournament_battles").insert({
+          tournament_id,
           battle_id,
-          judge_id: judgeId,
-          voted_for_team: j.voted_for_team,
-          sort_order: jPayload.length,
+          stage: tournament_stage,
         });
+        if (tbError) throw new Error(tbError.message || "Unable to link to tournament.");
       }
-    }
-    if (jPayload.length > 0) {
-      const { error: jInsertError } = await supabase.from("battle_judgments").insert(jPayload);
-      if (jInsertError) {
-        return { ok: false, error: jInsertError.message || "Unable to save judgments." };
+    })(),
+
+    // 2. Battle participants
+    (async () => {
+      const { error: deleteError } = await supabase
+        .from("battle_participants")
+        .delete()
+        .eq("battle_id", battle_id);
+
+      if (deleteError) throw new Error(deleteError.message || "Unable to clear old participants.");
+
+      if (participants.length > 0) {
+        const pPayload = participants.map((p) => {
+          const rec: any = {
+            battle_id,
+            emcee_id: p.emcee_id,
+            team_side: p.team_side,
+            billed_as: p.billed_as,
+            representing_organization_id: p.representing_organization_id,
+            is_unofficial: p.is_unofficial ?? false,
+          };
+          if (p.id && !p.id.startsWith("new_")) {
+            rec.id = p.id;
+          }
+          return rec;
+        });
+
+        const { error: pInsertError } = await supabase.from("battle_participants").insert(pPayload);
+        if (pInsertError) throw new Error(pInsertError.message || "Unable to save participants.");
       }
-    }
+    })(),
+
+    // 3. YouTube parts
+    (async () => {
+      const { error: ypDeleteError } = await supabase.from("battle_youtube_parts").delete().eq("battle_id", battle_id);
+      if (ypDeleteError) throw new Error(ypDeleteError.message || "Unable to clear old video parts.");
+
+      if (youtubeParts.length > 0) {
+        const ypPayload = youtubeParts.map(p => ({
+          battle_id,
+          youtube_video_id: p.youtube_video_id,
+          part_index: p.part_index,
+          part_label: p.part_label,
+          timestamp_start: p.timestamp_start,
+          timestamp_end: p.timestamp_end,
+        }));
+        const { error: ypInsertError } = await supabase.from("battle_youtube_parts").insert(ypPayload);
+        if (ypInsertError) throw new Error(ypInsertError.message || "Unable to save video parts.");
+      }
+    })(),
+
+    // 4. Judgments
+    (async () => {
+      const { error: jDeleteError } = await supabase.from("battle_judgments").delete().eq("battle_id", battle_id);
+      if (jDeleteError) throw new Error(jDeleteError.message || "Unable to clear old judgments.");
+
+      if (judgments.length > 0) {
+        const judgeMap = await getOrCreateJudgesBatch(supabase, judgments);
+        const jPayload = [];
+        for (let idx = 0; idx < judgments.length; idx++) {
+          const j = judgments[idx];
+          const judgeKey = j.judge_type === "emcee" ? `emcee:${j.emcee_id}` :
+                           `guest:${(j.judge_type === "unknown" ? "Unknown" : j.judge_type === "crowd" ? "Crowd" : (j.guest_name || "")).toLowerCase().trim()}`;
+          const judgeId = judgeMap.get(judgeKey);
+          if (judgeId) {
+            jPayload.push({
+              battle_id,
+              judge_id: judgeId,
+              voted_for_team: j.voted_for_team,
+              sort_order: idx,
+            });
+          }
+        }
+        if (jPayload.length > 0) {
+          const { error: jInsertError } = await supabase.from("battle_judgments").insert(jPayload);
+          if (jInsertError) throw new Error(jInsertError.message || "Unable to save judgments.");
+        }
+      }
+    })(),
+  ];
+
+  try {
+    await Promise.all(childUpdates);
+  } catch (err: any) {
+    return { ok: false, error: err.message || "Failed to update battle child records." };
   }
 
-  return { ok: true, id: battle_id };
+  // Fetch updated single battle to return directly to caller
+  const { data: updatedRow } = await supabase
+    .from("battles")
+    .select(battleSelectQuery)
+    .eq("id", battle_id)
+    .single();
+
+  return {
+    ok: true,
+    id: battle_id,
+    data: updatedRow ? mapBattleRow(updatedRow) : null,
+  };
 }
 
 export async function deleteBattleAction(id: string): Promise<BattleActionResult> {

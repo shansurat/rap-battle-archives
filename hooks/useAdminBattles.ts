@@ -116,6 +116,22 @@ export function useAdminBattles() {
       }
     };
 
+    const realtimeDebounceMap = new Map<string, NodeJS.Timeout>();
+
+    const triggerRealtimeUpdate = (battleId: string, isDelete: boolean) => {
+      const existingTimer = realtimeDebounceMap.get(battleId);
+      if (existingTimer) {
+        clearTimeout(existingTimer);
+      }
+
+      const timer = setTimeout(() => {
+        realtimeDebounceMap.delete(battleId);
+        handleRealtimeChange(battleId, isDelete);
+      }, 150);
+
+      realtimeDebounceMap.set(battleId, timer);
+    };
+
     const channel = supabase
       .channel(`admin-battles-realtime-${Math.random()}`)
       .on(
@@ -125,7 +141,7 @@ export function useAdminBattles() {
           console.log("Realtime: Change received on battles table:", payload);
           const battleId = payload.eventType === "DELETE" ? payload.old?.id : payload.new?.id;
           if (battleId) {
-            handleRealtimeChange(battleId, payload.eventType === "DELETE");
+            triggerRealtimeUpdate(battleId, payload.eventType === "DELETE");
           }
         }
       )
@@ -136,7 +152,7 @@ export function useAdminBattles() {
           console.log("Realtime: Change received on battle_participants table:", payload);
           const battleId = payload.eventType === "DELETE" ? payload.old?.battle_id : payload.new?.battle_id;
           if (battleId) {
-            handleRealtimeChange(battleId, false);
+            triggerRealtimeUpdate(battleId, false);
           }
         }
       )
@@ -147,7 +163,7 @@ export function useAdminBattles() {
           console.log("Realtime: Change received on battle_youtube_parts table:", payload);
           const battleId = payload.eventType === "DELETE" ? payload.old?.battle_id : payload.new?.battle_id;
           if (battleId) {
-            handleRealtimeChange(battleId, false);
+            triggerRealtimeUpdate(battleId, false);
           }
         }
       )
@@ -158,7 +174,7 @@ export function useAdminBattles() {
           console.log("Realtime: Change received on battle_judgments table:", payload);
           const battleId = payload.eventType === "DELETE" ? payload.old?.battle_id : payload.new?.battle_id;
           if (battleId) {
-            handleRealtimeChange(battleId, false);
+            triggerRealtimeUpdate(battleId, false);
           }
         }
       )
@@ -168,6 +184,8 @@ export function useAdminBattles() {
 
     return () => {
       console.log("Realtime: Cleaning up battles subscription...");
+      realtimeDebounceMap.forEach((timer) => clearTimeout(timer));
+      realtimeDebounceMap.clear();
       supabase.removeChannel(channel);
     };
   }, [globalMutate, mutate]);
