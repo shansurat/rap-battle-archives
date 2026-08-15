@@ -36,6 +36,7 @@ async function BattlePageFetcher({
     .select(`
       *,
       poster:poster_id(*),
+      battle_posters(id, image_id, is_main, sort_order, image:images!image_id(*)),
       cover_image:cover_image_id(*),
       event:event_id(id, event_name, slug, city, country, venue_name, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, venue_name, city, country, logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
       tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug))),
@@ -165,6 +166,41 @@ async function BattlePageFetcher({
     .sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
   const primaryPart = videoParts[0] || null;
   const primaryVideo = primaryPart?.youtube_video ? (Array.isArray(primaryPart.youtube_video) ? primaryPart.youtube_video[0] : primaryPart.youtube_video) : null;
+
+  // Map battle posters
+  const rawPosters = Array.isArray(battle.battle_posters) ? battle.battle_posters : [];
+  battle.posters = rawPosters
+    .map((bp: any) => {
+      const img = Array.isArray(bp.image) ? bp.image[0] : bp.image;
+      if (!img) return null;
+      return {
+        id: bp.id,
+        image_id: bp.image_id,
+        is_main: Boolean(bp.is_main),
+        sort_order: Number(bp.sort_order) || 0,
+        public_url: img.public_url,
+        storage_path: img.storage_path,
+        alt_text: img.alt_text,
+        caption: img.caption,
+        credit: img.credit,
+        source_url: img.source_url,
+      };
+    })
+    .filter(Boolean)
+    .sort((a: any, b: any) => a.sort_order - b.sort_order);
+
+  if (battle.posters.length === 0 && battle.poster) {
+    battle.posters = [{
+      public_url: battle.poster.public_url,
+      storage_path: battle.poster.storage_path,
+      alt_text: battle.poster.alt_text,
+      caption: battle.poster.caption,
+      credit: battle.poster.credit,
+      source_url: battle.poster.source_url,
+      is_main: true,
+      sort_order: 0,
+    }];
+  }
 
   // Calculate fallback date exactly like the list page
   const youtubePublishedAt = primaryVideo?.published_at || null;

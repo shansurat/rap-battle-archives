@@ -74,6 +74,29 @@ export default function BattleForm({
       status: initialValues.status || "draft",
       winner: initialValues.winner || null,
       poster: initialValues.poster || { alt_text: "", caption: "", credit: "", source_url: "", public_url: "" },
+      posters: initialValues.posters && initialValues.posters.length > 0
+        ? initialValues.posters.map((p, idx) => ({
+            id: p.id,
+            image_id: p.image_id,
+            public_url: p.public_url,
+            is_main: p.is_main ?? (idx === 0),
+            sort_order: p.sort_order ?? idx,
+            alt_text: p.alt_text || "",
+            caption: p.caption || "",
+            credit: p.credit || "",
+            source_url: p.source_url || "",
+          }))
+        : initialValues.poster?.public_url
+        ? [{
+            public_url: initialValues.poster.public_url,
+            is_main: true,
+            sort_order: 0,
+            alt_text: initialValues.poster.alt_text || "",
+            caption: initialValues.poster.caption || "",
+            credit: initialValues.poster.credit || "",
+            source_url: initialValues.poster.source_url || "",
+          }]
+        : [],
       cover_image: initialValues.cover_image || { alt_text: "", caption: "", credit: "", source_url: "", public_url: "" },
       participants: initialValues.participants || [],
       youtube_parts: [...(initialValues.youtube_parts || [])].sort((a, b) => (a.part_index || 0) - (b.part_index || 0)),
@@ -89,14 +112,7 @@ export default function BattleForm({
     reset,
   } = methods;
 
-  const posterInputRef = useRef<HTMLInputElement | null>(null);
-  const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(
-    initialValues.poster?.public_url || null,
-  );
-  const hasPosterRef = useRef(!!initialValues.poster?.public_url);
-  const [posterRemoved, setPosterRemoved] = useState(false);
-  const [isPosterDragging, setIsPosterDragging] = useState(false);
-  const [posterChanged, setPosterChanged] = useState(false);
+  const [postersChanged, setPostersChanged] = useState(false);
 
   const coverImageInputRef = useRef<HTMLInputElement | null>(null);
   const [coverImagePreviewUrl, setCoverImagePreviewUrl] = useState<string | null>(
@@ -198,75 +214,16 @@ export default function BattleForm({
     }
   }, [visualTitle, mode, hasManuallyEditedSlug, setValue, watchedSlug]);
 
-  const posterMetadataComplete =
-    !posterPreviewUrl ||
-    (!!watch("poster.credit")?.trim() &&
-      !!watch("poster.source_url")?.trim());
+  const watchedPosters = watch("posters") || [];
+  const activePosters = watchedPosters.filter((p) => !p.is_removed);
+  const posterMetadataComplete = activePosters.every(
+    (p) => !!p.credit?.trim() && !!p.source_url?.trim()
+  );
 
   const coverImageMetadataComplete =
     !coverImagePreviewUrl ||
     (!!watch("cover_image.credit")?.trim() &&
       !!watch("cover_image.source_url")?.trim());
-
-  function removePoster() {
-    if (posterPreviewUrl && !initialValues.poster?.public_url) {
-      URL.revokeObjectURL(posterPreviewUrl);
-    }
-
-    hasPosterRef.current = false;
-    setPosterPreviewUrl(null);
-    if (initialValues.poster?.public_url) {
-      setPosterRemoved(true);
-    } else {
-      setPosterRemoved(false);
-    }
-
-    if (posterInputRef.current) {
-      posterInputRef.current.value = "";
-    }
-
-    setValue("poster.alt_text", "");
-    setValue("poster.caption", "");
-    setValue("poster.credit", "");
-    setValue("poster.source_url", "");
-    setPosterChanged(false);
-  }
-
-  function updatePosterPreview(file: File) {
-    if (!file.type.startsWith("image/")) return;
-
-    new Compressor(file, {
-      quality: 0.84,
-      maxWidth: 1800,
-      maxHeight: 2400,
-      mimeType: "image/webp",
-      success(result) {
-        if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
-          URL.revokeObjectURL(posterPreviewUrl);
-        }
-
-        const url = URL.createObjectURL(result);
-        setPosterPreviewUrl(url);
-        hasPosterRef.current = true;
-        setPosterRemoved(false);
-
-        const dataTransfer = new DataTransfer();
-        const compressedFile = new File([result], file.name.replace(/\.[^/.]+$/, ".webp"), {
-          type: "image/webp",
-          lastModified: Date.now(),
-        });
-        dataTransfer.items.add(compressedFile);
-
-        if (posterInputRef.current) {
-          posterInputRef.current.files = dataTransfer.files;
-          setPosterChanged(true);
-        }
-      },
-      error(err) {
-        console.error("Poster compression error:", err.message);
-      },
-    });
-  }
 
   function removeCoverImage() {
     if (coverImagePreviewUrl && !initialValues.cover_image?.public_url) {
@@ -329,20 +286,12 @@ export default function BattleForm({
     });
   }
 
-  const finalCanSubmit = isValid && posterMetadataComplete && coverImageMetadataComplete && (mode === "add" || isDirty || posterChanged || posterRemoved || coverImageChanged || coverImageRemoved);
+  const finalCanSubmit = isValid && posterMetadataComplete && coverImageMetadataComplete && (mode === "add" || isDirty || postersChanged || coverImageChanged || coverImageRemoved);
   const isSubmitDisabled = !finalCanSubmit || isSubmitting;
 
   const handleResetForm = () => {
     reset();
-    if (initialValues.poster?.public_url) {
-      setPosterPreviewUrl(initialValues.poster.public_url);
-      hasPosterRef.current = true;
-    } else {
-      setPosterPreviewUrl(null);
-      hasPosterRef.current = false;
-    }
-    setPosterChanged(false);
-    setPosterRemoved(false);
+    setPostersChanged(false);
 
     if (initialValues.cover_image?.public_url) {
       setCoverImagePreviewUrl(initialValues.cover_image.public_url);
@@ -381,14 +330,37 @@ export default function BattleForm({
           formData.set("participants_json", JSON.stringify(data.participants || []));
           formData.set("youtube_parts_json", JSON.stringify(data.youtube_parts || []));
           formData.set("battle_judgments_json", JSON.stringify(data.battle_judgments || []));
-          formData.set("poster_alt_text", data.poster?.alt_text || "");
-          formData.set("poster_caption", data.poster?.caption || "");
-          formData.set("poster_credit", data.poster?.credit || "");
-          formData.set("poster_source_url", data.poster?.source_url || "");
-          
-          if (posterRemoved) {
-            formData.set("remove_poster", "true");
-          }
+
+          // Multi-poster serialization
+          const currentPosters = data.posters || [];
+          const activePostersList = currentPosters.filter((p) => !p.is_removed);
+          const postersPayload = activePostersList.map((p, idx) => ({
+            id: p.id,
+            image_id: p.image_id,
+            file_key: p.file ? `poster_file_${idx}` : undefined,
+            is_main: p.is_main,
+            sort_order: typeof p.sort_order === "number" ? p.sort_order : idx,
+            alt_text: p.alt_text || "",
+            caption: p.caption || "",
+            credit: p.credit || "",
+            source_url: p.source_url || "",
+          }));
+
+          const removedPostersPayload = currentPosters
+            .filter((p) => p.is_removed && p.image_id)
+            .map((p) => ({
+              id: p.id,
+              image_id: p.image_id,
+              is_removed: true,
+            }));
+
+          formData.set("posters_json", JSON.stringify([...postersPayload, ...removedPostersPayload]));
+
+          activePostersList.forEach((p, idx) => {
+            if (p.file) {
+              formData.append(`poster_file_${idx}`, p.file);
+            }
+          });
 
           formData.set("cover_image_alt_text", data.cover_image?.alt_text || "");
           formData.set("cover_image_caption", data.cover_image?.caption || "");
@@ -412,8 +384,7 @@ export default function BattleForm({
                 : "Battle created successfully.",
             );
             reset(data);
-            setPosterChanged(false);
-            setPosterRemoved(false);
+            setPostersChanged(false);
             setCoverImageChanged(false);
             setCoverImageRemoved(false);
             return;
@@ -434,15 +405,7 @@ export default function BattleForm({
             <>
               <BattleBasicInfoFields setEmceeNames={setEmceeNames} />
               
-              <BattlePosterFields 
-                posterInputRef={posterInputRef}
-                posterPreviewUrl={posterPreviewUrl}
-                isPosterDragging={isPosterDragging}
-                setIsPosterDragging={setIsPosterDragging}
-                updatePosterPreview={updatePosterPreview}
-                removePoster={removePoster}
-                posterRemoved={posterRemoved}
-              />
+              <BattlePosterFields onPostersChanged={() => setPostersChanged(true)} />
 
               <BattleCoverImageFields 
                 coverImageInputRef={coverImageInputRef}

@@ -4,6 +4,21 @@ export type BattleActionResult =
   | { ok: true; id?: string }
   | { ok: false; error: string };
 
+export interface BattlePosterFormItem {
+  id?: string;
+  image_id?: string;
+  public_url?: string;
+  file?: File;
+  preview_url?: string;
+  is_main: boolean;
+  sort_order: number;
+  alt_text?: string | null;
+  caption?: string | null;
+  credit?: string | null;
+  source_url?: string | null;
+  is_removed?: boolean;
+}
+
 export interface BattleFormInitialValues {
   id?: string;
   slug?: string | null;
@@ -31,6 +46,7 @@ export interface BattleFormInitialValues {
     source_url?: string | null;
     public_url?: string | null;
   } | null;
+  posters?: BattlePosterFormItem[];
   cover_image?: {
     alt_text?: string | null;
     caption?: string | null;

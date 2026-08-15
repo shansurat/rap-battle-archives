@@ -17,9 +17,11 @@ import { BattleBackdrop } from "./components/BattleBackdrop";
 import { BattleTabs } from "./components/BattleTabs";
 import { OverviewTab } from "./components/OverviewTab";
 import { WatchTab } from "./components/WatchTab";
+import { PostersTab } from "./components/PostersTab";
 import { IntelTab } from "./components/IntelTab";
 import { PlayerState, OrgStats } from "./components/types";
 import { RatingSidebarCard } from "./components/rating-widget";
+import { BattlePosterLightbox } from "@/components/battle/battle-poster-gallery";
 
 
 
@@ -109,6 +111,7 @@ export function BattleContent({
       .select(`
         *,
         poster:poster_id(*),
+        battle_posters(id, image_id, is_main, sort_order, image:images!image_id(*)),
         cover_image:cover_image_id(*),
         event:event_id(id, event_name, slug, city, country, venue_name, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, venue_name, city, country, logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
         tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug))),
@@ -170,6 +173,40 @@ export function BattleContent({
       const tournamentBattlesRow = Array.isArray(data.tournament_battles) ? data.tournament_battles[0] : data.tournament_battles;
       data.tournament = tournamentBattlesRow?.tournament;
       data.tournament_stage = tournamentBattlesRow?.stage || null;
+
+      const rawPosters = Array.isArray(data.battle_posters) ? data.battle_posters : [];
+      data.posters = rawPosters
+        .map((bp: any) => {
+          const img = Array.isArray(bp.image) ? bp.image[0] : bp.image;
+          if (!img) return null;
+          return {
+            id: bp.id,
+            image_id: bp.image_id,
+            is_main: Boolean(bp.is_main),
+            sort_order: Number(bp.sort_order) || 0,
+            public_url: img.public_url,
+            storage_path: img.storage_path,
+            alt_text: img.alt_text,
+            caption: img.caption,
+            credit: img.credit,
+            source_url: img.source_url,
+          };
+        })
+        .filter(Boolean)
+        .sort((a: any, b: any) => a.sort_order - b.sort_order);
+
+      if (data.posters.length === 0 && data.poster) {
+        data.posters = [{
+          public_url: data.poster.public_url,
+          storage_path: data.poster.storage_path,
+          alt_text: data.poster.alt_text,
+          caption: data.poster.caption,
+          credit: data.poster.credit,
+          source_url: data.poster.source_url,
+          is_main: true,
+          sort_order: 0,
+        }];
+      }
 
       const videoParts = (data.battle_youtube_parts || []).sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0));
       const primaryPart = videoParts[0] || null;
@@ -505,12 +542,31 @@ export function BattleContent({
     return () => window.removeEventListener("scroll", handleScroll);
   }, []);
 
+  const [isHeroLightboxOpen, setIsHeroLightboxOpen] = useState(false);
+
+  const postersList = (battle?.posters && battle.posters.length > 0)
+    ? battle.posters
+    : battle?.poster
+    ? [{
+        public_url: battle.poster.public_url,
+        storage_path: battle.poster.storage_path,
+        alt_text: battle.poster.alt_text,
+        caption: battle.poster.caption,
+        credit: battle.poster.credit,
+        source_url: battle.poster.source_url,
+        is_main: true,
+        sort_order: 0,
+      }]
+    : [];
+
   const isUploaded = videoParts.length > 0;
   const hasJudgments = judgments.length > 0;
+  const hasPosters = postersList.length > 0;
 
   const tabs = [
     { id: "overview", label: "Overview", icon: AlignLeft },
     ...(isUploaded ? [{ id: "watch", label: "Watch", icon: SquarePlay }] : []),
+    ...(hasPosters ? [{ id: "posters", label: "Posters", icon: AlignLeft }] : []),
     { id: "intel", label: "Full Details", icon: Info },
   ];
 
@@ -637,19 +693,47 @@ export function BattleContent({
 
 
 
+  const mainPoster = postersList.find((p: any) => p.is_main) || postersList[0] || null;
+  const mainPosterStoragePath = mainPoster?.storage_path
+    || battle?.poster?.storage_path
+    || battle?.event?.poster?.storage_path
+    || battle?.event?.organization?.logo?.storage_path;
+
+  const mainPosterSrc = mainPosterStoragePath
+    ? getStorageUrl(mainPosterStoragePath)
+    : (mainPoster?.public_url || battle?.poster?.public_url || battle?.event?.poster?.public_url || battle?.event?.organization?.logo?.public_url);
+
   const posterElementChunk = (
-    <div className={cn(
-      "relative w-full bg-card border rounded-none flex items-center justify-center overflow-hidden shadow-2xl z-20",
-      (!posterSrc && !computedHeroThumbnail) && "aspect-[4/5]"
-    )}>
-      {posterSrc ? (
-        <img src={posterSrc} alt="Battle Event Poster" className="w-full h-auto block" />
-      ) : computedHeroThumbnail ? (
-        <img src={computedHeroThumbnail} alt="Battle Thumbnail" className="w-full h-auto block" />
-      ) : (
-        <Calendar className="size-10 text-muted-foreground m-auto my-6" />
+    <>
+      <div
+        className={cn(
+          "relative w-full bg-card border rounded-none flex items-center justify-center overflow-hidden shadow-2xl z-20 cursor-pointer select-none group",
+          (!mainPosterSrc && !computedHeroThumbnail) && "aspect-[4/5]"
+        )}
+        onClick={() => mainPosterSrc && setIsHeroLightboxOpen(true)}
+      >
+        {mainPosterSrc ? (
+          <img
+            src={mainPosterSrc}
+            alt={mainPoster?.alt_text || "Battle Event Poster"}
+            className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.02]"
+          />
+        ) : computedHeroThumbnail ? (
+          <img src={computedHeroThumbnail} alt="Battle Thumbnail" className="w-full h-auto block" />
+        ) : (
+          <Calendar className="size-10 text-muted-foreground m-auto my-6" />
+        )}
+      </div>
+
+      {postersList.length > 0 && (
+        <BattlePosterLightbox
+          posters={postersList}
+          isOpen={isHeroLightboxOpen}
+          onOpenChange={setIsHeroLightboxOpen}
+          initialIndex={postersList.findIndex((p: any) => p.is_main) >= 0 ? postersList.findIndex((p: any) => p.is_main) : 0}
+        />
       )}
-    </div>
+    </>
   );
 
   const actionButtonElementChunk = primaryVideo ? (
@@ -863,6 +947,10 @@ export function BattleContent({
             isSwitching={isSwitching}
             setIsSwitching={setIsSwitching}
           />
+        )}
+
+        {activeTab === "posters" && (
+          <PostersTab battle={battle} />
         )}
 
         {activeTab === "intel" && (

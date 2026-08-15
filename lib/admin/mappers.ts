@@ -21,6 +21,7 @@ export const battleSelectQuery = `
   battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at)),
   battle_judgments(id, voted_for_team, judge_id, sort_order, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name))),
   poster:images!poster_id(id, public_url, alt_text, caption, credit, source_url),
+  battle_posters(id, image_id, is_main, sort_order, image:images!image_id(id, public_url, alt_text, caption, credit, source_url)),
   cover_image:images!cover_image_id(id, public_url, alt_text, caption, credit, source_url)
 `;
 
@@ -131,8 +132,37 @@ export function mapBattleRow(row: any): BattleRow {
     broadcast_date = publishedDates[0];
   }
 
+  const rawPosters = Array.isArray(row.battle_posters) ? row.battle_posters : [];
+  const posters = rawPosters
+    .map((bp: any) => {
+      const img = Array.isArray(bp.image) ? bp.image[0] : bp.image;
+      if (!img) return null;
+      return {
+        id: bp.id,
+        image_id: bp.image_id,
+        is_main: Boolean(bp.is_main),
+        sort_order: Number(bp.sort_order) || 0,
+        public_url: img.public_url,
+        alt_text: img.alt_text || null,
+        caption: img.caption || null,
+        credit: img.credit || null,
+        source_url: img.source_url || null,
+      };
+    })
+    .filter(Boolean)
+    .sort((a: any, b: any) => a.sort_order - b.sort_order);
+
   const posterRowRaw = row.poster;
   const posterRow = Array.isArray(posterRowRaw) ? posterRowRaw[0] : posterRowRaw;
+
+  // Resolve main poster for backward compatibility
+  const resolvedMainPoster = posters.find((p: any) => p.is_main) || posters[0] || (posterRow ? {
+    public_url: posterRow.public_url,
+    alt_text: posterRow.alt_text,
+    caption: posterRow.caption,
+    credit: posterRow.credit,
+    source_url: posterRow.source_url,
+  } : null);
 
   const coverImageRowRaw = row.cover_image;
   const coverImageRow = Array.isArray(coverImageRowRaw) ? coverImageRowRaw[0] : coverImageRowRaw;
@@ -173,13 +203,14 @@ export function mapBattleRow(row: any): BattleRow {
     tally_str,
     winner_name,
     score_tally: tally_str || winner_name ? `${tally_str} ${winner_name}`.trim() : null,
-    poster: posterRow ? {
-      public_url: posterRow.public_url,
-      alt_text: posterRow.alt_text,
-      caption: posterRow.caption,
-      credit: posterRow.credit,
-      source_url: posterRow.source_url,
+    poster: resolvedMainPoster ? {
+      public_url: resolvedMainPoster.public_url,
+      alt_text: resolvedMainPoster.alt_text,
+      caption: resolvedMainPoster.caption,
+      credit: resolvedMainPoster.credit,
+      source_url: resolvedMainPoster.source_url,
     } : null,
+    posters,
     cover_image: coverImageRow ? {
       public_url: coverImageRow.public_url,
       alt_text: coverImageRow.alt_text,

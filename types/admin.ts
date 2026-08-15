@@ -1,3 +1,15 @@
+export interface BattlePosterItem {
+  id?: string;
+  image_id?: string;
+  public_url: string;
+  is_main: boolean;
+  sort_order: number;
+  alt_text?: string | null;
+  caption?: string | null;
+  credit?: string | null;
+  source_url?: string | null;
+}
+
 export type BattleRow = {
   id: string;
   slug: string | null;
@@ -32,6 +44,14 @@ export type BattleRow = {
       } | null;
     } | null;
   } | null;
+  poster?: {
+    public_url: string;
+    alt_text?: string | null;
+    caption?: string | null;
+    credit?: string | null;
+    source_url?: string | null;
+  } | null;
+  posters?: BattlePosterItem[];
   cover_image?: {
     public_url: string;
     alt_text?: string | null;

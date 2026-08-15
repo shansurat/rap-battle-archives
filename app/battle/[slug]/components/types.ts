@@ -1,4 +1,17 @@
 
+export interface BattlePosterItem {
+  id?: string;
+  image_id?: string;
+  public_url: string;
+  storage_path?: string | null;
+  is_main: boolean;
+  sort_order: number;
+  alt_text?: string | null;
+  caption?: string | null;
+  credit?: string | null;
+  source_url?: string | null;
+}
+
 export interface BattleData {
   id: string;
   name: string;
@@ -48,6 +61,7 @@ export interface BattleData {
   effective_date?: string;
   poster_id?: string;
   poster?: any;
+  posters?: BattlePosterItem[];
   youtube_published_at?: string | null;
   view_count?: number;
   vocal_format?: string;

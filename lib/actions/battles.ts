@@ -38,6 +38,194 @@ function coverImageMetadataFromForm(formData: FormData) {
   };
 }
 
+interface FormPosterItem {
+  id?: string;
+  image_id?: string;
+  file_key?: string;
+  is_main: boolean;
+  sort_order: number;
+  alt_text: string;
+  caption: string;
+  credit: string;
+  source_url: string;
+  is_removed?: boolean;
+}
+
+function parsePosters(formData: FormData): FormPosterItem[] {
+  try {
+    const raw = JSON.parse(String(formData.get("posters_json") || "[]"));
+    if (!Array.isArray(raw)) return [];
+    return raw.map((p: any, idx: number) => ({
+      id: p.id ? String(p.id) : undefined,
+      image_id: p.image_id ? String(p.image_id) : undefined,
+      file_key: p.file_key || `poster_file_${idx}`,
+      is_main: Boolean(p.is_main),
+      sort_order: typeof p.sort_order === "number" ? p.sort_order : idx,
+      alt_text: String(p.alt_text || "").trim(),
+      caption: String(p.caption || "").trim(),
+      credit: String(p.credit || "").trim(),
+      source_url: String(p.source_url || "").trim(),
+      is_removed: Boolean(p.is_removed),
+    }));
+  } catch {
+    return [];
+  }
+}
+
+async function handleBattlePosters(
+  supabase: any,
+  battleId: string,
+  battleSlug: string,
+  battleName: string | null,
+  formData: FormData
+): Promise<{ mainPosterImageId: string | null; error?: string }> {
+  let posters = parsePosters(formData);
+
+  // Backward compatibility: If posters_json is empty, check legacy single poster upload
+  const legacyPosterFile = formData.get("poster_image") as File | null;
+  const legacyRemovePoster = formData.get("remove_poster") === "true";
+  const legacyPosterMetadata = posterMetadataFromForm(formData);
+
+  if (posters.length === 0) {
+    if (legacyRemovePoster) {
+      await supabase.from("battle_posters").delete().eq("battle_id", battleId);
+      return { mainPosterImageId: null };
+    } else if (legacyPosterFile && legacyPosterFile.size > 0) {
+      posters = [{
+        file_key: "poster_image",
+        is_main: true,
+        sort_order: 0,
+        alt_text: legacyPosterMetadata.alt_text,
+        caption: legacyPosterMetadata.caption,
+        credit: legacyPosterMetadata.credit,
+        source_url: legacyPosterMetadata.source_url,
+      }];
+    }
+  }
+
+  const activePosters = posters.filter(p => !p.is_removed);
+  const removedPosters = posters.filter(p => p.is_removed && p.image_id);
+
+  // Clean up removed posters from images table and storage
+  if (removedPosters.length > 0) {
+    for (const rem of removedPosters) {
+      const { data: oldImg } = await supabase
+        .from("images")
+        .select("storage_path")
+        .eq("id", rem.image_id!)
+        .single();
+      if (oldImg?.storage_path) {
+        await supabase.storage.from("images").remove([oldImg.storage_path]);
+      }
+      await supabase.from("images").delete().eq("id", rem.image_id!);
+    }
+  }
+
+  if (activePosters.length === 0) {
+    await supabase.from("battle_posters").delete().eq("battle_id", battleId);
+    return { mainPosterImageId: null };
+  }
+
+  // Ensure at least one poster is marked is_main
+  if (!activePosters.some(p => p.is_main)) {
+    activePosters[0].is_main = true;
+  }
+
+  const baseFileName = sanitizeForStorageFileName(battleName || battleSlug) || battleId;
+
+  // Process all active posters
+  const processedPosters: Array<{ image_id: string; is_main: boolean; sort_order: number }> = [];
+
+  for (let idx = 0; idx < activePosters.length; idx++) {
+    const poster = activePosters[idx];
+    const file = (poster.file_key ? formData.get(poster.file_key) : null) as File | null;
+
+    if (file && file.size > 0) {
+      if (!poster.credit || !poster.source_url) {
+        return { mainPosterImageId: null, error: `Poster credit and source URL are required for poster #${idx + 1}.` };
+      }
+
+      const fileExt = file.name.split(".").pop()?.toLowerCase() || "webp";
+      const uniqueSuffix = Math.random().toString(36).substring(2, 8);
+      const filePath = `battles/${battleId}/posters/${uniqueSuffix}-${baseFileName}.${fileExt}`;
+
+      const { error: uploadError } = await supabase.storage
+        .from("images")
+        .upload(filePath, file, {
+          contentType: file.type || "image/webp",
+          upsert: true,
+        });
+
+      if (uploadError) {
+        return { mainPosterImageId: null, error: uploadError.message || "Unable to upload battle poster." };
+      }
+
+      const { data: publicUrlData } = supabase.storage.from("images").getPublicUrl(filePath);
+
+      const { data: imageRecord, error: imgErr } = await supabase
+        .from("images")
+        .insert([{
+          file_name: `${baseFileName}.${fileExt}`,
+          storage_path: filePath,
+          public_url: publicUrlData.publicUrl,
+          file_size_bytes: file.size || null,
+          alt_text: poster.alt_text || null,
+          caption: poster.caption || null,
+          credit: poster.credit || null,
+          source_url: poster.source_url || null,
+        }])
+        .select("id")
+        .single();
+
+      if (imgErr || !imageRecord) {
+        return { mainPosterImageId: null, error: imgErr?.message || "Unable to save poster metadata." };
+      }
+
+      processedPosters.push({
+        image_id: imageRecord.id,
+        is_main: poster.is_main,
+        sort_order: poster.sort_order,
+      });
+    } else if (poster.image_id) {
+      if (!poster.credit || !poster.source_url) {
+        return { mainPosterImageId: null, error: `Poster credit and source URL are required for poster #${idx + 1}.` };
+      }
+
+      await supabase.from("images").update({
+        alt_text: poster.alt_text || null,
+        caption: poster.caption || null,
+        credit: poster.credit || null,
+        source_url: poster.source_url || null,
+      }).eq("id", poster.image_id);
+
+      processedPosters.push({
+        image_id: poster.image_id,
+        is_main: poster.is_main,
+        sort_order: poster.sort_order,
+      });
+    }
+  }
+
+  // Update battle_posters junction records
+  await supabase.from("battle_posters").delete().eq("battle_id", battleId);
+
+  if (processedPosters.length > 0) {
+    const bpPayload = processedPosters.map((p, i) => ({
+      battle_id: battleId,
+      image_id: p.image_id,
+      is_main: p.is_main,
+      sort_order: typeof p.sort_order === "number" ? p.sort_order : i,
+    }));
+    const { error: bpErr } = await supabase.from("battle_posters").insert(bpPayload);
+    if (bpErr) {
+      return { mainPosterImageId: null, error: bpErr.message || "Unable to save battle posters." };
+    }
+  }
+
+  const mainPoster = processedPosters.find(p => p.is_main) || processedPosters[0];
+  return { mainPosterImageId: mainPoster ? mainPoster.image_id : null };
+}
+
 function validateMetadata(metadata: ReturnType<typeof posterMetadataFromForm>) {
   return !!metadata.credit && !!metadata.source_url;
 }
@@ -347,57 +535,12 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     }
   }
 
-  if (posterFile && posterFile.size > 0) {
-    const resolvedBattleId = createdBattle.id;
-    const baseFileName = sanitizeForStorageFileName(name || slug) || resolvedBattleId;
-    const fileExt = posterFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `battles/${resolvedBattleId}/poster/${baseFileName}.${fileExt}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("images")
-      .upload(filePath, posterFile, {
-        contentType: posterFile.type || "image/jpeg",
-        upsert: true,
-      });
-
-    if (uploadError) {
-      return { ok: false, error: uploadError.message || "Unable to upload battle poster." };
-    }
-
-    const { data: publicUrlData } = supabase.storage.from("images").getPublicUrl(filePath);
-
-    const { data: imageRecord, error: imageInsertError } = await supabase
-      .from("images")
-      .upsert(
-        [
-          {
-            file_name: `${baseFileName}.${fileExt}`,
-            storage_path: filePath,
-            public_url: publicUrlData.publicUrl,
-            file_size_bytes: posterFile.size || null,
-            alt_text: posterMetadata.alt_text || null,
-            caption: posterMetadata.caption || null,
-            credit: posterMetadata.credit || null,
-            source_url: posterMetadata.source_url || null,
-          },
-        ],
-        { onConflict: "storage_path" },
-      )
-      .select("id")
-      .single();
-
-    if (imageInsertError || !imageRecord) {
-      return { ok: false, error: imageInsertError?.message || "Unable to save poster metadata." };
-    }
-
-    const { error: posterUpdateError } = await supabase
-      .from("battles")
-      .update({ poster_id: imageRecord.id })
-      .eq("id", resolvedBattleId);
-
-    if (posterUpdateError) {
-      return { ok: false, error: posterUpdateError.message || "Unable to link battle poster." };
-    }
+  const posterResult = await handleBattlePosters(supabase, createdBattle.id, slug, name, formData);
+  if (posterResult.error) {
+    return { ok: false, error: posterResult.error };
+  }
+  if (posterResult.mainPosterImageId) {
+    await supabase.from("battles").update({ poster_id: posterResult.mainPosterImageId }).eq("id", createdBattle.id);
   }
 
   if (coverImageFile && coverImageFile.size > 0) {
@@ -499,137 +642,15 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     return { ok: false, error: existingBattleError?.message || "Battle not found." };
   }
 
-  const posterFile = formData.get("poster_image") as File | null;
-  const removePoster = formData.get("remove_poster") === "true";
-  const posterMetadata = posterMetadataFromForm(formData);
-  let posterImageId: string | null = null;
+  const posterResult = await handleBattlePosters(supabase, battle_id, slug, name, formData);
+  if (posterResult.error) {
+    return { ok: false, error: posterResult.error };
+  }
 
   const coverImageFile = formData.get("cover_image_image") as File | null;
   const removeCoverImage = formData.get("remove_cover_image") === "true";
   const coverImageMetadata = coverImageMetadataFromForm(formData);
   let coverImageId: string | null = null;
-
-  if (removePoster && existingBattle.poster_id) {
-    const { data: oldImage } = await supabase
-      .from("images")
-      .select("storage_path")
-      .eq("id", existingBattle.poster_id)
-      .single();
-
-    if (oldImage?.storage_path) {
-      await supabase.storage.from("images").remove([oldImage.storage_path]);
-    }
-
-    await supabase.from("images").delete().eq("id", existingBattle.poster_id);
-  }
-
-  if (!removePoster && existingBattle.poster_id && (!posterFile || posterFile.size === 0)) {
-    if (!validateMetadata(posterMetadata)) {
-      return { ok: false, error: "Poster credit and source URL are required." };
-    }
-
-    const { error: metadataUpdateError } = await supabase
-      .from("images")
-      .update({
-        alt_text: posterMetadata.alt_text,
-        caption: posterMetadata.caption,
-        credit: posterMetadata.credit,
-        source_url: posterMetadata.source_url,
-      })
-      .eq("id", existingBattle.poster_id);
-
-    if (metadataUpdateError) {
-      return { ok: false, error: "Unable to update poster metadata." };
-    }
-  }
-
-  if (!removePoster && posterFile && posterFile.size > 0) {
-    if (!validateMetadata(posterMetadata)) {
-      return {
-        ok: false,
-        error: "Poster credit and source URL are required when uploading a poster.",
-      };
-    }
-
-    let oldStoragePath: string | null = null;
-    if (existingBattle.poster_id) {
-      const { data: oldImage } = await supabase
-        .from("images")
-        .select("storage_path")
-        .eq("id", existingBattle.poster_id)
-        .single();
-      oldStoragePath = oldImage?.storage_path || null;
-    }
-
-    const baseFileName = sanitizeForStorageFileName(name || slug) || battle_id;
-    const fileExt = posterFile.name.split(".").pop()?.toLowerCase() || "jpg";
-    const filePath = `battles/${battle_id}/poster/${baseFileName}.${fileExt}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from("images")
-      .upload(filePath, posterFile, {
-        contentType: posterFile.type || "image/jpeg",
-        upsert: true,
-      });
-
-    if (uploadError) {
-      return { ok: false, error: uploadError.message || "Unable to upload battle poster." };
-    }
-
-    if (oldStoragePath && oldStoragePath !== filePath) {
-      await supabase.storage.from("images").remove([oldStoragePath]);
-    }
-
-    const { data: publicUrlData } = supabase.storage.from("images").getPublicUrl(filePath);
-
-    if (existingBattle.poster_id) {
-      const { data: imageRecord, error: imageUpdateError } = await supabase
-        .from("images")
-        .update({
-          file_name: `${baseFileName}.${fileExt}`,
-          storage_path: filePath,
-          public_url: publicUrlData.publicUrl,
-          file_size_bytes: posterFile.size || null,
-          alt_text: posterMetadata.alt_text || null,
-          caption: posterMetadata.caption || null,
-          credit: posterMetadata.credit || null,
-          source_url: posterMetadata.source_url || null,
-        })
-        .eq("id", existingBattle.poster_id)
-        .select("id")
-        .single();
-
-      if (imageUpdateError || !imageRecord) {
-        return { ok: false, error: imageUpdateError?.message || "Unable to save poster metadata." };
-      }
-      posterImageId = imageRecord.id;
-    } else {
-      const { data: imageRecord, error: imageInsertError } = await supabase
-        .from("images")
-        .upsert(
-          [
-            {
-              file_name: `${baseFileName}.${fileExt}`,
-              storage_path: filePath,
-              public_url: publicUrlData.publicUrl,
-              file_size_bytes: posterFile.size || null,
-              alt_text: posterMetadata.alt_text || null,
-              caption: posterMetadata.caption || null,
-              credit: posterMetadata.credit || null,
-              source_url: posterMetadata.source_url || null,
-            },
-          ],
-          { onConflict: "storage_path" },
-        )
-        .select("id")
-        .single();
-
-      if (imageInsertError || !imageRecord) {
-        return { ok: false, error: imageInsertError?.message || "Unable to save poster metadata." };
-      }
-      posterImageId = imageRecord.id;
-    }
-  }
 
   if (removeCoverImage && existingBattle.cover_image_id) {
     const { data: oldImage } = await supabase
@@ -767,8 +788,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     name,
     status,
     winner,
-    ...(removePoster && existingBattle.poster_id ? { poster_id: null } : {}),
-    ...(posterImageId ? { poster_id: posterImageId } : {}),
+    poster_id: posterResult.mainPosterImageId,
     ...(removeCoverImage && existingBattle.cover_image_id ? { cover_image_id: null } : {}),
     ...(coverImageId ? { cover_image_id: coverImageId } : {}),
   };
