@@ -21,7 +21,7 @@ import { PostersTab } from "./components/PostersTab";
 import { IntelTab } from "./components/IntelTab";
 import { PlayerState, OrgStats } from "./components/types";
 import { RatingSidebarCard } from "./components/rating-widget";
-import { BattlePosterLightbox } from "@/components/battle/battle-poster-gallery";
+import { ImageLightbox, LightboxItem } from "@/components/ui/image-lightbox";
 
 
 
@@ -726,8 +726,15 @@ export function BattleContent({
       </div>
 
       {postersList.length > 0 && (
-        <BattlePosterLightbox
-          posters={postersList}
+        <ImageLightbox
+          images={postersList.map((p: any) => ({
+            src: p.storage_path ? getStorageUrl(p.storage_path) : p.public_url,
+            alt: p.alt_text || p.caption || "Battle Event Poster",
+            caption: p.caption,
+            credit: p.credit,
+            sourceUrl: p.source_url,
+            isMain: p.is_main,
+          }))}
           isOpen={isHeroLightboxOpen}
           onOpenChange={setIsHeroLightboxOpen}
           initialIndex={postersList.findIndex((p: any) => p.is_main) >= 0 ? postersList.findIndex((p: any) => p.is_main) : 0}

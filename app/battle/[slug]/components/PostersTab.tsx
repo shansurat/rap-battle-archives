@@ -1,17 +1,16 @@
 "use client";
 
-import { useState } from "react";
 import { BattleData } from "./types";
 import { getStorageUrl } from "@/lib/utils";
 import { Image as ImageIcon } from "@/components/ui/icons";
-import { BattlePosterLightbox } from "@/components/battle/battle-poster-gallery";
+import { ImageLightbox, useLightbox, LightboxItem } from "@/components/ui/image-lightbox";
 
 interface PostersTabProps {
   battle: BattleData;
 }
 
 export function PostersTab({ battle }: PostersTabProps) {
-  const [lightboxIndex, setLightboxIndex] = useState<number | null>(null);
+  const { isOpen, openLightbox, setIsOpen, currentIndex } = useLightbox(0);
 
   const posters = (battle.posters && battle.posters.length > 0)
     ? battle.posters
@@ -27,6 +26,15 @@ export function PostersTab({ battle }: PostersTabProps) {
         sort_order: 0,
       }]
     : [];
+
+  const lightboxItems: LightboxItem[] = posters.map((p) => ({
+    src: p.storage_path ? getStorageUrl(p.storage_path) : p.public_url,
+    alt: p.alt_text || p.caption || "Battle Poster",
+    caption: p.caption,
+    credit: p.credit,
+    sourceUrl: p.source_url,
+    isMain: p.is_main,
+  }));
 
   if (posters.length === 0) {
     return (
@@ -49,7 +57,7 @@ export function PostersTab({ battle }: PostersTabProps) {
           return (
             <div
               key={idx}
-              onClick={() => setLightboxIndex(idx)}
+              onClick={() => openLightbox(idx)}
               className="group relative h-[280px] sm:h-[360px] md:h-[420px] w-auto max-w-full shrink-0 cursor-pointer select-none overflow-hidden rounded-none shadow-xl border border-border/40 transition-all duration-300 hover:scale-[1.02] hover:border-neutral-500 hover:shadow-2xl active:scale-[0.99] flex items-center justify-center bg-black/40"
             >
               {url ? (
@@ -68,14 +76,12 @@ export function PostersTab({ battle }: PostersTabProps) {
         })}
       </div>
 
-      {/* Lightbox Viewer */}
-      <BattlePosterLightbox
-        posters={posters}
-        isOpen={lightboxIndex !== null}
-        onOpenChange={(open) => {
-          if (!open) setLightboxIndex(null);
-        }}
-        initialIndex={lightboxIndex ?? 0}
+      {/* Standardized Image Lightbox */}
+      <ImageLightbox
+        images={lightboxItems}
+        isOpen={isOpen}
+        onOpenChange={setIsOpen}
+        initialIndex={currentIndex}
       />
     </div>
   );
