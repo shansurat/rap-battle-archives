@@ -29,8 +29,8 @@ export const BATTLES_SELECT = `
       id,
       team_side,
       billed_as,
-      emcee:emcees(id, stage_name, real_name, slug),
-    organization:representing_organization_id(id, name, slug)
+      emcee:emcees(id, stage_name, real_name, slug, images!avatar_id(public_url)),
+      organization:representing_organization_id(id, name, slug)
   ),
   battle_judgments(id),
   host:host_id(id, stage_name, slug),
@@ -63,17 +63,15 @@ export const getCachedBattles = unstable_cache(
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
     );
 
-    const { data, error } = await supabase.functions.invoke("get-battles", {
-      method: 'POST'
-    });
+    const battlesRes = await supabase.functions.invoke("get-battles", { method: 'POST' });
 
-    if (error) {
-      throw new Error(`Edge Function Error: ${error.message || JSON.stringify(error)}`);
+    if (battlesRes.error) {
+      throw new Error(`Edge Function Error: ${battlesRes.error.message || JSON.stringify(battlesRes.error)}`);
     }
 
-    return data || [];
+    return battlesRes.data || [];
   },
-  ["battles-archive-list-v11"],
+  ["battles-archive-list-v15"],
   { revalidate: 3600, tags: ["battles"] }
 );
 
