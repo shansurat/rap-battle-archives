@@ -15,14 +15,20 @@ const BattleCardInner = memo(function BattleCardInner({
   battle,
   participantsWithLabels,
   isExpanded,
-  onToggle
+  onToggle,
+  useCoverImage = false
 }: {
   battle: any;
   participantsWithLabels: any;
   isExpanded: boolean;
   onToggle: (view: "detailed" | "logo") => void;
+  useCoverImage?: boolean;
 }) {
   const view = isExpanded ? "detailed" : "logo";
+  const displayThumbnail = (useCoverImage && battle.coverImageUrl)
+    ? battle.coverImageUrl
+    : battle.thumbnailUrl;
+  const isCustomCover = useCoverImage && !!battle.coverImageUrl;
 
   const titleContent = (() => {
     const teamMap = groupParticipantsByTeam(participantsWithLabels);
@@ -70,15 +76,15 @@ const BattleCardInner = memo(function BattleCardInner({
         )}
       >
         <figure className="relative aspect-video w-full overflow-hidden m-0">
-          {battle.thumbnailUrl ? (
+          {displayThumbnail ? (
             <Image
-              src={battle.thumbnailUrl}
+              src={displayThumbnail}
               alt={battle.title}
               fill
               className={cn(
                 "absolute inset-0 w-full h-full transition-all duration-300 ease-out group-hover:opacity-80 grayscale-[0.5] group-hover:grayscale-0",
-                battle.isPoster
-                  ? "object-cover scale-100 "
+                battle.isPoster || isCustomCover
+                  ? "object-cover scale-100"
                   : "object-cover scale-[1.2] group-hover:scale-[1.3]"
               )}
             />
@@ -291,10 +297,10 @@ const BattleCardInner = memo(function BattleCardInner({
     </Link>
   );
 }, (prev, next) => {
-  return prev.isExpanded === next.isExpanded && prev.battle.id === next.battle.id;
+  return prev.isExpanded === next.isExpanded && prev.battle.id === next.battle.id && prev.useCoverImage === next.useCoverImage;
 });
 
-export function BattleCard({ battle, participantsWithLabels }: { battle: any, participantsWithLabels: any }) {
+export function BattleCard({ battle, participantsWithLabels, useCoverImage }: { battle: any, participantsWithLabels: any, useCoverImage?: boolean }) {
   const { expandedId, setExpandedId } = useBattleView();
   const isExpanded = expandedId === battle.id;
 
@@ -319,6 +325,7 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
             participantsWithLabels={participantsWithLabels}
             isExpanded={false}
             onToggle={() => { }}
+            useCoverImage={useCoverImage}
           />
         </div>
       )}
@@ -328,6 +335,7 @@ export function BattleCard({ battle, participantsWithLabels }: { battle: any, pa
           participantsWithLabels={participantsWithLabels}
           isExpanded={isExpanded}
           onToggle={handleToggle}
+          useCoverImage={useCoverImage}
         />
       </div>
     </div>

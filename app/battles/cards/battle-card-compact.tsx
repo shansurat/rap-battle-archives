@@ -7,7 +7,20 @@ import { Trophy, Flame, Activity, Gavel, PlayIcon } from "@/components/ui/icons"
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { ContenderMatchupFallback, formatViews, groupParticipantsByTeam } from "./battle-card-shared";
 
-export function BattleCardCompact({ battle, participantsWithLabels }: { battle: any, participantsWithLabels: any }) {
+export function BattleCardCompact({
+  battle,
+  participantsWithLabels,
+  useCoverImage = false
+}: {
+  battle: any;
+  participantsWithLabels: any;
+  useCoverImage?: boolean;
+}) {
+  const displayThumbnail = (useCoverImage && battle.coverImageUrl)
+    ? battle.coverImageUrl
+    : battle.thumbnailUrl;
+  const isCustomCover = useCoverImage && !!battle.coverImageUrl;
+
   const titleContent = (() => {
     const teamMap = groupParticipantsByTeam(participantsWithLabels);
     const teams = Object.values(teamMap);
@@ -48,14 +61,14 @@ export function BattleCardCompact({ battle, participantsWithLabels }: { battle: 
       <article className="group relative h-full flex flex-col bg-black border border-neutral-900 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700 transform-gpu">
         {/* Thumbnail with Compact Dark Gradient Overlay */}
         <figure className="relative aspect-video w-full overflow-hidden bg-neutral-950 m-0">
-          {battle.thumbnailUrl ? (
+          {displayThumbnail ? (
             <Image
-              src={battle.thumbnailUrl}
+              src={displayThumbnail}
               alt={battle.title}
               fill
               className={cn(
                 "absolute inset-0 w-full h-full transition-all duration-300 ease-out group-hover:opacity-90 grayscale-[0.3] group-hover:grayscale-0",
-                battle.isPoster
+                battle.isPoster || isCustomCover
                   ? "object-cover scale-100"
                   : "object-cover scale-[1.15] group-hover:scale-[1.22]"
               )}

@@ -20,8 +20,8 @@ export const metadata: Metadata = {
   }
 };
 
-async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: string }> }) {
-  const { page: pageParam, q, sort, order, year: yearParam, format: formatParam, type: typeParam, league: leagueParam, promo: promoParam, judged: judgedParam, tournament: tournamentParam, unreleased: unreleasedParam, upcoming: upcomingParam, fadeUnreleased: fadeUnreleasedParam } = await searchParams;
+async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: string; useCoverImage?: string }> }) {
+  const { page: pageParam, q, sort, order, year: yearParam, format: formatParam, type: typeParam, league: leagueParam, promo: promoParam, judged: judgedParam, tournament: tournamentParam, unreleased: unreleasedParam, upcoming: upcomingParam, fadeUnreleased: fadeUnreleasedParam, useCoverImage: useCoverImageParam } = await searchParams;
   const page = Number(pageParam) || 1;
   const searchQuery = q || "";
   const sortBy = sort === "views" ? "views" : sort === "published" ? "published" : "date";
@@ -36,6 +36,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
   const unreleased = unreleasedParam || "show";
   const upcoming = upcomingParam || "show";
   const fadeUnreleased = fadeUnreleasedParam === "true";
+  const useCoverImage = useCoverImageParam === "true";
 
   const PAGE_SIZE = 15;
   const from = (page - 1) * PAGE_SIZE;
@@ -175,6 +176,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
           unreleased={unreleased}
           upcoming={upcoming}
           fadeUnreleased={fadeUnreleased}
+          useCoverImage={useCoverImage}
         />
       </BattleViewProvider>
     </div>
@@ -184,7 +186,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
 export default function AllBattlesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string }>;
+  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: string; useCoverImage?: string }>;
 }) {
 
   return (

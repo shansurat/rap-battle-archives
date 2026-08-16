@@ -48,6 +48,7 @@ export function InfiniteBattlesGrid({
   unreleased = "show",
   upcoming = "show",
   fadeUnreleased = false,
+  useCoverImage = false,
 }: {
   initialBattles: any[];
   totalCount: number;
@@ -68,6 +69,7 @@ export function InfiniteBattlesGrid({
   unreleased?: string;
   upcoming?: string;
   fadeUnreleased?: boolean;
+  useCoverImage?: boolean;
 }) {
   const router = useRouter();
   const [battles, setBattles] = useState<any[]>(initialBattles);
@@ -84,7 +86,7 @@ export function InfiniteBattlesGrid({
     setBattles(initialBattles);
     setPage(1);
     setHasMore(initialBattles.length < totalCount);
-  }, [initialBattles, totalCount, searchQuery, sortBy, sortOrder, year, format, type, league, promo, judged, tournament, unreleased, upcoming]);
+  }, [initialBattles, totalCount, searchQuery, sortBy, sortOrder, year, format, type, league, promo, judged, tournament, unreleased, upcoming, fadeUnreleased, useCoverImage]);
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -148,7 +150,7 @@ export function InfiniteBattlesGrid({
       if (viewMode === "compact") {
         return (
           <div key={battle.id} className={fadeClass}>
-            <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
+            <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} useCoverImage={useCoverImage} />
           </div>
         );
       }
@@ -156,10 +158,10 @@ export function InfiniteBattlesGrid({
       return (
         <div key={battle.id} className={fadeClass}>
           <div className="block sm:hidden">
-            <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} />
+            <BattleCardCompact battle={battle} participantsWithLabels={participantsWithLabels} useCoverImage={useCoverImage} />
           </div>
           <div className="hidden sm:block">
-            <BattleCard battle={battle} participantsWithLabels={participantsWithLabels} />
+            <BattleCard battle={battle} participantsWithLabels={participantsWithLabels} useCoverImage={useCoverImage} />
           </div>
         </div>
       );
@@ -192,7 +194,7 @@ export function InfiniteBattlesGrid({
 
 
   // Build query string helper for links
-  const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: boolean }) => {
+  const buildQuery = (params: { page?: number; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: boolean; useCoverImage?: boolean }) => {
     const search = new URLSearchParams();
 
     const q = 'q' in params ? params.q : searchQuery;
@@ -213,6 +215,7 @@ export function InfiniteBattlesGrid({
     const ur = 'unreleased' in params ? params.unreleased : unreleased;
     const uc = 'upcoming' in params ? params.upcoming : upcoming;
     const fu = 'fadeUnreleased' in params ? params.fadeUnreleased : fadeUnreleased;
+    const uci = 'useCoverImage' in params ? params.useCoverImage : useCoverImage;
 
     if (y && y !== "any") search.set("year", y);
     if (f && f !== "any") search.set("format", f);
@@ -224,6 +227,7 @@ export function InfiniteBattlesGrid({
     if (ur && ur !== "show") search.set("unreleased", ur);
     if (uc && uc !== "show") search.set("upcoming", uc);
     if (fu) search.set("fadeUnreleased", "true");
+    if (uci) search.set("useCoverImage", "true");
 
     return `?${search.toString()}`;
   };
@@ -587,6 +591,19 @@ export function InfiniteBattlesGrid({
                         onCheckedChange={(checked) => {
                           startTransition(() => {
                             router.push(`/battles/all${buildQuery({ page: 1, fadeUnreleased: checked })}`, { scroll: false });
+                          });
+                        }}
+                        className="data-[state=checked]:bg-neutral-600"
+                      />
+                    </div>
+
+                    <div className="flex items-center justify-between px-3 py-2.5 border-b border-neutral-700/50">
+                      <span className="text-xs font-semibold text-white">Use cover image if existing</span>
+                      <Switch
+                        checked={useCoverImage}
+                        onCheckedChange={(checked) => {
+                          startTransition(() => {
+                            router.push(`/battles/all${buildQuery({ page: 1, useCoverImage: checked })}`, { scroll: false });
                           });
                         }}
                         className="data-[state=checked]:bg-neutral-600"
