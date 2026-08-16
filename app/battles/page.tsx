@@ -69,7 +69,7 @@ async function BattlesGrid() {
           <h2 className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">
             Recently Uploaded
           </h2>
-          <Link href="/battles/all" className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 transition-colors">
+          <Link href="/battles/all?sort=published" className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 transition-colors">
             More
           </Link>
         </div>
