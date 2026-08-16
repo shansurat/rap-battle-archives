@@ -521,12 +521,12 @@ export function InfiniteBattlesGrid({
                       Battle Date
                     </DropdownMenuLabel>
                     <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "date" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}>
-                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "date", order: "desc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
                         Newest First
                       </Link>
                     </DropdownMenuItem>
                     <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "date" && sortOrder === "asc" ? "text-white font-bold" : "text-neutral-300")}>
-                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "date", order: "asc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
                         Earliest First
                       </Link>
                     </DropdownMenuItem>
@@ -553,7 +553,7 @@ export function InfiniteBattlesGrid({
                       Battle Views
                     </DropdownMenuLabel>
                     <DropdownMenuItem asChild className={cn("cursor-pointer focus:bg-neutral-700 focus:text-white data-[highlighted]:bg-neutral-700 data-[highlighted]:text-white rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs", sortBy === "views" && sortOrder === "desc" ? "text-white font-bold" : "text-neutral-300")}>
-                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
+                      <Link href={`/battles/all${buildQuery({ page: 1, ...(searchQuery ? { q: searchQuery } : {}), sort: "views", order: "desc", year: year !== "any" ? year : undefined, format: format !== "any" ? format : undefined, type: type !== "any" ? type : undefined })}`} scroll={false}>
                         Most Viewed
                       </Link>
                     </DropdownMenuItem>
