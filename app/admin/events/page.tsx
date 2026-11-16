@@ -17,7 +17,9 @@ import {
   ChevronDown,
   ExternalLink,
   Layers,
+  Sparkles,
 } from "@/components/ui/icons";
+import { PosterEventGeneratorModal } from "@/components/admin/modals/poster-event-generator-modal";
 
 type EventRow = {
   id: string;
@@ -91,6 +93,7 @@ export default function AdminEventsPage() {
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
   const [hideChildEvents, setHideChildEvents] = useState(false);
+  const [isPosterModalOpen, setIsPosterModalOpen] = useState(false);
   const pageSizeOptions = [50, 100, 200];
 
   const fetchEvents = async (): Promise<EventRow[]> => {
@@ -554,6 +557,14 @@ export default function AdminEventsPage() {
       />
       <button
         type="button"
+        onClick={() => setIsPosterModalOpen(true)}
+        className="flex items-center gap-1.5 rounded-none border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm font-medium text-neutral-200 hover:bg-neutral-800 hover:border-neutral-500 transition-colors"
+      >
+        <Sparkles size={14} className="text-amber-400" />
+        <span>Generate from Poster</span>
+      </button>
+      <button
+        type="button"
         onClick={openAddSheet}
         className="rounded-none bg-white text-black px-3 py-1.5 text-sm font-semibold  hover:bg-neutral-200"
       >
@@ -817,6 +828,14 @@ export default function AdminEventsPage() {
       />
         </>
       )}
+
+      <PosterEventGeneratorModal
+        isOpen={isPosterModalOpen}
+        onClose={() => setIsPosterModalOpen(false)}
+        onSuccess={() => {
+          mutate();
+        }}
+      />
     </div>
   );
 }
