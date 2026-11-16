@@ -149,7 +149,7 @@ export function ProfileForm({ user, profile }: { user: any; profile: any }) {
     for (const key in newProfileData) {
       if (key === "email") continue; // Email is handled by Supabase Auth, not the profiles table
       
-      let originalValue = profile?.[key] ?? "";
+      const originalValue = profile?.[key] ?? "";
       const newValue = newProfileData[key] ?? "";
 
       if (originalValue !== newValue) {

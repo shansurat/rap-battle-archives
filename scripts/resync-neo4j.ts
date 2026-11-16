@@ -27,7 +27,7 @@ const supabase = createClient(supabaseUrl, supabaseKey);
 const driver = neo4j.driver(neo4jUri, neo4j.auth.basic(neo4jUser, neo4jPassword));
 
 async function fetchAllEmcees() {
-  let allData: any[] = [];
+  const allData: any[] = [];
   let page = 0;
   const pageSize = 1000;
   let hasMore = true;
@@ -61,7 +61,7 @@ async function fetchAllEmcees() {
 }
 
 async function fetchAllParticipantsForViews() {
-  let allData: any[] = [];
+  const allData: any[] = [];
   let page = 0;
   const pageSize = 1000;
   let hasMore = true;
@@ -101,7 +101,7 @@ async function fetchAllParticipantsForViews() {
 }
 
 async function fetchAllRows(tableName: string) {
-  let allData: any[] = [];
+  const allData: any[] = [];
   let page = 0;
   const pageSize = 1000;
   let hasMore = true;

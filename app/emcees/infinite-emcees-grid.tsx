@@ -756,7 +756,7 @@ export function InfiniteEmceesGrid({
           </div>
           <h3 className="text-xl font-bold text-foreground mb-2 uppercase tracking-tight">No emcees found</h3>
           <p className="text-muted-foreground text-sm max-w-xs">
-            Try adjusting your filters or search query to find who you're looking for.
+            Try adjusting your filters or search query to find who you&apos;re looking for.
           </p>
           <button
             onClick={() => router.push("/emcees/all")}

@@ -45,8 +45,8 @@ export default function EventSeriesEventsTab({ seriesId }: EventSeriesEventsTabP
     return (
       <div className="space-y-3 p-6">
         {[1, 2, 3].map((i) => (
-          <LoadingState message="Loading Data..." />
-))}
+          <LoadingState key={i} message="Loading Data..." />
+        ))}
       </div>
     );
   }
@@ -67,7 +67,7 @@ export default function EventSeriesEventsTab({ seriesId }: EventSeriesEventsTabP
         </div>
         <h3 className="text-neutral-300 font-medium">No events found</h3>
         <p className="text-neutral-500 text-sm mt-1">
-          This series doesn't have any linked events yet.
+          This series doesn&apos;t have any linked events yet.
         </p>
       </div>
     );

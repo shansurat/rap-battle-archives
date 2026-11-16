@@ -170,8 +170,8 @@ export default function JudgesManagementPage() {
   });
 
   const sortedJudges = [...filteredJudges].sort((a, b) => {
-    let aVal = a[sortBy];
-    let bVal = b[sortBy];
+    const aVal = a[sortBy];
+    const bVal = b[sortBy];
 
     if (typeof aVal === "string" && typeof bVal === "string") {
       return sortAsc ? aVal.localeCompare(bVal) : bVal.localeCompare(aVal);

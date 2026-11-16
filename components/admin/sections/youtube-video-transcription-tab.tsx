@@ -640,7 +640,7 @@ export default function YoutubeVideoTranscriptionTab({
             </div>
             <h4 className="text-sm font-bold text-neutral-400 mb-1">No Transcription</h4>
             <p className="text-xs text-neutral-600 max-w-[240px]">
-              Ready to process. Click 'Start AI Transcription' to begin analysis via AssemblyAI.
+              Ready to process. Click &apos;Start AI Transcription&apos; to begin analysis via AssemblyAI.
             </p>
           </div>
         ) : !transcription.full_text ? (

@@ -66,7 +66,7 @@ export async function getNewChannelVideos(channelId: string, stopDateStr: string
   const uploadsPlaylistId = 'UU' + channelId.substring(2);
   const stopDate = new Date(stopDateStr);
   
-  let newVideos: any[] = [];
+  const newVideos: any[] = [];
   let nextPageToken = "";
   let reachedStopDate = false;
 

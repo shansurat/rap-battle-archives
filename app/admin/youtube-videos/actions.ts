@@ -1,5 +1,6 @@
 "use server";
 
+import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/gemini";
@@ -385,7 +386,7 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
 
     // 2. Handle audio logic: Check DB/Storage first, then RapidAPI
     // Respect the existing path if it's already in the DB (could be .opus, .m4a, etc.)
-    let storagePath = video.audio_storage_path || `youtube-audio/${targetYoutubeId}.mp3`;
+    const storagePath = video.audio_storage_path || `youtube-audio/${targetYoutubeId}.mp3`;
     let stableAudioUrl: string = "";
     let source = "supabase";
 
@@ -1146,9 +1147,8 @@ export async function magicLoadChaptersAction(videoId: string, source: 'utteranc
     console.warn("Failed to set processing state in Redis:", err);
   }
 
-  // 3. Trigger background execution using after() or standard IIFE fallback
+  // 3. Trigger background execution using after()
   try {
-    const { after } = require('next/server');
     after(async () => {
       await doMagicLoadChapters(videoId, analysisData, emcees, judges, source);
     });

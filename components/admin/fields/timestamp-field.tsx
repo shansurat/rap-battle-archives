@@ -45,8 +45,8 @@ export function TimestampField({
     const digits = value.replace(/\D/g, "");
     if (digits.length === 0) return;
     
-    let padded = digits.padEnd(6, "0");
-    let formatted = padded.slice(0, 2) + ":" + padded.slice(2, 4) + ":" + padded.slice(4, 6);
+    const padded = digits.padEnd(6, "0");
+    const formatted = padded.slice(0, 2) + ":" + padded.slice(2, 4) + ":" + padded.slice(4, 6);
     onValueChange(formatted);
   };
 

@@ -528,7 +528,7 @@ const YoutubeVideoChaptersTab = ({ videoId, youtubeId, currentTime = 0, onSeek }
                 </div>
                 <div className="col-span-2 pt-4">
                   <p className="text-[9px] text-neutral-600 font-medium mb-4 italic">
-                    Note: Leaving 'End' empty will automatically set it to the start of the next segment.
+                    Note: Leaving &apos;End&apos; empty will automatically set it to the start of the next segment.
                   </p>
                 </div>
               </div>

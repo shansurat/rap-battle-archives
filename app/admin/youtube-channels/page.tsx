@@ -389,7 +389,7 @@ export default function YoutubeChannelsAdminPage() {
                 ) : paginatedChannels.length === 0 ? (
                   <tr>
                     <td colSpan={8} className="p-8 text-center text-neutral-500 font-medium bg-neutral-900/30">
-                      No channels found. Click "Add New Channel" to get started.
+                      No channels found. Click &quot;Add New Channel&quot; to get started.
                     </td>
                   </tr>
                 ) : paginatedChannels.map((channel) => (

@@ -48,8 +48,8 @@ export default function BattleParticipantsTab({
     return (
       <div className="space-y-3 p-6">
         {[1, 2, 3].map((i) => (
-          <LoadingState message="Loading Data..." />
-))}
+          <LoadingState key={i} message="Loading Data..." />
+        ))}
       </div>
     );
   }

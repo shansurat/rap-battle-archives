@@ -8,7 +8,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const supabase = await createClient();
 
   const fetchSlugs = async (table: string) => {
-    let { data } = await supabase
+    const { data } = await supabase
       .from(table)
       .select("slug, updated_at")
       .eq("status", "published")

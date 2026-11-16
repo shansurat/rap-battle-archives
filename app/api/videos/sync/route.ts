@@ -111,7 +111,7 @@ export async function POST(request: Request) {
       };
 
       // 2. Paginate through Supabase to get ALL rows
-      let videos: any[] = [];
+      const videos: any[] = [];
       let start = 0;
       const PAGE_SIZE = 1000;
       let hasMore = true;

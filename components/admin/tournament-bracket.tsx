@@ -289,8 +289,8 @@ export function TournamentBracket({
       }
     });
 
-    let leftRoots: any[] = [];
-    let rightRoots: any[] = [];
+    const leftRoots: any[] = [];
+    const rightRoots: any[] = [];
 
     if (centerMatch) {
       const children = childrenByParent.get(centerMatch.tb_id) || [];

@@ -63,8 +63,8 @@ export default function BattleVideosTab({
     return (
       <div className="space-y-4 p-6">
         {[1, 2].map((i) => (
-          <LoadingState message="Loading Data..." />
-))}
+          <LoadingState key={i} message="Loading Data..." />
+        ))}
       </div>
     );
   }

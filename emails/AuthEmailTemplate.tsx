@@ -84,7 +84,7 @@ export const AuthEmail = ({
               </Button>
             </Section>
             <Text className="text-[#525252] text-xs leading-6 mt-8 text-center">
-              If you didn't request this email, you can safely ignore it.
+              If you didn&apos;t request this email, you can safely ignore it.
             </Text>
           </Container>
         </Body>

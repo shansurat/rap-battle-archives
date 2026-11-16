@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Eye, EyeOff, Loader2, Check, X } from "lucide-react";
 import { validateUsername } from "@/lib/utils/username";
 
-interface RegisterFormProps extends React.ComponentPropsWithoutRef<"div"> {}
+type RegisterFormProps = React.ComponentPropsWithoutRef<"div">;
 
 export function RegisterForm({ className, ...props }: RegisterFormProps) {
   const [username, setUsername] = useState("");
