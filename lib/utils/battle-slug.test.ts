@@ -79,6 +79,11 @@ describe('battle-slug utils', () => {
       expect(sides).toEqual(["Loonie", "Abra"]);
     });
 
+    it('cleans other league prefixes with hyphens or colons', () => {
+      expect(splitBattleSides("Sunugan - M-Zhayt vs Pistolero")).toEqual(["M-Zhayt", "Pistolero"]);
+      expect(splitBattleSides("Bahay Katay: Romano vs Shernan")).toEqual(["Romano", "Shernan"]);
+    });
+
     it('removes location/event trailing text', () => {
       const sides = splitBattleSides("Dizaster vs Oxxxymiron, KOTD World Domination");
       expect(sides).toEqual(["Dizaster", "Oxxxymiron"]);

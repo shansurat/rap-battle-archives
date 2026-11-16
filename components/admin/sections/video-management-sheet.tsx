@@ -69,12 +69,13 @@ interface VideoManagementSheetProps {
   video: any;
   onDelete: (id: string) => void;
   onRefresh?: (data?: any, options?: any) => void;
+  onClose?: () => void;
 
   initialTab?: "details" | "battles" | "transcription" | "chapters";
 }
 
 
-export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialTab = "details" }: VideoManagementSheetProps) => {
+export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, onClose, initialTab = "details" }: VideoManagementSheetProps) => {
   const [activeTab, setActiveTab] = useState<"details" | "battles" | "transcription" | "chapters">(initialTab);
   const router = useRouter();
   const pathname = usePathname();
@@ -604,21 +605,59 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, initialT
                 </div>
               </div>
             ) : activeTab === "battles" ? (
-              <div className="p-8 space-y-10 pb-24 overflow-y-auto h-full">
+              <div className="p-8 space-y-6 pb-24 overflow-y-auto h-full">
+                <div className="flex items-center justify-between pb-3 border-b border-neutral-800">
+                  <div className="text-xs text-neutral-400 font-medium">
+                    {refParts && refParts.filter((p: any) => p.battle).length > 0
+                      ? `${refParts.filter((p: any) => p.battle).length} Linked Battle${refParts.filter((p: any) => p.battle).length === 1 ? "" : "s"}`
+                      : "Battle Association"}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onClose?.();
+                      const params = new URLSearchParams(searchParams.toString());
+                      params.set("add-battle", "true");
+                      params.set("from_video", video.id);
+                      router.push(`${pathname}?${params.toString()}`, { scroll: false });
+                    }}
+                    className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-neutral-300 hover:text-white px-2.5 py-1.5 bg-neutral-900 border border-neutral-800 hover:border-neutral-700 hover:bg-neutral-800 transition-colors"
+                  >
+                    <Swords size={12} />
+                    New Battle from Video
+                  </button>
+                </div>
+
                 <div className="space-y-4">
                   {isLoadingRef ? (
-                    <div className="text-sm text-neutral-650 animate-pulse">Loading linked battles...</div>
+                    <div className="text-sm text-neutral-500 animate-pulse">Loading linked battles...</div>
                   ) : refError ? (
                     <div className="text-xs text-neutral-400 font-mono bg-neutral-900 border border-neutral-800 rounded-none p-3">
                       Failed to load referring battles: {refError.message}
                     </div>
                   ) : !refParts || refParts.filter((p: any) => p.battle).length === 0 ? (
-                    <div className="rounded-none border border-dashed border-neutral-805 bg-neutral-900/5 p-8 text-center">
-                      <Swords size={32} className="mx-auto text-neutral-700 mb-3" />
-                      <p className="text-sm text-neutral-400 font-medium">Not linked to any battle records.</p>
-                      <p className="text-xs text-neutral-600 mt-1 max-w-sm mx-auto">
-                        Link this video to a battle inside the Battle sheet manager to associate them.
+                    <div className="rounded-none border border-dashed border-neutral-800 bg-neutral-900/10 p-8 text-center flex flex-col items-center">
+                      <div className="h-12 w-12 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center text-neutral-400 mb-4">
+                        <Swords size={22} className="text-neutral-300" />
+                      </div>
+                      <p className="text-sm text-neutral-200 font-bold">No Linked Battle Records</p>
+                      <p className="text-xs text-neutral-500 mt-1.5 max-w-md mx-auto leading-relaxed">
+                        This video is currently not linked to any battle. You can create a new battle directly from this video with pre-filled matchup and participant details.
                       </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          onClose?.();
+                          const params = new URLSearchParams(searchParams.toString());
+                          params.set("add-battle", "true");
+                          params.set("from_video", video.id);
+                          router.push(`${pathname}?${params.toString()}`, { scroll: false });
+                        }}
+                        className="inline-flex items-center gap-2 rounded-none bg-white text-black hover:bg-neutral-200 px-4 py-2 text-xs font-bold uppercase tracking-wider transition-colors mt-5"
+                      >
+                        <Swords size={14} />
+                        Create Battle from this Video
+                      </button>
                     </div>
                   ) : (
                     <div className="grid gap-3 pt-1">

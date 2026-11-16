@@ -24,6 +24,7 @@ import { useDivisionOptions } from "@/components/admin/fields/division-dropdown"
 import { useYoutubeVideoOptions } from "@/components/admin/fields/youtube-video-dropdown";
 import { mapBattleRow, battleSelectQuery } from "@/lib/admin/mappers";
 import { NativeYoutubePlayer, NativeYoutubePlayerHandle } from "@/components/global/native-youtube-player";
+import { getBattleInitialValuesFromVideoAction } from "@/app/admin/youtube-videos/actions";
 
 
 export function BattleSheetManager() {
@@ -35,11 +36,13 @@ export function BattleSheetManager() {
   const viewId = searchParams.get("view");
   const editId = (viewId?.startsWith("btl-") ? viewId : null) || searchParams.get("edit-battle");
   const isAdding = searchParams.get("add-battle") === "true";
+  const fromVideoId = searchParams.get("from_video") || searchParams.get("from-video");
   const isOpen = !!editId || isAdding;
 
   const [activeTab, setActiveTab] = useState<"details" | "participants" | "videos" | "judgements">("details");
   const [initialData, setInitialData] = useState<any>(null);
   const [isBattleLoading, setIsBattleLoading] = useState(false);
+  const [videoNotice, setVideoNotice] = useState<string | null>(null);
   
   const [showVideo, setShowVideo] = useState(false);
   const [selectedVideoPart, setSelectedVideoPart] = useState<number>(0);
@@ -89,6 +92,8 @@ export function BattleSheetManager() {
     params.delete("view");
     params.delete("edit-battle");
     params.delete("add-battle");
+    params.delete("from_video");
+    params.delete("from-video");
     const query = params.toString();
     router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
@@ -123,8 +128,42 @@ export function BattleSheetManager() {
       setEditSlug("");
       setShowVideo(false);
       setSelectedVideoPart(0);
+      setVideoNotice(null);
     }
   }, [isOpen]);
+
+  const fetchVideoInitialData = useCallback(async (videoId: string) => {
+    setIsBattleLoading(true);
+    try {
+      const res = await getBattleInitialValuesFromVideoAction(videoId);
+      if (res.ok && res.data) {
+        const { initialValues, organizationLogoUrl, candidateSlug, existingBattle } = res.data;
+        setInitialData(initialValues);
+        setEditName(initialValues.name || "");
+        setEditSlug(initialValues.slug || candidateSlug || "");
+        setEditLogoPreview(organizationLogoUrl || null);
+
+        if (existingBattle) {
+          setVideoNotice(`A battle with slug "${existingBattle.slug}" already exists in the archive.`);
+        } else {
+          setVideoNotice(null);
+        }
+      } else {
+        alert(res.error || "Failed to load video details.");
+      }
+    } catch (err: any) {
+      console.error("fetchVideoInitialData error:", err);
+      alert(err?.message || "An unexpected error occurred while loading video details.");
+    } finally {
+      setIsBattleLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (isAdding && fromVideoId) {
+      fetchVideoInitialData(fromVideoId);
+    }
+  }, [isAdding, fromVideoId, fetchVideoInitialData]);
 
   const fetchBattle = useCallback(async (id: string) => {
     setIsBattleLoading(true);
@@ -233,11 +272,17 @@ export function BattleSheetManager() {
               </div>
               <div className="min-w-0 flex-1">
                 <SheetTitle className="text-neutral-100 mt-0 truncate text-xl font-bold tracking-tight">
-                  {isAdding ? "Add New Battle" : (editName || "Edit Battle")}
+                  {isAdding ? (editName ? `New Battle: ${editName}` : "Add New Battle") : (editName || "Edit Battle")}
                 </SheetTitle>
                 <div className="flex items-center gap-2 mt-0.5 min-w-0">
                   <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
-                    {isAdding ? "Create a new battle record." : (
+                    {isAdding ? (
+                      fromVideoId ? (
+                        <span className="text-purple-400">Pre-filled from YouTube video • Review & save</span>
+                      ) : (
+                        "Create a new battle record."
+                      )
+                    ) : (
                       <div className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-neutral-700 font-bold">•</span>
@@ -249,6 +294,15 @@ export function BattleSheetManager() {
               </div>
             </div>
           </SheetHeader>
+
+          {videoNotice && (
+            <div className="bg-amber-500/10 border-b border-amber-500/20 px-6 py-2.5 flex items-center justify-between text-xs text-amber-300 shrink-0">
+              <div className="flex items-center gap-2">
+                <span className="font-bold uppercase tracking-wider text-[9px] bg-amber-500/20 px-1.5 py-0.5 border border-amber-500/30">Notice</span>
+                <span>{videoNotice}</span>
+              </div>
+            </div>
+          )}
 
           {showVideo && !isAdding && editId && (initialData?.youtube_parts?.length ?? 0) > 0 && (
             <div className="border-b border-neutral-800 bg-black shrink-0 relative flex flex-col">
@@ -331,16 +385,18 @@ export function BattleSheetManager() {
           )}
  
             <div className="flex-1 overflow-hidden">
-              {isLoading && !initialData && !isAdding ? (
+              {isLoading && ((!initialData && !isAdding) || (isAdding && fromVideoId && !initialData)) ? (
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
                     <Loader2 className="w-8 h-8 text-neutral-300 animate-spin" />
-                    <p className="text-sm text-neutral-500">Loading battle...</p>
+                    <p className="text-sm text-neutral-500">
+                      {fromVideoId ? "Preparing battle from video..." : "Loading battle..."}
+                    </p>
                   </div>
                 </div>
               ) : (
                 <BattleForm
-                  key={initialData?.id || "add"}
+                  key={initialData?.id || (fromVideoId ? `add-from-${fromVideoId}-${initialData ? 'ready' : 'loading'}` : "add")}
                   mode={isAdding ? "add" : "edit"}
                   initialValues={initialData || {}}
                   action={async (formData) => {
@@ -348,9 +404,15 @@ export function BattleSheetManager() {
                     if (res.ok) {
                       if (isAdding && res.id) {
                         mutate("admin-battles-v3");
+                        mutate("admin-youtube-videos");
+                        if (fromVideoId) {
+                          mutate(`video-referring-battles-${fromVideoId}`);
+                        }
                         mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
                         const params = new URLSearchParams(searchParams.toString());
                         params.delete("add-battle");
+                        params.delete("from_video");
+                        params.delete("from-video");
                         params.set("edit-battle", res.id as string);
                         router.push(`${pathname}?${params.toString()}`, { scroll: false });
                       } else {

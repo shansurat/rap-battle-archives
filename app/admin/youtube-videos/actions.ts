@@ -4,7 +4,8 @@ import { after } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/gemini";
-import { splitBattleSides, battleSlugFromTitle, extractBattleTitleAndPart } from "@/lib/utils/battle-slug";
+import { splitBattleSides, battleSlugFromTitle, extractBattleTitleAndPart, cleanName } from "@/lib/utils/battle-slug";
+import type { BattleFormInitialValues } from "@/types/admin/battle-form";
 import { AssemblyAI } from "assemblyai";
 import { redis, CACHE_KEYS } from "@/lib/redis";
 import { getYoutubeAudioUrl } from "@/lib/rapidapi";
@@ -1563,6 +1564,226 @@ export async function generateBattleForVideoAction(
   } catch (err: unknown) {
     console.error("Error generating battle for video:", err);
     const message = err instanceof Error ? err.message : "Failed to generate battle.";
+    return { ok: false, error: message };
+  }
+}
+
+export type BattleFromVideoInitialData = {
+  video: {
+    id: string;
+    youtube_id: string;
+    youtube_title: string;
+    duration_seconds: number | null;
+  };
+  initialValues: Partial<BattleFormInitialValues>;
+  organizationLogoUrl?: string | null;
+  organizationName?: string | null;
+  matchedEmceeCount: number;
+  totalParsedEmcees: number;
+  candidateSlug: string;
+  existingBattle?: {
+    id: string;
+    name: string | null;
+    slug: string | null;
+  } | null;
+};
+
+export async function getBattleInitialValuesFromVideoAction(
+  videoId: string
+): Promise<{ ok: true; data: BattleFromVideoInitialData } | { ok: false; error: string }> {
+  const supabase = createAdminClient();
+
+  try {
+    const { data: video, error: videoError } = await supabase
+      .from("youtube_videos")
+      .select("id, youtube_id, youtube_title, duration_seconds, published_at, youtube_channel_id")
+      .eq("id", videoId)
+      .single();
+
+    if (videoError || !video) {
+      return { ok: false, error: videoError?.message || "Video not found in archive." };
+    }
+
+    const rawTitle = video.youtube_title || "";
+    const { battleTitle, partTitle, partIndex } = extractBattleTitleAndPart(rawTitle);
+    const sides = splitBattleSides(battleTitle);
+
+    let match_format = "1v1";
+    let battleName = "";
+    const battleSlug = battleSlugFromTitle(battleTitle);
+
+    type ParsedEmcee = { name: string; side: "a" | "b" };
+    const parsedEmcees: ParsedEmcee[] = [];
+
+    if (sides.length === 2) {
+      const sideAEmcees = sides[0].split(/\s*(?:&|\/|\band\b)\s*/i).map(cleanName).filter(Boolean);
+      const sideBEmcees = sides[1].split(/\s*(?:&|\/|\band\b)\s*/i).map(cleanName).filter(Boolean);
+
+      if (sideAEmcees.length > 1 || sideBEmcees.length > 1) {
+        match_format = "2v2";
+        sideAEmcees.forEach((name) => parsedEmcees.push({ name, side: "a" }));
+        sideBEmcees.forEach((name) => parsedEmcees.push({ name, side: "b" }));
+        battleName = `${sideAEmcees.join(" & ")} vs ${sideBEmcees.join(" & ")}`;
+      } else {
+        match_format = "1v1";
+        parsedEmcees.push({ name: cleanName(sides[0]), side: "a" });
+        parsedEmcees.push({ name: cleanName(sides[1]), side: "b" });
+        battleName = `${cleanName(sides[0])} vs ${cleanName(sides[1])}`;
+      }
+    } else {
+      battleName = cleanName(battleTitle) || rawTitle;
+    }
+
+    // Resolve or match emcees from the database
+    const participants: NonNullable<BattleFormInitialValues["participants"]> = [];
+    let matchedEmceeCount = 0;
+
+    for (const pe of parsedEmcees) {
+      if (!pe.name) continue;
+
+      let { data: emcees } = await supabase
+        .from("emcees")
+        .select("id, stage_name, slug")
+        .ilike("stage_name", pe.name)
+        .limit(1);
+
+      if (!emcees || emcees.length === 0) {
+        const alt = pe.name.includes("-") ? pe.name.replace(/-/g, " ") : pe.name.replace(/\s+/g, "-");
+        const { data: emceesAlt } = await supabase
+          .from("emcees")
+          .select("id, stage_name, slug")
+          .ilike("stage_name", alt)
+          .limit(1);
+        emcees = emceesAlt;
+      }
+
+      const emcee = emcees?.[0];
+      if (emcee) {
+        matchedEmceeCount++;
+        participants.push({
+          emcee_id: emcee.id,
+          emcee_name: emcee.stage_name,
+          emcee_slug: emcee.slug,
+          team_side: pe.side,
+          billed_as: pe.name,
+          representing_organization_id: null,
+          is_unofficial: false,
+        });
+      } else {
+        participants.push({
+          emcee_id: "",
+          team_side: pe.side,
+          billed_as: pe.name,
+          representing_organization_id: null,
+          is_unofficial: false,
+        });
+      }
+    }
+
+    // Try resolving organization and matching event through the YouTube channel
+    let orgLogoUrl: string | null = null;
+    let orgName: string | null = null;
+    let eventId: string | null = null;
+
+    if (video.youtube_channel_id) {
+      const { data: channel } = await supabase
+        .from("youtube_channels")
+        .select(`
+          id,
+          channel_title,
+          organization_id,
+          organization:organizations (
+            id,
+            name,
+            slug,
+            logo_image:logo_id (public_url)
+          )
+        `)
+        .eq("id", video.youtube_channel_id)
+        .maybeSingle();
+
+      if (channel) {
+        const org = Array.isArray(channel.organization) ? channel.organization[0] : channel.organization;
+        if (org) {
+          orgName = org.name;
+          const logo = Array.isArray(org.logo_image) ? org.logo_image[0] : org.logo_image;
+          orgLogoUrl = logo?.public_url || null;
+
+          const { data: events } = await supabase
+            .from("events")
+            .select("id, event_name")
+            .eq("organization_id", org.id)
+            .order("date", { ascending: false })
+            .limit(50);
+
+          if (events && events.length > 0) {
+            const titleLower = rawTitle.toLowerCase();
+            const sortedEvents = [...events].sort((a, b) => b.event_name.length - a.event_name.length);
+            for (const evt of sortedEvents) {
+              if (titleLower.includes(evt.event_name.toLowerCase())) {
+                eventId = evt.id;
+                break;
+              }
+            }
+          }
+        }
+      }
+    }
+
+    // Check if a battle with this candidate slug already exists
+    const { data: existingBattle } = await supabase
+      .from("battles")
+      .select("id, name, slug")
+      .eq("slug", battleSlug)
+      .maybeSingle();
+
+    const initialValues: Partial<BattleFormInitialValues> = {
+      name: battleName,
+      slug: battleSlug,
+      event_id: eventId,
+      match_format,
+      vocal_format: "a_cappella",
+      primary_language: "Tagalog",
+      is_promo: /promo/i.test(rawTitle),
+      is_tryout: /tryout/i.test(rawTitle),
+      status: "draft",
+      participants,
+      youtube_parts: [
+        {
+          youtube_video_id: video.id,
+          part_index: partIndex || 1,
+          part_label: partTitle || (partIndex > 1 ? `Part ${partIndex}` : null),
+          youtube_video: {
+            id: video.id,
+            youtube_id: video.youtube_id,
+            youtube_title: video.youtube_title,
+            duration_seconds: video.duration_seconds,
+          },
+        },
+      ],
+    };
+
+    return {
+      ok: true,
+      data: {
+        video: {
+          id: video.id,
+          youtube_id: video.youtube_id,
+          youtube_title: video.youtube_title,
+          duration_seconds: video.duration_seconds,
+        },
+        initialValues,
+        organizationLogoUrl: orgLogoUrl,
+        organizationName: orgName,
+        matchedEmceeCount,
+        totalParsedEmcees: parsedEmcees.length,
+        candidateSlug: battleSlug,
+        existingBattle: existingBattle || null,
+      },
+    };
+  } catch (err: unknown) {
+    console.error("Error preparing battle initial values from video:", err);
+    const message = err instanceof Error ? err.message : "Failed to prepare battle details.";
     return { ok: false, error: message };
   }
 }

@@ -85,6 +85,12 @@ export function splitBattleSides(title: string): string[] {
     clean = match[1].trim();
   }
 
+  // Check general prefix before " vs " (e.g. "Sunugan - A vs B" or "Bahay Katay: A vs B")
+  const generalPrefixMatch = clean.match(/^[^:]+?(?:\s+[-–—]\s+|\s*:\s+)(.+?\s+(?:vs|v\.?s\.?|versus)\s+.+)$/i);
+  if (generalPrefixMatch) {
+    clean = generalPrefixMatch[1].trim();
+  }
+
   return clean.split(/\s+(?:vs|v\.?s\.?|versus)\s+/i).map(s => s.trim()).filter(Boolean);
 }
 

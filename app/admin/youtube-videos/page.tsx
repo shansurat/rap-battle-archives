@@ -3,6 +3,7 @@
 import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
 import {
@@ -82,9 +83,11 @@ const formatHumanReadableDate = (dateString: string | null | undefined) => {
 };
 
 export default function YoutubeVideosAdminPage() {
+  const router = useRouter();
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [loadedVideoDetails, setLoadedVideoDetails] = useState<{ title: string; youtube_id: string } | null>(null);
+  const [onlyUnlinked, setOnlyUnlinked] = useState(false);
 
   useEffect(() => {
     if (!isAddOpen) {
@@ -247,6 +250,10 @@ export default function YoutubeVideosAdminPage() {
         (v.id && v.id.toLowerCase().includes(filter.toLowerCase()))
       );
 
+  if (onlyUnlinked) {
+    filteredVideos = filteredVideos.filter(v => !v.battle_youtube_parts || v.battle_youtube_parts.length === 0);
+  }
+
   filteredVideos = [...filteredVideos].sort((a, b) => {
     let aVal: any = a[sortBy];
     let bVal: any = b[sortBy];
@@ -339,6 +346,22 @@ export default function YoutubeVideosAdminPage() {
         placeholder="Filter videos..."
         className="rounded-none border border-neutral-700 bg-neutral-900 text-sm px-3 py-1.5 focus:outline-none min-w-[180px] text-neutral-100"
       />
+      <button
+        type="button"
+        onClick={() => {
+          setOnlyUnlinked((prev) => !prev);
+          setPage(1);
+        }}
+        className={cn(
+          "px-3 py-1.5 rounded-none text-xs font-bold uppercase tracking-wider transition-colors border",
+          onlyUnlinked
+            ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+            : "bg-neutral-900 text-neutral-400 border-neutral-700 hover:text-neutral-200 hover:bg-neutral-800"
+        )}
+        title="Toggle showing only videos with 0 linked battles"
+      >
+        Unlinked ({videos.filter(v => !v.battle_youtube_parts || v.battle_youtube_parts.length === 0).length})
+      </button>
       <button
         type="button"
         onClick={() => setIsBatchOpen(true)}
@@ -530,8 +553,24 @@ export default function YoutubeVideosAdminPage() {
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
-                    <div className="absolute inset-0 flex items-center px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums">
-                      {video.battle_youtube_parts?.length || 0}
+                    <div className="absolute inset-0 flex items-center justify-between px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums">
+                      <span>{video.battle_youtube_parts?.length || 0}</span>
+                      {(!video.battle_youtube_parts || video.battle_youtube_parts.length === 0) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const params = new URLSearchParams(window.location.search);
+                            params.set("add-battle", "true");
+                            params.set("from_video", video.id);
+                            router.push(`${window.location.pathname}?${params.toString()}`);
+                          }}
+                          className="opacity-0 group-hover:opacity-100 transition-all px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none shrink-0"
+                          title="Create battle from video"
+                        >
+                          + Battle
+                        </button>
+                      )}
                     </div>
                   </td>
                   <td className="z-0 p-0 relative min-w-[120px] w-[120px]">
@@ -684,6 +723,7 @@ export default function YoutubeVideosAdminPage() {
               video={editingVideo} 
               onDelete={handleDelete}
               onRefresh={mutate}
+              onClose={() => setEditingVideo(null)}
               initialTab={initialTab}
             />
           )}

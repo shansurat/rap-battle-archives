@@ -419,7 +419,7 @@ export default function BattleForm({
             </>
           )}
 
-          {activeTab === "videos" && (
+          {(activeTab === "videos" || (mode === "add" && (watch("youtube_parts")?.length ?? 0) > 0)) && (
             <BattleVideosFields />
           )}
 
