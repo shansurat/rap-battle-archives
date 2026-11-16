@@ -71,7 +71,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
-      <body className={`${geistSans.className} antialiased min-h-[100dvh] flex flex-col bg-black text-neutral-100 selection:bg-neutral-800 selection:text-white`} suppressHydrationWarning>
+      <body className={`${geistSans.className} antialiased min-h-[100dvh] flex flex-col bg-background text-foreground selection:bg-muted selection:text-foreground`} suppressHydrationWarning>
         <ThemeProvider
           attribute="class"
           defaultTheme="system"

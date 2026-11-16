@@ -83,7 +83,7 @@
 
 	*::-webkit-scrollbar-thumb {
 		background-color: hsl(var(--muted-foreground) / 0.35);
-		border-radius: 9999px;
+		border-radius: 0;
 		border: 2px solid transparent;
 		background-clip: content-box;
 	}
@@ -110,12 +110,12 @@
 	}
 
 	.custom-scrollbar::-webkit-scrollbar-thumb {
-		background: #27272a;
-		border-radius: 10px;
+		background-color: hsl(var(--muted-foreground) / 0.35);
+		border-radius: 0;
 	}
 
 	.custom-scrollbar::-webkit-scrollbar-thumb:hover {
-		background: #3f3f46;
+		background-color: hsl(var(--muted-foreground) / 0.55);
 	}
 }
 

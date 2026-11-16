@@ -216,13 +216,11 @@ export default function AllEmceesPage({
 }) {
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-neutral-950 via-black to-black pointer-events-none" />
-
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 py-4 sm:p-6">
         <EmceeViewProvider>
           <Suspense fallback={
             <div className="flex items-center justify-center h-64">
-              <div className="w-8 h-8 border-4 border-purple-600 border-t-transparent rounded-none animate-spin" />
+              <div className="w-8 h-8 border-4 border-primary border-t-transparent rounded-none animate-spin" />
             </div>
           }>
             <EmceeBrowser searchParams={searchParams} />

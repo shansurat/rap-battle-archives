@@ -190,14 +190,12 @@ export default function AllBattlesPage({
 }) {
 
   return (
-    <div className="relative min-h-[100dvh] flex flex-col font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-neutral-950 via-black to-black pointer-events-none" />
+    <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full">
         <Suspense fallback={<LoadingState message="Loading..." />}>
           <AllBattlesGrid searchParams={searchParams} />
         </Suspense>
       </main>
-
     </div>
   );
 }

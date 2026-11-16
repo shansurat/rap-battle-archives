@@ -1,5 +1,5 @@
 import { LoadingState } from "@/components/ui/loading-state";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { notFound } from "next/navigation";
@@ -23,15 +23,9 @@ export default async function BattlePage({
   );
 }
 
-async function BattlePageFetcher({
-  params,
-}: {
-  params: Promise<{ slug: string }>;
-}) {
-  const { slug } = await params;
+const getBattleBySlug = cache(async (slug: string) => {
   const supabase = await createClient();
-
-  const { data: battle, error } = await supabase
+  return supabase
     .from("battles")
     .select(`
       *,
@@ -93,10 +87,21 @@ async function BattlePageFetcher({
     `)
     .eq("slug", slug)
     .single();
+});
+
+async function BattlePageFetcher({
+  params,
+}: {
+  params: Promise<{ slug: string }>;
+}) {
+  const { slug } = await params;
+  const { data: battle, error } = await getBattleBySlug(slug);
 
   if (error || !battle) {
     return notFound();
   }
+
+  const supabase = await createClient();
 
   // Fetch total stats for the organization in parallel for better performance
   let orgStats = { battles: 0, events: 0, tournaments: 0, eventBattles: 0, tournamentBattles: 0, tournamentEmcees: 0 };
@@ -131,7 +136,7 @@ async function BattlePageFetcher({
       const { count } = await supabase
         .from("battles")
         .select("id", { count: "exact", head: true })
-        .in("event_id", orgEvents.map(e => e.id));
+        .in("event_id", orgEvents.map((e: any) => e.id));
       battleCount = count || 0;
     }
 
@@ -156,7 +161,7 @@ async function BattlePageFetcher({
         const { count: emceeCount } = await supabase
           .from("battle_participants")
           .select("emcee_id", { count: "exact", head: true })
-          .in("battle_id", trnBattles.map(b => b.battle_id));
+          .in("battle_id", trnBattles.map((b: any) => b.battle_id));
         orgStats.tournamentEmcees = emceeCount || 0;
       }
     }
@@ -320,7 +325,7 @@ async function BattlePageFetcher({
   const { data: { user } } = await supabase.auth.getUser();
 
   return (
-    <div className="min-h-[100dvh] bg-black text-white selection:bg-neutral-800 selection:text-white font-sans">
+    <div className="min-h-[100dvh] bg-background text-foreground selection:bg-muted selection:text-foreground font-sans">
       {/* JSON-LD Structured Data */}
       <script
         type="application/ld+json"
@@ -352,29 +357,7 @@ export async function generateMetadata(
   { params }: { params: Promise<{ slug: string }> }
 ): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = await createClient();
-
-  const { data: battle } = await supabase
-    .from("battles")
-    .select(`
-      *,
-      cover_image:cover_image_id(public_url),
-      event:event_id(event_name, venue_name, organization:organization_id(name)),
-      division:division_id(name),
-      tournament_battles(stage, tournament:tournaments(name, year)),
-      battle_participants(
-        team_side,
-        billed_as,
-        emcee:emcee_id(stage_name)
-      ),
-      battle_youtube_parts(
-        part_index,
-        youtube_video:youtube_video_id(youtube_id, view_count, youtube_video_transcriptions(id))
-      ),
-      battle_judgments(voted_for_team)
-    `)
-    .eq("slug", slug)
-    .single();
+  const { data: battle } = await getBattleBySlug(slug);
 
   if (!battle) {
     return {

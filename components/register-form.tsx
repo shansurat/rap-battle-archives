@@ -191,12 +191,12 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
   }
 
   return (
-    <div className={cn("flex flex-col gap-6 w-full text-white", className)} {...props}>
+    <div className={cn("flex flex-col gap-6 w-full text-foreground", className)} {...props}>
       <Button
         type="button"
         onClick={handleGoogleSignIn}
         disabled={isLoading}
-        className="w-full bg-black border border-neutral-800 hover:bg-neutral-900 hover:border-neutral-700 text-white rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-all flex items-center justify-center gap-3"
+        className="w-full bg-card border border-border hover:bg-accent hover:text-accent-foreground text-foreground rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-all flex items-center justify-center gap-3"
       >
         <GoogleIcon size={18} />
         Continue with Google
@@ -204,10 +204,10 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
 
       <div className="relative -my-1">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-neutral-800" />
+          <span className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-[9px] uppercase tracking-widest">
-          <span className="bg-neutral-950 px-3 text-neutral-500 font-bold">Or register with</span>
+          <span className="bg-card px-3 text-muted-foreground font-bold">Or register with</span>
         </div>
       </div>
 
@@ -216,17 +216,17 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
           <div className="grid gap-2">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <Label htmlFor="username" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Username</Label>
-                <span className={cn("text-[9px] font-mono", username.length > 30 ? "text-red-400 font-bold" : "text-neutral-600")}>
+                <Label htmlFor="username" className="text-[10px] font-bold tracking-[0.15em] uppercase text-muted-foreground">Username</Label>
+                <span className={cn("text-[9px] font-mono", username.length > 30 ? "text-destructive font-bold" : "text-muted-foreground")}>
                   {username.length}/30
                 </span>
               </div>
               {username && (
                 <div className="flex items-center gap-1 text-[10px] font-bold tracking-wider uppercase">
                   {isCheckingUsername ? (
-                    <span className="text-neutral-500 flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Checking...</span>
+                    <span className="text-muted-foreground flex items-center gap-1"><Loader2 className="h-3 w-3 animate-spin" /> Checking...</span>
                   ) : usernameError ? (
-                    <span className="text-red-500 flex items-center gap-1"><X className="h-3 w-3" /> {usernameError === "This username is already taken." ? "Taken" : "Invalid"}</span>
+                    <span className="text-destructive flex items-center gap-1"><X className="h-3 w-3" /> {usernameError === "This username is already taken." ? "Taken" : "Invalid"}</span>
                   ) : isUsernameAvailable ? (
                     <span className="text-green-500 flex items-center gap-1"><Check className="h-3 w-3" /> Available</span>
                   ) : null}
@@ -242,17 +242,17 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
               value={username}
               onChange={(e) => setUsername(e.target.value.toLowerCase())}
               className={cn(
-                "bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors",
-                usernameError && "border-red-500/50 focus-visible:border-red-500",
+                "bg-background border border-input text-foreground rounded-none h-12 px-4 focus-visible:ring-1 focus-visible:ring-ring transition-colors",
+                usernameError && "border-destructive/50 focus-visible:border-destructive",
                 isUsernameAvailable && "border-green-500/50 focus-visible:border-green-500"
               )}
             />
             {usernameError && usernameError !== "This username is already taken." && (
-              <p className="text-[10px] text-red-400 mt-1">{usernameError}</p>
+              <p className="text-[10px] text-destructive mt-1">{usernameError}</p>
             )}
           </div>
           <div className="grid gap-2">
-            <Label htmlFor="email" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Email address</Label>
+            <Label htmlFor="email" className="text-[10px] font-bold tracking-[0.15em] uppercase text-muted-foreground">Email address</Label>
             <Input
               id="email"
               name="email"
@@ -262,17 +262,17 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={cn(
-                "bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors",
-                email && !isEmailValid && "border-red-500/50 focus-visible:border-red-500"
+                "bg-background border border-input text-foreground rounded-none h-12 px-4 focus-visible:ring-1 focus-visible:ring-ring transition-colors",
+                email && !isEmailValid && "border-destructive/50 focus-visible:border-destructive"
               )}
             />
             {email && !isEmailValid && (
-              <p className="text-[10px] text-red-400 mt-1">Invalid email format.</p>
+              <p className="text-[10px] text-destructive mt-1">Invalid email format.</p>
             )}
           </div>
           <div className="grid gap-2">
             <div className="flex items-center">
-              <Label htmlFor="password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Password</Label>
+              <Label htmlFor="password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-muted-foreground">Password</Label>
             </div>
             <div className="relative">
               <Input
@@ -284,25 +284,25 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className={cn(
-                  "bg-black border border-neutral-800 text-white rounded-none h-12 px-4 pr-10 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors",
-                  password && !isPasswordValid && "border-red-500/50 focus-visible:border-red-500"
+                  "bg-background border border-input text-foreground rounded-none h-12 px-4 pr-10 focus-visible:ring-1 focus-visible:ring-ring transition-colors",
+                  password && !isPasswordValid && "border-destructive/50 focus-visible:border-destructive"
                 )}
               />
               <button
                 type="button"
                 onClick={() => setShowPassword(!showPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
             {password && !isPasswordValid && (
-              <p className="text-[10px] text-red-400 mt-1">Password must be at least 6 characters.</p>
+              <p className="text-[10px] text-destructive mt-1">Password must be at least 6 characters.</p>
             )}
           </div>
           <div className="grid gap-2">
             <div className="flex items-center">
-              <Label htmlFor="repeat-password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Repeat Password</Label>
+              <Label htmlFor="repeat-password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-muted-foreground">Repeat Password</Label>
             </div>
             <div className="relative">
               <Input
@@ -314,20 +314,20 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
                 value={repeatPassword}
                 onChange={(e) => setRepeatPassword(e.target.value)}
                 className={cn(
-                  "bg-black border border-neutral-800 text-white rounded-none h-12 px-4 pr-10 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors",
-                  repeatPassword && !isRepeatPasswordValid && "border-red-500/50 focus-visible:border-red-500"
+                  "bg-background border border-input text-foreground rounded-none h-12 px-4 pr-10 focus-visible:ring-1 focus-visible:ring-ring transition-colors",
+                  repeatPassword && !isRepeatPasswordValid && "border-destructive/50 focus-visible:border-destructive"
                 )}
               />
               <button
                 type="button"
                 onClick={() => setShowRepeatPassword(!showRepeatPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors"
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
               >
                 {showRepeatPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
             {repeatPassword && !isRepeatPasswordValid && (
-              <p className="text-[10px] text-red-400 mt-1">Passwords do not match.</p>
+              <p className="text-[10px] text-destructive mt-1">Passwords do not match.</p>
             )}
           </div>
           
@@ -337,13 +337,13 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
                 id="terms" 
                 checked={acceptedTerms}
                 onCheckedChange={(checked) => setAcceptedTerms(checked as boolean)}
-                className="shrink-0 mt-0.5 rounded-none border-neutral-700 bg-black data-[state=checked]:bg-white data-[state=checked]:text-black data-[state=checked]:border-white"
+                className="shrink-0 mt-0.5 rounded-none"
               />
               <Label 
                 htmlFor="terms" 
-                className="block text-xs text-neutral-400 leading-normal font-normal cursor-pointer select-none"
+                className="block text-xs text-muted-foreground leading-normal font-normal cursor-pointer select-none"
               >
-                I&apos;m at least 16 years old and accept the <span className="font-bold text-white">Terms of Use</span>.
+                I&apos;m at least 16 years old and accept the <span className="font-bold text-foreground">Terms of Use</span>.
               </Label>
             </div>
             <div className="flex items-start gap-2.5">
@@ -351,24 +351,24 @@ export function RegisterForm({ className, ...props }: RegisterFormProps) {
                 id="privacy" 
                 checked={acceptedPrivacy}
                 onCheckedChange={(checked) => setAcceptedPrivacy(checked as boolean)}
-                className="shrink-0 mt-0.5 rounded-none border-neutral-700 bg-black data-[state=checked]:bg-white data-[state=checked]:text-black data-[state=checked]:border-white"
+                className="shrink-0 mt-0.5 rounded-none"
               />
               <Label 
                 htmlFor="privacy" 
-                className="block text-xs text-neutral-400 leading-normal font-normal cursor-pointer select-none"
+                className="block text-xs text-muted-foreground leading-normal font-normal cursor-pointer select-none"
               >
-                I accept the <span className="font-bold text-white">Privacy Policy</span> and consent to the processing of my personal information in accordance with it.
+                I accept the <span className="font-bold text-foreground">Privacy Policy</span> and consent to the processing of my personal information in accordance with it.
               </Label>
             </div>
           </div>
 
-          {error && <p className="text-sm text-neutral-400 font-medium">{error}</p>}
+          {error && <p className="text-sm text-destructive font-medium">{error}</p>}
           
           <div className="flex items-center gap-4 mt-2">
             <Button 
               type="submit" 
               disabled={isLoading || !isFormValid || isCheckingUsername}
-              className="w-full bg-white text-black hover:bg-neutral-200 disabled:opacity-50 disabled:cursor-not-allowed rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
+              className="w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 disabled:cursor-not-allowed rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6"
             >
               {isLoading ? "Wait..." : "Register"}
             </Button>

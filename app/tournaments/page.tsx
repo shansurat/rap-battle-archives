@@ -61,35 +61,35 @@ async function TournamentsGrid() {
 
         return (
           <Link key={tournament.id} href={`/tournament/${tournament.slug}`} className="block h-full group">
-            <article className="relative h-full bg-black border border-neutral-950 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700/50 flex flex-col">
+            <article className="relative h-full bg-card border border-border rounded-none overflow-hidden transition-all duration-300 hover:border-foreground/30 flex flex-col">
               <div className="p-8 flex flex-col gap-6 flex-1">
                 <div className="flex justify-between items-start">
-                  <div className="size-14 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center overflow-hidden relative">
+                  <div className="size-14 rounded-none bg-muted border border-border flex items-center justify-center overflow-hidden relative">
                     {logo?.public_url ? (
                       <img src={logo.public_url} alt={org.name} className="size-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300" />
                     ) : (
-                      <Trophy className="size-6 text-neutral-700 group-hover:text-neutral-300 transition-colors" />
+                      <Trophy className="size-6 text-muted-foreground group-hover:text-foreground transition-colors" />
                     )}
                   </div>
                   <div className="flex flex-col items-end gap-1">
-                    <span className="text-[10px] font-black font-mono text-neutral-600 uppercase tracking-widest leading-none">Established</span>
-                    <span className="text-xl font-black text-white leading-none tabular-nums">{tournament.year}</span>
+                    <span className="text-[10px] font-black font-mono text-muted-foreground uppercase tracking-widest leading-none">Established</span>
+                    <span className="text-xl font-black text-foreground leading-none tabular-nums">{tournament.year}</span>
                   </div>
                 </div>
 
                 <div className="space-y-2">
-                  <h2 className="text-2xl font-black tracking-tighter text-white group-hover:text-neutral-300 transition-colors leading-tight">
+                  <h2 className="text-2xl font-black tracking-tighter text-foreground group-hover:text-muted-foreground transition-colors leading-tight">
                     {tournament.name}
                   </h2>
-                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-                    <Shield className="size-3 text-neutral-700" />
+                  <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                    <Shield className="size-3 text-muted-foreground" />
                     <span className="truncate">{org?.name || "Independent"}</span>
                   </div>
                 </div>
 
                 {series && (
-                  <div className="pt-4 border-t border-neutral-950 mt-auto">
-                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-600">
+                  <div className="pt-4 border-t border-border mt-auto">
+                    <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
                       <LayoutGrid className="size-3" />
                       <span>Series: {series.name}</span>
                     </div>
@@ -97,9 +97,9 @@ async function TournamentsGrid() {
                 )}
               </div>
 
-              <div className="px-8 py-4 bg-neutral-900/30 border-t border-neutral-950 flex items-center justify-between group-hover:bg-neutral-900/50 transition-colors">
-                <span className="text-[10px] font-black uppercase tracking-widest text-neutral-500 group-hover:text-neutral-300 transition-colors">View Tournament</span>
-                <ArrowRight className="size-4 text-neutral-700 group-hover:text-neutral-300 transition-all" />
+              <div className="px-8 py-4 bg-muted/40 border-t border-border flex items-center justify-between group-hover:bg-accent transition-colors">
+                <span className="text-[10px] font-black uppercase tracking-widest text-muted-foreground group-hover:text-foreground transition-colors">View Tournament</span>
+                <ArrowRight className="size-4 text-muted-foreground group-hover:text-foreground transition-all" />
               </div>
             </article>
           </Link>
@@ -111,12 +111,10 @@ async function TournamentsGrid() {
 
 export default function TournamentsPage() {
   return (
-    <div className="relative min-h-[100dvh] flex flex-col font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-neutral-950 via-black to-black pointer-events-none" />
-
+    <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
         <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
-          <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
+          <h1 className="text-xl md:text-[26px] font-normal text-foreground tracking-wide font-sans">
             Tournaments
           </h1>
         </div>

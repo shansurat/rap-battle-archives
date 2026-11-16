@@ -18,12 +18,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     return data || [];
   };
 
-  const battles = await fetchSlugs("battles");
-  const emcees = await fetchSlugs("emcees");
-  const events = await fetchSlugs("events");
-  const leagues = await fetchSlugs("organizations");
-  const crews = await fetchSlugs("crews");
-  const tournaments = await fetchSlugs("tournaments");
+  const [battles, emcees, events, leagues, crews, tournaments] = await Promise.all([
+    fetchSlugs("battles"),
+    fetchSlugs("emcees"),
+    fetchSlugs("events"),
+    fetchSlugs("organizations"),
+    fetchSlugs("crews"),
+    fetchSlugs("tournaments"),
+  ]);
 
   const battleUrls: MetadataRoute.Sitemap = battles.map((battle) => ({
     url: `${defaultUrl}/battle/${battle.slug}`,

@@ -28,11 +28,11 @@ export default function SettingsLayout({
   children: ReactNode;
 }) {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
 
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-0 md:py-6 lg:py-8">
         <div className="hidden md:block pb-2 mb-2">
-          <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
+          <h1 className="text-xl md:text-[26px] font-normal text-foreground tracking-wide font-sans">
             Account Settings
           </h1>
         </div>

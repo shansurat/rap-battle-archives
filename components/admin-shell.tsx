@@ -2,13 +2,33 @@
 
 import { useEffect, useState } from "react";
 import { usePathname } from "next/navigation";
+import dynamic from "next/dynamic";
 import { AdminSidebar } from "@/components/admin-sidebar";
-import { OrganizationSheetManager } from "@/components/admin/organization-sheet-manager";
-import { EventSheetManager } from "@/components/admin/event-sheet-manager";
-import { BattleSheetManager } from "@/components/admin/battle-sheet-manager";
-import { EmceeSheetManager } from "@/components/admin/emcee-sheet-manager";
-import { TournamentSheetManager } from "@/components/admin/tournament-sheet-manager";
-import { MergeEmceesSheet } from "@/components/admin/merge-emcees-sheet";
+
+const OrganizationSheetManager = dynamic(
+  () => import("@/components/admin/organization-sheet-manager").then((m) => m.OrganizationSheetManager),
+  { ssr: false }
+);
+const EventSheetManager = dynamic(
+  () => import("@/components/admin/event-sheet-manager").then((m) => m.EventSheetManager),
+  { ssr: false }
+);
+const BattleSheetManager = dynamic(
+  () => import("@/components/admin/battle-sheet-manager").then((m) => m.BattleSheetManager),
+  { ssr: false }
+);
+const EmceeSheetManager = dynamic(
+  () => import("@/components/admin/emcee-sheet-manager").then((m) => m.EmceeSheetManager),
+  { ssr: false }
+);
+const TournamentSheetManager = dynamic(
+  () => import("@/components/admin/tournament-sheet-manager").then((m) => m.TournamentSheetManager),
+  { ssr: false }
+);
+const MergeEmceesSheet = dynamic(
+  () => import("@/components/admin/merge-emcees-sheet").then((m) => m.MergeEmceesSheet),
+  { ssr: false }
+);
 
 type AdminShellProps = {
   userEmail: string;

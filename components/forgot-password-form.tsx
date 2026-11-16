@@ -39,10 +39,10 @@ export function ForgotPasswordForm({
 
   if (success) {
     return (
-      <div className={cn("flex flex-col items-center justify-center gap-4 text-center py-8 text-white", className)} {...props}>
+      <div className={cn("flex flex-col items-center justify-center gap-4 text-center py-8 text-foreground", className)} {...props}>
         <CheckSquare className="h-12 w-12 text-green-500" />
-        <h2 className="text-2xl font-black uppercase tracking-tighter">Check Your Email</h2>
-        <p className="text-sm text-neutral-400">
+        <h2 className="text-2xl font-black uppercase tracking-tighter text-foreground">Check Your Email</h2>
+        <p className="text-sm text-muted-foreground">
           If you registered using your email and password, you will receive
           a password reset email.
         </p>
@@ -51,17 +51,17 @@ export function ForgotPasswordForm({
   }
 
   return (
-    <div className={cn("flex flex-col gap-6 w-full max-w-sm mx-auto text-white", className)} {...props}>
+    <div className={cn("flex flex-col gap-6 w-full max-w-sm mx-auto text-foreground", className)} {...props}>
       <div className="flex flex-col space-y-2">
-        <h1 className="text-2xl font-black uppercase tracking-tighter text-white">Reset Password</h1>
-        <p className="text-sm text-neutral-400">
+        <h1 className="text-2xl font-black uppercase tracking-tighter text-foreground">Reset Password</h1>
+        <p className="text-sm text-muted-foreground">
           Type in your email and we&apos;ll send you a link to reset your password.
         </p>
       </div>
       <form onSubmit={handleForgotPassword}>
         <div className="flex flex-col gap-5">
           <div className="grid gap-2">
-            <Label htmlFor="email" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">Email</Label>
+            <Label htmlFor="email" className="text-[10px] font-bold tracking-[0.15em] uppercase text-muted-foreground">Email</Label>
             <Input
               id="email"
               type="email"
@@ -69,23 +69,23 @@ export function ForgotPasswordForm({
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
+              className="bg-background border border-input text-foreground rounded-none h-12 px-4 focus-visible:ring-1 focus-visible:ring-ring transition-colors"
             />
           </div>
-          {error && <p className="text-sm text-neutral-400 font-medium">{error}</p>}
+          {error && <p className="text-sm text-destructive font-medium">{error}</p>}
           <Button 
             type="submit" 
-            className="w-full bg-white text-black hover:bg-neutral-200 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors" 
+            className="w-full bg-primary text-primary-foreground hover:bg-primary/90 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors" 
             disabled={isLoading}
           >
             {isLoading ? "Sending..." : "Send reset email"}
           </Button>
         </div>
         <div className="mt-6 text-center text-xs">
-          <span className="text-neutral-500">Already have an account? </span>
+          <span className="text-muted-foreground">Already have an account? </span>
           <Link
             href="/emcees"
-            className="text-neutral-400 hover:text-white transition-colors underline-offset-4 hover:underline"
+            className="text-muted-foreground hover:text-foreground transition-colors underline-offset-4 hover:underline"
           >
             Return to Home
           </Link>

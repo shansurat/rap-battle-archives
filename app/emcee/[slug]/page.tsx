@@ -1,5 +1,5 @@
 import { LoadingState } from "@/components/ui/loading-state";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -15,10 +15,9 @@ interface EmceePageProps {
   }>;
 }
 
-async function EmceeDetail({ slug }: { slug: string }) {
+const getEmceeBySlug = cache(async (slug: string) => {
   const supabase = await createClient();
-
-  const { data, error } = await supabase
+  return supabase
     .from("emcees")
     .select(`
       id,
@@ -74,6 +73,10 @@ async function EmceeDetail({ slug }: { slug: string }) {
     .eq("slug", slug)
     .eq("status", "published")
     .single();
+});
+
+async function EmceeDetail({ slug }: { slug: string }) {
+  const { data, error } = await getEmceeBySlug(slug);
 
   if (error || !data) {
     notFound();
@@ -137,7 +140,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
       <div className="max-w-6xl mx-auto px-6 pt-6 mb-8">
         <Link
           href="/emcees"
-          className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-neutral-400 hover:text-neutral-300 transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronLeft className="h-4 w-4" />
           Back to Roster
@@ -145,13 +148,13 @@ async function EmceeDetail({ slug }: { slug: string }) {
       </div>
 
       {/* Hero Section */}
-      <div className="w-full bg-gradient-to-b from-neutral-900 to-neutral-950 border-b border-neutral-800">
+      <div className="w-full bg-muted/30 border-b border-border">
         <div className="max-w-6xl mx-auto px-6 py-12 md:py-20">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 items-start">
             {/* Avatar Image - Left Side */}
             <div className="md:col-span-1">
               {avatarUrl ? (
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none border border-neutral-800 bg-neutral-900">
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none border border-border bg-card">
                   <Image
                     src={avatarUrl}
                     alt={avatarAlt}
@@ -162,8 +165,8 @@ async function EmceeDetail({ slug }: { slug: string }) {
                   />
                 </div>
               ) : (
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none border border-neutral-800 bg-neutral-900 flex items-center justify-center">
-                  <span className="font-mono text-xs uppercase tracking-widest text-neutral-700">
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none border border-border bg-card flex items-center justify-center">
+                  <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
                     No Image
                   </span>
                 </div>
@@ -174,12 +177,12 @@ async function EmceeDetail({ slug }: { slug: string }) {
             <div className="md:col-span-2 flex flex-col justify-start">
               {/* Title Section */}
               <div className="mb-8">
-                <h1 className="text-6xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-white mb-3 leading-none">
+                <h1 className="text-6xl md:text-7xl lg:text-8xl font-black uppercase tracking-tighter text-foreground mb-3 leading-none">
                   {emcee.stage_name || "Unknown Emcee"}
                 </h1>
 
                 {emcee.real_name && (
-                  <p className="text-xl md:text-2xl text-neutral-400 font-semibold">
+                  <p className="text-xl md:text-2xl text-muted-foreground font-semibold">
                     {emcee.real_name}
                   </p>
                 )}
@@ -189,10 +192,10 @@ async function EmceeDetail({ slug }: { slug: string }) {
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-8">
                 {emcee.hometown && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
                       Hometown
                     </p>
-                    <p className="text-sm md:text-base text-neutral-300 font-semibold">
+                    <p className="text-sm md:text-base text-foreground font-semibold">
                       {emcee.hometown}
                     </p>
                   </div>
@@ -200,10 +203,10 @@ async function EmceeDetail({ slug }: { slug: string }) {
 
                 {emcee.gender_identity && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
                       Gender
                     </p>
-                    <p className="text-sm md:text-base text-neutral-300 font-semibold">
+                    <p className="text-sm md:text-base text-foreground font-semibold">
                       {emcee.gender_identity
                         .split("_")
                         .map((word: string) => word.charAt(0).toUpperCase() + word.slice(1))
@@ -214,10 +217,10 @@ async function EmceeDetail({ slug }: { slug: string }) {
 
                 {emcee.birthdate && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
                       Born
                     </p>
-                    <p className="text-sm md:text-base text-neutral-300 font-semibold">
+                    <p className="text-sm md:text-base text-foreground font-semibold">
                       {formatDate(emcee.birthdate)}
                     </p>
                   </div>
@@ -225,10 +228,10 @@ async function EmceeDetail({ slug }: { slug: string }) {
 
                 {emcee.death_date && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
                       Died
                     </p>
-                    <p className="text-sm md:text-base text-neutral-300 font-semibold">
+                    <p className="text-sm md:text-base text-foreground font-semibold">
                       {formatDate(emcee.death_date)}
                     </p>
                   </div>
@@ -238,17 +241,17 @@ async function EmceeDetail({ slug }: { slug: string }) {
               {/* Aliases */}
               {aliases.length > 0 && (
                 <div className="mb-8">
-                  <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2">
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
                     Also Known As
                   </p>
-                  <p className="text-sm text-neutral-300">{aliases.join(", ")}</p>
+                  <p className="text-sm text-foreground">{aliases.join(", ")}</p>
                 </div>
               )}
 
               {/* Crews */}
               {crews.length > 0 && (
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-3">
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
                     Crews
                   </p>
                   <div className="flex flex-wrap gap-3">
@@ -261,7 +264,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
                           <Link
                             key={crew.crew_id}
                             href={`/crew/${crew.crew?.slug}` || "#"}
-                            className="inline-flex items-center gap-2 px-4 py-2 rounded-none border border-neutral-800 bg-neutral-900 text-xs font-bold uppercase tracking-wider text-neutral-400 hover:border-neutral-700 hover:bg-neutral-800 transition-all"
+                            className="inline-flex items-center gap-2 px-4 py-2 rounded-none border border-border bg-card text-xs font-bold uppercase tracking-wider text-muted-foreground hover:border-foreground/30 hover:bg-accent hover:text-foreground transition-all"
                           >
                             {logoImage?.public_url && (
                               <Image
@@ -282,7 +285,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
 
               {leagues.length > 0 && (
                 <div className="mt-8">
-                  <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-3">
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-3">
                     League Affiliations
                   </p>
                   <div className="grid gap-3 md:grid-cols-2">
@@ -292,24 +295,24 @@ async function EmceeDetail({ slug }: { slug: string }) {
                       return (
                         <div
                           key={`${league.organization_id}:${league.division_id || index}`}
-                          className="rounded-none border border-neutral-800 bg-neutral-900/50 p-4"
+                          className="rounded-none border border-border bg-card p-4"
                         >
                           <div className="flex items-start justify-between gap-3">
                             <div>
-                              <p className="text-sm font-semibold text-neutral-100">
+                              <p className="text-sm font-semibold text-foreground">
                                 {organization?.name || "Unknown League"}
                               </p>
-                              <p className="text-xs text-neutral-400 mt-1">
+                              <p className="text-xs text-muted-foreground mt-1">
                                 {division?.name ? `Division: ${division.name}` : "No division set"}
                               </p>
                             </div>
                             <span
-                              className={`inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${league.is_active ? "bg-green-500/10 text-green-400" : "bg-neutral-800 text-neutral-500"}`}
+                              className={`inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${league.is_active ? "bg-green-500/10 text-green-500" : "bg-muted text-muted-foreground"}`}
                             >
                               {league.is_active ? "Active" : "Inactive"}
                             </span>
                           </div>
-                          <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                          <div className="mt-3 flex flex-wrap gap-2 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                             {league.debut_year ? <span>Debut year: {league.debut_year}</span> : null}
                             {organization?.slug ? <span>League slug: {organization.slug}</span> : null}
                             {division?.slug ? <span>Division slug: {division.slug}</span> : null}
@@ -330,11 +333,11 @@ async function EmceeDetail({ slug }: { slug: string }) {
         {/* Bio / Description */}
         {emcee.bio_markdown && (
           <section className="mb-16 md:mb-24">
-            <h2 className="text-3xl font-black uppercase tracking-tighter text-white mb-6">
+            <h2 className="text-3xl font-black uppercase tracking-tighter text-foreground mb-6">
               Biography
             </h2>
-            <div className="prose prose-invert max-w-none">
-              <div className="text-neutral-300 leading-relaxed space-y-4 text-base md:text-lg">
+            <div className="prose dark:prose-invert max-w-none">
+              <div className="text-foreground/90 leading-relaxed space-y-4 text-base md:text-lg">
                 {emcee.bio_markdown.split("\n\n").map((paragraph: string, idx: number) => (
                   <p key={idx}>{paragraph}</p>
                 ))}
@@ -346,7 +349,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
         {/* Socials */}
         {socials.length > 0 && (
           <section>
-            <h2 className="text-lg font-bold uppercase tracking-widest text-white mb-6">
+            <h2 className="text-lg font-bold uppercase tracking-widest text-foreground mb-6">
               Connect
             </h2>
             <div className="flex flex-wrap gap-3">
@@ -356,7 +359,7 @@ async function EmceeDetail({ slug }: { slug: string }) {
                   href={social.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-4 py-2 rounded-none border border-neutral-800 bg-neutral-900/50 text-xs font-semibold uppercase tracking-wider text-neutral-300 hover:border-neutral-700 hover:text-neutral-400 transition-all"
+                  className="inline-flex items-center gap-2 px-4 py-2 rounded-none border border-border bg-card text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:border-foreground/30 hover:text-foreground hover:bg-accent transition-all"
                 >
                   {social.platform_name}
                   <ExternalLink className="h-3 w-3" />
@@ -374,18 +377,7 @@ export async function generateMetadata(
   { params }: EmceePageProps
 ): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = await createClient();
-
-  const { data } = await supabase
-    .from("emcees")
-    .select(`
-      stage_name, 
-      bio_markdown,
-      avatar_image:avatar_id(public_url)
-    `)
-    .eq("slug", slug)
-    .eq("status", "published")
-    .single();
+  const { data } = await getEmceeBySlug(slug);
 
   if (!data) {
     return {
@@ -423,7 +415,7 @@ export async function generateMetadata(
 
 export default function EmceePage({ params }: EmceePageProps) {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
+    <div className="min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1">
         <Suspense fallback={<LoadingState message="Loading..." />}>
           <EmceeDetailWrapper params={params} />

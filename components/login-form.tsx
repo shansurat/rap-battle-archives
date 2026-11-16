@@ -87,11 +87,11 @@ export function LoginForm({
 
   if (layout === "compact") {
     return (
-      <div className={cn("flex flex-col gap-2.5 w-full text-white", className)} {...props}>
+      <div className={cn("flex flex-col gap-2.5 w-full text-foreground", className)} {...props}>
         <form onSubmit={handleLogin} className="flex flex-col gap-2.5 w-full">
           <div className="flex flex-col sm:flex-row gap-2.5 items-end w-full">
             <div className="grid gap-1 w-full sm:flex-1">
-              <Label htmlFor="username-compact" className="text-[9px] font-bold tracking-[0.15em] uppercase text-neutral-500">Username or Email</Label>
+              <Label htmlFor="username-compact" className="text-[9px] font-bold tracking-[0.15em] uppercase text-muted-foreground">Username or Email</Label>
               <Input
                 id="username-compact"
                 name="username"
@@ -100,16 +100,16 @@ export function LoginForm({
                 required
                 value={username}
                 onChange={(e) => setUsername(e.target.value)}
-                className="bg-black border border-neutral-800 text-white rounded-none h-8 px-2.5 text-[11px] focus-visible:ring-1 focus-visible:ring-neutral-700 transition-colors w-full"
+                className="bg-background border border-input text-foreground rounded-none h-8 px-2.5 text-[11px] focus-visible:ring-1 focus-visible:ring-ring transition-colors w-full"
               />
             </div>
             
             <div className="grid gap-1 w-full sm:flex-1">
               <div className="flex items-center justify-between">
-                <Label htmlFor="password-compact" className="text-[9px] font-bold tracking-[0.15em] uppercase text-neutral-500">Password</Label>
+                <Label htmlFor="password-compact" className="text-[9px] font-bold tracking-[0.15em] uppercase text-muted-foreground">Password</Label>
                 <Link
                   href="/auth/forgot-password"
-                  className="text-[9px] text-neutral-500 hover:text-white transition-colors"
+                  className="text-[9px] text-muted-foreground hover:text-foreground transition-colors"
                 >
                   Forgotten?
                 </Link>
@@ -123,12 +123,12 @@ export function LoginForm({
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  className="bg-black border border-neutral-800 text-white rounded-none h-8 px-2.5 pr-8 text-[11px] focus-visible:ring-1 focus-visible:ring-neutral-700 transition-colors w-full"
+                  className="bg-background border border-input text-foreground rounded-none h-8 px-2.5 pr-8 text-[11px] focus-visible:ring-1 focus-visible:ring-ring transition-colors w-full"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword(!showPassword)}
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors"
+                  className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
                 >
                   {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 </button>
@@ -138,7 +138,7 @@ export function LoginForm({
             <Button 
               type="submit" 
               disabled={isLoading}
-              className="bg-white text-black hover:bg-neutral-200 rounded-none h-8 text-[9px] tracking-widest uppercase font-bold transition-colors px-5 w-full sm:w-auto shrink-0"
+              className="bg-primary text-primary-foreground hover:bg-primary/90 rounded-none h-8 text-[9px] tracking-widest uppercase font-bold transition-colors px-5 w-full sm:w-auto shrink-0"
             >
               {isLoading ? <Loader2 className="h-3 w-3 animate-spin" /> : "Sign In"}
             </Button>
@@ -146,8 +146,8 @@ export function LoginForm({
         </form>
         
         {error && (
-          <div className="flex items-center w-full border-t border-neutral-800 pt-2 mt-0.5">
-            <p className="text-[10px] text-red-400 font-medium">{error}</p>
+          <div className="flex items-center w-full border-t border-border pt-2 mt-0.5">
+            <p className="text-[10px] text-destructive font-medium">{error}</p>
           </div>
         )}
       </div>
@@ -155,12 +155,12 @@ export function LoginForm({
   }
 
   return (
-    <div className={cn("flex flex-col gap-6 w-full text-white", className)} {...props}>
+    <div className={cn("flex flex-col gap-6 w-full text-foreground", className)} {...props}>
       <Button
         type="button"
         onClick={handleGoogleSignIn}
         disabled={isLoading}
-        className="w-full bg-black border border-neutral-800 hover:bg-neutral-900 hover:border-neutral-700 text-white rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-all flex items-center justify-center gap-3"
+        className="w-full bg-card border border-border hover:bg-accent hover:text-accent-foreground text-foreground rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-all flex items-center justify-center gap-3"
       >
         <GoogleIcon size={18} />
         Continue with Google
@@ -168,16 +168,16 @@ export function LoginForm({
 
       <div className="relative -my-1">
         <div className="absolute inset-0 flex items-center">
-          <span className="w-full border-t border-neutral-800" />
+          <span className="w-full border-t border-border" />
         </div>
         <div className="relative flex justify-center text-[9px] uppercase tracking-widest">
-          <span className="bg-neutral-950 px-3 text-neutral-500 font-bold">Or sign in with</span>
+          <span className="bg-card px-3 text-muted-foreground font-bold">Or sign in with</span>
         </div>
       </div>
 
       <form onSubmit={handleLogin} className="flex flex-col gap-5">
         <div className="grid gap-2">
-          <Label htmlFor="username" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">
+          <Label htmlFor="username" className="text-[10px] font-bold tracking-[0.15em] uppercase text-muted-foreground">
             Username or Email
           </Label>
           <Input
@@ -189,18 +189,18 @@ export function LoginForm({
             value={username}
             onChange={(e) => setUsername(e.target.value)}
             placeholder="handle or name@example.com"
-            className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
+            className="bg-background border border-input text-foreground rounded-none h-12 px-4 focus-visible:ring-1 focus-visible:ring-ring transition-colors"
           />
         </div>
 
         <div className="grid gap-2">
           <div className="flex items-center justify-between">
-            <Label htmlFor="password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-neutral-500">
+            <Label htmlFor="password" className="text-[10px] font-bold tracking-[0.15em] uppercase text-muted-foreground">
               Password
             </Label>
             <Link
               href="/auth/forgot-password"
-              className="text-[10px] text-neutral-400 hover:text-white transition-colors"
+              className="text-[10px] text-muted-foreground hover:text-foreground transition-colors"
             >
               Forgot password?
             </Link>
@@ -214,12 +214,12 @@ export function LoginForm({
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="bg-black border border-neutral-800 text-white rounded-none h-12 px-4 pr-10 focus-visible:ring-0 focus-visible:border-neutral-600 transition-colors"
+              className="bg-background border border-input text-foreground rounded-none h-12 px-4 pr-10 focus-visible:ring-1 focus-visible:ring-ring transition-colors"
             />
             <button
               type="button"
               onClick={() => setShowPassword(!showPassword)}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-neutral-500 hover:text-white transition-colors"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -227,15 +227,15 @@ export function LoginForm({
         </div>
 
         {error && (
-          <div className="p-3 bg-red-950/40 border border-red-800/60 rounded-none">
-            <p className="text-xs text-red-400 font-medium">{error}</p>
+          <div className="p-3 bg-destructive/10 border border-destructive/30 rounded-none">
+            <p className="text-xs text-destructive font-medium">{error}</p>
           </div>
         )}
 
         <Button 
           type="submit" 
           disabled={isLoading}
-          className="w-full bg-white text-black hover:bg-neutral-200 disabled:opacity-50 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6 mt-2"
+          className="w-full bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-50 rounded-none h-12 text-xs tracking-widest uppercase font-bold transition-colors px-6 mt-2"
         >
           {isLoading ? (
             <span className="flex items-center gap-2">

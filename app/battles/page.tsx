@@ -35,7 +35,7 @@ async function BattlesGrid() {
     ]);
   } catch (error: any) {
     return (
-      <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900 text-neutral-300">
+      <div className="flex h-64 items-center justify-center rounded-none border border-border bg-card text-muted-foreground">
         <p>Database Error: {error.message || "Failed to load battles."}</p>
       </div>
     );
@@ -56,7 +56,7 @@ async function BattlesGrid() {
           availableLeagues={availableLeagues}
         />
         <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full lg:w-auto mt-2 lg:mt-0">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-neutral-400 whitespace-nowrap px-1">Find a battle</span>
+          <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap px-1">Find a battle</span>
           <div className="w-full sm:w-80 shrink-0">
             <BattleSearch defaultValue="" redirectPath="/battles/all" searchOnChange={false} size="large" />
           </div>
@@ -65,11 +65,11 @@ async function BattlesGrid() {
 
       {/* Featured Section */}
       <section>
-        <div className="flex items-end justify-between border-b border-neutral-800 pb-2 mb-4">
-          <h2 className="text-[11px] font-bold uppercase tracking-widest text-neutral-400">
+        <div className="flex items-end justify-between border-b border-border pb-2 mb-4">
+          <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
             Recently Uploaded
           </h2>
-          <Link href="/battles/all?sort=published" className="text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 transition-colors">
+          <Link href="/battles/all?sort=published" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors">
             More
           </Link>
         </div>
@@ -110,9 +110,7 @@ async function BattlesSection() {
 
 export default function BattlesPage() {
   return (
-    <div className="relative min-h-[100dvh] flex flex-col font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-neutral-950 via-black to-black pointer-events-none" />
-
+    <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
         <Suspense fallback={<LoadingState message="Loading..." />}>
           <BattlesSection />

@@ -1,5 +1,5 @@
 import { LoadingState } from "@/components/ui/loading-state";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -16,10 +16,9 @@ interface TournamentPageProps {
   }>;
 }
 
-async function TournamentDetail({ slug }: { slug: string }) {
+const getTournamentBySlug = cache(async (slug: string) => {
   const supabase = await createClient();
-
-  const { data, error } = await supabase
+  return supabase
     .from("tournaments")
     .select(`
       id,
@@ -67,6 +66,10 @@ async function TournamentDetail({ slug }: { slug: string }) {
     .eq("slug", slug)
     .eq("status", "published")
     .single();
+});
+
+async function TournamentDetail({ slug }: { slug: string }) {
+  const { data, error } = await getTournamentBySlug(slug);
 
   if (error || !data) {
     notFound();
@@ -119,7 +122,7 @@ async function TournamentDetail({ slug }: { slug: string }) {
       <div className="max-w-6xl mx-auto px-6 pt-6 mb-8">
         <Link
           href="/tournaments"
-          className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-neutral-400 hover:text-neutral-300 transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronLeft className="h-4 w-4" />
           Back to Tournaments
@@ -127,13 +130,13 @@ async function TournamentDetail({ slug }: { slug: string }) {
       </div>
 
       {/* Hero Section */}
-      <div className="w-full bg-gradient-to-b from-neutral-900 to-neutral-950 border-b border-neutral-800">
+      <div className="w-full bg-muted/30 border-b border-border">
         <div className="max-w-6xl mx-auto px-6 py-12 md:py-20">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 items-start">
             {/* Poster Image - Left Side */}
             <div className="md:col-span-1">
               {posterUrl ? (
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none border border-neutral-800 bg-neutral-900 shadow-2xl">
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none border border-border bg-card shadow-2xl">
                   <Image
                     src={posterUrl}
                     alt={posterImg?.alt_text || tournament.name}
@@ -144,7 +147,7 @@ async function TournamentDetail({ slug }: { slug: string }) {
                   />
                 </div>
               ) : logoUrl ? (
-                <div className="relative aspect-square w-full overflow-hidden rounded-none border border-neutral-800 bg-neutral-900 shadow-2xl flex items-center justify-center p-8">
+                <div className="relative aspect-square w-full overflow-hidden rounded-none border border-border bg-card shadow-2xl flex items-center justify-center p-8">
                    <Image
                     src={logoUrl}
                     alt={logoImg?.alt_text || tournament.name}
@@ -153,8 +156,8 @@ async function TournamentDetail({ slug }: { slug: string }) {
                   />
                 </div>
               ) : (
-                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none border border-neutral-800 bg-neutral-900 flex items-center justify-center">
-                  <span className="font-mono text-xs uppercase tracking-widest text-neutral-700">
+                <div className="relative aspect-[3/4] w-full overflow-hidden rounded-none border border-border bg-card flex items-center justify-center">
+                  <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
                     No Poster
                   </span>
                 </div>
@@ -166,7 +169,7 @@ async function TournamentDetail({ slug }: { slug: string }) {
               {/* Organization Label */}
               {org && (
                 <div className="mb-4">
-                  <Link href={`/league/${org.slug}`} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none border border-neutral-800 bg-neutral-900 text-xs font-bold uppercase tracking-wider text-neutral-300 hover:border-neutral-700 hover:bg-neutral-800 transition-all">
+                  <Link href={`/league/${org.slug}`} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none border border-border bg-card text-xs font-bold uppercase tracking-wider text-foreground hover:border-foreground/30 hover:bg-accent transition-all">
                     {orgLogoImg?.public_url && (
                       <Image
                         src={orgLogoImg.public_url}
@@ -183,20 +186,20 @@ async function TournamentDetail({ slug }: { slug: string }) {
 
               {/* Title Section */}
               <div className="mb-8">
-                <h1 className="text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter text-white leading-none mb-4">
+                <h1 className="text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter text-foreground leading-none mb-4">
                   {tournament.name}
                 </h1>
               </div>
 
               {/* Key Metadata Grid */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 bg-neutral-900/50 border border-neutral-800 p-6">
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mb-8 bg-card border border-border p-6">
                 {tournament.year && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2 flex items-center gap-2">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-2">
                       <Calendar className="w-4 h-4" />
                       Year
                     </p>
-                    <p className="text-base md:text-lg text-neutral-200 font-semibold">
+                    <p className="text-base md:text-lg text-foreground font-semibold">
                       {tournament.year}
                     </p>
                   </div>
@@ -206,8 +209,8 @@ async function TournamentDetail({ slug }: { slug: string }) {
               {/* Placements */}
               {placements.length > 0 && (
                 <div>
-                  <h2 className="text-lg font-black uppercase tracking-widest text-white mb-4 flex items-center gap-2">
-                    <Trophy className="w-5 h-5 text-yellow-500" />
+                  <h2 className="text-lg font-black uppercase tracking-widest text-foreground mb-4 flex items-center gap-2">
+                    <Trophy className="w-5 h-5 text-amber-500" />
                     Standings
                   </h2>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
@@ -215,17 +218,17 @@ async function TournamentDetail({ slug }: { slug: string }) {
                       <Link 
                         key={`${placement.placement}-${placement.emcee?.id}`}
                         href={`/emcee/${placement.emcee?.slug}`}
-                        className="flex items-center gap-3 p-3 bg-neutral-900/50 border border-neutral-800 hover:bg-neutral-800 hover:border-neutral-700 transition-all"
+                        className="flex items-center gap-3 p-3 bg-card border border-border hover:bg-accent hover:border-foreground/30 transition-all"
                       >
                         <span className={`flex items-center justify-center w-6 h-6 rounded-none text-xs font-black ${
-                          placement.placement === 1 ? 'bg-yellow-500/20 text-yellow-500' :
-                          placement.placement === 2 ? 'bg-neutral-400/20 text-neutral-400' :
+                          placement.placement === 1 ? 'bg-amber-500/20 text-amber-500' :
+                          placement.placement === 2 ? 'bg-muted text-muted-foreground' :
                           placement.placement === 3 ? 'bg-amber-700/20 text-amber-600' :
-                          'bg-neutral-800 text-neutral-500'
+                          'bg-muted text-muted-foreground'
                         }`}>
                           {placement.placement}
                         </span>
-                        <span className="text-sm font-bold text-neutral-200">
+                        <span className="text-sm font-bold text-foreground">
                           {placement.emcee?.stage_name}
                         </span>
                       </Link>
@@ -242,10 +245,10 @@ async function TournamentDetail({ slug }: { slug: string }) {
       <div className="max-w-6xl mx-auto px-6 py-16 md:py-24">
         {/* Bracket */}
         <section>
-          <h2 className="text-3xl font-black uppercase tracking-tighter text-white mb-8">
+          <h2 className="text-3xl font-black uppercase tracking-tighter text-foreground mb-8">
             Bracket
           </h2>
-          <div className="bg-neutral-900/30 border border-neutral-800 rounded-none overflow-x-auto">
+          <div className="bg-card border border-border rounded-none overflow-x-auto">
             <PublicTournamentBracket tournamentBattles={tournamentBattles} />
           </div>
         </section>
@@ -258,14 +261,7 @@ export async function generateMetadata(
   { params }: TournamentPageProps
 ): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = await createClient();
-
-  const { data } = await supabase
-    .from("tournaments")
-    .select("name, year")
-    .eq("slug", slug)
-    .eq("status", "published")
-    .single();
+  const { data } = await getTournamentBySlug(slug);
 
   if (!data) {
     return {
@@ -297,9 +293,7 @@ export async function generateMetadata(
 
 export default function TournamentPage({ params }: TournamentPageProps) {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
-      <Suspense fallback={<div className="h-20 border-b border-neutral-950 bg-black/70" />}>
-      </Suspense>
+    <div className="min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1">
         <Suspense fallback={<LoadingState message="Loading..." />}>
           <TournamentDetailWrapper params={params} />

@@ -1,5 +1,5 @@
 import { LoadingState } from "@/components/ui/loading-state";
-import { Suspense } from "react";
+import { Suspense, cache } from "react";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
@@ -15,10 +15,9 @@ interface LeaguePageProps {
   }>;
 }
 
-async function LeagueDetail({ slug }: { slug: string }) {
+const getLeagueBySlug = cache(async (slug: string) => {
   const supabase = await createClient();
-
-  const { data, error } = await supabase
+  return supabase
     .from("organizations")
     .select(`
       id,
@@ -65,6 +64,10 @@ async function LeagueDetail({ slug }: { slug: string }) {
     .eq("organization_type", "league")
     .eq("status", "published")
     .single();
+});
+
+async function LeagueDetail({ slug }: { slug: string }) {
+  const { data, error } = await getLeagueBySlug(slug);
 
   if (error || !data) {
     notFound();
@@ -138,7 +141,7 @@ async function LeagueDetail({ slug }: { slug: string }) {
       <div className="max-w-6xl mx-auto px-6 pt-6 mb-8">
         <Link
           href="/leagues"
-          className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-neutral-400 hover:text-neutral-300 transition-colors"
+          className="inline-flex items-center gap-2 text-sm font-semibold uppercase tracking-wider text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronLeft className="h-4 w-4" />
           Back to Leagues
@@ -146,13 +149,13 @@ async function LeagueDetail({ slug }: { slug: string }) {
       </div>
 
       {/* Hero Section */}
-      <div className="w-full bg-gradient-to-b from-neutral-900 to-neutral-950 border-b border-neutral-800">
+      <div className="w-full bg-muted/30 border-b border-border">
         <div className="max-w-6xl mx-auto px-6 py-12 md:py-20">
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12 items-start">
             {/* Logo Image - Left Side */}
             <div className="md:col-span-1">
               {logoUrl ? (
-                <div className="relative aspect-square w-full overflow-hidden rounded-none border border-neutral-800 bg-neutral-900">
+                <div className="relative aspect-square w-full overflow-hidden rounded-none border border-border bg-card">
                   <Image
                     src={logoUrl}
                     alt={logoImg?.alt_text || league.name}
@@ -163,8 +166,8 @@ async function LeagueDetail({ slug }: { slug: string }) {
                   />
                 </div>
               ) : (
-                <div className="relative aspect-square w-full overflow-hidden rounded-none border border-neutral-800 bg-neutral-900 flex items-center justify-center">
-                  <span className="font-mono text-xs uppercase tracking-widest text-neutral-700">
+                <div className="relative aspect-square w-full overflow-hidden rounded-none border border-border bg-card flex items-center justify-center">
+                  <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">
                     No Logo
                   </span>
                 </div>
@@ -177,12 +180,12 @@ async function LeagueDetail({ slug }: { slug: string }) {
               <div className="mb-6">
                 <div className="flex items-center gap-3 mb-3">
                   <span
-                    className={`inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${league.operating_status === 'active' ? "bg-green-500/10 text-green-400 border border-green-500/20" : "bg-neutral-800 text-neutral-500 border border-neutral-700"}`}
+                    className={`inline-flex items-center rounded-none px-2 py-0.5 text-[10px] font-bold uppercase tracking-widest ${league.operating_status === 'active' ? "bg-green-500/10 text-green-500 border border-green-500/20" : "bg-muted text-muted-foreground border border-border"}`}
                   >
                     {league.operating_status === 'active' ? "Active League" : league.operating_status}
                   </span>
                 </div>
-                <h1 className="text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter text-white leading-none mb-3">
+                <h1 className="text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tighter text-foreground leading-none mb-3">
                   {league.name}
                 </h1>
               </div>
@@ -191,11 +194,11 @@ async function LeagueDetail({ slug }: { slug: string }) {
               <div className="grid grid-cols-2 md:grid-cols-3 gap-4 md:gap-6 mb-8">
                 {league.country && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2 flex items-center gap-1.5">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1.5">
                       <MapPin className="w-3 h-3" />
                       Country
                     </p>
-                    <p className="text-sm md:text-base text-neutral-300 font-semibold">
+                    <p className="text-sm md:text-base text-foreground font-semibold">
                       {league.country}
                     </p>
                   </div>
@@ -203,11 +206,11 @@ async function LeagueDetail({ slug }: { slug: string }) {
 
                 {league.year_established && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2 flex items-center gap-1.5">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1.5">
                       <Calendar className="w-3 h-3" />
                       Established
                     </p>
-                    <p className="text-sm md:text-base text-neutral-300 font-semibold">
+                    <p className="text-sm md:text-base text-foreground font-semibold">
                       {league.year_established}
                     </p>
                   </div>
@@ -215,11 +218,11 @@ async function LeagueDetail({ slug }: { slug: string }) {
                 
                 {league.founder && (
                   <div>
-                    <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2 flex items-center gap-1.5">
+                    <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2 flex items-center gap-1.5">
                       <Users className="w-3 h-3" />
                       Founder
                     </p>
-                    <p className="text-sm md:text-base text-neutral-300 font-semibold">
+                    <p className="text-sm md:text-base text-foreground font-semibold">
                       {league.founder}
                     </p>
                   </div>
@@ -229,10 +232,10 @@ async function LeagueDetail({ slug }: { slug: string }) {
               {/* Aliases */}
               {aliases.length > 0 && (
                 <div className="mb-8">
-                  <p className="text-xs font-bold uppercase tracking-widest text-neutral-500 mb-2">
+                  <p className="text-xs font-bold uppercase tracking-widest text-muted-foreground mb-2">
                     Also Known As
                   </p>
-                  <p className="text-sm text-neutral-300">{aliases.join(", ")}</p>
+                  <p className="text-sm text-foreground">{aliases.join(", ")}</p>
                 </div>
               )}
             </div>
@@ -247,11 +250,11 @@ async function LeagueDetail({ slug }: { slug: string }) {
             {/* Description */}
             {league.description && (
               <section>
-                <h2 className="text-3xl font-black uppercase tracking-tighter text-white mb-6">
+                <h2 className="text-3xl font-black uppercase tracking-tighter text-foreground mb-6">
                   About
                 </h2>
-                <div className="prose prose-invert max-w-none">
-                  <div className="text-neutral-300 leading-relaxed space-y-4 text-base md:text-lg">
+                <div className="prose dark:prose-invert max-w-none">
+                  <div className="text-foreground/90 leading-relaxed space-y-4 text-base md:text-lg">
                     {league.description.split("\\n\\n").map((paragraph: string, idx: number) => (
                       <p key={idx}>{paragraph}</p>
                     ))}
@@ -263,8 +266,8 @@ async function LeagueDetail({ slug }: { slug: string }) {
             {/* Events */}
             {events.length > 0 && (
               <section>
-                <h2 className="text-3xl font-black uppercase tracking-tighter text-white mb-6 flex items-center gap-3">
-                  <Calendar className="w-6 h-6 text-neutral-500" />
+                <h2 className="text-3xl font-black uppercase tracking-tighter text-foreground mb-6 flex items-center gap-3">
+                  <Calendar className="w-6 h-6 text-muted-foreground" />
                   Events
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -274,9 +277,9 @@ async function LeagueDetail({ slug }: { slug: string }) {
                       <Link
                         key={event.id}
                         href={`/event/${event.slug}`}
-                        className="group flex gap-4 p-3 rounded-none border border-neutral-800 bg-neutral-900/40 hover:bg-neutral-800 hover:border-neutral-700 transition-all"
+                        className="group flex gap-4 p-3 rounded-none border border-border bg-card hover:bg-accent hover:border-foreground/30 transition-all"
                       >
-                        <div className="relative w-16 h-24 rounded-none overflow-hidden bg-neutral-950 shrink-0">
+                        <div className="relative w-16 h-24 rounded-none overflow-hidden bg-muted shrink-0">
                           {posterImg?.public_url ? (
                             <Image
                               src={posterImg.public_url}
@@ -285,17 +288,17 @@ async function LeagueDetail({ slug }: { slug: string }) {
                               className="object-cover transition-transform group-hover:scale-105"
                             />
                           ) : (
-                            <div className="flex items-center justify-center w-full h-full text-[10px] font-bold text-neutral-600 bg-neutral-900 p-2 text-center uppercase">
+                            <div className="flex items-center justify-center w-full h-full text-[10px] font-bold text-muted-foreground bg-muted p-2 text-center uppercase">
                               No Poster
                             </div>
                           )}
                         </div>
                         <div className="flex flex-col min-w-0 justify-center">
-                          <span className="text-base font-black uppercase tracking-tighter text-neutral-200 group-hover:text-white leading-tight line-clamp-2 mb-2">
+                          <span className="text-base font-black uppercase tracking-tighter text-foreground group-hover:text-foreground leading-tight line-clamp-2 mb-2">
                             {event.event_name}
                           </span>
                           {event.date && (
-                            <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
                               {new Date(event.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric'})}
                             </span>
                           )}
@@ -310,8 +313,8 @@ async function LeagueDetail({ slug }: { slug: string }) {
             {/* Roster */}
             {roster.length > 0 && (
               <section>
-                <h2 className="text-3xl font-black uppercase tracking-tighter text-white mb-6 flex items-center gap-3">
-                  <Users className="w-6 h-6 text-neutral-500" />
+                <h2 className="text-3xl font-black uppercase tracking-tighter text-foreground mb-6 flex items-center gap-3">
+                  <Users className="w-6 h-6 text-muted-foreground" />
                   Affiliated Emcees
                 </h2>
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
@@ -321,9 +324,9 @@ async function LeagueDetail({ slug }: { slug: string }) {
                       <Link
                         key={member.emcee_id}
                         href={member.emcee?.slug ? `/emcee/${member.emcee.slug}` : "#"}
-                        className="group flex items-center gap-3 p-3 rounded-none border border-neutral-800 bg-neutral-900/40 hover:bg-neutral-800 hover:border-neutral-700 transition-all"
+                        className="group flex items-center gap-3 p-3 rounded-none border border-border bg-card hover:bg-accent hover:border-foreground/30 transition-all"
                       >
-                        <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-950 shrink-0">
+                        <div className="relative w-12 h-12 rounded-none overflow-hidden bg-muted shrink-0">
                           {avatarImg?.public_url ? (
                             <Image
                               src={avatarImg.public_url}
@@ -332,16 +335,16 @@ async function LeagueDetail({ slug }: { slug: string }) {
                               className="object-cover transition-transform group-hover:scale-110"
                             />
                           ) : (
-                            <div className="flex items-center justify-center w-full h-full text-[10px] font-bold text-neutral-600 bg-neutral-900">
+                            <div className="flex items-center justify-center w-full h-full text-[10px] font-bold text-muted-foreground bg-muted">
                               {(member.emcee?.stage_name || "M").charAt(0).toUpperCase()}
                             </div>
                           )}
                         </div>
                         <div className="flex flex-col min-w-0">
-                          <span className="text-sm font-bold text-neutral-200 group-hover:text-white truncate">
+                          <span className="text-sm font-bold text-foreground group-hover:text-foreground truncate">
                             {member.emcee?.stage_name}
                           </span>
-                          <span className={`text-[10px] font-bold uppercase tracking-widest mt-0.5 ${member.is_active ? "text-neutral-500" : "text-neutral-600 line-through"}`}>
+                          <span className={`text-[10px] font-bold uppercase tracking-widest mt-0.5 ${member.is_active ? "text-muted-foreground" : "text-muted-foreground/60 line-through"}`}>
                             {member.is_active ? "Active" : "Inactive"}
                           </span>
                         </div>
@@ -356,8 +359,8 @@ async function LeagueDetail({ slug }: { slug: string }) {
           <div className="space-y-12">
             {/* Socials */}
             {socials.length > 0 && (
-              <section className="bg-neutral-900/50 border border-neutral-800 p-6">
-                <h2 className="text-sm font-bold uppercase tracking-widest text-neutral-400 mb-5">
+              <section className="bg-card border border-border p-6">
+                <h2 className="text-sm font-bold uppercase tracking-widest text-muted-foreground mb-5">
                   Connect
                 </h2>
                 <div className="flex flex-col gap-3">
@@ -367,10 +370,10 @@ async function LeagueDetail({ slug }: { slug: string }) {
                       href={social.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center justify-between gap-2 px-4 py-3 rounded-none border border-neutral-800 bg-black text-xs font-semibold uppercase tracking-wider text-neutral-300 hover:border-neutral-700 hover:text-white transition-all"
+                      className="inline-flex items-center justify-between gap-2 px-4 py-3 rounded-none border border-border bg-card text-xs font-semibold uppercase tracking-wider text-muted-foreground hover:border-foreground/30 hover:text-foreground hover:bg-accent transition-all"
                     >
                       {social.platform_name}
-                      <ExternalLink className="h-4 w-4 text-neutral-600" />
+                      <ExternalLink className="h-4 w-4 text-muted-foreground" />
                     </a>
                   ))}
                 </div>
@@ -387,15 +390,7 @@ export async function generateMetadata(
   { params }: LeaguePageProps
 ): Promise<Metadata> {
   const { slug } = await params;
-  const supabase = await createClient();
-
-  const { data } = await supabase
-    .from("organizations")
-    .select("name, description")
-    .eq("slug", slug)
-    .eq("organization_type", "league")
-    .eq("status", "published")
-    .single();
+  const { data } = await getLeagueBySlug(slug);
 
   if (!data) {
     return {
@@ -429,9 +424,7 @@ export async function generateMetadata(
 
 export default function LeaguePage({ params }: LeaguePageProps) {
   return (
-    <div className="min-h-[100dvh] flex flex-col bg-black font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
-      <Suspense fallback={<div className="h-20 border-b border-neutral-950 bg-black/70" />}>
-      </Suspense>
+    <div className="min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1">
         <Suspense fallback={<LoadingState message="Loading..." />}>
           <LeagueDetailWrapper params={params} />

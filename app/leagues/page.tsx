@@ -52,9 +52,9 @@ async function LeaguesGrid() {
 
   if (leagues.length === 0) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center rounded-none border border-neutral-800 bg-neutral-900/40 text-neutral-500">
-        <p className="text-xl font-bold uppercase tracking-wider text-neutral-400">No leagues yet</p>
-        <p className="mt-2 text-sm">No leagues have been published yet.</p>
+      <div className="flex h-64 w-full flex-col items-center justify-center rounded-none border border-border bg-card text-muted-foreground">
+        <p className="text-xl font-bold uppercase tracking-wider text-foreground">No leagues yet</p>
+        <p className="mt-2 text-sm text-muted-foreground">No leagues have been published yet.</p>
       </div>
     );
   }
@@ -64,9 +64,9 @@ async function LeaguesGrid() {
       {leagues.map((league) => (
         <Link key={league.id} href={`/leagues/${league.slug}`}>
           <article
-            className="group flex h-full flex-col overflow-hidden rounded-none border border-neutral-800 bg-black transition-all duration-300 hover:border-neutral-700"
+            className="group flex h-full flex-col overflow-hidden rounded-none border border-border bg-card transition-all duration-300 hover:border-foreground/30"
           >
-            <figure className="relative aspect-square w-full overflow-hidden bg-neutral-900 m-0">
+            <figure className="relative aspect-square w-full overflow-hidden bg-muted m-0">
               {league.logoUrl ? (
                 <Image
                   src={league.logoUrl}
@@ -76,33 +76,33 @@ async function LeaguesGrid() {
                   sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
                 />
               ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-neutral-900">
-                  <span className="font-mono text-xs uppercase tracking-widest text-neutral-700">No Logo</span>
+                <div className="absolute inset-0 flex items-center justify-center bg-muted">
+                  <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">No Logo</span>
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/40 to-transparent" />
+              <div className="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
             </figure>
 
             <div className="relative z-10 -mt-20 flex flex-1 flex-col p-6 pt-0">
-              <h2 className="mb-1 line-clamp-2 text-3xl font-black tracking-tighter text-white transition-colors group-hover:text-neutral-300">
+              <h2 className="mb-1 line-clamp-2 text-3xl font-black tracking-tighter text-foreground transition-colors group-hover:text-muted-foreground">
                 {league.name}
               </h2>
 
-              <p className="mb-5 text-xs font-bold uppercase tracking-widest text-neutral-300 line-clamp-1">
+              <p className="mb-5 text-xs font-bold uppercase tracking-widest text-muted-foreground line-clamp-1">
                 {league.country || "Unknown country"}
                 {league.yearEstablished ? ` • est. ${league.yearEstablished}` : ""}
               </p>
 
               <div className="mt-auto flex flex-col gap-1.5 opacity-80 transition-opacity group-hover:opacity-100">
                 {league.founder ? (
-                  <p className="text-sm text-neutral-300">
-                    <span className="mr-2 text-xs font-bold tracking-wider text-neutral-600">FOUNDER</span>
+                  <p className="text-sm text-foreground/80">
+                    <span className="mr-2 text-xs font-bold tracking-wider text-muted-foreground">FOUNDER</span>
                     {league.founder}
                   </p>
                 ) : null}
                 {league.slug ? (
-                  <p className="line-clamp-1 text-sm text-neutral-300 font-mono">
-                    <span className="mr-2 text-xs font-bold tracking-wider text-neutral-600">PATH</span>
+                  <p className="line-clamp-1 text-sm text-muted-foreground font-mono">
+                    <span className="mr-2 text-xs font-bold tracking-wider text-muted-foreground/70">PATH</span>
                     /leagues/{league.slug}
                   </p>
                 ) : null}
@@ -117,12 +117,10 @@ async function LeaguesGrid() {
 
 export default function LeaguesPage() {
   return (
-    <div className="relative min-h-[100dvh] flex flex-col font-sans text-neutral-100 selection:bg-neutral-800 selection:text-white">
-      <div className="fixed inset-0 -z-10 bg-gradient-to-b from-neutral-950 via-black to-black pointer-events-none" />
-
+    <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
         <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
-          <h1 className="text-xl md:text-[26px] font-normal text-neutral-300 tracking-wide font-sans">
+          <h1 className="text-xl md:text-[26px] font-normal text-foreground tracking-wide font-sans">
             Leagues
           </h1>
         </div>

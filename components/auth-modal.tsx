@@ -43,24 +43,24 @@ export function AuthModal({
   return (
     <Dialog open={isOpen} onOpenChange={onOpenChange}>
       <DialogContent
-        className="bg-neutral-950 border-neutral-800 text-white max-w-[450px] p-6 sm:p-8 rounded-none [&>button]:right-6 [&>button]:top-6 gap-0 max-h-[90vh] overflow-y-auto"
+        className="bg-card border-border text-card-foreground max-w-[450px] p-6 sm:p-8 rounded-none [&>button]:right-6 [&>button]:top-6 gap-0 max-h-[90vh] overflow-y-auto"
       >
         <div className="mb-6 flex flex-col items-center text-center gap-4">
-          <Image src="/bersus.svg" alt="Bersus Logo" width={110} height={40} className="w-[110px] h-auto" priority />
+          <Image src="/bersus.svg" alt="Bersus Logo" width={110} height={40} className="w-[110px] h-auto invert dark:invert-0" priority />
           <DialogTitle className="sr-only">
             {activeTab === "login" ? "Sign In to Bersus" : "Register Bersus Account"}
           </DialogTitle>
 
           {/* Mode Switcher Tabs */}
-          <div className="flex w-full border-b border-neutral-800 mt-2">
+          <div className="flex w-full border-b border-border mt-2">
             <button
               type="button"
               onClick={() => handleTabSwitch("login")}
               className={cn(
                 "flex-1 pb-3 text-xs font-bold uppercase tracking-[0.2em] transition-colors border-b-2 -mb-[1px]",
                 activeTab === "login"
-                  ? "border-white text-white"
-                  : "border-transparent text-neutral-500 hover:text-neutral-300"
+                  ? "border-foreground text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
               Sign In
@@ -71,8 +71,8 @@ export function AuthModal({
               className={cn(
                 "flex-1 pb-3 text-xs font-bold uppercase tracking-[0.2em] transition-colors border-b-2 -mb-[1px]",
                 activeTab === "register"
-                  ? "border-white text-white"
-                  : "border-transparent text-neutral-500 hover:text-neutral-300"
+                  ? "border-foreground text-foreground"
+                  : "border-transparent text-muted-foreground hover:text-foreground"
               )}
             >
               Register
