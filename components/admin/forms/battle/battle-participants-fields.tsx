@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { useFormContext, useFieldArray } from "react-hook-form";
-import { Plus, X } from "@/components/ui/icons";
+import { Loader2, Plus, X } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -7,6 +8,8 @@ import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
 import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
 import { BattleFormInitialValues } from "@/types/admin/battle-form";
 import { cn, showErrorToast } from "@/lib/utils";
+import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
+import { toast } from "sonner";
 
 interface BattleParticipantsFieldsProps {
   emceeNames: Record<string, string>;
@@ -15,6 +18,30 @@ interface BattleParticipantsFieldsProps {
 
 export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattleParticipantsFieldsProps) {
   const { control, register, watch, setValue } = useFormContext<BattleFormInitialValues>();
+  const [creatingIndex, setCreatingIndex] = useState<number | null>(null);
+
+  const handleCreateDraftEmcee = async (index: number, stageName?: string | null) => {
+    const cleanStageName = (stageName || "").trim();
+    if (!cleanStageName) return;
+
+    setCreatingIndex(index);
+    try {
+      const res = await createDraftEmceeAction(cleanStageName);
+      if (res.ok) {
+        const emcee = res.data;
+        setValue(`participants.${index}.emcee_id`, emcee.id, { shouldDirty: true, shouldValidate: true });
+        setValue(`participants.${index}.billed_as`, emcee.stage_name, { shouldDirty: true });
+        setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name }));
+        toast.success(`Draft emcee "${emcee.stage_name}" created & linked!`);
+      } else {
+        toast.error(res.error || "Failed to create draft emcee");
+      }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "An unexpected error occurred");
+    } finally {
+      setCreatingIndex(null);
+    }
+  };
 
   const {
     fields: participantFields,
@@ -32,10 +59,10 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
   const getSideColor = (side: string) => {
     const colors: Record<string, { text: string; border: string; bg: string; dot: string }> = {
       a: { text: "text-blue-400", border: "border-blue-500/20", bg: "bg-blue-500/5", dot: "bg-blue-500" },
-      b: { text: "text-neutral-400", border: "border-purple-500/20", bg: "bg-white text-black/5", dot: "bg-white text-black" },
+      b: { text: "text-purple-400", border: "border-purple-500/20", bg: "bg-purple-500/5", dot: "bg-purple-500" },
       c: { text: "text-emerald-400", border: "border-emerald-500/20", bg: "bg-emerald-500/5", dot: "bg-emerald-500" },
       d: { text: "text-amber-400", border: "border-amber-500/20", bg: "bg-amber-500/5", dot: "bg-amber-500" },
-      e: { text: "text-neutral-400", border: "border-purple-500/20", bg: "bg-white text-black/5", dot: "bg-white text-black" },
+      e: { text: "text-pink-400", border: "border-pink-500/20", bg: "bg-pink-500/5", dot: "bg-pink-500" },
       f: { text: "text-cyan-400", border: "border-cyan-500/20", bg: "bg-cyan-500/5", dot: "bg-cyan-500" },
     };
     return colors[side] || { text: "text-neutral-500", border: "border-neutral-800", bg: "bg-neutral-900/30", dot: "bg-neutral-700" };
@@ -133,7 +160,7 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
                     className={cn(
                       "flex items-center justify-center h-7 px-3 rounded-none border transition-all text-[9px] font-bold uppercase tracking-widest shrink-0",
                       isSideWinner
-                        ? "bg-green-500/10 border-green-500/40 text-green-400 -[0_0_12px_rgba(34,197,94,0.05)]"
+                        ? "bg-green-500/10 border-green-500/40 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.05)]"
                         : "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400 hover:border-neutral-700"
                     )}
                   >
@@ -146,84 +173,117 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
               </div>
 
               <div className="space-y-3">
-                {sideParticipants.map((sp) => (
-                  <div key={sp.field.id} className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
-                    <div className="space-y-1.5">
-                      <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Emcee</Label>
-                      <EmceeDropdown
-                        value={watch(`participants.${sp.index}.emcee_id`) || ""}
-                        onValueChange={(val) => setValue(`participants.${sp.index}.emcee_id`, val, { shouldDirty: true })}
-                        onSelectOption={(emcee) => {
-                          if (emcee) {
-                            setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
-                            setValue(`participants.${sp.index}.billed_as`, emcee.stage_name || "", { shouldDirty: true });
-                          }
-                        }}
-                        triggerClassName="h-9 bg-black border-neutral-800"
-                      />
-                    </div>
+                {sideParticipants.map((sp) => {
+                  const currentEmceeId = watch(`participants.${sp.index}.emcee_id`);
+                  const currentBilledAs = watch(`participants.${sp.index}.billed_as`);
+                  const isUnlinked = !currentEmceeId && !!currentBilledAs?.trim();
 
-                    <div className="space-y-1.5">
-                      <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Billed As</Label>
-                      <Input
-                        placeholder="Stage name..."
-                        className="h-9 text-xs bg-black border-neutral-800 focus:border-purple-500/50 transition-colors"
-                        {...register(`participants.${sp.index}.billed_as`)}
-                        value={watch(`participants.${sp.index}.billed_as`) || ""}
-                      />
-                    </div>
+                  return (
+                    <div key={sp.field.id} className="space-y-1.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
+                        <div className="space-y-1.5">
+                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Emcee</Label>
+                          <EmceeDropdown
+                            value={watch(`participants.${sp.index}.emcee_id`) || ""}
+                            onValueChange={(val) => setValue(`participants.${sp.index}.emcee_id`, val, { shouldDirty: true })}
+                            onSelectOption={(emcee) => {
+                              if (emcee) {
+                                setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
+                                setValue(`participants.${sp.index}.billed_as`, emcee.stage_name || "", { shouldDirty: true });
+                              }
+                            }}
+                            triggerClassName="h-9 bg-black border-neutral-800"
+                          />
+                        </div>
 
-                    <div className="space-y-1.5">
-                      <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Representing</Label>
-                      <OrganizationDropdown
-                        value={watch(`participants.${sp.index}.representing_organization_id`) || ""}
-                        onValueChange={(val) => setValue(`participants.${sp.index}.representing_organization_id`, val, { shouldDirty: true })}
-                        triggerClassName="h-9 bg-black border-neutral-800"
-                      />
-                    </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Billed As</Label>
+                          <Input
+                            placeholder="Stage name..."
+                            className="h-9 text-xs bg-black border-neutral-800 focus:border-purple-500/50 transition-colors"
+                            {...register(`participants.${sp.index}.billed_as`)}
+                            value={watch(`participants.${sp.index}.billed_as`) || ""}
+                          />
+                        </div>
 
-                    <div className="flex flex-col gap-1.5 pb-0.5">
-                      <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Type</Label>
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.preventDefault();
-                          const current = watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial;
-                          const isCurrentlyUnofficial = current === true || String(current) === "true";
-                          setValue(`participants.${sp.index}.is_unofficial`, !isCurrentlyUnofficial, { shouldDirty: true });
-                        }}
-                        className={cn(
-                          "flex items-center justify-center h-8 px-3 rounded-none border transition-all text-[9px] font-bold uppercase tracking-widest",
-                          (watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true"
-                            ? "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400 hover:border-neutral-700"
-                            : "bg-purple-500/10 border-purple-500/40 text-purple-400"
-                        )}
-                        title="Toggle participant official status"
-                      >
-                        {(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true" ? "Unofficial" : "Official"}
-                      </button>
-                      <input type="hidden" {...register(`participants.${sp.index}.is_unofficial`)} value={String((watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true")} />
-                    </div>
+                        <div className="space-y-1.5">
+                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Representing</Label>
+                          <OrganizationDropdown
+                            value={watch(`participants.${sp.index}.representing_organization_id`) || ""}
+                            onValueChange={(val) => setValue(`participants.${sp.index}.representing_organization_id`, val, { shouldDirty: true })}
+                            triggerClassName="h-9 bg-black border-neutral-800"
+                          />
+                        </div>
 
-                    <div className="flex items-center justify-end pb-0.5">
-                      <Button
-                        type="button"
-                        variant="ghost"
-                        size="icon"
-                        className="h-8 w-8 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 rounded-none transition-all"
-                        onClick={() => {
-                          if (!((side === 'a' || side === 'b') && sideParticipants.length <= 1)) {
-                            removeParticipant(sp.index);
-                          } else {
-                            showErrorToast(`Side ${side.toUpperCase()} must have at least one participant.`);
-                          }
-                        }}
-                      >
-                        <X size={14} />
-                      </Button>
+                        <div className="flex flex-col gap-1.5 pb-0.5">
+                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Type</Label>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              const current = watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial;
+                              const isCurrentlyUnofficial = current === true || String(current) === "true";
+                              setValue(`participants.${sp.index}.is_unofficial`, !isCurrentlyUnofficial, { shouldDirty: true });
+                            }}
+                            className={cn(
+                              "flex items-center justify-center h-8 px-3 rounded-none border transition-all text-[9px] font-bold uppercase tracking-widest",
+                              (watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true"
+                                ? "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400 hover:border-neutral-700"
+                                : "bg-purple-500/10 border-purple-500/40 text-purple-400"
+                            )}
+                            title="Toggle participant official status"
+                          >
+                            {(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true" ? "Unofficial" : "Official"}
+                          </button>
+                          <input type="hidden" {...register(`participants.${sp.index}.is_unofficial`)} value={String((watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true")} />
+                        </div>
+
+                        <div className="flex items-center justify-end pb-0.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 rounded-none transition-all"
+                            onClick={() => {
+                              if (!((side === 'a' || side === 'b') && sideParticipants.length <= 1)) {
+                                removeParticipant(sp.index);
+                              } else {
+                                showErrorToast(`Side ${side.toUpperCase()} must have at least one participant.`);
+                              }
+                            }}
+                          >
+                            <X size={14} />
+                          </Button>
+                        </div>
+                      </div>
+
+                      {isUnlinked && (
+                        <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-none text-xs text-amber-300">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <span className="font-bold uppercase tracking-wider text-[9px] bg-amber-500/20 px-1.5 py-0.5 border border-amber-500/30 shrink-0">Unlinked Emcee</span>
+                            <span className="truncate text-xs text-amber-200">
+                              No archive record linked for &ldquo;{currentBilledAs}&rdquo;
+                            </span>
+                          </div>
+                          <Button
+                            type="button"
+                            size="sm"
+                            disabled={creatingIndex === sp.index}
+                            onClick={() => handleCreateDraftEmcee(sp.index, currentBilledAs || "")}
+                            className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none shrink-0 transition-colors"
+                          >
+                            {creatingIndex === sp.index ? (
+                              <Loader2 className="h-3 w-3 animate-spin mr-1.5" />
+                            ) : (
+                              <Plus className="h-3 w-3 mr-1.5" />
+                            )}
+                            Create as Draft Emcee
+                          </Button>
+                        </div>
+                      )}
                     </div>
-                  </div>
-                ))}
+                  );
+                })}
 
                 <Button
                   type="button"

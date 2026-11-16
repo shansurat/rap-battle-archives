@@ -2,12 +2,14 @@
 
 import { createClient } from "@/lib/supabase/client";
 import { useEffect, useMemo, useState } from "react";
-import useSWR from "swr";
+import useSWR, { useSWRConfig } from "swr";
 import { useDebounce } from "use-debounce";
 import Image from "next/image";
-import { Check, ChevronDown, X, Loader2 } from "@/components/ui/icons";
+import { Check, ChevronDown, X, Loader2, Plus } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
+import { toast } from "sonner";
 import {
   Command,
   CommandEmpty,
@@ -59,7 +61,7 @@ const emceeDisplayName = (emcee: { stage_name: string | null; real_name: string 
 };
 
 const avatarColors = [
-  "bg-white text-black/25 text-purple-100",
+  "bg-purple-600/25 text-purple-100",
   "bg-orange-600/25 text-orange-100",
   "bg-amber-600/25 text-amber-100",
   "bg-emerald-600/25 text-emerald-100",
@@ -97,6 +99,48 @@ export default function EmceeDropdown({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [debouncedSearch] = useDebounce(search, 250);
+  const { mutate } = useSWRConfig();
+  const [isCreatingDraft, setIsCreatingDraft] = useState(false);
+
+  const handleCreateDraft = async (nameToCreate: string) => {
+    const trimmed = nameToCreate.trim();
+    if (!trimmed) return;
+
+    setIsCreatingDraft(true);
+    try {
+      const res = await createDraftEmceeAction(trimmed);
+      if (res.ok) {
+        const emcee = res.data;
+        const newOption: EmceeOption = {
+          id: emcee.id,
+          stage_name: emcee.stage_name,
+          real_name: null,
+          avatar_url: null,
+          avatar_alt_text: null,
+          battle_count: 0,
+          organization_count: 0,
+          crew_count: 0,
+        };
+
+        onValueChange(emcee.id);
+        onSelectOption?.(newOption);
+        setHoveredId(null);
+        setOpen(false);
+        setSearch("");
+
+        mutate((key) => (Array.isArray(key) && key[0] === "dropdown-emcee-options") || (typeof key === "string" && key.startsWith("dropdown-emcee-options")), undefined, { revalidate: true });
+        mutate(`selected-emcee-${emcee.id}`, newOption, false);
+
+        toast.success(`Draft emcee "${emcee.stage_name}" created & selected!`);
+      } else {
+        toast.error(res.error || "Failed to create draft emcee");
+      }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "An unexpected error occurred");
+    } finally {
+      setIsCreatingDraft(false);
+    }
+  };
 
   const { data, isLoading: internalLoading } = useEmceeOptions(
     debouncedSearch,
@@ -164,7 +208,7 @@ export default function EmceeDropdown({
       list = [selectedEmcee, ...list];
     }
 
-    return list.slice(0, 5);
+    return list.slice(0, 15);
   }, [filteredEmceeOptions, selectedEmcee, search]);
 
   // Removed redundant fetch as we are using SWR hook now
@@ -294,7 +338,28 @@ export default function EmceeDropdown({
               </div>
             ) : (
               <>
-                {!isSearching && <CommandEmpty>No emcees found.</CommandEmpty>}
+                {!isSearching && (
+                  <CommandEmpty>
+                    <div className="py-4 px-3 text-center space-y-3">
+                      <p className="text-neutral-500 text-xs">No emcees found.</p>
+                      {search.trim().length > 0 && (
+                        <button
+                          type="button"
+                          disabled={isCreatingDraft}
+                          onClick={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            handleCreateDraft(search.trim());
+                          }}
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 transition-colors rounded-none disabled:opacity-50"
+                        >
+                          {isCreatingDraft ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
+                          Create &ldquo;{search.trim()}&rdquo; as Draft
+                        </button>
+                      )}
+                    </div>
+                  </CommandEmpty>
+                )}
                 <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
               {visibleEmceeOptions.map((emcee) => (
                 <CommandItem
@@ -358,6 +423,26 @@ export default function EmceeDropdown({
                 </CommandItem>
               ))}
             </CommandGroup>
+            {search.trim().length > 1 && !visibleEmceeOptions.some((e) => e.stage_name?.toLowerCase() === search.trim().toLowerCase()) && (
+              <div className="p-2 border-t border-neutral-800 bg-neutral-950 sticky bottom-0 z-10">
+                <button
+                  type="button"
+                  disabled={isCreatingDraft}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    handleCreateDraft(search.trim());
+                  }}
+                  className="w-full flex items-center justify-between px-3 py-1.5 text-xs font-bold uppercase tracking-wider bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-800 transition-colors rounded-none disabled:opacity-50"
+                >
+                  <span className="flex items-center gap-2 truncate">
+                    {isCreatingDraft ? <Loader2 className="h-3 w-3 animate-spin" /> : <Plus className="h-3 w-3" />}
+                    <span className="truncate">Create &ldquo;{search.trim()}&rdquo; as Draft</span>
+                  </span>
+                  <span className="text-[9px] text-neutral-500 font-mono tracking-widest shrink-0">+ DRAFT</span>
+                </button>
+              </div>
+            )}
               </>
             )}
           </CommandList>
@@ -369,32 +454,62 @@ export default function EmceeDropdown({
 
 export function useEmceeOptions(search: string = "", shouldFetch: boolean = true) {
   return useSWR(
-    shouldFetch ? `dropdown-emcee-options-${search}` : null,
+    shouldFetch ? ["dropdown-emcee-options", search] : null,
     async () => {
-      // Import dynamically to avoid circular dependencies or client/server boundary issues
-      const { loadMoreEmcees } = await import("@/app/emcees/actions");
-      const { emcees, totalCount } = await loadMoreEmcees({ searchQuery: search });
-      
-      const emceeOptionsMapped = emcees.map((emcee: any) => ({
-        id: emcee.id,
-        stage_name: emcee.stageName || null,
-        real_name: emcee.realName || null,
-        avatar_url: emcee.avatarUrl || null,
-        avatar_alt_text: emcee.avatarAltText || null,
-        battle_count: emcee.battlesCount || 0,
-        organization_count: 0, // Fallback for UI
-        crew_count: emcee.crews?.length || 0,
-      })) as EmceeOption[];
+      const supabase = createClient();
+      let query = supabase
+        .from("emcees")
+        .select(`
+          id,
+          stage_name,
+          real_name,
+          images:avatar_id (
+            public_url,
+            alt_text
+          ),
+          battle_participants (
+            id
+          ),
+          emcee_crews (
+            crew_id
+          )
+        `, { count: "exact" });
 
-      // Apply limit
-      const limit = search && search.trim() ? 5 : 20;
-      
+      if (search && search.trim()) {
+        const term = search.trim();
+        query = query.or(`stage_name.ilike.%${term}%,real_name.ilike.%${term}%,slug.ilike.%${term}%`);
+      }
+
+      const limit = search && search.trim() ? 20 : 50;
+      const { data, error, count } = await query
+        .order("stage_name", { ascending: true })
+        .limit(limit);
+
+      if (error || !data) {
+        console.error("Failed to fetch emcee options", error);
+        return { emcees: [], totalCount: 0 };
+      }
+
+      const emceeOptionsMapped: EmceeOption[] = data.map((emcee: any) => {
+        const avatarObj = Array.isArray(emcee.images) ? emcee.images[0] : emcee.images;
+        return {
+          id: emcee.id,
+          stage_name: emcee.stage_name || null,
+          real_name: emcee.real_name || null,
+          avatar_url: avatarObj?.public_url || null,
+          avatar_alt_text: avatarObj?.alt_text || null,
+          battle_count: emcee.battle_participants?.length || 0,
+          organization_count: 0,
+          crew_count: emcee.emcee_crews?.length || 0,
+        };
+      });
+
       return {
-        emcees: emceeOptionsMapped.slice(0, limit),
-        totalCount: totalCount,
+        emcees: emceeOptionsMapped,
+        totalCount: count ?? emceeOptionsMapped.length,
       };
     },
-    { revalidateOnFocus: false, dedupingInterval: 300000 }
+    { revalidateOnFocus: false, dedupingInterval: 30000 }
   );
 }
 
@@ -404,20 +519,39 @@ export function useSelectedEmcee(emceeId: string | null, shouldFetch: boolean = 
     async () => {
       if (!emceeId) return null;
       
-      const { getEmceeById } = await import("@/app/emcees/actions");
-      const emcee = await getEmceeById(emceeId);
-      
-      if (!emcee) return null;
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("emcees")
+        .select(`
+          id,
+          stage_name,
+          real_name,
+          images:avatar_id (
+            public_url,
+            alt_text
+          ),
+          battle_participants (
+            id
+          ),
+          emcee_crews (
+            crew_id
+          )
+        `)
+        .eq("id", emceeId)
+        .maybeSingle();
 
+      if (error || !data) return null;
+
+      const avatarObj = Array.isArray(data.images) ? data.images[0] : data.images;
       return {
-        id: emcee.id,
-        stage_name: emcee.stageName || null,
-        real_name: emcee.realName || null,
-        avatar_url: emcee.avatarUrl || null,
-        avatar_alt_text: emcee.avatarAltText || null,
-        battle_count: emcee.battlesCount || 0,
+        id: data.id,
+        stage_name: data.stage_name || null,
+        real_name: data.real_name || null,
+        avatar_url: avatarObj?.public_url || null,
+        avatar_alt_text: avatarObj?.alt_text || null,
+        battle_count: data.battle_participants?.length || 0,
         organization_count: 0,
-        crew_count: emcee.crews?.length || 0,
+        crew_count: data.emcee_crews?.length || 0,
       } as EmceeOption;
     },
     { revalidateOnFocus: false, dedupingInterval: 300000 }

@@ -1,6 +1,8 @@
 "use server";
 
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 type EmceeActionResult =
   | { ok: true; id?: string }
@@ -198,6 +200,10 @@ export async function createEmceeAction(formData: FormData): Promise<EmceeAction
       return { ok: false, error: crewsInsertError.message || "Unable to save crew memberships." };
     }
   }
+
+  revalidateTag("emcees", {});
+  revalidatePath("/admin/emcees");
+  revalidatePath("/emcees");
 
   return { ok: true, id: createdEmcee.id };
 }
@@ -424,6 +430,10 @@ export async function updateEmceeAction(formData: FormData): Promise<EmceeAction
       return { ok: false, error: crewsInsertError.message || "Unable to update crew memberships." };
     }
   }
+
+  revalidateTag("emcees", {});
+  revalidatePath("/admin/emcees");
+  revalidatePath("/emcees");
 
   return { ok: true, id: emcee_id };
 }
@@ -717,4 +727,92 @@ export async function deleteEmceeAction(emceeId: string): Promise<EmceeActionRes
   }
 
   return { ok: true, id: emceeId };
+}
+
+export type CreateDraftEmceeResult =
+  | { ok: true; data: { id: string; stage_name: string; slug: string } }
+  | { ok: false; error: string };
+
+export async function createDraftEmceeAction(stageName: string): Promise<CreateDraftEmceeResult> {
+  const cleanName = (stageName || "").trim();
+  if (!cleanName) {
+    return { ok: false, error: "Stage name is required." };
+  }
+
+  const supabase = createAdminClient();
+
+  try {
+    // 1. Check if an emcee with this stage name already exists (case-insensitive)
+    const { data: existing } = await supabase
+      .from("emcees")
+      .select("id, stage_name, slug")
+      .ilike("stage_name", cleanName)
+      .maybeSingle();
+
+    if (existing) {
+      return {
+        ok: true,
+        data: {
+          id: existing.id,
+          stage_name: existing.stage_name || cleanName,
+          slug: existing.slug,
+        },
+      };
+    }
+
+    // 2. Generate slug
+    let emceeSlug = cleanName
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "");
+
+    if (!emceeSlug) {
+      emceeSlug = `emcee-${Math.random().toString(36).substring(2, 7)}`;
+    }
+
+    // 3. Collision check on slug
+    const { data: duplicateSlug } = await supabase
+      .from("emcees")
+      .select("id")
+      .eq("slug", emceeSlug)
+      .maybeSingle();
+
+    if (duplicateSlug) {
+      emceeSlug = `${emceeSlug}-${Math.random().toString(36).substring(2, 6)}`;
+    }
+
+    // 4. Insert draft emcee
+    const { data: newEmcee, error: insertError } = await supabase
+      .from("emcees")
+      .insert([
+        {
+          stage_name: cleanName,
+          slug: emceeSlug,
+          status: "draft",
+        },
+      ])
+      .select("id, stage_name, slug")
+      .single();
+
+    if (insertError || !newEmcee) {
+      return { ok: false, error: insertError?.message || "Failed to create draft emcee." };
+    }
+
+    revalidateTag("emcees", {});
+    revalidatePath("/admin/emcees");
+    revalidatePath("/emcees");
+
+    return {
+      ok: true,
+      data: {
+        id: newEmcee.id,
+        stage_name: newEmcee.stage_name || cleanName,
+        slug: newEmcee.slug,
+      },
+    };
+  } catch (err: unknown) {
+    console.error("Error creating draft emcee:", err);
+    const message = err instanceof Error ? err.message : "Failed to create draft emcee.";
+    return { ok: false, error: message };
+  }
 }

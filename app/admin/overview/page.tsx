@@ -2,6 +2,41 @@ import Link from "next/link";
 
 const sections = [
   {
+    href: "/admin/organizations",
+    title: "Organizations",
+    description: "Maintain organization records, leagues, and coverage.",
+  },
+  {
+    href: "/admin/divisions",
+    title: "Divisions",
+    description: "Manage division records and publishing state.",
+  },
+  {
+    href: "/admin/events",
+    title: "Events",
+    description: "Manage event entries and scheduling details.",
+  },
+  {
+    href: "/admin/tournaments",
+    title: "Tournaments",
+    description: "Manage tournament entities and structure.",
+  },
+  {
+    href: "/admin/battles",
+    title: "Battles",
+    description: "Track battle entries, formats, and related details.",
+  },
+  {
+    href: "/admin/youtube-videos",
+    title: "Videos",
+    description: "Manage linked YouTube video metadata and battles.",
+  },
+  {
+    href: "/admin/youtube-channels",
+    title: "Channels",
+    description: "Manage YouTube channels and video synchronization.",
+  },
+  {
     href: "/admin/emcees",
     title: "Emcees",
     description: "Manage roster entries, profile data, and activity status.",
@@ -17,39 +52,14 @@ const sections = [
     description: "Manage judge records and metadata.",
   },
   {
-    href: "/admin/battles",
-    title: "Battles",
-    description: "Track battle entries and related details.",
-  },
-  {
-    href: "/admin/organizations",
-    title: "Organizations",
-    description: "Maintain organization records and coverage.",
-  },
-  {
-    href: "/admin/tournaments",
-    title: "Tournaments",
-    description: "Manage tournament entities and structure.",
-  },
-  {
-    href: "/admin/tournament-series",
-    title: "Tournament Series",
-    description: "Manage recurring tournament series and publishing visibility.",
-  },
-  {
-    href: "/admin/events",
-    title: "Events",
-    description: "Manage event entries and scheduling details.",
-  },
-  {
-    href: "/admin/event-series",
-    title: "Event Series",
-    description: "Manage recurring event series and publishing visibility.",
-  },
-  {
     href: "/admin/users",
     title: "Users",
     description: "Review users and role assignments.",
+  },
+  {
+    href: "/admin/storage/images",
+    title: "Storage: Images",
+    description: "Browse and manage uploaded image assets.",
   },
 ];
 

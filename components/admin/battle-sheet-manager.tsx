@@ -136,7 +136,7 @@ export function BattleSheetManager() {
     setIsBattleLoading(true);
     try {
       const res = await getBattleInitialValuesFromVideoAction(videoId);
-      if (res.ok && res.data) {
+      if (res.ok) {
         const { initialValues, organizationLogoUrl, candidateSlug, existingBattle } = res.data;
         setInitialData(initialValues);
         setEditName(initialValues.name || "");
@@ -151,9 +151,9 @@ export function BattleSheetManager() {
       } else {
         alert(res.error || "Failed to load video details.");
       }
-    } catch (err: any) {
+    } catch (err: unknown) {
       console.error("fetchVideoInitialData error:", err);
-      alert(err?.message || "An unexpected error occurred while loading video details.");
+      alert(err instanceof Error ? err.message : "An unexpected error occurred while loading video details.");
     } finally {
       setIsBattleLoading(false);
     }
