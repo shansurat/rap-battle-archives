@@ -1,0 +1,888 @@
+"use client";
+
+import { useState, useEffect, useMemo } from "react";
+import Compressor from "compressorjs";
+import { toast } from "sonner";
+import { useSWRConfig } from "swr";
+import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
+import {
+  analyzeEventPosterAction,
+  bulkCreateEventFromPosterAction,
+} from "@/app/admin/events/poster-parser-actions";
+import { StagedMatchup, StagedSide, slugify } from "./types";
+
+interface UsePosterGeneratorProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess?: (eventId: string) => void;
+}
+
+export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGeneratorProps) {
+  const { mutate } = useSWRConfig();
+
+  // Wizard state: upload vs review
+  const [step, setStep] = useState<"upload" | "review">("upload");
+  const [posterFile, setPosterFile] = useState<File | null>(null);
+  const [posterPreviewUrl, setPosterPreviewUrl] = useState<string | null>(null);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const [isDrafting, setIsDrafting] = useState<string | null>(null);
+
+  // Left Poster Sidebar Toggle (Docked vs Collapsed)
+  const [showPosterSidebar, setShowPosterSidebar] = useState<boolean>(true);
+
+  // Main Tabs inside work area: "event" | "battles"
+  const [activeMainTab, setActiveMainTab] = useState<"event" | "battles">("battles");
+  // Secondary Sub-Tabs under Event Details: "main" | "sub_events"
+  const [eventSubTab, setEventSubTab] = useState<"main" | "sub_events">("main");
+
+  // Battle switcher index
+  const [activeBattleIndex, setActiveBattleIndex] = useState<number>(0);
+  // Day filter for Battles tab ("all" or specific day_label)
+  const [battlesDayFilter, setBattlesDayFilter] = useState<string>("all");
+
+  // Zoom controls for pinned poster viewer
+  const [zoomLevel, setZoomLevel] = useState<number>(100);
+
+  // ================= Event Details State =================
+  const [eventName, setEventName] = useState("");
+  const [slug, setSlug] = useState("");
+  const [isCustomSlug, setIsCustomSlug] = useState(false);
+
+  const [organizationId, setOrganizationId] = useState("");
+  const [seriesId, setSeriesId] = useState("");
+  const [parentEventId, setParentEventId] = useState("");
+  const [year, setYear] = useState<number | "">("");
+  const [eventStatus, setEventStatus] = useState<"published" | "draft" | "unlisted">("published");
+
+  // Multi-day split state
+  const [isSplit, setIsSplit] = useState(false);
+  const [singleDate, setSingleDate] = useState("");
+  const [days, setDays] = useState<Array<{ day_label: string; date: string }>>([
+    { day_label: "Day 1", date: "" },
+    { day_label: "Day 2", date: "" },
+  ]);
+  const [activeEventDayTab, setActiveEventDayTab] = useState<number>(0);
+
+  // Venue & Location
+  const [venueName, setVenueName] = useState("");
+  const [address, setAddress] = useState("");
+  const [city, setCity] = useState("");
+  const [country, setCountry] = useState("Philippines");
+  const [googleMapsUrl, setGoogleMapsUrl] = useState("");
+
+  // Description
+  const [description, setDescription] = useState("");
+
+  // Logo upload state & metadata
+  const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
+  const [logoAlt, setLogoAlt] = useState("");
+  const [logoCaption, setLogoCaption] = useState("");
+  const [logoCredit, setLogoCredit] = useState("");
+  const [logoSourceUrl, setLogoSourceUrl] = useState("");
+
+  // Matchups state
+  const [matchups, setMatchups] = useState<StagedMatchup[]>([]);
+
+  // Auto-update slug when eventName changes (unless manually edited)
+  useEffect(() => {
+    if (!isCustomSlug && eventName) {
+      setSlug(slugify(eventName));
+    }
+  }, [eventName, isCustomSlug]);
+
+  // Keep activeBattleIndex in valid range
+  useEffect(() => {
+    if (matchups.length === 0) {
+      setActiveBattleIndex(0);
+    } else if (activeBattleIndex >= matchups.length) {
+      setActiveBattleIndex(matchups.length - 1);
+    }
+  }, [matchups.length, activeBattleIndex]);
+
+  // Clean up object URLs
+  useEffect(() => {
+    return () => {
+      if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(posterPreviewUrl);
+      }
+      if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
+        URL.revokeObjectURL(logoPreviewUrl);
+      }
+    };
+  }, [posterPreviewUrl, logoPreviewUrl]);
+
+  // Reset sheet state on close
+  const handleClose = () => {
+    if (isAnalyzing || isSubmitting) return;
+    setStep("upload");
+    setActiveMainTab("battles");
+    setEventSubTab("main");
+    setActiveBattleIndex(0);
+    setBattlesDayFilter("all");
+    setShowPosterSidebar(true);
+
+    setPosterFile(null);
+    if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(posterPreviewUrl);
+    }
+    setPosterPreviewUrl(null);
+
+    setLogoFile(null);
+    if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(logoPreviewUrl);
+    }
+    setLogoPreviewUrl(null);
+
+    setMatchups([]);
+    setEventName("");
+    setSlug("");
+    setIsCustomSlug(false);
+    setOrganizationId("");
+    setSeriesId("");
+    setParentEventId("");
+    setYear("");
+    setVenueName("");
+    setAddress("");
+    setCity("");
+    setCountry("Philippines");
+    setGoogleMapsUrl("");
+    setDescription("");
+    setIsSplit(false);
+    setSingleDate("");
+    setDays([
+      { day_label: "Day 1", date: "" },
+      { day_label: "Day 2", date: "" },
+    ]);
+    setActiveEventDayTab(0);
+    onClose();
+  };
+
+  // Poster Image Selection & Compression
+  const handleFileSelect = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload an image file (PNG, JPG, WEBP).");
+      return;
+    }
+
+    new Compressor(file, {
+      quality: 0.88,
+      maxWidth: 2600,
+      maxHeight: 3000,
+      mimeType: "image/webp",
+      success(compressedBlob) {
+        if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(posterPreviewUrl);
+        }
+        const compressedFile = new File(
+          [compressedBlob],
+          file.name.replace(/\.[^/.]+$/, ".webp"),
+          { type: "image/webp" }
+        );
+        setPosterFile(compressedFile);
+        setPosterPreviewUrl(URL.createObjectURL(compressedFile));
+      },
+      error(err) {
+        console.error("Compression error:", err);
+        setPosterFile(file);
+        setPosterPreviewUrl(URL.createObjectURL(file));
+      },
+    });
+  };
+
+  // Logo Image Selection & Compression
+  const handleLogoSelect = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload a valid image file.");
+      return;
+    }
+
+    new Compressor(file, {
+      quality: 0.9,
+      maxWidth: 800,
+      maxHeight: 800,
+      mimeType: "image/webp",
+      success(compressedBlob) {
+        if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
+          URL.revokeObjectURL(logoPreviewUrl);
+        }
+        const compressedFile = new File(
+          [compressedBlob],
+          file.name.replace(/\.[^/.]+$/, ".webp"),
+          { type: "image/webp" }
+        );
+        setLogoFile(compressedFile);
+        setLogoPreviewUrl(URL.createObjectURL(compressedFile));
+      },
+      error(err) {
+        console.error("Logo compression error:", err);
+        setLogoFile(file);
+        setLogoPreviewUrl(URL.createObjectURL(file));
+      },
+    });
+  };
+
+  // Run AI Vision Extraction & Fuzzy Matching
+  const handleAnalyze = async () => {
+    if (!posterFile) return;
+
+    setIsAnalyzing(true);
+    const formData = new FormData();
+    formData.set("poster_image", posterFile);
+
+    try {
+      const res = await analyzeEventPosterAction(formData);
+      if (!res.ok) {
+        toast.error(res.error || "Analysis failed.");
+        setIsAnalyzing(false);
+        return;
+      }
+
+      const { extraction, matchedLeague, resolvedMatchups } = res.data;
+
+      // Populate Event Details
+      const rawName = extraction.event_name || "";
+      setEventName(rawName);
+      setSlug(slugify(rawName));
+      setIsCustomSlug(false);
+
+      if (matchedLeague?.matched_league_id) {
+        setOrganizationId(matchedLeague.matched_league_id);
+      }
+      setVenueName(extraction.venue.venue_name || "");
+      setCity(extraction.venue.city || "");
+
+      // Handle Dates & Split configuration
+      if (extraction.is_multi_day && extraction.dates.length > 1) {
+        setIsSplit(true);
+        const splitDays = extraction.dates.map((d, i) => ({
+          day_label: d.day_label || `Day ${i + 1}`,
+          date: d.date_str || "",
+        }));
+        setDays(splitDays);
+        if (splitDays[0]?.date) {
+          const parsedYear = new Date(splitDays[0].date).getFullYear();
+          if (!Number.isNaN(parsedYear)) setYear(parsedYear);
+        }
+      } else {
+        setIsSplit(false);
+        const singleDateStr = extraction.dates[0]?.date_str || "";
+        setSingleDate(singleDateStr);
+        if (singleDateStr) {
+          const parsedYear = new Date(singleDateStr).getFullYear();
+          if (!Number.isNaN(parsedYear)) setYear(parsedYear);
+        }
+      }
+
+      // Populate Matchups
+      const staged: StagedMatchup[] = resolvedMatchups.map((m) => ({
+        id: m.temp_id,
+        name: m.name,
+        slug: slugify(m.name),
+        match_format: m.match_format,
+        vocal_format: m.vocal_format,
+        primary_language: "Tagalog",
+        day_label: m.day_label || (extraction.is_multi_day ? "Day 1" : null),
+        division_id: null,
+        tournament_id: m.tournament_id || null,
+        tournament_stage: m.tournament_stage || null,
+        host_id: null,
+        guest_host_name: null,
+        winner: null,
+        is_promo: Boolean(m.is_promo),
+        is_tryout: Boolean(m.is_tryout),
+        sides: m.sides.map((s) => ({
+          team_side: s.team_side,
+          label: s.label || `Side ${s.team_side.toUpperCase()}`,
+          participants: s.participants.map((p) => ({
+            raw_name: p.raw_name,
+            emcee_id: p.matched_emcee_id || "",
+            emcee_name: p.matched_stage_name || p.raw_name,
+            confidence: p.confidence,
+            score: p.score,
+            suggestions: p.suggestions,
+          })),
+        })),
+      }));
+
+      setMatchups(staged);
+      setActiveBattleIndex(0);
+      setBattlesDayFilter("all");
+      setStep("review");
+      setActiveMainTab("battles");
+      setShowPosterSidebar(true);
+      toast.success(
+        `Poster analyzed! ${staged.length} battles and ${res.data.stats.matchedParticipants} emcees resolved.`
+      );
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error analyzing poster.";
+      toast.error(msg);
+    } finally {
+      setIsAnalyzing(false);
+    }
+  };
+
+  // Quick Draft Emcee Creation
+  const handleQuickCreateDraft = async (
+    matchupId: string,
+    sideIndex: number,
+    participantIndex: number,
+    rawName: string
+  ) => {
+    const key = `${matchupId}-s${sideIndex}-p${participantIndex}`;
+    setIsDrafting(key);
+
+    try {
+      const res = await createDraftEmceeAction(rawName);
+      if (!res.ok) {
+        toast.error(res.error || "Failed to create draft emcee.");
+        return;
+      }
+
+      const newEmcee = res.data;
+      toast.success(`Created draft emcee "${newEmcee.stage_name}"`);
+
+      setMatchups((prev) =>
+        prev.map((m) => {
+          if (m.id !== matchupId) return m;
+          const updatedSides = [...m.sides];
+          const targetSide = { ...updatedSides[sideIndex] };
+          const updatedParticipants = [...targetSide.participants];
+          updatedParticipants[participantIndex] = {
+            ...updatedParticipants[participantIndex],
+            emcee_id: newEmcee.id,
+            emcee_name: newEmcee.stage_name,
+            confidence: "high",
+            score: 0,
+          };
+          targetSide.participants = updatedParticipants;
+          updatedSides[sideIndex] = targetSide;
+
+          const sideNames = updatedSides
+            .map((s) => s.participants.map((p) => p.emcee_name || p.raw_name).join(" & "))
+            .filter(Boolean);
+          const newName = sideNames.length > 1 ? sideNames.join(" vs ") : m.name;
+
+          return { ...m, sides: updatedSides, name: newName };
+        })
+      );
+
+      mutate("dropdown-emcee-options");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error creating draft emcee.";
+      toast.error(msg);
+    } finally {
+      setIsDrafting(null);
+    }
+  };
+
+  // Add Partner to an existing side
+  const handleAddPartner = (matchupId: string, sideIndex: number) => {
+    setMatchups((prev) =>
+      prev.map((m) => {
+        if (m.id !== matchupId) return m;
+        const updatedSides = [...m.sides];
+        const targetSide = { ...updatedSides[sideIndex] };
+        targetSide.participants = [
+          ...targetSide.participants,
+          {
+            raw_name: "New Partner",
+            emcee_id: "",
+            emcee_name: "",
+            confidence: "unmatched",
+            score: 1,
+            suggestions: [],
+          },
+        ];
+        updatedSides[sideIndex] = targetSide;
+
+        let updatedFormat = m.match_format;
+        if (updatedSides.length === 2) {
+          const sideACount = updatedSides[0].participants.length;
+          const sideBCount = updatedSides[1].participants.length;
+          if (sideACount === 2 && sideBCount === 2) {
+            updatedFormat = "2v2";
+          } else if (sideACount !== sideBCount && (sideACount > 1 || sideBCount > 1)) {
+            updatedFormat = "handicap";
+          }
+        }
+
+        return { ...m, sides: updatedSides, match_format: updatedFormat };
+      })
+    );
+  };
+
+  // Remove participant from side
+  const handleRemoveParticipant = (
+    matchupId: string,
+    sideIndex: number,
+    participantIndex: number
+  ) => {
+    setMatchups((prev) =>
+      prev.map((m) => {
+        if (m.id !== matchupId) return m;
+        const updatedSides = [...m.sides];
+        const targetSide = { ...updatedSides[sideIndex] };
+        if (targetSide.participants.length <= 1) {
+          toast.error("A side must have at least one participant. Remove the entire side instead.");
+          return m;
+        }
+        targetSide.participants = targetSide.participants.filter(
+          (_, i) => i !== participantIndex
+        );
+        updatedSides[sideIndex] = targetSide;
+        return { ...m, sides: updatedSides };
+      })
+    );
+  };
+
+  // Add new opposing side (Side C, Side D...)
+  const handleAddSide = (matchupId: string) => {
+    setMatchups((prev) =>
+      prev.map((m) => {
+        if (m.id !== matchupId) return m;
+        const nextSideChar = String.fromCharCode(97 + m.sides.length);
+        const newSide: StagedSide = {
+          team_side: nextSideChar,
+          label: `Side ${nextSideChar.toUpperCase()}`,
+          participants: [
+            {
+              raw_name: `Competitor ${nextSideChar.toUpperCase()}`,
+              emcee_id: "",
+              emcee_name: "",
+              confidence: "unmatched",
+              score: 1,
+              suggestions: [],
+            },
+          ],
+        };
+        const updatedSides = [...m.sides, newSide];
+        const updatedFormat = updatedSides.length === 3 ? "3way" : "royal_rumble";
+        return { ...m, sides: updatedSides, match_format: updatedFormat };
+      })
+    );
+  };
+
+  // Remove an opposing side
+  const handleRemoveSide = (matchupId: string, sideIndex: number) => {
+    setMatchups((prev) =>
+      prev.map((m) => {
+        if (m.id !== matchupId) return m;
+        if (m.sides.length <= 2) {
+          toast.error("Battles require at least two opposing sides.");
+          return m;
+        }
+        const updatedSides = m.sides.filter((_, i) => i !== sideIndex);
+        const updatedFormat =
+          updatedSides.length === 2 ? "1v1" : updatedSides.length === 3 ? "3way" : "royal_rumble";
+        return { ...m, sides: updatedSides, match_format: updatedFormat };
+      })
+    );
+  };
+
+  // Change format preset for matchup
+  const handleFormatChange = (matchupId: string, newFormat: string) => {
+    setMatchups((prev) =>
+      prev.map((m) => {
+        if (m.id !== matchupId) return m;
+
+        let updatedSides = [...m.sides];
+
+        if (newFormat === "1v1") {
+          updatedSides = updatedSides.slice(0, 2).map((s) => ({
+            ...s,
+            participants: s.participants.slice(0, 1),
+          }));
+        } else if (newFormat === "2v2") {
+          updatedSides = updatedSides.slice(0, 2).map((s) => {
+            const p = [...s.participants];
+            if (p.length < 2) {
+              p.push({
+                raw_name: "Partner",
+                emcee_id: "",
+                emcee_name: "",
+                confidence: "unmatched",
+                score: 1,
+                suggestions: [],
+              });
+            }
+            return { ...s, participants: p.slice(0, 2) };
+          });
+        } else if (newFormat === "3way" && updatedSides.length < 3) {
+          updatedSides.push({
+            team_side: "c",
+            label: "Side C",
+            participants: [
+              {
+                raw_name: "Competitor C",
+                emcee_id: "",
+                emcee_name: "",
+                confidence: "unmatched",
+                score: 1,
+                suggestions: [],
+              },
+            ],
+          });
+        }
+
+        return { ...m, match_format: newFormat, sides: updatedSides };
+      })
+    );
+  };
+
+  // Add new battle to card
+  const handleAddNewBattle = () => {
+    const newId = `manual-${Date.now()}`;
+    const newBattle: StagedMatchup = {
+      id: newId,
+      name: "New Battle",
+      slug: "new-battle",
+      match_format: "1v1",
+      vocal_format: "a_cappella",
+      primary_language: "Tagalog",
+      day_label: isSplit
+        ? battlesDayFilter !== "all"
+          ? battlesDayFilter
+          : days[0]?.day_label || "Day 1"
+        : null,
+      division_id: null,
+      tournament_id: null,
+      tournament_stage: null,
+      host_id: null,
+      guest_host_name: null,
+      winner: null,
+      is_promo: false,
+      is_tryout: false,
+      sides: [
+        {
+          team_side: "a",
+          label: "Side A",
+          participants: [
+            {
+              raw_name: "Side A Emcee",
+              emcee_id: "",
+              emcee_name: "",
+              confidence: "unmatched",
+              score: 1,
+              suggestions: [],
+            },
+          ],
+        },
+        {
+          team_side: "b",
+          label: "Side B",
+          participants: [
+            {
+              raw_name: "Side B Emcee",
+              emcee_id: "",
+              emcee_name: "",
+              confidence: "unmatched",
+              score: 1,
+              suggestions: [],
+            },
+          ],
+        },
+      ],
+    };
+
+    setMatchups([...matchups, newBattle]);
+    setActiveBattleIndex(matchups.length);
+  };
+
+  // Delete battle from card
+  const handleDeleteBattle = (battleId: string) => {
+    const updated = matchups.filter((x) => x.id !== battleId);
+    setMatchups(updated);
+    if (activeBattleIndex >= updated.length) {
+      setActiveBattleIndex(Math.max(0, updated.length - 1));
+    }
+  };
+
+  // Submit and Bulk Persist to Database
+  const handleSubmit = async () => {
+    if (!eventName.trim()) {
+      toast.error("Please enter an event name in Event Details.");
+      setActiveMainTab("event");
+      return;
+    }
+
+    if (matchups.length === 0) {
+      toast.error("Please ensure at least one battle is staged.");
+      return;
+    }
+
+    setIsSubmitting(true);
+
+    const payload = {
+      event: {
+        name: eventName.trim(),
+        slug: slug.trim() || slugify(eventName),
+        organization_id: organizationId || null,
+        series_id: seriesId || null,
+        parent_event_id: parentEventId || null,
+        year: year ? Number(year) : null,
+        venue_name: venueName.trim() || null,
+        address: address.trim() || null,
+        google_maps_url: googleMapsUrl.trim() || null,
+        city: city.trim() || null,
+        country: country.trim() || "Philippines",
+        description: description.trim() || null,
+        status: eventStatus,
+      },
+      split_config: {
+        is_split: isSplit,
+        days: days.filter((d) => d.date.trim()),
+        single_date: singleDate || null,
+      },
+      battles: matchups.map((m) => {
+        const participants: Array<{ emcee_id: string; team_side: string; billed_as?: string }> =
+          [];
+
+        m.sides.forEach((side) => {
+          side.participants.forEach((p) => {
+            if (p.emcee_id) {
+              participants.push({
+                emcee_id: p.emcee_id,
+                team_side: side.team_side,
+                billed_as: p.raw_name,
+              });
+            }
+          });
+        });
+
+        return {
+          name: m.name,
+          slug: m.slug || slugify(m.name),
+          match_format: m.match_format,
+          vocal_format: m.vocal_format,
+          primary_language: m.primary_language || "Tagalog",
+          day_label: m.day_label,
+          division_id: m.division_id || null,
+          tournament_id: m.tournament_id || null,
+          tournament_stage: m.tournament_stage || null,
+          is_promo: m.is_promo,
+          is_tryout: m.is_tryout,
+          host_id: m.host_id || null,
+          guest_host_name: m.guest_host_name || null,
+          winner: m.winner || null,
+          status: eventStatus,
+          participants,
+        };
+      }),
+      poster_metadata: {
+        alt_text: `${eventName} official event poster`,
+        credit: "Official League Promotion",
+        source_url: "https://facebook.com",
+      },
+      logo_metadata: logoFile
+        ? {
+            alt_text: logoAlt.trim() || `${eventName} Official Logo`,
+            caption: logoCaption.trim() || null,
+            credit: logoCredit.trim() || "Official League Promotion",
+            source_url: logoSourceUrl.trim() || "https://facebook.com",
+          }
+        : undefined,
+    };
+
+    const formData = new FormData();
+    formData.set("payload_json", JSON.stringify(payload));
+    if (posterFile) {
+      formData.set("poster_image", posterFile);
+    }
+    if (logoFile) {
+      formData.set("logo_image", logoFile);
+    }
+
+    try {
+      const res = await bulkCreateEventFromPosterAction(formData);
+      if (!res.ok) {
+        toast.error(res.error || "Failed to save event.");
+        setIsSubmitting(false);
+        return;
+      }
+
+      toast.success(
+        `Event "${eventName}" with ${res.data.totalBattles} battles created successfully!`
+      );
+
+      mutate("admin-events");
+      mutate("admin-battles-v3");
+
+      if (onSuccess) {
+        onSuccess(res.data.parentEventId);
+      }
+      handleClose();
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Error saving event.";
+      toast.error(msg);
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  // Resolution metrics
+  const totalStagedParticipants = useMemo(() => {
+    return matchups.reduce((acc, m) => {
+      return acc + m.sides.reduce((sAcc, s) => sAcc + s.participants.length, 0);
+    }, 0);
+  }, [matchups]);
+
+  const resolvedParticipantsCount = useMemo(() => {
+    return matchups.reduce((acc, m) => {
+      return (
+        acc +
+        m.sides.reduce(
+          (sAcc, s) => sAcc + s.participants.filter((p) => Boolean(p.emcee_id)).length,
+          0
+        )
+      );
+    }, 0);
+  }, [matchups]);
+
+  // Filtered matchups for Battles tab
+  const displayedMatchups = useMemo(() => {
+    if (!isSplit || battlesDayFilter === "all") return matchups;
+    return matchups.filter(
+      (m) => (m.day_label || "").toLowerCase() === battlesDayFilter.toLowerCase()
+    );
+  }, [matchups, isSplit, battlesDayFilter]);
+
+  const activeBattle = matchups[activeBattleIndex] || null;
+
+  const currentFilteredIndex = useMemo(() => {
+    if (!activeBattle) return 0;
+    const idx = displayedMatchups.findIndex((m) => m.id === activeBattle.id);
+    return idx !== -1 ? idx : 0;
+  }, [displayedMatchups, activeBattle]);
+
+  // Stepper navigation
+  const onNextBattle = () => {
+    if (currentFilteredIndex < displayedMatchups.length - 1) {
+      const nextBattle = displayedMatchups[currentFilteredIndex + 1];
+      const globalIdx = matchups.findIndex((m) => m.id === nextBattle.id);
+      if (globalIdx !== -1) setActiveBattleIndex(globalIdx);
+    }
+  };
+
+  const onPrevBattle = () => {
+    if (currentFilteredIndex > 0) {
+      const prevBattle = displayedMatchups[currentFilteredIndex - 1];
+      const globalIdx = matchups.findIndex((m) => m.id === prevBattle.id);
+      if (globalIdx !== -1) setActiveBattleIndex(globalIdx);
+    }
+  };
+
+  const onSelectBattle = (battleId: string) => {
+    const idx = matchups.findIndex((m) => m.id === battleId);
+    if (idx !== -1) setActiveBattleIndex(idx);
+  };
+
+  const onFilterDay = (day: string) => {
+    setBattlesDayFilter(day);
+    const filtered =
+      day === "all"
+        ? matchups
+        : matchups.filter((m) => (m.day_label || "").toLowerCase() === day.toLowerCase());
+    if (filtered.length > 0) {
+      const newGlobalIdx = matchups.findIndex((m) => m.id === filtered[0].id);
+      if (newGlobalIdx !== -1) setActiveBattleIndex(newGlobalIdx);
+    }
+  };
+
+  return {
+    step,
+    setStep,
+    posterFile,
+    setPosterFile,
+    posterPreviewUrl,
+    setPosterPreviewUrl,
+    isAnalyzing,
+    isSubmitting,
+    isDrafting,
+    showPosterSidebar,
+    setShowPosterSidebar,
+    zoomLevel,
+    setZoomLevel,
+    activeMainTab,
+    setActiveMainTab,
+    eventSubTab,
+    setEventSubTab,
+    activeBattleIndex,
+    setActiveBattleIndex,
+    battlesDayFilter,
+    setBattlesDayFilter,
+    eventName,
+    setEventName,
+    slug,
+    setSlug,
+    isCustomSlug,
+    setIsCustomSlug,
+    organizationId,
+    setOrganizationId,
+    seriesId,
+    setSeriesId,
+    parentEventId,
+    setParentEventId,
+    year,
+    setYear,
+    eventStatus,
+    setEventStatus,
+    isSplit,
+    setIsSplit,
+    singleDate,
+    setSingleDate,
+    days,
+    setDays,
+    activeEventDayTab,
+    setActiveEventDayTab,
+    venueName,
+    setVenueName,
+    address,
+    setAddress,
+    city,
+    setCity,
+    country,
+    setCountry,
+    googleMapsUrl,
+    setGoogleMapsUrl,
+    description,
+    setDescription,
+    logoFile,
+    setLogoFile,
+    logoPreviewUrl,
+    setLogoPreviewUrl,
+    logoAlt,
+    setLogoAlt,
+    logoCaption,
+    setLogoCaption,
+    logoCredit,
+    setLogoCredit,
+    logoSourceUrl,
+    setLogoSourceUrl,
+    matchups,
+    setMatchups,
+    totalStagedParticipants,
+    resolvedParticipantsCount,
+    displayedMatchups,
+    activeBattle,
+    currentFilteredIndex,
+    handleClose,
+    handleFileSelect,
+    handleLogoSelect,
+    handleAnalyze,
+    handleQuickCreateDraft,
+    handleAddPartner,
+    handleRemoveParticipant,
+    handleAddSide,
+    handleRemoveSide,
+    handleFormatChange,
+    handleAddNewBattle,
+    handleDeleteBattle,
+    handleSubmit,
+    onNextBattle,
+    onPrevBattle,
+    onSelectBattle,
+    onFilterDay,
+  };
+}

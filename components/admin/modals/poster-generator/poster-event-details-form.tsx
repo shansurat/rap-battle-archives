@@ -1,0 +1,451 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Label } from "@/components/ui/label";
+import { Input } from "@/components/ui/input";
+import { Textarea } from "@/components/ui/textarea";
+import { RefreshCw } from "lucide-react";
+import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
+import EventSeriesDropdown from "@/components/admin/fields/event-series-dropdown";
+import EventDropdown from "@/components/admin/fields/event-dropdown";
+import DatepickerField from "@/components/admin/fields/datepicker-field";
+import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
+import { AdminImageDropzone } from "@/components/admin/forms/admin-image-dropzone";
+import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { slugify } from "./types";
+
+interface PosterEventDetailsFormProps {
+  eventName: string;
+  setEventName: (val: string) => void;
+  organizationId: string;
+  setOrganizationId: (val: string) => void;
+  seriesId: string;
+  setSeriesId: (val: string) => void;
+  parentEventId: string;
+  setParentEventId: (val: string) => void;
+  singleDate: string;
+  setSingleDate: (val: string) => void;
+  year: number | "";
+  setYear: (val: number | "") => void;
+  venueName: string;
+  setVenueName: (val: string) => void;
+  address: string;
+  setAddress: (val: string) => void;
+  city: string;
+  setCity: (val: string) => void;
+  country: string;
+  setCountry: (val: string) => void;
+  googleMapsUrl: string;
+  setGoogleMapsUrl: (val: string) => void;
+  description: string;
+  setDescription: (val: string) => void;
+  logoPreviewUrl: string | null;
+  onLogoSelect: (file: File) => void;
+  onRemoveLogo: () => void;
+  logoAlt: string;
+  setLogoAlt: (val: string) => void;
+  logoCaption: string;
+  setLogoCaption: (val: string) => void;
+  logoCredit: string;
+  setLogoCredit: (val: string) => void;
+  logoSourceUrl: string;
+  setLogoSourceUrl: (val: string) => void;
+  slug: string;
+  setSlug: (val: string) => void;
+  setIsCustomSlug: (val: boolean) => void;
+  eventStatus: "published" | "draft" | "unlisted";
+  setEventStatus: (val: "published" | "draft" | "unlisted") => void;
+}
+
+export function PosterEventDetailsForm({
+  eventName,
+  setEventName,
+  organizationId,
+  setOrganizationId,
+  seriesId,
+  setSeriesId,
+  parentEventId,
+  setParentEventId,
+  singleDate,
+  setSingleDate,
+  year,
+  setYear,
+  venueName,
+  setVenueName,
+  address,
+  setAddress,
+  city,
+  setCity,
+  country,
+  setCountry,
+  googleMapsUrl,
+  setGoogleMapsUrl,
+  description,
+  setDescription,
+  logoPreviewUrl,
+  onLogoSelect,
+  onRemoveLogo,
+  logoAlt,
+  setLogoAlt,
+  logoCaption,
+  setLogoCaption,
+  logoCredit,
+  setLogoCredit,
+  logoSourceUrl,
+  setLogoSourceUrl,
+  slug,
+  setSlug,
+  setIsCustomSlug,
+  eventStatus,
+  setEventStatus,
+}: PosterEventDetailsFormProps) {
+  const [isLogoDragging, setIsLogoDragging] = useState(false);
+  const logoInputRef = useRef<HTMLInputElement | null>(null);
+
+  return (
+    <div className=" mx-auto w-full px-6 py-5 space-y-10">
+      {/* Top Grid (NO HEADING, starts immediately matching EventForm) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* Event Name */}
+        <div className="space-y-1.5">
+          <Label htmlFor="event_name" className="text-neutral-300 text-sm">
+            Event Name <span className="text-neutral-300">*</span>
+          </Label>
+          <Input
+            id="event_name"
+            value={eventName}
+            onChange={(e) => setEventName(e.target.value)}
+            placeholder="e.g. Isabuhay 2025 Finals"
+            className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+          />
+        </div>
+
+        {/* Organization */}
+        <div className="space-y-1.5">
+          <Label htmlFor="organization_id" className="text-neutral-300 text-sm">
+            Organization <span className="text-neutral-300">*</span>
+          </Label>
+          <LeagueDropdown
+            id="organization_id"
+            value={organizationId}
+            onValueChange={(val: string) => {
+              setOrganizationId(val);
+              setSeriesId("");
+            }}
+            placeholder="Select organization"
+          />
+        </div>
+
+        {/* Date */}
+        <div className="space-y-1.5">
+          <Label htmlFor="date" className="text-neutral-300 text-sm">
+            Date
+          </Label>
+          <DatepickerField
+            id="date"
+            value={singleDate}
+            onChange={(d) => {
+              setSingleDate(d);
+              if (d) {
+                const yr = new Date(d).getFullYear();
+                if (!Number.isNaN(yr)) setYear(yr);
+              }
+            }}
+            placeholder="March 17, 2026"
+          />
+        </div>
+
+        {/* Year */}
+        <div className="space-y-1.5">
+          <Label htmlFor="year" className="text-neutral-300 text-sm">
+            Year
+          </Label>
+          <Input
+            id="year"
+            type="number"
+            value={year}
+            onChange={(e) => setYear(e.target.value ? Number(e.target.value) : "")}
+            placeholder="e.g. 2024"
+            className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+          />
+        </div>
+
+        {/* Series */}
+        <div className="space-y-1.5">
+          <Label htmlFor="series_id" className="text-neutral-300 text-sm">
+            Series
+          </Label>
+          <EventSeriesDropdown
+            id="series_id"
+            value={seriesId}
+            leagueId={organizationId}
+            disabled={!!parentEventId}
+            onValueChange={(val: string) => setSeriesId(val)}
+          />
+        </div>
+
+        {/* Parent Event */}
+        <div className="space-y-1.5">
+          <Label htmlFor="parent_event_id" className="text-neutral-300 text-sm">
+            Parent Event
+          </Label>
+          <EventDropdown
+            id="parent_event_id"
+            value={parentEventId}
+            onValueChange={(val: string) => setParentEventId(val)}
+          />
+        </div>
+      </div>
+
+      {/* Section 2: Venue (NO ICON, pure typography matching EventForm) */}
+      <section className="space-y-6">
+        <div className="border-b border-neutral-800 pb-2">
+          <h2 className="text-base font-semibold text-neutral-100">Venue</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <div className="space-y-1.5">
+            <Label htmlFor="venue_name" className="text-neutral-300 text-sm">
+              Venue Name
+            </Label>
+            <Input
+              id="venue_name"
+              value={venueName}
+              onChange={(e) => setVenueName(e.target.value)}
+              placeholder="e.g. B-Side"
+              className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="address" className="text-neutral-300 text-sm">
+              Address
+            </Label>
+            <Input
+              id="address"
+              value={address}
+              onChange={(e) => setAddress(e.target.value)}
+              placeholder="e.g. 123 Tomas Morato Ave"
+              className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="city" className="text-neutral-300 text-sm">
+              City
+            </Label>
+            <Input
+              id="city"
+              value={city}
+              onChange={(e) => setCity(e.target.value)}
+              placeholder="e.g. Quezon City"
+              className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+            />
+          </div>
+
+          <div className="space-y-1.5">
+            <Label htmlFor="country" className="text-neutral-300 text-sm">
+              Country
+            </Label>
+            <Input
+              id="country"
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              placeholder="Philippines"
+              className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+            />
+          </div>
+
+          <div className="space-y-1.5 md:col-span-2">
+            <Label htmlFor="google_maps_url" className="text-neutral-300 text-sm">
+              Google Maps URL
+            </Label>
+            <Input
+              id="google_maps_url"
+              type="url"
+              value={googleMapsUrl}
+              onChange={(e) => setGoogleMapsUrl(e.target.value)}
+              placeholder="https://maps.google.com/..."
+              className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+            />
+          </div>
+        </div>
+      </section>
+
+      {/* Section 3: Description (NO ICON, pure typography matching EventForm) */}
+      <section className="space-y-6">
+        <div className="border-b border-neutral-800 pb-2">
+          <h2 className="text-base font-semibold text-neutral-100">Description</h2>
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="description" className="text-neutral-300 text-sm">
+            Event Description
+          </Label>
+          <Textarea
+            id="description"
+            value={description}
+            onChange={(e) => setDescription(e.target.value)}
+            placeholder="Add event context, format, and notable details..."
+            className="min-h-[120px] border-neutral-800 bg-neutral-900 text-neutral-100 rounded-none text-sm"
+          />
+        </div>
+      </section>
+
+      {/* Section 4: Logo (NO ICON, pure typography matching EventForm) */}
+      <section className="space-y-6">
+        <div className="border-b border-neutral-800 pb-2">
+          <h2 className="text-base font-semibold text-neutral-100">Logo</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <AdminImageDropzone
+            previewUrl={logoPreviewUrl}
+            inputRef={logoInputRef}
+            isDragging={isLogoDragging}
+            setIsDragging={setIsLogoDragging}
+            onFileSelect={onLogoSelect}
+            onRemove={onRemoveLogo}
+            aspectRatio="aspect-square"
+            helperText="Drag and drop logo here, or click to browse."
+            description="Use a clean square logo for best table and sheet presentation."
+            inputId="event_logo_input"
+          />
+
+          <div className="space-y-5">
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="logo_alt"
+                className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
+              >
+                Alt Text
+              </Label>
+              <Input
+                id="logo_alt"
+                value={logoAlt}
+                onChange={(e) => setLogoAlt(e.target.value)}
+                placeholder="Description of the logo"
+                disabled={!logoPreviewUrl}
+                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-40"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="logo_caption"
+                className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
+              >
+                Caption
+              </Label>
+              <Input
+                id="logo_caption"
+                value={logoCaption}
+                onChange={(e) => setLogoCaption(e.target.value)}
+                placeholder="e.g. Event official logo"
+                disabled={!logoPreviewUrl}
+                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-40"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="logo_credit"
+                className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
+              >
+                Credit {logoPreviewUrl && <span className="text-neutral-300">*</span>}
+              </Label>
+              <Input
+                id="logo_credit"
+                value={logoCredit}
+                onChange={(e) => setLogoCredit(e.target.value)}
+                placeholder="Designer or source credit"
+                disabled={!logoPreviewUrl}
+                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-40"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="logo_source_url"
+                className={`text-sm ${!logoPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
+              >
+                Source URL {logoPreviewUrl && <span className="text-neutral-300">*</span>}
+              </Label>
+              <Input
+                id="logo_source_url"
+                type="url"
+                value={logoSourceUrl}
+                onChange={(e) => setLogoSourceUrl(e.target.value)}
+                placeholder="https://..."
+                disabled={!logoPreviewUrl}
+                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-40"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 5: Publishing Details (AT THE VERY END, matches EventForm) */}
+      <section className="space-y-6">
+        <div className="border-b border-neutral-800 pb-2">
+          <h2 className="text-base font-semibold text-neutral-100">Publishing Details</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          {/* Slug Field */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="event_slug" className="text-neutral-300 text-sm">
+                Slug <span className="text-neutral-300">*</span>
+              </Label>
+              <button
+                type="button"
+                onClick={() => {
+                  setIsCustomSlug(false);
+                  setSlug(slugify(eventName));
+                }}
+                className="text-[10px] text-neutral-500 hover:text-neutral-300 font-mono flex items-center gap-1"
+                title="Reset auto-generated slug"
+              >
+                <RefreshCw size={10} /> Auto-generate
+              </button>
+            </div>
+            <InputGroup className="h-11 overflow-hidden border-neutral-800 bg-neutral-900 rounded-none">
+              <InputGroupAddon
+                align="inline-start"
+                className="pl-3 pr-0 font-normal text-sm text-neutral-600"
+              >
+                /events/
+              </InputGroupAddon>
+              <InputGroupInput
+                id="event_slug"
+                value={slug}
+                onChange={(e) => {
+                  setIsCustomSlug(true);
+                  setSlug(slugify(e.target.value));
+                }}
+                placeholder="isabuhay-2025-finals"
+                className="pl-0 pr-3 text-white placeholder:text-neutral-500 font-mono text-sm"
+              />
+            </InputGroup>
+            <p className="text-xs text-neutral-500">Unique URL slug for this event.</p>
+          </div>
+
+          {/* Status Dropdown */}
+          <div className="space-y-1.5">
+            <Label htmlFor="event_status" className="text-neutral-300 text-sm">
+              Status
+            </Label>
+            <PublishedStatusDropdown
+              id="event_status"
+              value={eventStatus}
+              onValueChange={(val) =>
+                setEventStatus(val as "published" | "draft" | "unlisted")
+              }
+            />
+            <p className="text-xs text-neutral-500">Public visibility of the event.</p>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}

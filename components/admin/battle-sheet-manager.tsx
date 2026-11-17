@@ -231,15 +231,15 @@ export function BattleSheetManager() {
                     <button
                       type="button"
                       disabled={isDeleting}
-                    onClick={handleDelete}
-                    className="rounded-none h-9 w-9 flex items-center justify-center opacity-40 transition-all hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-300 hover:bg-white text-black/10 shrink-0 disabled:opacity-20"
-                    title="Delete Battle"
-                  >
-                    {isDeleting ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Trash2 size={16} />
-                    )}
+                      onClick={handleDelete}
+                      className="rounded-none h-9 w-9 flex items-center justify-center transition-all border border-red-900/50 bg-red-950/20 text-red-400 hover:bg-red-900/40 hover:text-red-200 hover:border-red-700 shrink-0 disabled:opacity-20"
+                      title="Delete Battle"
+                    >
+                      {isDeleting ? (
+                        <Loader2 className="h-4 w-4 animate-spin text-red-400" />
+                      ) : (
+                        <Trash2 size={16} />
+                      )}
                     </button>
                   </>
                 )}

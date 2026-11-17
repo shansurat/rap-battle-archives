@@ -371,10 +371,10 @@ export function EmceeSheetManager() {
                       type="button"
                       onClick={handleDeleteEmcee}
                       disabled={isDeleting}
-                      className={`rounded-none h-9 w-9 flex items-center justify-center transition-all shrink-0 ${
+                      className={`rounded-none h-9 w-9 flex items-center justify-center transition-all shrink-0 border ${
                         deleteConfirm
-                          ? "opacity-100 bg-white text-black/20 text-neutral-400 hover:bg-white text-black/30"
-                          : "opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-neutral-400"
+                          ? "border-red-600 bg-red-950/60 text-red-200 hover:bg-red-900/60"
+                          : "border-red-900/40 bg-red-950/20 text-red-400 hover:bg-red-900/40 hover:text-red-200 hover:border-red-700"
                       }`}
                       title={deleteConfirm ? "Click again to confirm delete" : "Delete emcee"}
                     >

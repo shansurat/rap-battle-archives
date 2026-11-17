@@ -857,7 +857,7 @@ export default function CrewsManagementPage() {
                 <Button
                   type="button"
                   variant="outline"
-                  className="border-purple-500/40 text-neutral-400 hover:bg-white text-black/10 hover:text-purple-300"
+                  className="rounded-none border-red-900/50 bg-red-950/20 text-red-400 hover:bg-red-900/40 hover:text-red-200 hover:border-red-700 transition-colors text-xs"
                   onClick={() => setDeleteConfirmOpen(true)}
                   disabled={isDeleting}
                 >

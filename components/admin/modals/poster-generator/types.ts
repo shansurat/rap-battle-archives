@@ -1,0 +1,98 @@
+export interface StagedParticipant {
+  raw_name: string;
+  emcee_id: string;
+  emcee_name: string;
+  confidence: "high" | "medium" | "unmatched";
+  score: number;
+  suggestions: Array<{ id: string; stage_name: string; slug: string; score: number }>;
+}
+
+export interface StagedSide {
+  team_side: string; // "a", "b", "c", "d", "e", "f"
+  label: string;
+  participants: StagedParticipant[];
+}
+
+export interface StagedMatchup {
+  id: string;
+  name: string;
+  slug?: string;
+  match_format: string;
+  vocal_format: string;
+  primary_language?: string;
+  day_label: string | null;
+  division_id: string | null;
+  tournament_id: string | null;
+  tournament_stage: string | null;
+  host_id: string | null;
+  guest_host_name: string | null;
+  winner: string[] | null;
+  is_promo: boolean;
+  is_tryout: boolean;
+  sides: StagedSide[];
+}
+
+export interface PosterEventGeneratorModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onSuccess?: (eventId: string) => void;
+}
+
+export const SIDE_ACCENTS: Record<
+  string,
+  { border: string; text: string; dot: string; label: string }
+> = {
+  a: { border: "border-blue-500", text: "text-blue-400", dot: "bg-blue-500", label: "Side A" },
+  b: { border: "border-purple-500", text: "text-purple-400", dot: "bg-purple-500", label: "Side B" },
+  c: { border: "border-emerald-500", text: "text-emerald-400", dot: "bg-emerald-500", label: "Side C" },
+  d: { border: "border-amber-500", text: "text-amber-400", dot: "bg-amber-500", label: "Side D" },
+  e: { border: "border-pink-500", text: "text-pink-400", dot: "bg-pink-500", label: "Side E" },
+  f: { border: "border-cyan-500", text: "text-cyan-400", dot: "bg-cyan-500", label: "Side F" },
+};
+
+export function getSideAccent(teamSide: string) {
+  const clean = teamSide.toLowerCase().trim();
+  return (
+    SIDE_ACCENTS[clean] || {
+      border: "border-neutral-500",
+      text: "text-neutral-400",
+      dot: "bg-neutral-500",
+      label: `Side ${teamSide.toUpperCase()}`,
+    }
+  );
+}
+
+export const MATCH_FORMAT_OPTIONS = [
+  { value: "1v1", label: "1v1" },
+  { value: "2v2", label: "2v2" },
+  { value: "handicap", label: "Handicap" },
+  { value: "3way", label: "3-Way" },
+  { value: "royal_rumble", label: "Royal Rumble" },
+  { value: "3v3", label: "3v3" },
+  { value: "5v5", label: "5v5" },
+];
+
+export const VOCAL_FORMAT_OPTIONS = [
+  { value: "a_cappella", label: "A Cappella" },
+  { value: "beat", label: "On Beat" },
+];
+
+export const TOURNAMENT_STAGE_PRESETS = [
+  "Finals",
+  "Semifinals",
+  "Quarterfinals",
+  "Round 1",
+  "Round 2",
+  "Round 3",
+  "Preliminaries",
+  "Play-in",
+];
+
+export function slugify(text: string): string {
+  return text
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, "")
+    .replace(/[\s_-]+/g, "-")
+    .replace(/^-+|-+$/g, "");
+}

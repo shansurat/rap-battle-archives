@@ -53,11 +53,16 @@ export interface BulkPosterBattlePayload {
   slug: string;
   match_format: string;
   vocal_format: string;
+  primary_language?: string | null;
   day_label?: string | null;
+  division_id?: string | null;
   tournament_id?: string | null;
   tournament_stage?: string | null;
   is_promo?: boolean;
   is_tryout?: boolean;
+  host_id?: string | null;
+  guest_host_name?: string | null;
+  winner?: string[] | null;
   status: "published" | "draft" | "unlisted";
   participants: Array<{
     emcee_id: string;
@@ -71,10 +76,15 @@ export interface BulkCreateEventPosterPayload {
     name: string;
     slug?: string | null;
     organization_id?: string | null;
+    series_id?: string | null;
+    parent_event_id?: string | null;
+    year?: number | null;
     venue_name?: string | null;
-    city?: string | null;
     address?: string | null;
+    google_maps_url?: string | null;
+    city?: string | null;
     country?: string | null;
+    description?: string | null;
     status: "published" | "draft" | "unlisted";
   };
   split_config: {
@@ -87,6 +97,12 @@ export interface BulkCreateEventPosterPayload {
   };
   battles: BulkPosterBattlePayload[];
   poster_metadata?: {
+    credit?: string;
+    source_url?: string;
+    alt_text?: string;
+    caption?: string;
+  };
+  logo_metadata?: {
     credit?: string;
     source_url?: string;
     alt_text?: string;
@@ -297,9 +313,10 @@ export async function bulkCreateEventFromPosterAction(
 
     const payload: BulkCreateEventPosterPayload = JSON.parse(String(rawPayload));
     const posterFile = formData.get("poster_image") as File | null;
+    const logoFile = formData.get("logo_image") as File | null;
     const supabase = await createClient();
 
-    const { event, split_config, battles, poster_metadata } = payload;
+    const { event, split_config, battles, poster_metadata, logo_metadata } = payload;
     if (!event.name?.trim()) {
       return { ok: false, error: "Event name is required." };
     }
@@ -312,13 +329,17 @@ export async function bulkCreateEventFromPosterAction(
       event_name: event.name.trim(),
       slug: baseSlug,
       organization_id: event.organization_id || null,
+      series_id: event.series_id || null,
       venue_name: event.venue_name || null,
       city: event.city || null,
       address: event.address || null,
       country: event.country || "Philippines",
+      google_maps_url: event.google_maps_url || null,
+      description: event.description || null,
+      year: event.year || (split_config.single_date ? new Date(split_config.single_date).getFullYear() : null),
       date: split_config.is_split ? (split_config.days[0]?.date || null) : (split_config.single_date || null),
       status: event.status || "published",
-      parent_event_id: null,
+      parent_event_id: event.parent_event_id || null,
     };
 
     const { data: parentEvent, error: parentErr } = await supabase
@@ -377,6 +398,51 @@ export async function bulkCreateEventFromPosterAction(
         }
       } else {
         console.warn("Poster upload failed (continuing event creation):", uploadError);
+      }
+    }
+
+    // 3b. Handle Logo File Upload if provided
+    let logoImageId: string | null = null;
+    if (logoFile && logoFile.size > 0) {
+      const sanitizedLogoName = sanitizeForStorageFileName(`${event.name}-logo`) || `${parentEventId}-logo`;
+      const logoExt = logoFile.name.split(".").pop()?.toLowerCase() || "webp";
+      const logoStoragePath = `events/${parentEventId}/logo/${sanitizedLogoName}.${logoExt}`;
+
+      const { error: logoUploadErr } = await supabase.storage
+        .from("images")
+        .upload(logoStoragePath, logoFile, {
+          contentType: logoFile.type || "image/webp",
+          upsert: true,
+        });
+
+      if (!logoUploadErr) {
+        const { data: publicUrlData } = supabase.storage.from("images").getPublicUrl(logoStoragePath);
+        const { data: logoRecord, error: logoErr } = await supabase
+          .from("images")
+          .upsert(
+            [
+              {
+                file_name: `${sanitizedLogoName}.${logoExt}`,
+                storage_path: logoStoragePath,
+                public_url: `${publicUrlData.publicUrl}?v=${Date.now()}`,
+                file_size_bytes: logoFile.size,
+                alt_text: logo_metadata?.alt_text || `${event.name} Official Logo`,
+                caption: logo_metadata?.caption || null,
+                credit: logo_metadata?.credit || "Official League Promotion",
+                source_url: logo_metadata?.source_url || "https://facebook.com",
+              },
+            ],
+            { onConflict: "storage_path" }
+          )
+          .select("id")
+          .single();
+
+        if (!logoErr && logoRecord) {
+          logoImageId = logoRecord.id;
+          await supabase.from("events").update({ logo_id: logoImageId }).eq("id", parentEventId);
+        }
+      } else {
+        console.warn("Logo upload failed (continuing event creation):", logoUploadErr);
       }
     }
 
@@ -451,9 +517,13 @@ export async function bulkCreateEventFromPosterAction(
         event_id: assignedEventId,
         match_format: b.match_format || "1v1",
         vocal_format: b.vocal_format || "a_cappella",
-        primary_language: "Tagalog",
+        primary_language: b.primary_language || "Tagalog",
         is_promo: Boolean(b.is_promo),
         is_tryout: Boolean(b.is_tryout),
+        division_id: b.division_id || null,
+        host_id: b.host_id || null,
+        guest_host_name: b.guest_host_name || null,
+        winner: b.winner || null,
         status: b.status || "published",
       };
 
