@@ -2,6 +2,7 @@ export interface StagedParticipant {
   raw_name: string;
   emcee_id: string;
   emcee_name: string;
+  is_unofficial?: boolean;
   confidence: "high" | "medium" | "unmatched";
   score: number;
   suggestions: Array<{ id: string; stage_name: string; slug: string; score: number }>;
@@ -17,6 +18,7 @@ export interface StagedMatchup {
   id: string;
   name: string;
   slug?: string;
+  status?: "published" | "draft" | "unlisted";
   match_format: string;
   vocal_format: string;
   primary_language?: string;
@@ -29,7 +31,28 @@ export interface StagedMatchup {
   winner: string[] | null;
   is_promo: boolean;
   is_tryout: boolean;
+  cover_image_file?: File | null;
+  cover_image_preview_url?: string | null;
+  cover_image_alt?: string;
+  cover_image_caption?: string;
+  cover_image_credit?: string;
+  cover_image_source_url?: string;
   sides: StagedSide[];
+}
+
+export function getStagedBattleTitle(battle: StagedMatchup): string {
+  if (battle.name?.trim()) return battle.name.trim();
+  const sideNames = battle.sides
+    .map((s) =>
+      s.participants
+        .map((p) => p.emcee_name || p.raw_name)
+        .filter(Boolean)
+        .join(" & ")
+    )
+    .filter(Boolean);
+  return sideNames.length > 1
+    ? sideNames.join(" vs ")
+    : sideNames[0] || "Untitled Battle";
 }
 
 export interface StagedDayEvent {

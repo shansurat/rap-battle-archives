@@ -89,14 +89,14 @@ export function PosterDayDetailsForm({
       : currentDay.date
         ? new Date(currentDay.date).getFullYear()
         : parentYear;
-  const childVenue = currentDay.venue_name ?? parentVenueName;
-  const childAddress = currentDay.address ?? parentAddress;
-  const childCity = currentDay.city ?? parentCity;
-  const childCountry = currentDay.country ?? parentCountry ?? "Philippines";
-  const childMapsUrl = currentDay.google_maps_url ?? parentGoogleMapsUrl;
-  const childDescription = currentDay.description ?? parentDescription ?? "";
-  const childLogoPreview = currentDay.logo_preview_url ?? parentLogoPreviewUrl;
-  const childPosterPreview = currentDay.poster_preview_url ?? parentPosterPreviewUrl;
+  const childVenue = currentDay.venue_name ?? "";
+  const childAddress = currentDay.address ?? "";
+  const childCity = currentDay.city ?? "";
+  const childCountry = currentDay.country ?? "Philippines";
+  const childMapsUrl = currentDay.google_maps_url ?? "";
+  const childDescription = currentDay.description ?? "";
+  const childLogoPreview = currentDay.logo_preview_url ?? null;
+  const childPosterPreview = currentDay.poster_preview_url ?? null;
   const childStatus = currentDay.status ?? parentStatus ?? "published";
 
   const assignedBattlesCount = matchups.filter(
@@ -214,17 +214,6 @@ export function PosterDayDetailsForm({
               className="h-8 w-28 bg-neutral-900 border-neutral-800 text-white text-xs rounded-none font-semibold"
             />
           </div>
-
-          {days.length > 1 && (
-            <button
-              type="button"
-              onClick={() => onRemoveDay(dayIndex)}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-none border border-red-900/50 bg-red-950/20 text-red-400 hover:bg-red-900/40 hover:text-red-200 hover:border-red-700 transition-colors text-xs font-mono"
-            >
-              <Trash2 size={13} />
-              <span>Remove Day</span>
-            </button>
-          )}
         </div>
       </div>
 
@@ -233,21 +222,26 @@ export function PosterDayDetailsForm({
         {/* Event Name */}
         <div className="space-y-1.5">
           <Label htmlFor="sub_event_name" className="text-neutral-300 text-sm">
-            Event Name <span className="text-neutral-300">*</span>
+            Event Name
           </Label>
           <Input
             id="sub_event_name"
-            value={childName}
+            value={currentDay.custom_name || ""}
             onChange={(e) => {
               const val = e.target.value;
               updateCurrentDay({
                 custom_name: val,
-                slug: currentDay.is_custom_slug ? currentDay.slug : slugify(val),
+                slug: currentDay.is_custom_slug
+                  ? currentDay.slug
+                  : slugify(val || defaultDayName),
               });
             }}
-            placeholder="e.g. Ahon (Day 1)"
+            placeholder={`e.g. ${defaultDayName}`}
             className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
           />
+          <p className="text-[11px] text-neutral-500">
+            Defaults to <span className="font-mono text-neutral-400">{defaultDayName}</span> if left blank.
+          </p>
         </div>
 
         {/* Organization */}
@@ -454,7 +448,7 @@ export function PosterDayDetailsForm({
             helperText={
               currentDay.logo_preview_url
                 ? "Custom logo for this day."
-                : "Inheriting parent logo. Drop or click to override."
+                : "Drop or click to upload day-specific logo (optional)."
             }
             description="Use a clean square logo for best table and sheet presentation."
             inputId={`sub_event_logo_input_${dayIndex}`}
@@ -467,7 +461,7 @@ export function PosterDayDetailsForm({
               </Label>
               <Input
                 id="sub_logo_alt"
-                value={currentDay.logo_alt ?? `${childName} Logo`}
+                value={currentDay.logo_alt ?? ""}
                 onChange={(e) => updateCurrentDay({ logo_alt: e.target.value })}
                 placeholder="Description of the logo"
                 className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
@@ -493,7 +487,7 @@ export function PosterDayDetailsForm({
               </Label>
               <Input
                 id="sub_logo_credit"
-                value={currentDay.logo_credit ?? "Official League Promotion"}
+                value={currentDay.logo_credit ?? ""}
                 onChange={(e) => updateCurrentDay({ logo_credit: e.target.value })}
                 placeholder="Designer or source credit"
                 className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
@@ -507,7 +501,7 @@ export function PosterDayDetailsForm({
               <Input
                 id="sub_logo_source_url"
                 type="url"
-                value={currentDay.logo_source_url ?? "https://facebook.com"}
+                value={currentDay.logo_source_url ?? ""}
                 onChange={(e) => updateCurrentDay({ logo_source_url: e.target.value })}
                 placeholder="https://..."
                 className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
@@ -540,7 +534,7 @@ export function PosterDayDetailsForm({
             helperText={
               currentDay.poster_preview_url
                 ? "Custom poster for this day."
-                : "Inheriting parent poster. Drop or click to override."
+                : "Drop or click to upload day-specific poster (optional)."
             }
             description="Recommended ratio: 4:5 for poster and social previews."
             inputId={`sub_event_poster_input_${dayIndex}`}
@@ -553,7 +547,7 @@ export function PosterDayDetailsForm({
               </Label>
               <Input
                 id="sub_poster_alt"
-                value={currentDay.poster_alt ?? `${childName} Poster`}
+                value={currentDay.poster_alt ?? ""}
                 onChange={(e) => updateCurrentDay({ poster_alt: e.target.value })}
                 placeholder="Description of the poster"
                 className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
@@ -566,7 +560,7 @@ export function PosterDayDetailsForm({
               </Label>
               <Input
                 id="sub_poster_caption"
-                value={currentDay.poster_caption ?? "Official day poster"}
+                value={currentDay.poster_caption ?? ""}
                 onChange={(e) => updateCurrentDay({ poster_caption: e.target.value })}
                 placeholder="e.g. Official day poster"
                 className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
@@ -579,7 +573,7 @@ export function PosterDayDetailsForm({
               </Label>
               <Input
                 id="sub_poster_credit"
-                value={currentDay.poster_credit ?? "Official League Promotion"}
+                value={currentDay.poster_credit ?? ""}
                 onChange={(e) => updateCurrentDay({ poster_credit: e.target.value })}
                 placeholder="Designer or source credit"
                 className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
@@ -593,7 +587,7 @@ export function PosterDayDetailsForm({
               <Input
                 id="sub_poster_source_url"
                 type="url"
-                value={currentDay.poster_source_url ?? "https://facebook.com"}
+                value={currentDay.poster_source_url ?? ""}
                 onChange={(e) => updateCurrentDay({ poster_source_url: e.target.value })}
                 placeholder="https://..."
                 className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"

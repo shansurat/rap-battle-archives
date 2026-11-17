@@ -2,13 +2,14 @@
 
 import { useRef, useState } from "react";
 import Image from "next/image";
-import { ZoomIn, ZoomOut, RotateCcw } from "lucide-react";
+import { ZoomIn, ZoomOut, RotateCcw, X } from "lucide-react";
 
 interface PosterSidebarViewerProps {
   previewUrl: string | null;
   zoomLevel: number;
   setZoomLevel: React.Dispatch<React.SetStateAction<number>>;
   onFileSelect: (file: File) => void;
+  onClose?: () => void;
 }
 
 export function PosterSidebarViewer({
@@ -16,12 +17,13 @@ export function PosterSidebarViewer({
   zoomLevel,
   setZoomLevel,
   onFileSelect,
+  onClose,
 }: PosterSidebarViewerProps) {
   const [isSidebarDragging, setIsSidebarDragging] = useState(false);
   const changeImageInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
-    <div className="w-[340px] xl:w-[400px] h-full flex flex-col bg-black shrink-0 transition-all">
+    <div className="w-full h-full flex flex-col bg-black shrink-0 transition-all">
       <div className="px-4 py-2.5 border-b border-neutral-800 bg-neutral-950 flex items-center justify-between text-xs text-neutral-400">
         <div className="flex items-center gap-2">
           <span className="font-mono text-[11px] uppercase tracking-wider text-neutral-300 font-semibold">
@@ -74,6 +76,16 @@ export function PosterSidebarViewer({
           >
             <RotateCcw size={12} />
           </button>
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              className="p-1 border border-neutral-800 bg-neutral-900 hover:bg-neutral-800 hover:text-white text-neutral-400 ml-1"
+              title="Close Reference Dock"
+            >
+              <X size={12} />
+            </button>
+          )}
         </div>
       </div>
 
@@ -104,7 +116,7 @@ export function PosterSidebarViewer({
           isSidebarDragging ? "ring-2 ring-inset ring-purple-500 bg-purple-950/20" : ""
         }`}
       >
-        {previewUrl && (
+        {previewUrl ? (
           <div
             className="relative transition-transform duration-100 ease-out origin-top shadow-2xl"
             style={{
@@ -120,7 +132,19 @@ export function PosterSidebarViewer({
               fill
               className="object-contain select-none"
               priority
+              unoptimized
             />
+          </div>
+        ) : (
+          <div className="flex flex-col items-center justify-center h-full text-center p-6 text-neutral-500">
+            <p className="text-xs">No poster uploaded</p>
+            <button
+              type="button"
+              onClick={() => changeImageInputRef.current?.click()}
+              className="mt-2 text-xs text-neutral-300 underline font-mono"
+            >
+              Upload Poster
+            </button>
           </div>
         )}
       </div>

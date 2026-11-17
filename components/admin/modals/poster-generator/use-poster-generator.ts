@@ -15,6 +15,7 @@ import {
   StagedDayEvent,
   EventDetailsActiveTab,
   slugify,
+  getStagedBattleTitle,
 } from "./types";
 
 interface UsePosterGeneratorProps {
@@ -66,8 +67,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   const [isSplit, setIsSplit] = useState(false);
   const [singleDate, setSingleDate] = useState("");
   const [days, setDays] = useState<StagedDayEvent[]>([
-    { day_label: "Day 1", custom_name: "Event (Day 1)", slug: "event-day-1", date: "" },
-    { day_label: "Day 2", custom_name: "Event (Day 2)", slug: "event-day-2", date: "" },
+    { day_label: "Day 1", custom_name: "", slug: "event-day-1", date: "" },
+    { day_label: "Day 2", custom_name: "", slug: "event-day-2", date: "" },
   ]);
 
   // Venue & Location
@@ -168,8 +169,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     setIsSplit(false);
     setSingleDate("");
     setDays([
-      { day_label: "Day 1", custom_name: "Event (Day 1)", slug: "event-day-1", date: "" },
-      { day_label: "Day 2", custom_name: "Event (Day 2)", slug: "event-day-2", date: "" },
+      { day_label: "Day 1", custom_name: "", slug: "event-day-1", date: "" },
+      { day_label: "Day 2", custom_name: "", slug: "event-day-2", date: "" },
     ]);
     onClose();
   };
@@ -282,11 +283,16 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
           const childName = `${rawName} (${dayLabel})`;
           return {
             day_label: dayLabel,
-            custom_name: childName,
+            custom_name: "",
             slug: slugify(childName),
             date: d.date_str || "",
-            venue_name: extraction.venue.venue_name || "",
-            city: extraction.venue.city || "",
+            venue_name: "",
+            address: "",
+            city: "",
+            country: "Philippines",
+            google_maps_url: "",
+            logo_preview_url: null,
+            poster_preview_url: null,
           };
         });
         setDays(splitDays);
@@ -301,19 +307,29 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         setDays([
           {
             day_label: "Day 1",
-            custom_name: `${rawName} (Day 1)`,
+            custom_name: "",
             slug: slugify(`${rawName} (Day 1)`),
             date: singleDateStr,
-            venue_name: extraction.venue.venue_name || "",
-            city: extraction.venue.city || "",
+            venue_name: "",
+            address: "",
+            city: "",
+            country: "Philippines",
+            google_maps_url: "",
+            logo_preview_url: null,
+            poster_preview_url: null,
           },
           {
             day_label: "Day 2",
-            custom_name: `${rawName} (Day 2)`,
+            custom_name: "",
             slug: slugify(`${rawName} (Day 2)`),
             date: "",
-            venue_name: extraction.venue.venue_name || "",
-            city: extraction.venue.city || "",
+            venue_name: "",
+            address: "",
+            city: "",
+            country: "Philippines",
+            google_maps_url: "",
+            logo_preview_url: null,
+            poster_preview_url: null,
           },
         ]);
         if (singleDateStr) {
@@ -325,8 +341,9 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       // Populate Matchups
       const staged: StagedMatchup[] = resolvedMatchups.map((m) => ({
         id: m.temp_id,
-        name: m.name,
+        name: "", // Leave override empty by default
         slug: slugify(m.name),
+        status: "published",
         match_format: m.match_format,
         vocal_format: m.vocal_format,
         primary_language: "Tagalog",
@@ -406,12 +423,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
           targetSide.participants = updatedParticipants;
           updatedSides[sideIndex] = targetSide;
 
-          const sideNames = updatedSides
-            .map((s) => s.participants.map((p) => p.emcee_name || p.raw_name).join(" & "))
-            .filter(Boolean);
-          const newName = sideNames.length > 1 ? sideNames.join(" vs ") : m.name;
-
-          return { ...m, sides: updatedSides, name: newName };
+          return { ...m, sides: updatedSides };
         })
       );
 
@@ -583,8 +595,9 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     const newId = `manual-${Date.now()}`;
     const newBattle: StagedMatchup = {
       id: newId,
-      name: "New Battle",
+      name: "",
       slug: "new-battle",
+      status: "published",
       match_format: "1v1",
       vocal_format: "a_cappella",
       primary_language: "Tagalog",
@@ -654,25 +667,25 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     const initialDays: StagedDayEvent[] = [
       {
         day_label: "Day 1",
-        custom_name: day1Name,
+        custom_name: "",
         slug: slugify(day1Name),
         date: singleDate || "",
-        venue_name: venueName,
-        address: address,
-        city: city,
-        country: country,
-        google_maps_url: googleMapsUrl,
+        venue_name: "",
+        address: "",
+        city: "",
+        country: "Philippines",
+        google_maps_url: "",
       },
       {
         day_label: "Day 2",
-        custom_name: day2Name,
+        custom_name: "",
         slug: slugify(day2Name),
         date: "",
-        venue_name: venueName,
-        address: address,
-        city: city,
-        country: country,
-        google_maps_url: googleMapsUrl,
+        venue_name: "",
+        address: "",
+        city: "",
+        country: "Philippines",
+        google_maps_url: "",
       },
     ];
     setDays(initialDays);
@@ -710,14 +723,14 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     const childName = `${eventName || "Event"} (${dayLabel})`;
     const newDay: StagedDayEvent = {
       day_label: dayLabel,
-      custom_name: childName,
+      custom_name: "",
       slug: slugify(childName),
       date: "",
-      venue_name: venueName,
-      address: address,
-      city: city,
-      country: country,
-      google_maps_url: googleMapsUrl,
+      venue_name: "",
+      address: "",
+      city: "",
+      country: "Philippines",
+      google_maps_url: "",
       status: eventStatus,
     };
     const newDays = [...days, newDay];
@@ -802,19 +815,23 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
                 : year
                   ? Number(year)
                   : null,
-            venue_name: d.venue_name?.trim() || venueName || null,
-            address: d.address?.trim() || address || null,
-            city: d.city?.trim() || city || null,
-            country: d.country?.trim() || country || "Philippines",
-            google_maps_url: d.google_maps_url?.trim() || googleMapsUrl || null,
+            venue_name: d.venue_name?.trim() || null,
+            address: d.address?.trim() || null,
+            city: d.city?.trim() || null,
+            country: d.country?.trim() || "Philippines",
+            google_maps_url: d.google_maps_url?.trim() || null,
             description: d.description?.trim() || null,
             status: d.status || eventStatus,
           })),
         single_date: singleDate || null,
       },
       battles: matchups.map((m) => {
-        const participants: Array<{ emcee_id: string; team_side: string; billed_as?: string }> =
-          [];
+        const participants: Array<{
+          emcee_id: string;
+          team_side: string;
+          billed_as?: string;
+          is_unofficial?: boolean;
+        }> = [];
 
         m.sides.forEach((side) => {
           side.participants.forEach((p) => {
@@ -823,14 +840,17 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
                 emcee_id: p.emcee_id,
                 team_side: side.team_side,
                 billed_as: p.raw_name,
+                is_unofficial: Boolean(p.is_unofficial),
               });
             }
           });
         });
 
+        const battleTitle = m.name?.trim() || getStagedBattleTitle(m);
+
         return {
-          name: m.name,
-          slug: m.slug || slugify(m.name),
+          name: battleTitle,
+          slug: m.slug || slugify(battleTitle),
           match_format: m.match_format,
           vocal_format: m.vocal_format,
           primary_language: m.primary_language || "Tagalog",
@@ -843,7 +863,11 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
           host_id: m.host_id || null,
           guest_host_name: m.guest_host_name || null,
           winner: m.winner || null,
-          status: eventStatus,
+          status: m.status || eventStatus,
+          cover_image_alt: m.cover_image_alt?.trim() || null,
+          cover_image_caption: m.cover_image_caption?.trim() || null,
+          cover_image_credit: m.cover_image_credit?.trim() || null,
+          cover_image_source_url: m.cover_image_source_url?.trim() || null,
           participants,
         };
       }),
@@ -871,6 +895,11 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     if (logoFile) {
       formData.set("logo_image", logoFile);
     }
+    matchups.forEach((m, i) => {
+      if (m.cover_image_file) {
+        formData.set(`battle_cover_${i}`, m.cover_image_file);
+      }
+    });
 
     try {
       const res = await bulkCreateEventFromPosterAction(formData);

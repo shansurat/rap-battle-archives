@@ -1,6 +1,6 @@
 "use client";
 
-import { Users, CheckCircle2, Plus, Trash2, X, Loader2, UserPlus } from "lucide-react";
+import { CheckCircle2, Plus, Trash2, X, Loader2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -51,11 +51,8 @@ export function PosterBattleParticipants({
     <section id="battle-participants-section" className="space-y-6">
       <div className="border-b border-neutral-800 pb-2 flex items-center justify-between flex-wrap gap-2">
         <div className="space-y-0.5">
-          <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
-            <Users size={16} className="text-neutral-400" />
-            <span>
-              {activeBattle.sides.reduce((acc, s) => acc + s.participants.length, 0)} Participants
-            </span>
+          <h2 className="text-base font-semibold text-neutral-100">
+            {activeBattle.sides.reduce((acc, s) => acc + s.participants.length, 0)} Participants
           </h2>
           <p className="text-[11px] text-neutral-500">
             Assign emcees to sides. Winning side will be marked across all its members.
@@ -208,7 +205,7 @@ export function PosterBattleParticipants({
                       <div className="grid grid-cols-1 sm:grid-cols-[1.5fr,1.2fr,auto,auto] gap-3 items-end bg-neutral-900/50 p-3 rounded-none border border-neutral-800/80">
                         <div className="space-y-1.5">
                           <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-0.5">
-                            Archive Emcee
+                            Participant
                           </Label>
                           <EmceeDropdown
                             value={p.emcee_id}
@@ -225,7 +222,7 @@ export function PosterBattleParticipants({
 
                         <div className="space-y-1.5">
                           <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-0.5">
-                            Billed As (Poster OCR)
+                            Billed As
                           </Label>
                           <Input
                             value={p.raw_name}
@@ -242,23 +239,29 @@ export function PosterBattleParticipants({
 
                         <div className="flex flex-col gap-1.5 pb-1">
                           <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-0.5">
-                            Status
+                            Type
                           </Label>
-                          <div className="font-mono text-[10px] h-8 flex items-center">
-                            {p.confidence === "high" ? (
-                              <span className="text-green-400 bg-green-950/60 px-2 py-1 border border-green-800">
-                                Match
-                              </span>
-                            ) : p.confidence === "medium" ? (
-                              <span className="text-amber-400 bg-amber-950/60 px-2 py-1 border border-amber-800">
-                                Fuzzy
-                              </span>
-                            ) : (
-                              <span className="text-red-400 bg-red-950/60 px-2 py-1 border border-red-800">
-                                Unmatched
-                              </span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              const updated = [...matchups];
+                              const current = Boolean(
+                                updated[activeBattleIndex].sides[sIdx].participants[pIdx].is_unofficial
+                              );
+                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].is_unofficial =
+                                !current;
+                              setMatchups(updated);
+                            }}
+                            className={cn(
+                              "flex items-center justify-center h-8 px-3 rounded-none border transition-all text-[9px] font-bold uppercase tracking-widest",
+                              p.is_unofficial
+                                ? "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400 hover:border-neutral-700"
+                                : "bg-purple-500/10 border-purple-500/40 text-purple-400"
                             )}
-                          </div>
+                            title="Toggle participant official status"
+                          >
+                            {p.is_unofficial ? "Unofficial" : "Official"}
+                          </button>
                         </div>
 
                         <div className="flex items-center justify-end pb-1">

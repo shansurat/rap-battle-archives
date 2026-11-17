@@ -64,10 +64,15 @@ export interface BulkPosterBattlePayload {
   guest_host_name?: string | null;
   winner?: string[] | null;
   status: "published" | "draft" | "unlisted";
+  cover_image_alt?: string | null;
+  cover_image_caption?: string | null;
+  cover_image_credit?: string | null;
+  cover_image_source_url?: string | null;
   participants: Array<{
     emcee_id: string;
     team_side: string;
     billed_as?: string | null;
+    is_unofficial?: boolean;
   }>;
 }
 
@@ -473,12 +478,12 @@ export async function bulkCreateEventFromPosterAction(
               event_name: childName,
               slug: childSlug,
               organization_id: event.organization_id || null,
-              venue_name: day.venue_name || event.venue_name || null,
-              city: day.city || event.city || null,
-              address: day.address || event.address || null,
-              country: day.country || event.country || "Philippines",
-              google_maps_url: day.google_maps_url || event.google_maps_url || null,
-              description: day.description || event.description || null,
+              venue_name: day.venue_name?.trim() || null,
+              city: day.city?.trim() || null,
+              address: day.address?.trim() || null,
+              country: day.country?.trim() || "Philippines",
+              google_maps_url: day.google_maps_url?.trim() || null,
+              description: day.description?.trim() || null,
               date: day.date || null,
               year:
                 day.year ||
@@ -487,8 +492,8 @@ export async function bulkCreateEventFromPosterAction(
               status: day.status || event.status || "published",
               parent_event_id: parentEventId,
               series_id: event.series_id || null,
-              poster_id: posterImageId,
-              logo_id: logoImageId,
+              poster_id: null,
+              logo_id: null,
             },
           ])
           .select("id")
@@ -560,6 +565,48 @@ export async function bulkCreateEventFromPosterAction(
 
       totalBattlesCreated++;
 
+      // Handle battle cover image if uploaded
+      const coverFile = formData.get(`battle_cover_${i}`) as File | null;
+      if (coverFile && coverFile.size > 0) {
+        const coverFileName = slugify(b.name || `battle-${i + 1}`);
+        const coverExt = coverFile.name.split(".").pop()?.toLowerCase() || "webp";
+        const coverPath = `battles/${createdBattle.id}/cover/${Date.now()}-${coverFileName}.${coverExt}`;
+
+        const { error: coverUploadErr } = await supabase.storage
+          .from("images")
+          .upload(coverPath, coverFile, {
+            contentType: coverFile.type || "image/webp",
+            upsert: true,
+          });
+
+        if (!coverUploadErr) {
+          const { data: coverUrlData } = supabase.storage.from("images").getPublicUrl(coverPath);
+          const { data: coverImgRecord } = await supabase
+            .from("images")
+            .insert([
+              {
+                file_name: `${coverFileName}.${coverExt}`,
+                storage_path: coverPath,
+                public_url: coverUrlData.publicUrl,
+                file_size_bytes: coverFile.size || null,
+                alt_text: b.cover_image_alt || `${b.name || "Battle"} cover image`,
+                caption: b.cover_image_caption || null,
+                credit: b.cover_image_credit || "Official League Promotion",
+                source_url: b.cover_image_source_url || "https://facebook.com",
+              },
+            ])
+            .select("id")
+            .single();
+
+          if (coverImgRecord) {
+            await supabase
+              .from("battles")
+              .update({ cover_image_id: coverImgRecord.id })
+              .eq("id", createdBattle.id);
+          }
+        }
+      }
+
       // Link tournament if tournament_id is present
       if (b.tournament_id) {
         const { error: tourneyLinkErr } = await supabase
@@ -584,7 +631,7 @@ export async function bulkCreateEventFromPosterAction(
             emcee_id: p.emcee_id,
             team_side: p.team_side || "a",
             billed_as: p.billed_as || null,
-            is_unofficial: false,
+            is_unofficial: Boolean(p.is_unofficial),
           }));
 
         if (participantRows.length > 0) {

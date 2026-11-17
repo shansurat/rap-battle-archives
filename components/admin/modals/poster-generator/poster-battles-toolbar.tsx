@@ -7,9 +7,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Button } from "@/components/ui/button";
 import { ChevronLeft, ChevronRight, Plus, Trash2 } from "lucide-react";
-import { StagedMatchup } from "./types";
+import { StagedMatchup, getStagedBattleTitle } from "./types";
 
 interface PosterBattlesToolbarProps {
   isSplit: boolean;
@@ -87,7 +86,7 @@ export function PosterBattlesToolbar({
                       }`}
                     />
                     <span className="font-mono text-neutral-500 shrink-0">#{globalIndex + 1}</span>
-                    <span className="truncate">{m.name || "Untitled Battle"}</span>
+                    <span className="truncate">{getStagedBattleTitle(m)}</span>
                     {isSplit && m.day_label && (
                       <span className="text-[10px] font-mono text-neutral-500 shrink-0">
                         ({m.day_label})
@@ -127,18 +126,15 @@ export function PosterBattlesToolbar({
           </button>
         </div>
 
-        {/* 4. Add Battle Button */}
-        <Button
+        {/* 4. Add Battle Button (Minimalist Square '+', No Text) */}
+        <button
           type="button"
-          variant="outline"
-          size="sm"
           onClick={onAddNewBattle}
-          className="h-9 px-2.5 text-xs font-mono border-neutral-800 bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white rounded-none shrink-0"
+          className="h-9 w-9 flex items-center justify-center border border-neutral-800 bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white rounded-none shrink-0 transition-colors"
           title="Add new battle"
         >
-          <Plus size={13} className="mr-1" />
-          <span>Add</span>
-        </Button>
+          <Plus size={15} />
+        </button>
       </div>
 
       {/* 5. Delete Battle Button (Right Aligned with Red Accent) */}

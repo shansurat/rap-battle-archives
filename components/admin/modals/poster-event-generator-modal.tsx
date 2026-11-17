@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import {
@@ -18,8 +19,9 @@ import {
   Calendar,
   Swords,
   ArrowRight,
-  PanelLeft,
+  Maximize2,
   Plus,
+  Trash2,
 } from "lucide-react";
 import {
   StagedParticipant,
@@ -30,7 +32,7 @@ import {
 } from "./poster-generator/types";
 import { usePosterGenerator } from "./poster-generator/use-poster-generator";
 import { PosterUploadStep } from "./poster-generator/poster-upload-step";
-import { PosterSidebarViewer } from "./poster-generator/poster-sidebar-viewer";
+import { PosterLightbox } from "./poster-generator/poster-lightbox";
 import { PosterEventDetailsForm } from "./poster-generator/poster-event-details-form";
 import { PosterDayDetailsForm } from "./poster-generator/poster-day-details-form";
 import { PosterBattlesToolbar } from "./poster-generator/poster-battles-toolbar";
@@ -47,80 +49,112 @@ export type {
 
 export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps) {
   const g = usePosterGenerator(props);
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
 
   return (
-    <Sheet open={props.isOpen} onOpenChange={(open) => !open && g.handleClose()}>
-      <SheetContent
-        side="right"
-        className={cn(
-          "h-dvh border-l border-neutral-800 bg-black p-0 text-neutral-100 gap-0 flex flex-col sm:!max-w-none overflow-hidden transition-[width] duration-200",
-          g.showPosterSidebar ? "!w-[min(98vw,1240px)]" : "!w-[min(96vw,960px)]"
-        )}
+    <>
+      <Sheet
+        open={props.isOpen}
+        onOpenChange={(open) => {
+          if (!open) {
+            if (isLightboxOpen) return;
+            g.handleClose();
+          }
+        }}
       >
-        {/* Tier 1: Fixed SheetHeader with Themed Poster Sidebar Toggle */}
+        <SheetContent
+          side="right"
+          className="h-dvh border-l border-neutral-800 bg-black p-0 text-neutral-100 gap-0 flex flex-col sm:!max-w-none !w-[min(96vw,960px)] overflow-hidden"
+        >
+        {/* Tier 1: Fixed SheetHeader with Clickable Poster Thumbnail */}
         <div className="flex flex-col border-b border-neutral-800 shrink-0 bg-neutral-950">
           <SheetHeader
             className="px-6 py-3.5 border-none items-center"
             right={
               <div className="flex items-center gap-2">
                 {g.step === "review" && (
-                  <>
-                    {/* Accuracy Badge */}
-                    <span
-                      className={`text-xs font-mono px-2.5 py-1 rounded-none border flex items-center gap-1.5 ${
-                        g.resolvedParticipantsCount === g.totalStagedParticipants
-                          ? "border-green-800/60 bg-green-950/30 text-green-400"
-                          : "border-amber-800/60 bg-amber-950/30 text-amber-400"
-                      }`}
-                    >
-                      {g.resolvedParticipantsCount === g.totalStagedParticipants ? (
-                        <CheckCircle2 size={12} />
-                      ) : (
-                        <AlertCircle size={12} />
-                      )}
-                      <span>
-                        {g.resolvedParticipantsCount}/{g.totalStagedParticipants} Resolved
-                      </span>
+                  <span
+                    className={`text-xs font-mono px-2.5 py-1 rounded-none border flex items-center gap-1.5 ${
+                      g.resolvedParticipantsCount === g.totalStagedParticipants
+                        ? "border-green-800/60 bg-green-950/30 text-green-400"
+                        : "border-amber-800/60 bg-amber-950/30 text-amber-400"
+                    }`}
+                  >
+                    {g.resolvedParticipantsCount === g.totalStagedParticipants ? (
+                      <CheckCircle2 size={12} />
+                    ) : (
+                      <AlertCircle size={12} />
+                    )}
+                    <span>
+                      {g.resolvedParticipantsCount}/{g.totalStagedParticipants} Resolved
                     </span>
-
-                    {/* Themed Poster Sidebar Toggle */}
-                    <button
-                      type="button"
-                      onClick={() => g.setShowPosterSidebar((prev) => !prev)}
-                      className={`rounded-none h-9 w-9 flex items-center justify-center transition-all shrink-0 ${
-                        g.showPosterSidebar
-                          ? "opacity-100 bg-neutral-800 text-white"
-                          : "opacity-40 hover:opacity-100 hover:bg-neutral-800 text-neutral-400 hover:text-white"
-                      }`}
-                      title={g.showPosterSidebar ? "Collapse Poster Dock" : "Expand Poster Dock"}
-                    >
-                      <PanelLeft size={18} />
-                    </button>
-                  </>
+                  </span>
                 )}
               </div>
             }
           >
             <div className="flex flex-row items-center gap-4 text-left">
-              <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0">
+              {/* Clickable Header Poster Thumbnail */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (g.posterPreviewUrl) {
+                    setIsLightboxOpen(true);
+                  }
+                }}
+                disabled={!g.posterPreviewUrl}
+                className={cn(
+                  "group relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0 transition-all focus:outline-hidden",
+                  g.posterPreviewUrl
+                    ? "cursor-zoom-in hover:border-neutral-400 ring-purple-500/20 hover:ring-2"
+                    : "cursor-default opacity-80"
+                )}
+                title={g.posterPreviewUrl ? "Click to view full poster in Lightbox" : "No poster uploaded"}
+              >
                 {g.posterPreviewUrl ? (
-                  <Image
-                    src={g.posterPreviewUrl}
-                    alt="Event poster thumbnail"
-                    fill
-                    className="object-cover"
-                  />
+                  <>
+                    <Image
+                      src={g.posterPreviewUrl}
+                      alt="Event poster thumbnail"
+                      fill
+                      className="object-cover group-hover:scale-105 transition-transform duration-200 pointer-events-none"
+                      unoptimized
+                    />
+                    <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity duration-150 pointer-events-none">
+                      <Maximize2 size={16} className="text-white drop-shadow-md" />
+                    </div>
+                  </>
                 ) : (
                   <Sparkles className="w-5 h-5 text-amber-400" />
                 )}
-              </div>
+              </button>
+
               <div className="min-w-0 flex-1">
                 <SheetTitle className="text-neutral-100 mt-0 truncate text-lg font-bold tracking-tight">
                   {g.eventName || "Generate Event from Poster"}
                 </SheetTitle>
-                <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
-                  Gemini 2.5 Flash • {g.matchups.length} Battles Staged •{" "}
-                  {g.isSplit ? `Split (${g.days.length} Days)` : "Single Day"}
+                <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest flex items-center gap-1.5">
+                  <span>Gemini 2.5 Flash</span>
+                  <span>•</span>
+                  <span>{g.matchups.length} Battles Staged</span>
+                  <span>•</span>
+                  <span>{g.isSplit ? `Split (${g.days.length} Days)` : "Single Day"}</span>
+                  {g.posterPreviewUrl && (
+                    <>
+                      <span>•</span>
+                      <button
+                        type="button"
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setIsLightboxOpen(true);
+                        }}
+                        className="text-neutral-300 hover:text-white underline cursor-pointer hover:text-purple-400 transition-colors font-mono text-[10px] p-0 h-auto inline bg-transparent border-none"
+                      >
+                        Inspect Poster
+                      </button>
+                    </>
+                  )}
                 </SheetDescription>
               </div>
             </div>
@@ -143,20 +177,8 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
             />
           ) : (
             /* STEP 2: Review & Edit */
-            <div className="h-full flex divide-x divide-neutral-800">
-              {/* Poster Sidebar */}
-              {g.showPosterSidebar && (
-                <PosterSidebarViewer
-                  previewUrl={g.posterPreviewUrl}
-                  zoomLevel={g.zoomLevel}
-                  setZoomLevel={g.setZoomLevel}
-                  onFileSelect={g.handleFileSelect}
-                />
-              )}
-
-              {/* Main Workspace Area */}
-              <div className="flex-1 flex flex-col min-w-0 bg-neutral-950 overflow-hidden">
-                {/* Primary Tabs: Event Details vs Battles */}
+            <div className="h-full flex flex-col w-full bg-neutral-950 overflow-hidden">
+              {/* Primary Tabs: Event Details vs Battles */}
                 <div className="flex border-b border-neutral-800 bg-neutral-950 shrink-0">
                   <button
                     type="button"
@@ -190,17 +212,19 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
 
                 {/* Secondary Sub-Tabs under Event Details (Only shown when multi-day / split) */}
                 {g.activeMainTab === "event" && g.isSplit && (
-                  <div className="flex items-center justify-between border-b border-neutral-800 bg-neutral-950/70 shrink-0 px-4 py-1">
-                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                  <div className="border-b border-neutral-800 px-6 py-2.5 bg-neutral-900/70 shrink-0 flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
+                    {/* Left: Tab Pills + Minimalist '+' Add Day */}
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 min-w-0">
                       {/* Parent Event Tab */}
                       <button
                         type="button"
                         onClick={() => g.setEventDetailsActiveTab("parent")}
-                        className={`px-3 py-1.5 text-xs font-mono rounded-none border transition-colors flex items-center gap-1.5 ${
+                        className={cn(
+                          "h-9 px-3 text-xs font-mono rounded-none border transition-colors flex items-center gap-1.5 shrink-0",
                           g.eventDetailsActiveTab === "parent"
                             ? "border-purple-500 bg-neutral-900 text-white font-semibold shadow-xs"
                             : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white hover:bg-neutral-800"
-                        }`}
+                        )}
                       >
                         <span>Parent Event</span>
                       </button>
@@ -208,19 +232,23 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                       {/* Day Tabs */}
                       {g.days.map((d, di) => {
                         const dayBattleCount = g.matchups.filter(
-                          (m) => (m.day_label || "").toLowerCase() === d.day_label.toLowerCase()
+                          (m) =>
+                            (m.day_label || "").toLowerCase() ===
+                            d.day_label.toLowerCase()
                         ).length;
+                        const isSelected = g.eventDetailsActiveTab === di;
 
                         return (
                           <button
                             key={di}
                             type="button"
                             onClick={() => g.setEventDetailsActiveTab(di)}
-                            className={`px-3 py-1.5 text-xs font-mono rounded-none border transition-colors flex items-center gap-2 ${
-                              g.eventDetailsActiveTab === di
+                            className={cn(
+                              "h-9 px-3 text-xs font-mono rounded-none border transition-colors flex items-center gap-2 shrink-0",
+                              isSelected
                                 ? "border-purple-500 bg-neutral-900 text-white font-semibold shadow-xs"
                                 : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white hover:bg-neutral-800"
-                            }`}
+                            )}
                           >
                             <span>{d.day_label || `Day ${di + 1}`}</span>
                             {d.date && (
@@ -228,34 +256,49 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                                 ({d.date})
                               </span>
                             )}
-                            <span className="text-[9px] px-1.5 py-0.2 bg-neutral-800 text-neutral-300 font-mono">
+                            <span className="text-[9px] px-1.5 py-0.5 bg-neutral-800 text-neutral-300 font-mono">
                               {dayBattleCount}
                             </span>
                           </button>
                         );
                       })}
 
-                      {/* Add Day Button */}
+                      {/* Minimalist Add Day Button (Square '+', No Text) */}
                       <button
                         type="button"
                         onClick={g.handleAddDay}
-                        className="text-xs text-neutral-400 hover:text-white hover:bg-neutral-800 flex items-center gap-1 px-2.5 py-1.5 border border-dashed border-neutral-700 rounded-none transition-colors font-mono shrink-0 ml-1"
+                        className="h-9 w-9 flex items-center justify-center border border-neutral-800 bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white rounded-none shrink-0 transition-colors"
                         title="Add another day"
                       >
-                        <Plus size={11} />
-                        <span>Add Day</span>
+                        <Plus size={15} />
                       </button>
                     </div>
 
-                    {/* Quick convert back to single day button */}
-                    <button
-                      type="button"
-                      onClick={g.handleConvertToSingleDay}
-                      className="text-[10px] text-neutral-500 hover:text-neutral-300 font-mono hover:underline shrink-0 px-2 py-1"
-                      title="Revert all days to single parent event"
-                    >
-                      Convert to Single Day
-                    </button>
+                    {/* Right: Actions */}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {g.eventDetailsActiveTab !== "parent" && g.days.length > 1 && (
+                        <button
+                          type="button"
+                          onClick={() =>
+                            g.handleRemoveDay(g.eventDetailsActiveTab as number)
+                          }
+                          className="h-9 px-3 rounded-none border border-red-900/50 bg-red-950/20 text-red-400 hover:bg-red-900/40 hover:text-red-200 hover:border-red-700 transition-colors text-xs font-mono flex items-center gap-1.5 shrink-0"
+                          title="Remove this day"
+                        >
+                          <Trash2 size={13} />
+                          <span>Remove Day</span>
+                        </button>
+                      )}
+
+                      <button
+                        type="button"
+                        onClick={g.handleConvertToSingleDay}
+                        className="h-9 px-3 rounded-none border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800 transition-colors text-xs font-mono shrink-0"
+                        title="Revert all days to single parent event"
+                      >
+                        <span>Convert to Single Day</span>
+                      </button>
+                    </div>
                   </div>
                 )}
 
@@ -399,7 +442,6 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                   )}
                 </div>
               </div>
-            </div>
           )}
         </div>
 
@@ -467,5 +509,14 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
         </div>
       </SheetContent>
     </Sheet>
+
+    {/* Full-Featured Poster Inspection Lightbox (Rendered outside Sheet for reliable portal display) */}
+    <PosterLightbox
+      isOpen={isLightboxOpen}
+      onClose={() => setIsLightboxOpen(false)}
+      imageUrl={g.posterPreviewUrl}
+      title={g.eventName || "Event Poster"}
+    />
+  </>
   );
 }

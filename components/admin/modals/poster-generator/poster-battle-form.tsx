@@ -1,5 +1,8 @@
 "use client";
 
+import { useState, useRef } from "react";
+import Compressor from "compressorjs";
+import { toast } from "sonner";
 import { Trophy, Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -15,9 +18,17 @@ import {
 import DivisionDropdown from "@/components/admin/fields/division-dropdown";
 import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
 import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
+import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
+import { AdminImageDropzone } from "@/components/admin/forms/admin-image-dropzone";
+import { SlugField } from "@/components/admin/fields/slug-field";
 import { cn } from "@/lib/utils";
 import { PosterBattleParticipants } from "./poster-battle-participants";
-import { StagedMatchup, TOURNAMENT_STAGE_PRESETS, slugify } from "./types";
+import {
+  StagedMatchup,
+  TOURNAMENT_STAGE_PRESETS,
+  slugify,
+  getStagedBattleTitle,
+} from "./types";
 
 interface PosterBattleFormProps {
   activeBattle: StagedMatchup | null;
@@ -63,6 +74,47 @@ export function PosterBattleForm({
   onRemoveSide,
   onResetDayFilter,
 }: PosterBattleFormProps) {
+  const [isCoverDragging, setIsCoverDragging] = useState(false);
+  const coverImageInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleBattleCoverSelect = (file: File) => {
+    if (!file.type.startsWith("image/")) {
+      toast.error("Please upload an image file (PNG, JPG, WEBP).");
+      return;
+    }
+
+    new Compressor(file, {
+      quality: 0.88,
+      maxWidth: 2400,
+      maxHeight: 1350,
+      mimeType: "image/webp",
+      success(compressedBlob) {
+        const compressedFile = new File(
+          [compressedBlob],
+          file.name.replace(/\.[^/.]+$/, ".webp"),
+          { type: "image/webp" }
+        );
+        const updated = [...matchups];
+        updated[activeBattleIndex] = {
+          ...updated[activeBattleIndex],
+          cover_image_file: compressedFile,
+          cover_image_preview_url: URL.createObjectURL(compressedFile),
+        };
+        setMatchups(updated);
+      },
+      error(err) {
+        console.error("Cover compression error:", err);
+        const updated = [...matchups];
+        updated[activeBattleIndex] = {
+          ...updated[activeBattleIndex],
+          cover_image_file: file,
+          cover_image_preview_url: URL.createObjectURL(file),
+        };
+        setMatchups(updated);
+      },
+    });
+  };
+
   if (!activeBattle) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-neutral-500 space-y-3">
@@ -107,21 +159,25 @@ export function PosterBattleForm({
             <div className="space-y-1.5">
               <Label className="text-neutral-300 text-sm">Scheduled Day</Label>
               {isSplit ? (
-                <select
+                <Select
                   value={activeBattle.day_label || ""}
-                  onChange={(e) => {
+                  onValueChange={(val) => {
                     const updated = [...matchups];
-                    updated[activeBattleIndex].day_label = e.target.value;
+                    updated[activeBattleIndex].day_label = val;
                     setMatchups(updated);
                   }}
-                  className="w-full h-11 border border-neutral-800 bg-neutral-900 text-white text-sm px-3 rounded-none outline-none font-mono focus:border-purple-500/60"
                 >
-                  {days.map((d, di) => (
-                    <option key={di} value={d.day_label}>
-                      {d.day_label} {d.date ? `(${d.date})` : ""}
-                    </option>
-                  ))}
-                </select>
+                  <SelectTrigger className="h-11 border-neutral-800 bg-neutral-900 text-white w-full rounded-none">
+                    <SelectValue placeholder="Select Day..." />
+                  </SelectTrigger>
+                  <SelectContent className="z-[130] rounded-none border-neutral-800 bg-neutral-950 text-neutral-200">
+                    {days.map((d, di) => (
+                      <SelectItem key={di} value={d.day_label}>
+                        {d.day_label} {d.date ? `(${d.date})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               ) : (
                 <Input
                   value={
@@ -223,7 +279,7 @@ export function PosterBattleForm({
               </Label>
               <Input
                 id="battle_name_override"
-                value={activeBattle.name}
+                value={activeBattle.name || ""}
                 onChange={(e) => {
                   const updated = [...matchups];
                   updated[activeBattleIndex].name = e.target.value;
@@ -383,30 +439,162 @@ export function PosterBattleForm({
           </div>
         </section>
 
-        {/* Section 6: URL Slug */}
-        <section id="battle-slug-section" className="space-y-6">
+        {/* Section 6: Cover Image (Matching BattleCoverImageFields) */}
+        <section id="battle-cover-image-section" className="space-y-6">
           <div className="border-b border-neutral-800 pb-2">
-            <h2 className="text-base font-semibold text-neutral-100">URL Slug</h2>
+            <h2 className="text-base font-semibold text-neutral-100">Cover Image</h2>
           </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="battle_slug" className="text-neutral-300 text-sm">
-              Battle Slug
-            </Label>
-            <div className="flex items-center">
-              <span className="h-11 px-3 bg-neutral-950 border border-r-0 border-neutral-800 text-neutral-500 text-xs font-mono flex items-center">
-                /battle/
-              </span>
-              <Input
-                id="battle_slug"
-                value={activeBattle.slug || slugify(activeBattle.name)}
-                onChange={(e) => {
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            <AdminImageDropzone
+              previewUrl={activeBattle.cover_image_preview_url || null}
+              inputRef={coverImageInputRef}
+              isDragging={isCoverDragging}
+              setIsDragging={setIsCoverDragging}
+              onFileSelect={handleBattleCoverSelect}
+              onRemove={() => {
+                const updated = [...matchups];
+                updated[activeBattleIndex] = {
+                  ...updated[activeBattleIndex],
+                  cover_image_file: null,
+                  cover_image_preview_url: null,
+                };
+                setMatchups(updated);
+              }}
+              aspectRatio="aspect-video"
+              helperText="Drag and drop cover image here, or click to browse."
+              description="Use a 16:9 ratio cover image for best presentation."
+              inputId={`battle_cover_image_${activeBattle.id}`}
+            />
+
+            <div className="space-y-5">
+              <div className="space-y-1.5">
+                <Label htmlFor="battle_cover_alt" className="text-sm text-neutral-300">
+                  Alt Text
+                </Label>
+                <Input
+                  id="battle_cover_alt"
+                  value={activeBattle.cover_image_alt || ""}
+                  onChange={(e) => {
+                    const updated = [...matchups];
+                    updated[activeBattleIndex].cover_image_alt = e.target.value;
+                    setMatchups(updated);
+                  }}
+                  placeholder="Description of the cover image"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="battle_cover_caption" className="text-sm text-neutral-300">
+                  Caption
+                </Label>
+                <Input
+                  id="battle_cover_caption"
+                  value={activeBattle.cover_image_caption || ""}
+                  onChange={(e) => {
+                    const updated = [...matchups];
+                    updated[activeBattleIndex].cover_image_caption = e.target.value;
+                    setMatchups(updated);
+                  }}
+                  placeholder="e.g. Official cover image"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="battle_cover_credit" className="text-sm text-neutral-300">
+                  Credit {activeBattle.cover_image_preview_url && <span className="text-neutral-300">*</span>}
+                </Label>
+                <Input
+                  id="battle_cover_credit"
+                  value={activeBattle.cover_image_credit || ""}
+                  onChange={(e) => {
+                    const updated = [...matchups];
+                    updated[activeBattleIndex].cover_image_credit = e.target.value;
+                    setMatchups(updated);
+                  }}
+                  placeholder="Designer or source credit"
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+                />
+              </div>
+
+              <div className="space-y-1.5">
+                <Label htmlFor="battle_cover_source_url" className="text-sm text-neutral-300">
+                  Source URL {activeBattle.cover_image_preview_url && <span className="text-neutral-300">*</span>}
+                </Label>
+                <Input
+                  id="battle_cover_source_url"
+                  type="url"
+                  value={activeBattle.cover_image_source_url || ""}
+                  onChange={(e) => {
+                    const updated = [...matchups];
+                    updated[activeBattleIndex].cover_image_source_url = e.target.value;
+                    setMatchups(updated);
+                  }}
+                  placeholder="https://..."
+                  className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
+                />
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Section 7: Publishing Details */}
+        <section id="battle-publishing-section" className="space-y-6">
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">
+              Publishing Details
+            </h2>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Battle Slug via SlugField matching BattlePublishingFields */}
+            <SlugField
+              id="battle_slug"
+              label="Slug"
+              watchValue={
+                activeBattle.slug ||
+                slugify(activeBattle.name || getStagedBattleTitle(activeBattle))
+              }
+              register={() => ({
+                value:
+                  activeBattle.slug ||
+                  slugify(activeBattle.name || getStagedBattleTitle(activeBattle)),
+                onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
                   const updated = [...matchups];
                   updated[activeBattleIndex].slug = slugify(e.target.value);
                   setMatchups(updated);
+                },
+              })}
+              table="battles"
+              pathname="/battle"
+              mode="add"
+              description="Unique URL slug for this battle."
+              required
+              className="text-neutral-300 text-sm"
+            />
+
+            {/* Battle Status */}
+            <div className="space-y-1.5">
+              <Label htmlFor="battle_status" className="text-neutral-300 text-sm">
+                Publishing Status <span className="text-neutral-300">*</span>
+              </Label>
+              <PublishedStatusDropdown
+                id="battle_status"
+                value={activeBattle.status || "published"}
+                onValueChange={(val) => {
+                  const updated = [...matchups];
+                  updated[activeBattleIndex].status = val as
+                    | "published"
+                    | "draft"
+                    | "unlisted";
+                  setMatchups(updated);
                 }}
-                placeholder="battle-slug"
-                className="h-11 border-neutral-800 bg-neutral-900 text-white font-mono text-xs rounded-none"
               />
+              <p className="text-xs text-neutral-500">
+                Controls content visibility: published, unlisted, or draft.
+              </p>
             </div>
           </div>
         </section>
