@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { RefreshCw } from "lucide-react";
+import { RefreshCw, Plus } from "lucide-react";
 import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
 import EventSeriesDropdown from "@/components/admin/fields/event-series-dropdown";
 import EventDropdown from "@/components/admin/fields/event-dropdown";
@@ -55,6 +55,10 @@ interface PosterEventDetailsFormProps {
   setIsCustomSlug: (val: boolean) => void;
   eventStatus: "published" | "draft" | "unlisted";
   setEventStatus: (val: "published" | "draft" | "unlisted") => void;
+  isSplit: boolean;
+  daysCount: number;
+  onSplitIntoMultiDay: () => void;
+  onConvertToSingleDay: () => void;
 }
 
 export function PosterEventDetailsForm({
@@ -98,6 +102,10 @@ export function PosterEventDetailsForm({
   setIsCustomSlug,
   eventStatus,
   setEventStatus,
+  isSplit,
+  daysCount,
+  onSplitIntoMultiDay,
+  onConvertToSingleDay,
 }: PosterEventDetailsFormProps) {
   const [isLogoDragging, setIsLogoDragging] = useState(false);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
@@ -168,6 +176,38 @@ export function PosterEventDetailsForm({
             placeholder="e.g. 2024"
             className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
           />
+        </div>
+
+        {/* Schedule Mode Banner & Quick Toggle */}
+        <div className="md:col-span-2 -my-1">
+          {!isSplit ? (
+            <div className="flex items-center justify-between text-xs py-2 px-3 bg-neutral-900/60 border border-neutral-800 rounded-none">
+              <span className="text-neutral-400 font-mono text-[11px]">
+                Schedule: Single-day event
+              </span>
+              <button
+                type="button"
+                onClick={onSplitIntoMultiDay}
+                className="text-purple-400 hover:text-purple-300 font-mono text-[11px] flex items-center gap-1 hover:underline font-semibold"
+              >
+                <Plus size={12} /> Split into Multi-Day / Add Sub-Event
+              </button>
+            </div>
+          ) : (
+            <div className="flex items-center justify-between text-xs py-2 px-3 bg-purple-950/20 border border-purple-800/40 rounded-none">
+              <span className="text-purple-300 font-mono text-[11px] flex items-center gap-1.5">
+                <span className="h-1.5 w-1.5 rounded-full bg-purple-400" />
+                Multi-day event ({daysCount} days configured in tabs above)
+              </span>
+              <button
+                type="button"
+                onClick={onConvertToSingleDay}
+                className="text-neutral-400 hover:text-neutral-200 font-mono text-[11px] hover:underline"
+              >
+                Convert back to single-day
+              </button>
+            </div>
+          )}
         </div>
 
         {/* Series */}

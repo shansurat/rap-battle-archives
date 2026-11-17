@@ -38,6 +38,8 @@ export interface PosterEventGeneratorModalProps {
   onSuccess?: (eventId: string) => void;
 }
 
+export type EventDetailsActiveTab = "parent" | number;
+
 export const SIDE_ACCENTS: Record<
   string,
   { border: string; text: string; dot: string; label: string }

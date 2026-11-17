@@ -19,6 +19,7 @@ import {
   Swords,
   ArrowRight,
   PanelLeft,
+  Plus,
 } from "lucide-react";
 import {
   StagedParticipant,
@@ -30,7 +31,7 @@ import { usePosterGenerator } from "./poster-generator/use-poster-generator";
 import { PosterUploadStep } from "./poster-generator/poster-upload-step";
 import { PosterSidebarViewer } from "./poster-generator/poster-sidebar-viewer";
 import { PosterEventDetailsForm } from "./poster-generator/poster-event-details-form";
-import { PosterSubEventsForm } from "./poster-generator/poster-sub-events-form";
+import { PosterDayDetailsForm } from "./poster-generator/poster-day-details-form";
 import { PosterBattlesToolbar } from "./poster-generator/poster-battles-toolbar";
 import { PosterBattleForm } from "./poster-generator/poster-battle-form";
 
@@ -185,35 +186,73 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                   </button>
                 </div>
 
-                {/* Secondary Sub-Tabs under Event Details */}
-                {g.activeMainTab === "event" && (
-                  <div className="flex border-b border-neutral-800 bg-neutral-950/70 shrink-0">
+                {/* Secondary Sub-Tabs under Event Details (Only shown when multi-day / split) */}
+                {g.activeMainTab === "event" && g.isSplit && (
+                  <div className="flex items-center justify-between border-b border-neutral-800 bg-neutral-950/70 shrink-0 px-4 py-1">
+                    <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-1">
+                      {/* Parent Event Tab */}
+                      <button
+                        type="button"
+                        onClick={() => g.setEventDetailsActiveTab("parent")}
+                        className={`px-3 py-1.5 text-xs font-mono rounded-none border transition-colors flex items-center gap-1.5 ${
+                          g.eventDetailsActiveTab === "parent"
+                            ? "border-purple-500 bg-neutral-900 text-white font-semibold shadow-xs"
+                            : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white hover:bg-neutral-800"
+                        }`}
+                      >
+                        <span>Parent Event</span>
+                      </button>
+
+                      {/* Day Tabs */}
+                      {g.days.map((d, di) => {
+                        const dayBattleCount = g.matchups.filter(
+                          (m) => (m.day_label || "").toLowerCase() === d.day_label.toLowerCase()
+                        ).length;
+
+                        return (
+                          <button
+                            key={di}
+                            type="button"
+                            onClick={() => g.setEventDetailsActiveTab(di)}
+                            className={`px-3 py-1.5 text-xs font-mono rounded-none border transition-colors flex items-center gap-2 ${
+                              g.eventDetailsActiveTab === di
+                                ? "border-purple-500 bg-neutral-900 text-white font-semibold shadow-xs"
+                                : "border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-white hover:bg-neutral-800"
+                            }`}
+                          >
+                            <span>{d.day_label || `Day ${di + 1}`}</span>
+                            {d.date && (
+                              <span className="text-[10px] text-neutral-500 font-sans">
+                                ({d.date})
+                              </span>
+                            )}
+                            <span className="text-[9px] px-1.5 py-0.2 bg-neutral-800 text-neutral-300 font-mono">
+                              {dayBattleCount}
+                            </span>
+                          </button>
+                        );
+                      })}
+
+                      {/* Add Day Button */}
+                      <button
+                        type="button"
+                        onClick={g.handleAddDay}
+                        className="text-xs text-neutral-400 hover:text-white hover:bg-neutral-800 flex items-center gap-1 px-2.5 py-1.5 border border-dashed border-neutral-700 rounded-none transition-colors font-mono shrink-0 ml-1"
+                        title="Add another day"
+                      >
+                        <Plus size={11} />
+                        <span>Add Day</span>
+                      </button>
+                    </div>
+
+                    {/* Quick convert back to single day button */}
                     <button
                       type="button"
-                      onClick={() => g.setEventSubTab("main")}
-                      className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-[10px] font-bold uppercase tracking-widest transition-all ${
-                        g.eventSubTab === "main"
-                          ? "bg-neutral-900/60 text-white border-b-2 border-b-purple-500 font-semibold"
-                          : "text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/30"
-                      }`}
+                      onClick={g.handleConvertToSingleDay}
+                      className="text-[10px] text-neutral-500 hover:text-neutral-300 font-mono hover:underline shrink-0 px-2 py-1"
+                      title="Revert all days to single parent event"
                     >
-                      Event Itself
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => g.setEventSubTab("sub_events")}
-                      className={`flex flex-1 items-center justify-center gap-2 py-2.5 text-[10px] font-bold uppercase tracking-widest border-l border-neutral-800 transition-all ${
-                        g.eventSubTab === "sub_events"
-                          ? "bg-neutral-900/60 text-white border-b-2 border-b-purple-500 font-semibold"
-                          : "text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/30"
-                      }`}
-                    >
-                      Sub-Events (Days)
-                      {g.isSplit && (
-                        <span className="ml-1 rounded-none bg-neutral-800 px-1.5 py-0.2 text-[9px] text-neutral-300 font-mono">
-                          {g.days.length}
-                        </span>
-                      )}
+                      Convert to Single Day
                     </button>
                   </div>
                 )}
@@ -221,7 +260,7 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                 {/* Tab Content Area */}
                 <div className="flex-1 overflow-y-auto">
                   {g.activeMainTab === "event" ? (
-                    g.eventSubTab === "main" ? (
+                    g.eventDetailsActiveTab === "parent" ? (
                       <PosterEventDetailsForm
                         eventName={g.eventName}
                         setEventName={g.setEventName}
@@ -269,24 +308,25 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                         setIsCustomSlug={g.setIsCustomSlug}
                         eventStatus={g.eventStatus}
                         setEventStatus={g.setEventStatus}
+                        isSplit={g.isSplit}
+                        daysCount={g.days.length}
+                        onSplitIntoMultiDay={g.handleSplitIntoMultiDay}
+                        onConvertToSingleDay={g.handleConvertToSingleDay}
                       />
                     ) : (
-                      <PosterSubEventsForm
-                        isSplit={g.isSplit}
-                        setIsSplit={g.setIsSplit}
-                        singleDate={g.singleDate}
+                      <PosterDayDetailsForm
+                        dayIndex={Number(g.eventDetailsActiveTab)}
                         days={g.days}
                         setDays={g.setDays}
-                        activeEventDayTab={g.activeEventDayTab}
-                        setActiveEventDayTab={g.setActiveEventDayTab}
-                        matchups={g.matchups}
                         eventName={g.eventName}
                         slug={g.slug}
-                        setYear={g.setYear}
+                        matchups={g.matchups}
+                        onRemoveDay={g.handleRemoveDay}
                         onViewInFightCard={(dayLabel) => {
                           g.setBattlesDayFilter(dayLabel);
                           g.setActiveMainTab("battles");
                         }}
+                        setYear={g.setYear}
                       />
                     )
                   ) : (

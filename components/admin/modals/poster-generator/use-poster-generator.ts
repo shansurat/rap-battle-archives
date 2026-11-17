@@ -9,7 +9,7 @@ import {
   analyzeEventPosterAction,
   bulkCreateEventFromPosterAction,
 } from "@/app/admin/events/poster-parser-actions";
-import { StagedMatchup, StagedSide, slugify } from "./types";
+import { StagedMatchup, StagedSide, EventDetailsActiveTab, slugify } from "./types";
 
 interface UsePosterGeneratorProps {
   isOpen: boolean;
@@ -33,8 +33,9 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
 
   // Main Tabs inside work area: "event" | "battles"
   const [activeMainTab, setActiveMainTab] = useState<"event" | "battles">("battles");
-  // Secondary Sub-Tabs under Event Details: "main" | "sub_events"
-  const [eventSubTab, setEventSubTab] = useState<"main" | "sub_events">("main");
+  // Unified sub-tab under Event Details: "parent" | day index (0, 1, 2...)
+  const [eventDetailsActiveTab, setEventDetailsActiveTab] =
+    useState<EventDetailsActiveTab>("parent");
 
   // Battle switcher index
   const [activeBattleIndex, setActiveBattleIndex] = useState<number>(0);
@@ -62,7 +63,6 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     { day_label: "Day 1", date: "" },
     { day_label: "Day 2", date: "" },
   ]);
-  const [activeEventDayTab, setActiveEventDayTab] = useState<number>(0);
 
   // Venue & Location
   const [venueName, setVenueName] = useState("");
@@ -118,7 +118,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     if (isAnalyzing || isSubmitting) return;
     setStep("upload");
     setActiveMainTab("battles");
-    setEventSubTab("main");
+    setEventDetailsActiveTab("parent");
     setActiveBattleIndex(0);
     setBattlesDayFilter("all");
     setShowPosterSidebar(true);
@@ -155,7 +155,6 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       { day_label: "Day 1", date: "" },
       { day_label: "Day 2", date: "" },
     ]);
-    setActiveEventDayTab(0);
     onClose();
   };
 
@@ -599,6 +598,79 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     }
   };
 
+  // Convert single event to multi-day schedule
+  const handleSplitIntoMultiDay = () => {
+    setIsSplit(true);
+    const initialDays = [
+      { day_label: "Day 1", date: singleDate || "" },
+      { day_label: "Day 2", date: "" },
+    ];
+    setDays(initialDays);
+    setEventDetailsActiveTab(1); // focus on Day 2 to set date
+    setMatchups((prev) =>
+      prev.map((m) => ({
+        ...m,
+        day_label: m.day_label || "Day 1",
+      }))
+    );
+    toast.success("Converted to multi-day schedule with Day 1 & Day 2.");
+  };
+
+  // Convert multi-day event back to single-day event
+  const handleConvertToSingleDay = () => {
+    setIsSplit(false);
+    if (days[0]?.date && !singleDate) {
+      setSingleDate(days[0].date);
+    }
+    setEventDetailsActiveTab("parent");
+    setMatchups((prev) =>
+      prev.map((m) => ({
+        ...m,
+        day_label: null,
+      }))
+    );
+    setBattlesDayFilter("all");
+    toast.success("Reverted to single-day event.");
+  };
+
+  // Add new day to multi-day schedule
+  const handleAddDay = () => {
+    const nextNum = days.length + 1;
+    const newDays = [...days, { day_label: `Day ${nextNum}`, date: "" }];
+    setDays(newDays);
+    setEventDetailsActiveTab(newDays.length - 1);
+  };
+
+  // Remove day from multi-day schedule
+  const handleRemoveDay = (dayIndex: number) => {
+    if (days.length <= 1) {
+      handleConvertToSingleDay();
+      return;
+    }
+    const removedDayLabel = days[dayIndex].day_label;
+    const updatedDays = days.filter((_, i) => i !== dayIndex);
+    setDays(updatedDays);
+
+    const fallbackDay = updatedDays[0]?.day_label || "Day 1";
+    setMatchups((prev) =>
+      prev.map((m) =>
+        (m.day_label || "").toLowerCase() === removedDayLabel.toLowerCase()
+          ? { ...m, day_label: fallbackDay }
+          : m
+      )
+    );
+
+    setEventDetailsActiveTab((prev) => {
+      if (typeof prev === "number") {
+        if (prev === dayIndex) return Math.max(0, dayIndex - 1);
+        if (prev > dayIndex) return prev - 1;
+        return prev;
+      }
+      return "parent";
+    });
+    toast.success(`Removed ${removedDayLabel}.`);
+  };
+
   // Submit and Bulk Persist to Database
   const handleSubmit = async () => {
     if (!eventName.trim()) {
@@ -806,8 +878,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     setZoomLevel,
     activeMainTab,
     setActiveMainTab,
-    eventSubTab,
-    setEventSubTab,
+    eventDetailsActiveTab,
+    setEventDetailsActiveTab,
     activeBattleIndex,
     setActiveBattleIndex,
     battlesDayFilter,
@@ -834,8 +906,6 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     setSingleDate,
     days,
     setDays,
-    activeEventDayTab,
-    setActiveEventDayTab,
     venueName,
     setVenueName,
     address,
@@ -879,6 +949,10 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     handleFormatChange,
     handleAddNewBattle,
     handleDeleteBattle,
+    handleSplitIntoMultiDay,
+    handleConvertToSingleDay,
+    handleAddDay,
+    handleRemoveDay,
     handleSubmit,
     onNextBattle,
     onPrevBattle,
