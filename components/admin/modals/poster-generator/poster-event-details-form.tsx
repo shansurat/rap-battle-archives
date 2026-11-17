@@ -50,6 +50,17 @@ interface PosterEventDetailsFormProps {
   setLogoCredit: (val: string) => void;
   logoSourceUrl: string;
   setLogoSourceUrl: (val: string) => void;
+  posterPreviewUrl: string | null;
+  onPosterSelect: (file: File) => void;
+  onRemovePoster: () => void;
+  posterAlt: string;
+  setPosterAlt: (val: string) => void;
+  posterCaption: string;
+  setPosterCaption: (val: string) => void;
+  posterCredit: string;
+  setPosterCredit: (val: string) => void;
+  posterSourceUrl: string;
+  setPosterSourceUrl: (val: string) => void;
   slug: string;
   setSlug: (val: string) => void;
   setIsCustomSlug: (val: boolean) => void;
@@ -97,6 +108,17 @@ export function PosterEventDetailsForm({
   setLogoCredit,
   logoSourceUrl,
   setLogoSourceUrl,
+  posterPreviewUrl,
+  onPosterSelect,
+  onRemovePoster,
+  posterAlt,
+  setPosterAlt,
+  posterCaption,
+  setPosterCaption,
+  posterCredit,
+  setPosterCredit,
+  posterSourceUrl,
+  setPosterSourceUrl,
   slug,
   setSlug,
   setIsCustomSlug,
@@ -109,6 +131,8 @@ export function PosterEventDetailsForm({
 }: PosterEventDetailsFormProps) {
   const [isLogoDragging, setIsLogoDragging] = useState(false);
   const logoInputRef = useRef<HTMLInputElement | null>(null);
+  const [isPosterDragging, setIsPosterDragging] = useState(false);
+  const posterInputRef = useRef<HTMLInputElement | null>(null);
 
   return (
     <div className=" mx-auto w-full px-6 py-5 space-y-10">
@@ -424,7 +448,100 @@ export function PosterEventDetailsForm({
         </div>
       </section>
 
-      {/* Section 5: Publishing Details (AT THE VERY END, matches EventForm) */}
+      {/* Section 5: Poster (NO ICON, pure typography matching EventForm) */}
+      <section className="space-y-6">
+        <div className="border-b border-neutral-800 pb-2">
+          <h2 className="text-base font-semibold text-neutral-100">Poster</h2>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+          <AdminImageDropzone
+            previewUrl={posterPreviewUrl}
+            inputRef={posterInputRef}
+            isDragging={isPosterDragging}
+            setIsDragging={setIsPosterDragging}
+            onFileSelect={onPosterSelect}
+            onRemove={onRemovePoster}
+            aspectRatio="aspect-[4/5]"
+            helperText="Drag and drop poster here, or click to browse."
+            description="Recommended ratio: 4:5 for poster and social previews."
+            inputId="event_poster_input"
+          />
+
+          <div className="space-y-5">
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="poster_alt"
+                className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
+              >
+                Alt Text
+              </Label>
+              <Input
+                id="poster_alt"
+                value={posterAlt}
+                onChange={(e) => setPosterAlt(e.target.value)}
+                placeholder="Description of the poster"
+                disabled={!posterPreviewUrl}
+                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-40"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="poster_caption"
+                className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
+              >
+                Caption
+              </Label>
+              <Input
+                id="poster_caption"
+                value={posterCaption}
+                onChange={(e) => setPosterCaption(e.target.value)}
+                placeholder="e.g. Official event poster"
+                disabled={!posterPreviewUrl}
+                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-40"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="poster_credit"
+                className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
+              >
+                Credit {posterPreviewUrl && <span className="text-neutral-300">*</span>}
+              </Label>
+              <Input
+                id="poster_credit"
+                value={posterCredit}
+                onChange={(e) => setPosterCredit(e.target.value)}
+                placeholder="Designer or source credit"
+                disabled={!posterPreviewUrl}
+                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-40"
+              />
+            </div>
+
+            <div className="space-y-1.5">
+              <Label
+                htmlFor="poster_source_url"
+                className={`text-sm ${!posterPreviewUrl ? "text-neutral-600" : "text-neutral-300"}`}
+              >
+                Source URL {posterPreviewUrl && <span className="text-neutral-300">*</span>}
+              </Label>
+              <Input
+                id="poster_source_url"
+                type="url"
+                value={posterSourceUrl}
+                onChange={(e) => setPosterSourceUrl(e.target.value)}
+                placeholder="https://..."
+                disabled={!posterPreviewUrl}
+                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-40"
+              />
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Section 6: Publishing Details (AT THE VERY END, matches EventForm) */}
       <section className="space-y-6">
         <div className="border-b border-neutral-800 pb-2">
           <h2 className="text-base font-semibold text-neutral-100">Publishing Details</h2>

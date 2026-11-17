@@ -32,6 +32,34 @@ export interface StagedMatchup {
   sides: StagedSide[];
 }
 
+export interface StagedDayEvent {
+  day_label: string; // e.g. "Day 1", "Day 2"
+  custom_name?: string; // override if edited; defaults to `${eventName} (${day_label})`
+  slug?: string; // defaults to slugify(`${eventName} (${day_label})`)
+  is_custom_slug?: boolean;
+  date: string; // YYYY-MM-DD
+  year?: number | "";
+  venue_name?: string;
+  address?: string;
+  city?: string;
+  country?: string;
+  google_maps_url?: string;
+  description?: string;
+  poster_file?: File | null;
+  poster_preview_url?: string | null;
+  poster_alt?: string;
+  poster_caption?: string;
+  poster_credit?: string;
+  poster_source_url?: string;
+  logo_file?: File | null;
+  logo_preview_url?: string | null;
+  logo_alt?: string;
+  logo_caption?: string;
+  logo_credit?: string;
+  logo_source_url?: string;
+  status?: "published" | "draft" | "unlisted";
+}
+
 export interface PosterEventGeneratorModalProps {
   isOpen: boolean;
   onClose: () => void;

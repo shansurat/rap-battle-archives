@@ -25,6 +25,7 @@ import {
   StagedParticipant,
   StagedSide,
   StagedMatchup,
+  StagedDayEvent,
   PosterEventGeneratorModalProps,
 } from "./poster-generator/types";
 import { usePosterGenerator } from "./poster-generator/use-poster-generator";
@@ -40,6 +41,7 @@ export type {
   StagedParticipant,
   StagedSide,
   StagedMatchup,
+  StagedDayEvent,
   PosterEventGeneratorModalProps,
 };
 
@@ -154,7 +156,7 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
 
               {/* Main Workspace Area */}
               <div className="flex-1 flex flex-col min-w-0 bg-neutral-950 overflow-hidden">
-                {/* Primary Tabs: Event Details vs Fight Card & Battles */}
+                {/* Primary Tabs: Event Details vs Battles */}
                 <div className="flex border-b border-neutral-800 bg-neutral-950 shrink-0">
                   <button
                     type="button"
@@ -179,7 +181,7 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                     }`}
                   >
                     <Swords size={14} />
-                    <span>Fight Card & Battles</span>
+                    <span>Battles</span>
                     <span className="rounded-none bg-neutral-800 px-1.5 py-0.5 text-[10px] text-neutral-300 font-mono">
                       {g.matchups.length}
                     </span>
@@ -303,6 +305,23 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                         setLogoCredit={g.setLogoCredit}
                         logoSourceUrl={g.logoSourceUrl}
                         setLogoSourceUrl={g.setLogoSourceUrl}
+                        posterPreviewUrl={g.posterPreviewUrl}
+                        onPosterSelect={g.handleFileSelect}
+                        onRemovePoster={() => {
+                          g.setPosterFile(null);
+                          if (g.posterPreviewUrl && g.posterPreviewUrl.startsWith("blob:")) {
+                            URL.revokeObjectURL(g.posterPreviewUrl);
+                          }
+                          g.setPosterPreviewUrl(null);
+                        }}
+                        posterAlt={g.posterAlt}
+                        setPosterAlt={g.setPosterAlt}
+                        posterCaption={g.posterCaption}
+                        setPosterCaption={g.setPosterCaption}
+                        posterCredit={g.posterCredit}
+                        setPosterCredit={g.setPosterCredit}
+                        posterSourceUrl={g.posterSourceUrl}
+                        setPosterSourceUrl={g.setPosterSourceUrl}
                         slug={g.slug}
                         setSlug={g.setSlug}
                         setIsCustomSlug={g.setIsCustomSlug}
@@ -319,14 +338,26 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                         days={g.days}
                         setDays={g.setDays}
                         eventName={g.eventName}
-                        slug={g.slug}
+                        parentSlug={g.slug}
+                        parentOrgId={g.organizationId}
+                        parentSeriesId={g.seriesId}
+                        parentYear={g.year}
+                        parentVenueName={g.venueName}
+                        parentAddress={g.address}
+                        parentCity={g.city}
+                        parentCountry={g.country}
+                        parentGoogleMapsUrl={g.googleMapsUrl}
+                        parentDescription={g.description}
+                        parentLogoPreviewUrl={g.logoPreviewUrl}
+                        parentPosterPreviewUrl={g.posterPreviewUrl}
+                        parentStatus={g.eventStatus}
                         matchups={g.matchups}
                         onRemoveDay={g.handleRemoveDay}
                         onViewInFightCard={(dayLabel) => {
                           g.setBattlesDayFilter(dayLabel);
                           g.setActiveMainTab("battles");
                         }}
-                        setYear={g.setYear}
+                        setParentYear={g.setYear}
                       />
                     )
                   ) : (

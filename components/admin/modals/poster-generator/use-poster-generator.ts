@@ -9,7 +9,13 @@ import {
   analyzeEventPosterAction,
   bulkCreateEventFromPosterAction,
 } from "@/app/admin/events/poster-parser-actions";
-import { StagedMatchup, StagedSide, EventDetailsActiveTab, slugify } from "./types";
+import {
+  StagedMatchup,
+  StagedSide,
+  StagedDayEvent,
+  EventDetailsActiveTab,
+  slugify,
+} from "./types";
 
 interface UsePosterGeneratorProps {
   isOpen: boolean;
@@ -59,9 +65,9 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   // Multi-day split state
   const [isSplit, setIsSplit] = useState(false);
   const [singleDate, setSingleDate] = useState("");
-  const [days, setDays] = useState<Array<{ day_label: string; date: string }>>([
-    { day_label: "Day 1", date: "" },
-    { day_label: "Day 2", date: "" },
+  const [days, setDays] = useState<StagedDayEvent[]>([
+    { day_label: "Day 1", custom_name: "Event (Day 1)", slug: "event-day-1", date: "" },
+    { day_label: "Day 2", custom_name: "Event (Day 2)", slug: "event-day-2", date: "" },
   ]);
 
   // Venue & Location
@@ -73,6 +79,12 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
 
   // Description
   const [description, setDescription] = useState("");
+
+  // Poster metadata for Event Details
+  const [posterAlt, setPosterAlt] = useState("");
+  const [posterCaption, setPosterCaption] = useState("");
+  const [posterCredit, setPosterCredit] = useState("");
+  const [posterSourceUrl, setPosterSourceUrl] = useState("");
 
   // Logo upload state & metadata
   const [logoFile, setLogoFile] = useState<File | null>(null);
@@ -149,11 +161,15 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     setCountry("Philippines");
     setGoogleMapsUrl("");
     setDescription("");
+    setPosterAlt("");
+    setPosterCaption("");
+    setPosterCredit("");
+    setPosterSourceUrl("");
     setIsSplit(false);
     setSingleDate("");
     setDays([
-      { day_label: "Day 1", date: "" },
-      { day_label: "Day 2", date: "" },
+      { day_label: "Day 1", custom_name: "Event (Day 1)", slug: "event-day-1", date: "" },
+      { day_label: "Day 2", custom_name: "Event (Day 2)", slug: "event-day-2", date: "" },
     ]);
     onClose();
   };
@@ -252,13 +268,27 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       setVenueName(extraction.venue.venue_name || "");
       setCity(extraction.venue.city || "");
 
+      // Pre-fill poster metadata
+      setPosterAlt(`${rawName} official event poster`);
+      setPosterCaption("Official event poster");
+      setPosterCredit("Official League Promotion");
+      setPosterSourceUrl("https://facebook.com");
+
       // Handle Dates & Split configuration
       if (extraction.is_multi_day && extraction.dates.length > 1) {
         setIsSplit(true);
-        const splitDays = extraction.dates.map((d, i) => ({
-          day_label: d.day_label || `Day ${i + 1}`,
-          date: d.date_str || "",
-        }));
+        const splitDays: StagedDayEvent[] = extraction.dates.map((d, i) => {
+          const dayLabel = d.day_label || `Day ${i + 1}`;
+          const childName = `${rawName} (${dayLabel})`;
+          return {
+            day_label: dayLabel,
+            custom_name: childName,
+            slug: slugify(childName),
+            date: d.date_str || "",
+            venue_name: extraction.venue.venue_name || "",
+            city: extraction.venue.city || "",
+          };
+        });
         setDays(splitDays);
         if (splitDays[0]?.date) {
           const parsedYear = new Date(splitDays[0].date).getFullYear();
@@ -268,6 +298,24 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         setIsSplit(false);
         const singleDateStr = extraction.dates[0]?.date_str || "";
         setSingleDate(singleDateStr);
+        setDays([
+          {
+            day_label: "Day 1",
+            custom_name: `${rawName} (Day 1)`,
+            slug: slugify(`${rawName} (Day 1)`),
+            date: singleDateStr,
+            venue_name: extraction.venue.venue_name || "",
+            city: extraction.venue.city || "",
+          },
+          {
+            day_label: "Day 2",
+            custom_name: `${rawName} (Day 2)`,
+            slug: slugify(`${rawName} (Day 2)`),
+            date: "",
+            venue_name: extraction.venue.venue_name || "",
+            city: extraction.venue.city || "",
+          },
+        ]);
         if (singleDateStr) {
           const parsedYear = new Date(singleDateStr).getFullYear();
           if (!Number.isNaN(parsedYear)) setYear(parsedYear);
@@ -601,9 +649,31 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   // Convert single event to multi-day schedule
   const handleSplitIntoMultiDay = () => {
     setIsSplit(true);
-    const initialDays = [
-      { day_label: "Day 1", date: singleDate || "" },
-      { day_label: "Day 2", date: "" },
+    const day1Name = `${eventName || "Event"} (Day 1)`;
+    const day2Name = `${eventName || "Event"} (Day 2)`;
+    const initialDays: StagedDayEvent[] = [
+      {
+        day_label: "Day 1",
+        custom_name: day1Name,
+        slug: slugify(day1Name),
+        date: singleDate || "",
+        venue_name: venueName,
+        address: address,
+        city: city,
+        country: country,
+        google_maps_url: googleMapsUrl,
+      },
+      {
+        day_label: "Day 2",
+        custom_name: day2Name,
+        slug: slugify(day2Name),
+        date: "",
+        venue_name: venueName,
+        address: address,
+        city: city,
+        country: country,
+        google_maps_url: googleMapsUrl,
+      },
     ];
     setDays(initialDays);
     setEventDetailsActiveTab(1); // focus on Day 2 to set date
@@ -636,7 +706,21 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   // Add new day to multi-day schedule
   const handleAddDay = () => {
     const nextNum = days.length + 1;
-    const newDays = [...days, { day_label: `Day ${nextNum}`, date: "" }];
+    const dayLabel = `Day ${nextNum}`;
+    const childName = `${eventName || "Event"} (${dayLabel})`;
+    const newDay: StagedDayEvent = {
+      day_label: dayLabel,
+      custom_name: childName,
+      slug: slugify(childName),
+      date: "",
+      venue_name: venueName,
+      address: address,
+      city: city,
+      country: country,
+      google_maps_url: googleMapsUrl,
+      status: eventStatus,
+    };
+    const newDays = [...days, newDay];
     setDays(newDays);
     setEventDetailsActiveTab(newDays.length - 1);
   };
@@ -704,7 +788,28 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       },
       split_config: {
         is_split: isSplit,
-        days: days.filter((d) => d.date.trim()),
+        days: days
+          .filter((d) => d.date.trim())
+          .map((d) => ({
+            day_label: d.day_label,
+            custom_name: d.custom_name?.trim() || `${eventName} (${d.day_label})`,
+            slug: d.slug?.trim() || slugify(`${eventName} (${d.day_label})`),
+            date: d.date,
+            year: d.year
+              ? Number(d.year)
+              : d.date
+                ? new Date(d.date).getFullYear()
+                : year
+                  ? Number(year)
+                  : null,
+            venue_name: d.venue_name?.trim() || venueName || null,
+            address: d.address?.trim() || address || null,
+            city: d.city?.trim() || city || null,
+            country: d.country?.trim() || country || "Philippines",
+            google_maps_url: d.google_maps_url?.trim() || googleMapsUrl || null,
+            description: d.description?.trim() || null,
+            status: d.status || eventStatus,
+          })),
         single_date: singleDate || null,
       },
       battles: matchups.map((m) => {
@@ -743,9 +848,10 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         };
       }),
       poster_metadata: {
-        alt_text: `${eventName} official event poster`,
-        credit: "Official League Promotion",
-        source_url: "https://facebook.com",
+        alt_text: posterAlt.trim() || `${eventName} official event poster`,
+        caption: posterCaption.trim() || "Official event poster",
+        credit: posterCredit.trim() || "Official League Promotion",
+        source_url: posterSourceUrl.trim() || "https://facebook.com",
       },
       logo_metadata: logoFile
         ? {
@@ -918,6 +1024,14 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     setGoogleMapsUrl,
     description,
     setDescription,
+    posterAlt,
+    setPosterAlt,
+    posterCaption,
+    setPosterCaption,
+    posterCredit,
+    setPosterCredit,
+    posterSourceUrl,
+    setPosterSourceUrl,
     logoFile,
     setLogoFile,
     logoPreviewUrl,

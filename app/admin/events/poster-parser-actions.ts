@@ -91,7 +91,17 @@ export interface BulkCreateEventPosterPayload {
     is_split: boolean;
     days: Array<{
       day_label: string;
+      custom_name?: string;
+      slug?: string;
       date: string;
+      year?: number | null;
+      venue_name?: string | null;
+      address?: string | null;
+      google_maps_url?: string | null;
+      city?: string | null;
+      country?: string | null;
+      description?: string | null;
+      status?: "published" | "draft" | "unlisted";
     }>;
     single_date?: string | null;
   };
@@ -451,8 +461,10 @@ export async function bulkCreateEventFromPosterAction(
 
     if (split_config.is_split && split_config.days.length > 0) {
       for (const day of split_config.days) {
-        const childName = `${event.name.trim()} - ${day.day_label}`;
-        const childSlug = `${baseSlug}-${slugify(day.day_label)}`;
+        const childName =
+          day.custom_name?.trim() || `${event.name.trim()} (${day.day_label})`;
+        const childSlug =
+          day.slug?.trim() || `${baseSlug}-${slugify(day.day_label)}`;
 
         const { data: childEvent, error: childErr } = await supabase
           .from("events")
@@ -461,14 +473,22 @@ export async function bulkCreateEventFromPosterAction(
               event_name: childName,
               slug: childSlug,
               organization_id: event.organization_id || null,
-              venue_name: event.venue_name || null,
-              city: event.city || null,
-              address: event.address || null,
-              country: event.country || "Philippines",
+              venue_name: day.venue_name || event.venue_name || null,
+              city: day.city || event.city || null,
+              address: day.address || event.address || null,
+              country: day.country || event.country || "Philippines",
+              google_maps_url: day.google_maps_url || event.google_maps_url || null,
+              description: day.description || event.description || null,
               date: day.date || null,
-              status: event.status || "published",
+              year:
+                day.year ||
+                (day.date ? new Date(day.date).getFullYear() : event.year) ||
+                null,
+              status: day.status || event.status || "published",
               parent_event_id: parentEventId,
+              series_id: event.series_id || null,
               poster_id: posterImageId,
+              logo_id: logoImageId,
             },
           ])
           .select("id")
