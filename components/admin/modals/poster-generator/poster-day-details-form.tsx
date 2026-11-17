@@ -13,6 +13,7 @@ import EventSeriesDropdown from "@/components/admin/fields/event-series-dropdown
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 import { AdminImageDropzone } from "@/components/admin/forms/admin-image-dropzone";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
+import { formatDate } from "@/lib/utils";
 import { StagedDayEvent, StagedMatchup, slugify } from "./types";
 
 interface PosterDayDetailsFormProps {
@@ -188,7 +189,7 @@ export function PosterDayDetailsForm({
             <div className="flex items-center gap-2">
               <span className="text-sm font-semibold text-white">{childName}</span>
               <span className="text-[10px] text-neutral-500 font-mono">
-                ({childDate || "Date unset"})
+                ({childDate ? formatDate(childDate) : "Date unset"})
               </span>
             </div>
           </div>

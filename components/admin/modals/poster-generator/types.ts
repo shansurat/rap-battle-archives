@@ -2,6 +2,8 @@ export interface StagedParticipant {
   raw_name: string;
   emcee_id: string;
   emcee_name: string;
+  billed_as?: string;
+  representing_organization_id?: string | null;
   is_unofficial?: boolean;
   confidence: "high" | "medium" | "unmatched";
   score: number;

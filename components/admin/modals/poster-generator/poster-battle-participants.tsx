@@ -1,12 +1,13 @@
 "use client";
 
-import { CheckCircle2, Plus, Trash2, X, Loader2, UserPlus } from "lucide-react";
+import { Loader2, Plus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
+import OrganizationDropdown from "@/components/admin/fields/organization-dropdown";
 import { cn } from "@/lib/utils";
-import { StagedMatchup, getSideAccent } from "./types";
+import { StagedMatchup } from "./types";
 
 interface PosterBattleParticipantsProps {
   activeBattle: StagedMatchup;
@@ -47,9 +48,22 @@ export function PosterBattleParticipants({
   const isDraw =
     Array.isArray(activeBattle.winner) && activeBattle.winner.includes("Draw");
 
+  const getSideColor = (side: string) => {
+    const colors: Record<string, { text: string; border: string; bg: string; dot: string }> = {
+      a: { text: "text-blue-400", border: "border-blue-500/20", bg: "bg-blue-500/5", dot: "bg-blue-500" },
+      b: { text: "text-purple-400", border: "border-purple-500/20", bg: "bg-purple-500/5", dot: "bg-purple-500" },
+      c: { text: "text-emerald-400", border: "border-emerald-500/20", bg: "bg-emerald-500/5", dot: "bg-emerald-500" },
+      d: { text: "text-amber-400", border: "border-amber-500/20", bg: "bg-amber-500/5", dot: "bg-amber-500" },
+      e: { text: "text-pink-400", border: "border-pink-500/20", bg: "bg-pink-500/5", dot: "bg-pink-500" },
+      f: { text: "text-cyan-400", border: "border-cyan-500/20", bg: "bg-cyan-500/5", dot: "bg-cyan-500" },
+    };
+    return colors[side.toLowerCase()] || { text: "text-neutral-500", border: "border-neutral-800", bg: "bg-neutral-900/30", dot: "bg-neutral-700" };
+  };
+
   return (
     <section id="battle-participants-section" className="space-y-6">
-      <div className="border-b border-neutral-800 pb-2 flex items-center justify-between flex-wrap gap-2">
+      {/* Section Header with Participant Count & Unjudged/Draw Toggles */}
+      <div className="border-b border-neutral-800 pb-2 flex items-center justify-between">
         <div className="space-y-0.5">
           <h2 className="text-base font-semibold text-neutral-100">
             {activeBattle.sides.reduce((acc, s) => acc + s.participants.length, 0)} Participants
@@ -94,162 +108,158 @@ export function PosterBattleParticipants({
             className={cn(
               "h-7 px-2 text-[10px] font-bold uppercase tracking-widest rounded-none transition-all flex items-center",
               isDraw
-                ? "bg-amber-500/10 border-amber-500/50 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300"
+                ? "bg-amber-500/10 border-amber-500/40 text-amber-400 hover:bg-amber-500/20 hover:text-amber-300"
                 : "bg-neutral-900 border-neutral-800 text-neutral-500 hover:bg-neutral-800 hover:text-neutral-300"
             )}
           >
             {isDraw && (
-              <div className="h-1.5 w-1.5 rounded-none bg-amber-400 mr-1.5 shadow-[0_0_8px_rgba(245,158,11,0.8)]" />
+              <div className="h-1.5 w-1.5 rounded-none bg-amber-400 mr-1.5 shadow-[0_0_8px_rgba(251,191,36,0.8)]" />
             )}
             {isDraw ? "Draw Selected" : "Mark as Draw"}
           </Button>
-
-          <button
-            type="button"
-            onClick={() => onAddSide(activeBattle.id)}
-            className="text-xs text-neutral-400 hover:text-white hover:bg-neutral-800 px-2.5 py-1 border border-dashed border-neutral-700 transition-colors font-mono flex items-center gap-1.5 rounded-none"
-          >
-            <Plus size={11} />
-            <span>Add Opposing Side</span>
-          </button>
         </div>
       </div>
 
-      {/* Side Cards */}
-      <div className="space-y-4">
+      {/* Sides List */}
+      <div className="space-y-6">
         {activeBattle.sides.map((side, sIdx) => {
-          const accent = getSideAccent(side.team_side);
+          const colors = getSideColor(side.team_side);
           const isWinner =
             Array.isArray(activeBattle.winner) && activeBattle.winner.includes(side.team_side);
 
+          const handleToggleSideWinner = (checked: boolean) => {
+            const currentWinners = Array.isArray(activeBattle.winner) ? activeBattle.winner : [];
+            const newWinners = checked
+              ? [...currentWinners.filter((w) => w !== "Draw" && w !== "Unjudged"), side.team_side]
+              : currentWinners.filter((w) => w !== side.team_side);
+            const updated = [...matchups];
+            updated[activeBattleIndex].winner = newWinners.length > 0 ? newWinners : null;
+            setMatchups(updated);
+          };
+
           return (
-            <div
-              key={side.team_side}
-              className={cn(
-                "border p-4 transition-all rounded-none",
-                isWinner ? "border-emerald-500/40 bg-emerald-950/10" : "border-neutral-800 bg-neutral-950/40"
-              )}
-            >
-              {/* Side Header */}
-              <div className="flex items-center justify-between pb-3 mb-3 border-b border-neutral-800/80">
-                <div className="flex items-center gap-2">
-                  <div className={`h-2.5 w-2.5 rounded-none ${accent.dot}`} />
-                  <span
-                    className={`text-xs font-bold uppercase tracking-wider font-mono ${accent.text}`}
-                  >
-                    {side.label}
-                  </span>
-                  <span className="text-[10px] text-neutral-500 font-mono">
-                    ({side.participants.length} {side.participants.length === 1 ? "emcee" : "emcees"})
-                  </span>
+            <div key={side.team_side} className="space-y-2.5">
+              {/* Side Divider Header */}
+              <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2 shrink-0">
+                  <div className={cn("h-1 w-1 rounded-none", colors.dot)} />
+                  <h3 className={cn("text-[10px] font-bold uppercase tracking-[0.15em]", colors.text)}>
+                    Side {side.team_side.toUpperCase()}
+                  </h3>
                 </div>
+                <div className="h-px flex-1 opacity-20 bg-current" />
 
-                <div className="flex items-center gap-2">
-                  {/* Mark as Winner button */}
-                  <Button
+                <div className="flex items-center gap-1 shrink-0">
+                  {side.team_side !== "a" && side.team_side !== "b" && (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="h-7 w-7 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 transition-colors rounded-none"
+                      onClick={() => onRemoveSide(activeBattle.id, sIdx)}
+                      title={`Remove Side ${side.team_side.toUpperCase()}`}
+                    >
+                      <X className="h-3 w-3" />
+                    </Button>
+                  )}
+
+                  <button
                     type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      const updated = [...matchups];
-                      const currentWinners = Array.isArray(activeBattle.winner)
-                        ? activeBattle.winner
-                        : [];
-                      if (currentWinners.includes(side.team_side)) {
-                        updated[activeBattleIndex].winner = currentWinners.filter(
-                          (w) => w !== side.team_side
-                        );
-                      } else {
-                        updated[activeBattleIndex].winner = [side.team_side];
-                      }
-                      setMatchups(updated);
-                    }}
+                    onClick={() => handleToggleSideWinner(!isWinner)}
                     className={cn(
-                      "h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider rounded-none transition-all",
+                      "flex items-center justify-center h-7 px-3 rounded-none border transition-all text-[9px] font-bold uppercase tracking-widest shrink-0",
                       isWinner
-                        ? "bg-emerald-500/20 border-emerald-500/60 text-emerald-300 hover:bg-emerald-500/30"
-                        : "bg-neutral-900 border-neutral-800 text-neutral-400 hover:bg-neutral-800 hover:text-white"
+                        ? "bg-green-500/10 border-green-500/40 text-green-400 shadow-[0_0_12px_rgba(34,197,94,0.05)]"
+                        : "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400 hover:border-neutral-700"
                     )}
                   >
-                    {isWinner ? (
-                      <div className="flex items-center gap-1">
-                        <CheckCircle2 size={11} className="text-emerald-400" />
-                        <span>Winner</span>
-                      </div>
-                    ) : (
-                      "Mark as Winner"
-                    )}
-                  </Button>
-
-                  {activeBattle.sides.length > 2 && (
-                    <button
-                      type="button"
-                      onClick={() => onRemoveSide(activeBattle.id, sIdx)}
-                      className="flex items-center gap-1 px-2 py-1 rounded-none border border-red-900/50 bg-red-950/20 text-red-400 hover:bg-red-900/40 hover:text-red-200 hover:border-red-700 transition-colors text-[10px] font-mono"
-                      title="Remove this side"
-                    >
-                      <Trash2 size={11} />
-                      <span>Remove</span>
-                    </button>
-                  )}
+                    <div className="flex items-center gap-1.5">
+                      {isWinner && <div className="h-1 w-1 rounded-none bg-green-400 animate-pulse" />}
+                      Winner
+                    </div>
+                  </button>
                 </div>
               </div>
 
               {/* Participants Rows */}
               <div className="space-y-3">
                 {side.participants.map((p, pIdx) => {
-                  const isUnlinked = !p.emcee_id && Boolean(p.raw_name?.trim());
+                  const billedAs = p.billed_as ?? p.raw_name ?? "";
+                  const isUnlinked = !p.emcee_id && Boolean(billedAs.trim());
 
                   return (
-                    <div key={pIdx} className="space-y-2">
-                      <div className="grid grid-cols-1 sm:grid-cols-[1.5fr,1.2fr,auto,auto] gap-3 items-end bg-neutral-900/50 p-3 rounded-none border border-neutral-800/80">
+                    <div key={pIdx} className="space-y-1.5">
+                      <div className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
+                        {/* 1. Emcee */}
                         <div className="space-y-1.5">
-                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-0.5">
-                            Participant
+                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">
+                            Emcee
                           </Label>
                           <EmceeDropdown
-                            value={p.emcee_id}
+                            value={p.emcee_id || ""}
                             onValueChange={(val: string) => {
                               const updated = [...matchups];
-                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_id =
-                                val;
+                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_id = val;
                               setMatchups(updated);
                             }}
-                            placeholder="Select archive emcee..."
-                            triggerClassName="h-10 text-xs border-neutral-700 bg-neutral-900 rounded-none"
+                            onSelectOption={(emcee) => {
+                              if (emcee) {
+                                const updated = [...matchups];
+                                updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_id = emcee.id;
+                                updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_name = emcee.stage_name || "";
+                                updated[activeBattleIndex].sides[sIdx].participants[pIdx].billed_as = emcee.stage_name || "";
+                                setMatchups(updated);
+                              }
+                            }}
+                            triggerClassName="h-9 bg-black border-neutral-800"
                           />
                         </div>
 
+                        {/* 2. Billed As */}
                         <div className="space-y-1.5">
-                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-0.5">
+                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">
                             Billed As
                           </Label>
                           <Input
-                            value={p.raw_name}
+                            placeholder="Stage name..."
+                            className="h-9 text-xs bg-black border-neutral-800 focus:border-purple-500/50 transition-colors"
+                            value={billedAs}
                             onChange={(e) => {
                               const updated = [...matchups];
-                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].raw_name =
-                                e.target.value;
+                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].billed_as = e.target.value;
+                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].raw_name = e.target.value;
                               setMatchups(updated);
                             }}
-                            placeholder="Stage name on poster..."
-                            className="h-10 text-xs bg-neutral-900 border-neutral-700 text-white font-mono rounded-none"
                           />
                         </div>
 
-                        <div className="flex flex-col gap-1.5 pb-1">
-                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-0.5">
+                        {/* 3. Representing Organization */}
+                        <div className="space-y-1.5">
+                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">
+                            Representing
+                          </Label>
+                          <OrganizationDropdown
+                            value={p.representing_organization_id || ""}
+                            onValueChange={(val: string) => {
+                              const updated = [...matchups];
+                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].representing_organization_id = val || null;
+                              setMatchups(updated);
+                            }}
+                            triggerClassName="h-9 bg-black border-neutral-800"
+                          />
+                        </div>
+
+                        {/* 4. Type (Official / Unofficial) */}
+                        <div className="flex flex-col gap-1.5 pb-0.5">
+                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">
                             Type
                           </Label>
                           <button
                             type="button"
                             onClick={() => {
                               const updated = [...matchups];
-                              const current = Boolean(
-                                updated[activeBattleIndex].sides[sIdx].participants[pIdx].is_unofficial
-                              );
-                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].is_unofficial =
-                                !current;
+                              const current = Boolean(updated[activeBattleIndex].sides[sIdx].participants[pIdx].is_unofficial);
+                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].is_unofficial = !current;
                               setMatchups(updated);
                             }}
                             className={cn(
@@ -264,33 +274,30 @@ export function PosterBattleParticipants({
                           </button>
                         </div>
 
-                        <div className="flex items-center justify-end pb-1">
-                          {side.participants.length > 1 ? (
-                            <button
-                              type="button"
-                              onClick={() =>
-                                onRemoveParticipant(activeBattle.id, sIdx, pIdx)
-                              }
-                              className="h-8 w-8 flex items-center justify-center rounded-none border border-red-900/50 bg-red-950/20 text-red-400 hover:bg-red-900/40 hover:text-red-200 hover:border-red-700 transition-colors text-xs font-mono"
-                              title="Remove partner"
-                            >
-                              <X size={14} />
-                            </button>
-                          ) : (
-                            <div className="w-8" />
-                          )}
+                        {/* 5. Remove Participant */}
+                        <div className="flex items-center justify-end pb-0.5">
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8 text-neutral-600 hover:text-neutral-400 hover:bg-purple-400/10 rounded-none transition-all"
+                            onClick={() => onRemoveParticipant(activeBattle.id, sIdx, pIdx)}
+                            disabled={side.participants.length <= 1 && (side.team_side === "a" || side.team_side === "b")}
+                          >
+                            <X size={14} />
+                          </Button>
                         </div>
                       </div>
 
-                      {/* Unlinked notice with 1-click draft creation */}
+                      {/* Unlinked Notice with 1-Click Draft Creation */}
                       {isUnlinked && (
-                        <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/30 px-3.5 py-2 rounded-none text-xs text-amber-300">
+                        <div className="flex flex-wrap items-center justify-between gap-2 bg-amber-500/10 border border-amber-500/30 px-3 py-2 rounded-none text-xs text-amber-300">
                           <div className="flex items-center gap-2 min-w-0">
-                            <span className="font-bold uppercase tracking-wider text-[9px] bg-amber-500/20 px-1.5 py-0.5 border border-amber-500/30 shrink-0 font-mono">
+                            <span className="font-bold uppercase tracking-wider text-[9px] bg-amber-500/20 px-1.5 py-0.5 border border-amber-500/30 shrink-0">
                               Unlinked Emcee
                             </span>
-                            <span className="truncate text-xs text-amber-200 font-mono">
-                              No archive record linked for &ldquo;{p.raw_name}&rdquo;
+                            <span className="truncate text-xs text-amber-200">
+                              No archive record linked for &ldquo;{billedAs}&rdquo;
                             </span>
                           </div>
 
@@ -303,7 +310,7 @@ export function PosterBattleParticipants({
                                 activeBattle.id,
                                 sIdx,
                                 pIdx,
-                                p.raw_name
+                                billedAs
                               )
                             }
                             className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none shrink-0 transition-colors"
@@ -321,19 +328,33 @@ export function PosterBattleParticipants({
                   );
                 })}
 
-                {/* Add Partner */}
-                <button
+                {/* Add Participant to Side Button */}
+                <Button
                   type="button"
+                  variant="outline"
+                  className="w-full h-10 border-dashed border-neutral-800 bg-transparent text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/50 hover:border-neutral-700 transition-all group/add rounded-none"
                   onClick={() => onAddPartner(activeBattle.id, sIdx)}
-                  className="w-full h-8 border border-dashed border-neutral-800 bg-neutral-900/30 text-[10px] font-bold uppercase tracking-widest text-neutral-400 hover:text-white hover:bg-neutral-800 hover:border-neutral-700 transition-all flex items-center justify-center gap-1.5 font-mono rounded-none"
                 >
-                  <UserPlus size={12} />
-                  <span>Add Partner to {side.label} (2v2 / Tag Team)</span>
-                </button>
+                  <Plus size={14} className="mr-2 text-neutral-600 group-hover/add:text-neutral-400" />
+                  Add Participant to Side {side.team_side.toUpperCase()}
+                </Button>
               </div>
             </div>
           );
         })}
+
+        {/* Add New Side Button */}
+        <div className="pt-2 flex justify-center">
+          <Button
+            type="button"
+            variant="ghost"
+            className="h-8 px-4 text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900 border border-transparent hover:border-neutral-800 rounded-none flex items-center gap-1.5"
+            onClick={() => onAddSide(activeBattle.id)}
+          >
+            <Plus size={14} />
+            Add New Side
+          </Button>
+        </div>
       </div>
     </section>
   );

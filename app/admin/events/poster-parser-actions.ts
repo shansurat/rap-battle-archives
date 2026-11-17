@@ -72,6 +72,7 @@ export interface BulkPosterBattlePayload {
     emcee_id: string;
     team_side: string;
     billed_as?: string | null;
+    representing_organization_id?: string | null;
     is_unofficial?: boolean;
   }>;
 }
@@ -631,6 +632,7 @@ export async function bulkCreateEventFromPosterAction(
             emcee_id: p.emcee_id,
             team_side: p.team_side || "a",
             billed_as: p.billed_as || null,
+            representing_organization_id: p.representing_organization_id || null,
             is_unofficial: Boolean(p.is_unofficial),
           }));
 

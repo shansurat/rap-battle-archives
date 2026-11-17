@@ -42,12 +42,12 @@ export function PosterBattlesToolbar({
   onDeleteBattle,
 }: PosterBattlesToolbarProps) {
   return (
-    <div className="border-b border-neutral-800 px-6 py-2.5 bg-neutral-900/70 shrink-0 flex items-center justify-between gap-3 flex-wrap sm:flex-nowrap">
+    <div className="border-b border-neutral-800 px-6 py-2 bg-neutral-950 shrink-0 flex items-center justify-between gap-2.5 flex-wrap sm:flex-nowrap">
       <div className="flex items-center gap-2 flex-1 min-w-0">
         {/* 1. Day Filter (Only shown when event is split into multi-days) */}
         {isSplit && (
           <Select value={battlesDayFilter} onValueChange={onFilterDay}>
-            <SelectTrigger className="h-9 w-[130px] border-neutral-800 bg-neutral-900 text-xs text-neutral-200 shrink-0 rounded-none">
+            <SelectTrigger className="h-8 w-[125px] border-neutral-800 bg-neutral-900 text-xs text-neutral-200 shrink-0 rounded-none">
               <SelectValue placeholder="Filter Day" />
             </SelectTrigger>
             <SelectContent className="z-[130] rounded-none border-neutral-800 bg-neutral-950 text-neutral-200">
@@ -68,7 +68,7 @@ export function PosterBattlesToolbar({
 
         {/* 2. Battle Dropdown */}
         <Select value={activeBattle?.id || ""} onValueChange={onSelectBattle}>
-          <SelectTrigger className="h-9 flex-1 min-w-[200px] max-w-sm border-neutral-800 bg-neutral-900 text-xs text-neutral-200 rounded-none truncate">
+          <SelectTrigger className="h-8 flex-1 min-w-[200px] max-w-sm border-neutral-800 bg-neutral-900 text-xs text-neutral-200 rounded-none truncate">
             <SelectValue placeholder="Select battle..." />
           </SelectTrigger>
           <SelectContent className="z-[130] rounded-none border-neutral-800 bg-neutral-950 text-neutral-200 max-h-72">
@@ -105,12 +105,12 @@ export function PosterBattlesToolbar({
             type="button"
             disabled={currentFilteredIndex <= 0}
             onClick={onPrev}
-            className="h-9 w-8 flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+            className="h-8 w-7 flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
             title="Previous Battle"
           >
-            <ChevronLeft size={14} />
+            <ChevronLeft size={13} />
           </button>
-          <span className="text-[11px] font-mono text-neutral-400 px-2 min-w-[50px] text-center select-none whitespace-nowrap">
+          <span className="text-[10px] font-mono text-neutral-400 px-2 min-w-[45px] text-center select-none whitespace-nowrap">
             {displayedMatchups.length > 0
               ? `${currentFilteredIndex + 1} / ${displayedMatchups.length}`
               : "0 / 0"}
@@ -119,10 +119,10 @@ export function PosterBattlesToolbar({
             type="button"
             disabled={currentFilteredIndex >= displayedMatchups.length - 1}
             onClick={onNext}
-            className="h-9 w-8 flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
+            className="h-8 w-7 flex items-center justify-center text-neutral-400 hover:text-white hover:bg-neutral-800 disabled:opacity-30 disabled:pointer-events-none transition-colors"
             title="Next Battle"
           >
-            <ChevronRight size={14} />
+            <ChevronRight size={13} />
           </button>
         </div>
 
@@ -130,23 +130,22 @@ export function PosterBattlesToolbar({
         <button
           type="button"
           onClick={onAddNewBattle}
-          className="h-9 w-9 flex items-center justify-center border border-neutral-800 bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white rounded-none shrink-0 transition-colors"
+          className="h-8 w-8 flex items-center justify-center border border-neutral-800 bg-neutral-900 text-neutral-300 hover:bg-neutral-800 hover:text-white rounded-none shrink-0 transition-colors"
           title="Add new battle"
         >
-          <Plus size={15} />
+          <Plus size={14} />
         </button>
       </div>
 
-      {/* 5. Delete Battle Button (Right Aligned with Red Accent) */}
+      {/* 5. Delete Battle Button (Minimalist Square Icon, No Text) */}
       {activeBattle && (
         <button
           type="button"
           onClick={() => onDeleteBattle(activeBattle.id)}
-          className="h-9 px-3 rounded-none border border-red-900/50 bg-red-950/20 text-red-400 hover:bg-red-900/40 hover:text-red-200 hover:border-red-700 transition-colors text-xs font-mono flex items-center gap-1.5 shrink-0"
+          className="h-8 w-8 rounded-none border border-red-900/40 bg-red-950/10 text-red-400 hover:bg-red-900/30 hover:text-red-200 hover:border-red-700 transition-colors flex items-center justify-center shrink-0"
           title="Delete this battle"
         >
           <Trash2 size={13} />
-          <span>Delete Battle</span>
         </button>
       )}
     </div>

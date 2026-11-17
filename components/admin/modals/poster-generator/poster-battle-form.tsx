@@ -1,9 +1,6 @@
 "use client";
 
-import { useState, useRef } from "react";
-import Compressor from "compressorjs";
-import { toast } from "sonner";
-import { Trophy, Swords } from "lucide-react";
+import { Swords } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
@@ -19,15 +16,15 @@ import DivisionDropdown from "@/components/admin/fields/division-dropdown";
 import TournamentDropdown from "@/components/admin/fields/tournament-dropdown";
 import EmceeDropdown from "@/components/admin/fields/emcee-dropdown";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
-import { AdminImageDropzone } from "@/components/admin/forms/admin-image-dropzone";
 import { SlugField } from "@/components/admin/fields/slug-field";
-import { cn } from "@/lib/utils";
+import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
+import { cn, formatDate } from "@/lib/utils";
 import { PosterBattleParticipants } from "./poster-battle-participants";
 import {
   StagedMatchup,
   TOURNAMENT_STAGE_PRESETS,
-  slugify,
   getStagedBattleTitle,
+  slugify,
 } from "./types";
 
 interface PosterBattleFormProps {
@@ -35,6 +32,7 @@ interface PosterBattleFormProps {
   activeBattleIndex: number;
   matchups: StagedMatchup[];
   setMatchups: React.Dispatch<React.SetStateAction<StagedMatchup[]>>;
+  eventName?: string;
   isSplit: boolean;
   days: Array<{ day_label: string; date: string }>;
   singleDate: string;
@@ -62,6 +60,7 @@ export function PosterBattleForm({
   activeBattleIndex,
   matchups,
   setMatchups,
+  eventName,
   isSplit,
   days,
   singleDate,
@@ -74,47 +73,6 @@ export function PosterBattleForm({
   onRemoveSide,
   onResetDayFilter,
 }: PosterBattleFormProps) {
-  const [isCoverDragging, setIsCoverDragging] = useState(false);
-  const coverImageInputRef = useRef<HTMLInputElement | null>(null);
-
-  const handleBattleCoverSelect = (file: File) => {
-    if (!file.type.startsWith("image/")) {
-      toast.error("Please upload an image file (PNG, JPG, WEBP).");
-      return;
-    }
-
-    new Compressor(file, {
-      quality: 0.88,
-      maxWidth: 2400,
-      maxHeight: 1350,
-      mimeType: "image/webp",
-      success(compressedBlob) {
-        const compressedFile = new File(
-          [compressedBlob],
-          file.name.replace(/\.[^/.]+$/, ".webp"),
-          { type: "image/webp" }
-        );
-        const updated = [...matchups];
-        updated[activeBattleIndex] = {
-          ...updated[activeBattleIndex],
-          cover_image_file: compressedFile,
-          cover_image_preview_url: URL.createObjectURL(compressedFile),
-        };
-        setMatchups(updated);
-      },
-      error(err) {
-        console.error("Cover compression error:", err);
-        const updated = [...matchups];
-        updated[activeBattleIndex] = {
-          ...updated[activeBattleIndex],
-          cover_image_file: file,
-          cover_image_preview_url: URL.createObjectURL(file),
-        };
-        setMatchups(updated);
-      },
-    });
-  };
-
   if (!activeBattle) {
     return (
       <div className="flex-1 flex flex-col items-center justify-center p-8 text-neutral-500 space-y-3">
@@ -133,9 +91,30 @@ export function PosterBattleForm({
     );
   }
 
+  const battleTitle =
+    activeBattle.name?.trim() || getStagedBattleTitle(activeBattle) || "Add New Battle";
+  const battleInitial =
+    battleTitle.replace(/^(Special Match: |Battle: )/i, "").charAt(0).toUpperCase() || "B";
+
   return (
     <div className="flex-1 overflow-y-auto">
       <div className="mx-auto w-full px-6 py-6 space-y-8">
+        {/* Battle Sheet Header Banner */}
+        <div className="flex items-center gap-4 pb-6 border-b border-neutral-800">
+          <div className="w-12 h-12 rounded-none bg-neutral-900 border border-neutral-700 flex items-center justify-center font-bold text-white text-lg shrink-0">
+            {battleInitial}
+          </div>
+          <div className="min-w-0 flex-1">
+            <h1 className="text-neutral-100 truncate text-xl font-bold tracking-tight">
+              {battleTitle}
+            </h1>
+            <p className="text-neutral-400 truncate text-[10px] font-mono tracking-widest uppercase mt-0.5">
+              Battle #{activeBattleIndex + 1} of {matchups.length}
+              {activeBattle.day_label ? ` • ${activeBattle.day_label}` : ""}
+            </p>
+          </div>
+        </div>
+
         {/* Section 1: Participants */}
         <PosterBattleParticipants
           activeBattle={activeBattle}
@@ -157,36 +136,16 @@ export function PosterBattleForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label className="text-neutral-300 text-sm">Scheduled Day</Label>
-              {isSplit ? (
-                <Select
-                  value={activeBattle.day_label || ""}
-                  onValueChange={(val) => {
-                    const updated = [...matchups];
-                    updated[activeBattleIndex].day_label = val;
-                    setMatchups(updated);
-                  }}
-                >
-                  <SelectTrigger className="h-11 border-neutral-800 bg-neutral-900 text-white w-full rounded-none">
-                    <SelectValue placeholder="Select Day..." />
-                  </SelectTrigger>
-                  <SelectContent className="z-[130] rounded-none border-neutral-800 bg-neutral-950 text-neutral-200">
-                    {days.map((d, di) => (
-                      <SelectItem key={di} value={d.day_label}>
-                        {d.day_label} {d.date ? `(${d.date})` : ""}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              ) : (
-                <Input
-                  value={
-                    singleDate ? `Single Day (${singleDate})` : "Single Day Event"
-                  }
-                  disabled
-                  className="h-11 border-neutral-800 bg-neutral-900 text-neutral-400 rounded-none text-sm disabled:opacity-70 cursor-not-allowed"
-                />
-              )}
+              <Label className="text-neutral-300 text-sm">Event</Label>
+              <Input
+                value={
+                  eventName
+                    ? `${eventName}${activeBattle.day_label ? ` (${activeBattle.day_label})` : singleDate ? ` (${formatDate(singleDate)})` : ""}`
+                    : "Current Event"
+                }
+                disabled
+                className="h-11 border-neutral-800 bg-neutral-900 text-neutral-300 rounded-none text-sm disabled:opacity-80 cursor-not-allowed"
+              />
             </div>
 
             <div className="space-y-1.5">
@@ -201,16 +160,38 @@ export function PosterBattleForm({
                 placeholder="Select a Division..."
               />
             </div>
+
+            {isSplit && (
+              <div className="space-y-1.5">
+                <Label className="text-neutral-300 text-sm">Scheduled Day</Label>
+                <Select
+                  value={activeBattle.day_label || ""}
+                  onValueChange={(val) => {
+                    const updated = [...matchups];
+                    updated[activeBattleIndex].day_label = val;
+                    setMatchups(updated);
+                  }}
+                >
+                  <SelectTrigger className="h-11 border-neutral-800 bg-neutral-900 text-white w-full rounded-none">
+                    <SelectValue placeholder="Select Day..." />
+                  </SelectTrigger>
+                  <SelectContent className="z-[130] rounded-none border-neutral-800 bg-neutral-950 text-neutral-200">
+                    {days.map((d, di) => (
+                      <SelectItem key={di} value={d.day_label}>
+                        {d.day_label} {d.date ? `(${formatDate(d.date)})` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
           </div>
         </section>
 
         {/* Section 3: Tournament Details */}
         <section id="battle-tournament-section" className="space-y-6">
           <div className="border-b border-neutral-800 pb-2">
-            <h2 className="text-base font-semibold text-neutral-100 flex items-center gap-2">
-              <Trophy size={16} className="text-neutral-400" />
-              <span>Tournament Details</span>
-            </h2>
+            <h2 className="text-base font-semibold text-neutral-100">Tournament Details</h2>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
@@ -233,7 +214,7 @@ export function PosterBattleForm({
               <Label
                 htmlFor="tournament_stage"
                 className={cn(
-                  "text-neutral-300 text-sm",
+                  "text-neutral-300 text-sm transition-opacity",
                   !activeBattle.tournament_id && "opacity-50"
                 )}
               >
@@ -254,7 +235,7 @@ export function PosterBattleForm({
                     ? "e.g. Finals, Semifinals..."
                     : "Select tournament first..."
                 }
-                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-50"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm disabled:opacity-50 disabled:cursor-not-allowed"
               />
               <datalist id={`stage-presets-${activeBattle.id}`}>
                 {TOURNAMENT_STAGE_PRESETS.map((st) => (
@@ -286,7 +267,7 @@ export function PosterBattleForm({
                   setMatchups(updated);
                 }}
                 placeholder="e.g. Special Match: Emcee A vs Emcee B"
-                className="h-11 border-neutral-800 bg-neutral-900 text-white text-sm focus:border-purple-500/60 rounded-none"
+                className="h-11 border-neutral-800 bg-neutral-900 text-white text-sm focus:border-purple-500/60 rounded-none transition-colors"
               />
               <p className="text-[10px] text-neutral-500 italic px-1">
                 If left blank, the title will be automatically generated from
@@ -297,7 +278,7 @@ export function PosterBattleForm({
             <div className="space-y-1.5">
               <Label className="text-neutral-300 text-sm">Match Format</Label>
               <Select
-                value={activeBattle.match_format}
+                value={activeBattle.match_format || "1v1"}
                 onValueChange={(val) => onFormatChange(activeBattle.id, val)}
               >
                 <SelectTrigger className="h-11 border-neutral-800 bg-neutral-900 text-white w-full rounded-none">
@@ -319,7 +300,7 @@ export function PosterBattleForm({
             <div className="space-y-1.5">
               <Label className="text-neutral-300 text-sm">Vocal Format</Label>
               <Select
-                value={activeBattle.vocal_format}
+                value={activeBattle.vocal_format || "a_cappella"}
                 onValueChange={(val) => {
                   const updated = [...matchups];
                   updated[activeBattleIndex].vocal_format = val;
@@ -331,7 +312,7 @@ export function PosterBattleForm({
                 </SelectTrigger>
                 <SelectContent className="z-[130] rounded-none border-neutral-800 bg-neutral-950 text-neutral-200">
                   <SelectItem value="a_cappella">A Cappella</SelectItem>
-                  <SelectItem value="beat">On Beat</SelectItem>
+                  <SelectItem value="on_beat">On Beat</SelectItem>
                   <SelectItem value="written">Written</SelectItem>
                   <SelectItem value="freestyle">Freestyle</SelectItem>
                 </SelectContent>
@@ -408,7 +389,7 @@ export function PosterBattleForm({
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
             <div className="space-y-1.5">
-              <Label className="text-neutral-300 text-sm">Host</Label>
+              <Label className="text-neutral-300 text-sm">Emcee Host</Label>
               <EmceeDropdown
                 value={activeBattle.host_id || ""}
                 onValueChange={(val: string) => {
@@ -416,7 +397,7 @@ export function PosterBattleForm({
                   updated[activeBattleIndex].host_id = val || null;
                   setMatchups(updated);
                 }}
-                placeholder="Select Host..."
+                placeholder="Select Host Emcee..."
               />
             </div>
 
@@ -432,141 +413,39 @@ export function PosterBattleForm({
                   updated[activeBattleIndex].guest_host_name = e.target.value;
                   setMatchups(updated);
                 }}
-                placeholder="e.g. Special Guest Emcee"
+                placeholder="Guest Host (if not emcee)"
                 className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none"
               />
             </div>
           </div>
         </section>
 
-        {/* Section 6: Cover Image (Matching BattleCoverImageFields) */}
-        <section id="battle-cover-image-section" className="space-y-6">
-          <div className="border-b border-neutral-800 pb-2">
-            <h2 className="text-base font-semibold text-neutral-100">Cover Image</h2>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            <AdminImageDropzone
-              previewUrl={activeBattle.cover_image_preview_url || null}
-              inputRef={coverImageInputRef}
-              isDragging={isCoverDragging}
-              setIsDragging={setIsCoverDragging}
-              onFileSelect={handleBattleCoverSelect}
-              onRemove={() => {
-                const updated = [...matchups];
-                updated[activeBattleIndex] = {
-                  ...updated[activeBattleIndex],
-                  cover_image_file: null,
-                  cover_image_preview_url: null,
-                };
-                setMatchups(updated);
-              }}
-              aspectRatio="aspect-video"
-              helperText="Drag and drop cover image here, or click to browse."
-              description="Use a 16:9 ratio cover image for best presentation."
-              inputId={`battle_cover_image_${activeBattle.id}`}
-            />
-
-            <div className="space-y-5">
-              <div className="space-y-1.5">
-                <Label htmlFor="battle_cover_alt" className="text-sm text-neutral-300">
-                  Alt Text
-                </Label>
-                <Input
-                  id="battle_cover_alt"
-                  value={activeBattle.cover_image_alt || ""}
-                  onChange={(e) => {
-                    const updated = [...matchups];
-                    updated[activeBattleIndex].cover_image_alt = e.target.value;
-                    setMatchups(updated);
-                  }}
-                  placeholder="Description of the cover image"
-                  className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="battle_cover_caption" className="text-sm text-neutral-300">
-                  Caption
-                </Label>
-                <Input
-                  id="battle_cover_caption"
-                  value={activeBattle.cover_image_caption || ""}
-                  onChange={(e) => {
-                    const updated = [...matchups];
-                    updated[activeBattleIndex].cover_image_caption = e.target.value;
-                    setMatchups(updated);
-                  }}
-                  placeholder="e.g. Official cover image"
-                  className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="battle_cover_credit" className="text-sm text-neutral-300">
-                  Credit {activeBattle.cover_image_preview_url && <span className="text-neutral-300">*</span>}
-                </Label>
-                <Input
-                  id="battle_cover_credit"
-                  value={activeBattle.cover_image_credit || ""}
-                  onChange={(e) => {
-                    const updated = [...matchups];
-                    updated[activeBattleIndex].cover_image_credit = e.target.value;
-                    setMatchups(updated);
-                  }}
-                  placeholder="Designer or source credit"
-                  className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
-                />
-              </div>
-
-              <div className="space-y-1.5">
-                <Label htmlFor="battle_cover_source_url" className="text-sm text-neutral-300">
-                  Source URL {activeBattle.cover_image_preview_url && <span className="text-neutral-300">*</span>}
-                </Label>
-                <Input
-                  id="battle_cover_source_url"
-                  type="url"
-                  value={activeBattle.cover_image_source_url || ""}
-                  onChange={(e) => {
-                    const updated = [...matchups];
-                    updated[activeBattleIndex].cover_image_source_url = e.target.value;
-                    setMatchups(updated);
-                  }}
-                  placeholder="https://..."
-                  className="h-11 border-neutral-800 bg-neutral-900 text-white rounded-none text-sm"
-                />
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* Section 7: Publishing Details */}
-        <section id="battle-publishing-section" className="space-y-6">
+        {/* Section 6: Publishing Details (Standardized with Battle Form Sheet) */}
+        <section id="battle-publishing-section" className="space-y-4">
           <div className="border-b border-neutral-800 pb-2">
             <h2 className="text-base font-semibold text-neutral-100">
               Publishing Details
             </h2>
           </div>
-
           <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-            {/* Battle Slug via SlugField matching BattlePublishingFields */}
             <SlugField
-              id="battle_slug"
+              id="slug"
               label="Slug"
-              watchValue={
-                activeBattle.slug ||
-                slugify(activeBattle.name || getStagedBattleTitle(activeBattle))
+              value={
+                activeBattle.slug !== undefined
+                  ? activeBattle.slug
+                  : slugify(activeBattle.name || getStagedBattleTitle(activeBattle))
               }
-              register={() => ({
-                value:
-                  activeBattle.slug ||
-                  slugify(activeBattle.name || getStagedBattleTitle(activeBattle)),
-                onChange: (e: React.ChangeEvent<HTMLInputElement>) => {
-                  const updated = [...matchups];
-                  updated[activeBattleIndex].slug = slugify(e.target.value);
-                  setMatchups(updated);
-                },
-              })}
+              watchValue={
+                activeBattle.slug !== undefined
+                  ? activeBattle.slug
+                  : slugify(activeBattle.name || getStagedBattleTitle(activeBattle))
+              }
+              onChange={(e) => {
+                const updated = [...matchups];
+                updated[activeBattleIndex].slug = slugify(e.target.value);
+                setMatchups(updated);
+              }}
               table="battles"
               pathname="/battle"
               mode="add"
@@ -574,28 +453,24 @@ export function PosterBattleForm({
               required
               className="text-neutral-300 text-sm"
             />
-
-            {/* Battle Status */}
-            <div className="space-y-1.5">
-              <Label htmlFor="battle_status" className="text-neutral-300 text-sm">
+            <Field className="space-y-1.5 gap-0">
+              <FieldLabel className="text-neutral-300 text-sm">
                 Publishing Status <span className="text-neutral-300">*</span>
-              </Label>
-              <PublishedStatusDropdown
-                id="battle_status"
-                value={activeBattle.status || "published"}
-                onValueChange={(val) => {
-                  const updated = [...matchups];
-                  updated[activeBattleIndex].status = val as
-                    | "published"
-                    | "draft"
-                    | "unlisted";
-                  setMatchups(updated);
-                }}
-              />
-              <p className="text-xs text-neutral-500">
-                Controls content visibility: published, unlisted, or draft.
-              </p>
-            </div>
+              </FieldLabel>
+              <FieldContent className="gap-1.5">
+                <PublishedStatusDropdown
+                  value={activeBattle.status || "published"}
+                  onValueChange={(val: any) => {
+                    const updated = [...matchups];
+                    updated[activeBattleIndex].status = val;
+                    setMatchups(updated);
+                  }}
+                />
+                <p className="text-xs text-neutral-500">
+                  Controls content visibility: published, unlisted, or draft.
+                </p>
+              </FieldContent>
+            </Field>
           </div>
         </section>
       </div>

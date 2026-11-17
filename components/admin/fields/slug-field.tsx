@@ -22,6 +22,8 @@ interface SlugFieldProps {
   register?: any;
   errors?: any;
   watchValue?: string;
+  value?: string;
+  onChange?: (e: React.ChangeEvent<HTMLInputElement>) => void;
   table: string; // e.g. "emcees", "crews", "battles"
   pathname: string; // e.g. "/emcee", "/crew", "/battle"
   mode?: "add" | "edit";
@@ -38,6 +40,8 @@ export function SlugField({
   register,
   errors,
   watchValue = "",
+  value,
+  onChange,
   table,
   pathname,
   mode = "add",
@@ -50,7 +54,8 @@ export function SlugField({
   const [slugExists, setSlugExists] = useState(false);
   const slugCheckTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const isSlugPendingOrTaken = !!watchValue && (slugCheckLoading || slugExists);
+  const effectiveWatchValue = watchValue || value || "";
+  const isSlugPendingOrTaken = !!effectiveWatchValue && (slugCheckLoading || slugExists);
 
   const checkSlugExists = useCallback(
     async (slug: string) => {
@@ -92,19 +97,19 @@ export function SlugField({
       clearTimeout(slugCheckTimeoutRef.current);
     }
 
-    if (!watchValue) {
+    if (!effectiveWatchValue) {
       setSlugExists(false);
       return;
     }
 
-    if (mode === "edit" && watchValue === originalSlug) {
+    if (mode === "edit" && effectiveWatchValue === originalSlug) {
       setSlugExists(false);
       setSlugCheckLoading(false);
       return;
     }
 
     // Only check if the slug is valid format
-    const isValidFormat = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(watchValue);
+    const isValidFormat = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(effectiveWatchValue);
     if (!isValidFormat) {
       setSlugExists(false);
       return;
@@ -112,7 +117,7 @@ export function SlugField({
 
     // Debounce the slug check
     slugCheckTimeoutRef.current = setTimeout(() => {
-      checkSlugExists(watchValue);
+      checkSlugExists(effectiveWatchValue);
     }, 500);
 
     return () => {
@@ -120,7 +125,7 @@ export function SlugField({
         clearTimeout(slugCheckTimeoutRef.current);
       }
     };
-  }, [watchValue, checkSlugExists]);
+  }, [effectiveWatchValue, checkSlugExists, mode, originalSlug]);
 
   return (
     <Field className="space-y-1.5 gap-0">
@@ -142,7 +147,9 @@ export function SlugField({
               placeholder={placeholder}
               aria-invalid={errors ? true : undefined}
               aria-busy={slugCheckLoading}
-              className="pl-0 pr-10 text-white placeholder:text-neutral-500"
+              className="pl-0 pr-10 text-white placeholder:text-neutral-500 font-mono text-xs"
+              {...(value !== undefined ? { value } : {})}
+              {...(onChange ? { onChange } : {})}
               {...(register
                 ? register(id, {
                   required: required ? `${label} is required` : false,
@@ -155,7 +162,7 @@ export function SlugField({
                 : {})}
             />
           </InputGroup>
-          {watchValue && (
+          {effectiveWatchValue && (
             <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center gap-1">
               {slugCheckLoading ? (
                 <Loader2 className="h-4 w-4 animate-spin text-blue-500" />
@@ -168,9 +175,9 @@ export function SlugField({
           )}
         </div>
         <FieldError errors={errors ? [errors] : []}>
-          {watchValue && !errors && slugCheckLoading
+          {effectiveWatchValue && !errors && slugCheckLoading
             ? "Checking availability..."
-            : watchValue && !errors && slugExists
+            : effectiveWatchValue && !errors && slugExists
               ? "Already taken. Please choose another."
               : null}
         </FieldError>

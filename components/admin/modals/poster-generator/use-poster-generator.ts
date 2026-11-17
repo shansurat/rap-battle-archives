@@ -38,8 +38,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   // Left Poster Sidebar Toggle (Docked vs Collapsed)
   const [showPosterSidebar, setShowPosterSidebar] = useState<boolean>(true);
 
-  // Main Tabs inside work area: "event" | "battles"
-  const [activeMainTab, setActiveMainTab] = useState<"event" | "battles">("battles");
+  // Main Tabs inside work area: "poster" | "event" | "battles"
+  const [activeMainTab, setActiveMainTab] = useState<"poster" | "event" | "battles">("poster");
   // Unified sub-tab under Event Details: "parent" | day index (0, 1, 2...)
   const [eventDetailsActiveTab, setEventDetailsActiveTab] =
     useState<EventDetailsActiveTab>("parent");
@@ -130,7 +130,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   const handleClose = () => {
     if (isAnalyzing || isSubmitting) return;
     setStep("upload");
-    setActiveMainTab("battles");
+    setActiveMainTab("poster");
     setEventDetailsActiveTab("parent");
     setActiveBattleIndex(0);
     setBattlesDayFilter("all");
@@ -830,6 +830,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
           emcee_id: string;
           team_side: string;
           billed_as?: string;
+          representing_organization_id?: string | null;
           is_unofficial?: boolean;
         }> = [];
 
@@ -839,7 +840,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
               participants.push({
                 emcee_id: p.emcee_id,
                 team_side: side.team_side,
-                billed_as: p.raw_name,
+                billed_as: p.billed_as || p.raw_name,
+                representing_organization_id: p.representing_organization_id || null,
                 is_unofficial: Boolean(p.is_unofficial),
               });
             }
