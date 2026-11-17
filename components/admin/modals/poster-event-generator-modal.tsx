@@ -174,6 +174,9 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                 g.setPosterPreviewUrl(null);
               }}
               onAnalyze={g.handleAnalyze}
+              onCancel={g.handleClose}
+              canReturnToReview={g.matchups.length > 0}
+              onReturnToReview={() => g.setStep("review")}
             />
           ) : (
             /* STEP 2: Review & Edit */
@@ -445,68 +448,62 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
           )}
         </div>
 
-        {/* Modal/Sheet Sticky Footer */}
-        <div className="px-6 py-3 border-t border-neutral-800 bg-neutral-950 shrink-0 flex items-center justify-between">
-          <div className="text-xs text-neutral-400 font-mono truncate max-w-md">
-            {g.step === "review" ? (
+        {/* Modal/Sheet Sticky Footer (Active during Review step) */}
+        {g.step === "review" && (
+          <div className="px-6 py-3 border-t border-neutral-800 bg-neutral-950 shrink-0 flex items-center justify-between">
+            <div className="text-xs text-neutral-400 font-mono truncate max-w-md">
               <span>
                 Event: <strong className="text-white">{g.eventName || "Untitled"}</strong> •{" "}
                 {g.matchups.length} Battles • {g.resolvedParticipantsCount}/
                 {g.totalStagedParticipants} Resolved
               </span>
-            ) : (
-              <span>Upload high-resolution event poster to extract battles</span>
-            )}
+            </div>
+
+            <div className="flex items-center gap-3">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={g.handleClose}
+                disabled={g.isSubmitting || g.isAnalyzing}
+                className="rounded-none text-xs text-neutral-400 hover:text-white hover:bg-neutral-800"
+              >
+                Cancel
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => g.setStep("upload")}
+                disabled={g.isSubmitting}
+                className="rounded-none border-neutral-700 text-xs hover:bg-neutral-800 hover:text-white transition-colors"
+              >
+                Back to Upload
+              </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                onClick={g.handleSubmit}
+                disabled={g.isSubmitting || g.isAnalyzing}
+                className="rounded-none bg-white text-black hover:bg-neutral-200 text-xs font-semibold px-5 h-9"
+              >
+                {g.isSubmitting ? (
+                  <>
+                    <Loader2 size={13} className="mr-2 animate-spin" />
+                    Saving Event & Battles...
+                  </>
+                ) : (
+                  <>
+                    Save Event & {g.matchups.length} Battles
+                    <ArrowRight size={13} className="ml-2" />
+                  </>
+                )}
+              </Button>
+            </div>
           </div>
-
-          <div className="flex items-center gap-3">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={g.handleClose}
-              disabled={g.isSubmitting || g.isAnalyzing}
-              className="rounded-none text-xs text-neutral-400 hover:text-white hover:bg-neutral-800"
-            >
-              Cancel
-            </Button>
-
-            {g.step === "review" && (
-              <>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  onClick={() => g.setStep("upload")}
-                  disabled={g.isSubmitting}
-                  className="rounded-none border-neutral-700 text-xs hover:bg-neutral-800 hover:text-white transition-colors"
-                >
-                  Back to Upload
-                </Button>
-
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={g.handleSubmit}
-                  disabled={g.isSubmitting || g.isAnalyzing}
-                  className="rounded-none bg-white text-black hover:bg-neutral-200 text-xs font-semibold px-5 h-9"
-                >
-                  {g.isSubmitting ? (
-                    <>
-                      <Loader2 size={13} className="mr-2 animate-spin" />
-                      Saving Event & Battles...
-                    </>
-                  ) : (
-                    <>
-                      Save Event & {g.matchups.length} Battles
-                      <ArrowRight size={13} className="ml-2" />
-                    </>
-                  )}
-                </Button>
-              </>
-            )}
-          </div>
-        </div>
+        )}
       </SheetContent>
     </Sheet>
 
