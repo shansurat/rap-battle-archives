@@ -723,7 +723,7 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
                     "flex items-center gap-2.5 h-10 px-6 rounded-none text-[10px] font-black text-white transition-all   uppercase tracking-widest",
                     mode === "cleanup" 
                       ? "bg-emerald-600 hover:bg-emerald-500 -emerald-900/20" 
-                      : "bg-white text-black hover:bg-white text-black -purple-900/20"
+                      : "bg-white text-black hover:bg-white -purple-900/20"
                   )}
                 >
                   <Play className="size-3 fill-current" />
