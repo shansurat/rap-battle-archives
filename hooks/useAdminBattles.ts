@@ -71,7 +71,7 @@ export function useAdminBattles() {
     error,
     isLoading,
     mutate,
-  } = useSWR<BattleRow[], Error>("admin-battles-v3", fetchBattles, {
+  } = useSWR<BattleRow[], Error>("admin-battles-v5", fetchBattles, {
     dedupingInterval: 30_000,
     revalidateOnFocus: false,
     revalidateOnReconnect: true,

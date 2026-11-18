@@ -18,7 +18,7 @@ export const battleSelectQuery = `
   division:divisions(id, name),
   host:emcees(id, stage_name),
   battle_participants(id, emcee_id, team_side, billed_as, representing_organization_id, is_unofficial, emcee:emcees(id, stage_name, real_name, slug)),
-  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at)),
+  battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at, channel:youtube_channel_id(id, channel_title, thumbnail_url, organization:organizations(id, name, slug, logo_image:logo_id(public_url))))),
   battle_judgments(id, voted_for_team, judge_id, sort_order, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name))),
   poster:images!poster_id(id, public_url, alt_text, caption, credit, source_url),
   battle_posters(id, image_id, is_main, sort_order, image:images!image_id(id, public_url, alt_text, caption, credit, source_url)),
@@ -83,6 +83,61 @@ export function mapBattleRow(row: any): BattleRow {
 
   const logoRowRaw = leagueRow?.logo_image;
   const logoRow = Array.isArray(logoRowRaw) ? logoRowRaw[0] : logoRowRaw;
+
+  const eventOrg = leagueRow
+    ? {
+        id: leagueRow.id,
+        name: leagueRow.name,
+        slug: leagueRow.slug,
+        logo: logoRow ? { public_url: logoRow.public_url } : null,
+      }
+    : null;
+
+  // Fallback to linked YouTube channel's organization (and record primary channel details)
+  let channelOrg: {
+    id: string;
+    name: string | null;
+    slug: string | null;
+    logo: { public_url: string } | null;
+  } | null = null;
+  let sourceChannel: {
+    id: string;
+    title: string;
+    thumbnail_url: string | null;
+  } | null = null;
+
+  for (const part of row.battle_youtube_parts || []) {
+    const yt = Array.isArray(part.youtube_video) ? part.youtube_video[0] : part.youtube_video;
+    const ch = Array.isArray(yt?.channel) ? yt.channel[0] : yt?.channel;
+    if (!ch?.id) continue;
+
+    if (!sourceChannel) {
+      sourceChannel = {
+        id: ch.id,
+        title: ch.channel_title || "YouTube Channel",
+        thumbnail_url: ch.thumbnail_url || null,
+      };
+    }
+
+    if (!eventOrg && !channelOrg) {
+      const orgRaw = ch.organization;
+      const org = Array.isArray(orgRaw) ? orgRaw[0] : orgRaw;
+      if (org?.id) {
+        const orgLogoRaw = org.logo_image;
+        const orgLogo = Array.isArray(orgLogoRaw) ? orgLogoRaw[0] : orgLogoRaw;
+        channelOrg = {
+          id: org.id,
+          name: org.name,
+          slug: org.slug,
+          logo: orgLogo ? { public_url: orgLogo.public_url } : null,
+        };
+      }
+    }
+
+    if (sourceChannel && (eventOrg || channelOrg)) break;
+  }
+
+  const resolvedOrg = eventOrg || channelOrg;
 
   const judgments = row.battle_judgments || [];
   let tally_str = "";
@@ -176,13 +231,10 @@ export function mapBattleRow(row: any): BattleRow {
       event_name: eventRow.event_name,
       slug: eventRow.slug,
       date: eventRow.date,
-      organization: leagueRow ? {
-        id: leagueRow.id,
-        name: leagueRow.name,
-        slug: leagueRow.slug,
-        logo: logoRow ? { public_url: logoRow.public_url } : null
-      } : null
+      organization: eventOrg,
     } : null,
+    organization: resolvedOrg,
+    source_channel: sourceChannel,
     event_date: eventRow?.date || null,
     broadcast_date,
     tournament: tournamentRow ? {

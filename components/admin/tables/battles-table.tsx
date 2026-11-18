@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { LoadingState } from "@/components/ui/loading-state";
 import { Video, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown, ExternalLink, Trophy, Play, Gavel } from "@/components/ui/icons";
@@ -92,12 +92,55 @@ const sortColumns: Array<{ label: string; value: SortKey }> = [
   { label: "Updated At", value: "updated_at" },
 ];
 
+type BattleSourceInfo = {
+  kind: "league" | "channel";
+  key: string;
+  id: string;
+  name: string;
+  slug: string | null;
+  logoUrl: string | null;
+  viaChannel: boolean;
+};
+
+const getBattleSource = (battle: BattleRow): BattleSourceInfo | null => {
+  const org = battle.event?.organization || battle.organization;
+  if (org?.id) {
+    return {
+      kind: "league",
+      key: `org:${org.id}`,
+      id: org.id,
+      name: org.name || "Unnamed League",
+      slug: org.slug || null,
+      logoUrl: org.logo?.public_url || null,
+      viaChannel: !battle.event?.organization,
+    };
+  }
+
+  const ch = battle.source_channel;
+  if (ch?.id) {
+    return {
+      kind: "channel",
+      key: `ch:${ch.id}`,
+      id: ch.id,
+      name: ch.title || "YouTube Channel",
+      slug: null,
+      logoUrl: ch.thumbnail_url || null,
+      viaChannel: true,
+    };
+  }
+
+  return null;
+};
+
 export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }: BattlesTableProps) {
   const [mounted, setMounted] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>("broadcast_date");
   const [sortAsc, setSortAsc] = useState<boolean>(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
+  const [leagueFilter, setLeagueFilter] = useState<string>("all");
+  const [leagueDropdownOpen, setLeagueDropdownOpen] = useState(false);
+  const leagueDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
   const [missingJudgesFilter, setMissingJudgesFilter] = useState(false);
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
@@ -110,15 +153,65 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
   useEffect(() => setHeaderActionsRoot(document.getElementById("admin-header-actions")), []);
 
   useEffect(() => {
-    if (!sortDropdownOpen) return;
+    if (!sortDropdownOpen && !leagueDropdownOpen) return;
     const handleOutsideClick = (event: MouseEvent) => {
       if (sortDropdownRef.current && !sortDropdownRef.current.contains(event.target as Node)) {
         setSortDropdownOpen(false);
       }
+      if (leagueDropdownRef.current && !leagueDropdownRef.current.contains(event.target as Node)) {
+        setLeagueDropdownOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [sortDropdownOpen]);
+  }, [sortDropdownOpen, leagueDropdownOpen]);
+
+  const { leagueOptions, channelOptions, unassignedCount } = useMemo(() => {
+    const leagues = new Map<
+      string,
+      { key: string; id: string; name: string; logoUrl: string | null; count: number }
+    >();
+    const channels = new Map<
+      string,
+      { key: string; id: string; name: string; logoUrl: string | null; count: number }
+    >();
+    let unassigned = 0;
+
+    for (const battle of battles) {
+      const source = getBattleSource(battle);
+      if (!source) {
+        unassigned++;
+        continue;
+      }
+
+      const targetMap = source.kind === "league" ? leagues : channels;
+      const existing = targetMap.get(source.key);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        targetMap.set(source.key, {
+          key: source.key,
+          id: source.id,
+          name: source.name,
+          logoUrl: source.logoUrl,
+          count: 1,
+        });
+      }
+    }
+
+    const sortEntries = (
+      m: Map<string, { key: string; id: string; name: string; logoUrl: string | null; count: number }>
+    ) =>
+      Array.from(m.values()).sort(
+        (a, b) => b.count - a.count || a.name.localeCompare(b.name)
+      );
+
+    return {
+      leagueOptions: sortEntries(leagues),
+      channelOptions: sortEntries(channels),
+      unassignedCount: unassigned,
+    };
+  }, [battles]);
 
   const handleHeaderSort = (column: SortKey) => {
     if (sortBy === column) setSortAsc((prev) => !prev);
@@ -136,6 +229,14 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
 
   let filteredBattles = battles;
 
+  if (leagueFilter === "unassigned") {
+    filteredBattles = filteredBattles.filter((battle) => !getBattleSource(battle));
+  } else if (leagueFilter !== "all") {
+    filteredBattles = filteredBattles.filter(
+      (battle) => getBattleSource(battle)?.key === leagueFilter
+    );
+  }
+
   if (missingJudgesFilter) {
     filteredBattles = filteredBattles.filter((battle) => {
       const hasWinner = battle.winner_name && battle.winner_name !== "Draw" && battle.winner_name !== "Unjudged";
@@ -147,9 +248,11 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
   if (filter.trim() !== "") {
     const q = filter.toLowerCase();
     filteredBattles = filteredBattles.filter((battle) => {
+      const source = getBattleSource(battle);
       return (
         (battle.visual_title && battle.visual_title.toLowerCase().includes(q)) ||
         (battle.slug && battle.slug.toLowerCase().includes(q)) ||
+        (source?.name && source.name.toLowerCase().includes(q)) ||
         (battle.event?.event_name && battle.event.event_name.toLowerCase().includes(q)) ||
         (battle.tournament?.name && battle.tournament.name.toLowerCase().includes(q)) ||
         (battle.event_date && (battle.event_date.toLowerCase().includes(q) || formatHumanReadableDate(battle.event_date).toLowerCase().includes(q))) ||
@@ -179,7 +282,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
     }
     else if (sortBy === "event_name") { aVal = a.event?.event_name || ""; bVal = b.event?.event_name || ""; }
     else if (sortBy === "tournament_name") { aVal = a.tournament?.name || ""; bVal = b.tournament?.name || ""; }
-    else if (sortBy === "league_name") { aVal = a.event?.organization?.name || ""; bVal = b.event?.organization?.name || ""; }
+    else if (sortBy === "league_name") { aVal = getBattleSource(a)?.name || ""; bVal = getBattleSource(b)?.name || ""; }
     else { aVal = a[sortBy as keyof BattleRow] ?? ""; bVal = b[sortBy as keyof BattleRow] ?? ""; }
 
     // Push empty string values (mostly missing standard columns) to the bottom safely
@@ -217,8 +320,128 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
   const paginatedBattles = filteredBattles.slice((currentPage - 1) * pageSize, currentPage * pageSize);
   const skeletonRowCount = Math.max(pageSize, 16);
 
+  const selectedLeagueLabel =
+    leagueFilter === "all"
+      ? "All Leagues"
+      : leagueFilter === "unassigned"
+        ? "No League / Channel"
+        : leagueOptions.find((l) => l.key === leagueFilter)?.name ||
+          channelOptions.find((c) => c.key === leagueFilter)?.name ||
+          "All Leagues";
+
   const headerActions = (
     <div className="flex items-center gap-2 flex-wrap justify-end">
+      <div className="relative" ref={leagueDropdownRef}>
+        <button
+          type="button"
+          className={`rounded-none border text-sm px-3 py-1.5 flex items-center justify-between min-w-[180px] max-w-[240px] hover:bg-neutral-800 transition-colors ${
+            leagueFilter !== "all"
+              ? "border-purple-700/70 bg-purple-950/30 text-purple-200"
+              : "border-neutral-700 bg-neutral-900 text-neutral-200"
+          }`}
+          onClick={() => setLeagueDropdownOpen((o) => !o)}
+        >
+          <span className="truncate">{selectedLeagueLabel}</span>
+          <ChevronDown size={16} className="ml-3 shrink-0 text-neutral-400" />
+        </button>
+        {leagueDropdownOpen && (
+          <div className="absolute right-0 mt-1 w-64 max-h-80 overflow-y-auto bg-neutral-900 border border-neutral-700 rounded-none z-50">
+            <button
+              type="button"
+              className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-neutral-800 ${
+                leagueFilter === "all" ? "bg-neutral-800 text-white font-semibold" : "text-neutral-200"
+              }`}
+              onClick={() => {
+                setLeagueFilter("all");
+                setLeagueDropdownOpen(false);
+                setPage(1);
+              }}
+            >
+              <span className="truncate">All Leagues</span>
+              <span className="text-[11px] font-mono text-neutral-500">{battles.length}</span>
+            </button>
+            {leagueOptions.map((league) => (
+              <button
+                key={league.key}
+                type="button"
+                className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-neutral-800 ${
+                  leagueFilter === league.key ? "bg-neutral-800 text-white font-semibold" : "text-neutral-200"
+                }`}
+                onClick={() => {
+                  setLeagueFilter(league.key);
+                  setLeagueDropdownOpen(false);
+                  setPage(1);
+                }}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {league.logoUrl ? (
+                    <span className="relative h-4 w-4 shrink-0 overflow-hidden border border-neutral-700 bg-neutral-950">
+                      <Image src={league.logoUrl} alt="" fill className="object-cover" />
+                    </span>
+                  ) : (
+                    <span className="h-4 w-4 shrink-0 border border-neutral-700 bg-neutral-950 flex items-center justify-center text-[9px] font-mono text-neutral-500 uppercase">
+                      {league.name.charAt(0)}
+                    </span>
+                  )}
+                  <span className="truncate">{league.name}</span>
+                </span>
+                <span className="text-[11px] font-mono text-neutral-500 shrink-0">{league.count}</span>
+              </button>
+            ))}
+            {channelOptions.length > 0 && (
+              <>
+                <div className="px-3 py-1.5 text-[9px] font-mono font-bold uppercase tracking-widest text-neutral-500 bg-neutral-950 border-y border-neutral-800">
+                  Channels (No League)
+                </div>
+                {channelOptions.map((ch) => (
+                  <button
+                    key={ch.key}
+                    type="button"
+                    className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between gap-2 hover:bg-neutral-800 ${
+                      leagueFilter === ch.key ? "bg-neutral-800 text-white font-semibold" : "text-neutral-300"
+                    }`}
+                    onClick={() => {
+                      setLeagueFilter(ch.key);
+                      setLeagueDropdownOpen(false);
+                      setPage(1);
+                    }}
+                  >
+                    <span className="flex items-center gap-2 min-w-0">
+                      {ch.logoUrl ? (
+                        <span className="relative h-4 w-4 shrink-0 overflow-hidden border border-neutral-700 bg-neutral-950">
+                          <Image src={ch.logoUrl} alt="" fill className="object-cover" unoptimized />
+                        </span>
+                      ) : (
+                        <span className="h-4 w-4 shrink-0 border border-neutral-700 bg-neutral-950 flex items-center justify-center text-[9px] font-mono text-neutral-500 uppercase">
+                          {ch.name.charAt(0)}
+                        </span>
+                      )}
+                      <span className="truncate">{ch.name}</span>
+                    </span>
+                    <span className="text-[11px] font-mono text-neutral-500 shrink-0">{ch.count}</span>
+                  </button>
+                ))}
+              </>
+            )}
+            {unassignedCount > 0 && (
+              <button
+                type="button"
+                className={`w-full text-left px-3 py-2 text-sm flex items-center justify-between gap-2 border-t border-neutral-800 hover:bg-neutral-800 ${
+                  leagueFilter === "unassigned" ? "bg-neutral-800 text-white font-semibold" : "text-neutral-400"
+                }`}
+                onClick={() => {
+                  setLeagueFilter("unassigned");
+                  setLeagueDropdownOpen(false);
+                  setPage(1);
+                }}
+              >
+                <span className="truncate">No League / Channel</span>
+                <span className="text-[11px] font-mono text-neutral-500">{unassignedCount}</span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
       <div className="relative" ref={sortDropdownRef}>
         <button type="button" className="rounded-none border border-neutral-700 bg-neutral-900 text-neutral-200 text-sm px-3 py-1.5 flex items-center justify-between min-w-[220px] hover:bg-neutral-800" onClick={() => setSortDropdownOpen((o) => !o)}>
           <span className="truncate">{sortColumns.find((opt) => opt.value === sortBy)?.label}</span>
@@ -281,15 +504,24 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                   <tr key={battle.id} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50">
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] px-3 py-2 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-xs">
                       <div className="flex items-center gap-2">
-                        {battle.event?.organization?.logo?.public_url ? (
-                          <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-neutral-800">
-                            <Image src={battle.event.organization.logo.public_url} alt={battle.event.organization.name || "Event logo"} fill className="object-cover" />
-                          </div>
-                        ) : (
-                          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900">
-                            <Video size={14} className="text-neutral-600" />
-                          </div>
-                        )}
+                        {(() => {
+                          const source = getBattleSource(battle);
+                          return source?.logoUrl ? (
+                            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-neutral-800">
+                              <Image
+                                src={source.logoUrl}
+                                alt={source.name}
+                                fill
+                                className="object-cover"
+                                unoptimized={source.kind === "channel"}
+                              />
+                            </div>
+                          ) : (
+                            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900">
+                              <Video size={14} className="text-neutral-600" />
+                            </div>
+                          );
+                        })()}
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-col">
                             <button type="button" className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300" onClick={() => openEditSheet(battle)}>
@@ -317,27 +549,37 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2">
                         {(() => {
                           const isLeagueSort = sortBy === "league_name";
-                          const hasLeague = !!battle.event?.organization;
+                          const source = getBattleSource(battle);
+                          const hasSource = !!source;
                           const hasEvent = !!battle.event;
-                          if (!hasLeague && !hasEvent) return <div className="text-neutral-500">—</div>;
+                          if (!hasSource && !hasEvent) return <div className="text-neutral-500">—</div>;
 
-                          const mainText = isLeagueSort ? (battle.event?.organization?.name || "—") : (battle.event?.event_name || "—");
-                          const subText = isLeagueSort ? (battle.event?.event_name || "—") : (battle.event?.organization?.name || "—");
+                          const isChannelOnly = source?.kind === "channel";
+                          const mainText = isLeagueSort ? (source?.name || "—") : (battle.event?.event_name || "No Event");
+                          const subText = isLeagueSort ? (battle.event?.event_name || "No Event") : (source?.name || "—");
 
-                          // Links to open Edit sheet (for league) vs no-op (for event)
-                          const mainId = isLeagueSort ? battle.event?.organization?.id : null;
-                          const mainSlug = isLeagueSort ? battle.event?.organization?.slug : battle.event?.slug;
+                          // Links to open Edit sheet (only for real league orgs)
+                          const mainId = isLeagueSort && source?.kind === "league" ? source.id : null;
+                          const mainSlug = isLeagueSort
+                            ? (source?.kind === "league" ? source.slug : null)
+                            : battle.event?.slug;
                           const mainLink = isLeagueSort ? `/leagues/${mainSlug}` : `/events/${mainSlug}`;
 
-                          // Logo logic: Use the league logo if available. Otherwise use initial of the Main Text.
-                          const logoUrl = battle.event?.organization?.logo?.public_url;
-                          const initial = mainText.charAt(0) || "E";
+                          // Logo logic: League logo -> Channel avatar -> Initial
+                          const logoUrl = source?.logoUrl;
+                          const initial = (source?.name || mainText).charAt(0) || "E";
 
                           return (
                             <>
                               {logoUrl ? (
                                 <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-800 shrink-0">
-                                  <Image src={logoUrl} alt="Logo" fill className="object-cover" />
+                                  <Image
+                                    src={logoUrl}
+                                    alt="Logo"
+                                    fill
+                                    className="object-cover"
+                                    unoptimized={isChannelOnly}
+                                  />
                                 </div>
                               ) : (
                                 <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-900 flex items-center justify-center shrink-0 uppercase text-[10px] font-semibold text-neutral-500">
@@ -350,9 +592,23 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                                     {mainText}
                                   </Link>
                                 ) : (
-                                  <div className="truncate text-sm font-medium text-neutral-200 group-hover:underline underline-offset-2">{mainText}</div>
+                                  <div className="flex items-center gap-1.5 min-w-0">
+                                    <span className="truncate text-sm font-medium text-neutral-200 group-hover:underline underline-offset-2">{mainText}</span>
+                                    {isLeagueSort && isChannelOnly && (
+                                      <span className="px-1 py-0.2 border border-neutral-700 bg-neutral-950 text-[8px] font-mono uppercase tracking-wider text-neutral-400 shrink-0">
+                                        YT
+                                      </span>
+                                    )}
+                                  </div>
                                 )}
-                                <div className="truncate text-[10px] font-mono text-neutral-400">{subText}</div>
+                                <div className="flex items-center gap-1.5 min-w-0">
+                                  <span className="truncate text-[10px] font-mono text-neutral-400">{subText}</span>
+                                  {!isLeagueSort && isChannelOnly && (
+                                    <span className="px-1 py-0.2 border border-neutral-700 bg-neutral-950 text-[8px] font-mono uppercase tracking-wider text-neutral-400 shrink-0">
+                                      YT
+                                    </span>
+                                  )}
+                                </div>
                               </div>
                               {mainSlug ? (
                                 <Link href={mainLink} target="_blank" className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100" title={`View ${isLeagueSort ? 'League' : 'Event'} profile`}><ExternalLink size={13} /></Link>
@@ -373,15 +629,24 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                     <td className="min-w-[300px] w-[300px] px-3 py-2 border-r border-neutral-600/50 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                       {battle.tournament ? (
                         <div className="flex items-center gap-2">
-                          {battle.event?.organization?.logo?.public_url ? (
-                            <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-neutral-800">
-                              <Image src={battle.event.organization.logo.public_url} alt={battle.event.organization.name || "Tournament logo"} fill className="object-cover" />
-                            </div>
-                          ) : (
-                            <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900 text-[11px] font-semibold text-neutral-500 uppercase">
-                              {(battle.tournament.name || "").charAt(0) || "T"}
-                            </div>
-                          )}
+                          {(() => {
+                            const source = getBattleSource(battle);
+                            return source?.logoUrl ? (
+                              <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-neutral-800">
+                                <Image
+                                  src={source.logoUrl}
+                                  alt={source.name || "Tournament logo"}
+                                  fill
+                                  className="object-cover"
+                                  unoptimized={source.kind === "channel"}
+                                />
+                              </div>
+                            ) : (
+                              <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900 text-[11px] font-semibold text-neutral-500 uppercase">
+                                {(battle.tournament.name || "").charAt(0) || "T"}
+                              </div>
+                            );
+                          })()}
                           <div className="min-w-0 flex-1">
                             <div className="truncate text-sm font-medium text-neutral-200 group-hover:underline underline-offset-2">
                               {battle.tournament.name}

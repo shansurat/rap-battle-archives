@@ -44,6 +44,21 @@ export type BattleRow = {
       } | null;
     } | null;
   } | null;
+  /** Resolved league: prefers event.organization, falls back to linked YouTube channel's organization */
+  organization?: {
+    id: string;
+    name: string | null;
+    slug: string | null;
+    logo?: {
+      public_url: string;
+    } | null;
+  } | null;
+  /** Primary linked YouTube channel (fallback when neither event nor channel has an organization) */
+  source_channel?: {
+    id: string;
+    title: string;
+    thumbnail_url: string | null;
+  } | null;
   poster?: {
     public_url: string;
     alt_text?: string | null;
