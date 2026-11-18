@@ -1,5 +1,4 @@
-import { splitBattleSides } from "./utils/battle-slug";
-import { isValidBattleVideo } from "./video-validation";
+import { isChannelBattleTitle } from "./video-validation";
 
 export async function getBatchYoutubeVideoDetails(youtubeIds: string[]) {
   const apiKey = process.env.YOUTUBE_API_KEY;
@@ -212,7 +211,7 @@ export async function countChannelBattleVideos(channelId: string): Promise<numbe
 
     for (const item of items) {
       const title = item.snippet?.title || "";
-      if (isValidBattleVideo(title) && splitBattleSides(title).length >= 2) {
+      if (isChannelBattleTitle(title)) {
         battleCount++;
       }
     }

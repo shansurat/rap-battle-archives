@@ -1,7 +1,7 @@
 import { NextResponse, after } from "next/server";
 import xml2js from "xml2js";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { isValidBattleVideo } from "@/lib/video-validation";
+import { isChannelBattleTitle, isShortBattleClip } from "@/lib/video-validation";
 import { getYoutubeVideoDetails } from "@/lib/youtube";
 import { ingestBattleForVideo } from "@/lib/admin/video-battle-ingestor";
 
@@ -38,7 +38,7 @@ export async function POST(request: Request) {
 
       console.log(`[WebSub] New Video Event: ${xmlTitle} (${videoId})`);
 
-      if (videoId && xmlTitle && isValidBattleVideo(xmlTitle)) {
+      if (videoId && xmlTitle && isChannelBattleTitle(xmlTitle)) {
         // Process enrichment, DB insert, and auto-battle ingestion asynchronously
         // so YouTube PubSubHubbub receives an immediate 204 acknowledgment.
         after(async () => {
@@ -83,16 +83,11 @@ export async function POST(request: Request) {
             }
 
             // Re-validate enriched title & reject Shorts/Teasers (< 120s)
-            if (!isValidBattleVideo(title)) {
+            if (!isChannelBattleTitle(title)) {
               console.log(`[WebSub] Skipped ${videoId} after enrichment (excluded title)`);
               return;
             }
-            if (
-              liveBroadcastContent === "none" &&
-              typeof durationSeconds === "number" &&
-              durationSeconds > 0 &&
-              durationSeconds < 120
-            ) {
+            if (isShortBattleClip(durationSeconds, liveBroadcastContent)) {
               console.log(
                 `[WebSub] Skipped ${videoId} (${durationSeconds}s < 120s Short/Teaser)`
               );
@@ -122,6 +117,18 @@ export async function POST(request: Request) {
               }
             }
 
+            // Re-check just before insert in case Discovery or Admin Importer inserted concurrently
+            const { data: concurrentCheck } = await supabase
+              .from("youtube_videos")
+              .select("id")
+              .eq("youtube_id", videoId)
+              .maybeSingle();
+
+            if (concurrentCheck) {
+              console.log(`[WebSub] Video ${videoId} was already inserted concurrently. Skipped.`);
+              return;
+            }
+
             const { data: inserted, error: insertError } = await supabase
               .from("youtube_videos")
               .insert([
@@ -139,8 +146,15 @@ export async function POST(request: Request) {
               .select("id")
               .single();
 
-            if (insertError || !inserted) {
-              console.error("[WebSub] Supabase Insert Error:", insertError?.message);
+            if (insertError) {
+              if (insertError.code === "23505") {
+                console.log(`[WebSub] Video ${videoId} hit unique conflict concurrently. Skipped.`);
+                return;
+              }
+              console.error("[WebSub] Supabase Insert Error:", insertError.message);
+              return;
+            }
+            if (!inserted) {
               return;
             }
 

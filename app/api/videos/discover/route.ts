@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getNewChannelVideos, getBatchYoutubeVideoDetails } from "@/lib/youtube";
 import { createClient } from "@/lib/supabase/server";
-import { isValidBattleVideo } from "@/lib/video-validation";
+import { isChannelBattleTitle, isShortBattleClip } from "@/lib/video-validation";
 import { ingestBattlesForVideos } from "@/lib/admin/video-battle-ingestor";
 
 export const maxDuration = 300; // 5 mins max duration on Vercel Pro
@@ -105,7 +105,7 @@ export async function POST(request: Request) {
           `[Discovery] ${channel.channel_title}: fetched ${newVideosRaw.length} raw videos`
         );
 
-        const validVideos = newVideosRaw.filter((v: any) => isValidBattleVideo(v.title));
+        const validVideos = newVideosRaw.filter((v: any) => isChannelBattleTitle(v.title));
         if (validVideos.length === 0) continue;
 
         // Check which ones already exist in youtube_videos
@@ -139,27 +139,36 @@ export async function POST(request: Request) {
             // Filter out Shorts/Teasers (< 120s unless upcoming premiere)
             const filteredDetails = fullDetails.filter(
               (yt: any) =>
-                isValidBattleVideo(yt.title) &&
-                !(
-                  yt.liveBroadcastContent === "none" &&
-                  typeof yt.durationSeconds === "number" &&
-                  yt.durationSeconds > 0 &&
-                  yt.durationSeconds < 120
-                )
+                isChannelBattleTitle(yt.title) &&
+                !isShortBattleClip(yt.durationSeconds, yt.liveBroadcastContent)
             );
 
             if (filteredDetails.length === 0) continue;
 
-            const inserts = filteredDetails.map((yt: any) => ({
-              youtube_id: yt.youtubeId,
-              youtube_title: yt.title,
-              youtube_description: yt.description,
-              view_count: yt.viewCount,
-              duration_seconds: yt.durationSeconds,
-              published_at: yt.publishedAt,
-              youtube_channel_id: channel.id,
-              status: "active",
-            }));
+            // Re-check just before insert in case WebSub or Admin Importer inserted concurrently
+            const { data: existingBatch } = await supabase
+              .from("youtube_videos")
+              .select("youtube_id")
+              .in(
+                "youtube_id",
+                filteredDetails.map((yt: any) => yt.youtubeId)
+              );
+            const alreadyInDb = new Set((existingBatch || []).map((r) => r.youtube_id));
+
+            const inserts = filteredDetails
+              .filter((yt: any) => !alreadyInDb.has(yt.youtubeId))
+              .map((yt: any) => ({
+                youtube_id: yt.youtubeId,
+                youtube_title: yt.title,
+                youtube_description: yt.description,
+                view_count: yt.viewCount,
+                duration_seconds: yt.durationSeconds,
+                published_at: yt.publishedAt,
+                youtube_channel_id: channel.id,
+                status: "active",
+              }));
+
+            if (inserts.length === 0) continue;
 
             const { data: insertedRows, error: insertError } = await supabase
               .from("youtube_videos")

@@ -696,17 +696,25 @@ export async function ingestBattleForVideo(
 
     // If matched an existing battle (poster-first or Part N), link the video and finish!
     if (linkedExistingBattleId && linkAction) {
-      const { error: partErr } = await supabase.from("battle_youtube_parts").insert([
-        {
-          battle_id: linkedExistingBattleId,
-          youtube_video_id: video.id,
-          part_index: partIndex,
-          part_label: partTitle || (partIndex > 1 ? `Part ${partIndex}` : null),
-        },
-      ]);
+      const { data: existingPartCheck } = await supabase
+        .from("battle_youtube_parts")
+        .select("id")
+        .eq("youtube_video_id", video.id)
+        .limit(1);
 
-      if (partErr) {
-        throw new Error(`Failed to link video to existing battle: ${partErr.message}`);
+      if (!existingPartCheck || existingPartCheck.length === 0) {
+        const { error: partErr } = await supabase.from("battle_youtube_parts").insert([
+          {
+            battle_id: linkedExistingBattleId,
+            youtube_video_id: video.id,
+            part_index: partIndex,
+            part_label: partTitle || (partIndex > 1 ? `Part ${partIndex}` : null),
+          },
+        ]);
+
+        if (partErr && partErr.code !== "23505") {
+          throw new Error(`Failed to link video to existing battle: ${partErr.message}`);
+        }
       }
 
       const meta: AutoBattleMeta = {
@@ -888,7 +896,7 @@ export async function ingestBattleForVideo(
  */
 export async function ingestBattlesForVideos(
   videoIds: string[],
-  options?: { force?: boolean }
+  options?: { force?: boolean; revalidate?: boolean }
 ): Promise<{
   linked: number;
   createdDraft: number;
@@ -925,12 +933,14 @@ export async function ingestBattlesForVideos(
     else if (res.status === "failed") summary.failed++;
   }
 
-  try {
-    revalidateTag("battles", "max");
-    revalidatePath("/admin/battles");
-    revalidatePath("/admin/youtube-videos");
-  } catch {
-    // Safe outside request context
+  if (options?.revalidate !== false) {
+    try {
+      revalidateTag("battles", "max");
+      revalidatePath("/admin/battles");
+      revalidatePath("/admin/youtube-videos");
+    } catch {
+      // Safe outside request context
+    }
   }
 
   return summary;

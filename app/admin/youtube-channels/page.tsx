@@ -661,7 +661,13 @@ export default function YoutubeChannelsAdminPage() {
         </Sheet>
 
         <Sheet open={!!editingChannel} onOpenChange={(open) => !open && setEditingChannel(null)}>
-          <SheetContent side="right" className="h-dvh !w-[min(96vw,520px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100">
+          <SheetContent
+            side="right"
+            className={cn(
+              "h-dvh !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100 transition-[width] duration-200",
+              sheetTab === "missing" ? "!w-[min(96vw,860px)]" : "!w-[min(96vw,520px)]"
+            )}
+          >
             {editingChannel && (
               <div className="flex h-full flex-col overflow-hidden">
                 <SheetHeader className="bg-neutral-950 border-b border-neutral-950 px-6 py-5 shrink-0">
@@ -751,6 +757,9 @@ export default function YoutubeChannelsAdminPage() {
                     <YoutubeChannelMissingBattlesTab
                       dbChannelId={editingChannel.id}
                       youtubeChannelId={editingChannel.channel_id}
+                      autoDiscover={Boolean(editingChannel.auto_discover)}
+                      autoCreateBattles={Boolean(editingChannel.auto_create_battles)}
+                      onChannelUpdated={() => mutate()}
                     />
                   )}
                 </div>

@@ -7,7 +7,7 @@ import {
   battleSlugFromTitle, 
   generateCandidateSlugs 
 } from './battle-slug';
-import { isValidBattleVideo } from '../video-validation';
+import { isValidBattleVideo, isChannelBattleTitle, isShortBattleClip } from '../video-validation';
 
 describe('battle-slug utils', () => {
 
@@ -144,11 +144,60 @@ describe('battle-slug utils', () => {
       expect(isValidBattleVideo("FlipTop - Loonie vs Abra (Promo Battle)")).toBe(true);
     });
 
-    it('rejects matchup reveals, teasers, face-offs, and trailers', () => {
+    it('rejects matchup reveals, teasers, face-offs, trailers, round-clip promos, POI manuals/instrumentals, and beat battles', () => {
       expect(isValidBattleVideo("ABL UNCHAINED: Matchup Reveal | Jonas vs AKT")).toBe(false);
       expect(isValidBattleVideo("FlipTop - Loonie vs Tipsy D Official Trailer")).toBe(false);
       expect(isValidBattleVideo("Face-Off: Jonas vs AKT")).toBe(false);
       expect(isValidBattleVideo("Battle Announcement: A vs B")).toBe(false);
+      expect(
+        isValidBattleVideo(
+          "FlipTop Manda Baliw - R1 Ender vs Ban | MANDA BALIW vs ZAITO sa UNIBERSIKULO 13, JULY 19 METRO TENT!"
+        )
+      ).toBe(false);
+      expect(
+        isValidBattleVideo(
+          "FlipTop Zaito - Round 3 vs J-King | ZAITO vs MANDA BALIW ngayong JULY 19 sa UNIBERSIKULO 13!"
+        )
+      ).toBe(false);
+      expect(
+        isValidBattleVideo(
+          "FlipTop Emar Industriya - Round 2 vs Plazma | Abangan si Emar Industriya vs GL ngayong Sabado!"
+        )
+      ).toBe(false);
+      expect(
+        isValidBattleVideo("FlipTop - Process of Illumination 7 Instrumental + Details (Prod. by UMPH)")
+      ).toBe(false);
+      expect(isValidBattleVideo("FlipTop - Process of Illumination 6 - Tryouts Manual")).toBe(false);
+      expect(
+        isValidBattleVideo("ABL UNCHAINED: BEATZ | Anyucer vs Jinn | Interplay vs HVL")
+      ).toBe(false);
+    });
+
+    it('still accepts real On-Beat battles and Round 2 rematches', () => {
+      expect(isValidBattleVideo("FlipTop - Loonie vs Abra (On-Beat)")).toBe(true);
+      expect(isValidBattleVideo("FlipTop - Sinio vs Shehyee (Round 2)")).toBe(true);
+    });
+  });
+
+  describe('isChannelBattleTitle & isShortBattleClip', () => {
+    it('accepts 2-way, multi-way, and special FlipTop series while rejecting malformed vs titles', () => {
+      expect(isChannelBattleTitle("FlipTop - Loonie vs Tipsy D")).toBe(true);
+      expect(
+        isChannelBattleTitle("ABL GroundZero: Ayedehart vs Devious vs EL GRUNGGE vs RonRookie vs Wisworldwide")
+      ).toBe(true);
+      expect(isChannelBattleTitle("FlipTop - Process of Illumination 7")).toBe(true);
+      expect(isChannelBattleTitle("ABL UNCHAINED: Matchup Reveal | Jonas vs AKT")).toBe(false);
+      expect(isChannelBattleTitle("OnlyOneSide vs")).toBe(false);
+    });
+
+    it('filters non-live clips shorter than 120 seconds but allows upcoming premieres and full battles', () => {
+      expect(isShortBattleClip(58, "none")).toBe(true);
+      expect(isShortBattleClip(119, "none")).toBe(true);
+      expect(isShortBattleClip(120, "none")).toBe(false);
+      expect(isShortBattleClip(950, "none")).toBe(false);
+      expect(isShortBattleClip(0, "upcoming")).toBe(false);
+      expect(isShortBattleClip(45, "upcoming")).toBe(false);
+      expect(isShortBattleClip(null, "none")).toBe(false);
     });
   });
 
