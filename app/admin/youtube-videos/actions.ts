@@ -12,7 +12,12 @@ import { redis, CACHE_KEYS } from "@/lib/redis";
 import { getYoutubeAudioUrl } from "@/lib/rapidapi";
 import { getYoutubeVideoDetails } from "@/lib/youtube";
 import { YoutubeTranscript } from 'youtube-transcript';
-import { ingestBattleForVideo } from "@/lib/admin/video-battle-ingestor";
+import {
+  ingestBattleForVideo,
+  ingestBattlesForVideos,
+  type AutoBattleStatus,
+} from "@/lib/admin/video-battle-ingestor";
+import { isValidBattleVideo } from "@/lib/video-validation";
 
 
 export async function refreshYoutubeVideoDetailsAction(videoId: string, youtubeId: string): Promise<VideoActionResult> {
@@ -1421,6 +1426,119 @@ export async function generateBattleForVideoAction(
   } catch (err: unknown) {
     console.error("Error generating battle for video:", err);
     const message = err instanceof Error ? err.message : "Failed to generate battle.";
+    return { ok: false, error: message };
+  }
+}
+
+export interface UnlinkedVideoCandidate {
+  id: string;
+  youtube_id: string;
+  youtube_title: string;
+  duration_seconds: number | null;
+  published_at: string | null;
+  view_count: number;
+  isLikelyBattle: boolean;
+}
+
+export async function getUnlinkedVideosForBattlesAction(): Promise<{
+  ok: boolean;
+  data?: UnlinkedVideoCandidate[];
+  error?: string;
+}> {
+  const supabase = createAdminClient();
+  const unlinked: UnlinkedVideoCandidate[] = [];
+  const FETCH_CHUNK_SIZE = 1000;
+  let from = 0;
+  let hasMore = true;
+
+  try {
+    while (hasMore) {
+      const { data: chunk, error } = await supabase
+        .from("youtube_videos")
+        .select(
+          "id, youtube_id, youtube_title, duration_seconds, published_at, view_count, battle_youtube_parts(id)"
+        )
+        .order("published_at", { ascending: true })
+        .range(from, from + FETCH_CHUNK_SIZE - 1);
+
+      if (error) throw error;
+
+      if (chunk && chunk.length > 0) {
+        for (const row of chunk as any[]) {
+          const parts = Array.isArray(row.battle_youtube_parts)
+            ? row.battle_youtube_parts
+            : [];
+          if (parts.length > 0) continue;
+
+          const title = row.youtube_title || "";
+          const duration = typeof row.duration_seconds === "number" ? row.duration_seconds : null;
+          const isShort = duration !== null && duration > 0 && duration < 120;
+          const isLikelyBattle = isValidBattleVideo(title) && !isShort;
+
+          unlinked.push({
+            id: row.id,
+            youtube_id: row.youtube_id,
+            youtube_title: title || row.youtube_id,
+            duration_seconds: duration,
+            published_at: row.published_at || null,
+            view_count: Number(row.view_count) || 0,
+            isLikelyBattle,
+          });
+        }
+
+        if (chunk.length < FETCH_CHUNK_SIZE) {
+          hasMore = false;
+        } else {
+          from += FETCH_CHUNK_SIZE;
+        }
+      } else {
+        hasMore = false;
+      }
+    }
+
+    return { ok: true, data: unlinked };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to fetch unlinked videos.";
+    console.error("[Database] Error fetching unlinked videos for battles:", message);
+    return { ok: false, error: message };
+  }
+}
+
+export interface BatchBattleChunkItemResult {
+  videoId: string;
+  status: AutoBattleStatus;
+  battleId: string | null;
+  reason?: string;
+  unmatchedNames: string[];
+}
+
+export async function batchIngestBattlesChunkAction(
+  videoIds: string[],
+  options?: { force?: boolean }
+): Promise<{
+  ok: boolean;
+  results?: BatchBattleChunkItemResult[];
+  error?: string;
+}> {
+  if (!videoIds || videoIds.length === 0) {
+    return { ok: true, results: [] };
+  }
+
+  try {
+    const summary = await ingestBattlesForVideos(videoIds, { force: options?.force });
+    const results: BatchBattleChunkItemResult[] = summary.results.map((r) => ({
+      videoId: r.videoId,
+      status: r.status,
+      battleId: r.battleId,
+      reason: r.meta.reason,
+      unmatchedNames: (r.meta.unmatched_participants || []).map((u) => u.raw_name),
+    }));
+    return { ok: true, results };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Batch battle ingestion chunk failed.";
+    console.error("[AutoBattle] Batch chunk error:", message);
     return { ok: false, error: message };
   }
 }

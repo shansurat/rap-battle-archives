@@ -1,0 +1,44 @@
+export type BatchMode = "battles" | "transcribe" | "chapters" | "cleanup" | "sync";
+
+export type TaskStatus = "pending" | "processing" | "transcribing" | "completed" | "error";
+
+export type BattleTaskOutcome = "linked" | "created_draft" | "needs_review" | "skipped" | "failed";
+
+export type BatchSortOption = "date_desc" | "date_asc" | "views_desc" | "views_asc";
+
+export interface BatchTask {
+  id: string;
+  youtube_id: string;
+  title: string;
+  status: TaskStatus;
+  subStatus?: string;
+  error?: string;
+  // Transcribe mode fields
+  assemblyId?: string;
+  source?: "supabase" | "rapidapi";
+  // Chapters mode fields
+  hasTranscription?: boolean;
+  // Battles mode fields
+  isLikelyBattle?: boolean;
+  battleOutcome?: BattleTaskOutcome;
+  battleId?: string | null;
+  // Shared metadata for sorting/display
+  published_at?: string | null;
+  view_count?: number;
+}
+
+export interface BatchStats {
+  total: number;
+  completed: number;
+  failed: number;
+  pending: number;
+  active: number;
+  pct: number;
+  // Battles breakdown
+  linked: number;
+  drafts: number;
+  needsReview: number;
+  skipped: number;
+}
+
+export type UpdateTaskFn = (id: string, updates: Partial<BatchTask>) => void;
