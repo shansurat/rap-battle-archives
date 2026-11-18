@@ -1,81 +1,164 @@
-import { NextResponse } from 'next/server';
-import xml2js from 'xml2js';
-import { createAdminClient } from '@/lib/supabase/admin';
+import { NextResponse, after } from "next/server";
+import xml2js from "xml2js";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isValidBattleVideo } from "@/lib/video-validation";
+import { getYoutubeVideoDetails } from "@/lib/youtube";
+import { ingestBattleForVideo } from "@/lib/admin/video-battle-ingestor";
 
-import { isValidBattleVideo } from '@/lib/video-validation';
+export const maxDuration = 60;
 
 // 1. Handle Google's Verification Challenge (GET)
 export async function GET(request: Request) {
   const { searchParams } = new URL(request.url);
-  const challenge = searchParams.get('hub.challenge');
+  const challenge = searchParams.get("hub.challenge");
 
   if (challenge) {
     return new NextResponse(challenge, { status: 200 });
   }
 
-  return new NextResponse('Missing challenge', { status: 400 });
+  return new NextResponse("Missing challenge", { status: 400 });
 }
 
 // 2. Handle Incoming Video Uploads (POST)
 export async function POST(request: Request) {
   try {
     const rawXml = await request.text();
-    
+
     // Parse XML to JS Object
     const parser = new xml2js.Parser({ explicitArray: false });
     const result = await parser.parseStringPromise(rawXml);
-    
+
     const entry = result?.feed?.entry;
-    
+
     if (entry) {
-      const videoId = entry['yt:videoId'];
-      const title = entry.title;
-      const publishedAt = entry.published || entry.updated;
+      const videoId: string | undefined = entry["yt:videoId"];
+      const xmlChannelId: string | undefined = entry["yt:channelId"];
+      const xmlTitle: string | undefined = entry.title;
+      const xmlPublishedAt: string | undefined = entry.published || entry.updated;
 
-      console.log(`[WebSub] New Video Event: ${title} (${videoId})`);
-      
-      if (videoId && title && isValidBattleVideo(title)) {
-        console.log(`[WebSub] Valid Battle Video detected. Saving to Supabase...`);
-        const supabase = createAdminClient();
+      console.log(`[WebSub] New Video Event: ${xmlTitle} (${videoId})`);
 
-        // Check if it already exists to prevent duplicates without relying on unique constraint
-        const { data: existing } = await supabase
-          .from('youtube_videos')
-          .select('id')
-          .eq('youtube_id', videoId)
-          .single();
+      if (videoId && xmlTitle && isValidBattleVideo(xmlTitle)) {
+        // Process enrichment, DB insert, and auto-battle ingestion asynchronously
+        // so YouTube PubSubHubbub receives an immediate 204 acknowledgment.
+        after(async () => {
+          try {
+            const supabase = createAdminClient();
 
-        if (!existing) {
-          const payload = {
-            youtube_id: videoId,
-            youtube_title: title,
-            youtube_description: null, // Full description not available in basic WebSub payload
-            published_at: publishedAt,
-            status: 'active',
-            view_count: 0,
-          };
+            // Check if video already exists
+            const { data: existing } = await supabase
+              .from("youtube_videos")
+              .select("id")
+              .eq("youtube_id", videoId)
+              .maybeSingle();
 
-          const { error } = await supabase
-            .from('youtube_videos')
-            .insert([payload]);
+            if (existing) {
+              console.log(`[WebSub] Video ${videoId} already exists in Supabase. Skipped.`);
+              return;
+            }
 
-          if (error) {
-            console.error('[WebSub] Supabase Insert Error:', error.message);
-          } else {
-            console.log(`[WebSub] Successfully saved ${videoId} to Supabase.`);
+            // Enrich via YouTube Data API (full description, duration, channelId, broadcast status)
+            let title = xmlTitle;
+            let description: string | null = null;
+            let durationSeconds: number | null = null;
+            let viewCount = 0;
+            let publishedAt = xmlPublishedAt || null;
+            let ytChannelId = xmlChannelId || null;
+            let liveBroadcastContent: "none" | "upcoming" | "live" = "none";
+
+            try {
+              const details = await getYoutubeVideoDetails(videoId);
+              title = details.title || xmlTitle;
+              description = details.description || null;
+              durationSeconds = details.durationSeconds || null;
+              viewCount = details.viewCount || 0;
+              publishedAt = details.publishedAt || xmlPublishedAt || null;
+              ytChannelId = details.channelId || xmlChannelId || null;
+              liveBroadcastContent = details.liveBroadcastContent || "none";
+            } catch (ytErr: any) {
+              console.warn(
+                `[WebSub] Failed to enrich ${videoId} from YouTube API (falling back to XML):`,
+                ytErr?.message
+              );
+            }
+
+            // Re-validate enriched title & reject Shorts/Teasers (< 120s)
+            if (!isValidBattleVideo(title)) {
+              console.log(`[WebSub] Skipped ${videoId} after enrichment (excluded title)`);
+              return;
+            }
+            if (
+              liveBroadcastContent === "none" &&
+              typeof durationSeconds === "number" &&
+              durationSeconds > 0 &&
+              durationSeconds < 120
+            ) {
+              console.log(
+                `[WebSub] Skipped ${videoId} (${durationSeconds}s < 120s Short/Teaser)`
+              );
+              return;
+            }
+
+            // Look up channel record to attach youtube_channel_id & check auto_create_battles toggle
+            let dbChannelId: string | null = null;
+            let shouldAutoCreateBattle = false;
+
+            if (ytChannelId) {
+              const { data: channelRow } = await supabase
+                .from("youtube_channels")
+                .select("id, auto_create_battles")
+                .eq("channel_id", ytChannelId)
+                .maybeSingle();
+
+              if (channelRow) {
+                dbChannelId = channelRow.id;
+                shouldAutoCreateBattle = Boolean(channelRow.auto_create_battles);
+              }
+            }
+
+            const { data: inserted, error: insertError } = await supabase
+              .from("youtube_videos")
+              .insert([
+                {
+                  youtube_id: videoId,
+                  youtube_title: title,
+                  youtube_description: description,
+                  duration_seconds: durationSeconds,
+                  view_count: viewCount,
+                  published_at: publishedAt,
+                  youtube_channel_id: dbChannelId,
+                  status: "active",
+                },
+              ])
+              .select("id")
+              .single();
+
+            if (insertError || !inserted) {
+              console.error("[WebSub] Supabase Insert Error:", insertError?.message);
+              return;
+            }
+
+            console.log(`[WebSub] Saved ${videoId} (${inserted.id}) to Supabase.`);
+
+            if (shouldAutoCreateBattle) {
+              const ingestRes = await ingestBattleForVideo(inserted.id);
+              console.log(
+                `[WebSub] Auto-battle result for ${videoId}: ${ingestRes.status} (battleId=${ingestRes.battleId ?? "none"})`
+              );
+            }
+          } catch (bgErr: any) {
+            console.error(`[WebSub] Background processing error for ${videoId}:`, bgErr);
           }
-        } else {
-          console.log(`[WebSub] Video ${videoId} already exists in Supabase. Skipped.`);
-        }
+        });
       } else {
         console.log(`[WebSub] Skipped ${videoId} (Not a valid battle video)`);
       }
     }
 
-    // Always acknowledge receipt to PubSubHubbub
+    // Always acknowledge receipt promptly to PubSubHubbub
     return new NextResponse(null, { status: 204 });
   } catch (error) {
-    console.error('Parsing error:', error);
-    return new NextResponse('Internal Error', { status: 500 });
+    console.error("Parsing error:", error);
+    return new NextResponse("Internal Error", { status: 500 });
   }
 }

@@ -3,6 +3,10 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getYoutubeChannelDetails, countChannelBattleVideos, getYoutubeVideoDetails, getBatchYoutubeVideoDetails } from "@/lib/youtube";
 import { splitBattleSides } from "@/lib/utils/battle-slug";
+import {
+  ingestBattleForVideo,
+  ingestBattlesForVideos,
+} from "@/lib/admin/video-battle-ingestor";
 
 export type ChannelActionResult =
   | { ok: true; id?: string; data?: any }
@@ -31,6 +35,8 @@ export async function createYoutubeChannelAction(formData: FormData): Promise<Ch
   const video_count = Number(formData.get("video_count")) || 0;
   const published_at = String(formData.get("published_at") || "").trim() || null;
   const organization_id = String(formData.get("organization_id") || "").trim() || null;
+  const auto_discover = formData.get("auto_discover") === "true";
+  const auto_create_battles = formData.get("auto_create_battles") === "true";
 
   if (!channel_id) return { ok: false, error: "Channel ID is required." };
   if (!channel_title) return { ok: false, error: "Channel Title is required." };
@@ -54,6 +60,8 @@ export async function createYoutubeChannelAction(formData: FormData): Promise<Ch
     published_at,
     battle_video_count,
     organization_id,
+    auto_discover,
+    auto_create_battles,
   };
 
   const { data, error } = await supabase
@@ -81,6 +89,8 @@ export async function updateYoutubeChannelAction(formData: FormData): Promise<Ch
   const published_at = String(formData.get("published_at") || "").trim() || null;
   const status = String(formData.get("status") || "active").trim();
   const organization_id = String(formData.get("organization_id") || "").trim() || null;
+  const auto_discover = formData.get("auto_discover") === "true";
+  const auto_create_battles = formData.get("auto_create_battles") === "true";
 
   if (!id) return { ok: false, error: "ID is required." };
   if (!channel_id) return { ok: false, error: "Channel ID is required." };
@@ -100,6 +110,8 @@ export async function updateYoutubeChannelAction(formData: FormData): Promise<Ch
     published_at,
     status,
     organization_id,
+    auto_discover,
+    auto_create_battles,
   };
 
   if (battle_video_count !== undefined) {
@@ -109,6 +121,21 @@ export async function updateYoutubeChannelAction(formData: FormData): Promise<Ch
   const { error } = await supabase
     .from("youtube_channels")
     .update(payload)
+    .eq("id", id);
+
+  if (error) return { ok: false, error: error.message };
+  return { ok: true, id };
+}
+
+export async function toggleChannelAutomationAction(
+  id: string,
+  field: "auto_discover" | "auto_create_battles",
+  value: boolean
+): Promise<ChannelActionResult> {
+  const supabase = createAdminClient();
+  const { error } = await supabase
+    .from("youtube_channels")
+    .update({ [field]: value })
     .eq("id", id);
 
   if (error) return { ok: false, error: error.message };
@@ -245,8 +272,9 @@ export async function getMissingChannelBattlesAction(
 export async function importMissingChannelVideoAction(
   dbChannelId: string,
   youtubeChannelId: string,
-  youtubeId: string
-): Promise<ChannelActionResult & { videoId?: string }> {
+  youtubeId: string,
+  options?: { autoCreateBattle?: boolean }
+): Promise<ChannelActionResult & { videoId?: string; battleId?: string | null; battleStatus?: string }> {
   const supabase = createAdminClient();
 
   try {
@@ -272,7 +300,25 @@ export async function importMissingChannelVideoAction(
       return { ok: false, error: error.message };
     }
 
-    return { ok: true, videoId: data.id };
+    let shouldAutoCreate = options?.autoCreateBattle;
+    if (shouldAutoCreate === undefined) {
+      const { data: ch } = await supabase
+        .from("youtube_channels")
+        .select("auto_create_battles")
+        .eq("id", dbChannelId)
+        .maybeSingle();
+      shouldAutoCreate = Boolean(ch?.auto_create_battles);
+    }
+
+    let battleId: string | null = null;
+    let battleStatus: string | undefined;
+    if (shouldAutoCreate) {
+      const ingestRes = await ingestBattleForVideo(data.id);
+      battleId = ingestRes.battleId;
+      battleStatus = ingestRes.status;
+    }
+
+    return { ok: true, videoId: data.id, battleId, battleStatus };
   } catch (err: any) {
     console.error("Error importing missing video:", err);
     return { ok: false, error: err.message || "Failed to import video." };
@@ -281,8 +327,20 @@ export async function importMissingChannelVideoAction(
 
 export async function importMultipleMissingChannelVideosAction(
   dbChannelId: string,
-  youtubeIds: string[]
-): Promise<ChannelActionResult & { importedIds?: string[] }> {
+  youtubeIds: string[],
+  options?: { autoCreateBattle?: boolean }
+): Promise<
+  ChannelActionResult & {
+    importedIds?: string[];
+    battleSummary?: {
+      linked: number;
+      createdDraft: number;
+      needsReview: number;
+      skipped: number;
+      failed: number;
+    };
+  }
+> {
   const supabase = createAdminClient();
 
   if (youtubeIds.length === 0) {
@@ -316,14 +374,54 @@ export async function importMultipleMissingChannelVideosAction(
     const { data, error } = await supabase
       .from("youtube_videos")
       .insert(payloads)
-      .select("youtube_id");
+      .select("id, youtube_id, published_at");
 
     if (error) {
       return { ok: false, error: error.message };
     }
 
-    const importedIds = (data || []).map((v) => v.youtube_id);
-    return { ok: true, importedIds };
+    const insertedRows = (data || []) as Array<{
+      id: string;
+      youtube_id: string;
+      published_at: string | null;
+    }>;
+    const importedIds = insertedRows.map((v) => v.youtube_id);
+
+    let shouldAutoCreate = options?.autoCreateBattle;
+    if (shouldAutoCreate === undefined) {
+      const { data: ch } = await supabase
+        .from("youtube_channels")
+        .select("auto_create_battles")
+        .eq("id", dbChannelId)
+        .maybeSingle();
+      shouldAutoCreate = Boolean(ch?.auto_create_battles);
+    }
+
+    let battleSummary:
+      | { linked: number; createdDraft: number; needsReview: number; skipped: number; failed: number }
+      | undefined;
+
+    if (shouldAutoCreate && insertedRows.length > 0) {
+      // Process oldest-first so Part 1 creates the battle before Part 2 links
+      const sortedIds = [...insertedRows]
+        .sort((a, b) => {
+          const ta = a.published_at ? new Date(a.published_at).getTime() : 0;
+          const tb = b.published_at ? new Date(b.published_at).getTime() : 0;
+          return ta - tb;
+        })
+        .map((r) => r.id);
+
+      const res = await ingestBattlesForVideos(sortedIds);
+      battleSummary = {
+        linked: res.linked,
+        createdDraft: res.createdDraft,
+        needsReview: res.needsReview,
+        skipped: res.skipped,
+        failed: res.failed,
+      };
+    }
+
+    return { ok: true, importedIds, battleSummary };
   } catch (err: unknown) {
     console.error("Error batch importing missing videos:", err);
     const message = err instanceof Error ? err.message : "Failed to batch import videos.";

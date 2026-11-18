@@ -181,6 +181,53 @@ export function BattleSheetManager() {
     if (data && !error) {
       // Use mapBattleRow from mappers.ts to avoid duplication
       const mappedData = mapBattleRow(data);
+
+      // Check if this battle is an auto-created draft with unmatched emcees needing review
+      const { data: reviewVideo } = await supabase
+        .from("youtube_videos")
+        .select("id, auto_battle_status, auto_battle_meta")
+        .eq("auto_battle_id", id)
+        .eq("auto_battle_status", "needs_review")
+        .maybeSingle();
+
+      const unmatchedList: Array<{ team_side?: string; raw_name?: string }> = Array.isArray(
+        (reviewVideo as any)?.auto_battle_meta?.unmatched_participants
+      )
+        ? (reviewVideo as any).auto_battle_meta.unmatched_participants
+        : [];
+
+      if (unmatchedList.length > 0) {
+        const existingBilled = new Set(
+          (mappedData.participants || []).map((p: any) =>
+            String(p.billed_as || p.emcee_name || "").toLowerCase().trim()
+          )
+        );
+        const toAppend = unmatchedList
+          .filter((u) => u.raw_name && !existingBilled.has(u.raw_name.toLowerCase().trim()))
+          .map((u, idx) => ({
+            id: `unmatched-${idx}-${Date.now()}`,
+            emcee_id: "",
+            team_side: u.team_side || "a",
+            billed_as: u.raw_name || "",
+            representing_organization_id: null,
+            emcee_name: u.raw_name || "",
+            emcee_slug: null,
+            is_unofficial: false,
+          }));
+
+        if (toAppend.length > 0) {
+          mappedData.participants = [...(mappedData.participants || []), ...toAppend];
+          setVideoNotice(
+            `Auto-created draft has ${toAppend.length} unmatched emcee${toAppend.length > 1 ? "s" : ""} — link or create as draft emcee below and save.`
+          );
+          setActiveTab("participants");
+        } else {
+          setVideoNotice(null);
+        }
+      } else {
+        setVideoNotice(null);
+      }
+
       setInitialData(mappedData);
       setEditName(mappedData.name || mappedData.visual_title || "");
       setEditSlug(mappedData.slug || "");
@@ -418,6 +465,23 @@ export function BattleSheetManager() {
                       } else {
                         const updatedBattle = res.data;
                         if (updatedBattle) {
+                          // Clear needs_review status on linked youtube_videos if all participants are now linked
+                          if (videoNotice && editId) {
+                            const hasUnlinked = (updatedBattle.participants || []).some(
+                              (p: any) => !p.emcee_id
+                            );
+                            if (!hasUnlinked) {
+                              const sb = createClient();
+                              await sb
+                                .from("youtube_videos")
+                                .update({ auto_battle_status: "created_draft" })
+                                .eq("auto_battle_id", editId)
+                                .eq("auto_battle_status", "needs_review");
+                              mutate("admin-youtube-videos");
+                              setVideoNotice(null);
+                            }
+                          }
+
                           // 1. Update in-memory SWR cache directly without triggering full 1,440-row refetch
                           mutate(
                             "admin-battles-v3",

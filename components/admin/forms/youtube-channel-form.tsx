@@ -5,6 +5,7 @@ import { useForm, Controller } from "react-hook-form";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { cn } from "@/lib/utils";
 import { Loader2, Search, Video, ExternalLink, Calendar, Eye } from "@/components/ui/icons";
 import { fetchYoutubeChannelDetailsAction } from "@/app/admin/youtube-channels/actions";
@@ -28,6 +29,8 @@ export interface YoutubeChannelFormInitialValues {
   published_at?: string | null;
   status?: string;
   organization_id?: string | null;
+  auto_discover?: boolean;
+  auto_create_battles?: boolean;
 }
 
 interface YoutubeChannelFormProps {
@@ -85,6 +88,8 @@ export default function YoutubeChannelForm({
     published_at: string;
     status: string;
     organization_id: string;
+    auto_discover: boolean;
+    auto_create_battles: boolean;
   }>({
     mode: "onChange",
     defaultValues: {
@@ -100,6 +105,8 @@ export default function YoutubeChannelForm({
       published_at: initialValues.published_at ? initialValues.published_at.split('T')[0] : "",
       status: initialValues.status || "active",
       organization_id: initialValues.organization_id || "",
+      auto_discover: Boolean(initialValues.auto_discover),
+      auto_create_battles: Boolean(initialValues.auto_create_battles),
     },
   });
 
@@ -168,6 +175,8 @@ export default function YoutubeChannelForm({
         if (initialValues.id) {
           formData.set("id", initialValues.id);
         }
+        formData.set("auto_discover", String(Boolean(data.auto_discover)));
+        formData.set("auto_create_battles", String(Boolean(data.auto_create_battles)));
         await action(formData);
       })}
       className="flex h-full w-full flex-col overflow-hidden"
@@ -343,6 +352,58 @@ export default function YoutubeChannelForm({
                   <option value="active">Active</option>
                   <option value="inactive">Inactive</option>
                 </select>
+              </div>
+            </div>
+
+            <div className="space-y-3 pt-2 border-t border-neutral-900">
+              <span className="text-[10px] font-bold text-neutral-400 uppercase tracking-widest block">
+                Scraper &amp; Battle Automation
+              </span>
+
+              <div className="flex items-center justify-between gap-4 border border-neutral-800/80 bg-neutral-950 p-3 rounded-none">
+                <div className="space-y-0.5">
+                  <Label htmlFor="auto_discover" className="text-xs font-medium text-neutral-200">
+                    Auto-Discover New Videos
+                  </Label>
+                  <p className="text-[11px] text-neutral-500">
+                    Include this channel in the scheduled discovery scraper.
+                  </p>
+                </div>
+                <Controller
+                  control={control}
+                  name="auto_discover"
+                  render={({ field }) => (
+                    <Switch
+                      id="auto_discover"
+                      checked={Boolean(field.value)}
+                      onCheckedChange={field.onChange}
+                      className="data-[state=checked]:bg-purple-500"
+                    />
+                  )}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4 border border-neutral-800/80 bg-neutral-950 p-3 rounded-none">
+                <div className="space-y-0.5">
+                  <Label htmlFor="auto_create_battles" className="text-xs font-medium text-neutral-200">
+                    Auto-Link / Draft Battles
+                  </Label>
+                  <p className="text-[11px] text-neutral-500">
+                    Automatically link new battle videos to existing battles or create a draft battle if none exists.
+                  </p>
+                </div>
+                <Controller
+                  control={control}
+                  name="auto_create_battles"
+                  render={({ field }) => (
+                    <Switch
+                      id="auto_create_battles"
+                      checked={Boolean(field.value)}
+                      onCheckedChange={field.onChange}
+                      className="data-[state=checked]:bg-cyan-500"
+                    />
+                  )}
+                />
               </div>
             </div>
 

@@ -9,6 +9,7 @@ import {
   updateYoutubeChannelAction,
   deleteYoutubeChannelAction,
   refreshYoutubeChannelDetailsAction,
+  toggleChannelAutomationAction,
 } from "./actions";
 import YoutubeChannelForm from "@/components/admin/forms/youtube-channel-form";
 import YoutubeChannelMissingBattlesTab from "@/components/admin/sections/youtube-channel-missing-battles-tab";
@@ -55,6 +56,8 @@ type ChannelRow = {
   battle_video_count: number;
   published_at: string | null;
   status: string;
+  auto_discover?: boolean;
+  auto_create_battles?: boolean;
   created_at: string;
   updated_at: string;
   organization_id: string | null;
@@ -196,6 +199,19 @@ export default function YoutubeChannelsAdminPage() {
     setIsRefreshing(id);
     const result = await refreshYoutubeChannelDetailsAction(id, channelId);
     setIsRefreshing(null);
+    if (result.ok) {
+      mutate();
+    } else {
+      alert(result.error);
+    }
+  };
+
+  const handleToggleAutomation = async (
+    id: string,
+    field: "auto_discover" | "auto_create_battles",
+    nextVal: boolean
+  ) => {
+    const result = await toggleChannelAutomationAction(id, field, nextVal);
     if (result.ok) {
       mutate();
     } else {
@@ -354,6 +370,9 @@ export default function YoutubeChannelsAdminPage() {
                   <th className="sticky top-0 z-40 min-w-[100px] w-[100px] bg-neutral-800 p-2.5 border-r border-neutral-600/50">
                     Status
                   </th>
+                  <th className="sticky top-0 z-40 min-w-[170px] w-[170px] bg-neutral-800 p-2.5 border-r border-neutral-600/50">
+                    Automation
+                  </th>
                   <th
                     className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                     onClick={() => handleHeaderSort("published_at")}
@@ -500,6 +519,48 @@ export default function YoutubeChannelsAdminPage() {
                         )}>
                           {channel.status}
                         </span>
+                      </div>
+                    </td>
+                    <td className="z-0 p-0 relative min-w-[170px] w-[170px]">
+                      <div className="absolute inset-0 flex items-center gap-1.5 px-3 py-2 text-xs group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors">
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggleAutomation(
+                              channel.id,
+                              "auto_discover",
+                              !channel.auto_discover
+                            )
+                          }
+                          className={cn(
+                            "px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider border rounded-none transition-colors",
+                            channel.auto_discover
+                              ? "bg-purple-500/15 text-purple-300 border-purple-500/40"
+                              : "bg-neutral-950 text-neutral-600 border-neutral-800 hover:text-neutral-400"
+                          )}
+                          title="Toggle scheduled video discovery for this channel"
+                        >
+                          Discover
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggleAutomation(
+                              channel.id,
+                              "auto_create_battles",
+                              !channel.auto_create_battles
+                            )
+                          }
+                          className={cn(
+                            "px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider border rounded-none transition-colors",
+                            channel.auto_create_battles
+                              ? "bg-cyan-500/15 text-cyan-300 border-cyan-500/40"
+                              : "bg-neutral-950 text-neutral-600 border-neutral-800 hover:text-neutral-400"
+                          )}
+                          title="Toggle automatic battle linking & draft creation for new videos"
+                        >
+                          Battles
+                        </button>
                       </div>
                     </td>
                     <td className="z-0 p-0 relative min-w-[180px] w-[180px]">
@@ -672,6 +733,8 @@ export default function YoutubeChannelsAdminPage() {
                         published_at: editingChannel.published_at,
                         status: editingChannel.status,
                         organization_id: editingChannel.organization_id,
+                        auto_discover: Boolean(editingChannel.auto_discover),
+                        auto_create_battles: Boolean(editingChannel.auto_create_battles),
                       }}
                       action={async (fd) => {
                         const res = await updateYoutubeChannelAction(fd);

@@ -9,8 +9,11 @@ import useSWR from "swr";
 import {
   createYoutubeVideoAction,
   deleteYoutubeVideoAction,
+  generateBattleForVideoAction,
   getYoutubeVideosCountEstimateAction,
 } from "./actions";
+import { toast } from "sonner";
+import { Loader2, Sparkles } from "lucide-react";
 import { BatchManagerSheet } from "@/components/admin/modals/batch-manager-sheet";
 import YoutubeVideoForm from "@/components/admin/forms/youtube-video-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
@@ -55,6 +58,13 @@ type VideoRow = {
   audio_storage_path: string | null;
   youtube_video_transcriptions?: Array<{ id: string }>;
   battle_youtube_parts?: Array<{ id: string }>;
+  auto_battle_status?: "pending" | "linked" | "created_draft" | "needs_review" | "skipped" | "failed" | null;
+  auto_battle_id?: string | null;
+  auto_battle_meta?: {
+    action?: string;
+    reason?: string;
+    unmatched_participants?: Array<{ team_side: string; raw_name: string }>;
+  } | null;
   created_at?: string;
   updated_at?: string;
 };
@@ -88,6 +98,8 @@ export default function YoutubeVideosAdminPage() {
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [loadedVideoDetails, setLoadedVideoDetails] = useState<{ title: string; youtube_id: string } | null>(null);
   const [onlyUnlinked, setOnlyUnlinked] = useState(false);
+  const [onlyNeedsReview, setOnlyNeedsReview] = useState(false);
+  const [runningAutoId, setRunningAutoId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!isAddOpen) {
@@ -242,6 +254,29 @@ export default function YoutubeVideosAdminPage() {
     }
   };
 
+  const handleRunAutoBattle = async (videoId: string) => {
+    setRunningAutoId(videoId);
+    try {
+      const res = await generateBattleForVideoAction(videoId);
+      if (res.ok) {
+        toast.success(
+          res.status === "linked"
+            ? "Video linked to existing battle!"
+            : res.status === "needs_review"
+              ? "Draft battle created (needs emcee review)."
+              : "Draft battle created!"
+        );
+        mutate();
+      } else {
+        toast.error(res.error || "Could not auto-create battle.");
+      }
+    } finally {
+      setRunningAutoId(null);
+    }
+  };
+
+  const needsReviewCount = videos.filter((v) => v.auto_battle_status === "needs_review").length;
+
   let filteredVideos = filter.trim() === "" 
     ? videos 
     : videos.filter(v => 
@@ -252,6 +287,9 @@ export default function YoutubeVideosAdminPage() {
 
   if (onlyUnlinked) {
     filteredVideos = filteredVideos.filter(v => !v.battle_youtube_parts || v.battle_youtube_parts.length === 0);
+  }
+  if (onlyNeedsReview) {
+    filteredVideos = filteredVideos.filter(v => v.auto_battle_status === "needs_review");
   }
 
   filteredVideos = [...filteredVideos].sort((a, b) => {
@@ -350,6 +388,7 @@ export default function YoutubeVideosAdminPage() {
         type="button"
         onClick={() => {
           setOnlyUnlinked((prev) => !prev);
+          setOnlyNeedsReview(false);
           setPage(1);
         }}
         className={cn(
@@ -362,6 +401,25 @@ export default function YoutubeVideosAdminPage() {
       >
         Unlinked ({videos.filter(v => !v.battle_youtube_parts || v.battle_youtube_parts.length === 0).length})
       </button>
+      {needsReviewCount > 0 && (
+        <button
+          type="button"
+          onClick={() => {
+            setOnlyNeedsReview((prev) => !prev);
+            setOnlyUnlinked(false);
+            setPage(1);
+          }}
+          className={cn(
+            "px-3 py-1.5 rounded-none text-xs font-bold uppercase tracking-wider transition-colors border",
+            onlyNeedsReview
+              ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
+              : "bg-neutral-900 text-amber-400/80 border-amber-800/60 hover:text-amber-200 hover:bg-neutral-800"
+          )}
+          title="Show auto-created draft battles with unmatched emcees needing review"
+        >
+          Needs Review ({needsReviewCount})
+        </button>
+      )}
       <button
         type="button"
         onClick={() => setIsBatchOpen(true)}
@@ -418,7 +476,7 @@ export default function YoutubeVideosAdminPage() {
                   </div>
                 </th>
                 <th 
-                  className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
+                  className="sticky top-0 z-40 min-w-[145px] w-[145px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 hover:text-white transition-colors"
                   onClick={() => handleHeaderSort("battles" as any)}
                 >
                   <div className="flex w-full items-center justify-between gap-2 uppercase">
@@ -552,24 +610,90 @@ export default function YoutubeVideosAdminPage() {
                       </button>
                     </div>
                   </td>
-                  <td className="z-0 p-0 relative min-w-[100px] w-[100px]">
-                    <div className="absolute inset-0 flex items-center justify-between px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums">
-                      <span>{video.battle_youtube_parts?.length || 0}</span>
+                  <td className="z-0 p-0 relative min-w-[145px] w-[145px]">
+                    <div className="absolute inset-0 flex items-center justify-between gap-1.5 px-3 py-2 text-xs text-neutral-300 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors font-medium tabular-nums">
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        <span>{video.battle_youtube_parts?.length || 0}</span>
+                        {video.auto_battle_id && video.auto_battle_status === "needs_review" && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const params = new URLSearchParams(window.location.search);
+                              params.set("edit-battle", video.auto_battle_id!);
+                              router.push(`${window.location.pathname}?${params.toString()}`);
+                            }}
+                            className="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider bg-amber-500/15 text-amber-300 border border-amber-500/40 hover:bg-amber-500/25 rounded-none shrink-0"
+                            title={video.auto_battle_meta?.reason || "Auto-created draft needs emcee review"}
+                          >
+                            Review
+                          </button>
+                        )}
+                        {video.auto_battle_id && video.auto_battle_status === "created_draft" && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const params = new URLSearchParams(window.location.search);
+                              params.set("edit-battle", video.auto_battle_id!);
+                              router.push(`${window.location.pathname}?${params.toString()}`);
+                            }}
+                            className="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider bg-purple-500/15 text-purple-300 border border-purple-500/40 hover:bg-purple-500/25 rounded-none shrink-0"
+                            title={video.auto_battle_meta?.reason || "Open auto-created draft battle"}
+                          >
+                            Draft
+                          </button>
+                        )}
+                        {video.auto_battle_id && video.auto_battle_status === "linked" && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const params = new URLSearchParams(window.location.search);
+                              params.set("edit-battle", video.auto_battle_id!);
+                              router.push(`${window.location.pathname}?${params.toString()}`);
+                            }}
+                            className="px-1.5 py-0.5 text-[9px] font-mono font-bold uppercase tracking-wider bg-cyan-500/15 text-cyan-300 border border-cyan-500/40 hover:bg-cyan-500/25 rounded-none shrink-0"
+                            title={video.auto_battle_meta?.reason || "Auto-linked to existing battle"}
+                          >
+                            Linked
+                          </button>
+                        )}
+                      </div>
+
                       {(!video.battle_youtube_parts || video.battle_youtube_parts.length === 0) && (
-                        <button
-                          type="button"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            const params = new URLSearchParams(window.location.search);
-                            params.set("add-battle", "true");
-                            params.set("from_video", video.id);
-                            router.push(`${window.location.pathname}?${params.toString()}`);
-                          }}
-                          className="opacity-0 group-hover:opacity-100 transition-all px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none shrink-0"
-                          title="Create battle from video"
-                        >
-                          + Battle
-                        </button>
+                        <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-all shrink-0">
+                          <button
+                            type="button"
+                            disabled={runningAutoId === video.id}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRunAutoBattle(video.id);
+                            }}
+                            className="inline-flex items-center justify-center h-5 w-5 border border-neutral-700 bg-neutral-900 text-neutral-300 hover:bg-neutral-700 hover:text-white rounded-none disabled:opacity-50"
+                            title="Auto-link or create draft battle"
+                          >
+                            {runningAutoId === video.id ? (
+                              <Loader2 size={10} className="animate-spin" />
+                            ) : (
+                              <Sparkles size={10} />
+                            )}
+                          </button>
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              const params = new URLSearchParams(window.location.search);
+                              params.set("add-battle", "true");
+                              params.set("from_video", video.id);
+                              router.push(`${window.location.pathname}?${params.toString()}`);
+                            }}
+                            className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none shrink-0"
+                            title="Create battle from video"
+                          >
+                            + Battle
+                          </button>
+                        </div>
                       )}
                     </div>
                   </td>

@@ -26,12 +26,14 @@ export async function getBatchYoutubeVideoDetails(youtubeIds: string[]) {
   
   return (data.items || []).map((item: any) => ({
     youtubeId: item.id,
-    title: item.snippet.title,
-    description: item.snippet.description,
-    publishedAt: item.snippet.publishedAt,
-    viewCount: parseInt(item.statistics.viewCount, 10),
-    durationSeconds: parseISO8601Duration(item.contentDetails.duration),
-    thumbnails: item.snippet.thumbnails,
+    channelId: item.snippet?.channelId || null,
+    title: item.snippet?.title || "",
+    description: item.snippet?.description || "",
+    publishedAt: item.snippet?.publishedAt || null,
+    liveBroadcastContent: (item.snippet?.liveBroadcastContent || "none") as "none" | "upcoming" | "live",
+    viewCount: parseInt(item.statistics?.viewCount || "0", 10) || 0,
+    durationSeconds: item.contentDetails?.duration ? parseISO8601Duration(item.contentDetails.duration) : 0,
+    thumbnails: item.snippet?.thumbnails || {},
   }));
 }
 
