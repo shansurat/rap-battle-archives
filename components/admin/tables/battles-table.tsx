@@ -2,16 +2,35 @@ import Link from "next/link";
 import { useState, useRef, useEffect, useMemo } from "react";
 import { createPortal } from "react-dom";
 import { LoadingState } from "@/components/ui/loading-state";
-import { Video, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown, ExternalLink, Trophy, Play, Gavel } from "@/components/ui/icons";
+import { Video, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown, ExternalLink, Trophy, Play, Gavel, Check, Loader2 } from "@/components/ui/icons";
 import Image from "next/image";
 import { BattleRow, SortKey } from "@/types/admin";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+
+type BattleStatusValue = "published" | "draft" | "unlisted";
+
+const BATTLE_STATUS_OPTIONS: Array<{
+  value: BattleStatusValue;
+  label: string;
+  dotClass: string;
+}> = [
+  { value: "published", label: "Published", dotClass: "bg-green-500" },
+  { value: "draft", label: "Draft", dotClass: "bg-neutral-500" },
+  { value: "unlisted", label: "Unlisted", dotClass: "bg-amber-500" },
+];
 
 interface BattlesTableProps {
   battles: BattleRow[];
   isLoading: boolean;
   openEditSheet: (battle: BattleRow) => void;
   openAddSheet: () => void;
+  onUpdateBattleStatus?: (battleId: string, status: BattleStatusValue) => Promise<void>;
 }
 
 const getMatchTypeDetails = (battle: BattleRow) => {
@@ -132,7 +151,7 @@ const getBattleSource = (battle: BattleRow): BattleSourceInfo | null => {
   return null;
 };
 
-export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }: BattlesTableProps) {
+export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet, onUpdateBattleStatus }: BattlesTableProps) {
   const [mounted, setMounted] = useState(false);
   const [sortBy, setSortBy] = useState<SortKey>("broadcast_date");
   const [sortAsc, setSortAsc] = useState<boolean>(false);
@@ -143,7 +162,28 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
   const leagueDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
   const [missingJudgesFilter, setMissingJudgesFilter] = useState(false);
+  const [updatingStatusIds, setUpdatingStatusIds] = useState<Set<string>>(new Set());
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
+
+  const handleStatusSelect = async (battle: BattleRow, nextStatus: BattleStatusValue) => {
+    if (!onUpdateBattleStatus || battle.status === nextStatus || updatingStatusIds.has(battle.id)) {
+      return;
+    }
+    setUpdatingStatusIds((prev) => {
+      const next = new Set(prev);
+      next.add(battle.id);
+      return next;
+    });
+    try {
+      await onUpdateBattleStatus(battle.id, nextStatus);
+    } finally {
+      setUpdatingStatusIds((prev) => {
+        const next = new Set(prev);
+        next.delete(battle.id);
+        return next;
+      });
+    }
+  };
 
   const pageSizeOptions = [50, 100, 200];
   const [pageSize, setPageSize] = useState(50);
@@ -484,7 +524,7 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
       ) : (
         <div className="flex flex-col flex-1 min-h-0">
           <div className="bg-neutral-900 border border-neutral-800 overflow-auto flex-1 min-h-0 relative">
-            <table className="w-full min-w-[2680px] border-separate border-spacing-0 text-left text-xs table-fixed">
+            <table className="w-full min-w-[2170px] border-separate border-spacing-0 text-left text-xs table-fixed">
               <thead className="bg-neutral-800 text-neutral-400 text-xs uppercase font-bold">
                 <tr>
                   <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer whitespace-nowrap bg-neutral-800 p-2.5 border-r border-neutral-600/50 text-xs hover:text-white transition-colors uppercase font-bold text-neutral-400" onClick={() => handleHeaderSort("visual_title")}><div className="flex w-full items-center justify-between gap-2 uppercase"><span className={renderColumnLabelColor("visual_title")}>Battle</span>{renderSortIndicator("visual_title")}</div></th>
@@ -712,11 +752,60 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet }
                         ) : null}
                       </div>
                     </td>
-                    <td className="sticky right-0 z-30 min-w-[140px] w-[140px] px-3 py-2 border-l border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">
+                    <td className="sticky right-0 z-30 min-w-[140px] w-[140px] px-2.5 py-2 border-l border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 text-left">
                       <div className="flex justify-start items-center gap-1.5">
-                        <span className={`px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-widest ${battle.status === "published" ? "bg-green-950/30 text-green-500 border border-green-900/50" : battle.status === "unlisted" ? "bg-amber-950/30 text-amber-500 border border-amber-900/50" : "bg-neutral-900 text-neutral-500 border border-neutral-800"}`}>
-                          {battle.status}
-                        </span>
+                        {onUpdateBattleStatus ? (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <button
+                                type="button"
+                                disabled={updatingStatusIds.has(battle.id)}
+                                className={`inline-flex items-center gap-1 px-1.5 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-wider border transition-colors cursor-pointer disabled:opacity-60 focus:outline-none ${
+                                  battle.status === "published"
+                                    ? "bg-green-950/30 text-green-500 border-green-900/50 hover:border-green-700 hover:bg-green-950/50"
+                                    : battle.status === "unlisted"
+                                      ? "bg-amber-950/30 text-amber-500 border-amber-900/50 hover:border-amber-700 hover:bg-amber-950/50"
+                                      : "bg-neutral-900 text-neutral-400 border-neutral-800 hover:border-neutral-600 hover:text-neutral-200"
+                                }`}
+                                title="Click to change battle status"
+                              >
+                                <span>{battle.status}</span>
+                                {updatingStatusIds.has(battle.id) ? (
+                                  <Loader2 className="h-2.5 w-2.5 animate-spin shrink-0" />
+                                ) : (
+                                  <ChevronDown className="h-2.5 w-2.5 opacity-70 shrink-0" />
+                                )}
+                              </button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent
+                              align="end"
+                              className="w-36 rounded-none border-neutral-700 bg-neutral-950 p-1 text-neutral-200 shadow-2xl"
+                            >
+                              {BATTLE_STATUS_OPTIONS.map((opt) => {
+                                const isActive = battle.status === opt.value;
+                                return (
+                                  <DropdownMenuItem
+                                    key={opt.value}
+                                    onSelect={() => handleStatusSelect(battle, opt.value)}
+                                    className={`flex items-center justify-between gap-2 px-2.5 py-1.5 text-xs font-mono uppercase tracking-wider rounded-none cursor-pointer focus:bg-neutral-800 focus:text-white ${
+                                      isActive ? "bg-neutral-900 text-white font-semibold" : "text-neutral-300"
+                                    }`}
+                                  >
+                                    <span className="flex items-center gap-2">
+                                      <span className={`h-1.5 w-1.5 shrink-0 ${opt.dotClass}`} />
+                                      <span>{opt.label}</span>
+                                    </span>
+                                    {isActive && <Check className="h-3 w-3 text-neutral-300 shrink-0" />}
+                                  </DropdownMenuItem>
+                                );
+                              })}
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        ) : (
+                          <span className={`px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-widest ${battle.status === "published" ? "bg-green-950/30 text-green-500 border border-green-900/50" : battle.status === "unlisted" ? "bg-amber-950/30 text-amber-500 border border-amber-900/50" : "bg-neutral-900 text-neutral-500 border border-neutral-800"}`}>
+                            {battle.status}
+                          </span>
+                        )}
                         {(battle.youtube_parts?.length ?? 0) > 0 && (
                           <span className="flex items-center gap-1 px-1.5 py-0.5 rounded-none bg-neutral-800/50 text-neutral-400 text-[9px] font-bold uppercase border border-neutral-700/50">
                             <Play className="w-2.5 h-2.5 fill-neutral-400" />

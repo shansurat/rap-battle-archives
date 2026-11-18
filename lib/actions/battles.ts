@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { battleSelectQuery, mapBattleRow } from "@/lib/admin/mappers";
 
@@ -926,4 +927,34 @@ export async function deleteBattleAction(id: string): Promise<BattleActionResult
     return { ok: false, error: error.message };
   }
   return { ok: true, id };
+}
+
+export async function updateBattleStatusAction(
+  battleId: string,
+  status: "published" | "draft" | "unlisted"
+): Promise<BattleActionResult> {
+  if (!battleId) {
+    return { ok: false, error: "Battle ID is required." };
+  }
+  if (!validateStatus(status)) {
+    return { ok: false, error: `Invalid battle status "${status}".` };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("battles")
+    .update({ status })
+    .eq("id", battleId);
+
+  if (error) {
+    return { ok: false, error: error.message };
+  }
+
+  try {
+    revalidateTag("battles", "max");
+  } catch {
+    // Safe outside request context
+  }
+
+  return { ok: true, id: battleId, data: { status } };
 }
