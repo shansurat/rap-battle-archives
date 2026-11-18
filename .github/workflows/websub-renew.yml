@@ -1,4 +1,4 @@
-name: Renew YouTube WebSub Subscription
+name: Renew YouTube WebSub Subscriptions
 
 on:
   schedule:
@@ -10,10 +10,22 @@ jobs:
   renew-subscription:
     runs-on: ubuntu-latest
     steps:
-      - name: Subscribe to FlipTop WebSub
+      - name: Renew WebSub Subscriptions for Active Channels
+        env:
+          PRODUCTION_URL: "${{ secrets.PRODUCTION_URL }}"
+          CRON_SECRET: "${{ secrets.CRON_SECRET }}"
         run: |
-          curl -X POST "https://pubsubhubbub.appspot.com/subscribe" \
-            -d "hub.callback=https://rapbattlearchives.site/api/videos/listener" \
-            -d "hub.topic=https://www.youtube.com/xml/feeds/videos.xml?channel_id=UCBdHwFIE4AJWSa3Wxdu7bAQ" \
-            -d "hub.verify=async" \
-            -d "hub.mode=subscribe"
+          if [ -z "$PRODUCTION_URL" ]; then
+            echo "Error: PRODUCTION_URL secret is not set."
+            exit 1
+          fi
+          if [ -z "$CRON_SECRET" ]; then
+            echo "Error: CRON_SECRET secret is not set."
+            exit 1
+          fi
+
+          echo "Renewing WebSub subscriptions for all auto-discover channels..."
+          curl -X POST "$PRODUCTION_URL/api/videos/websub-renew" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --fail-with-body

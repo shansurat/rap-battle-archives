@@ -99,18 +99,24 @@ export async function POST(request: Request) {
               return;
             }
 
-            // Look up channel record to attach youtube_channel_id & check auto_create_battles toggle
+            // Look up channel record to verify auto_discover & check auto_create_battles toggle
             let dbChannelId: string | null = null;
             let shouldAutoCreateBattle = false;
 
             if (ytChannelId) {
               const { data: channelRow } = await supabase
                 .from("youtube_channels")
-                .select("id, auto_create_battles")
+                .select("id, status, auto_discover, auto_create_battles")
                 .eq("channel_id", ytChannelId)
                 .maybeSingle();
 
               if (channelRow) {
+                if (channelRow.status !== "active" || !channelRow.auto_discover) {
+                  console.log(
+                    `[WebSub] Ignored ${videoId}: channel ${ytChannelId} is inactive or auto_discover is disabled.`
+                  );
+                  return;
+                }
                 dbChannelId = channelRow.id;
                 shouldAutoCreateBattle = Boolean(channelRow.auto_create_battles);
               }

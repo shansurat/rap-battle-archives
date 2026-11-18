@@ -7,6 +7,7 @@ import {
   ingestBattleForVideo,
   ingestBattlesForVideos,
 } from "@/lib/admin/video-battle-ingestor";
+import { syncChannelWebSubSubscription } from "@/lib/youtube-websub";
 
 export type ChannelActionResult =
   | { ok: true; id?: string; data?: any }
@@ -71,6 +72,15 @@ export async function createYoutubeChannelAction(formData: FormData): Promise<Ch
     .single();
 
   if (error) return { ok: false, error: error.message };
+
+  if (auto_discover) {
+    try {
+      await syncChannelWebSubSubscription(channel_id, "subscribe", channel_title);
+    } catch (err) {
+      console.warn("[WebSub] Subscribe on create failed:", err);
+    }
+  }
+
   return { ok: true, id: data.id };
 }
 
@@ -124,6 +134,14 @@ export async function updateYoutubeChannelAction(formData: FormData): Promise<Ch
     .eq("id", id);
 
   if (error) return { ok: false, error: error.message };
+
+  try {
+    const mode = auto_discover && status === "active" ? "subscribe" : "unsubscribe";
+    await syncChannelWebSubSubscription(channel_id, mode, channel_title);
+  } catch (err) {
+    console.warn("[WebSub] Sync on update failed:", err);
+  }
+
   return { ok: true, id };
 }
 
@@ -133,17 +151,35 @@ export async function toggleChannelAutomationAction(
   value: boolean
 ): Promise<ChannelActionResult> {
   const supabase = createAdminClient();
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("youtube_channels")
     .update({ [field]: value })
-    .eq("id", id);
+    .eq("id", id)
+    .select("id, channel_id, channel_title, status")
+    .single();
 
   if (error) return { ok: false, error: error.message };
+
+  if (field === "auto_discover" && updated?.channel_id) {
+    try {
+      const mode = value && updated.status === "active" ? "subscribe" : "unsubscribe";
+      await syncChannelWebSubSubscription(updated.channel_id, mode, updated.channel_title);
+    } catch (err) {
+      console.warn("[WebSub] Sync on toggle failed:", err);
+    }
+  }
+
   return { ok: true, id };
 }
 
 export async function deleteYoutubeChannelAction(id: string): Promise<ChannelActionResult> {
   const supabase = createAdminClient();
+
+  const { data: existing } = await supabase
+    .from("youtube_channels")
+    .select("channel_id, channel_title, auto_discover")
+    .eq("id", id)
+    .maybeSingle();
 
   const { error } = await supabase
     .from("youtube_channels")
@@ -151,6 +187,19 @@ export async function deleteYoutubeChannelAction(id: string): Promise<ChannelAct
     .eq("id", id);
 
   if (error) return { ok: false, error: error.message };
+
+  if (existing?.channel_id && existing.auto_discover) {
+    try {
+      await syncChannelWebSubSubscription(
+        existing.channel_id,
+        "unsubscribe",
+        existing.channel_title
+      );
+    } catch (err) {
+      console.warn("[WebSub] Unsubscribe on delete failed:", err);
+    }
+  }
+
   return { ok: true, id };
 }
 
