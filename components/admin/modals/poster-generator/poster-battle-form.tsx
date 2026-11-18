@@ -29,6 +29,7 @@ import { SlugField } from "@/components/admin/fields/slug-field";
 import { Field, FieldContent, FieldLabel } from "@/components/ui/field";
 import { cn, formatDate } from "@/lib/utils";
 import { PosterBattleParticipants } from "./poster-battle-participants";
+import { PosterBattlePosters } from "./poster-battle-posters";
 import {
   BattleActionMode,
   ExistingBattleCandidate,
@@ -46,6 +47,8 @@ interface PosterBattleFormProps {
   eventName?: string;
   eventYear?: number | "";
   eventSlug?: string;
+  eventPosterCredit?: string;
+  eventPosterSourceUrl?: string;
   isSplit: boolean;
   days: Array<{ day_label: string; date: string }>;
   singleDate: string;
@@ -95,6 +98,8 @@ export function PosterBattleForm({
   eventName,
   eventYear,
   eventSlug,
+  eventPosterCredit,
+  eventPosterSourceUrl,
   isSplit,
   days,
   singleDate,
@@ -563,6 +568,25 @@ export function PosterBattleForm({
                 </datalist>
               </div>
             </div>
+
+            <div className="pt-4">
+              <PosterBattlePosters
+                battleId={activeBattle.id}
+                posters={activeBattle.posters || []}
+                onUpdatePosters={(updater) => {
+                  const targetId = activeBattle.id;
+                  setMatchups((prev) =>
+                    prev.map((m) =>
+                      m.id === targetId ? { ...m, posters: updater(m.posters || []) } : m
+                    )
+                  );
+                }}
+                title="Add Matchup Posters (Optional)"
+                description="Non-destructively append matchup-specific posters to this linked battle."
+                eventPosterCredit={eventPosterCredit}
+                eventPosterSourceUrl={eventPosterSourceUrl}
+              />
+            </div>
           </div>
         )}
 
@@ -874,6 +898,22 @@ export function PosterBattleForm({
             </div>
           </div>
         </section>
+
+        {/* Section 5.5: Battle Posters (Standardized with Battle Form Sheet) */}
+        <PosterBattlePosters
+          battleId={activeBattle.id}
+          posters={activeBattle.posters || []}
+          onUpdatePosters={(updater) => {
+            const targetId = activeBattle.id;
+            setMatchups((prev) =>
+              prev.map((m) =>
+                m.id === targetId ? { ...m, posters: updater(m.posters || []) } : m
+              )
+            );
+          }}
+          eventPosterCredit={eventPosterCredit}
+          eventPosterSourceUrl={eventPosterSourceUrl}
+        />
 
         {/* Section 6: Publishing Details (Standardized with Battle Form Sheet) */}
         <section id="battle-publishing-section" className="space-y-4">

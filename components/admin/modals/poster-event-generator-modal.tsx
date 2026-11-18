@@ -447,6 +447,8 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                   eventName={g.eventName}
                   eventYear={g.year}
                   eventSlug={g.slug}
+                  eventPosterCredit={g.posterCredit}
+                  eventPosterSourceUrl={g.posterSourceUrl}
                   isSplit={g.isSplit}
                   days={g.days}
                   singleDate={g.singleDate}

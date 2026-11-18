@@ -162,6 +162,18 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     }
     setLogoPreviewUrl(null);
 
+    // Revoke any staged battle poster & cover preview blob URLs
+    matchups.forEach((m) => {
+      if (m.cover_image_preview_url && m.cover_image_preview_url.startsWith("blob:")) {
+        URL.revokeObjectURL(m.cover_image_preview_url);
+      }
+      (m.posters || []).forEach((p) => {
+        if (p.preview_url && p.preview_url.startsWith("blob:")) {
+          URL.revokeObjectURL(p.preview_url);
+        }
+      });
+    });
+
     setMatchups([]);
     setEventMode("create");
     setExistingEventId("");
@@ -1116,13 +1128,17 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       return;
     }
 
-    // Check for accidental duplicate link targets across staged battles
+    // Check for accidental duplicate link targets across staged battles + validate staged battle posters
     const linkedBattleIds = new Set<string>();
-    for (const m of matchups) {
+    for (let idx = 0; idx < matchups.length; idx++) {
+      const m = matchups[idx];
+      if (m.action_mode === "skip") continue;
+
       if (m.action_mode === "link") {
         if (!m.existing_battle_id) {
           toast.error(`Please select an existing battle to link for "${getStagedBattleTitle(m)}".`);
           setActiveMainTab("battles");
+          setActiveBattleIndex(idx);
           return;
         }
         if (linkedBattleIds.has(m.existing_battle_id)) {
@@ -1130,9 +1146,24 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
             `Two staged battles are linked to the same existing battle ("${getStagedBattleTitle(m)}"). Please skip or switch one.`
           );
           setActiveMainTab("battles");
+          setActiveBattleIndex(idx);
           return;
         }
         linkedBattleIds.add(m.existing_battle_id);
+      }
+
+      const battlePosters = m.posters || [];
+      for (let pIdx = 0; pIdx < battlePosters.length; pIdx++) {
+        const bp = battlePosters[pIdx];
+        if (!bp.credit?.trim() || !bp.source_url?.trim()) {
+          toast.error(
+            `Battle "${getStagedBattleTitle(m)}" poster #${pIdx + 1} requires Credit and Source URL.`
+          );
+          setActiveMainTab("battles");
+          setBattlesDayFilter("all");
+          setActiveBattleIndex(idx);
+          return;
+        }
       }
     }
 
@@ -1184,7 +1215,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
           })),
         single_date: singleDate || null,
       },
-      battles: matchups.map((m) => {
+      battles: matchups.map((m, i) => {
         const participants: Array<{
           emcee_id: string;
           team_side: string;
@@ -1232,6 +1263,15 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
           cover_image_caption: m.cover_image_caption?.trim() || null,
           cover_image_credit: m.cover_image_credit?.trim() || null,
           cover_image_source_url: m.cover_image_source_url?.trim() || null,
+          posters: (m.posters || []).map((p, pIdx) => ({
+            file_key: `battle_${i}_poster_${pIdx}`,
+            is_main: Boolean(p.is_main),
+            sort_order: pIdx,
+            alt_text: p.alt_text?.trim() || null,
+            caption: p.caption?.trim() || null,
+            credit: p.credit?.trim() || null,
+            source_url: p.source_url?.trim() || null,
+          })),
           participants,
         };
       }),
@@ -1263,6 +1303,11 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       if (m.cover_image_file) {
         formData.set(`battle_cover_${i}`, m.cover_image_file);
       }
+      (m.posters || []).forEach((p, pIdx) => {
+        if (p.file) {
+          formData.set(`battle_${i}_poster_${pIdx}`, p.file);
+        }
+      });
     });
 
     try {

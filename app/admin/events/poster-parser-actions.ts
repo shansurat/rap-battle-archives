@@ -81,6 +81,15 @@ export interface BulkPosterBattlePayload {
   cover_image_caption?: string | null;
   cover_image_credit?: string | null;
   cover_image_source_url?: string | null;
+  posters?: Array<{
+    file_key: string;
+    is_main: boolean;
+    sort_order: number;
+    alt_text?: string | null;
+    caption?: string | null;
+    credit?: string | null;
+    source_url?: string | null;
+  }>;
   participants: Array<{
     emcee_id: string;
     team_side: string;
@@ -815,6 +824,145 @@ export interface BulkCreateEventPosterResult {
 /**
  * Step 2 Server Action: Atomically saves/links Event (+ Child Day Events if split) + Battles (Create / Link / Skip) + Participants + Tournament Link + Poster.
  */
+async function uploadAndAttachStagedBattlePosters(
+  supabase: Awaited<ReturnType<typeof createClient>>,
+  formData: FormData,
+  battleId: string,
+  battleName: string,
+  battleSlug: string,
+  postersMeta: Array<{
+    file_key: string;
+    is_main: boolean;
+    sort_order: number;
+    alt_text?: string | null;
+    caption?: string | null;
+    credit?: string | null;
+    source_url?: string | null;
+  }>,
+  options: {
+    mode: "create" | "append";
+    existingPosterId?: string | null;
+    existingBattlePosters?: Array<{ is_main?: boolean | null; sort_order?: number | null }>;
+  }
+) {
+  if (!Array.isArray(postersMeta) || postersMeta.length === 0) return;
+
+  const baseFileName = slugify(battleName || battleSlug) || battleId;
+  const uploaded: Array<{ image_id: string; is_main: boolean; sort_order: number }> = [];
+
+  for (let idx = 0; idx < postersMeta.length; idx++) {
+    const poster = postersMeta[idx];
+    const file = (poster.file_key ? formData.get(poster.file_key) : null) as File | null;
+    if (!file || file.size <= 0) continue;
+
+    const fileExt = file.name.split(".").pop()?.toLowerCase() || "webp";
+    const uniqueSuffix = Math.random().toString(36).substring(2, 8);
+    const filePath = `battles/${battleId}/posters/${uniqueSuffix}-${baseFileName}.${fileExt}`;
+
+    const { error: uploadErr } = await supabase.storage
+      .from("images")
+      .upload(filePath, file, {
+        contentType: file.type || "image/webp",
+        upsert: true,
+      });
+
+    if (uploadErr) {
+      console.error(`Failed to upload battle poster #${idx + 1} for "${battleName}":`, uploadErr);
+      continue;
+    }
+
+    const { data: pubData } = supabase.storage.from("images").getPublicUrl(filePath);
+
+    const { data: imgRec, error: imgErr } = await supabase
+      .from("images")
+      .insert([
+        {
+          file_name: `${baseFileName}.${fileExt}`,
+          storage_path: filePath,
+          public_url: pubData.publicUrl,
+          file_size_bytes: file.size || null,
+          alt_text: poster.alt_text?.trim() || null,
+          caption: poster.caption?.trim() || null,
+          credit: poster.credit?.trim() || null,
+          source_url: poster.source_url?.trim() || null,
+        },
+      ])
+      .select("id")
+      .single();
+
+    if (imgErr || !imgRec) {
+      console.error(`Failed to save battle poster metadata #${idx + 1} for "${battleName}":`, imgErr);
+      continue;
+    }
+
+    uploaded.push({
+      image_id: imgRec.id,
+      is_main: Boolean(poster.is_main),
+      sort_order: typeof poster.sort_order === "number" ? poster.sort_order : idx,
+    });
+  }
+
+  if (uploaded.length === 0) return;
+
+  if (options.mode === "create") {
+    if (!uploaded.some((u) => u.is_main)) {
+      uploaded[0].is_main = true;
+    }
+    const bpPayload = uploaded.map((u, idx) => ({
+      battle_id: battleId,
+      image_id: u.image_id,
+      is_main: u.is_main,
+      sort_order: idx,
+    }));
+    const { error: bpErr } = await supabase.from("battle_posters").insert(bpPayload);
+    if (bpErr) {
+      console.error(`Failed to insert battle_posters for "${battleName}":`, bpErr);
+      return;
+    }
+    const main = uploaded.find((u) => u.is_main) || uploaded[0];
+    if (main) {
+      await supabase.from("battles").update({ poster_id: main.image_id }).eq("id", battleId);
+    }
+    return;
+  }
+
+  // Append mode (for linked existing battles — never overwrites existing posters or existing main)
+  const existingPosters = options.existingBattlePosters || [];
+  const alreadyHasMain =
+    Boolean(options.existingPosterId) || existingPosters.some((p) => Boolean(p.is_main));
+  const maxSort = existingPosters.reduce(
+    (max, p) => (typeof p.sort_order === "number" && p.sort_order > max ? p.sort_order : max),
+    -1
+  );
+
+  if (!alreadyHasMain && !uploaded.some((u) => u.is_main)) {
+    uploaded[0].is_main = true;
+  }
+
+  const bpPayload = uploaded.map((u, idx) => ({
+    battle_id: battleId,
+    image_id: u.image_id,
+    is_main: alreadyHasMain ? false : u.is_main,
+    sort_order: maxSort + 1 + idx,
+  }));
+
+  const { error: bpErr } = await supabase
+    .from("battle_posters")
+    .upsert(bpPayload, { onConflict: "battle_id,image_id" });
+
+  if (bpErr) {
+    console.error(`Failed to append battle_posters for "${battleName}":`, bpErr);
+    return;
+  }
+
+  if (!options.existingPosterId) {
+    const main = uploaded.find((u) => u.is_main) || uploaded[0];
+    if (main) {
+      await supabase.from("battles").update({ poster_id: main.image_id }).eq("id", battleId);
+    }
+  }
+}
+
 export async function bulkCreateEventFromPosterAction(
   formData: FormData
 ): Promise<{ ok: true; data: BulkCreateEventPosterResult } | { ok: false; error: string }> {
@@ -1181,11 +1329,14 @@ export async function bulkCreateEventFromPosterAction(
           .select(
             `
             id,
+            slug,
             event_id,
+            poster_id,
             status,
             division_id,
             host_id,
             guest_host_name,
+            battle_posters(id, is_main, sort_order),
             tournament_battles(id, tournament_id)
           `
           )
@@ -1248,6 +1399,25 @@ export async function bulkCreateEventFromPosterAction(
           if (tbErr) {
             console.error(`Failed to link tournament to existing battle "${b.name}":`, tbErr);
           }
+        }
+
+        // Append any matchup-specific battle posters uploaded on this linked battle
+        if (Array.isArray(b.posters) && b.posters.length > 0) {
+          await uploadAndAttachStagedBattlePosters(
+            supabase,
+            formData,
+            existingBattleRow.id,
+            b.name,
+            existingBattleRow.slug || b.slug,
+            b.posters,
+            {
+              mode: "append",
+              existingPosterId: existingBattleRow.poster_id || null,
+              existingBattlePosters: Array.isArray(existingBattleRow.battle_posters)
+                ? existingBattleRow.battle_posters
+                : [],
+            }
+          );
         }
 
         linkedBattles++;
@@ -1385,6 +1555,19 @@ export async function bulkCreateEventFromPosterAction(
             console.error(`Failed to insert participants for battle "${b.name}":`, partErr);
           }
         }
+      }
+
+      // Upload & attach any matchup-specific battle posters staged for this battle
+      if (Array.isArray(b.posters) && b.posters.length > 0) {
+        await uploadAndAttachStagedBattlePosters(
+          supabase,
+          formData,
+          createdBattle.id,
+          b.name,
+          candidateSlug,
+          b.posters,
+          { mode: "create" }
+        );
       }
     }
 

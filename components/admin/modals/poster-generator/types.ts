@@ -68,6 +68,18 @@ export interface StagedSide {
   participants: StagedParticipant[];
 }
 
+export interface StagedBattlePoster {
+  local_id: string;
+  file: File;
+  preview_url: string;
+  is_main: boolean;
+  sort_order: number;
+  alt_text: string;
+  caption: string;
+  credit: string;
+  source_url: string;
+}
+
 export interface StagedMatchup {
   id: string;
   name: string;
@@ -85,6 +97,7 @@ export interface StagedMatchup {
   winner: string[] | null;
   is_promo: boolean;
   is_tryout: boolean;
+  posters?: StagedBattlePoster[];
   cover_image_file?: File | null;
   cover_image_preview_url?: string | null;
   cover_image_alt?: string;
