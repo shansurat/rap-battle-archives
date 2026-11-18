@@ -3,6 +3,7 @@
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { normalizeStageName } from "@/lib/utils/stage-name";
 
 type EmceeActionResult =
   | { ok: true; id?: string }
@@ -734,7 +735,7 @@ export type CreateDraftEmceeResult =
   | { ok: false; error: string };
 
 export async function createDraftEmceeAction(stageName: string): Promise<CreateDraftEmceeResult> {
-  const cleanName = (stageName || "").trim();
+  const cleanName = normalizeStageName(stageName);
   if (!cleanName) {
     return { ok: false, error: "Stage name is required." };
   }

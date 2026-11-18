@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/gemini";
 import { splitBattleSides, battleSlugFromTitle, extractBattleTitleAndPart, cleanName } from "@/lib/utils/battle-slug";
+import { normalizeStageName } from "@/lib/utils/stage-name";
 import type { BattleFormInitialValues } from "@/types/admin/battle-form";
 import { AssemblyAI } from "assemblyai";
 import { redis, CACHE_KEYS } from "@/lib/redis";
@@ -1472,8 +1473,14 @@ export async function getBattleInitialValuesFromVideoAction(
     const parsedEmcees: ParsedEmcee[] = [];
 
     if (sides.length === 2) {
-      const sideAEmcees = sides[0].split(/\s*(?:&|\/|\band\b)\s*/i).map(cleanName).filter(Boolean);
-      const sideBEmcees = sides[1].split(/\s*(?:&|\/|\band\b)\s*/i).map(cleanName).filter(Boolean);
+      const sideAEmcees = sides[0]
+        .split(/\s*(?:&|\/|\band\b)\s*/i)
+        .map((n) => normalizeStageName(cleanName(n)))
+        .filter(Boolean);
+      const sideBEmcees = sides[1]
+        .split(/\s*(?:&|\/|\band\b)\s*/i)
+        .map((n) => normalizeStageName(cleanName(n)))
+        .filter(Boolean);
 
       if (sideAEmcees.length > 1 || sideBEmcees.length > 1) {
         match_format = "2v2";
@@ -1482,12 +1489,14 @@ export async function getBattleInitialValuesFromVideoAction(
         battleName = `${sideAEmcees.join(" & ")} vs ${sideBEmcees.join(" & ")}`;
       } else {
         match_format = "1v1";
-        parsedEmcees.push({ name: cleanName(sides[0]), side: "a" });
-        parsedEmcees.push({ name: cleanName(sides[1]), side: "b" });
-        battleName = `${cleanName(sides[0])} vs ${cleanName(sides[1])}`;
+        const nameA = normalizeStageName(cleanName(sides[0]));
+        const nameB = normalizeStageName(cleanName(sides[1]));
+        parsedEmcees.push({ name: nameA, side: "a" });
+        parsedEmcees.push({ name: nameB, side: "b" });
+        battleName = `${nameA} vs ${nameB}`;
       }
     } else {
-      battleName = cleanName(battleTitle) || rawTitle;
+      battleName = normalizeStageName(cleanName(battleTitle)) || rawTitle;
     }
 
     // Resolve or match emcees from the database

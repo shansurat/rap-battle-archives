@@ -13,6 +13,7 @@ import {
   EmceeDictionaryItem,
   matchEmcee,
 } from "@/lib/admin/entity-matcher";
+import { normalizeStageName } from "@/lib/utils/stage-name";
 
 export type AutoBattleStatus =
   | "pending"
@@ -433,7 +434,7 @@ export async function ingestBattleForVideo(
     const sideNamesList: string[][] = rawSides.map((sideText) =>
       sideText
         .split(/\s*(?:&|\/|\band\b|\+)\s*/i)
-        .map(cleanName)
+        .map((n) => normalizeStageName(cleanName(n)))
         .filter(Boolean)
     );
 
@@ -463,26 +464,31 @@ export async function ingestBattleForVideo(
     }> = [];
     const unmatchedParticipants: UnmatchedParticipantMeta[] = [];
     const highConfSideEmceeIds: string[][] = [];
+    const displaySideNames: string[][] = [];
 
     let totalParsedEmcees = 0;
 
     sideNamesList.forEach((names, sideIdx) => {
       const teamSide = alphabet[sideIdx] || `s${sideIdx}`;
       const sideIds: string[] = [];
+      const sideDisplay: string[] = [];
 
       for (const rawName of names) {
         totalParsedEmcees++;
         const match = matchEmcee(rawName, dicts.emceeMatcher);
 
         if (match.confidence === "high" && match.matched_emcee_id) {
+          const canonicalName = match.matched_stage_name || rawName;
           sideIds.push(match.matched_emcee_id);
+          sideDisplay.push(canonicalName);
           resolvedParticipants.push({
             emcee_id: match.matched_emcee_id,
-            stage_name: match.matched_stage_name || rawName,
+            stage_name: canonicalName,
             team_side: teamSide,
             billed_as: rawName,
           });
         } else {
+          sideDisplay.push(rawName);
           unmatchedParticipants.push({
             team_side: teamSide,
             raw_name: rawName,
@@ -492,6 +498,7 @@ export async function ingestBattleForVideo(
       }
 
       highConfSideEmceeIds.push(sideIds);
+      displaySideNames.push(sideDisplay);
     });
 
     const allEmceesHighConfidence =
@@ -743,9 +750,9 @@ export async function ingestBattleForVideo(
     const isPromo = /\bpromo\b/i.test(rawTitle);
     const isTryout = /\btryouts?\b|process of illumination/i.test(rawTitle);
 
-    const displaySides = sideNamesList.map((names) => names.join(" & "));
+    const displaySides = displaySideNames.map((names) => names.join(" & "));
     const battleName =
-      sideNamesList.length >= 4
+      displaySideNames.length >= 4
         ? `Royal Rumble: ${displaySides.join(" vs ")}`
         : displaySides.join(" vs ");
 

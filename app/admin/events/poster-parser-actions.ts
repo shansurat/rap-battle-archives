@@ -14,6 +14,7 @@ import {
   LeagueDictionaryItem,
 } from "@/lib/admin/entity-matcher";
 import { battleSlugFromTitle } from "@/lib/utils/battle-slug";
+import { normalizeStageName } from "@/lib/utils/stage-name";
 import type {
   BattleActionMode,
   EventActionMode,
@@ -580,7 +581,8 @@ export async function analyzeEventPosterAction(
       const resolvedSides: ResolvedMatchupSide[] = m.sides.map((s) => {
         const participants = s.emcees.map((rawName) => {
           totalParticipants++;
-          const match = matchEmcee(rawName, emceeMatcher);
+          const normalizedRaw = normalizeStageName(rawName);
+          const match = matchEmcee(normalizedRaw, emceeMatcher);
           if (match.confidence !== "unmatched") matchedParticipants++;
           return match;
         });
