@@ -8,7 +8,15 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   title: "Rap Battle Leagues & Organizations",
-  description: "Explore the leagues and organizations shaping the global battle rap ecosystem.",
+  description: "Explore the leagues and organizations shaping the global battle rap ecosystem on Bersus.",
+  openGraph: {
+    title: "Leagues ▪ Bersus",
+    description: "Explore the leagues and organizations shaping the global battle rap ecosystem on Bersus.",
+  },
+  twitter: {
+    title: "Leagues ▪ Bersus",
+    description: "Explore the leagues and organizations shaping the global battle rap ecosystem on Bersus.",
+  },
 };
 
 async function LeaguesGrid() {

@@ -47,7 +47,7 @@ export function AuthPageContainer({ mode, redirectTo }: AuthPageContainerProps) 
             <p className="text-xs text-muted-foreground">
               {isLogin
                 ? "Access your Bersus account and preferences"
-                : "Create an account to join the battle rap archives"}
+                : "Create an account to join Bersus"}
             </p>
           </div>
 

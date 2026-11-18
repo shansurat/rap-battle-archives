@@ -11,14 +11,14 @@ import { EmceeCard } from "./emcee-card";
 
 export const metadata: Metadata = {
   title: "Roster",
-  description: "A comprehensive archive of battle rappers — the roster.",
+  description: "The official battle rap roster and emcee profiles on Bersus.",
   openGraph: {
     title: "Roster ▪ Bersus",
-    description: "A comprehensive archive of battle rappers — the roster.",
+    description: "The official battle rap roster and emcee profiles on Bersus.",
   },
   twitter: {
     title: "Roster ▪ Bersus",
-    description: "A comprehensive archive of battle rappers — the roster.",
+    description: "The official battle rap roster and emcee profiles on Bersus.",
   }
 };
 

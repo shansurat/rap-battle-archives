@@ -362,7 +362,7 @@ export function InfiniteBattlesGrid({
             <div className="flex flex-col items-center gap-4 text-muted-foreground">
               <div className="h-6 w-6 animate-spin rounded-none border-2 border-primary border-t-transparent" />
               <span className="text-[10px] font-bold uppercase tracking-widest">
-                Loading Archives...
+                Loading Battles...
               </span>
             </div>
           </div>
@@ -371,7 +371,7 @@ export function InfiniteBattlesGrid({
         {!hasMore && battles.length > 0 && (
           <div className="flex items-center justify-center py-12 border-t border-border mt-4">
             <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-              End of Archives
+              End of Battles
             </span>
           </div>
         )}

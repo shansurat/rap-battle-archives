@@ -9,14 +9,14 @@ import { BattleSearch } from "../battle-search";
 
 export const metadata: Metadata = {
   title: "All Battles",
-  description: "Explore the archive of all battle rap matchups.",
+  description: "Explore all battle rap matchups and recordings on Bersus.",
   openGraph: {
     title: "All Battles ▪ Bersus",
-    description: "Explore the archive of all battle rap matchups.",
+    description: "Explore all battle rap matchups and recordings on Bersus.",
   },
   twitter: {
     title: "All Battles ▪ Bersus",
-    description: "Explore the archive of all battle rap matchups.",
+    description: "Explore all battle rap matchups and recordings on Bersus.",
   }
 };
 

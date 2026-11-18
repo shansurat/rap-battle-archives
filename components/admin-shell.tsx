@@ -166,7 +166,7 @@ export function AdminShell({ userEmail, role, children }: AdminShellProps) {
 
     return {
       title: "Admin",
-      description: "Manage archives and platform data.",
+      description: "Manage platform data and archives for Bersus.",
     };
   };
 

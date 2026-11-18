@@ -18,8 +18,9 @@ export const metadata: Metadata = {
     default: "Home ▪ Bersus",
     template: "%s ▪ Bersus",
   },
-  description: "An archive of battle rap matches, emcees, and events.",
+  description: "Bersus — The archive and database of battle rap matches, emcees, and events.",
   keywords: [
+    "Bersus",
     "Rap Battle",
     "Battle Rap",
     "Emcees",
@@ -37,13 +38,13 @@ export const metadata: Metadata = {
     locale: "en_US",
     url: defaultUrl,
     title: "Bersus",
-    description: "An archive of battle rap matches, emcees, and events.",
+    description: "Bersus — The archive and database of battle rap matches, emcees, and events.",
     siteName: "Bersus",
   },
   twitter: {
     card: "summary_large_image",
     title: "Bersus",
-    description: "An archive of battle rap matches, emcees, and events.",
+    description: "Bersus — The archive and database of battle rap matches, emcees, and events.",
   },
   formatDetection: {
     email: false,

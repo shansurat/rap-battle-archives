@@ -13,14 +13,14 @@ import { BrowseDropdowns } from "./browse-dropdowns";
 
 export const metadata: Metadata = {
   title: "Battles",
-  description: "Explore the archive of battle rap matchups and recordings.",
+  description: "Explore battle rap matchups, records, and recordings on Bersus.",
   openGraph: {
     title: "Battles ▪ Bersus",
-    description: "Explore the archive of battle rap matchups and recordings.",
+    description: "Explore battle rap matchups, records, and recordings on Bersus.",
   },
   twitter: {
     title: "Battles ▪ Bersus",
-    description: "Explore the archive of battle rap matchups and recordings.",
+    description: "Explore battle rap matchups, records, and recordings on Bersus.",
   }
 };
 
