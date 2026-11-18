@@ -4,7 +4,8 @@ import { useRef, useState } from "react";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
-import { RefreshCw, Plus } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
+import { RefreshCw, Plus, Link2, ExternalLink } from "lucide-react";
 import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
 import EventSeriesDropdown from "@/components/admin/fields/event-series-dropdown";
 import EventDropdown from "@/components/admin/fields/event-dropdown";
@@ -12,9 +13,18 @@ import DatepickerField from "@/components/admin/fields/datepicker-field";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 import { AdminImageDropzone } from "@/components/admin/forms/admin-image-dropzone";
 import { InputGroup, InputGroupAddon, InputGroupInput } from "@/components/ui/input-group";
-import { slugify } from "./types";
+import { cn, formatDate } from "@/lib/utils";
+import { EventActionMode, ExistingEventCandidate, slugify } from "./types";
 
 interface PosterEventDetailsFormProps {
+  eventMode: EventActionMode;
+  onSwitchEventMode: (mode: EventActionMode) => void;
+  existingEventId: string;
+  onSelectExistingEvent: (eventId: string) => void;
+  existingEventMatches: ExistingEventCandidate[];
+  selectedExistingEvent: ExistingEventCandidate | null;
+  replaceEventPoster: boolean;
+  setReplaceEventPoster: (val: boolean) => void;
   eventName: string;
   setEventName: (val: string) => void;
   organizationId: string;
@@ -73,6 +83,14 @@ interface PosterEventDetailsFormProps {
 }
 
 export function PosterEventDetailsForm({
+  eventMode,
+  onSwitchEventMode,
+  existingEventId,
+  onSelectExistingEvent,
+  existingEventMatches,
+  selectedExistingEvent,
+  replaceEventPoster,
+  setReplaceEventPoster,
   eventName,
   setEventName,
   organizationId,
@@ -136,6 +154,167 @@ export function PosterEventDetailsForm({
 
   return (
     <div className=" mx-auto w-full px-6 py-5 space-y-10">
+      {/* Existing Event Reconciliation Strip */}
+      {existingEventMatches.length > 0 || eventMode === "link" ? (
+        <div
+          className={cn(
+            "border rounded-none p-4 space-y-3 transition-colors",
+            eventMode === "link"
+              ? "border-cyan-500/35 bg-cyan-950/15"
+              : "border-neutral-800 bg-neutral-900/50"
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2 min-w-0">
+              <Link2
+                size={14}
+                className={eventMode === "link" ? "text-cyan-400 shrink-0" : "text-neutral-400 shrink-0"}
+              />
+              <span
+                className={cn(
+                  "text-[10px] font-mono uppercase tracking-widest font-bold shrink-0",
+                  eventMode === "link" ? "text-cyan-300" : "text-neutral-300"
+                )}
+              >
+                {existingEventMatches.length > 0 ? "Existing Event Match" : "Link Existing Event"}
+              </span>
+              {selectedExistingEvent && eventMode === "link" && (
+                <a
+                  href={`/events/${selectedExistingEvent.slug}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] font-mono text-neutral-400 hover:text-white flex items-center gap-1 truncate"
+                >
+                  <span>/events/{selectedExistingEvent.slug}</span>
+                  <ExternalLink size={10} />
+                </a>
+              )}
+            </div>
+
+            <div className="flex items-center border border-neutral-800 bg-black p-0.5 shrink-0">
+              <button
+                type="button"
+                onClick={() => onSwitchEventMode("create")}
+                className={cn(
+                  "px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider transition-colors",
+                  eventMode === "create"
+                    ? "bg-neutral-800 text-white font-semibold"
+                    : "text-neutral-500 hover:text-neutral-300"
+                )}
+              >
+                Create New
+              </button>
+              <button
+                type="button"
+                onClick={() => onSwitchEventMode("link")}
+                className={cn(
+                  "px-2.5 py-1 text-[10px] font-mono uppercase tracking-wider transition-colors",
+                  eventMode === "link"
+                    ? "bg-cyan-500/20 text-cyan-300 font-semibold"
+                    : "text-neutral-500 hover:text-neutral-300"
+                )}
+              >
+                Use Existing
+              </button>
+            </div>
+          </div>
+
+          {eventMode === "link" ? (
+            <div className="space-y-3 pt-1">
+              <div className="space-y-1.5">
+                <Label className="text-[11px] font-mono uppercase tracking-wider text-neutral-400">
+                  Target Event Record
+                </Label>
+                <EventDropdown
+                  value={existingEventId}
+                  onValueChange={onSelectExistingEvent}
+                  placeholder="Select an existing event..."
+                />
+              </div>
+
+              {existingEventMatches.length > 1 && (
+                <div className="flex flex-wrap items-center gap-1.5">
+                  <span className="text-[10px] font-mono text-neutral-500 uppercase tracking-wider mr-1">
+                    Suggestions:
+                  </span>
+                  {existingEventMatches.map((cand) => (
+                    <button
+                      key={cand.id}
+                      type="button"
+                      onClick={() => onSelectExistingEvent(cand.id)}
+                      className={cn(
+                        "px-2 py-0.5 text-[10px] font-mono border rounded-none transition-colors",
+                        existingEventId === cand.id
+                          ? "border-cyan-500/50 bg-cyan-500/15 text-cyan-300"
+                          : "border-neutral-800 bg-neutral-900 text-neutral-400 hover:text-white hover:border-neutral-700"
+                      )}
+                    >
+                      {cand.event_name}
+                      {cand.date ? ` (${formatDate(cand.date)})` : cand.year ? ` (${cand.year})` : ""}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {selectedExistingEvent?.has_poster ? (
+                <div className="flex items-center justify-between gap-3 pt-1 border-t border-neutral-800/70">
+                  <div className="space-y-0.5">
+                    <Label htmlFor="replace_event_poster" className="text-xs text-neutral-300">
+                      Replace existing event poster
+                    </Label>
+                    <p className="text-[11px] text-neutral-500">
+                      This event already has a poster. Leave off to keep the current event poster (battles still receive this poster).
+                    </p>
+                  </div>
+                  <Switch
+                    id="replace_event_poster"
+                    checked={replaceEventPoster}
+                    onCheckedChange={setReplaceEventPoster}
+                    className="data-[state=checked]:bg-cyan-500"
+                  />
+                </div>
+              ) : (
+                <p className="text-[11px] text-neutral-400 font-mono">
+                  Non-destructive merge: attaches this poster &amp; fills only blank event fields. Existing data stays intact.
+                </p>
+              )}
+            </div>
+          ) : (
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-neutral-400">
+              <span>
+                Similar event found:{" "}
+                <strong className="text-neutral-200">{existingEventMatches[0].event_name}</strong>
+                {existingEventMatches[0].date
+                  ? ` (${formatDate(existingEventMatches[0].date)})`
+                  : existingEventMatches[0].year
+                    ? ` (${existingEventMatches[0].year})`
+                    : ""}
+              </span>
+              <button
+                type="button"
+                onClick={() => onSwitchEventMode("link")}
+                className="text-[11px] font-mono text-cyan-400 hover:text-cyan-300 hover:underline"
+              >
+                Use existing instead
+              </button>
+            </div>
+          )}
+        </div>
+      ) : (
+        <div className="flex items-center justify-between text-xs py-2 px-3 bg-neutral-900/40 border border-neutral-800/80 rounded-none -mb-5">
+          <span className="text-neutral-500 font-mono text-[11px]">
+            Creating a new event record
+          </span>
+          <button
+            type="button"
+            onClick={() => onSwitchEventMode("link")}
+            className="text-neutral-400 hover:text-white font-mono text-[11px] flex items-center gap-1.5 transition-colors"
+          >
+            <Link2 size={11} /> Link to existing event
+          </button>
+        </div>
+      )}
+
       {/* Top Grid (NO HEADING, starts immediately matching EventForm) */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
         {/* Event Name */}
@@ -541,68 +720,70 @@ export function PosterEventDetailsForm({
         </div>
       </section>
 
-      {/* Section 6: Publishing Details (AT THE VERY END, matches EventForm) */}
-      <section className="space-y-6">
-        <div className="border-b border-neutral-800 pb-2">
-          <h2 className="text-base font-semibold text-neutral-100">Publishing Details</h2>
-        </div>
+      {/* Section 6: Publishing Details (Only shown when creating a new event) */}
+      {eventMode === "create" && (
+        <section className="space-y-6">
+          <div className="border-b border-neutral-800 pb-2">
+            <h2 className="text-base font-semibold text-neutral-100">Publishing Details</h2>
+          </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {/* Slug Field */}
-          <div className="space-y-1.5">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="event_slug" className="text-neutral-300 text-sm">
-                Slug <span className="text-neutral-300">*</span>
-              </Label>
-              <button
-                type="button"
-                onClick={() => {
-                  setIsCustomSlug(false);
-                  setSlug(slugify(eventName));
-                }}
-                className="text-[10px] text-neutral-500 hover:text-neutral-300 font-mono flex items-center gap-1"
-                title="Reset auto-generated slug"
-              >
-                <RefreshCw size={10} /> Auto-generate
-              </button>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {/* Slug Field */}
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <Label htmlFor="event_slug" className="text-neutral-300 text-sm">
+                  Slug <span className="text-neutral-300">*</span>
+                </Label>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsCustomSlug(false);
+                    setSlug(slugify(eventName));
+                  }}
+                  className="text-[10px] text-neutral-500 hover:text-neutral-300 font-mono flex items-center gap-1"
+                  title="Reset auto-generated slug"
+                >
+                  <RefreshCw size={10} /> Auto-generate
+                </button>
+              </div>
+              <InputGroup className="h-11 overflow-hidden border-neutral-800 bg-neutral-900 rounded-none">
+                <InputGroupAddon
+                  align="inline-start"
+                  className="pl-3 pr-0 font-normal text-sm text-neutral-600"
+                >
+                  /events/
+                </InputGroupAddon>
+                <InputGroupInput
+                  id="event_slug"
+                  value={slug}
+                  onChange={(e) => {
+                    setIsCustomSlug(true);
+                    setSlug(slugify(e.target.value));
+                  }}
+                  placeholder="isabuhay-2025-finals"
+                  className="pl-0 pr-3 text-white placeholder:text-neutral-500 font-mono text-sm"
+                />
+              </InputGroup>
+              <p className="text-xs text-neutral-500">Unique URL slug for this event.</p>
             </div>
-            <InputGroup className="h-11 overflow-hidden border-neutral-800 bg-neutral-900 rounded-none">
-              <InputGroupAddon
-                align="inline-start"
-                className="pl-3 pr-0 font-normal text-sm text-neutral-600"
-              >
-                /events/
-              </InputGroupAddon>
-              <InputGroupInput
-                id="event_slug"
-                value={slug}
-                onChange={(e) => {
-                  setIsCustomSlug(true);
-                  setSlug(slugify(e.target.value));
-                }}
-                placeholder="isabuhay-2025-finals"
-                className="pl-0 pr-3 text-white placeholder:text-neutral-500 font-mono text-sm"
-              />
-            </InputGroup>
-            <p className="text-xs text-neutral-500">Unique URL slug for this event.</p>
-          </div>
 
-          {/* Status Dropdown */}
-          <div className="space-y-1.5">
-            <Label htmlFor="event_status" className="text-neutral-300 text-sm">
-              Status
-            </Label>
-            <PublishedStatusDropdown
-              id="event_status"
-              value={eventStatus}
-              onValueChange={(val) =>
-                setEventStatus(val as "published" | "draft" | "unlisted")
-              }
-            />
-            <p className="text-xs text-neutral-500">Public visibility of the event.</p>
+            {/* Status Dropdown */}
+            <div className="space-y-1.5">
+              <Label htmlFor="event_status" className="text-neutral-300 text-sm">
+                Status
+              </Label>
+              <PublishedStatusDropdown
+                id="event_status"
+                value={eventStatus}
+                onValueChange={(val) =>
+                  setEventStatus(val as "published" | "draft" | "unlisted")
+                }
+              />
+              <p className="text-xs text-neutral-500">Public visibility of the event.</p>
+            </div>
           </div>
-        </div>
-      </section>
+        </section>
+      )}
     </div>
   );
 }

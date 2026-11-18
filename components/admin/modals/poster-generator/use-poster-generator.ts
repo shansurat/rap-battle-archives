@@ -8,8 +8,13 @@ import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
 import {
   analyzeEventPosterAction,
   bulkCreateEventFromPosterAction,
+  findMatchingBattlesAction,
+  getExistingEventDetailsAction,
 } from "@/app/admin/events/poster-parser-actions";
 import {
+  BattleActionMode,
+  EventActionMode,
+  ExistingEventCandidate,
   StagedMatchup,
   StagedSide,
   StagedDayEvent,
@@ -53,6 +58,15 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   const [zoomLevel, setZoomLevel] = useState<number>(100);
 
   // ================= Event Details State =================
+  const [eventMode, setEventMode] = useState<EventActionMode>("create");
+  const [existingEventId, setExistingEventId] = useState("");
+  const [existingEventMatches, setExistingEventMatches] = useState<ExistingEventCandidate[]>([]);
+  const [selectedExistingEvent, setSelectedExistingEvent] = useState<ExistingEventCandidate | null>(
+    null
+  );
+  const [replaceEventPoster, setReplaceEventPoster] = useState(false);
+  const [isCheckingMatches, setIsCheckingMatches] = useState(false);
+
   const [eventName, setEventName] = useState("");
   const [slug, setSlug] = useState("");
   const [isCustomSlug, setIsCustomSlug] = useState(false);
@@ -149,6 +163,12 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     setLogoPreviewUrl(null);
 
     setMatchups([]);
+    setEventMode("create");
+    setExistingEventId("");
+    setExistingEventMatches([]);
+    setSelectedExistingEvent(null);
+    setReplaceEventPoster(false);
+    setIsCheckingMatches(false);
     setEventName("");
     setSlug("");
     setIsCustomSlug(false);
@@ -255,7 +275,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         return;
       }
 
-      const { extraction, matchedLeague, resolvedMatchups } = res.data;
+      const { extraction, matchedLeague, existingEventMatches: foundEvents, resolvedMatchups } =
+        res.data;
 
       // Populate Event Details
       const rawName = extraction.event_name || "";
@@ -263,17 +284,61 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       setSlug(slugify(rawName));
       setIsCustomSlug(false);
 
-      if (matchedLeague?.matched_league_id) {
-        setOrganizationId(matchedLeague.matched_league_id);
+      // Handle existing event detection
+      const detectedEvents = foundEvents || [];
+      setExistingEventMatches(detectedEvents);
+      const topHighEvent = detectedEvents.find((ev) => ev.confidence === "high") || null;
+
+      if (topHighEvent) {
+        setEventMode("link");
+        setExistingEventId(topHighEvent.id);
+        setSelectedExistingEvent(topHighEvent);
+        setReplaceEventPoster(!topHighEvent.has_poster);
+        if (topHighEvent.organization_id) {
+          setOrganizationId(topHighEvent.organization_id);
+        } else if (matchedLeague?.matched_league_id) {
+          setOrganizationId(matchedLeague.matched_league_id);
+        }
+        if (topHighEvent.series_id) setSeriesId(topHighEvent.series_id);
+        setVenueName(topHighEvent.venue_name || extraction.venue.venue_name || "");
+        setCity(topHighEvent.city || extraction.venue.city || "");
+        if (topHighEvent.address) setAddress(topHighEvent.address);
+        if (topHighEvent.country) setCountry(topHighEvent.country);
+        if (topHighEvent.google_maps_url) setGoogleMapsUrl(topHighEvent.google_maps_url);
+        if (topHighEvent.description) setDescription(topHighEvent.description);
+      } else {
+        setEventMode("create");
+        setExistingEventId("");
+        setSelectedExistingEvent(null);
+        setReplaceEventPoster(false);
+        if (matchedLeague?.matched_league_id) {
+          setOrganizationId(matchedLeague.matched_league_id);
+        }
+        setVenueName(extraction.venue.venue_name || "");
+        setCity(extraction.venue.city || "");
       }
-      setVenueName(extraction.venue.venue_name || "");
-      setCity(extraction.venue.city || "");
 
       // Pre-fill poster metadata
       setPosterAlt(`${rawName} official event poster`);
       setPosterCaption("Official event poster");
       setPosterCredit("Official League Promotion");
       setPosterSourceUrl("https://facebook.com");
+
+      // Helper to match an existing child day event if linking to an existing multi-day event
+      const matchExistingChildDay = (dayLabel: string, dateStr: string): string | null => {
+        if (!topHighEvent?.child_events?.length) return null;
+        const cleanLabel = dayLabel.toLowerCase().trim();
+        const byDate = dateStr
+          ? topHighEvent.child_events.find((c) => c.date === dateStr)
+          : undefined;
+        if (byDate) return byDate.id;
+        const byName = topHighEvent.child_events.find(
+          (c) =>
+            c.event_name.toLowerCase().includes(cleanLabel) ||
+            c.slug.toLowerCase().includes(slugify(dayLabel))
+        );
+        return byName ? byName.id : null;
+      };
 
       // Handle Dates & Split configuration
       if (extraction.is_multi_day && extraction.dates.length > 1) {
@@ -283,6 +348,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
           const childName = `${rawName} (${dayLabel})`;
           return {
             day_label: dayLabel,
+            existing_event_id: matchExistingChildDay(dayLabel, d.date_str || ""),
             custom_name: "",
             slug: slugify(childName),
             date: d.date_str || "",
@@ -302,7 +368,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         }
       } else {
         setIsSplit(false);
-        const singleDateStr = extraction.dates[0]?.date_str || "";
+        const singleDateStr = extraction.dates[0]?.date_str || topHighEvent?.date || "";
         setSingleDate(singleDateStr);
         setDays([
           {
@@ -335,40 +401,67 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         if (singleDateStr) {
           const parsedYear = new Date(singleDateStr).getFullYear();
           if (!Number.isNaN(parsedYear)) setYear(parsedYear);
+        } else if (topHighEvent?.year) {
+          setYear(topHighEvent.year);
         }
       }
 
-      // Populate Matchups
-      const staged: StagedMatchup[] = resolvedMatchups.map((m) => ({
-        id: m.temp_id,
-        name: "", // Leave override empty by default
-        slug: slugify(m.name),
-        status: "published",
-        match_format: m.match_format,
-        vocal_format: m.vocal_format,
-        primary_language: "Tagalog",
-        day_label: m.day_label || (extraction.is_multi_day ? "Day 1" : null),
-        division_id: null,
-        tournament_id: m.tournament_id || null,
-        tournament_stage: m.tournament_stage || null,
-        host_id: null,
-        guest_host_name: null,
-        winner: null,
-        is_promo: Boolean(m.is_promo),
-        is_tryout: Boolean(m.is_tryout),
-        sides: m.sides.map((s) => ({
-          team_side: s.team_side,
-          label: s.label || `Side ${s.team_side.toUpperCase()}`,
-          participants: s.participants.map((p) => ({
-            raw_name: p.raw_name,
-            emcee_id: p.matched_emcee_id || "",
-            emcee_name: p.matched_stage_name || p.raw_name,
-            confidence: p.confidence,
-            score: p.score,
-            suggestions: p.suggestions,
+      // Populate Matchups with smart reconciliation defaults
+      const usedLinkedIds = new Set<string>();
+      const staged: StagedMatchup[] = resolvedMatchups.map((m) => {
+        const candidates = m.existing_candidates || [];
+        const topHighBattle = candidates.find(
+          (c) => c.confidence === "high" && !usedLinkedIds.has(c.id)
+        );
+
+        let action_mode: BattleActionMode = "create";
+        let existing_battle_id: string | null = null;
+        let reassign_event = true;
+
+        if (topHighBattle) {
+          action_mode = "link";
+          existing_battle_id = topHighBattle.id;
+          usedLinkedIds.add(topHighBattle.id);
+          // Protect battles already belonging to a different event from being moved accidentally
+          reassign_event =
+            !topHighBattle.event_id || topHighBattle.match_reason === "same_event";
+        }
+
+        return {
+          id: m.temp_id,
+          name: "", // Leave override empty by default
+          slug: slugify(m.name),
+          status: "published",
+          match_format: m.match_format,
+          vocal_format: m.vocal_format,
+          primary_language: "Tagalog",
+          day_label: m.day_label || (extraction.is_multi_day ? "Day 1" : null),
+          division_id: null,
+          tournament_id: m.tournament_id || null,
+          tournament_stage: m.tournament_stage || null,
+          host_id: null,
+          guest_host_name: null,
+          winner: null,
+          is_promo: Boolean(m.is_promo),
+          is_tryout: Boolean(m.is_tryout),
+          sides: m.sides.map((s) => ({
+            team_side: s.team_side,
+            label: s.label || `Side ${s.team_side.toUpperCase()}`,
+            participants: s.participants.map((p) => ({
+              raw_name: p.raw_name,
+              emcee_id: p.matched_emcee_id || "",
+              emcee_name: p.matched_stage_name || p.raw_name,
+              confidence: p.confidence,
+              score: p.score,
+              suggestions: p.suggestions,
+            })),
           })),
-        })),
-      }));
+          action_mode,
+          existing_battle_id,
+          existing_candidates: candidates,
+          reassign_event,
+        };
+      });
 
       setMatchups(staged);
       setActiveBattleIndex(0);
@@ -376,9 +469,19 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       setStep("review");
       setActiveMainTab("battles");
       setShowPosterSidebar(true);
-      toast.success(
-        `Poster analyzed! ${staged.length} battles and ${res.data.stats.matchedParticipants} emcees resolved.`
-      );
+
+      const autoLinkedCount = staged.filter((b) => b.action_mode === "link").length;
+      const summaryParts = [
+        `${staged.length} battles`,
+        `${res.data.stats.matchedParticipants} emcees resolved`,
+      ];
+      if (topHighEvent) {
+        summaryParts.push(`matched existing event "${topHighEvent.event_name}"`);
+      }
+      if (autoLinkedCount > 0) {
+        summaryParts.push(`${autoLinkedCount} existing battle${autoLinkedCount > 1 ? "s" : ""} auto-linked`);
+      }
+      toast.success(`Poster analyzed! ${summaryParts.join(" • ")}.`);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error analyzing poster.";
       toast.error(msg);
@@ -644,6 +747,10 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
           ],
         },
       ],
+      action_mode: "create",
+      existing_battle_id: null,
+      existing_candidates: [],
+      reassign_event: true,
     };
 
     setMatchups([...matchups, newBattle]);
@@ -768,24 +875,275 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     toast.success(`Removed ${removedDayLabel}.`);
   };
 
+  // ================= Reconciliation Handlers =================
+  const applyExistingEventData = (ev: ExistingEventCandidate) => {
+    setEventMode("link");
+    setExistingEventId(ev.id);
+    setSelectedExistingEvent(ev);
+    setReplaceEventPoster(!ev.has_poster);
+    if (ev.event_name) setEventName(ev.event_name);
+    if (ev.slug) {
+      setSlug(ev.slug);
+      setIsCustomSlug(true);
+    }
+    if (ev.organization_id) setOrganizationId(ev.organization_id);
+    if (ev.series_id) setSeriesId(ev.series_id);
+    if (ev.venue_name && !venueName) setVenueName(ev.venue_name);
+    if (ev.city && !city) setCity(ev.city);
+    if (ev.address && !address) setAddress(ev.address);
+    if (ev.country) setCountry(ev.country);
+    if (ev.google_maps_url && !googleMapsUrl) setGoogleMapsUrl(ev.google_maps_url);
+    if (ev.description && !description) setDescription(ev.description);
+    if (ev.date && !singleDate) setSingleDate(ev.date);
+    if (ev.year && !year) setYear(ev.year);
+
+    // Also match child day events if multi-day
+    if (ev.child_events && ev.child_events.length > 0) {
+      setDays((prev) =>
+        prev.map((d) => {
+          const cleanLabel = d.day_label.toLowerCase().trim();
+          const byDate = d.date ? ev.child_events?.find((c) => c.date === d.date) : undefined;
+          const byName = ev.child_events?.find(
+            (c) =>
+              c.event_name.toLowerCase().includes(cleanLabel) ||
+              c.slug.toLowerCase().includes(slugify(d.day_label))
+          );
+          const matchedChild = byDate || byName;
+          return {
+            ...d,
+            existing_event_id: matchedChild ? matchedChild.id : d.existing_event_id || null,
+          };
+        })
+      );
+    }
+  };
+
+  const handleSelectExistingEvent = async (eventId: string) => {
+    if (!eventId) {
+      setExistingEventId("");
+      setSelectedExistingEvent(null);
+      return;
+    }
+
+    const fromCache = existingEventMatches.find((e) => e.id === eventId);
+    if (fromCache) {
+      applyExistingEventData(fromCache);
+      return;
+    }
+
+    setExistingEventId(eventId);
+    const res = await getExistingEventDetailsAction(eventId);
+    if (res.ok) {
+      applyExistingEventData(res.data);
+    } else {
+      toast.error(res.error || "Failed to load selected event details.");
+    }
+  };
+
+  const handleSwitchEventMode = (mode: EventActionMode) => {
+    setEventMode(mode);
+    if (mode === "link") {
+      if (!existingEventId && existingEventMatches.length > 0) {
+        applyExistingEventData(existingEventMatches[0]);
+      }
+    } else {
+      setIsCustomSlug(false);
+    }
+  };
+
+  const handleSetBattleActionMode = (battleId: string, mode: BattleActionMode) => {
+    setMatchups((prev) =>
+      prev.map((m) => {
+        if (m.id !== battleId) return m;
+        if (mode === "link") {
+          const defaultCandidate =
+            m.existing_candidates.find((c) => c.id === m.existing_battle_id) ||
+            m.existing_candidates[0] ||
+            null;
+          const reassign = defaultCandidate
+            ? !defaultCandidate.event_id || defaultCandidate.match_reason === "same_event"
+            : true;
+          return {
+            ...m,
+            action_mode: "link",
+            existing_battle_id: defaultCandidate?.id || null,
+            reassign_event: reassign,
+          };
+        }
+        return { ...m, action_mode: mode };
+      })
+    );
+  };
+
+  const handleSelectExistingBattleCandidate = (battleId: string, candidateId: string) => {
+    setMatchups((prev) =>
+      prev.map((m) => {
+        if (m.id !== battleId) return m;
+        const cand = m.existing_candidates.find((c) => c.id === candidateId) || null;
+        return {
+          ...m,
+          action_mode: "link",
+          existing_battle_id: candidateId || null,
+          reassign_event: cand ? !cand.event_id || cand.match_reason === "same_event" : true,
+        };
+      })
+    );
+  };
+
+  const handleToggleBattleReassignEvent = (battleId: string, reassign: boolean) => {
+    setMatchups((prev) =>
+      prev.map((m) => (m.id === battleId ? { ...m, reassign_event: reassign } : m))
+    );
+  };
+
+  const handleBulkLinkHighConfidence = () => {
+    const usedIds = new Set<string>();
+    let linkedCount = 0;
+
+    setMatchups((prev) =>
+      prev.map((m) => {
+        const highCand = m.existing_candidates.find(
+          (c) => c.confidence === "high" && !usedIds.has(c.id)
+        );
+        if (!highCand) return m;
+        usedIds.add(highCand.id);
+        linkedCount++;
+        return {
+          ...m,
+          action_mode: "link",
+          existing_battle_id: highCand.id,
+          reassign_event: !highCand.event_id || highCand.match_reason === "same_event",
+        };
+      })
+    );
+
+    if (linkedCount > 0) {
+      toast.success(`Linked ${linkedCount} high-confidence existing battle${linkedCount > 1 ? "s" : ""}.`);
+    }
+  };
+
+  const handleBulkCreateAll = () => {
+    setMatchups((prev) =>
+      prev.map((m) => ({
+        ...m,
+        action_mode: "create",
+      }))
+    );
+    toast.success("All battles set to Create New.");
+  };
+
+  const handleRecheckBattleMatches = async (battleId: string, overrideMatchup?: StagedMatchup) => {
+    const target = overrideMatchup || matchups.find((m) => m.id === battleId);
+    if (!target) return;
+
+    const sideEmceeIds = target.sides.map((s) =>
+      s.participants.map((p) => p.emcee_id).filter(Boolean)
+    );
+    const allParticipantsResolved = target.sides.every(
+      (s) => s.participants.length > 0 && s.participants.every((p) => Boolean(p.emcee_id))
+    );
+    const title = target.name?.trim() || getStagedBattleTitle(target);
+    const candidateSlug = target.slug || slugify(title);
+
+    if (!allParticipantsResolved && !candidateSlug) return;
+
+    const matchedEventIds: string[] = [];
+    if (selectedExistingEvent) {
+      matchedEventIds.push(selectedExistingEvent.id);
+      for (const child of selectedExistingEvent.child_events || []) {
+        matchedEventIds.push(child.id);
+      }
+    }
+
+    setIsCheckingMatches(true);
+    try {
+      const res = await findMatchingBattlesAction({
+        sideEmceeIds,
+        allParticipantsResolved,
+        candidateSlug,
+        matchedEventIds,
+        posterYear: year ? Number(year) : null,
+        matchedLeagueId: organizationId || null,
+      });
+
+      if (res.ok) {
+        setMatchups((prev) =>
+          prev.map((m) => {
+            if (m.id !== battleId) return m;
+            const candidates = res.candidates;
+            const currentStillValid =
+              m.existing_battle_id && candidates.some((c) => c.id === m.existing_battle_id);
+
+            // If user was on create and a high-confidence match just appeared, surface it cleanly
+            if (m.action_mode === "link" && !currentStillValid) {
+              const first = candidates[0] || null;
+              return {
+                ...m,
+                existing_candidates: candidates,
+                existing_battle_id: first?.id || null,
+                action_mode: first ? "link" : "create",
+              };
+            }
+
+            return {
+              ...m,
+              existing_candidates: candidates,
+            };
+          })
+        );
+      }
+    } finally {
+      setIsCheckingMatches(false);
+    }
+  };
+
   // Submit and Bulk Persist to Database
   const handleSubmit = async () => {
-    if (!eventName.trim()) {
+    if (eventMode === "create" && !eventName.trim()) {
       toast.error("Please enter an event name in Event Details.");
       setActiveMainTab("event");
       return;
     }
 
-    if (matchups.length === 0) {
+    if (eventMode === "link" && !existingEventId) {
+      toast.error("Please select an existing event to link in Event Details.");
+      setActiveMainTab("event");
+      return;
+    }
+
+    if (matchups.length === 0 && eventMode === "create") {
       toast.error("Please ensure at least one battle is staged.");
       return;
+    }
+
+    // Check for accidental duplicate link targets across staged battles
+    const linkedBattleIds = new Set<string>();
+    for (const m of matchups) {
+      if (m.action_mode === "link") {
+        if (!m.existing_battle_id) {
+          toast.error(`Please select an existing battle to link for "${getStagedBattleTitle(m)}".`);
+          setActiveMainTab("battles");
+          return;
+        }
+        if (linkedBattleIds.has(m.existing_battle_id)) {
+          toast.error(
+            `Two staged battles are linked to the same existing battle ("${getStagedBattleTitle(m)}"). Please skip or switch one.`
+          );
+          setActiveMainTab("battles");
+          return;
+        }
+        linkedBattleIds.add(m.existing_battle_id);
+      }
     }
 
     setIsSubmitting(true);
 
     const payload = {
       event: {
-        name: eventName.trim(),
+        mode: eventMode,
+        existing_event_id: eventMode === "link" ? existingEventId : null,
+        replace_poster: eventMode === "link" ? replaceEventPoster : true,
+        name: eventName.trim() || selectedExistingEvent?.event_name || "",
         slug: slug.trim() || slugify(eventName),
         organization_id: organizationId || null,
         series_id: seriesId || null,
@@ -802,9 +1160,10 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       split_config: {
         is_split: isSplit,
         days: days
-          .filter((d) => d.date.trim())
+          .filter((d) => d.date.trim() || d.existing_event_id)
           .map((d) => ({
             day_label: d.day_label,
+            existing_event_id: d.existing_event_id || null,
             custom_name: d.custom_name?.trim() || `${eventName} (${d.day_label})`,
             slug: d.slug?.trim() || slugify(`${eventName} (${d.day_label})`),
             date: d.date,
@@ -851,6 +1210,9 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         const battleTitle = m.name?.trim() || getStagedBattleTitle(m);
 
         return {
+          action_mode: m.action_mode || "create",
+          existing_battle_id: m.action_mode === "link" ? m.existing_battle_id : null,
+          reassign_event: m.reassign_event,
           name: battleTitle,
           slug: m.slug || slugify(battleTitle),
           match_format: m.match_format,
@@ -911,8 +1273,15 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         return;
       }
 
+      const { eventAction, createdBattles, linkedBattles, skippedBattles } = res.data;
+      const parts: string[] = [];
+      if (createdBattles > 0) parts.push(`${createdBattles} created`);
+      if (linkedBattles > 0) parts.push(`${linkedBattles} linked`);
+      if (skippedBattles > 0) parts.push(`${skippedBattles} skipped`);
+
+      const displayEventName = eventName.trim() || selectedExistingEvent?.event_name || "Event";
       toast.success(
-        `Event "${eventName}" with ${res.data.totalBattles} battles created successfully!`
+        `Event "${displayEventName}" ${eventAction === "linked" ? "updated" : "created"}${parts.length > 0 ? ` (${parts.join(", ")})` : ""}!`
       );
 
       mutate("admin-events");
@@ -930,15 +1299,17 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     }
   };
 
-  // Resolution metrics
+  // Resolution & reconciliation metrics (exclude linked/skipped battles from unresolved participant warnings)
   const totalStagedParticipants = useMemo(() => {
     return matchups.reduce((acc, m) => {
+      if (m.action_mode !== "create") return acc;
       return acc + m.sides.reduce((sAcc, s) => sAcc + s.participants.length, 0);
     }, 0);
   }, [matchups]);
 
   const resolvedParticipantsCount = useMemo(() => {
     return matchups.reduce((acc, m) => {
+      if (m.action_mode !== "create") return acc;
       return (
         acc +
         m.sides.reduce(
@@ -948,6 +1319,28 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       );
     }, 0);
   }, [matchups]);
+
+  const newBattlesCount = useMemo(
+    () => matchups.filter((m) => m.action_mode === "create").length,
+    [matchups]
+  );
+  const linkedBattlesCount = useMemo(
+    () => matchups.filter((m) => m.action_mode === "link").length,
+    [matchups]
+  );
+  const skippedBattlesCount = useMemo(
+    () => matchups.filter((m) => m.action_mode === "skip").length,
+    [matchups]
+  );
+  const detectedExistingBattlesCount = useMemo(
+    () => matchups.filter((m) => m.existing_candidates.length > 0).length,
+    [matchups]
+  );
+  const highConfidenceMatchCount = useMemo(
+    () =>
+      matchups.filter((m) => m.existing_candidates.some((c) => c.confidence === "high")).length,
+    [matchups]
+  );
 
   // Filtered matchups for Battles tab
   const displayedMatchups = useMemo(() => {
@@ -1009,6 +1402,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     isAnalyzing,
     isSubmitting,
     isDrafting,
+    isCheckingMatches,
     showPosterSidebar,
     setShowPosterSidebar,
     zoomLevel,
@@ -1021,6 +1415,12 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     setActiveBattleIndex,
     battlesDayFilter,
     setBattlesDayFilter,
+    eventMode,
+    existingEventId,
+    existingEventMatches,
+    selectedExistingEvent,
+    replaceEventPoster,
+    setReplaceEventPoster,
     eventName,
     setEventName,
     slug,
@@ -1079,6 +1479,11 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     setMatchups,
     totalStagedParticipants,
     resolvedParticipantsCount,
+    newBattlesCount,
+    linkedBattlesCount,
+    skippedBattlesCount,
+    detectedExistingBattlesCount,
+    highConfidenceMatchCount,
     displayedMatchups,
     activeBattle,
     currentFilteredIndex,
@@ -1098,6 +1503,14 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     handleConvertToSingleDay,
     handleAddDay,
     handleRemoveDay,
+    handleSelectExistingEvent,
+    handleSwitchEventMode,
+    handleSetBattleActionMode,
+    handleSelectExistingBattleCandidate,
+    handleToggleBattleReassignEvent,
+    handleBulkLinkHighConfidence,
+    handleBulkCreateAll,
+    handleRecheckBattleMatches,
     handleSubmit,
     onNextBattle,
     onPrevBattle,

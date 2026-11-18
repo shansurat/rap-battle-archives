@@ -29,6 +29,7 @@ interface PosterBattleParticipantsProps {
   ) => void;
   onAddSide: (matchupId: string) => void;
   onRemoveSide: (matchupId: string, sideIndex: number) => void;
+  onParticipantsChanged?: (updatedBattle: StagedMatchup) => void;
 }
 
 export function PosterBattleParticipants({
@@ -42,6 +43,7 @@ export function PosterBattleParticipants({
   onRemoveParticipant,
   onAddSide,
   onRemoveSide,
+  onParticipantsChanged,
 }: PosterBattleParticipantsProps) {
   const isUnjudged =
     Array.isArray(activeBattle.winner) && activeBattle.winner.includes("Unjudged");
@@ -201,6 +203,9 @@ export function PosterBattleParticipants({
                               const updated = [...matchups];
                               updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_id = val;
                               setMatchups(updated);
+                              if (!val) {
+                                onParticipantsChanged?.(updated[activeBattleIndex]);
+                              }
                             }}
                             onSelectOption={(emcee) => {
                               if (emcee) {
@@ -209,6 +214,7 @@ export function PosterBattleParticipants({
                                 updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_name = emcee.stage_name || "";
                                 updated[activeBattleIndex].sides[sIdx].participants[pIdx].billed_as = emcee.stage_name || "";
                                 setMatchups(updated);
+                                onParticipantsChanged?.(updated[activeBattleIndex]);
                               }
                             }}
                             triggerClassName="h-9 bg-black border-neutral-800"

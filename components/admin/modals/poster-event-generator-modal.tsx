@@ -311,6 +311,14 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
               <div className="flex-1 h-full overflow-y-auto">
                 {g.eventDetailsActiveTab === "parent" ? (
                   <PosterEventDetailsForm
+                    eventMode={g.eventMode}
+                    onSwitchEventMode={g.handleSwitchEventMode}
+                    existingEventId={g.existingEventId}
+                    onSelectExistingEvent={g.handleSelectExistingEvent}
+                    existingEventMatches={g.existingEventMatches}
+                    selectedExistingEvent={g.selectedExistingEvent}
+                    replaceEventPoster={g.replaceEventPoster}
+                    setReplaceEventPoster={g.setReplaceEventPoster}
                     eventName={g.eventName}
                     setEventName={g.setEventName}
                     organizationId={g.organizationId}
@@ -418,12 +426,17 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                   activeBattle={g.activeBattle}
                   currentFilteredIndex={g.currentFilteredIndex}
                   battlesDayFilter={g.battlesDayFilter}
+                  detectedExistingBattlesCount={g.detectedExistingBattlesCount}
+                  highConfidenceMatchCount={g.highConfidenceMatchCount}
+                  linkedBattlesCount={g.linkedBattlesCount}
                   onFilterDay={g.onFilterDay}
                   onSelectBattle={g.onSelectBattle}
                   onNext={g.onNextBattle}
                   onPrev={g.onPrevBattle}
                   onAddNewBattle={g.handleAddNewBattle}
                   onDeleteBattle={g.handleDeleteBattle}
+                  onBulkLinkHighConfidence={g.handleBulkLinkHighConfidence}
+                  onBulkCreateAll={g.handleBulkCreateAll}
                 />
 
                 <PosterBattleForm
@@ -432,6 +445,8 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                   matchups={g.matchups}
                   setMatchups={g.setMatchups}
                   eventName={g.eventName}
+                  eventYear={g.year}
+                  eventSlug={g.slug}
                   isSplit={g.isSplit}
                   days={g.days}
                   singleDate={g.singleDate}
@@ -443,6 +458,10 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                   onAddSide={g.handleAddSide}
                   onRemoveSide={g.handleRemoveSide}
                   onResetDayFilter={() => g.setBattlesDayFilter("all")}
+                  onSetActionMode={g.handleSetBattleActionMode}
+                  onSelectExistingCandidate={g.handleSelectExistingBattleCandidate}
+                  onToggleReassignEvent={g.handleToggleBattleReassignEvent}
+                  onRecheckMatches={g.handleRecheckBattleMatches}
                 />
               </div>
             )}
@@ -450,16 +469,31 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
 
           {/* Modal Sticky Footer (Only shown after analysis and when not in Poster tab, since PosterUploadStep has its own bottom toolbar) */}
           {showTabBar && g.activeMainTab !== "poster" && (
-            <div className="px-6 py-3 border-t border-neutral-800 bg-neutral-950 shrink-0 flex items-center justify-between">
-              <div className="text-xs text-neutral-400 font-mono truncate max-w-md">
-                <span>
-                  <strong className="text-white">{g.eventName || "Untitled"}</strong> •{" "}
-                  {g.matchups.length} Battles • {g.resolvedParticipantsCount}/
-                  {g.totalStagedParticipants} Resolved
-                </span>
+            <div className="px-6 py-3 border-t border-neutral-800 bg-neutral-950 shrink-0 flex items-center justify-between gap-4">
+              <div className="text-xs text-neutral-400 font-mono truncate max-w-md flex items-center gap-1.5">
+                <strong className="text-white truncate">
+                  {g.eventName || g.selectedExistingEvent?.event_name || "Untitled"}
+                </strong>
+                {g.eventMode === "link" && (
+                  <span className="px-1 py-0.2 text-[9px] uppercase bg-cyan-500/15 text-cyan-400 border border-cyan-500/30 shrink-0">
+                    Existing
+                  </span>
+                )}
+                <span>•</span>
+                {g.linkedBattlesCount > 0 || g.skippedBattlesCount > 0 ? (
+                  <span className="truncate">
+                    {g.newBattlesCount} New • {g.linkedBattlesCount} Linked
+                    {g.skippedBattlesCount > 0 ? ` • ${g.skippedBattlesCount} Skipped` : ""}
+                  </span>
+                ) : (
+                  <span className="truncate">
+                    {g.newBattlesCount} Battles • {g.resolvedParticipantsCount}/
+                    {g.totalStagedParticipants} Resolved
+                  </span>
+                )}
               </div>
 
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 shrink-0">
                 <Button
                   type="button"
                   variant="ghost"
@@ -481,11 +515,19 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                   {g.isSubmitting ? (
                     <>
                       <Loader2 size={13} className="mr-2 animate-spin" />
-                      Saving Event & Battles...
+                      Saving...
                     </>
                   ) : (
                     <>
-                      Save Event & {g.matchups.length} Battles
+                      {g.newBattlesCount === 0 && g.linkedBattlesCount === 0
+                        ? g.eventMode === "link"
+                          ? "Attach Poster to Event"
+                          : "Save Event"
+                        : g.linkedBattlesCount === 0
+                          ? `${g.eventMode === "link" ? "Update" : "Save"} Event & ${g.newBattlesCount} Battle${g.newBattlesCount === 1 ? "" : "s"}`
+                          : g.newBattlesCount === 0
+                            ? `${g.eventMode === "link" ? "Update" : "Save"} Event & Link ${g.linkedBattlesCount} Battle${g.linkedBattlesCount === 1 ? "" : "s"}`
+                            : `${g.eventMode === "link" ? "Update" : "Save"} Event (${g.newBattlesCount} New, ${g.linkedBattlesCount} Linked)`}
                       <ArrowRight size={13} className="ml-2" />
                     </>
                   )}

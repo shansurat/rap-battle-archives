@@ -1,3 +1,55 @@
+export type EventActionMode = "create" | "link";
+export type BattleActionMode = "create" | "link" | "skip";
+
+export interface ExistingEventCandidate {
+  id: string;
+  event_name: string;
+  slug: string;
+  date: string | null;
+  year: number | null;
+  organization_id: string | null;
+  series_id: string | null;
+  parent_event_id: string | null;
+  venue_name: string | null;
+  address: string | null;
+  city: string | null;
+  country: string | null;
+  google_maps_url: string | null;
+  description: string | null;
+  status: "published" | "draft" | "unlisted" | null;
+  has_poster: boolean;
+  confidence: "high" | "medium";
+  child_events?: Array<{
+    id: string;
+    event_name: string;
+    slug: string;
+    date: string | null;
+  }>;
+}
+
+export interface ExistingBattleCandidate {
+  id: string;
+  name: string | null;
+  slug: string;
+  event_id: string | null;
+  event_name: string | null;
+  event_date: string | null;
+  event_year: number | null;
+  match_format: string | null;
+  status: string | null;
+  has_poster: boolean;
+  has_video: boolean;
+  tournament_id: string | null;
+  tournament_stage: string | null;
+  match_reason:
+    | "same_event"
+    | "unassigned_event"
+    | "same_year_lineup"
+    | "rematch_lineup"
+    | "slug_match";
+  confidence: "high" | "medium" | "low";
+}
+
 export interface StagedParticipant {
   raw_name: string;
   emcee_id: string;
@@ -40,6 +92,11 @@ export interface StagedMatchup {
   cover_image_credit?: string;
   cover_image_source_url?: string;
   sides: StagedSide[];
+  // Existing battle reconciliation fields
+  action_mode: BattleActionMode;
+  existing_battle_id: string | null;
+  existing_candidates: ExistingBattleCandidate[];
+  reassign_event: boolean;
 }
 
 export function getStagedBattleTitle(battle: StagedMatchup): string {
@@ -59,6 +116,7 @@ export function getStagedBattleTitle(battle: StagedMatchup): string {
 
 export interface StagedDayEvent {
   day_label: string; // e.g. "Day 1", "Day 2"
+  existing_event_id?: string | null; // optional existing child event ID when linking a multi-day event
   custom_name?: string; // override if edited; defaults to `${eventName} (${day_label})`
   slug?: string; // defaults to slugify(`${eventName} (${day_label})`)
   is_custom_slug?: boolean;

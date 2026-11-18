@@ -51,8 +51,16 @@ type EventRow = {
       alt_text?: string;
     } | null;
   } | null;
-  series?: { id: string; name: string | null; logo?: { public_url: string } | null } | null;
-  parent_event?: { id: string; name: string | null; logo?: { public_url: string } | null } | null;
+  series?: {
+    id: string;
+    name: string | null;
+    logo?: { public_url: string } | null;
+  } | null;
+  parent_event?: {
+    id: string;
+    name: string | null;
+    logo?: { public_url: string } | null;
+  } | null;
   logo?: {
     id: string;
     public_url: string;
@@ -66,7 +74,8 @@ type EventRow = {
   is_series_root?: boolean;
 };
 
-type SortKey = keyof EventRow | "league_name" | "series_name" | "parent_event_name" | "year";
+type SortKey =
+  keyof EventRow | "league_name" | "series_name" | "parent_event_name" | "year";
 
 const formatHumanReadableDate = (value: string | null | undefined) => {
   if (!value) return "-";
@@ -84,7 +93,8 @@ export default function AdminEventsPage() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
 
-  const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
+  const [headerActionsRoot, setHeaderActionsRoot] =
+    useState<HTMLElement | null>(null);
   const [filter, setFilter] = useState("");
   const [sortBy, setSortBy] = useState<SortKey>("date");
   const [sortAsc, setSortAsc] = useState(false);
@@ -100,7 +110,8 @@ export default function AdminEventsPage() {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("events")
-      .select(`
+      .select(
+        `
           id,
           event_name,
           slug,
@@ -139,28 +150,47 @@ export default function AdminEventsPage() {
           logo_image:images!events_logo_id_fkey(id, public_url, alt_text),
           poster_image:images!events_poster_id_fkey(id, public_url, alt_text),
           child_series_events:events!series_id(count)
-        `)
+        `,
+      )
       .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message || "Unable to fetch events.");
 
     return (data || []).map((row: any) => ({
       ...row,
-      is_series_root: Array.isArray(row.child_series_events) && row.child_series_events.length > 0 ? (row.child_series_events[0].count > 0) : false,
+      is_series_root:
+        Array.isArray(row.child_series_events) &&
+        row.child_series_events.length > 0
+          ? row.child_series_events[0].count > 0
+          : false,
       organization: (() => {
-        const leagueRow = Array.isArray(row.organization) ? row.organization[0] : row.organization;
+        const leagueRow = Array.isArray(row.organization)
+          ? row.organization[0]
+          : row.organization;
         if (!leagueRow) return null;
         return {
           id: leagueRow.id,
           name: leagueRow.name,
           slug: leagueRow.slug,
-          logo: leagueRow.logo_image ? { id: leagueRow.logo_image.id, public_url: leagueRow.logo_image.public_url, alt_text: leagueRow.logo_image.alt_text || undefined } : null,
+          logo: leagueRow.logo_image
+            ? {
+                id: leagueRow.logo_image.id,
+                public_url: leagueRow.logo_image.public_url,
+                alt_text: leagueRow.logo_image.alt_text || undefined,
+              }
+            : null,
         };
       })(),
       series: (() => {
-        const seriesRow = Array.isArray(row.series) ? row.series[0] : row.series;
+        const seriesRow = Array.isArray(row.series)
+          ? row.series[0]
+          : row.series;
         if (!seriesRow) return null;
-        const seriesLogo = seriesRow.logo_image ? (Array.isArray(seriesRow.logo_image) ? seriesRow.logo_image[0] : seriesRow.logo_image) : null;
+        const seriesLogo = seriesRow.logo_image
+          ? Array.isArray(seriesRow.logo_image)
+            ? seriesRow.logo_image[0]
+            : seriesRow.logo_image
+          : null;
         return {
           id: seriesRow.id,
           name: seriesRow.event_name,
@@ -168,21 +198,46 @@ export default function AdminEventsPage() {
         };
       })(),
       parent_event: (() => {
-        const parentEventRow = Array.isArray(row.parent_event) ? row.parent_event[0] : row.parent_event;
+        const parentEventRow = Array.isArray(row.parent_event)
+          ? row.parent_event[0]
+          : row.parent_event;
         if (!parentEventRow) return null;
-        const parentEventLogo = parentEventRow.logo_image ? (Array.isArray(parentEventRow.logo_image) ? parentEventRow.logo_image[0] : parentEventRow.logo_image) : null;
+        const parentEventLogo = parentEventRow.logo_image
+          ? Array.isArray(parentEventRow.logo_image)
+            ? parentEventRow.logo_image[0]
+            : parentEventRow.logo_image
+          : null;
         return {
           id: parentEventRow.id,
           name: parentEventRow.event_name,
-          logo: parentEventLogo ? { public_url: parentEventLogo.public_url } : null,
+          logo: parentEventLogo
+            ? { public_url: parentEventLogo.public_url }
+            : null,
         };
       })(),
-      logo: row.logo_image ? { id: row.logo_image.id, public_url: row.logo_image.public_url, alt_text: row.logo_image.alt_text || undefined } : null,
-      poster: row.poster_image ? { id: row.poster_image.id, public_url: row.poster_image.public_url, alt_text: row.poster_image.alt_text || undefined } : null,
+      logo: row.logo_image
+        ? {
+            id: row.logo_image.id,
+            public_url: row.logo_image.public_url,
+            alt_text: row.logo_image.alt_text || undefined,
+          }
+        : null,
+      poster: row.poster_image
+        ? {
+            id: row.poster_image.id,
+            public_url: row.poster_image.public_url,
+            alt_text: row.poster_image.alt_text || undefined,
+          }
+        : null,
     }));
   };
 
-  const { data: events = [], error, isLoading, mutate } = useSWR<EventRow[]>("admin-events", fetchEvents, {
+  const {
+    data: events = [],
+    error,
+    isLoading,
+    mutate,
+  } = useSWR<EventRow[]>("admin-events", fetchEvents, {
     dedupingInterval: 30_000,
     revalidateOnFocus: false,
     revalidateOnReconnect: true,
@@ -191,11 +246,14 @@ export default function AdminEventsPage() {
 
   const { mutate: globalMutate } = useSWRConfig();
 
-  const fetchSingleEvent = async (eventId: string): Promise<EventRow | null> => {
+  const fetchSingleEvent = async (
+    eventId: string,
+  ): Promise<EventRow | null> => {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("events")
-      .select(`
+      .select(
+        `
           id,
           event_name,
           slug,
@@ -234,7 +292,8 @@ export default function AdminEventsPage() {
           logo_image:images!events_logo_id_fkey(id, public_url, alt_text),
           poster_image:images!events_poster_id_fkey(id, public_url, alt_text),
           child_series_events:events!series_id(count)
-        `)
+        `,
+      )
       .eq("id", eventId)
       .single();
 
@@ -243,21 +302,39 @@ export default function AdminEventsPage() {
     const row = data as any;
     return {
       ...row,
-      is_series_root: Array.isArray(row.child_series_events) && row.child_series_events.length > 0 ? (row.child_series_events[0].count > 0) : false,
+      is_series_root:
+        Array.isArray(row.child_series_events) &&
+        row.child_series_events.length > 0
+          ? row.child_series_events[0].count > 0
+          : false,
       organization: (() => {
-        const leagueRow = Array.isArray(row.organization) ? row.organization[0] : row.organization;
+        const leagueRow = Array.isArray(row.organization)
+          ? row.organization[0]
+          : row.organization;
         if (!leagueRow) return null;
         return {
           id: leagueRow.id,
           name: leagueRow.name,
           slug: leagueRow.slug,
-          logo: leagueRow.logo_image ? { id: leagueRow.logo_image.id, public_url: leagueRow.logo_image.public_url, alt_text: leagueRow.logo_image.alt_text || undefined } : null,
+          logo: leagueRow.logo_image
+            ? {
+                id: leagueRow.logo_image.id,
+                public_url: leagueRow.logo_image.public_url,
+                alt_text: leagueRow.logo_image.alt_text || undefined,
+              }
+            : null,
         };
       })(),
       series: (() => {
-        const seriesRow = Array.isArray(row.series) ? row.series[0] : row.series;
+        const seriesRow = Array.isArray(row.series)
+          ? row.series[0]
+          : row.series;
         if (!seriesRow) return null;
-        const seriesLogo = seriesRow.logo_image ? (Array.isArray(seriesRow.logo_image) ? seriesRow.logo_image[0] : seriesRow.logo_image) : null;
+        const seriesLogo = seriesRow.logo_image
+          ? Array.isArray(seriesRow.logo_image)
+            ? seriesRow.logo_image[0]
+            : seriesRow.logo_image
+          : null;
         return {
           id: seriesRow.id,
           name: seriesRow.event_name,
@@ -265,17 +342,37 @@ export default function AdminEventsPage() {
         };
       })(),
       parent_event: (() => {
-        const parentEventRow = Array.isArray(row.parent_event) ? row.parent_event[0] : row.parent_event;
+        const parentEventRow = Array.isArray(row.parent_event)
+          ? row.parent_event[0]
+          : row.parent_event;
         if (!parentEventRow) return null;
-        const parentEventLogo = parentEventRow.logo_image ? (Array.isArray(parentEventRow.logo_image) ? parentEventRow.logo_image[0] : parentEventRow.logo_image) : null;
+        const parentEventLogo = parentEventRow.logo_image
+          ? Array.isArray(parentEventRow.logo_image)
+            ? parentEventRow.logo_image[0]
+            : parentEventRow.logo_image
+          : null;
         return {
           id: parentEventRow.id,
           name: parentEventRow.event_name,
-          logo: parentEventLogo ? { public_url: parentEventLogo.public_url } : null,
+          logo: parentEventLogo
+            ? { public_url: parentEventLogo.public_url }
+            : null,
         };
       })(),
-      logo: row.logo_image ? { id: row.logo_image.id, public_url: row.logo_image.public_url, alt_text: row.logo_image.alt_text || undefined } : null,
-      poster: row.poster_image ? { id: row.poster_image.id, public_url: row.poster_image.public_url, alt_text: row.poster_image.alt_text || undefined } : null,
+      logo: row.logo_image
+        ? {
+            id: row.logo_image.id,
+            public_url: row.logo_image.public_url,
+            alt_text: row.logo_image.alt_text || undefined,
+          }
+        : null,
+      poster: row.poster_image
+        ? {
+            id: row.poster_image.id,
+            public_url: row.poster_image.public_url,
+            alt_text: row.poster_image.alt_text || undefined,
+          }
+        : null,
     };
   };
 
@@ -284,7 +381,9 @@ export default function AdminEventsPage() {
     console.log("Realtime: Initializing events subscription...");
 
     const handleRealtimeChange = async (eventId: string, isDelete: boolean) => {
-      console.log(`Realtime: Processing update for event ${eventId} (isDelete: ${isDelete})`);
+      console.log(
+        `Realtime: Processing update for event ${eventId} (isDelete: ${isDelete})`,
+      );
       if (isDelete) {
         mutate((current) => {
           if (!current) return [];
@@ -309,7 +408,7 @@ export default function AdminEventsPage() {
           }, false);
         }
       }
-      
+
       // Also invalidate dropdowns so they re-fetch fresh options
       globalMutate("dropdown-event-options");
     };
@@ -321,11 +420,12 @@ export default function AdminEventsPage() {
         { event: "*", schema: "public", table: "events" },
         (payload) => {
           console.log("Realtime: Change received on events table:", payload);
-          const eventId = payload.eventType === "DELETE" ? payload.old?.id : payload.new?.id;
+          const eventId =
+            payload.eventType === "DELETE" ? payload.old?.id : payload.new?.id;
           if (eventId) {
             handleRealtimeChange(eventId, payload.eventType === "DELETE");
           }
-        }
+        },
       )
       .subscribe((status, err) => {
         console.log(`Realtime: Subscription status is ${status}`, err || "");
@@ -344,7 +444,10 @@ export default function AdminEventsPage() {
   useEffect(() => {
     if (!sortDropdownOpen) return;
     const handleOutsideClick = (event: MouseEvent) => {
-      if (sortDropdownRef.current && !sortDropdownRef.current.contains(event.target as Node)) {
+      if (
+        sortDropdownRef.current &&
+        !sortDropdownRef.current.contains(event.target as Node)
+      ) {
         setSortDropdownOpen(false);
       }
     };
@@ -391,9 +494,11 @@ export default function AdminEventsPage() {
   };
 
   const getSortValue = (row: EventRow, key: SortKey): string | number => {
-    if (key === "league_name") return row.organization?.name?.toLowerCase() || "";
+    if (key === "league_name")
+      return row.organization?.name?.toLowerCase() || "";
     if (key === "series_name") return row.series?.name?.toLowerCase() || "";
-    if (key === "parent_event_name") return row.parent_event?.name?.toLowerCase() || "";
+    if (key === "parent_event_name")
+      return row.parent_event?.name?.toLowerCase() || "";
     const value = row[key as keyof EventRow];
     if (value === null || value === undefined) return "";
     if (typeof value === "string") return value.toLowerCase();
@@ -418,7 +523,7 @@ export default function AdminEventsPage() {
   const groupedAndSorted = useMemo(() => {
     // 1. Group events
     const groups: Record<string, EventRow[]> = {};
-    filtered.forEach(e => {
+    filtered.forEach((e) => {
       const groupId = e.parent_event_id || e.id;
       if (!groups[groupId]) groups[groupId] = [];
       groups[groupId].push(e);
@@ -439,7 +544,8 @@ export default function AdminEventsPage() {
         if (!hasDate) earliest = sortAsc ? "9999-12-31" : "";
         groupSortValues[groupId] = earliest;
       } else {
-        const parentEvent = groupEvents.find(ge => ge.id === groupId) || groupEvents[0];
+        const parentEvent =
+          groupEvents.find((ge) => ge.id === groupId) || groupEvents[0];
         groupSortValues[groupId] = getSortValue(parentEvent, sortBy);
       }
     }
@@ -456,7 +562,9 @@ export default function AdminEventsPage() {
     return { groups, sortedGroupIds };
   }, [filtered, sortBy, sortAsc]);
 
-  const totalPages = groupedAndSorted.sortedGroupIds.length ? Math.ceil(groupedAndSorted.sortedGroupIds.length / pageSize) : 1;
+  const totalPages = groupedAndSorted.sortedGroupIds.length
+    ? Math.ceil(groupedAndSorted.sortedGroupIds.length / pageSize)
+    : 1;
   const currentPage = Math.min(page, totalPages);
 
   const paginatedEvents = useMemo(() => {
@@ -464,16 +572,16 @@ export default function AdminEventsPage() {
     const startIndex = (currentPage - 1) * pageSize;
     const endIndex = startIndex + pageSize;
     const pageGroupIds = sortedGroupIds.slice(startIndex, endIndex);
-    
+
     const pageEvents: EventRow[] = [];
     for (const groupId of pageGroupIds) {
       const groupEvents = [...groups[groupId]];
-      
+
       // Intra-group sort: Parent first, then children sorted
       groupEvents.sort((a, b) => {
         if (a.id === groupId) return -1;
         if (b.id === groupId) return 1;
-        
+
         const aVal = getSortValue(a, sortBy);
         const bVal = getSortValue(b, sortBy);
         if (aVal < bVal) return sortAsc ? -1 : 1;
@@ -481,10 +589,19 @@ export default function AdminEventsPage() {
         return 0;
       });
 
-      pageEvents.push(...groupEvents.filter(e => !(hideChildEvents && e.parent_event_id)));
+      pageEvents.push(
+        ...groupEvents.filter((e) => !(hideChildEvents && e.parent_event_id)),
+      );
     }
     return pageEvents;
-  }, [groupedAndSorted, currentPage, pageSize, sortBy, sortAsc, hideChildEvents]);
+  }, [
+    groupedAndSorted,
+    currentPage,
+    pageSize,
+    sortBy,
+    sortAsc,
+    hideChildEvents,
+  ]);
 
   const totalRecords = filtered.length;
   const totalEvents = groupedAndSorted.sortedGroupIds.length;
@@ -513,9 +630,13 @@ export default function AdminEventsPage() {
           className="flex min-w-[220px] items-center justify-between rounded-none border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-200 hover:bg-neutral-800"
           onClick={() => setSortDropdownOpen((open) => !open)}
         >
-          <span className="truncate">{sortColumns.find((opt) => opt.value === sortBy)?.label}</span>
+          <span className="truncate">
+            {sortColumns.find((opt) => opt.value === sortBy)?.label}
+          </span>
           <span className="ml-4 flex items-center gap-2">
-             <span className={`rounded-none border px-2 py-0.5 text-xs ${sortAsc ? "border-neutral-700 bg-neutral-800 text-neutral-200" : "border-neutral-700 bg-neutral-900 text-neutral-400"}`}>
+            <span
+              className={`rounded-none border px-2 py-0.5 text-xs ${sortAsc ? "border-neutral-700 bg-neutral-800 text-neutral-200" : "border-neutral-700 bg-neutral-900 text-neutral-400"}`}
+            >
               {sortAsc ? "Asc" : "Desc"}
             </span>
             <ChevronDown size={16} />
@@ -527,7 +648,11 @@ export default function AdminEventsPage() {
               <button
                 key={opt.value}
                 className={`w-full px-3 py-2 text-left text-sm hover:bg-neutral-800 ${sortBy === opt.value ? "bg-neutral-800 font-semibold text-neutral-300" : "text-neutral-200"}`}
-                onClick={() => { setSortBy(opt.value); setSortDropdownOpen(false); setPage(1); }}
+                onClick={() => {
+                  setSortBy(opt.value);
+                  setSortDropdownOpen(false);
+                  setPage(1);
+                }}
                 type="button"
               >
                 {opt.label}
@@ -538,10 +663,13 @@ export default function AdminEventsPage() {
       </div>
       <button
         type="button"
-        onClick={() => { setHideChildEvents(!hideChildEvents); setPage(1); }}
+        onClick={() => {
+          setHideChildEvents(!hideChildEvents);
+          setPage(1);
+        }}
         className={`flex h-8 w-8 items-center justify-center rounded-none border transition-colors ${
-          hideChildEvents 
-            ? "border-neutral-500 bg-neutral-800 text-white" 
+          hideChildEvents
+            ? "border-neutral-500 bg-neutral-800 text-white"
             : "border-neutral-700 bg-neutral-900 text-neutral-400 hover:bg-neutral-800 hover:text-neutral-200"
         }`}
         title={hideChildEvents ? "Show child events" : "Hide child events"}
@@ -551,7 +679,10 @@ export default function AdminEventsPage() {
       <input
         type="text"
         value={filter}
-        onChange={(e) => { setFilter(e.target.value); setPage(1); }}
+        onChange={(e) => {
+          setFilter(e.target.value);
+          setPage(1);
+        }}
         placeholder="Filter events..."
         className="min-w-[180px] rounded-none border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm text-neutral-200 focus:outline-none"
       />
@@ -560,8 +691,7 @@ export default function AdminEventsPage() {
         onClick={() => setIsPosterModalOpen(true)}
         className="flex items-center gap-1.5 rounded-none border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm font-medium text-neutral-200 hover:bg-neutral-800 hover:border-neutral-500 transition-colors"
       >
-        <Sparkles size={14} className="text-amber-400" />
-        <span>Generate from Poster</span>
+        Generate from Poster
       </button>
       <button
         type="button"
@@ -589,7 +719,9 @@ export default function AdminEventsPage() {
 
   return (
     <div className="flex h-full w-full flex-col">
-      {headerActionsRoot ? createPortal(headerActions, headerActionsRoot) : null}
+      {headerActionsRoot
+        ? createPortal(headerActions, headerActionsRoot)
+        : null}
 
       {isLoading ? (
         <div className="flex flex-1 items-center justify-center bg-neutral-900 border border-neutral-800 min-h-[300px]">
@@ -598,71 +730,121 @@ export default function AdminEventsPage() {
       ) : (
         <>
           <div className="relative min-h-0 flex-1 overflow-auto border border-neutral-800 bg-neutral-900">
-        <table className="w-full min-w-[1600px] table-fixed border-separate border-spacing-0 text-left text-xs">
-          <thead className="bg-neutral-800 text-xs font-bold uppercase text-neutral-400">
-            <tr>
-              <th className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 text-xs hover:text-white transition-colors" onClick={() => handleHeaderSort("event_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("event_name")}>Event</span>
-                  {renderSortIndicator("event_name")}
-                </div>
-              </th>
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 text-xs hover:text-white transition-colors" onClick={() => handleHeaderSort("slug")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("slug")}>Slug</span>
-                  {renderSortIndicator("slug")}
-                </div>
-              </th>
-              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("league_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("league_name")}>Organization</span>
-                  {renderSortIndicator("league_name")}
-                </div>
-              </th>
-              <th className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("series_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("series_name")}>Event Series</span>
-                  {renderSortIndicator("series_name")}
-                </div>
-              </th>
+            <table className="w-full min-w-[1600px] table-fixed border-separate border-spacing-0 text-left text-xs">
+              <thead className="bg-neutral-800 text-xs font-bold uppercase text-neutral-400">
+                <tr>
+                  <th
+                    className="sticky left-0 top-0 z-50 min-w-[320px] w-[320px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 text-xs hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("event_name")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("event_name")}>
+                        Event
+                      </span>
+                      {renderSortIndicator("event_name")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 text-xs hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("slug")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("slug")}>
+                        Slug
+                      </span>
+                      {renderSortIndicator("slug")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("league_name")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("league_name")}>
+                        Organization
+                      </span>
+                      {renderSortIndicator("league_name")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky top-0 z-40 min-w-[280px] w-[280px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("series_name")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("series_name")}>
+                        Event Series
+                      </span>
+                      {renderSortIndicator("series_name")}
+                    </div>
+                  </th>
 
-              <th className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("venue_name")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("venue_name")}>Venue</span>
-                  {renderSortIndicator("venue_name")}
-                </div>
-              </th>
-              <th className="sticky top-0 z-40 min-w-[130px] w-[130px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("city")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("city")}>City</span>
-                  {renderSortIndicator("city")}
-                </div>
-              </th>
-              <th className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("date")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("date")}>Date</span>
-                  {renderSortIndicator("date")}
-                </div>
-              </th>
-              <th className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("year")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("year")}>Year</span>
-                  {renderSortIndicator("year")}
-                </div>
-              </th>
-              <th className="sticky right-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer border-l border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors" onClick={() => handleHeaderSort("status")}>
-                <div className="flex w-full items-center justify-between gap-2 uppercase">
-                  <span className={renderColumnLabelColor("status")}>Status</span>
-                  {renderSortIndicator("status")}
-                </div>
-              </th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-neutral-800">
-            {paginatedEvents.map((e) => (
-                  <tr key={e.id} className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50">
+                  <th
+                    className="sticky top-0 z-40 min-w-[180px] w-[180px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("venue_name")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("venue_name")}>
+                        Venue
+                      </span>
+                      {renderSortIndicator("venue_name")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky top-0 z-40 min-w-[130px] w-[130px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("city")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("city")}>
+                        City
+                      </span>
+                      {renderSortIndicator("city")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky top-0 z-40 min-w-[140px] w-[140px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("date")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("date")}>
+                        Date
+                      </span>
+                      {renderSortIndicator("date")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky top-0 z-40 min-w-[100px] w-[100px] cursor-pointer border-r border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("year")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("year")}>
+                        Year
+                      </span>
+                      {renderSortIndicator("year")}
+                    </div>
+                  </th>
+                  <th
+                    className="sticky right-0 top-0 z-50 min-w-[120px] w-[120px] cursor-pointer border-l border-neutral-600/50 bg-neutral-800 p-2.5 hover:text-white transition-colors"
+                    onClick={() => handleHeaderSort("status")}
+                  >
+                    <div className="flex w-full items-center justify-between gap-2 uppercase">
+                      <span className={renderColumnLabelColor("status")}>
+                        Status
+                      </span>
+                      {renderSortIndicator("status")}
+                    </div>
+                  </th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-neutral-800">
+                {paginatedEvents.map((e) => (
+                  <tr
+                    key={e.id}
+                    className="group h-12 odd:bg-neutral-900/30 even:bg-neutral-900/10 hover:bg-neutral-800/50"
+                  >
                     <td className="sticky left-0 z-30 min-w-[320px] w-[320px] p-0">
-                      <div className={`absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 ${e.parent_event_id ? "pl-8" : ""}`}>
+                      <div
+                        className={`absolute inset-0 flex items-center gap-2 border-r border-neutral-600/50 px-3 py-2 text-xs text-neutral-200 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 ${e.parent_event_id ? "pl-8" : ""}`}
+                      >
                         {e.parent_event_id && (
                           <div className="text-neutral-500 mr-1 flex items-center justify-center shrink-0 w-3">
                             <CornerDownRight size={14} />
@@ -670,11 +852,18 @@ export default function AdminEventsPage() {
                         )}
                         {e.logo?.public_url ? (
                           <div className="relative h-8 w-8 shrink-0 overflow-hidden rounded-none border border-neutral-700 bg-neutral-800">
-                            <Image src={e.logo.public_url} alt="" fill className="object-cover" />
+                            <Image
+                              src={e.logo.public_url}
+                              alt=""
+                              fill
+                              className="object-cover"
+                            />
                           </div>
                         ) : (
                           <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-none border border-neutral-700 bg-neutral-900">
-                            <span className="text-[10px] font-semibold text-neutral-500 uppercase">{(e.event_name || "E").charAt(0)}</span>
+                            <span className="text-[10px] font-semibold text-neutral-500 uppercase">
+                              {(e.event_name || "E").charAt(0)}
+                            </span>
                           </div>
                         )}
                         <div className="min-w-0 flex-1">
@@ -684,7 +873,9 @@ export default function AdminEventsPage() {
                             onClick={() => openEditSheet(e)}
                             title={e.event_name || "Event"}
                           >
-                            {e.event_name || <span className="text-neutral-500">—</span>}
+                            {e.event_name || (
+                              <span className="text-neutral-500">—</span>
+                            )}
                           </button>
                           <div className="truncate text-[9px] font-mono font-light text-neutral-500">
                             {e.id}
@@ -703,12 +894,21 @@ export default function AdminEventsPage() {
                         )}
                       </div>
                     </td>
-                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 font-mono text-[10px] border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">{e.slug || <span className="text-neutral-500 font-sans">—</span>}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 font-mono text-[10px] border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {e.slug || (
+                        <span className="text-neutral-500 font-sans">—</span>
+                      )}
+                    </td>
                     <td className="relative z-0 p-0 min-w-[280px] w-[280px]">
                       <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                         {e.organization?.logo?.public_url ? (
                           <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-800">
-                            <Image src={e.organization.logo.public_url} alt="" fill className="object-cover" />
+                            <Image
+                              src={e.organization.logo.public_url}
+                              alt=""
+                              fill
+                              className="object-cover"
+                            />
                           </div>
                         ) : (
                           <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-900 flex items-center justify-center text-[10px] font-semibold text-neutral-500 uppercase">
@@ -717,13 +917,13 @@ export default function AdminEventsPage() {
                         )}
                         <div className="min-w-0 flex-1">
                           {e.organization ? (
-                              <Link 
-                                href={`?edit-organization=${e.organization.id}&name=${encodeURIComponent(e.organization.name || "")}`}
-                                className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
-                                title={e.organization.name || "Organization"}
-                              >
-                                {e.organization.name}
-                              </Link>
+                            <Link
+                              href={`?edit-organization=${e.organization.id}&name=${encodeURIComponent(e.organization.name || "")}`}
+                              className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
+                              title={e.organization.name || "Organization"}
+                            >
+                              {e.organization.name}
+                            </Link>
                           ) : (
                             <span className="text-neutral-500">—</span>
                           )}
@@ -757,75 +957,97 @@ export default function AdminEventsPage() {
                     </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                       {e.series ? (
-                         <div className="flex items-center gap-2 group/series">
-                           {e.series.logo?.public_url ? (
-                             <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-800">
-                               <Image src={e.series.logo.public_url} alt="" fill className="object-cover" />
-                             </div>
-                           ) : (
-                             <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-900 flex items-center justify-center text-[10px] font-semibold text-neutral-500 uppercase">
-                               {(e.series.name || "S").charAt(0)}
-                             </div>
-                           )}
-                           <div className="min-w-0 flex-1">
-                             <Link 
-                               href={`?edit-event=${e.series.id}`} 
-                               className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-neutral-300 transition-colors"
-                             >
-                               {e.series.name}
-                             </Link>
-                             <div className="truncate text-[9px] font-mono font-light text-neutral-500">
-                               {e.series.id}
-                             </div>
-                           </div>
-                         </div>
+                        <div className="flex items-center gap-2 group/series">
+                          {e.series.logo?.public_url ? (
+                            <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-800">
+                              <Image
+                                src={e.series.logo.public_url}
+                                alt=""
+                                fill
+                                className="object-cover"
+                              />
+                            </div>
+                          ) : (
+                            <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-900 flex items-center justify-center text-[10px] font-semibold text-neutral-500 uppercase">
+                              {(e.series.name || "S").charAt(0)}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <Link
+                              href={`?edit-event=${e.series.id}`}
+                              className="block truncate text-sm font-medium underline-offset-2 hover:underline hover:text-neutral-300 transition-colors"
+                            >
+                              {e.series.name}
+                            </Link>
+                            <div className="truncate text-[9px] font-mono font-light text-neutral-500">
+                              {e.series.id}
+                            </div>
+                          </div>
+                        </div>
                       ) : (
                         <span className="text-neutral-500">—</span>
                       )}
                     </td>
 
-                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 truncate group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">{e.venue_name || <span className="text-neutral-500">—</span>}</td>
-                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">{e.city || <span className="text-neutral-500">—</span>}</td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 truncate group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {e.venue_name || (
+                        <span className="text-neutral-500">—</span>
+                      )}
+                    </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                      {e.date ? formatHumanReadableDate(e.date) : <span className="text-neutral-500">—</span>}
+                      {e.city || <span className="text-neutral-500">—</span>}
+                    </td>
+                    <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                      {e.date ? (
+                        formatHumanReadableDate(e.date)
+                      ) : (
+                        <span className="text-neutral-500">—</span>
+                      )}
                     </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                       {e.year || <span className="text-neutral-500">—</span>}
                     </td>
                     <td className="sticky right-0 z-30 min-w-[120px] w-[120px] p-0">
                       <div className="absolute inset-0 flex items-center px-3 py-2 border-l border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                        <span className={`inline-flex items-center px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-widest ${
-                          e.status === "published" ? "bg-green-950/30 text-green-500 border border-green-900/50 -[0_0_10px_rgba(34,197,94,0.1)]" :
-                          e.status === "draft" ? "bg-neutral-900 text-neutral-500 border border-neutral-800" :
-                          "bg-amber-950/30 text-amber-500 border border-amber-900/50"
-                        }`}>
+                        <span
+                          className={`inline-flex items-center px-2 py-0.5 rounded-none text-[10px] font-bold uppercase tracking-widest ${
+                            e.status === "published"
+                              ? "bg-green-950/30 text-green-500 border border-green-900/50 -[0_0_10px_rgba(34,197,94,0.1)]"
+                              : e.status === "draft"
+                                ? "bg-neutral-900 text-neutral-500 border border-neutral-800"
+                                : "bg-amber-950/30 text-amber-500 border border-amber-900/50"
+                          }`}
+                        >
                           {e.status}
                         </span>
                       </div>
                     </td>
                   </tr>
                 ))}
-          </tbody>
-        </table>
+              </tbody>
+            </table>
           </div>
           <AdminTableFooter
-        page={currentPage}
-        totalPages={totalPages}
-        pageSize={pageSize}
-        pageSizeOptions={pageSizeOptions}
-        totalItems={groupedAndSorted.sortedGroupIds.length}
-        customDetails={
-          <>
-            <span>{totalRecords} records</span>
-            <span className="mx-1.5">·</span>
-            <span>{totalEvents} events</span>
-            <span className="mx-1.5">·</span>
-            <span>{totalSeries} series</span>
-          </>
-        }
-        onPageChange={setPage}
-        onPageSizeChange={(nextSize) => { setPageSize(nextSize); setPage(1); }}
-      />
+            page={currentPage}
+            totalPages={totalPages}
+            pageSize={pageSize}
+            pageSizeOptions={pageSizeOptions}
+            totalItems={groupedAndSorted.sortedGroupIds.length}
+            customDetails={
+              <>
+                <span>{totalRecords} records</span>
+                <span className="mx-1.5">·</span>
+                <span>{totalEvents} events</span>
+                <span className="mx-1.5">·</span>
+                <span>{totalSeries} series</span>
+              </>
+            }
+            onPageChange={setPage}
+            onPageSizeChange={(nextSize) => {
+              setPageSize(nextSize);
+              setPage(1);
+            }}
+          />
         </>
       )}
 
