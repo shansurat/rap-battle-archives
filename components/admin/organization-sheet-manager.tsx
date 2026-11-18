@@ -179,6 +179,7 @@ export function OrganizationSheetManager() {
 
     if (result.ok) {
       mutate("admin-organizations");
+      mutate("dropdown-league-options");
       closeSheet();
     }
     return result;

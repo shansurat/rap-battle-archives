@@ -87,7 +87,7 @@ export default function LeagueDropdown({
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
   const [hoveredId, setHoveredId] = useState<string | null>(null);
-  const { data: leagueOptions = [], isLoading: loading } = useLeagueOptions();
+  const { data: leagueOptions = [], isLoading: loading, mutate: revalidateLeagues } = useLeagueOptions();
 
   const filteredLeagueOptions = useMemo(() => {
     const query = search.trim().toLowerCase();
@@ -112,10 +112,7 @@ export default function LeagueDropdown({
     return filtered;
   }, [leagueOptions, search, value]);
 
-  const visibleLeagueOptions = useMemo(
-    () => filteredLeagueOptions.slice(0, 5),
-    [filteredLeagueOptions],
-  );
+  const visibleLeagueOptions = filteredLeagueOptions;
 
   const selectedLeague = leagueOptions.find((organization) => organization.id === value) || null;
 
@@ -126,6 +123,7 @@ export default function LeagueDropdown({
         setOpen(nextOpen);
         if (nextOpen) {
           setSearch("");
+          revalidateLeagues();
         }
       }}
     >
@@ -357,6 +355,6 @@ export function useLeagueOptions() {
         battle_count: battleCounts.get(organization.id) || 0,
       })) as LeagueOption[];
     },
-    { revalidateOnFocus: false, dedupingInterval: 300000 }
+    { revalidateOnFocus: false, dedupingInterval: 10000 }
   );
 }
