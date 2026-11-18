@@ -96,13 +96,21 @@ export function splitBattleSides(title: string): string[] {
 
 export function battleSlugFromTitle(title: string): string {
   const sides = splitBattleSides(title);
-  
-  if (sides.length === 2) {
-    let left = removePartTokens(cleanName(sides[0])).toLowerCase();
-    let right = removePartTokens(cleanName(sides[1])).toLowerCase();
-    left = left.replace(/[^a-z0-9]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-    right = right.replace(/[^a-z0-9]+/g, "-").replace(/-+/g, "-").replace(/^-|-$/g, "");
-    return `${left}-vs-${right}`;
+
+  if (sides.length >= 2) {
+    const cleanedSides = sides
+      .map((s) =>
+        removePartTokens(cleanName(s))
+          .toLowerCase()
+          .replace(/[^a-z0-9]+/g, "-")
+          .replace(/-+/g, "-")
+          .replace(/^-|-$/g, "")
+      )
+      .filter(Boolean);
+
+    if (cleanedSides.length >= 2) {
+      return cleanedSides.join("-vs-");
+    }
   }
 
   let normalized = title.trim().toLowerCase().replace(/&/g, " and ");

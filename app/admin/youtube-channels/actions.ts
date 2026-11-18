@@ -3,6 +3,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getYoutubeChannelDetails, countChannelBattleVideos, getYoutubeVideoDetails, getBatchYoutubeVideoDetails } from "@/lib/youtube";
 import { splitBattleSides } from "@/lib/utils/battle-slug";
+import { isValidBattleVideo } from "@/lib/video-validation";
 import {
   ingestBattleForVideo,
   ingestBattlesForVideos,
@@ -274,7 +275,7 @@ export async function getMissingChannelBattlesAction(
 
     const battleItems = items.filter((item: any) => {
       const title = item.snippet?.title || "";
-      return splitBattleSides(title).length === 2;
+      return isValidBattleVideo(title) && splitBattleSides(title).length >= 2;
     });
 
     if (battleItems.length === 0) {

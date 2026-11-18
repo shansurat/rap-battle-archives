@@ -1958,32 +1958,43 @@ export async function getBattleInitialValuesFromVideoAction(
     let battleName = "";
     const battleSlug = battleSlugFromTitle(battleTitle);
 
-    type ParsedEmcee = { name: string; side: "a" | "b" };
+    type ParsedEmcee = { name: string; side: string };
     const parsedEmcees: ParsedEmcee[] = [];
 
-    if (sides.length === 2) {
-      const sideAEmcees = sides[0]
-        .split(/\s*(?:&|\/|\band\b)\s*/i)
-        .map((n) => normalizeStageName(cleanName(n)))
-        .filter(Boolean);
-      const sideBEmcees = sides[1]
-        .split(/\s*(?:&|\/|\band\b)\s*/i)
-        .map((n) => normalizeStageName(cleanName(n)))
-        .filter(Boolean);
+    if (sides.length >= 2) {
+      const alphabet = "abcdefghijklmnopqrstuvwxyz";
+      const parsedSides = sides.map((sideText) =>
+        sideText
+          .split(/\s*(?:&|\/|\band\b|\+)\s*/i)
+          .map((n) => normalizeStageName(cleanName(n)))
+          .filter(Boolean)
+      );
 
-      if (sideAEmcees.length > 1 || sideBEmcees.length > 1) {
-        match_format = "2v2";
-        sideAEmcees.forEach((name) => parsedEmcees.push({ name, side: "a" }));
-        sideBEmcees.forEach((name) => parsedEmcees.push({ name, side: "b" }));
-        battleName = `${sideAEmcees.join(" & ")} vs ${sideBEmcees.join(" & ")}`;
+      if (parsedSides.length === 2) {
+        const a = parsedSides[0].length;
+        const b = parsedSides[1].length;
+        if (a === 1 && b === 1) match_format = "1v1";
+        else if (a === 2 && b === 2) match_format = "2v2";
+        else if (a === 3 && b === 3) match_format = "3v3";
+        else if (a === 5 && b === 5) match_format = "5v5";
+        else if (a !== b) match_format = "handicap";
+        else match_format = `${a}v${b}`;
+      } else if (parsedSides.length === 3) {
+        match_format = "3way";
       } else {
-        match_format = "1v1";
-        const nameA = normalizeStageName(cleanName(sides[0]));
-        const nameB = normalizeStageName(cleanName(sides[1]));
-        parsedEmcees.push({ name: nameA, side: "a" });
-        parsedEmcees.push({ name: nameB, side: "b" });
-        battleName = `${nameA} vs ${nameB}`;
+        match_format = "royal_rumble";
       }
+
+      parsedSides.forEach((emceeNames, idx) => {
+        const sideKey = alphabet[idx] || `s${idx}`;
+        emceeNames.forEach((name) => parsedEmcees.push({ name, side: sideKey }));
+      });
+
+      const sideLabels = parsedSides.map((s) => s.join(" & ")).filter(Boolean);
+      battleName =
+        parsedSides.length >= 4
+          ? `Royal Rumble: ${sideLabels.join(" vs ")}`
+          : sideLabels.join(" vs ");
     } else {
       battleName = normalizeStageName(cleanName(battleTitle)) || rawTitle;
     }

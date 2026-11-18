@@ -1,38 +1,84 @@
+const EXCLUDED_SUBSTRINGS = [
+  "manual",
+  "instrumental",
+  "details",
+  "anygma machine",
+  "review",
+  "beatbox battle",
+  "sound check",
+  "interview",
+  "pre-battle interview",
+  "post-battle interview",
+  "q&a",
+  "question & answer",
+  "panel",
+  "discussion",
+  "press con",
+  "press conference",
+  "media day",
+  // Reveals, announcements & promo teasers (does NOT exclude "promo" since Promo Battle is valid)
+  "matchup reveal",
+  "match-up reveal",
+  "match up reveal",
+  "battle reveal",
+  "lineup reveal",
+  "card reveal",
+  "poster reveal",
+  "official reveal",
+  "announcement",
+  "face off",
+  "face-off",
+  "faceoff",
+  "call out",
+  "callout",
+  "weigh-in",
+  "weigh in",
+  "trailer",
+  "teaser",
+  "hype video",
+  "battle preview",
+  "matchup preview",
+  "official preview",
+  "countdown",
+  "reaction",
+  "breakdown",
+  "recap",
+  "behind the scenes",
+  "vlog",
+  "podcast",
+];
+
+const EXCLUDED_WORD_REGEX = /\bbts\b/i;
+
 export const isExcludedTitle = (title: string): boolean => {
-  const lowered = title.toLowerCase();
-  
-  if (lowered.includes('process of illumination') || lowered.includes('tryouts highlight')) {
+  const lowered = (title || "").toLowerCase();
+
+  if (lowered.includes("process of illumination") || lowered.includes("tryouts highlight")) {
     return false;
   }
-  
-  return (
-    lowered.includes('manual') ||
-    lowered.includes('instrumental') ||
-    lowered.includes('details') ||
-    lowered.includes('anygma machine') ||
-    lowered.includes('review') ||
-    lowered.includes('beatbox battle') ||
-    lowered.includes('sound check') ||
-    lowered.includes('interview') ||
-    lowered.includes('pre-battle interview') ||
-    lowered.includes('post-battle interview') ||
-    lowered.includes('q&a') ||
-    lowered.includes('question & answer') ||
-    lowered.includes('panel') ||
-    lowered.includes('discussion') ||
-    lowered.includes('press con') ||
-    lowered.includes('press conference') ||
-    lowered.includes('media day')
-  );
+
+  if (EXCLUDED_SUBSTRINGS.some((term) => lowered.includes(term))) {
+    return true;
+  }
+
+  if (EXCLUDED_WORD_REGEX.test(lowered)) {
+    return true;
+  }
+
+  return false;
 };
 
 const BATTLE_TITLE_REGEX = /\bvs\b|\bv\.?s\.?\b|\bversus\b/i;
 
 export const isValidBattleVideo = (title: string): boolean => {
-  const loweredTitle = title.toLowerCase();
+  const loweredTitle = (title || "").toLowerCase();
 
   // 1. Check for Shorts/Reels (must not contain #shorts or reels)
-  if (loweredTitle.includes('#shorts') || loweredTitle.includes('reels') || loweredTitle.includes('shorts')) {
+  if (
+    loweredTitle.includes("#shorts") ||
+    loweredTitle.includes("reels") ||
+    loweredTitle.includes("shorts")
+  ) {
     return false;
   }
 
@@ -40,7 +86,11 @@ export const isValidBattleVideo = (title: string): boolean => {
   if (isExcludedTitle(title)) return false;
 
   // 3. Check Inclusions
-  if (BATTLE_TITLE_REGEX.test(title) || loweredTitle.includes('process of illumination') || loweredTitle.includes('tryouts highlight')) {
+  if (
+    BATTLE_TITLE_REGEX.test(title) ||
+    loweredTitle.includes("process of illumination") ||
+    loweredTitle.includes("tryouts highlight")
+  ) {
     return true;
   }
 

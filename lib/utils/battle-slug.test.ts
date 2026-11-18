@@ -7,6 +7,7 @@ import {
   battleSlugFromTitle, 
   generateCandidateSlugs 
 } from './battle-slug';
+import { isValidBattleVideo } from '../video-validation';
 
 describe('battle-slug utils', () => {
 
@@ -88,11 +89,24 @@ describe('battle-slug utils', () => {
       const sides = splitBattleSides("Dizaster vs Oxxxymiron, KOTD World Domination");
       expect(sides).toEqual(["Dizaster", "Oxxxymiron"]);
     });
+
+    it('splits 3-way and 5-way Royal Rumble titles cleanly', () => {
+      expect(
+        splitBattleSides("ABL GroundZero: Ayedehart vs Devious vs EL GRUNGGE vs RonRookie vs Wisworldwide")
+      ).toEqual(["Ayedehart", "Devious", "EL GRUNGGE", "RonRookie", "Wisworldwide"]);
+      expect(splitBattleSides("FlipTop - A vs B vs C")).toEqual(["A", "B", "C"]);
+    });
   });
 
   describe('battleSlugFromTitle', () => {
     it('generates a clean slug for a standard vs title', () => {
       expect(battleSlugFromTitle("Dizaster vs Oxxxymiron")).toBe("dizaster-vs-oxxxymiron");
+    });
+
+    it('generates a clean slug for 3-way and 5-way Royal Rumble titles', () => {
+      expect(
+        battleSlugFromTitle("ABL GroundZero: Ayedehart vs Devious vs EL GRUNGGE vs RonRookie vs Wisworldwide")
+      ).toBe("ayedehart-vs-devious-vs-el-grungge-vs-ronrookie-vs-wisworldwide");
     });
 
     it('handles special characters and lowercasing', () => {
@@ -119,6 +133,22 @@ describe('battle-slug utils', () => {
       expect(res.slugs).toContain("dizaster-vs-oxxxymiron-2");
       expect(res.slugs).toContain("oxxxymiron-vs-dizaster");
       expect(res.partIndex).toBe(1);
+    });
+  });
+
+  describe('isValidBattleVideo', () => {
+    it('accepts multi-way Royal Rumbles and real Promo Battles', () => {
+      expect(
+        isValidBattleVideo("ABL GroundZero: Ayedehart vs Devious vs EL GRUNGGE vs RonRookie vs Wisworldwide")
+      ).toBe(true);
+      expect(isValidBattleVideo("FlipTop - Loonie vs Abra (Promo Battle)")).toBe(true);
+    });
+
+    it('rejects matchup reveals, teasers, face-offs, and trailers', () => {
+      expect(isValidBattleVideo("ABL UNCHAINED: Matchup Reveal | Jonas vs AKT")).toBe(false);
+      expect(isValidBattleVideo("FlipTop - Loonie vs Tipsy D Official Trailer")).toBe(false);
+      expect(isValidBattleVideo("Face-Off: Jonas vs AKT")).toBe(false);
+      expect(isValidBattleVideo("Battle Announcement: A vs B")).toBe(false);
     });
   });
 
