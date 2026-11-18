@@ -330,6 +330,15 @@ export function PosterBattleForm({
                     </div>
 
                     <div className="flex items-center gap-1.5 flex-wrap">
+                      {selectedCandidate.status === "draft" &&
+                        (activeBattle.status || "published") === "published" && (
+                          <span
+                            title="This existing draft battle will be promoted to Published when you save"
+                            className="px-1.5 py-0.5 text-[9px] font-mono uppercase bg-emerald-950/40 border border-emerald-800/60 text-emerald-300"
+                          >
+                            Draft → Publish
+                          </span>
+                        )}
                       {selectedCandidate.has_video && (
                         <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-mono uppercase bg-neutral-900 border border-neutral-800 text-neutral-300">
                           <Film size={10} /> Video

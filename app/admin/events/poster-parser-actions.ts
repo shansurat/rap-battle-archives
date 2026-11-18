@@ -1182,6 +1182,7 @@ export async function bulkCreateEventFromPosterAction(
             `
             id,
             event_id,
+            status,
             poster_id,
             division_id,
             host_id,
@@ -1221,6 +1222,12 @@ export async function bulkCreateEventFromPosterAction(
         }
         if (!existingBattleRow.poster_id && posterImageId) {
           updates.poster_id = posterImageId;
+        }
+        // Promote linked draft battles to published when event/battle target status is published
+        // (never overwrites intentionally "unlisted" battles).
+        const targetBattleStatus = b.status || event.status || "published";
+        if (existingBattleRow.status === "draft" && targetBattleStatus === "published") {
+          updates.status = "published";
         }
 
         if (Object.keys(updates).length > 0) {
