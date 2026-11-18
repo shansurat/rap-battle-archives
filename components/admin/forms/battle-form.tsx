@@ -98,7 +98,11 @@ export default function BattleForm({
           }]
         : [],
       cover_image: initialValues.cover_image || { alt_text: "", caption: "", credit: "", source_url: "", public_url: "" },
-      participants: initialValues.participants || [],
+      participants: (initialValues.participants || []).map((p) => ({
+        ...p,
+        emcee_id: p.emcee_id || "",
+        guest_name: p.guest_name ?? null,
+      })),
       youtube_parts: [...(initialValues.youtube_parts || [])].sort((a, b) => (a.part_index || 0) - (b.part_index || 0)),
       battle_judgments: initialValues.battle_judgments || [],
     },
@@ -165,6 +169,7 @@ export default function BattleForm({
           if (p.emcee_id) {
             return emceeNames[p.emcee_id] || "Unknown Emcee";
           }
+          if (p.guest_name) return p.guest_name;
           return "Unknown Emcee";
         })
         .filter(Boolean)
@@ -189,7 +194,7 @@ export default function BattleForm({
     const sideStrings = sides.map(side =>
       participantsList
         .filter((p) => p.team_side === side)
-        .map((p) => p.billed_as || (p.emcee_id ? emceeNames[p.emcee_id] : null) || "")
+        .map((p) => p.billed_as || (p.emcee_id ? emceeNames[p.emcee_id] : null) || p.guest_name || "")
         .filter(Boolean)
         .join(" / ")
     );

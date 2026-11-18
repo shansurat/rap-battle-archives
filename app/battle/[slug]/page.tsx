@@ -40,6 +40,7 @@ const getBattleBySlug = cache(async (slug: string) => {
         id,
         team_side,
         billed_as,
+        guest_name,
         is_unofficial,
         emcee:emcee_id(id, stage_name, slug, avatar_id, avatar:avatar_id(*)),
         battle_participant_crews(
@@ -371,7 +372,7 @@ export async function generateMetadata(
   const teams = participants.reduce((acc: any, p: any) => {
     const side = p.team_side || "1";
     if (!acc[side]) acc[side] = [];
-    acc[side].push(p.billed_as || p.emcee?.stage_name || "");
+    acc[side].push(p.billed_as || p.emcee?.stage_name || p.guest_name || "");
     return acc;
   }, {});
 
@@ -403,7 +404,7 @@ export async function generateMetadata(
   else if (winnersArray.length > 0) {
     const winners = participants.filter((p: any) => winnersArray.includes(p.team_side) && !p.is_unofficial);
     if (winners.length > 0) {
-      winnerDisplay = winners.map((w: any) => w.billed_as || w.emcee?.stage_name || "Unknown").join(" / ");
+      winnerDisplay = winners.map((w: any) => w.billed_as || w.emcee?.stage_name || w.guest_name || "Unknown").join(" / ");
     }
   }
   if (!winnerDisplay) winnerDisplay = scoreDisplay ? "Draw" : "Unjudged";
@@ -441,7 +442,7 @@ export async function generateMetadata(
     if (p.is_unofficial) return;
     const side = p.team_side;
     if (!officialTeams[side]) officialTeams[side] = [];
-    officialTeams[side].push(p.billed_as || p.emcee?.stage_name || "Unknown");
+    officialTeams[side].push(p.billed_as || p.emcee?.stage_name || p.guest_name || "Unknown");
   });
 
   const teamNamesLists = Object.keys(officialTeams).sort().map(side => officialTeams[side]);

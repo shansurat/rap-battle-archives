@@ -91,7 +91,8 @@ export interface BulkPosterBattlePayload {
     source_url?: string | null;
   }>;
   participants: Array<{
-    emcee_id: string;
+    emcee_id?: string | null;
+    guest_name?: string | null;
     team_side: string;
     billed_as?: string | null;
     representing_organization_id?: string | null;
@@ -1537,10 +1538,11 @@ export async function bulkCreateEventFromPosterAction(
       // Insert participants with their respective team_side ("a", "b", "c", "d", etc.)
       if (Array.isArray(b.participants) && b.participants.length > 0) {
         const participantRows = b.participants
-          .filter((p) => p.emcee_id)
+          .filter((p) => p.emcee_id || (p.guest_name && p.guest_name.trim()))
           .map((p) => ({
             battle_id: createdBattle.id,
-            emcee_id: p.emcee_id,
+            emcee_id: p.emcee_id || null,
+            guest_name: p.emcee_id ? null : p.guest_name?.trim() || null,
             team_side: p.team_side || "a",
             billed_as: p.billed_as || null,
             representing_organization_id: p.representing_organization_id || null,

@@ -1217,7 +1217,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       },
       battles: matchups.map((m, i) => {
         const participants: Array<{
-          emcee_id: string;
+          emcee_id: string | null;
+          guest_name?: string | null;
           team_side: string;
           billed_as?: string;
           representing_organization_id?: string | null;
@@ -1229,10 +1230,21 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
             if (p.emcee_id) {
               participants.push({
                 emcee_id: p.emcee_id,
+                guest_name: null,
                 team_side: side.team_side,
                 billed_as: p.billed_as || p.raw_name,
                 representing_organization_id: p.representing_organization_id || null,
                 is_unofficial: Boolean(p.is_unofficial),
+              });
+            } else if (p.is_guest && (p.guest_name?.trim() || p.billed_as?.trim())) {
+              const gName = (p.guest_name || p.billed_as || "").trim();
+              participants.push({
+                emcee_id: null,
+                guest_name: gName,
+                team_side: side.team_side,
+                billed_as: p.billed_as?.trim() || gName,
+                representing_organization_id: p.representing_organization_id || null,
+                is_unofficial: p.is_unofficial ?? true,
               });
             }
           });
@@ -1330,7 +1342,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       );
 
       mutate("admin-events");
-      mutate("admin-battles-v3");
+      mutate("admin-battles-v5");
 
       if (onSuccess) {
         onSuccess(res.data.parentEventId);
@@ -1358,7 +1370,11 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       return (
         acc +
         m.sides.reduce(
-          (sAcc, s) => sAcc + s.participants.filter((p) => Boolean(p.emcee_id)).length,
+          (sAcc, s) =>
+            sAcc +
+            s.participants.filter(
+              (p) => Boolean(p.emcee_id) || Boolean(p.is_guest && (p.guest_name?.trim() || p.billed_as?.trim()))
+            ).length,
           0
         )
       );

@@ -61,6 +61,7 @@ const getEventBySlug = cache(async (slug: string) => {
         battle_participants (
           team_side,
           billed_as,
+          guest_name,
           emcee:emcees(id, stage_name, slug)
         )
       )

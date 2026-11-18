@@ -62,7 +62,8 @@ Deno.serve(async (req) => {
 
     const { count: bpCount, error: bpCountError } = await supabase
       .from("battle_participants")
-      .select("*", { count: "exact", head: true });
+      .select("*", { count: "exact", head: true })
+      .not("emcee_id", "is", null);
 
     if (bpCountError) throw bpCountError;
     
@@ -74,7 +75,8 @@ Deno.serve(async (req) => {
         bpPromises.push(
           supabase
             .from("battle_participants")
-            .select("emcee_id, team_side, is_unofficial, battle:battle_id(id, winner, match_format, is_tryout, tournament_battles(tournament_id, stage), battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at, view_count)))")
+            .select("emcee_id, team_side, is_unofficial, battle:battle_id(id, winner, match_format, is_tryout, is_promo, tournament_battles(tournament_id, stage), battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at, view_count)))")
+            .not("emcee_id", "is", null)
             .range(i * SUPABASE_PAGE_SIZE, (i + 1) * SUPABASE_PAGE_SIZE - 1)
         );
       }
@@ -119,7 +121,11 @@ Deno.serve(async (req) => {
               totalViews.set(row.emcee_id, (totalViews.get(row.emcee_id) || 0) + battleViews);
             }
             const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
-            if (!row.is_unofficial && !battle.is_tryout) {
+            const isNonCompetitive =
+              Boolean(battle.is_tryout) ||
+              Boolean(battle.is_promo) ||
+              winnersArray.includes("Unjudged");
+            if (!row.is_unofficial && !isNonCompetitive) {
               const is1v1 = battle.match_format === '1v1';
               if (winnersArray.includes(row.team_side) || winnersArray.includes('Draw')) {
                 winCounts.set(row.emcee_id, (winCounts.get(row.emcee_id) || 0) + 1);

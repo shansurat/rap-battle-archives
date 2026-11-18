@@ -52,7 +52,7 @@ export function PublicTournamentBracket({
 
         const formatTitle = (participants: any[]) => {
           if (participants.length === 0) return "";
-          return participants.map((p: any) => p.billed_as || p.emcee?.stage_name || "Unknown").join(" & ");
+          return participants.map((p: any) => p.billed_as || p.emcee?.stage_name || p.guest_name || "Unknown").join(" & ");
         };
 
         const winnersArray = Array.isArray(b.winner) ? b.winner : (b.winner ? [b.winner] : []);

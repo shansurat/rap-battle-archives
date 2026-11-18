@@ -106,7 +106,7 @@ export function BattleSheetManager() {
     try {
       const res = await deleteBattleAction(editId);
       if (res.ok) {
-        mutate("admin-battles-v3");
+        mutate("admin-battles-v5");
         mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
         closeSheet();
       } else {
@@ -450,7 +450,7 @@ export function BattleSheetManager() {
                     const res = isAdding ? await createBattleAction(formData) : await updateBattleAction(formData);
                     if (res.ok) {
                       if (isAdding && res.id) {
-                        mutate("admin-battles-v3");
+                        mutate("admin-battles-v5");
                         mutate("admin-youtube-videos");
                         if (fromVideoId) {
                           mutate(`video-referring-battles-${fromVideoId}`);
@@ -465,10 +465,10 @@ export function BattleSheetManager() {
                       } else {
                         const updatedBattle = res.data;
                         if (updatedBattle) {
-                          // Clear needs_review status on linked youtube_videos if all participants are now linked
+                          // Clear needs_review status on linked youtube_videos if all participants are now linked or marked as guest
                           if (videoNotice && editId) {
                             const hasUnlinked = (updatedBattle.participants || []).some(
-                              (p: any) => !p.emcee_id
+                              (p: any) => !p.emcee_id && !p.guest_name
                             );
                             if (!hasUnlinked) {
                               const sb = createClient();
@@ -484,7 +484,7 @@ export function BattleSheetManager() {
 
                           // 1. Update in-memory SWR cache directly without triggering full 1,440-row refetch
                           mutate(
-                            "admin-battles-v3",
+                            "admin-battles-v5",
                             (current: any) => {
                               if (!current) return current;
                               return current.map((b: any) => (b.id === editId ? updatedBattle : b));

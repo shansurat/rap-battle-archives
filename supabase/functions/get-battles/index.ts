@@ -46,6 +46,7 @@ export const BATTLES_SELECT = `
   battle_participants(
     team_side,
     billed_as,
+    guest_name,
     is_unofficial,
     emcee_id,
     representing_organization_id
@@ -187,9 +188,10 @@ Deno.serve(async (req) => {
           billedAs: participant.billed_as || null,
           isWinner: Array.isArray(row.winner) ? row.winner.includes(participant.team_side) : false,
           isDraw: Array.isArray(row.winner) ? row.winner.includes('Draw') : false,
-          emceeName: emcee?.stage_name || null,
+          emceeName: emcee?.stage_name || participant.guest_name || null,
           emceeSlug: emcee?.slug || null,
           emceeAvatar: avatarImg?.public_url || null,
+          isGuest: !participant.emcee_id,
           organizationName: participantOrg?.name || null,
           representing_organization_id: participant.representing_organization_id || null,
           is_unofficial: Boolean(participant.is_unofficial),

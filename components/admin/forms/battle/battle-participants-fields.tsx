@@ -175,25 +175,95 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
               <div className="space-y-3">
                 {sideParticipants.map((sp) => {
                   const currentEmceeId = watch(`participants.${sp.index}.emcee_id`);
+                  const currentGuestName = watch(`participants.${sp.index}.guest_name`);
                   const currentBilledAs = watch(`participants.${sp.index}.billed_as`);
-                  const isUnlinked = !currentEmceeId && !!currentBilledAs?.trim();
+                  const isGuestMode = !currentEmceeId && typeof currentGuestName === "string";
+                  const isUnlinked = !currentEmceeId && !isGuestMode && !!currentBilledAs?.trim();
+                  const isUnofficial =
+                    (watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true ||
+                    String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true";
 
                   return (
                     <div key={sp.field.id} className="space-y-1.5">
-                      <div className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
+                      <div className="grid grid-cols-1 sm:grid-cols-[1.15fr,1fr,1.1fr,auto,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
                         <div className="space-y-1.5">
-                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">Emcee</Label>
-                          <EmceeDropdown
-                            value={watch(`participants.${sp.index}.emcee_id`) || ""}
-                            onValueChange={(val) => setValue(`participants.${sp.index}.emcee_id`, val, { shouldDirty: true })}
-                            onSelectOption={(emcee) => {
-                              if (emcee) {
-                                setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
-                                setValue(`participants.${sp.index}.billed_as`, emcee.stage_name || "", { shouldDirty: true });
+                          <div className="flex items-center justify-between gap-2 px-1">
+                            <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">
+                              {isGuestMode ? "Guest / Stand-In" : "Emcee"}
+                            </Label>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                if (isGuestMode) {
+                                  setValue(`participants.${sp.index}.guest_name`, null, { shouldDirty: true });
+                                } else {
+                                  const fallbackName = (currentBilledAs || "").trim() || "Crowd";
+                                  setValue(`participants.${sp.index}.emcee_id`, "", { shouldDirty: true });
+                                  setValue(`participants.${sp.index}.guest_name`, fallbackName, { shouldDirty: true });
+                                  if (!currentBilledAs?.trim()) {
+                                    setValue(`participants.${sp.index}.billed_as`, fallbackName, { shouldDirty: true });
+                                  }
+                                  setValue(`participants.${sp.index}.is_unofficial`, true, { shouldDirty: true });
+                                }
+                              }}
+                              className={cn(
+                                "text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 border rounded-none transition-colors",
+                                isGuestMode
+                                  ? "border-amber-600/60 bg-amber-950/30 text-amber-300 hover:bg-amber-950/50"
+                                  : "border-neutral-800 bg-black text-neutral-500 hover:text-neutral-200 hover:border-neutral-600"
+                              )}
+                              title={
+                                isGuestMode
+                                  ? "Switch back to selecting a registered Emcee"
+                                  : "Use an unregistered Guest / Crowd stand-in (no Emcee record created)"
                               }
-                            }}
-                            triggerClassName="h-9 bg-black border-neutral-800"
-                          />
+                            >
+                              {isGuestMode ? "Guest ✓" : "Use Guest"}
+                            </button>
+                          </div>
+
+                          {isGuestMode ? (
+                            <>
+                              <Input
+                                list={`guest-presets-${sp.field.id}`}
+                                placeholder="e.g. Crowd, Random Stand-in..."
+                                className="h-9 text-xs bg-black border-amber-500/40 focus:border-amber-400 transition-colors rounded-none"
+                                value={currentGuestName || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  setValue(`participants.${sp.index}.emcee_id`, "", { shouldDirty: true });
+                                  setValue(`participants.${sp.index}.guest_name`, val, { shouldDirty: true });
+                                  if (!currentBilledAs?.trim() || currentBilledAs === currentGuestName) {
+                                    setValue(`participants.${sp.index}.billed_as`, val, { shouldDirty: true });
+                                  }
+                                }}
+                              />
+                              <datalist id={`guest-presets-${sp.field.id}`}>
+                                <option value="Crowd" />
+                                <option value="Random Stand-in" />
+                                <option value="Guest Emcee" />
+                                <option value="No-Show / Solo" />
+                              </datalist>
+                            </>
+                          ) : (
+                            <EmceeDropdown
+                              value={currentEmceeId || ""}
+                              onValueChange={(val) => {
+                                setValue(`participants.${sp.index}.emcee_id`, val, { shouldDirty: true });
+                                if (val) {
+                                  setValue(`participants.${sp.index}.guest_name`, null, { shouldDirty: true });
+                                }
+                              }}
+                              onSelectOption={(emcee) => {
+                                if (emcee) {
+                                  setEmceeNames((prev) => ({ ...prev, [emcee.id]: emcee.stage_name || "" }));
+                                  setValue(`participants.${sp.index}.guest_name`, null, { shouldDirty: true });
+                                  setValue(`participants.${sp.index}.billed_as`, emcee.stage_name || "", { shouldDirty: true });
+                                }
+                              }}
+                              triggerClassName="h-9 bg-black border-neutral-800"
+                            />
+                          )}
                         </div>
 
                         <div className="space-y-1.5">
@@ -202,7 +272,7 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
                             placeholder="Stage name..."
                             className="h-9 text-xs bg-black border-neutral-800 focus:border-purple-500/50 transition-colors"
                             {...register(`participants.${sp.index}.billed_as`)}
-                            value={watch(`participants.${sp.index}.billed_as`) || ""}
+                            value={currentBilledAs || ""}
                           />
                         </div>
 
@@ -221,21 +291,19 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
                             type="button"
                             onClick={(e) => {
                               e.preventDefault();
-                              const current = watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial;
-                              const isCurrentlyUnofficial = current === true || String(current) === "true";
-                              setValue(`participants.${sp.index}.is_unofficial`, !isCurrentlyUnofficial, { shouldDirty: true });
+                              setValue(`participants.${sp.index}.is_unofficial`, !isUnofficial, { shouldDirty: true });
                             }}
                             className={cn(
                               "flex items-center justify-center h-8 px-3 rounded-none border transition-all text-[9px] font-bold uppercase tracking-widest",
-                              (watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true"
-                                ? "bg-neutral-900 border-neutral-800 text-neutral-600 hover:text-neutral-400 hover:border-neutral-700"
+                              isUnofficial
+                                ? "bg-neutral-900 border-neutral-800 text-neutral-500 hover:text-neutral-300 hover:border-neutral-700"
                                 : "bg-purple-500/10 border-purple-500/40 text-purple-400"
                             )}
                             title="Toggle participant official status"
                           >
-                            {(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true" ? "Unofficial" : "Official"}
+                            {isUnofficial ? "Unofficial" : "Official"}
                           </button>
-                          <input type="hidden" {...register(`participants.${sp.index}.is_unofficial`)} value={String((watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === true || String(watch(`participants.${sp.index}.is_unofficial`) ?? sp.field.is_unofficial) === "true")} />
+                          <input type="hidden" {...register(`participants.${sp.index}.is_unofficial`)} value={String(isUnofficial)} />
                         </div>
 
                         <div className="flex items-center justify-end pb-0.5">
@@ -265,40 +333,77 @@ export function BattleParticipantsFields({ emceeNames, setEmceeNames }: BattlePa
                               No archive record linked for &ldquo;{currentBilledAs}&rdquo;
                             </span>
                           </div>
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={creatingIndex === sp.index}
-                            onClick={() => handleCreateDraftEmcee(sp.index, currentBilledAs || "")}
-                            className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none shrink-0 transition-colors"
-                          >
-                            {creatingIndex === sp.index ? (
-                              <Loader2 className="h-3 w-3 animate-spin mr-1.5" />
-                            ) : (
-                              <Plus className="h-3 w-3 mr-1.5" />
-                            )}
-                            Create as Draft Emcee
-                          </Button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                const name = (currentBilledAs || "").trim() || "Crowd";
+                                setValue(`participants.${sp.index}.emcee_id`, "", { shouldDirty: true });
+                                setValue(`participants.${sp.index}.guest_name`, name, { shouldDirty: true });
+                                setValue(`participants.${sp.index}.is_unofficial`, true, { shouldDirty: true });
+                              }}
+                              className="h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider border-amber-600/60 bg-amber-950/30 text-amber-200 hover:bg-amber-950/60 hover:text-white rounded-none transition-colors"
+                            >
+                              Set as Guest
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={creatingIndex === sp.index}
+                              onClick={() => handleCreateDraftEmcee(sp.index, currentBilledAs || "")}
+                              className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none shrink-0 transition-colors"
+                            >
+                              {creatingIndex === sp.index ? (
+                                <Loader2 className="h-3 w-3 animate-spin mr-1.5" />
+                              ) : (
+                                <Plus className="h-3 w-3 mr-1.5" />
+                              )}
+                              Create as Draft Emcee
+                            </Button>
+                          </div>
                         </div>
                       )}
                     </div>
                   );
                 })}
 
-                <Button
-                  type="button"
-                  variant="outline"
-                  className="w-full h-10 border-dashed border-neutral-800 bg-transparent text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/50 hover:border-neutral-700 transition-all group/add"
-                  onClick={() => appendParticipant({
-                    emcee_id: "",
-                    team_side: side,
-                    billed_as: "",
-                    representing_organization_id: null
-                  })}
-                >
-                  <Plus size={14} className="mr-2 text-neutral-600 group-hover/add:text-neutral-400" />
-                  Add Participant to Side {side.toUpperCase()}
-                </Button>
+                <div className="grid grid-cols-1 sm:grid-cols-[1fr,auto] gap-2">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="w-full h-10 border-dashed border-neutral-800 bg-transparent text-[10px] font-bold uppercase tracking-widest text-neutral-500 hover:text-neutral-300 hover:bg-neutral-900/50 hover:border-neutral-700 transition-all group/add rounded-none"
+                    onClick={() => appendParticipant({
+                      emcee_id: "",
+                      guest_name: null,
+                      team_side: side,
+                      billed_as: "",
+                      representing_organization_id: null,
+                      is_unofficial: false,
+                    })}
+                  >
+                    <Plus size={14} className="mr-2 text-neutral-600 group-hover/add:text-neutral-400" />
+                    Add Emcee to Side {side.toUpperCase()}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-10 px-4 border-dashed border-neutral-800 bg-transparent text-[10px] font-bold uppercase tracking-widest text-amber-500/80 hover:text-amber-300 hover:bg-amber-950/20 hover:border-amber-700/60 transition-all rounded-none"
+                    onClick={() => appendParticipant({
+                      emcee_id: "",
+                      guest_name: "Crowd",
+                      team_side: side,
+                      billed_as: "Crowd",
+                      representing_organization_id: null,
+                      is_unofficial: true,
+                    })}
+                    title="Add an unregistered Guest / Crowd / Stand-in opponent without creating an Emcee record"
+                  >
+                    <Plus size={14} className="mr-1.5" />
+                    Add Guest
+                  </Button>
+                </div>
               </div>
             </div>
           );

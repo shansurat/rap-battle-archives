@@ -54,6 +54,8 @@ export interface StagedParticipant {
   raw_name: string;
   emcee_id: string;
   emcee_name: string;
+  is_guest?: boolean;
+  guest_name?: string;
   billed_as?: string;
   representing_organization_id?: string | null;
   is_unofficial?: boolean;
@@ -117,7 +119,7 @@ export function getStagedBattleTitle(battle: StagedMatchup): string {
   const sideNames = battle.sides
     .map((s) =>
       s.participants
-        .map((p) => p.emcee_name || p.raw_name)
+        .map((p) => p.billed_as || p.emcee_name || p.guest_name || p.raw_name)
         .filter(Boolean)
         .join(" & ")
     )

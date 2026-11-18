@@ -17,7 +17,7 @@ export const battleSelectQuery = `
   tournament_battles(stage, tournament_id, tournament:tournaments(id, name, slug, year)),
   division:divisions(id, name),
   host:emcees(id, stage_name),
-  battle_participants(id, emcee_id, team_side, billed_as, representing_organization_id, is_unofficial, emcee:emcees(id, stage_name, real_name, slug)),
+  battle_participants(id, emcee_id, guest_name, team_side, billed_as, representing_organization_id, is_unofficial, emcee:emcees(id, stage_name, real_name, slug)),
   battle_youtube_parts(id, youtube_video_id, part_index, part_label, timestamp_start, timestamp_end, youtube_video:youtube_videos(id, youtube_id, youtube_title, duration_seconds, published_at, channel:youtube_channel_id(id, channel_title, thumbnail_url, organization:organizations(id, name, slug, logo_image:logo_id(public_url))))),
   battle_judgments(id, voted_for_team, judge_id, sort_order, judge:judges(id, guest_name, emcee_id, emcee:emcees(id, stage_name))),
   poster:images!poster_id(id, public_url, alt_text, caption, credit, source_url),
@@ -36,11 +36,12 @@ export function mapBattleRow(row: any): BattleRow {
 
   const participants = (row.battle_participants || []).map((p: any) => ({
     id: p.id,
-    emcee_id: p.emcee_id,
+    emcee_id: p.emcee_id || null,
+    guest_name: p.guest_name || null,
     team_side: p.team_side,
     representing_organization_id: p.representing_organization_id,
     billed_as: p.billed_as,
-    emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || "Unknown Emcee",
+    emcee_name: p.billed_as || p.emcee?.stage_name || p.emcee?.real_name || p.guest_name || "Guest",
     emcee_slug: p.emcee?.slug || null,
     is_unofficial: Boolean(p.is_unofficial),
   }));

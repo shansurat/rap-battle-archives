@@ -211,18 +211,11 @@ export function OverviewTab({
                       ? "group-hover:bg-red-500/20 group-hover:text-red-400"
                       : "group-hover:bg-muted group-hover:text-foreground";
 
-                  return (
-                    <Link
-                      key={pIdx}
-                      href={`/emcee/${p.emcee?.slug}`}
-                      onMouseEnter={() => setHoveredTeam(tIdx)}
-                      onMouseLeave={() => setHoveredTeam(null)}
-                      className={cn(
-                        "group relative flex items-center gap-4 p-4 rounded-md transition-all cursor-pointer border border-transparent",
-                        cardHoverClasses,
-                        teamBgClass
-                      )}
-                    >
+                  const displayName = p.billed_as || p.emcee?.stage_name || p.guest_name || "Guest";
+                  const isGuestParticipant = !p.emcee?.slug;
+
+                  const cardInner = (
+                    <>
                       <div className={cn(
                         "relative w-14 h-14 flex-shrink-0 rounded-sm overflow-hidden bg-black/50 transition-colors",
                         p.emcee?.avatar?.storage_path && "border border-border"
@@ -230,7 +223,7 @@ export function OverviewTab({
                         {p.emcee?.avatar?.storage_path ? (
                           <Image
                             src={getStorageUrl(p.emcee.avatar.storage_path)}
-                            alt={p.emcee.stage_name}
+                            alt={p.emcee.stage_name || displayName}
                             fill
                             className="object-cover transition-transform duration-300 group-hover:scale-105"
                           />
@@ -239,7 +232,7 @@ export function OverviewTab({
                             "w-full h-full flex items-center justify-center text-muted-foreground/30 text-xl font-black uppercase transition-colors",
                             avatarTintClasses
                           )}>
-                            {(p.billed_as || p.emcee?.stage_name || "?").charAt(0)}
+                            {displayName.charAt(0)}
                           </div>
                         )}
                       </div>
@@ -248,16 +241,26 @@ export function OverviewTab({
                           <div className="flex items-center gap-1.5 min-w-0">
                             <span className={cn(
                               "text-base font-bold text-foreground truncate transition-colors tracking-tight",
-                              nameTintClasses
+                              !isGuestParticipant && nameTintClasses
                             )}>
-                              {p.billed_as || p.emcee?.stage_name}
+                              {displayName}
                             </span>
                             {isWinner && (
                               <Trophy className="w-3.5 h-3.5 text-yellow-500 shrink-0" />
                             )}
+                            {isGuestParticipant && (
+                              <span className="text-[8px] font-bold font-mono text-muted-foreground uppercase tracking-widest bg-background border border-border/50 px-1.5 py-0.5 rounded-sm shrink-0">
+                                Guest
+                              </span>
+                            )}
+                            {p.is_unofficial && (
+                              <span className="text-[8px] font-bold font-mono text-muted-foreground uppercase tracking-widest bg-background border border-border/50 px-1.5 py-0.5 rounded-sm shrink-0">
+                                Unofficial
+                              </span>
+                            )}
                           </div>
                         </div>
-                        {p.billed_as && p.billed_as !== p.emcee?.stage_name && (
+                        {p.billed_as && p.emcee?.stage_name && p.billed_as !== p.emcee.stage_name && (
                           <div className="text-[10px] text-muted-foreground italic truncate mt-0.5">
                             Billed as {p.billed_as}
                           </div>
@@ -272,6 +275,38 @@ export function OverviewTab({
                           </div>
                         )}
                       </div>
+                    </>
+                  );
+
+                  if (isGuestParticipant) {
+                    return (
+                      <div
+                        key={pIdx}
+                        onMouseEnter={() => setHoveredTeam(tIdx)}
+                        onMouseLeave={() => setHoveredTeam(null)}
+                        className={cn(
+                          "group relative flex items-center gap-4 p-4 rounded-md transition-all border border-transparent",
+                          teamBgClass
+                        )}
+                      >
+                        {cardInner}
+                      </div>
+                    );
+                  }
+
+                  return (
+                    <Link
+                      key={pIdx}
+                      href={`/emcee/${p.emcee.slug}`}
+                      onMouseEnter={() => setHoveredTeam(tIdx)}
+                      onMouseLeave={() => setHoveredTeam(null)}
+                      className={cn(
+                        "group relative flex items-center gap-4 p-4 rounded-md transition-all cursor-pointer border border-transparent",
+                        cardHoverClasses,
+                        teamBgClass
+                      )}
+                    >
+                      {cardInner}
                     </Link>
                   );
                 })}

@@ -121,6 +121,7 @@ export function BattleContent({
           id,
           team_side,
           billed_as,
+          guest_name,
           is_unofficial,
           emcee:emcee_id(id, stage_name, slug, avatar_id, avatar:avatar_id(*)),
           battle_participant_crews(
@@ -578,7 +579,7 @@ export function BattleContent({
       const participants = battle.battle_participants || [];
       const winners = participants.filter((p: any) => winnersArray.includes(p.team_side) && !p.is_unofficial);
       if (winners.length > 0) {
-        return winners.map((w: any) => w.billed_as || w.emcee?.stage_name || "Unknown").join(" / ");
+        return winners.map((w: any) => w.billed_as || w.emcee?.stage_name || w.guest_name || "Unknown").join(" / ");
       }
     }
     return scoreDisplay ? "Draw" : "Unjudged";
@@ -625,7 +626,9 @@ export function BattleContent({
 
     // Filter out unofficial participants for the narrative text
     const officialTeamList = teamList.map((t: any) => t.filter((p: any) => !p.is_unofficial));
-    const teamNamesLists = officialTeamList.map((t: any) => t.map((p: any) => p.billed_as || p.emcee?.stage_name || "Unknown"));
+    const teamNamesLists = officialTeamList
+      .map((t: any) => t.map((p: any) => p.billed_as || p.emcee?.stage_name || p.guest_name || "Unknown"))
+      .filter((names: string[]) => names.length > 0);
 
     let formattedMatchup = "";
     if (teamNamesLists.length === 2) {

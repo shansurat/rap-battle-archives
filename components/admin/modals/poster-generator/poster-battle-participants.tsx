@@ -186,39 +186,106 @@ export function PosterBattleParticipants({
               {/* Participants Rows */}
               <div className="space-y-3">
                 {side.participants.map((p, pIdx) => {
-                  const billedAs = p.billed_as ?? p.raw_name ?? "";
-                  const isUnlinked = !p.emcee_id && Boolean(billedAs.trim());
+                  const isGuest = Boolean(p.is_guest);
+                  const billedAs = p.billed_as ?? (isGuest ? p.guest_name : p.raw_name) ?? "";
+                  const isUnlinked = !isGuest && !p.emcee_id && Boolean(billedAs.trim());
 
                   return (
                     <div key={pIdx} className="space-y-1.5">
-                      <div className="grid grid-cols-1 sm:grid-cols-[1fr,1fr,1.2fr,auto,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
-                        {/* 1. Emcee */}
+                      <div className="grid grid-cols-1 sm:grid-cols-[1.15fr,1fr,1.1fr,auto,auto] gap-3 items-end bg-neutral-900/40 p-3 rounded-none border border-neutral-800/50 group/participant relative transition-all hover:bg-neutral-800/30">
+                        {/* 1. Emcee or Guest */}
                         <div className="space-y-1.5">
-                          <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest px-1">
-                            Emcee
-                          </Label>
-                          <EmceeDropdown
-                            value={p.emcee_id || ""}
-                            onValueChange={(val: string) => {
-                              const updated = [...matchups];
-                              updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_id = val;
-                              setMatchups(updated);
-                              if (!val) {
-                                onParticipantsChanged?.(updated[activeBattleIndex]);
-                              }
-                            }}
-                            onSelectOption={(emcee) => {
-                              if (emcee) {
+                          <div className="flex items-center justify-between gap-2 px-1">
+                            <Label className="text-[10px] font-bold text-neutral-500 uppercase tracking-widest">
+                              {isGuest ? "Guest / Stand-In" : "Emcee"}
+                            </Label>
+                            <button
+                              type="button"
+                              onClick={() => {
                                 const updated = [...matchups];
-                                updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_id = emcee.id;
-                                updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_name = emcee.stage_name || "";
-                                updated[activeBattleIndex].sides[sIdx].participants[pIdx].billed_as = emcee.stage_name || "";
+                                const target = updated[activeBattleIndex].sides[sIdx].participants[pIdx];
+                                if (isGuest) {
+                                  target.is_guest = false;
+                                  target.guest_name = undefined;
+                                } else {
+                                  const name = (billedAs || "").trim() || "Crowd";
+                                  target.is_guest = true;
+                                  target.emcee_id = "";
+                                  target.emcee_name = "";
+                                  target.guest_name = name;
+                                  if (!target.billed_as?.trim()) target.billed_as = name;
+                                  target.is_unofficial = true;
+                                }
                                 setMatchups(updated);
-                                onParticipantsChanged?.(updated[activeBattleIndex]);
-                              }
-                            }}
-                            triggerClassName="h-9 bg-black border-neutral-800"
-                          />
+                              }}
+                              className={cn(
+                                "text-[9px] font-mono uppercase tracking-wider px-1.5 py-0.5 border rounded-none transition-colors",
+                                isGuest
+                                  ? "border-amber-600/60 bg-amber-950/30 text-amber-300 hover:bg-amber-950/50"
+                                  : "border-neutral-800 bg-black text-neutral-500 hover:text-neutral-200 hover:border-neutral-600"
+                              )}
+                            >
+                              {isGuest ? "Guest ✓" : "Use Guest"}
+                            </button>
+                          </div>
+
+                          {isGuest ? (
+                            <>
+                              <Input
+                                list={`poster-guest-presets-${activeBattle.id}-${sIdx}-${pIdx}`}
+                                placeholder="e.g. Crowd, Random Stand-in..."
+                                className="h-9 text-xs bg-black border-amber-500/40 focus:border-amber-400 transition-colors rounded-none"
+                                value={p.guest_name || ""}
+                                onChange={(e) => {
+                                  const val = e.target.value;
+                                  const updated = [...matchups];
+                                  const target = updated[activeBattleIndex].sides[sIdx].participants[pIdx];
+                                  const prevGuest = target.guest_name || "";
+                                  target.guest_name = val;
+                                  if (!target.billed_as?.trim() || target.billed_as === prevGuest) {
+                                    target.billed_as = val;
+                                    target.raw_name = val;
+                                  }
+                                  setMatchups(updated);
+                                }}
+                              />
+                              <datalist id={`poster-guest-presets-${activeBattle.id}-${sIdx}-${pIdx}`}>
+                                <option value="Crowd" />
+                                <option value="Random Stand-in" />
+                                <option value="Guest Emcee" />
+                                <option value="No-Show / Solo" />
+                              </datalist>
+                            </>
+                          ) : (
+                            <EmceeDropdown
+                              value={p.emcee_id || ""}
+                              onValueChange={(val: string) => {
+                                const updated = [...matchups];
+                                updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_id = val;
+                                if (val) {
+                                  updated[activeBattleIndex].sides[sIdx].participants[pIdx].is_guest = false;
+                                  updated[activeBattleIndex].sides[sIdx].participants[pIdx].guest_name = undefined;
+                                }
+                                setMatchups(updated);
+                                if (!val) {
+                                  onParticipantsChanged?.(updated[activeBattleIndex]);
+                                }
+                              }}
+                              onSelectOption={(emcee) => {
+                                if (emcee) {
+                                  const updated = [...matchups];
+                                  updated[activeBattleIndex].sides[sIdx].participants[pIdx].is_guest = false;
+                                  updated[activeBattleIndex].sides[sIdx].participants[pIdx].guest_name = undefined;
+                                  updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_id = emcee.id;
+                                  updated[activeBattleIndex].sides[sIdx].participants[pIdx].emcee_name = emcee.stage_name || "";
+                                  updated[activeBattleIndex].sides[sIdx].participants[pIdx].billed_as = emcee.stage_name || "";
+                                  setMatchups(updated);
+                                  onParticipantsChanged?.(updated[activeBattleIndex]);
+                                }
+                              }}
+                              triggerClassName="h-9 bg-black border-neutral-800"
+                            />
+                          )}
                         </div>
 
                         {/* 2. Billed As */}
@@ -307,27 +374,47 @@ export function PosterBattleParticipants({
                             </span>
                           </div>
 
-                          <Button
-                            type="button"
-                            size="sm"
-                            disabled={isDrafting === `${activeBattle.id}-s${sIdx}-p${pIdx}`}
-                            onClick={() =>
-                              onQuickCreateDraft(
-                                activeBattle.id,
-                                sIdx,
-                                pIdx,
-                                billedAs
-                              )
-                            }
-                            className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none shrink-0 transition-colors"
-                          >
-                            {isDrafting === `${activeBattle.id}-s${sIdx}-p${pIdx}` ? (
-                              <Loader2 size={12} className="animate-spin mr-1.5" />
-                            ) : (
-                              <Plus size={12} className="mr-1.5" />
-                            )}
-                            Create as Draft Emcee
-                          </Button>
+                          <div className="flex items-center gap-1.5 shrink-0">
+                            <Button
+                              type="button"
+                              size="sm"
+                              variant="outline"
+                              onClick={() => {
+                                const updated = [...matchups];
+                                const target = updated[activeBattleIndex].sides[sIdx].participants[pIdx];
+                                target.is_guest = true;
+                                target.emcee_id = "";
+                                target.emcee_name = "";
+                                target.guest_name = billedAs.trim() || "Crowd";
+                                target.is_unofficial = true;
+                                setMatchups(updated);
+                              }}
+                              className="h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider border-amber-600/60 bg-amber-950/30 text-amber-200 hover:bg-amber-950/60 hover:text-white rounded-none transition-colors"
+                            >
+                              Set as Guest
+                            </Button>
+                            <Button
+                              type="button"
+                              size="sm"
+                              disabled={isDrafting === `${activeBattle.id}-s${sIdx}-p${pIdx}`}
+                              onClick={() =>
+                                onQuickCreateDraft(
+                                  activeBattle.id,
+                                  sIdx,
+                                  pIdx,
+                                  billedAs
+                                )
+                              }
+                              className="h-7 px-3 text-[10px] font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none shrink-0 transition-colors"
+                            >
+                              {isDrafting === `${activeBattle.id}-s${sIdx}-p${pIdx}` ? (
+                                <Loader2 size={12} className="animate-spin mr-1.5" />
+                              ) : (
+                                <Plus size={12} className="mr-1.5" />
+                              )}
+                              Create as Draft Emcee
+                            </Button>
+                          </div>
                         </div>
                       )}
                     </div>

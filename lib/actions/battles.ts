@@ -313,7 +313,8 @@ function parseParticipants(
   value: FormDataEntryValue | null,
 ): Array<{
   id?: string;
-  emcee_id: string;
+  emcee_id: string | null;
+  guest_name: string | null;
   team_side: string;
   billed_as?: string | null;
   representing_organization_id?: string | null;
@@ -328,16 +329,21 @@ function parseParticipants(
     return raw
       .map((p: unknown) => {
         const participant = (p || {}) as Record<string, unknown>;
+        const emceeId = String(participant.emcee_id || "").trim() || null;
+        const guestName = emceeId
+          ? null
+          : String(participant.guest_name || "").trim() || null;
         return {
           id: participant.id ? String(participant.id) : undefined,
-          emcee_id: String(participant.emcee_id || "").trim(),
+          emcee_id: emceeId,
+          guest_name: guestName,
           team_side: String(participant.team_side || "").trim(),
           billed_as: participant.billed_as ? String(participant.billed_as).trim() : null,
           representing_organization_id: participant.representing_organization_id ? String(participant.representing_organization_id).trim() : null,
           is_unofficial: participant.is_unofficial === true || participant.is_unofficial === "true",
         };
       })
-      .filter((p) => p.emcee_id && p.team_side);
+      .filter((p) => (p.emcee_id || p.guest_name) && p.team_side);
   } catch {
     return [];
   }
@@ -473,6 +479,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     const pPayload = participants.map((p) => ({
       battle_id: createdBattle.id,
       emcee_id: p.emcee_id,
+      guest_name: p.guest_name,
       team_side: p.team_side,
       billed_as: p.billed_as,
       representing_organization_id: p.representing_organization_id,
@@ -835,6 +842,7 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
           const rec: any = {
             battle_id,
             emcee_id: p.emcee_id,
+            guest_name: p.guest_name,
             team_side: p.team_side,
             billed_as: p.billed_as,
             representing_organization_id: p.representing_organization_id,

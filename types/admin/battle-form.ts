@@ -57,6 +57,7 @@ export interface BattleFormInitialValues {
   participants?: {
     id?: string;
     emcee_id: string;
+    guest_name?: string | null;
     team_side: string;
     billed_as?: string | null;
     representing_organization_id?: string | null;

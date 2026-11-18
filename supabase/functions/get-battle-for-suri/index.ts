@@ -38,6 +38,7 @@ export const GET_BATTLE_SELECT = `
   battle_participants(
     team_side,
     billed_as,
+    guest_name,
     is_unofficial,
     battle_participant_crews(crew:crew_id(name)),
     emcee:emcee_id(slug, stage_name, avatar:avatar_id(public_url))
@@ -142,7 +143,7 @@ Deno.serve(async (req) => {
     const teamToEmceeNames = {};
     const mappedParticipants = rawParticipants.map((p) => {
       const emcee = Array.isArray(p.emcee) ? p.emcee[0] : p.emcee;
-      const name = emcee?.stage_name || p.billed_as || "Unknown Emcee";
+      const name = emcee?.stage_name || p.billed_as || p.guest_name || "Guest";
       const teamSide = p.team_side || null;
 
       if (teamSide) {

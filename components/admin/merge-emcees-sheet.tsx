@@ -86,7 +86,7 @@ export function MergeEmceesSheet() {
         setResult({ mergedParticipants: res.mergedParticipants, mergedJudges: res.mergedJudges });
         // Refresh emcee and battle lists
         mutate("admin-emcees");
-        mutate("admin-battles-v3");
+        mutate("admin-battles-v5");
         mutate("dropdown-emcee-options");
       }
     } catch (err) {

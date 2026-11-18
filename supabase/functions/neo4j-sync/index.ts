@@ -132,6 +132,11 @@ async function syncBattleRelationships(session: neo4j.Session, battleId: string)
   }
 
   const emceeIds = participants.map((p: { emcee_id: string | null }) => p.emcee_id).filter(Boolean);
+  if (emceeIds.length === 0) {
+    console.log(`Battle ${battleId} has no registered emcee participants to sync.`);
+    return;
+  }
+
   const { data: emcees, error: emceesErr } = await supabase
     .from('emcees')
     .select('id, stage_name, slug')
@@ -155,10 +160,10 @@ async function syncBattleRelationships(session: neo4j.Session, battleId: string)
     `, { battleId, eventId: battle.event_id });
   }
 
-  // 5. Group participants dynamically by side
+  // 5. Group registered emcee participants dynamically by side (skip unregistered guest rows)
   const sidesMap = new Map<string, Array<Record<string, unknown>>>();
   for (const p of participants) {
-    if (!p.team_side) continue;
+    if (!p.team_side || !p.emcee_id) continue;
     if (!sidesMap.has(p.team_side)) sidesMap.set(p.team_side, []);
     sidesMap.get(p.team_side)!.push(p);
   }

@@ -79,7 +79,8 @@ export type BattleRow = {
   host?: { stage_name: string | null } | null;
   participants: {
     id: string;
-    emcee_id: string;
+    emcee_id: string | null;
+    guest_name?: string | null;
     team_side: string;
     billed_as: string | null;
     representing_organization_id: string | null;
