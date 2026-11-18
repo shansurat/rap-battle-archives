@@ -175,6 +175,7 @@ export default function YoutubeChannelForm({
         if (initialValues.id) {
           formData.set("id", initialValues.id);
         }
+        formData.set("organization_id", data.organization_id || "");
         formData.set("auto_discover", String(Boolean(data.auto_discover)));
         formData.set("auto_create_battles", String(Boolean(data.auto_create_battles)));
         await action(formData);
