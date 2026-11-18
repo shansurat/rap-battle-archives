@@ -1236,15 +1236,15 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         };
       }),
       poster_metadata: {
-        alt_text: posterAlt.trim() || `${eventName} official event poster`,
-        caption: posterCaption.trim() || "Official event poster",
+        alt_text: posterAlt.trim() || undefined,
+        caption: posterCaption.trim() || undefined,
         credit: posterCredit.trim() || "Official League Promotion",
         source_url: posterSourceUrl.trim() || "https://facebook.com",
       },
       logo_metadata: logoFile
         ? {
-            alt_text: logoAlt.trim() || `${eventName} Official Logo`,
-            caption: logoCaption.trim() || null,
+            alt_text: logoAlt.trim() || undefined,
+            caption: logoCaption.trim() || undefined,
             credit: logoCredit.trim() || "Official League Promotion",
             source_url: logoSourceUrl.trim() || "https://facebook.com",
           }

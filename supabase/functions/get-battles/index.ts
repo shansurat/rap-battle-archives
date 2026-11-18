@@ -78,7 +78,7 @@ Deno.serve(async (req) => {
     const [eventsRes, tournamentsRes, orgsRes, emceesRes, battlesCountRes] = await Promise.all([
       supabase
         .from("events")
-        .select("id, event_name, slug, city, country, venue_name, date, year, logo:logo_id(public_url), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo:logo_id(public_url))"),
+        .select("id, event_name, slug, city, country, venue_name, date, year, poster:poster_id(public_url), logo:logo_id(public_url), parent_event:parent_event_id(poster:poster_id(public_url), logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo:logo_id(public_url))"),
       supabase
         .from("tournaments")
         .select("id, name, slug, year, logo:logo_id(public_url), organization:organization_id(id, name, slug, logo:logo_id(public_url))"),
@@ -160,9 +160,19 @@ Deno.serve(async (req) => {
       }
 
       const poster = Array.isArray(row.poster) ? row.poster[0] : row.poster;
+      const eventPoster = Array.isArray(event?.poster) ? event.poster[0] : event?.poster;
+      const parentEventRow = Array.isArray(event?.parent_event) ? event.parent_event[0] : event?.parent_event;
+      const parentEventPoster = Array.isArray(parentEventRow?.poster) ? parentEventRow.poster[0] : parentEventRow?.poster;
+      const fallbackPosterUrl =
+        poster?.public_url ||
+        eventPoster?.public_url ||
+        parentEventPoster?.public_url ||
+        null;
       const coverImage = Array.isArray(row.cover_image) ? row.cover_image[0] : row.cover_image;
-      const isPoster = !youtubeId && !coverImage?.public_url && !!poster?.public_url;
-      const thumbnailUrl = youtubeId ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg` : (coverImage?.public_url || poster?.public_url || null);
+      const isPoster = !youtubeId && !coverImage?.public_url && !!fallbackPosterUrl;
+      const thumbnailUrl = youtubeId
+        ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`
+        : (coverImage?.public_url || fallbackPosterUrl);
       const youtubePublishedAt = primaryVideo?.published_at || null;
       const safeEventDate = event?.date ? (typeof event.date === 'string' ? event.date.replace(" ", "T") : event.date) : null;
       const safeYoutubeDate = youtubePublishedAt ? (typeof youtubePublishedAt === 'string' ? youtubePublishedAt.replace(" ", "T") : youtubePublishedAt) : null;

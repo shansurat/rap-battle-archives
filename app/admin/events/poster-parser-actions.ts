@@ -997,8 +997,8 @@ export async function bulkCreateEventFromPosterAction(
                 storage_path: storagePath,
                 public_url: `${publicUrlData.publicUrl}?v=${Date.now()}`,
                 file_size_bytes: posterFile.size,
-                alt_text: poster_metadata?.alt_text || `${effectiveEventName} Official Event Poster`,
-                caption: poster_metadata?.caption || null,
+                alt_text: poster_metadata?.alt_text?.trim() || null,
+                caption: poster_metadata?.caption?.trim() || null,
                 credit: poster_metadata?.credit || "Official League Promotion",
                 source_url: poster_metadata?.source_url || "https://facebook.com",
               },
@@ -1055,8 +1055,8 @@ export async function bulkCreateEventFromPosterAction(
                 storage_path: logoStoragePath,
                 public_url: `${publicUrlData.publicUrl}?v=${Date.now()}`,
                 file_size_bytes: logoFile.size,
-                alt_text: logo_metadata?.alt_text || `${effectiveEventName} Official Logo`,
-                caption: logo_metadata?.caption || null,
+                alt_text: logo_metadata?.alt_text?.trim() || null,
+                caption: logo_metadata?.caption?.trim() || null,
                 credit: logo_metadata?.credit || "Official League Promotion",
                 source_url: logo_metadata?.source_url || "https://facebook.com",
               },
@@ -1183,11 +1183,9 @@ export async function bulkCreateEventFromPosterAction(
             id,
             event_id,
             status,
-            poster_id,
             division_id,
             host_id,
             guest_host_name,
-            battle_posters(id, image_id, is_main, sort_order),
             tournament_battles(id, tournament_id)
           `
           )
@@ -1220,9 +1218,6 @@ export async function bulkCreateEventFromPosterAction(
         if (!existingBattleRow.guest_host_name && b.guest_host_name) {
           updates.guest_host_name = b.guest_host_name;
         }
-        if (!existingBattleRow.poster_id && posterImageId) {
-          updates.poster_id = posterImageId;
-        }
         // Promote linked draft battles to published when event/battle target status is published
         // (never overwrites intentionally "unlisted" battles).
         const targetBattleStatus = b.status || event.status || "published";
@@ -1237,37 +1232,6 @@ export async function bulkCreateEventFromPosterAction(
             .eq("id", existingBattleRow.id);
           if (updErr) {
             console.error(`Failed to update linked battle "${b.name}":`, updErr);
-          }
-        }
-
-        // Attach event poster non-destructively (idempotent via UNIQUE(battle_id, image_id))
-        if (posterImageId) {
-          const existingPosters = Array.isArray(existingBattleRow.battle_posters)
-            ? existingBattleRow.battle_posters
-            : [];
-          const alreadyHasThisPoster = existingPosters.some(
-            (p: any) => p.image_id === posterImageId
-          );
-
-          if (!alreadyHasThisPoster) {
-            const hasMainPoster = existingPosters.some((p: any) => Boolean(p.is_main));
-            const maxSort = existingPosters.reduce(
-              (max: number, p: any) =>
-                typeof p.sort_order === "number" && p.sort_order > max ? p.sort_order : max,
-              -1
-            );
-
-            await supabase.from("battle_posters").upsert(
-              [
-                {
-                  battle_id: existingBattleRow.id,
-                  image_id: posterImageId,
-                  is_main: !hasMainPoster,
-                  sort_order: maxSort + 1,
-                },
-              ],
-              { onConflict: "battle_id,image_id" }
-            );
           }
         }
 
@@ -1367,8 +1331,8 @@ export async function bulkCreateEventFromPosterAction(
                 storage_path: coverPath,
                 public_url: coverUrlData.publicUrl,
                 file_size_bytes: coverFile.size || null,
-                alt_text: b.cover_image_alt || `${b.name || "Battle"} cover image`,
-                caption: b.cover_image_caption || null,
+                alt_text: b.cover_image_alt?.trim() || null,
+                caption: b.cover_image_caption?.trim() || null,
                 credit: b.cover_image_credit || "Official League Promotion",
                 source_url: b.cover_image_source_url || "https://facebook.com",
               },
@@ -1421,21 +1385,6 @@ export async function bulkCreateEventFromPosterAction(
             console.error(`Failed to insert participants for battle "${b.name}":`, partErr);
           }
         }
-      }
-
-      // Link poster to battle in battle_posters junction
-      if (posterImageId) {
-        await supabase.from("battle_posters").upsert(
-          [
-            {
-              battle_id: createdBattle.id,
-              image_id: posterImageId,
-              is_main: true,
-              sort_order: 0,
-            },
-          ],
-          { onConflict: "battle_id,image_id" }
-        );
       }
     }
 

@@ -32,7 +32,7 @@ const getBattleBySlug = cache(async (slug: string) => {
       poster:poster_id(*),
       battle_posters(id, image_id, is_main, sort_order, image:images!image_id(*)),
       cover_image:cover_image_id(*),
-      event:event_id(id, event_name, slug, city, country, venue_name, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, venue_name, city, country, logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
+      event:event_id(id, event_name, slug, city, country, venue_name, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, venue_name, city, country, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
       tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug))),
       division:division_id(id, name, slug),
       host:host_id(id, stage_name, slug),

@@ -385,7 +385,7 @@ export function PosterBattleForm({
                         Move battle from &ldquo;{selectedCandidate.event_name}&rdquo; to this event?
                       </Label>
                       <p className="text-[11px] text-amber-300/70">
-                        Leave off to keep its current event and only attach this poster.
+                        Leave off to keep its current event unchanged.
                       </p>
                     </div>
                     <Switch
@@ -400,7 +400,7 @@ export function PosterBattleForm({
                 )}
 
                 <p className="text-[11px] text-neutral-400 font-mono">
-                  Non-destructive link: attaches this poster &amp; fills blank event/tournament fields.
+                  Non-destructive link: fills blank event/tournament fields and promotes Draft to Published.
                   Existing participants, videos, winner, and judgments are preserved.
                 </p>
               </div>

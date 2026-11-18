@@ -113,7 +113,7 @@ export function BattleContent({
         poster:poster_id(*),
         battle_posters(id, image_id, is_main, sort_order, image:images!image_id(*)),
         cover_image:cover_image_id(*),
-        event:event_id(id, event_name, slug, city, country, venue_name, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, venue_name, city, country, logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
+        event:event_id(id, event_name, slug, city, country, venue_name, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, venue_name, city, country, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
         tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug))),
         division:division_id(id, name, slug),
         host:host_id(id, stage_name, slug),
@@ -694,14 +694,39 @@ export function BattleContent({
 
 
   const mainPoster = postersList.find((p: any) => p.is_main) || postersList[0] || null;
+  const fallbackEventPoster =
+    battle?.event?.poster || battle?.event?.parent_event?.poster || null;
   const mainPosterStoragePath = mainPoster?.storage_path
     || battle?.poster?.storage_path
-    || battle?.event?.poster?.storage_path
+    || fallbackEventPoster?.storage_path
     || battle?.event?.organization?.logo?.storage_path;
 
   const mainPosterSrc = mainPosterStoragePath
     ? getStorageUrl(mainPosterStoragePath)
-    : (mainPoster?.public_url || battle?.poster?.public_url || battle?.event?.poster?.public_url || battle?.event?.organization?.logo?.public_url);
+    : (mainPoster?.public_url || battle?.poster?.public_url || fallbackEventPoster?.public_url || battle?.event?.organization?.logo?.public_url);
+
+  const heroLightboxImages =
+    postersList.length > 0
+      ? postersList.map((p: any) => ({
+          src: p.storage_path ? getStorageUrl(p.storage_path) : p.public_url,
+          alt: p.alt_text || p.caption || "Battle Event Poster",
+          caption: p.caption,
+          credit: p.credit,
+          sourceUrl: p.source_url,
+          isMain: p.is_main,
+        }))
+      : mainPosterSrc
+        ? [
+            {
+              src: mainPosterSrc,
+              alt: fallbackEventPoster?.alt_text || battle?.event?.event_name || "Event Poster",
+              caption: fallbackEventPoster?.caption || null,
+              credit: fallbackEventPoster?.credit || null,
+              sourceUrl: fallbackEventPoster?.source_url || null,
+              isMain: true,
+            },
+          ]
+        : [];
 
   const posterElementChunk = (
     <>
@@ -715,7 +740,7 @@ export function BattleContent({
         {mainPosterSrc ? (
           <img
             src={mainPosterSrc}
-            alt={mainPoster?.alt_text || "Battle Event Poster"}
+            alt={mainPoster?.alt_text || fallbackEventPoster?.alt_text || "Battle Event Poster"}
             className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.02]"
           />
         ) : computedHeroThumbnail ? (
@@ -725,19 +750,18 @@ export function BattleContent({
         )}
       </div>
 
-      {postersList.length > 0 && (
+      {heroLightboxImages.length > 0 && (
         <ImageLightbox
-          images={postersList.map((p: any) => ({
-            src: p.storage_path ? getStorageUrl(p.storage_path) : p.public_url,
-            alt: p.alt_text || p.caption || "Battle Event Poster",
-            caption: p.caption,
-            credit: p.credit,
-            sourceUrl: p.source_url,
-            isMain: p.is_main,
-          }))}
+          images={heroLightboxImages}
           isOpen={isHeroLightboxOpen}
           onOpenChange={setIsHeroLightboxOpen}
-          initialIndex={postersList.findIndex((p: any) => p.is_main) >= 0 ? postersList.findIndex((p: any) => p.is_main) : 0}
+          initialIndex={
+            postersList.length > 0
+              ? (postersList.findIndex((p: any) => p.is_main) >= 0
+                  ? postersList.findIndex((p: any) => p.is_main)
+                  : 0)
+              : 0
+          }
         />
       )}
     </>
