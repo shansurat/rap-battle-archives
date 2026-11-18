@@ -15,6 +15,7 @@ import {
 import { toast } from "sonner";
 import { Loader2, Sparkles } from "lucide-react";
 import { BatchManagerSheet } from "@/components/admin/modals/batch-manager-sheet";
+import type { BatchMode } from "@/components/admin/modals/batch-manager/types";
 import YoutubeVideoForm from "@/components/admin/forms/youtube-video-form";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
@@ -109,8 +110,9 @@ export default function YoutubeVideosAdminPage() {
 
   const [editingVideo, setEditingVideo] = useState<VideoRow | null>(null);
   
-  // Batch Transcription State
+  // Batch Pipeline State
   const [isBatchOpen, setIsBatchOpen] = useState(false);
+  const [batchInitialMode, setBatchInitialMode] = useState<BatchMode>("battles");
   
   const sortColumns: Array<{ label: string; value: keyof VideoRow }> = [
     { label: "Title", value: "youtube_title" },
@@ -405,24 +407,21 @@ export default function YoutubeVideosAdminPage() {
         <button
           type="button"
           onClick={() => {
-            setOnlyNeedsReview((prev) => !prev);
-            setOnlyUnlinked(false);
-            setPage(1);
+            setBatchInitialMode("review");
+            setIsBatchOpen(true);
           }}
-          className={cn(
-            "px-3 py-1.5 rounded-none text-xs font-bold uppercase tracking-wider transition-colors border",
-            onlyNeedsReview
-              ? "bg-amber-500/20 text-amber-300 border-amber-500/50"
-              : "bg-neutral-900 text-amber-400/80 border-amber-800/60 hover:text-amber-200 hover:bg-neutral-800"
-          )}
-          title="Show auto-created draft battles with unmatched emcees needing review"
+          className="px-3 py-1.5 rounded-none text-xs font-bold uppercase tracking-wider transition-colors border bg-amber-500/15 text-amber-300 border-amber-500/40 hover:bg-amber-500/25"
+          title="Open 1-click grouped review queue for unmatched emcees"
         >
-          Needs Review ({needsReviewCount})
+          Review ({needsReviewCount})
         </button>
       )}
       <button
         type="button"
-        onClick={() => setIsBatchOpen(true)}
+        onClick={() => {
+          setBatchInitialMode("battles");
+          setIsBatchOpen(true);
+        }}
         className="bg-neutral-800 text-white px-3 py-1.5 rounded-none text-sm font-semibold hover:bg-neutral-700 transition-colors border border-neutral-700"
       >
         Batch Pipeline
@@ -857,6 +856,7 @@ export default function YoutubeVideosAdminPage() {
       <BatchManagerSheet 
         open={isBatchOpen}
         onOpenChange={setIsBatchOpen}
+        initialMode={batchInitialMode}
         onComplete={() => {
           mutate(); // Refresh the table
         }}

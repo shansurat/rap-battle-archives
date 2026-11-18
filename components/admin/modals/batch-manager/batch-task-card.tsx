@@ -1,16 +1,25 @@
 "use client";
 
 import { AlertCircle, CheckSquare, ExternalLink, Loader2 } from "@/components/ui/icons";
+import { Plus } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BatchMode, BatchTask } from "./types";
 
 interface BatchTaskCardProps {
   task: BatchTask;
   mode: BatchMode;
+  isQuickDrafting?: boolean;
+  onQuickDraft?: (videoId: string, battleId: string) => void;
   onOpenBattle?: (battleId: string) => void;
 }
 
-export function BatchTaskCard({ task, mode, onOpenBattle }: BatchTaskCardProps) {
+export function BatchTaskCard({
+  task,
+  mode,
+  isQuickDrafting,
+  onQuickDraft,
+  onOpenBattle,
+}: BatchTaskCardProps) {
   const isRunning = task.status === "processing" || task.status === "transcribing";
 
   const renderBadge = () => {
@@ -96,7 +105,10 @@ export function BatchTaskCard({ task, mode, onOpenBattle }: BatchTaskCardProps) 
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-black truncate text-neutral-100 tracking-tight mb-1" title={task.title}>
+        <p
+          className="text-xs font-black truncate text-neutral-100 tracking-tight mb-1"
+          title={task.title}
+        >
           {task.title}
         </p>
         <div className="flex items-center gap-2 min-w-0">
@@ -113,6 +125,23 @@ export function BatchTaskCard({ task, mode, onOpenBattle }: BatchTaskCardProps) 
       </div>
 
       <div className="shrink-0 flex items-center gap-1.5">
+        {mode === "battles" && task.battleOutcome === "needs_review" && task.battleId && onQuickDraft && (
+          <button
+            type="button"
+            disabled={isQuickDrafting}
+            onClick={() => onQuickDraft(task.id, task.battleId!)}
+            className="h-7 px-2 inline-flex items-center gap-1 text-[9px] font-mono font-bold uppercase tracking-wider bg-white text-black hover:bg-neutral-200 rounded-none transition-colors disabled:opacity-50"
+            title="Create draft emcee(s) & link to this battle in 1 click"
+          >
+            {isQuickDrafting ? (
+              <Loader2 className="size-3 animate-spin" />
+            ) : (
+              <Plus size={11} />
+            )}
+            <span>Draft</span>
+          </button>
+        )}
+
         {mode === "battles" && task.battleId && onOpenBattle ? (
           <button
             type="button"

@@ -8,21 +8,24 @@ import {
   SheetHeader,
   SheetTitle,
 } from "@/components/ui/sheet";
+import type { BatchMode } from "./batch-manager/types";
 import { useBatchManager } from "./batch-manager/use-batch-manager";
 import { BatchTabsBar } from "./batch-manager/batch-tabs-bar";
 import { BatchStatusBar } from "./batch-manager/batch-status-bar";
 import { BatchTaskCard } from "./batch-manager/batch-task-card";
 import { BatchFooterBar } from "./batch-manager/batch-footer-bar";
+import { BatchReviewPanel } from "./batch-manager/batch-review-panel";
 
 type Props = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  initialMode?: BatchMode;
   onComplete?: () => void;
 };
 
-export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
+export function BatchManagerSheet({ open, onOpenChange, initialMode, onComplete }: Props) {
   const router = useRouter();
-  const bm = useBatchManager({ open, onComplete });
+  const bm = useBatchManager({ open, initialMode, onComplete });
 
   const handleOpenBattle = (battleId: string) => {
     const params = new URLSearchParams(window.location.search);
@@ -63,65 +66,77 @@ export function BatchManagerSheet({ open, onOpenChange, onComplete }: Props) {
           onSelectMode={bm.setMode}
         />
 
-        {!bm.isLoading && (bm.visibleTasks.length > 0 || bm.hiddenNonBattleCount > 0) && (
-          <BatchStatusBar
-            mode={bm.mode}
-            visibleCount={bm.visibleTasks.length}
-            hiddenNonBattleCount={bm.hiddenNonBattleCount}
-            isProcessing={bm.isProcessing}
-            onlyBattleTitles={bm.onlyBattleTitles}
-            onToggleBattleTitles={bm.setOnlyBattleTitles}
-            battlesSortBy={bm.battlesSortBy}
-            onBattlesSortChange={bm.setBattlesSortBy}
-            chapterSortBy={bm.chapterSortBy}
-            onChapterSortChange={bm.setChapterSortBy}
+        {bm.mode === "review" ? (
+          <BatchReviewPanel
+            open={open}
+            onResolved={onComplete}
+            onOpenBattle={handleOpenBattle}
           />
-        )}
-
-        <div className="flex-1 overflow-y-auto min-h-0 bg-black">
-          <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-3">
-            {bm.isLoading ? (
-              <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-neutral-500">
-                <Loader2 className="size-8 animate-spin text-neutral-700" />
-                <p className="text-xs uppercase tracking-[0.2em] font-black text-neutral-700">
-                  Syncing with Database
-                </p>
-              </div>
-            ) : bm.visibleTasks.length === 0 ? (
-              <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-center">
-                <div className="size-16 rounded-none bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-center mb-2">
-                  <CheckSquare className="size-8 text-emerald-500/50" />
-                </div>
-                <div>
-                  <p className="text-lg font-black text-white uppercase tracking-tighter">
-                    Everything Optimized
-                  </p>
-                  <p className="text-sm text-neutral-500 mt-1 max-w-[320px] mx-auto">
-                    {emptyMessage}
-                  </p>
-                </div>
-              </div>
-            ) : (
-              bm.visibleTasks.map((task) => (
-                <BatchTaskCard
-                  key={task.id}
-                  task={task}
-                  mode={bm.mode}
-                  onOpenBattle={handleOpenBattle}
-                />
-              ))
+        ) : (
+          <>
+            {!bm.isLoading && (bm.visibleTasks.length > 0 || bm.hiddenNonBattleCount > 0) && (
+              <BatchStatusBar
+                mode={bm.mode}
+                visibleCount={bm.visibleTasks.length}
+                hiddenNonBattleCount={bm.hiddenNonBattleCount}
+                isProcessing={bm.isProcessing}
+                onlyBattleTitles={bm.onlyBattleTitles}
+                onToggleBattleTitles={bm.setOnlyBattleTitles}
+                battlesSortBy={bm.battlesSortBy}
+                onBattlesSortChange={bm.setBattlesSortBy}
+                chapterSortBy={bm.chapterSortBy}
+                onChapterSortChange={bm.setChapterSortBy}
+              />
             )}
-          </div>
-        </div>
 
-        <BatchFooterBar
-          mode={bm.mode}
-          stats={bm.stats}
-          isProcessing={bm.isProcessing}
-          onStart={bm.runBatch}
-          onStop={bm.handleStop}
-          onRetry={bm.handleRetry}
-        />
+            <div className="flex-1 overflow-y-auto min-h-0 bg-black">
+              <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-3">
+                {bm.isLoading ? (
+                  <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-neutral-500">
+                    <Loader2 className="size-8 animate-spin text-neutral-700" />
+                    <p className="text-xs uppercase tracking-[0.2em] font-black text-neutral-700">
+                      Syncing with Database
+                    </p>
+                  </div>
+                ) : bm.visibleTasks.length === 0 ? (
+                  <div className="col-span-full flex flex-col items-center justify-center gap-4 py-32 text-center">
+                    <div className="size-16 rounded-none bg-emerald-500/5 border border-emerald-500/10 flex items-center justify-center mb-2">
+                      <CheckSquare className="size-8 text-emerald-500/50" />
+                    </div>
+                    <div>
+                      <p className="text-lg font-black text-white uppercase tracking-tighter">
+                        Everything Optimized
+                      </p>
+                      <p className="text-sm text-neutral-500 mt-1 max-w-[320px] mx-auto">
+                        {emptyMessage}
+                      </p>
+                    </div>
+                  </div>
+                ) : (
+                  bm.visibleTasks.map((task) => (
+                    <BatchTaskCard
+                      key={task.id}
+                      task={task}
+                      mode={bm.mode}
+                      isQuickDrafting={bm.quickDraftingId === task.id}
+                      onQuickDraft={bm.handleQuickDraftBattle}
+                      onOpenBattle={handleOpenBattle}
+                    />
+                  ))
+                )}
+              </div>
+            </div>
+
+            <BatchFooterBar
+              mode={bm.mode}
+              stats={bm.stats}
+              isProcessing={bm.isProcessing}
+              onStart={bm.runBatch}
+              onStop={bm.handleStop}
+              onRetry={bm.handleRetry}
+            />
+          </>
+        )}
       </SheetContent>
     </Sheet>
   );

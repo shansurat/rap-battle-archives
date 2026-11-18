@@ -1,4 +1,4 @@
-export type BatchMode = "battles" | "transcribe" | "chapters" | "cleanup" | "sync";
+export type BatchMode = "battles" | "review" | "transcribe" | "chapters" | "cleanup" | "sync";
 
 export type TaskStatus = "pending" | "processing" | "transcribing" | "completed" | "error";
 

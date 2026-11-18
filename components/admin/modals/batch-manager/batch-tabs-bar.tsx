@@ -1,7 +1,7 @@
 "use client";
 
 import { FileText, RefreshCw, Sparkles, Trash2 } from "@/components/ui/icons";
-import { Swords } from "lucide-react";
+import { Swords, UserCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { BatchMode } from "./types";
 
@@ -11,8 +11,13 @@ interface BatchTabsBarProps {
   onSelectMode: (mode: BatchMode) => void;
 }
 
-const TABS: Array<{ id: BatchMode; label: string; icon: "battles" | "transcribe" | "chapters" | "cleanup" | "sync" }> = [
+const TABS: Array<{
+  id: BatchMode;
+  label: string;
+  icon: "battles" | "review" | "transcribe" | "chapters" | "cleanup" | "sync";
+}> = [
   { id: "battles", label: "Battles", icon: "battles" },
+  { id: "review", label: "Review", icon: "review" },
   { id: "transcribe", label: "Transcribe", icon: "transcribe" },
   { id: "chapters", label: "Chapters", icon: "chapters" },
   { id: "cleanup", label: "Cleanup", icon: "cleanup" },
@@ -25,6 +30,8 @@ export function BatchTabsBar({ mode, isProcessing, onSelectMode }: BatchTabsBarP
     switch (icon) {
       case "battles":
         return <Swords size={14} className={cls} />;
+      case "review":
+        return <UserCheck size={14} className={cls} />;
       case "transcribe":
         return <FileText size={14} className={cls} />;
       case "chapters":

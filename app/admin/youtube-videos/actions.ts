@@ -1,8 +1,10 @@
 "use server";
 
 import { after } from "next/server";
+import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
 import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/gemini";
 import { splitBattleSides, battleSlugFromTitle, extractBattleTitleAndPart, cleanName } from "@/lib/utils/battle-slug";
 import { normalizeStageName } from "@/lib/utils/stage-name";
@@ -1539,6 +1541,375 @@ export async function batchIngestBattlesChunkAction(
     const message =
       err instanceof Error ? err.message : "Batch battle ingestion chunk failed.";
     console.error("[AutoBattle] Batch chunk error:", message);
+    return { ok: false, error: message };
+  }
+}
+
+export interface UnmatchedEmceeOccurrence {
+  videoId: string;
+  youtubeId: string;
+  videoTitle: string;
+  battleId: string;
+  teamSide: string;
+  rawName: string;
+}
+
+export interface UnmatchedEmceeGroup {
+  key: string;
+  displayName: string;
+  rawNames: string[];
+  suggestions: Array<{ id: string; stage_name: string; slug: string; score: number }>;
+  occurrences: UnmatchedEmceeOccurrence[];
+}
+
+export async function getNeedsReviewEmceeGroupsAction(): Promise<{
+  ok: boolean;
+  data?: UnmatchedEmceeGroup[];
+  error?: string;
+}> {
+  const supabase = createAdminClient();
+
+  try {
+    const { data: rows, error } = await supabase
+      .from("youtube_videos")
+      .select("id, youtube_id, youtube_title, auto_battle_id, auto_battle_meta")
+      .eq("auto_battle_status", "needs_review")
+      .not("auto_battle_id", "is", null)
+      .order("published_at", { ascending: false });
+
+    if (error) throw error;
+
+    const groupMap = new Map<string, UnmatchedEmceeGroup>();
+
+    for (const row of (rows || []) as any[]) {
+      const battleId: string = row.auto_battle_id;
+      const unmatched = Array.isArray(row.auto_battle_meta?.unmatched_participants)
+        ? row.auto_battle_meta.unmatched_participants
+        : [];
+
+      for (const u of unmatched) {
+        const rawName = String(u.raw_name || "").trim();
+        if (!rawName) continue;
+
+        const normalized = normalizeStageName(rawName);
+        const key = normalized.toLowerCase();
+
+        let group = groupMap.get(key);
+        if (!group) {
+          group = {
+            key,
+            displayName: normalized,
+            rawNames: [],
+            suggestions: [],
+            occurrences: [],
+          };
+          groupMap.set(key, group);
+        }
+
+        if (!group.rawNames.includes(rawName)) {
+          group.rawNames.push(rawName);
+        }
+
+        // Merge fuzzy suggestions (deduped by emcee id, sorted by best score)
+        if (Array.isArray(u.suggestions)) {
+          for (const s of u.suggestions) {
+            if (s?.id && !group.suggestions.some((ex) => ex.id === s.id)) {
+              group.suggestions.push({
+                id: s.id,
+                stage_name: s.stage_name,
+                slug: s.slug,
+                score: typeof s.score === "number" ? s.score : 1,
+              });
+            }
+          }
+          group.suggestions.sort((a, b) => a.score - b.score);
+          group.suggestions = group.suggestions.slice(0, 3);
+        }
+
+        group.occurrences.push({
+          videoId: row.id,
+          youtubeId: row.youtube_id,
+          videoTitle: row.youtube_title || row.youtube_id,
+          battleId,
+          teamSide: u.team_side || "a",
+          rawName,
+        });
+      }
+    }
+
+    const groups = Array.from(groupMap.values()).sort(
+      (a, b) => b.occurrences.length - a.occurrences.length || a.displayName.localeCompare(b.displayName)
+    );
+
+    return { ok: true, data: groups };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to load unmatched emcees for review.";
+    console.error("[AutoBattle] getNeedsReviewEmceeGroupsAction error:", message);
+    return { ok: false, error: message };
+  }
+}
+
+export async function resolveUnmatchedEmceeGroupAction(params: {
+  mode: "create_draft" | "link_existing" | "dismiss";
+  displayName: string;
+  emceeId?: string;
+  saveAlias?: boolean;
+  occurrences: Array<{
+    videoId: string;
+    battleId: string;
+    teamSide: string;
+    rawName: string;
+  }>;
+}): Promise<{
+  ok: boolean;
+  emceeId?: string;
+  emceeName?: string;
+  resolvedBattles?: number;
+  clearedVideos?: number;
+  error?: string;
+}> {
+  const supabase = createAdminClient();
+
+  try {
+    const normalizedName = normalizeStageName(params.displayName);
+    let targetEmceeId: string | undefined;
+    let targetEmceeName = normalizedName;
+
+    if (params.mode === "create_draft") {
+      if (!normalizedName) return { ok: false, error: "Stage name is required." };
+      const draftRes = await createDraftEmceeAction(normalizedName);
+      if (!draftRes.ok) {
+        return { ok: false, error: draftRes.error || "Failed to create draft emcee." };
+      }
+      targetEmceeId = draftRes.data.id;
+      targetEmceeName = draftRes.data.stage_name;
+    } else if (params.mode === "link_existing") {
+      if (!params.emceeId) {
+        return { ok: false, error: "Please select an existing emcee to link." };
+      }
+      const { data: emceeRow, error: emceeErr } = await supabase
+        .from("emcees")
+        .select("id, stage_name, aliases")
+        .eq("id", params.emceeId)
+        .single();
+
+      if (emceeErr || !emceeRow) {
+        return { ok: false, error: "Selected emcee could not be found." };
+      }
+
+      targetEmceeId = emceeRow.id;
+      targetEmceeName = emceeRow.stage_name || normalizedName;
+
+      // Save raw spelling as alias so future scrapes auto-match cleanly
+      if (params.saveAlias && normalizedName) {
+        const existingAliases: string[] = Array.isArray(emceeRow.aliases) ? emceeRow.aliases : [];
+        const lowerStage = (emceeRow.stage_name || "").toLowerCase().trim();
+        const lowerAliasSet = new Set(existingAliases.map((a) => a.toLowerCase().trim()));
+        if (
+          normalizedName.toLowerCase().trim() !== lowerStage &&
+          !lowerAliasSet.has(normalizedName.toLowerCase().trim())
+        ) {
+          await supabase
+            .from("emcees")
+            .update({ aliases: [...existingAliases, normalizedName] })
+            .eq("id", emceeRow.id);
+        }
+      }
+    }
+
+    // 1. Insert battle_participants for every affected battle (idempotent)
+    let resolvedBattles = 0;
+    if (params.mode !== "dismiss" && targetEmceeId) {
+      const uniqueBattleOccs = new Map<
+        string,
+        { battleId: string; teamSide: string; rawName: string }
+      >();
+      for (const occ of params.occurrences) {
+        if (!uniqueBattleOccs.has(occ.battleId)) {
+          uniqueBattleOccs.set(occ.battleId, {
+            battleId: occ.battleId,
+            teamSide: occ.teamSide || "a",
+            rawName: occ.rawName,
+          });
+        }
+      }
+
+      const battleIds = Array.from(uniqueBattleOccs.keys());
+      if (battleIds.length > 0) {
+        const { data: existingParts } = await supabase
+          .from("battle_participants")
+          .select("battle_id, emcee_id")
+          .in("battle_id", battleIds)
+          .eq("emcee_id", targetEmceeId);
+
+        const alreadyLinkedBattles = new Set(
+          (existingParts || []).map((p: any) => p.battle_id)
+        );
+
+        const inserts = Array.from(uniqueBattleOccs.values())
+          .filter((occ) => !alreadyLinkedBattles.has(occ.battleId))
+          .map((occ) => ({
+            battle_id: occ.battleId,
+            emcee_id: targetEmceeId!,
+            team_side: occ.teamSide,
+            billed_as: normalizeStageName(occ.rawName),
+            is_unofficial: false,
+          }));
+
+        if (inserts.length > 0) {
+          const { error: partErr } = await supabase
+            .from("battle_participants")
+            .insert(inserts);
+          if (partErr) {
+            return { ok: false, error: `Failed to link battle participants: ${partErr.message}` };
+          }
+          resolvedBattles = inserts.length;
+        }
+      }
+    }
+
+    // 2. Remove resolved name from youtube_videos.auto_battle_meta & clear needs_review when empty
+    const resolvedKeys = new Set<string>([
+      normalizedName.toLowerCase(),
+      ...params.occurrences.map((o) => o.rawName.toLowerCase().trim()),
+      ...params.occurrences.map((o) => normalizeStageName(o.rawName).toLowerCase()),
+    ]);
+
+    const uniqueVideoIds = Array.from(new Set(params.occurrences.map((o) => o.videoId)));
+    let clearedVideos = 0;
+
+    if (uniqueVideoIds.length > 0) {
+      const { data: videoRows } = await supabase
+        .from("youtube_videos")
+        .select("id, auto_battle_meta, auto_battle_status")
+        .in("id", uniqueVideoIds);
+
+      for (const vr of (videoRows || []) as any[]) {
+        const meta = vr.auto_battle_meta || {};
+        const prevUnmatched: any[] = Array.isArray(meta.unmatched_participants)
+          ? meta.unmatched_participants
+          : [];
+        const nextUnmatched = prevUnmatched.filter((u: any) => {
+          const rawLower = String(u.raw_name || "").toLowerCase().trim();
+          const normLower = normalizeStageName(String(u.raw_name || "")).toLowerCase();
+          return !resolvedKeys.has(rawLower) && !resolvedKeys.has(normLower);
+        });
+
+        const removedCount = prevUnmatched.length - nextUnmatched.length;
+        const nextStatus =
+          nextUnmatched.length === 0 && vr.auto_battle_status === "needs_review"
+            ? "created_draft"
+            : vr.auto_battle_status;
+
+        if (nextStatus === "created_draft" && vr.auto_battle_status === "needs_review") {
+          clearedVideos++;
+        }
+
+        const nextMeta = {
+          ...meta,
+          unmatched_participants: nextUnmatched,
+          matched_emcee_count:
+            params.mode === "dismiss"
+              ? meta.matched_emcee_count
+              : (Number(meta.matched_emcee_count) || 0) + Math.max(0, removedCount),
+          reason:
+            nextUnmatched.length === 0
+              ? "All emcees resolved."
+              : `${nextUnmatched.length} unmatched emcee(s) remaining.`,
+        };
+
+        await supabase
+          .from("youtube_videos")
+          .update({
+            auto_battle_status: nextStatus,
+            auto_battle_meta: nextMeta,
+          })
+          .eq("id", vr.id);
+      }
+    }
+
+    revalidatePath("/admin/youtube-videos");
+    revalidatePath("/admin/battles");
+    revalidatePath("/admin/emcees");
+
+    return {
+      ok: true,
+      emceeId: targetEmceeId,
+      emceeName: targetEmceeName,
+      resolvedBattles,
+      clearedVideos,
+    };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to resolve unmatched emcee.";
+    console.error("[AutoBattle] resolveUnmatchedEmceeGroupAction error:", message);
+    return { ok: false, error: message };
+  }
+}
+
+export async function quickCreateAndLinkBattleUnmatchedAction(
+  videoId: string,
+  battleId: string
+): Promise<{
+  ok: boolean;
+  createdNames?: string[];
+  error?: string;
+}> {
+  const supabase = createAdminClient();
+
+  try {
+    const { data: video, error } = await supabase
+      .from("youtube_videos")
+      .select("id, auto_battle_meta")
+      .eq("id", videoId)
+      .single();
+
+    if (error || !video) {
+      return { ok: false, error: error?.message || "Video not found." };
+    }
+
+    const unmatched: Array<{ team_side?: string; raw_name?: string }> = Array.isArray(
+      (video as any).auto_battle_meta?.unmatched_participants
+    )
+      ? (video as any).auto_battle_meta.unmatched_participants
+      : [];
+
+    if (unmatched.length === 0) {
+      await supabase
+        .from("youtube_videos")
+        .update({ auto_battle_status: "created_draft" })
+        .eq("id", videoId);
+      return { ok: true, createdNames: [] };
+    }
+
+    const createdNames: string[] = [];
+
+    for (const u of unmatched) {
+      const rawName = String(u.raw_name || "").trim();
+      if (!rawName) continue;
+      const res = await resolveUnmatchedEmceeGroupAction({
+        mode: "create_draft",
+        displayName: rawName,
+        occurrences: [
+          {
+            videoId,
+            battleId,
+            teamSide: u.team_side || "a",
+            rawName,
+          },
+        ],
+      });
+      if (!res.ok) {
+        return { ok: false, error: res.error || `Failed to create draft for "${rawName}"` };
+      }
+      if (res.emceeName) createdNames.push(res.emceeName);
+    }
+
+    return { ok: true, createdNames };
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Failed to create draft emcee(s).";
     return { ok: false, error: message };
   }
 }

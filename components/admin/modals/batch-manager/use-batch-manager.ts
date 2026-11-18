@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useCallback, useRef, useMemo } from "react";
+import { toast } from "sonner";
 import {
   getMissingTranscriptionsAction,
   getOrphanedAudioAction,
@@ -8,6 +9,7 @@ import {
   clearChapterStatusesAction,
   getAllVideosAction,
   getUnlinkedVideosForBattlesAction,
+  quickCreateAndLinkBattleUnmatchedAction,
 } from "@/app/admin/youtube-videos/actions";
 import type { BatchMode, BatchSortOption, BatchStats, BatchTask, TaskStatus } from "./types";
 import { runBattlesBatch } from "./runners/run-battles-batch";
@@ -18,15 +20,23 @@ import { runSyncBatch } from "./runners/run-sync-batch";
 
 interface UseBatchManagerProps {
   open: boolean;
+  initialMode?: BatchMode;
   onComplete?: () => void;
 }
 
-export function useBatchManager({ open, onComplete }: UseBatchManagerProps) {
-  const [mode, setMode] = useState<BatchMode>("battles");
+export function useBatchManager({ open, initialMode, onComplete }: UseBatchManagerProps) {
+  const [mode, setMode] = useState<BatchMode>(initialMode || "battles");
   const [tasks, setTasks] = useState<BatchTask[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [isHalted, setIsHalted] = useState(false);
+  const [quickDraftingId, setQuickDraftingId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (open && initialMode) {
+      setMode(initialMode);
+    }
+  }, [open, initialMode]);
 
   // Mode-specific sort & filter options
   const [onlyBattleTitles, setOnlyBattleTitles] = useState(true);
@@ -37,6 +47,11 @@ export function useBatchManager({ open, onComplete }: UseBatchManagerProps) {
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchData = useCallback(async () => {
+    if (mode === "review") {
+      setTasks([]);
+      setIsLoading(false);
+      return;
+    }
     setIsLoading(true);
     setTasks([]);
     try {
@@ -269,6 +284,32 @@ export function useBatchManager({ open, onComplete }: UseBatchManagerProps) {
     }
   }, [visibleTasks, mode]);
 
+  const handleQuickDraftBattle = useCallback(
+    async (videoId: string, battleId: string) => {
+      setQuickDraftingId(videoId);
+      try {
+        const res = await quickCreateAndLinkBattleUnmatchedAction(videoId, battleId);
+        if (!res.ok) {
+          toast.error(res.error || "Failed to create draft emcee(s).");
+          return;
+        }
+        const namesLabel =
+          res.createdNames && res.createdNames.length > 0
+            ? `Linked: ${res.createdNames.join(", ")}`
+            : "All emcees linked";
+        updateTask(videoId, {
+          battleOutcome: "created_draft",
+          subStatus: namesLabel,
+        });
+        toast.success(namesLabel);
+        onComplete?.();
+      } finally {
+        setQuickDraftingId(null);
+      }
+    },
+    [updateTask, onComplete]
+  );
+
   const stats: BatchStats = useMemo(() => {
     const total = visibleTasks.length;
     const completed = visibleTasks.filter((t) => t.status === "completed").length;
@@ -311,6 +352,8 @@ export function useBatchManager({ open, onComplete }: UseBatchManagerProps) {
     runBatch,
     handleStop,
     handleRetry,
+    quickDraftingId,
+    handleQuickDraftBattle,
     refetch: fetchData,
   };
 }
