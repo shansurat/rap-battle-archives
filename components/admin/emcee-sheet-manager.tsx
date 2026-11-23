@@ -1,7 +1,7 @@
 "use client";
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useMemo } from "react";
 import { useSWRConfig } from "swr";
 import useSWR from "swr";
 import { createClient } from "@/lib/supabase/client";
@@ -20,6 +20,8 @@ import Image from "next/image";
 import { format } from "date-fns";
 import CrewDropdown, { useCrewOptions } from "@/components/admin/fields/crew-dropdown";
 import { LoadingState } from "@/components/ui/loading-state";
+import { BattleListCard } from "@/components/admin/battle-list-card";
+import AdminTableFooter from "@/components/admin/admin-table-footer";
 
 const emceeSelectQuery = `
       id, slug, avatar_id, stage_name, real_name, aliases, gender_identity, birthdate, death_date, bio_markdown, hometown, status, created_at, updated_at,
@@ -95,6 +97,15 @@ export function EmceeSheetManager() {
   const isAdding = searchParams.get("add-emcee") === "true";
   const isOpen = !!editId || isAdding;
 
+  // Optimistic open state for instant closing response
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSheetOpen(true);
+    }
+  }, [isOpen]);
+
   const [activeTab, setActiveTab] = useState<"details" | "crews" | "battles">("details");
   const [initialData, setInitialData] = useState<any>(null);
   const [isEmceeLoading, setIsEmceeLoading] = useState(false);
@@ -110,29 +121,43 @@ export function EmceeSheetManager() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteConfirm, setDeleteConfirm] = useState(false);
 
+  // Pagination for battles
+  const [battlePage, setBattlePage] = useState(1);
+  const [battlePageSize, setBattlePageSize] = useState(50);
+
+  useEffect(() => {
+    setBattlePage(1);
+  }, [editId]);
+
   const closeSheet = useCallback(() => {
+    setSheetOpen(false);
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
     params.delete("edit-emcee");
     params.delete("add-emcee");
     const query = params.toString();
-    router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
+    router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
 
+  // Defer heavy state cleanup until after the 250ms slide-out animation finishes
   useEffect(() => {
-    if (!isOpen) {
-      setActiveTab("details");
-      setInitialData(null);
-      setEditAvatarPreview(null);
-      setEditStageName("");
-      setEditSlug("");
-      setEditCrewLinks([]);
-      setCrewsError(null);
-      setBattleCount(null);
-      setIsDeleting(false);
-      setDeleteConfirm(false);
+    if (!sheetOpen && !isOpen) {
+      const timer = setTimeout(() => {
+        setActiveTab("details");
+        setInitialData(null);
+        setEditAvatarPreview(null);
+        setEditStageName("");
+        setEditSlug("");
+        setEditCrewLinks([]);
+        setCrewsError(null);
+        setBattleCount(null);
+        setIsDeleting(false);
+        setDeleteConfirm(false);
+        setBattlePage(1);
+      }, 250);
+      return () => clearTimeout(timer);
     }
-  }, [isOpen]);
+  }, [sheetOpen, isOpen]);
 
   useEffect(() => {
     if (editId) {
@@ -252,6 +277,12 @@ export function EmceeSheetManager() {
 
         const tournamentBattlesRow = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
 
+        const subtitle = [
+          battle.event?.organization?.name || tournamentBattlesRow?.tournament?.organization?.name,
+          battle.event?.event_name || tournamentBattlesRow?.tournament?.name,
+          battle.event?.date ? format(new Date(battle.event?.date), "MMM d, yyyy") : null,
+        ].filter(Boolean).join(" • ");
+
         return {
           id: battle.id,
           title: battle.slug
@@ -260,6 +291,7 @@ export function EmceeSheetManager() {
               .map((w: string) => w.charAt(0).toUpperCase() + w.slice(1))
               .join(" ")
             : "Untitled Battle",
+          subtitle,
           status: battle.status,
           event_date: battle.event?.date || null,
           event_name: battle.event?.event_name || null,
@@ -280,6 +312,14 @@ export function EmceeSheetManager() {
       }).filter(Boolean);
     },
   );
+
+  const paginatedBattles = useMemo(() => {
+    if (!emceeBattles) return [];
+    const start = (battlePage - 1) * battlePageSize;
+    return emceeBattles.slice(start, start + battlePageSize);
+  }, [emceeBattles, battlePage, battlePageSize]);
+
+  const totalBattlePages = Math.max(1, Math.ceil((emceeBattles?.length || 0) / battlePageSize));
 
   const saveCrewLinks = async () => {
     if (!editId) return;
@@ -323,7 +363,7 @@ export function EmceeSheetManager() {
   };
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
+    <Sheet open={sheetOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
         className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none gap-0 flex flex-col"
@@ -659,123 +699,61 @@ export function EmceeSheetManager() {
                 </div>
               ) : (
                 <div className="flex flex-col h-full overflow-hidden">
-                  <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-6 py-2 shrink-0">
-                    <h3 className="text-lg font-semibold text-neutral-100">
-                      {emceeBattles ? `${emceeBattles.length} Battles` : "Battles"}
+                  <div className="flex items-center justify-between pb-2 border-b border-neutral-950 shrink-0 px-6 pt-4">
+                    <h3 className="text-xs font-black uppercase tracking-widest text-neutral-400">
+                      Battles ({emceeBattles?.length || 0})
                     </h3>
                   </div>
-                  <div className="flex-1 overflow-y-auto px-6 py-2 space-y-2">
+
+                  <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
                     {loadingBattles ? (
-                      <div className="space-y-2">
+                      <div className="space-y-3">
                         <LoadingState message="Loading Data..." />
-</div>
-                    ) : emceeBattles && emceeBattles.length > 0 ? (
-                      emceeBattles.map((battle: any) => (
-                        <div
+                      </div>
+                    ) : paginatedBattles.length > 0 ? (
+                      paginatedBattles.map((battle: any) => (
+                        <BattleListCard
                           key={battle.id}
-                          className="flex overflow-hidden p-2 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/50 transition-colors"
-                        >
-                          {battle.youtube_id ? (
-                            <div className="h-20 w-32 shrink-0 relative rounded-none overflow-hidden mr-3 bg-black">
-                              <Image
-                                src={`https://img.youtube.com/vi/${battle.youtube_id}/mqdefault.jpg`}
-                                alt={battle.title}
-                                fill
-                                className="object-cover"
-                              />
-                            </div>
-                          ) : (
-                            <div className="h-16 w-28 shrink-0 relative rounded-none overflow-hidden mr-3 bg-neutral-800 flex items-center justify-center">
-                              <Swords size={20} className="text-neutral-600" />
-                            </div>
-                          )}
-                          <div className="flex-1 min-w-0 flex flex-col justify-between">
-                            <div>
-                              <div className="flex flex-wrap items-center gap-1.5 text-sm font-semibold text-neutral-200">
-                                {battle.participants?.length > 0 ? (
-                                  (() => {
-                                    const teams = battle.participants.reduce((acc: any, p: any) => {
-                                      const side = p.teamSide || "unknown";
-                                      if (!acc[side]) acc[side] = [];
-                                      acc[side].push(p);
-                                      return acc;
-                                    }, {});
-                                    const teamArray = Object.entries(teams);
-                                    return teamArray.map(([_, players]: [string, any], teamIdx: number) => (
-                                      <span key={teamIdx} className="flex items-center gap-1.5">
-                                        {teamIdx > 0 && <span className="text-xs font-bold uppercase tracking-widest text-neutral-500">vs</span>}
-                                        {(players as any[]).map((p: any, playerIdx: number) => (
-                                          <span key={`${teamIdx}-${playerIdx}`} className="flex items-center gap-1.5">
-                                            {playerIdx > 0 && <span className="text-xs font-bold tracking-widest text-neutral-600">/</span>}
-                                            <span 
-                                              className="text-sm font-semibold text-neutral-200 hover:text-neutral-300 hover:underline cursor-pointer transition-colors"
-                                              onClick={() => {
-                                                if (p.emcee_id) {
-                                                  const params = new URLSearchParams(searchParams.toString());
-                                                  params.set("view", p.emcee_id);
-                                                  router.push(`${pathname}?${params.toString()}`, { scroll: false });
-                                                }
-                                              }}
-                                            >
-                                              {p.billedAs || "Unknown"}
-                                            </span>
-                                          </span>
-                                        ))}
-                                      </span>
-                                    ));
-                                  })()
-                                ) : (
-                                  <span className="text-sm font-semibold text-neutral-400">No participant labels</span>
-                                )}
-                              </div>
-                              <p className="text-[12px] text-neutral-600 flex items-center mt-1">
-                                {(() => {
-                                  const items = [];
-                                  if (battle.league_name) {
-                                    items.push(
-                                      <span key="league" className="hover:text-neutral-400 hover:underline cursor-pointer transition-colors font-semibold" onClick={() => {
-                                        if (battle.league_id) {
-                                          const params = new URLSearchParams(searchParams.toString());
-                                          params.set("view", battle.league_id);
-                                          router.push(`${pathname}?${params.toString()}`, { scroll: false });
-                                        }
-                                      }}>{battle.league_name}</span>
-                                    );
-                                  }
-                                  if (battle.event_name) items.push(<span key="event">{battle.event_name}</span>);
-                                  if (battle.tournament_name) items.push(<span key="tournament">{battle.tournament_name}</span>);
-                                  if (battle.event_date) items.push(<span key="date">{format(new Date(battle.event_date), "MMM d, yyyy")}</span>);
-                                  return items.reduce((acc: any[], item, index) => {
-                                    if (index > 0) acc.push(<span key={`sep-${index}`} className="mx-2 text-neutral-800 font-black text-[10px]">•</span>);
-                                    acc.push(item);
-                                    return acc;
-                                  }, []);
-                                })()}
-                              </p>
-                            </div>
-                            <div className="flex flex-wrap gap-1.5 mt-2">
-                              {battle.match_format && (
-                                <span className="inline-flex items-center rounded-none border border-neutral-700 bg-neutral-900/50 px-2 py-0.5 text-[9px] font-semibold text-neutral-300">{battle.match_format}</span>
-                              )}
-                              {battle.battle_tags?.map((tag: string) => (
-                                <span key={tag} className="inline-flex items-center rounded-none border border-neutral-700 bg-neutral-900/50 px-2 py-0.5 text-[9px] font-semibold text-neutral-300">{tag}</span>
-                              ))}
-                            </div>
-                          </div>
-                          <div className="flex flex-col items-end justify-between ml-2">
-                            <span className={`text-[9px] px-1.5 py-0.5 rounded-none font-bold uppercase tracking-wider ${battle.status === "published" ? "bg-green-500/10 text-green-500" : "bg-neutral-800 text-neutral-400"}`}>{battle.status}</span>
-                            {battle.is_winner && (
-                              <span className="text-[9px] text-yellow-500 font-bold uppercase tracking-widest flex items-center gap-1 bg-yellow-500/10 px-1.5 py-0.5 rounded-none">
-                                <Swords size={10} /> Winner
-                              </span>
-                            )}
-                          </div>
-                        </div>
+                          battle={{
+                            id: battle.id,
+                            title: battle.title,
+                            subtitle: battle.subtitle,
+                            status: battle.status,
+                            youtube_id: battle.youtube_id,
+                            match_format: battle.match_format,
+                            battle_tags: battle.battle_tags,
+                            is_winner: battle.is_winner,
+                            participants: battle.participants,
+                          }}
+                          viewHref={`?${new URLSearchParams({
+                            ...Object.fromEntries(searchParams.entries()),
+                            "edit-battle": battle.id,
+                          }).toString()}`}
+                        />
                       ))
                     ) : (
-                      <div className="rounded-none border border-neutral-800 bg-neutral-900/50 p-6 text-center text-sm text-neutral-500 mt-4">No battles associated with this emcee yet.</div>
+                      <div className="py-12 text-center text-neutral-500">
+                        No battles associated with this emcee yet.
+                      </div>
                     )}
                   </div>
+
+                  {emceeBattles && emceeBattles.length > 0 && (
+                    <div className="shrink-0 border-t border-neutral-800 bg-black/50">
+                      <AdminTableFooter
+                        page={battlePage}
+                        totalPages={totalBattlePages}
+                        pageSize={battlePageSize}
+                        pageSizeOptions={[50, 100, 200]}
+                        totalItems={emceeBattles.length}
+                        onPageChange={setBattlePage}
+                        onPageSizeChange={(nextSize) => {
+                          setBattlePageSize(nextSize);
+                          setBattlePage(1);
+                        }}
+                      />
+                    </div>
+                  )}
                 </div>
               )}
             </div>

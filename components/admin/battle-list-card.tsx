@@ -2,13 +2,15 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { Swords, Link2Off, ExternalLink } from "@/components/ui/icons";
+import { Swords, Link2Off, ExternalLink, Trophy } from "@/components/ui/icons";
 
 export interface BattleListCardBattle {
   id: string;
   title: string;
   status?: string;
   stage?: string | null;
+  subtitle?: string | null;
+  is_winner?: boolean;
   youtube_id?: string | null;
   cover_image?: { public_url: string } | null;
   poster?: { public_url: string } | null;
@@ -103,7 +105,19 @@ export function BattleListCard({ battle, onUnlink, viewHref }: BattleListCardPro
       <div className="flex-1 min-w-0 flex flex-col justify-center gap-1.5">
         <ParticipantDisplay participants={battle.participants} />
 
+        {battle.subtitle && (
+          <p className="text-[11px] text-neutral-400 truncate">
+            {battle.subtitle}
+          </p>
+        )}
+
         <div className="flex flex-wrap items-center gap-1.5">
+          {battle.is_winner && (
+            <span className="inline-flex items-center gap-1 rounded-none border border-yellow-900/50 bg-yellow-950/30 px-1.5 py-0.5 text-[9px] font-semibold text-yellow-400">
+              <Trophy size={10} />
+              Winner
+            </span>
+          )}
           {battle.stage && (
             <span className="inline-flex items-center rounded-none border border-purple-900/50 bg-purple-950/30 px-1.5 py-0.5 text-[9px] font-semibold text-purple-400">
               {battle.stage}
