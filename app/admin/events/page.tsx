@@ -1,7 +1,7 @@
 "use client";
 
 import { createClient } from "@/lib/supabase/client";
-import { useEffect, useRef, useState, useMemo } from "react";
+import { useEffect, useRef, useState, useMemo, useCallback } from "react";
 import { createPortal } from "react-dom";
 import useSWR, { useSWRConfig } from "swr";
 import Image from "next/image";
@@ -95,6 +95,11 @@ export default function AdminEventsPage() {
 
   const [headerActionsRoot, setHeaderActionsRoot] =
     useState<HTMLElement | null>(null);
+  const leagueFromUrl = searchParams.get("league") || "all";
+  const [leagueFilter, setLeagueFilter] = useState<string>(leagueFromUrl);
+  const [leagueDropdownOpen, setLeagueDropdownOpen] = useState(false);
+  const [leagueSearch, setLeagueSearch] = useState("");
+  const leagueDropdownRef = useRef<HTMLDivElement | null>(null);
   const [filter, setFilter] = useState("");
   const [sortBy, setSortBy] = useState<SortKey>("date");
   const [sortAsc, setSortAsc] = useState(false);
@@ -442,7 +447,12 @@ export default function AdminEventsPage() {
   }, []);
 
   useEffect(() => {
-    if (!sortDropdownOpen) return;
+    const l = searchParams.get("league") || "all";
+    setLeagueFilter(l);
+  }, [searchParams]);
+
+  useEffect(() => {
+    if (!sortDropdownOpen && !leagueDropdownOpen) return;
     const handleOutsideClick = (event: MouseEvent) => {
       if (
         sortDropdownRef.current &&
@@ -450,10 +460,29 @@ export default function AdminEventsPage() {
       ) {
         setSortDropdownOpen(false);
       }
+      if (
+        leagueDropdownRef.current &&
+        !leagueDropdownRef.current.contains(event.target as Node)
+      ) {
+        setLeagueDropdownOpen(false);
+      }
     };
     document.addEventListener("mousedown", handleOutsideClick);
     return () => document.removeEventListener("mousedown", handleOutsideClick);
-  }, [sortDropdownOpen]);
+  }, [sortDropdownOpen, leagueDropdownOpen]);
+
+  const handleLeagueSelect = (leagueId: string) => {
+    setLeagueFilter(leagueId);
+    setLeagueDropdownOpen(false);
+    setPage(1);
+    const params = new URLSearchParams(searchParams.toString());
+    if (leagueId !== "all") {
+      params.set("league", leagueId);
+    } else {
+      params.delete("league");
+    }
+    router.replace(`${pathname}${params.toString() ? `?${params.toString()}` : ""}`, { scroll: false });
+  };
 
   const openEditSheet = (eventRow: EventRow) => {
     const params = new URLSearchParams(searchParams.toString());
@@ -506,7 +535,98 @@ export default function AdminEventsPage() {
     return String(value).toLowerCase();
   };
 
+  const eventOrgMap = useMemo(() => {
+    const map = new Map<string, { id: string; name: string; logoUrl: string | null }>();
+    events.forEach((e) => {
+      if (e.organization?.id) {
+        map.set(e.id, {
+          id: e.organization.id,
+          name: e.organization.name || "Unnamed League",
+          logoUrl: e.organization.logo?.public_url || null,
+        });
+      }
+    });
+    return map;
+  }, [events]);
+
+  const getEventOrg = useCallback(
+    (e: EventRow) => {
+      if (e.organization?.id) {
+        return {
+          id: e.organization.id,
+          name: e.organization.name || "Unnamed League",
+          logoUrl: e.organization.logo?.public_url || null,
+        };
+      }
+      if (e.organization_id) {
+        return {
+          id: e.organization_id,
+          name: "Unnamed League",
+          logoUrl: null,
+        };
+      }
+      if (e.parent_event_id && eventOrgMap.has(e.parent_event_id)) {
+        return eventOrgMap.get(e.parent_event_id)!;
+      }
+      return null;
+    },
+    [eventOrgMap],
+  );
+
+  const { leagueOptions, unassignedCount } = useMemo(() => {
+    const leagues = new Map<
+      string,
+      { id: string; name: string; logoUrl: string | null; count: number }
+    >();
+    let unassigned = 0;
+
+    events.forEach((e) => {
+      const org = getEventOrg(e);
+      if (!org) {
+        unassigned++;
+        return;
+      }
+      const existing = leagues.get(org.id);
+      if (existing) {
+        existing.count += 1;
+      } else {
+        leagues.set(org.id, {
+          id: org.id,
+          name: org.name,
+          logoUrl: org.logoUrl,
+          count: 1,
+        });
+      }
+    });
+
+    const sorted = Array.from(leagues.values()).sort(
+      (a, b) => b.count - a.count || a.name.localeCompare(b.name),
+    );
+
+    return { leagueOptions: sorted, unassignedCount: unassigned };
+  }, [events, getEventOrg]);
+
+  const filteredLeagueOptions = useMemo(() => {
+    if (!leagueSearch.trim()) return leagueOptions;
+    const q = leagueSearch.toLowerCase();
+    return leagueOptions.filter((l) => l.name.toLowerCase().includes(q));
+  }, [leagueOptions, leagueSearch]);
+
+  const selectedLeagueLabel = useMemo(() => {
+    if (leagueFilter === "all") return "All Leagues";
+    if (leagueFilter === "unassigned") return "No League";
+    const found = leagueOptions.find((l) => l.id === leagueFilter);
+    return found ? found.name : "League Filter";
+  }, [leagueFilter, leagueOptions]);
+
   const filtered = events.filter((e) => {
+    if (leagueFilter === "unassigned") {
+      if (getEventOrg(e)) return false;
+    } else if (leagueFilter !== "all") {
+      const org = getEventOrg(e);
+      if (org?.id !== leagueFilter) return false;
+    }
+
     if (!filter.trim()) return true;
     const q = filter.toLowerCase();
     return (
@@ -624,6 +744,105 @@ export default function AdminEventsPage() {
 
   const headerActions = (
     <div className="flex flex-wrap items-center justify-end gap-2">
+      <div className="relative" ref={leagueDropdownRef}>
+        <button
+          type="button"
+          className={`flex min-w-[170px] max-w-[240px] items-center justify-between rounded-none border text-sm px-3 py-1.5 hover:bg-neutral-800 transition-colors ${
+            leagueFilter !== "all"
+              ? "border-purple-700/70 bg-purple-950/30 text-purple-200"
+              : "border-neutral-700 bg-neutral-900 text-neutral-200"
+          }`}
+          onClick={() => {
+            setLeagueDropdownOpen((open) => !open);
+            setSortDropdownOpen(false);
+          }}
+        >
+          <span className="truncate">{selectedLeagueLabel}</span>
+          <ChevronDown size={16} className="ml-2 shrink-0 text-neutral-400" />
+        </button>
+
+        {leagueDropdownOpen && (
+          <div className="absolute right-0 z-50 mt-1 w-64 max-h-80 overflow-y-auto rounded-none border border-neutral-700 bg-neutral-900 shadow-2xl">
+            <div className="sticky top-0 z-10 border-b border-neutral-800 bg-neutral-900 p-1.5">
+              <input
+                type="text"
+                value={leagueSearch}
+                onChange={(e) => setLeagueSearch(e.target.value)}
+                placeholder="Search leagues..."
+                className="w-full rounded-none border border-neutral-800 bg-black px-2.5 py-1 text-xs text-neutral-200 placeholder:text-neutral-500 focus:border-neutral-600 focus:outline-none"
+                autoFocus
+              />
+            </div>
+
+            <button
+              type="button"
+              className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-neutral-800 ${
+                leagueFilter === "all"
+                  ? "bg-neutral-800 font-semibold text-white"
+                  : "text-neutral-200"
+              }`}
+              onClick={() => handleLeagueSelect("all")}
+            >
+              <span className="truncate">All Leagues</span>
+              <span className="text-[11px] font-mono text-neutral-500 shrink-0">
+                {events.length}
+              </span>
+            </button>
+
+            {filteredLeagueOptions.map((league) => (
+              <button
+                key={league.id}
+                type="button"
+                className={`flex w-full items-center justify-between gap-2 px-3 py-2 text-left text-sm hover:bg-neutral-800 ${
+                  leagueFilter === league.id
+                    ? "bg-neutral-800 font-semibold text-white"
+                    : "text-neutral-300"
+                }`}
+                onClick={() => handleLeagueSelect(league.id)}
+              >
+                <span className="flex items-center gap-2 min-w-0">
+                  {league.logoUrl ? (
+                    <span className="relative h-4 w-4 shrink-0 overflow-hidden border border-neutral-700 bg-neutral-950">
+                      <Image
+                        src={league.logoUrl}
+                        alt=""
+                        fill
+                        className="object-cover"
+                      />
+                    </span>
+                  ) : (
+                    <span className="flex h-4 w-4 shrink-0 items-center justify-center border border-neutral-700 bg-neutral-950 text-[9px] font-mono uppercase text-neutral-500">
+                      {league.name.charAt(0)}
+                    </span>
+                  )}
+                  <span className="truncate">{league.name}</span>
+                </span>
+                <span className="text-[11px] font-mono text-neutral-500 shrink-0">
+                  {league.count}
+                </span>
+              </button>
+            ))}
+
+            {unassignedCount > 0 && (
+              <button
+                type="button"
+                className={`flex w-full items-center justify-between gap-2 border-t border-neutral-800 px-3 py-2 text-left text-sm hover:bg-neutral-800 ${
+                  leagueFilter === "unassigned"
+                    ? "bg-neutral-800 font-semibold text-white"
+                    : "text-neutral-400"
+                }`}
+                onClick={() => handleLeagueSelect("unassigned")}
+              >
+                <span className="truncate">No League</span>
+                <span className="text-[11px] font-mono text-neutral-500 shrink-0">
+                  {unassignedCount}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
+      </div>
+
       <div className="relative" ref={sortDropdownRef}>
         <button
           type="button"
