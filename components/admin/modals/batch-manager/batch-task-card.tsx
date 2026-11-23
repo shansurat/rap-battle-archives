@@ -2,7 +2,7 @@
 
 import { AlertCircle, CheckSquare, ExternalLink, Loader2 } from "@/components/ui/icons";
 import { Plus } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { cn, formatViews } from "@/lib/utils";
 import type { BatchMode, BatchTask } from "./types";
 
 interface BatchTaskCardProps {
@@ -111,8 +111,21 @@ export function BatchTaskCard({
         >
           {task.title}
         </p>
-        <div className="flex items-center gap-2 min-w-0">
+        <div className="flex items-center gap-1.5 min-w-0 flex-wrap">
           {renderBadge()}
+
+          {mode === "transcribe" && task.leagueName && (
+            <span className="text-[9px] uppercase font-mono font-bold tracking-wider px-1.5 py-0.5 rounded-none bg-neutral-800 text-neutral-300 border border-neutral-700/60 truncate max-w-[130px]">
+              {task.leagueName}
+            </span>
+          )}
+
+          {mode === "transcribe" && task.view_count !== undefined && task.view_count > 0 && (
+            <span className="text-[9px] font-mono text-neutral-400">
+              {formatViews(task.view_count)} views
+            </span>
+          )}
+
           {(task.subStatus || task.error) && (
             <span
               className="text-[9px] text-neutral-500 truncate font-mono"

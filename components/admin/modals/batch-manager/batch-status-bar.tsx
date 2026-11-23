@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
-import type { BatchMode, BatchSortOption } from "./types";
+import type { BatchMode, BatchSortOption, TranscribeSortOption, TranscribeLeagueOption } from "./types";
 
 interface BatchStatusBarProps {
   mode: BatchMode;
@@ -14,6 +14,18 @@ interface BatchStatusBarProps {
   onBattlesSortChange: (val: BatchSortOption) => void;
   chapterSortBy: BatchSortOption;
   onChapterSortChange: (val: BatchSortOption) => void;
+  transcribeSortBy?: TranscribeSortOption;
+  onTranscribeSortChange?: (val: TranscribeSortOption) => void;
+  transcribeLeague?: string;
+  onTranscribeLeagueChange?: (val: string) => void;
+  availableTranscribeLeagues?: TranscribeLeagueOption[];
+  transcribePage?: number;
+  onTranscribePageChange?: (page: number) => void;
+  transcribePageSize?: number | "all";
+  onTranscribePageSizeChange?: (size: number | "all") => void;
+  transcribeTotalPages?: number;
+  totalTranscribeCount?: number;
+  filteredTranscribeCount?: number;
 }
 
 export function BatchStatusBar({
@@ -27,12 +39,37 @@ export function BatchStatusBar({
   onBattlesSortChange,
   chapterSortBy,
   onChapterSortChange,
+  transcribeSortBy,
+  onTranscribeSortChange,
+  transcribeLeague,
+  onTranscribeLeagueChange,
+  availableTranscribeLeagues,
+  transcribePage,
+  onTranscribePageChange,
+  transcribePageSize,
+  onTranscribePageSizeChange,
+  transcribeTotalPages,
+  totalTranscribeCount,
+  filteredTranscribeCount,
 }: BatchStatusBarProps) {
   return (
     <div className="px-6 py-2 bg-neutral-900/30 border-b border-neutral-800/50 flex flex-wrap justify-between items-center gap-3 shrink-0">
       <p className="text-[9px] font-mono text-neutral-500 uppercase tracking-widest">
-        Targeting <span className="text-neutral-300 font-bold">{visibleCount}</span> items for{" "}
-        {mode}
+        {mode === "transcribe" && filteredTranscribeCount !== undefined ? (
+          <>
+            Showing <span className="text-neutral-300 font-bold">{visibleCount}</span> of{" "}
+            <span className="text-neutral-300 font-bold">{filteredTranscribeCount}</span>{" "}
+            {transcribeLeague !== "all" ? "filtered " : ""}battles
+            {totalTranscribeCount !== undefined && totalTranscribeCount !== filteredTranscribeCount && (
+              <span className="text-neutral-600"> ({totalTranscribeCount} total backlog)</span>
+            )}
+          </>
+        ) : (
+          <>
+            Targeting <span className="text-neutral-300 font-bold">{visibleCount}</span> items for{" "}
+            {mode}
+          </>
+        )}
       </p>
 
       <div className="flex items-center gap-3">
@@ -92,7 +129,114 @@ export function BatchStatusBar({
           </div>
         )}
 
-        {mode !== "battles" && mode !== "chapters" && (
+        {mode === "transcribe" && (
+          <div className="flex flex-wrap items-center gap-3">
+            {/* Filter by League */}
+            {availableTranscribeLeagues && availableTranscribeLeagues.length > 0 && (
+              <div className="flex items-center gap-1.5">
+                <span className="text-[9px] font-mono text-neutral-500 uppercase tracking-widest">
+                  League:
+                </span>
+                <select
+                  className="bg-neutral-900 border border-neutral-800 text-[9px] font-mono font-bold text-neutral-300 py-1 px-2 rounded-none outline-none disabled:opacity-40 max-w-[170px] truncate"
+                  value={transcribeLeague || "all"}
+                  onChange={(e) => {
+                    onTranscribeLeagueChange?.(e.target.value);
+                    onTranscribePageChange?.(1);
+                  }}
+                  disabled={isProcessing}
+                >
+                  <option value="all">All Leagues ({totalTranscribeCount || 0})</option>
+                  {availableTranscribeLeagues.map((lg) => (
+                    <option key={lg.id} value={lg.id}>
+                      {lg.name} ({lg.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
+
+            {/* Sort Dropdown */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[9px] font-mono text-neutral-500 uppercase tracking-widest">
+                Sort:
+              </span>
+              <select
+                className="bg-neutral-900 border border-neutral-800 text-[9px] font-mono font-bold text-neutral-300 py-1 px-2 rounded-none outline-none disabled:opacity-40"
+                value={transcribeSortBy || "views_desc"}
+                onChange={(e) =>
+                  onTranscribeSortChange?.(e.target.value as TranscribeSortOption)
+                }
+                disabled={isProcessing}
+              >
+                <option value="views_desc">Most Views (Recommended)</option>
+                <option value="views_asc">Least Views</option>
+                <option value="date_desc">Newest Upload</option>
+                <option value="date_asc">Oldest Upload</option>
+                <option value="duration_desc">Longest Duration</option>
+                <option value="duration_asc">Shortest Duration</option>
+              </select>
+            </div>
+
+            {/* Page Size / Number of battles to show right away */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-[9px] font-mono text-neutral-500 uppercase tracking-widest">
+                Show:
+              </span>
+              <select
+                className="bg-neutral-900 border border-neutral-800 text-[9px] font-mono font-bold text-neutral-300 py-1 px-2 rounded-none outline-none disabled:opacity-40"
+                value={transcribePageSize ?? 25}
+                onChange={(e) => {
+                  const val = e.target.value === "all" ? "all" : Number(e.target.value);
+                  onTranscribePageSizeChange?.(val);
+                  onTranscribePageChange?.(1);
+                }}
+                disabled={isProcessing}
+              >
+                <option value={10}>10 items</option>
+                <option value={25}>25 (Default)</option>
+                <option value={50}>50 items</option>
+                <option value={100}>100 items</option>
+                <option value="all">All</option>
+              </select>
+            </div>
+
+            {/* Pagination Controls */}
+            {transcribeTotalPages !== undefined && transcribeTotalPages > 1 && (
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  disabled={!transcribePage || transcribePage <= 1 || isProcessing}
+                  onClick={() => onTranscribePageChange?.(Math.max(1, (transcribePage || 1) - 1))}
+                  className="px-2 py-1 text-[9px] font-mono uppercase tracking-wider bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700 disabled:opacity-30 disabled:pointer-events-none rounded-none transition-colors"
+                  title="Previous Page"
+                >
+                  Prev
+                </button>
+                <span className="text-[9px] font-mono text-neutral-400 px-1 tabular-nums">
+                  {transcribePage} / {transcribeTotalPages}
+                </span>
+                <button
+                  type="button"
+                  disabled={
+                    !transcribePage || transcribePage >= transcribeTotalPages || isProcessing
+                  }
+                  onClick={() =>
+                    onTranscribePageChange?.(
+                      Math.min(transcribeTotalPages, (transcribePage || 1) + 1)
+                    )
+                  }
+                  className="px-2 py-1 text-[9px] font-mono uppercase tracking-wider bg-neutral-900 border border-neutral-800 text-neutral-400 hover:text-white hover:border-neutral-700 disabled:opacity-30 disabled:pointer-events-none rounded-none transition-colors"
+                  title="Next Page"
+                >
+                  Next
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+
+        {mode !== "battles" && mode !== "chapters" && mode !== "transcribe" && (
           <p className="text-[9px] font-mono text-neutral-400 tabular-nums uppercase">
             Mode: {mode}
           </p>

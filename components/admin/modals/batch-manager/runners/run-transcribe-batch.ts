@@ -8,6 +8,7 @@ import type { BatchTask, UpdateTaskFn } from "../types";
 const MAX_CONCURRENT = 5;
 
 interface RunTranscribeBatchParams {
+  targetTasks?: BatchTask[];
   getLatestTasks: () => Promise<BatchTask[]>;
   stopRef: MutableRefObject<boolean>;
   pollRef: MutableRefObject<ReturnType<typeof setInterval> | null>;
@@ -15,6 +16,7 @@ interface RunTranscribeBatchParams {
 }
 
 export async function runTranscribeBatch({
+  targetTasks,
   getLatestTasks,
   stopRef,
   pollRef,
@@ -52,7 +54,7 @@ export async function runTranscribeBatch({
   }, 6000);
 
   try {
-    const snapshot = await getLatestTasks();
+    const snapshot = targetTasks ?? (await getLatestTasks());
     const taskQueue = snapshot.filter((t) => t.status === "pending");
     let queueIndex = 0;
 

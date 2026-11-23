@@ -443,32 +443,53 @@ export async function startTranscriptionAction(videoId: string, youtubeId: strin
         }
 
         const arrayBuffer = await audioResponse.arrayBuffer();
+        const buffer = Buffer.from(arrayBuffer);
 
         // Ensure new files go into the youtube-audio/ folder
         const finalPath = storagePath.startsWith('youtube-audio/')
           ? storagePath
           : `youtube-audio/${targetYoutubeId}.mp3`;
 
-        console.log(`[Storage] Uploading ${arrayBuffer.byteLength} bytes to Supabase: ${finalPath}`);
-        const { error: uploadError } = await supabase.storage
-          .from('audio')
-          .upload(finalPath, arrayBuffer, {
-            contentType: 'audio/mpeg',
-            upsert: true
-          });
+        let uploadSucceeded = false;
+        try {
+          console.log(`[Storage] Uploading ${buffer.length} bytes to Supabase: ${finalPath}`);
+          const { error: uploadError } = await supabase.storage
+            .from('audio')
+            .upload(finalPath, buffer, {
+              contentType: 'audio/mpeg',
+              upsert: true
+            });
 
-        if (uploadError) throw new Error(`Supabase Storage Upload Error: ${uploadError.message}`);
+          if (!uploadError) {
+            uploadSucceeded = true;
+            // Update storage path in DB
+            const { error: updateError } = await supabase
+              .from("youtube_videos")
+              .update({ audio_storage_path: finalPath })
+              .eq("id", videoId);
 
-        // Update storage path in DB
-        const { error: updateError } = await supabase
-          .from("youtube_videos")
-          .update({ audio_storage_path: finalPath })
-          .eq("id", videoId);
+            if (updateError) console.warn("[Storage] Failed to update DB path, but file is uploaded.");
 
-        if (updateError) console.warn("[Storage] Failed to update DB path, but file is uploaded.");
+            stableAudioUrl = await generateSignedUrl(supabase, finalPath);
+            console.log(`[Storage] Successfully prepared audio via RapidAPI + Supabase.`);
+          } else {
+            console.warn(`[Storage] Supabase upload failed (${uploadError.message}). Falling back to direct AssemblyAI upload.`);
+          }
+        } catch (supabaseErr: any) {
+          console.warn(`[Storage] Supabase upload exception (${supabaseErr?.message}). Falling back to direct AssemblyAI upload.`);
+        }
 
-        stableAudioUrl = await generateSignedUrl(supabase, finalPath);
-        console.log(`[Storage] Successfully prepared audio via RapidAPI.`);
+        // If Supabase upload failed (e.g. storage quota, timeout, network fetch failed), directly upload to AssemblyAI
+        if (!uploadSucceeded || !stableAudioUrl) {
+          console.log(`[AssemblyAI] Uploading audio directly to AssemblyAI for ${targetYoutubeId}...`);
+          try {
+            stableAudioUrl = await aai.files.upload(buffer);
+            console.log(`[AssemblyAI] Uploaded audio directly to AssemblyAI: ${stableAudioUrl}`);
+          } catch (aaiUploadErr: any) {
+            console.warn(`[AssemblyAI] Direct upload failed (${aaiUploadErr?.message}), falling back to raw RapidAPI URL.`);
+            stableAudioUrl = rapidAudioUrl;
+          }
+        }
       } else {
         console.log(`[Storage] Using existing audio file: ${storagePath}`);
         stableAudioUrl = await generateSignedUrl(supabase, storagePath);
@@ -680,12 +701,30 @@ export async function getMissingTranscriptionsAction() {
   const supabase = createAdminClient();
 
   // Use a LEFT JOIN with count: 'none' to efficiently find videos without transcriptions.
-  // This avoids the 1000-row limit of fetching IDs manually and bypasses slow count estimates.
+  // Enrich with channel league association, published_at, view_count, and duration for filtering/sorting.
   const { data, error } = await supabase
     .from("youtube_videos")
-    .select("id, youtube_id, youtube_title, created_at, youtube_video_transcriptions!left(id)")
+    .select(`
+      id,
+      youtube_id,
+      youtube_title,
+      published_at,
+      view_count,
+      duration_seconds,
+      created_at,
+      youtube_channel:youtube_channel_id (
+        id,
+        channel_title,
+        organization:organizations (
+          id,
+          name,
+          slug
+        )
+      ),
+      youtube_video_transcriptions!left(id)
+    `)
     .is("youtube_video_transcriptions", null)
-    .order("created_at", { ascending: false })
+    .order("published_at", { ascending: false, nullsFirst: false })
     .limit(500);
 
   if (error) {
@@ -693,7 +732,28 @@ export async function getMissingTranscriptionsAction() {
     return { ok: false, error: error.message };
   }
 
-  return { ok: true, data: data || [] };
+  const normalized = (data || []).map((row: any) => {
+    const channel = Array.isArray(row.youtube_channel) ? row.youtube_channel[0] : row.youtube_channel;
+    const org = channel?.organization
+      ? Array.isArray(channel.organization)
+        ? channel.organization[0]
+        : channel.organization
+      : null;
+
+    return {
+      id: row.id,
+      youtube_id: row.youtube_id,
+      title: row.youtube_title || row.youtube_id,
+      published_at: row.published_at || null,
+      view_count: Number(row.view_count) || 0,
+      duration_seconds: typeof row.duration_seconds === "number" ? row.duration_seconds : null,
+      leagueId: org?.id || null,
+      leagueName: org?.name || null,
+      channelTitle: channel?.channel_title || null,
+    };
+  });
+
+  return { ok: true, data: normalized };
 }
 
 /**

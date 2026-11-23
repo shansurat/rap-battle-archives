@@ -86,6 +86,18 @@ export function BatchManagerSheet({ open, onOpenChange, initialMode, onComplete 
                 onBattlesSortChange={bm.setBattlesSortBy}
                 chapterSortBy={bm.chapterSortBy}
                 onChapterSortChange={bm.setChapterSortBy}
+                transcribeSortBy={bm.transcribeSortBy}
+                onTranscribeSortChange={bm.setTranscribeSortBy}
+                transcribeLeague={bm.transcribeLeague}
+                onTranscribeLeagueChange={bm.setTranscribeLeague}
+                availableTranscribeLeagues={bm.availableTranscribeLeagues}
+                transcribePage={bm.transcribePage}
+                onTranscribePageChange={bm.setTranscribePage}
+                transcribePageSize={bm.transcribePageSize}
+                onTranscribePageSizeChange={bm.setTranscribePageSize}
+                transcribeTotalPages={bm.transcribeTotalPages}
+                totalTranscribeCount={bm.totalTranscribeCount}
+                filteredTranscribeCount={bm.filteredTranscribeCount}
               />
             )}
 

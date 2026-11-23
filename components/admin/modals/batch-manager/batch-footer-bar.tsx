@@ -32,7 +32,9 @@ export function BatchFooterBar({
             ? "Magic Chapters"
             : mode === "sync"
               ? "Sync All"
-              : "Start";
+              : stats.total > 0
+                ? `Transcribe (${stats.total})`
+                : "Start";
 
   return (
     <div className="p-6 border-t border-neutral-800 bg-black/80 backdrop-blur-xl shrink-0">

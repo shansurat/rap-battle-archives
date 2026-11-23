@@ -11,7 +11,15 @@ import {
   getUnlinkedVideosForBattlesAction,
   quickCreateAndLinkBattleUnmatchedAction,
 } from "@/app/admin/youtube-videos/actions";
-import type { BatchMode, BatchSortOption, BatchStats, BatchTask, TaskStatus } from "./types";
+import type {
+  BatchMode,
+  BatchSortOption,
+  TranscribeSortOption,
+  TranscribeLeagueOption,
+  BatchStats,
+  BatchTask,
+  TaskStatus,
+} from "./types";
 import { runBattlesBatch } from "./runners/run-battles-batch";
 import { runTranscribeBatch } from "./runners/run-transcribe-batch";
 import { runChaptersBatch } from "./runners/run-chapters-batch";
@@ -42,6 +50,12 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
   const [onlyBattleTitles, setOnlyBattleTitles] = useState(true);
   const [battlesSortBy, setBattlesSortBy] = useState<BatchSortOption>("date_asc");
   const [chapterSortBy, setChapterSortBy] = useState<BatchSortOption>("date_desc");
+
+  // Transcribe mode filter, sort & pagination options
+  const [transcribeSortBy, setTranscribeSortBy] = useState<TranscribeSortOption>("views_desc");
+  const [transcribeLeague, setTranscribeLeague] = useState<string>("all");
+  const [transcribePage, setTranscribePage] = useState<number>(1);
+  const [transcribePageSize, setTranscribePageSize] = useState<number | "all">(25);
 
   const stopRef = useRef(false);
   const pollRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -79,6 +93,12 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
               youtube_id: v.youtube_id,
               title: v.youtube_title || v.youtube_id,
               status: "pending" as TaskStatus,
+              published_at: v.published_at,
+              view_count: v.view_count,
+              duration_seconds: v.duration_seconds,
+              leagueId: v.leagueId,
+              leagueName: v.leagueName,
+              channelTitle: v.channelTitle,
             }))
           );
         }
@@ -178,7 +198,95 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
     });
   }, []);
 
+  // Transcribe mode memoized leagues, filtered tasks, and pagination
+  const availableTranscribeLeagues: TranscribeLeagueOption[] = useMemo(() => {
+    if (mode !== "transcribe") return [];
+    const map = new Map<string, { id: string; name: string; count: number }>();
+    let unassignedCount = 0;
+
+    for (const task of tasks) {
+      if (task.leagueId && task.leagueName) {
+        const existing = map.get(task.leagueId);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          map.set(task.leagueId, { id: task.leagueId, name: task.leagueName, count: 1 });
+        }
+      } else {
+        unassignedCount += 1;
+      }
+    }
+
+    const list = Array.from(map.values()).sort((a, b) => b.count - a.count);
+    if (unassignedCount > 0) {
+      list.push({ id: "unassigned", name: "Unassigned / Other", count: unassignedCount });
+    }
+    return list;
+  }, [mode, tasks]);
+
+  const filteredTranscribeTasks = useMemo(() => {
+    if (mode !== "transcribe") return tasks;
+
+    let list = tasks;
+
+    // Filter by League
+    if (transcribeLeague !== "all") {
+      if (transcribeLeague === "unassigned") {
+        list = list.filter((t) => !t.leagueId);
+      } else {
+        list = list.filter((t) => t.leagueId === transcribeLeague);
+      }
+    }
+
+    // Sort order
+    return [...list].sort((a, b) => {
+      if (transcribeSortBy === "views_desc") {
+        return (Number(b.view_count) || 0) - (Number(a.view_count) || 0);
+      }
+      if (transcribeSortBy === "views_asc") {
+        return (Number(a.view_count) || 0) - (Number(b.view_count) || 0);
+      }
+      if (transcribeSortBy === "date_desc") {
+        return new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
+      }
+      if (transcribeSortBy === "date_asc") {
+        return new Date(a.published_at || 0).getTime() - new Date(b.published_at || 0).getTime();
+      }
+      if (transcribeSortBy === "duration_desc") {
+        return (Number(b.duration_seconds) || 0) - (Number(a.duration_seconds) || 0);
+      }
+      if (transcribeSortBy === "duration_asc") {
+        return (Number(a.duration_seconds) || 0) - (Number(b.duration_seconds) || 0);
+      }
+      return 0;
+    });
+  }, [mode, tasks, transcribeLeague, transcribeSortBy]);
+
+  const transcribeTotalPages = useMemo(() => {
+    if (transcribePageSize === "all") return 1;
+    return Math.max(1, Math.ceil(filteredTranscribeTasks.length / transcribePageSize));
+  }, [filteredTranscribeTasks.length, transcribePageSize]);
+
+  // Reset page if it exceeds total pages
+  useEffect(() => {
+    if (transcribePage > transcribeTotalPages) {
+      setTranscribePage(1);
+    }
+  }, [transcribePage, transcribeTotalPages]);
+
+  const paginatedTranscribeTasks = useMemo(() => {
+    if (mode !== "transcribe" || transcribePageSize === "all") {
+      return filteredTranscribeTasks;
+    }
+    const startIndex = (transcribePage - 1) * transcribePageSize;
+    return filteredTranscribeTasks.slice(startIndex, startIndex + transcribePageSize);
+  }, [mode, filteredTranscribeTasks, transcribePage, transcribePageSize]);
+
   const visibleTasks = useMemo(() => {
+    if (mode === "transcribe") {
+      return paginatedTranscribeTasks;
+    }
+
     let list = tasks;
 
     if (mode === "battles" && onlyBattleTitles) {
@@ -205,7 +313,14 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
     }
 
     return list;
-  }, [tasks, mode, onlyBattleTitles, chapterSortBy, battlesSortBy]);
+  }, [
+    tasks,
+    mode,
+    paginatedTranscribeTasks,
+    onlyBattleTitles,
+    chapterSortBy,
+    battlesSortBy,
+  ]);
 
   const runBatch = useCallback(async () => {
     stopRef.current = false;
@@ -227,7 +342,13 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
       } else if (mode === "sync") {
         await runSyncBatch({ tasks: visibleTasks, stopRef, updateTask });
       } else {
-        await runTranscribeBatch({ getLatestTasks, stopRef, pollRef, updateTask });
+        await runTranscribeBatch({
+          targetTasks: visibleTasks,
+          getLatestTasks,
+          stopRef,
+          pollRef,
+          updateTask,
+        });
       }
     } finally {
       setIsProcessing(false);
@@ -347,6 +468,18 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
     setBattlesSortBy,
     chapterSortBy,
     setChapterSortBy,
+    transcribeSortBy,
+    setTranscribeSortBy,
+    transcribeLeague,
+    setTranscribeLeague,
+    availableTranscribeLeagues,
+    transcribePage,
+    setTranscribePage,
+    transcribePageSize,
+    setTranscribePageSize,
+    transcribeTotalPages,
+    totalTranscribeCount: tasks.length,
+    filteredTranscribeCount: filteredTranscribeTasks.length,
     hiddenNonBattleCount,
     stats,
     runBatch,

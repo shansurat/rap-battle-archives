@@ -6,6 +6,20 @@ export type BattleTaskOutcome = "linked" | "created_draft" | "needs_review" | "s
 
 export type BatchSortOption = "date_desc" | "date_asc" | "views_desc" | "views_asc";
 
+export type TranscribeSortOption =
+  | "views_desc"
+  | "views_asc"
+  | "date_desc"
+  | "date_asc"
+  | "duration_desc"
+  | "duration_asc";
+
+export interface TranscribeLeagueOption {
+  id: string;
+  name: string;
+  count: number;
+}
+
 export interface BatchTask {
   id: string;
   youtube_id: string;
@@ -16,6 +30,10 @@ export interface BatchTask {
   // Transcribe mode fields
   assemblyId?: string;
   source?: "supabase" | "rapidapi";
+  leagueId?: string | null;
+  leagueName?: string | null;
+  duration_seconds?: number | null;
+  channelTitle?: string | null;
   // Chapters mode fields
   hasTranscription?: boolean;
   // Battles mode fields
