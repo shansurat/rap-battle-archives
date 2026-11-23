@@ -600,16 +600,19 @@ export async function generateMetadata({
   };
 }
 
-export default async function LeaguePage({ params }: LeaguePageProps) {
-  const { slug } = await params;
-
+export default function LeaguePage({ params }: LeaguePageProps) {
   return (
     <div className="min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1">
         <Suspense fallback={<LoadingState message="Loading league archive..." />}>
-          <LeagueDetail slug={slug} />
+          <LeagueDetailWrapper params={params} />
         </Suspense>
       </main>
     </div>
   );
+}
+
+async function LeagueDetailWrapper({ params }: LeaguePageProps) {
+  const { slug } = await params;
+  return <LeagueDetail slug={slug} />;
 }
