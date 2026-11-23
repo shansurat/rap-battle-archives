@@ -63,6 +63,27 @@ export function InfiniteBattlesGrid({
   const [viewMode, setViewMode] = useState<"standard" | "compact" | "poster">("standard");
   const [isPending, startTransition] = useTransition();
 
+  // Restore user's preferred view mode from localStorage
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("battles.viewMode");
+      if (saved === "standard" || saved === "compact" || saved === "poster") {
+        setViewMode(saved);
+      }
+    } catch {
+      // Ignore storage access errors
+    }
+  }, []);
+
+  const handleViewModeChange = (mode: "standard" | "compact" | "poster") => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem("battles.viewMode", mode);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
+
   useEffect(() => {
     setBattles(initialBattles);
     setPage(1);
@@ -317,7 +338,7 @@ export function InfiniteBattlesGrid({
         fadeUnreleased={fadeUnreleased}
         useCoverImage={useCoverImage}
         viewMode={viewMode}
-        onViewModeChange={setViewMode}
+        onViewModeChange={handleViewModeChange}
         buildQuery={buildQuery}
         startTransition={startTransition}
       />

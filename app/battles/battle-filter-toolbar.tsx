@@ -6,11 +6,11 @@ import { useRouter } from "next/navigation";
 import {
   LayoutGrid,
   RectangleVertical,
+  RectangleHorizontal,
   ChevronDown,
   X,
   SlidersHorizontal,
   Eye,
-  Grid3x3,
 } from "@/components/ui/icons";
 import { cn, formatMatchFormat } from "@/lib/utils";
 import {
@@ -897,7 +897,7 @@ export function BattleFilterToolbar({
                 title="Poster View"
                 aria-label="Poster view"
               >
-                <Grid3x3
+                <RectangleVertical
                   className={cn(
                     "w-4 h-4 transition-colors",
                     viewMode === "poster" ? "fill-current" : ""
@@ -914,7 +914,7 @@ export function BattleFilterToolbar({
                 title="Compact View"
                 aria-label="Compact view"
               >
-                <LayoutGrid
+                <RectangleHorizontal
                   className={cn(
                     "w-4 h-4 transition-colors",
                     viewMode === "compact" ? "fill-current" : ""
@@ -930,10 +930,10 @@ export function BattleFilterToolbar({
                     : "text-muted-foreground hover:text-foreground"
                 )}
                 onClick={() => onViewModeChange("standard")}
-                title="Standard View"
-                aria-label="Standard view"
+                title="Grid View"
+                aria-label="Grid view"
               >
-                <RectangleVertical
+                <LayoutGrid
                   className={cn(
                     "w-4 h-4 transition-colors",
                     viewMode === "standard" ? "fill-current" : ""

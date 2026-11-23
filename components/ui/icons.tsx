@@ -18,7 +18,12 @@ import {
   DotsVerticalIcon, Pencil2Icon, DownloadIcon, BorderAllIcon, CheckCircledIcon, CrossCircledIcon,
   Share2Icon
 } from "@radix-ui/react-icons";
-import { LucideIcon as OriginalLucideIcon } from "lucide-react";
+import {
+  LucideIcon as OriginalLucideIcon,
+  RectangleVertical as LucideRectangleVertical,
+  RectangleHorizontal as LucideRectangleHorizontal,
+  LayoutGrid as LucideLayoutGrid,
+} from "lucide-react";
 
 export type LucideIcon = React.FC<React.SVGProps<SVGSVGElement> & { size?: number | string }>;
 
@@ -83,7 +88,9 @@ export const Laptop = createIcon(LaptopIcon);
 export const Layers = createIcon(LayersIcon);
 export const Layout = createIcon(ViewHorizontalIcon);
 export const LayoutDashboard = createIcon(DashboardIcon);
-export const LayoutGrid = createIcon(GridIcon);
+export const LayoutGrid: LucideIcon = ({ size = 24, className, ...props }) => (
+  <LucideLayoutGrid size={size} className={className} {...props} />
+);
 export const Link = createIcon(Link1Icon);
 export const Link2Off = createIcon(LinkBreak2Icon);
 export const List = createIcon(ListBulletIcon);
@@ -111,7 +118,12 @@ export const Pause = createIcon(PauseIcon);
 export const Pencil = createIcon(Pencil1Icon);
 export const Play = createIcon(RadixPlayIcon);
 export const Plus = createIcon(PlusIcon);
-export const RectangleVertical = createIcon(BoxIcon);
+export const RectangleVertical: LucideIcon = ({ size = 24, className, ...props }) => (
+  <LucideRectangleVertical size={size} className={className} {...props} />
+);
+export const RectangleHorizontal: LucideIcon = ({ size = 24, className, ...props }) => (
+  <LucideRectangleHorizontal size={size} className={className} {...props} />
+);
 export const RefreshCw = createIcon(ReloadIcon);
 export const RotateCcw = createIcon(ResetIcon);
 export const RotateCw = createIcon(ReloadIcon);

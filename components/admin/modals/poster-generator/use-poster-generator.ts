@@ -333,8 +333,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       // Pre-fill poster metadata
       // setPosterAlt(`${rawName} official event poster`);
       // setPosterCaption("Official event poster");
-      setPosterCredit("Official League Promotion");
-      setPosterSourceUrl("https://facebook.com");
+      // setPosterCredit("Official League Promotion");
+      // setPosterSourceUrl("https://facebook.com");
 
       // Helper to match an existing child day event if linking to an existing multi-day event
       const matchExistingChildDay = (dayLabel: string, dateStr: string): string | null => {
