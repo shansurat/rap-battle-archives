@@ -75,7 +75,8 @@ export async function createEventAction(formData: FormData): Promise<EventAction
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
   const date = stringOrNull(formData.get("date"));
-  const year = intOrNull(formData.get("year"));
+  const rawYear = intOrNull(formData.get("year"));
+  const year = rawYear ?? (date && !isNaN(new Date(date).getFullYear()) ? new Date(date).getFullYear() : null);
   const status = String(formData.get("status") || "published").trim().toLowerCase();
 
   if (!event_name) {
@@ -277,7 +278,8 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
   const city = stringOrNull(formData.get("city"));
   const country = stringOrNull(formData.get("country")) || "Philippines";
   const date = stringOrNull(formData.get("date"));
-  const year = intOrNull(formData.get("year"));
+  const rawYear = intOrNull(formData.get("year"));
+  const year = rawYear ?? (date && !isNaN(new Date(date).getFullYear()) ? new Date(date).getFullYear() : null);
   const status = String(formData.get("status") || "published").trim().toLowerCase();
 
   if (!event_name) {

@@ -45,7 +45,7 @@ export interface EventFormInitialValues {
   country?: string;
   description?: string;
   date?: string;
-  year?: number;
+  year?: number | string | null;
 
   status?: string;
   logo?: {
@@ -116,7 +116,7 @@ export default function EventForm({
     country: string;
     description: string;
     date: string;
-    year?: number;
+    year: string;
 
     status: string;
     logo: {
@@ -146,7 +146,7 @@ export default function EventForm({
       country: initialValues.country || "Philippines",
       description: initialValues.description || "",
       date: initialValues.date || "",
-      year: initialValues.year || undefined,
+      year: initialValues.year ? String(initialValues.year) : "",
 
       status: initialValues.status || "published",
       logo: {
@@ -203,11 +203,6 @@ export default function EventForm({
 
   const watchedParentEventId = watch("parent_event_id");
 
-  useEffect(() => {
-    if (watchedParentEventId) {
-      setValue("series_id", "", { shouldDirty: true, shouldValidate: true });
-    }
-  }, [watchedParentEventId, setValue]);
   const logoMetadataComplete =
     !logoPreviewUrl ||
     (!!watchedLogoCredit?.trim() &&
@@ -494,6 +489,7 @@ export default function EventForm({
         formData.set("organization_id", data.organization_id || "");
         formData.set("series_id", data.series_id || "");
         formData.set("date", data.date || "");
+        formData.set("year", data.year ? String(data.year).trim() : "");
         formData.set("parent_event_id", data.parent_event_id || "");
 
         const result = await action(formData);
@@ -604,6 +600,15 @@ export default function EventForm({
                     shouldDirty: true,
                     shouldValidate: true,
                   });
+                  if (date && !watch("year")) {
+                    const parsedYear = new Date(date).getFullYear();
+                    if (!isNaN(parsedYear)) {
+                      setValue("year", String(parsedYear), {
+                        shouldDirty: true,
+                        shouldValidate: true,
+                      });
+                    }
+                  }
                 }}
                 ariaInvalid={!!errors.date}
               />
@@ -623,7 +628,7 @@ export default function EventForm({
                 type="number"
                 placeholder="e.g. 2024"
                 className="h-11 border-neutral-800 bg-neutral-900 text-white"
-                {...register("year", { valueAsNumber: true })}
+                {...register("year")}
               />
             </div>
 
@@ -675,6 +680,12 @@ export default function EventForm({
                     shouldDirty: true,
                     shouldValidate: true,
                   });
+                  if (eventId) {
+                    setValue("series_id", "", {
+                      shouldDirty: true,
+                      shouldValidate: true,
+                    });
+                  }
                 }}
               />
             </div>

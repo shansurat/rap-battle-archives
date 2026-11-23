@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/sheet";
 import EventForm from "@/components/admin/forms/event-form";
 import { createEventAction, updateEventAction } from "@/app/admin/events/actions";
-import { Swords, Loader2, FileText, ExternalLink, Calendar, MapPin, SquarePlay, Trophy, Link2Off } from "@/components/ui/icons";
+import { Swords, Loader2, FileText, ExternalLink, Calendar, MapPin, SquarePlay, Trophy, Link2Off, CornerDownRight } from "@/components/ui/icons";
 import Image from "next/image";
 import Link from "next/link";
 import { LoadingState } from "@/components/ui/loading-state";
@@ -37,6 +37,7 @@ type EventRow = {
   city: string | null;
   country: string | null;
   date: string | null;
+  year: number | null;
 
   parent_event_id: string | null;
   logo_id: string | null;
@@ -65,6 +66,31 @@ type EventRow = {
     name: string | null;
     slug: string | null;
   } | null;
+  parent_event?: {
+    id: string;
+    name: string | null;
+    slug: string | null;
+  } | null;
+};
+
+type SubEventItem = {
+  id: string;
+  event_name: string | null;
+  slug: string | null;
+  date: string | null;
+  year: number | null;
+  status: string;
+};
+
+const formatHumanReadableDate = (value: string | null | undefined) => {
+  if (!value) return "";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "";
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
 };
 
 export function EventSheetManager() {
@@ -78,12 +104,23 @@ export function EventSheetManager() {
   const isAdding = searchParams.get("add-event") === "true";
   const isOpen = !!editId || isAdding;
 
+  // Optimistic open state for instant closing response
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    if (isOpen) {
+      setSheetOpen(true);
+    }
+  }, [isOpen]);
+
   const { isLoading: loadingLeagues } = useLeagueOptions();
   const { isLoading: loadingSeries } = useSeriesOptions();
   const { isLoading: loadingEvents } = useEventOptions();
 
   const [activeTab, setActiveTab] = useState<"details" | "battles">("details");
+  const [selectedSubEventId, setSelectedSubEventId] = useState<string>("all");
   const [initialData, setInitialData] = useState<EventRow | null>(null);
+
   const { data: eventDetails, isLoading: isEventLoading } = useSWR(
     editId ? ["admin-event-detail", editId] : null,
     async ([, id]) => {
@@ -112,6 +149,11 @@ export function EventSheetManager() {
             id,
             name,
             slug
+          ),
+          parent_event:parent_event_id (
+            id,
+            event_name,
+            slug
           )
         `)
         .eq("id", id)
@@ -122,6 +164,27 @@ export function EventSheetManager() {
     }
   );
 
+  // Sub-events query (if this event has child events)
+  const { data: subEvents = [] } = useSWR<SubEventItem[]>(
+    editId ? ["event_sub_events", editId] : null,
+    async ([, parentId]) => {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("events")
+        .select("id, event_name, slug, date, year, status")
+        .eq("parent_event_id", parentId)
+        .order("date", { ascending: true });
+
+      if (error) throw error;
+      return (data || []) as SubEventItem[];
+    }
+  );
+
+  const allEventIds = useMemo(() => {
+    if (!editId) return [];
+    return [editId, ...subEvents.map((s) => s.id)];
+  }, [editId, subEvents]);
+
   const isLoading = isEventLoading || loadingLeagues || loadingSeries || loadingEvents || (!!editId && !initialData);
   const [editName, setEditName] = useState("");
   const [editSlug, setEditSlug] = useState("");
@@ -131,59 +194,52 @@ export function EventSheetManager() {
   const [battlePage, setBattlePage] = useState(1);
   const [battlePageSize, setBattlePageSize] = useState(50);
 
-
-  const handleAddBattle = async (battleId: string) => {
-    if (!editId) return;
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("battles")
-      .update({ event_id: editId })
-      .eq("id", battleId);
-
-    if (!error) {
-      mutate(["event_battles", editId]);
-      mutate("admin-events");
-      mutate("dropdown-event-options");
-    }
-  };
-
-  const handleRemoveBattle = async (battleId: string) => {
-    if (!editId) return;
-    const supabase = createClient();
-    const { error } = await supabase
-      .from("battles")
-      .update({ event_id: null })
-      .eq("id", battleId);
-
-    if (!error) {
-      mutate(["event_battles", editId]);
-      mutate("admin-events");
-      mutate("dropdown-event-options");
-    }
-  };
+  // Reset day selection when active event changes
+  useEffect(() => {
+    setSelectedSubEventId("all");
+    setBattlePage(1);
+  }, [editId]);
 
   const closeSheet = useCallback(() => {
+    setSheetOpen(false);
     const params = new URLSearchParams(searchParams.toString());
     params.delete("view");
     params.delete("edit-event");
     params.delete("add-event");
     const query = params.toString();
-    router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
+    router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
 
+  const openEventSheet = useCallback((targetId: string) => {
+    const params = new URLSearchParams(searchParams.toString());
+    params.delete("add-event");
+    params.delete("edit-event");
+    params.set("view", targetId);
+    router.replace(`${pathname}?${params.toString()}`, { scroll: false });
+  }, [pathname, router, searchParams]);
+
+  // Defer heavy state cleanup until after the 250ms slide-out animation finishes
   useEffect(() => {
-    if (!isOpen) {
-      setActiveTab("details");
-      setInitialData(null);
-      setEditName("");
-      setEditSlug("");
-      setEditLogoPreview(null);
-      setBattlePage(1);
+    if (!sheetOpen && !isOpen) {
+      const timer = setTimeout(() => {
+        setActiveTab("details");
+        setInitialData(null);
+        setEditName("");
+        setEditSlug("");
+        setEditLogoPreview(null);
+        setBattlePage(1);
+        setSelectedSubEventId("all");
+      }, 250);
+      return () => clearTimeout(timer);
     }
-  }, [isOpen]);
+  }, [sheetOpen, isOpen]);
 
   useEffect(() => {
     if (eventDetails) {
+      const parent = Array.isArray(eventDetails.parent_event)
+        ? eventDetails.parent_event[0]
+        : eventDetails.parent_event;
+
       setInitialData({
         ...eventDetails,
         logo: eventDetails.logo_image,
@@ -191,6 +247,11 @@ export function EventSheetManager() {
         organization: Array.isArray(eventDetails.organization) 
           ? eventDetails.organization[0] 
           : eventDetails.organization,
+        parent_event: parent ? {
+          id: parent.id,
+          name: parent.event_name,
+          slug: parent.slug,
+        } : null,
       });
       setEditName(eventDetails.event_name || "");
       setEditSlug(eventDetails.slug || "");
@@ -203,18 +264,27 @@ export function EventSheetManager() {
     }
   }, [eventDetails]);
 
+  // Fetch battles for both the main event and any sub-events
   const { data: eventBattles, isLoading: loadingBattles } = useSWR(
-    editId && activeTab === "battles" ? ["event_battles", editId] : null,
-    async ([, id]) => {
+    editId && activeTab === "battles" && allEventIds.length > 0
+      ? ["event_battles_family", editId, allEventIds.join(",")]
+      : null,
+    async () => {
       const supabase = createClient();
       const { data, error } = await supabase
         .from("battles")
         .select(`
           id,
+          event_id,
           slug,
           status,
           match_format,
           winner,
+          event:event_id (
+            id,
+            event_name,
+            date
+          ),
           battle_participants(
             billed_as,
             team_side,
@@ -228,7 +298,7 @@ export function EventSheetManager() {
             youtube_video:youtube_videos(youtube_id)
           )
         `)
-        .eq("event_id", id);
+        .in("event_id", allEventIds);
 
       if (error) throw error;
 
@@ -260,8 +330,13 @@ export function EventSheetManager() {
            displayTitle = sideStrings.join(" vs ") || displayTitle;
         }
 
+        const ev = Array.isArray(battle.event) ? battle.event[0] : battle.event;
+
         return {
           id: battle.id,
+          event_id: battle.event_id,
+          event_name: ev?.event_name || null,
+          event_date: ev?.date || null,
           title: displayTitle,
           status: battle.status,
           youtube_id: primaryVideo?.youtube_id || null,
@@ -274,13 +349,72 @@ export function EventSheetManager() {
     }
   );
 
-  const paginatedBattles = useMemo(() => {
-    if (!eventBattles) return [];
-    const start = (battlePage - 1) * battlePageSize;
-    return eventBattles.slice(start, start + battlePageSize);
-  }, [eventBattles, battlePage, battlePageSize]);
+  const subEventCounts = useMemo(() => {
+    const counts: Record<string, number> = {
+      all: eventBattles?.length || 0,
+      main: 0,
+    };
+    subEvents.forEach((s) => {
+      counts[s.id] = 0;
+    });
+    if (eventBattles) {
+      eventBattles.forEach((b: any) => {
+        if (b.event_id === editId) {
+          counts.main = (counts.main || 0) + 1;
+        }
+        if (b.event_id && counts[b.event_id] !== undefined) {
+          counts[b.event_id] = (counts[b.event_id] || 0) + 1;
+        }
+      });
+    }
+    return counts;
+  }, [eventBattles, editId, subEvents]);
 
-  const totalBattlePages = eventBattles ? Math.ceil(eventBattles.length / battlePageSize) : 1;
+  const filteredBattles = useMemo(() => {
+    if (!eventBattles) return [];
+    if (selectedSubEventId === "all") return eventBattles;
+    if (selectedSubEventId === "main") return eventBattles.filter((b: any) => b.event_id === editId);
+    return eventBattles.filter((b: any) => b.event_id === selectedSubEventId);
+  }, [eventBattles, selectedSubEventId, editId]);
+
+  const paginatedBattles = useMemo(() => {
+    const start = (battlePage - 1) * battlePageSize;
+    return filteredBattles.slice(start, start + battlePageSize);
+  }, [filteredBattles, battlePage, battlePageSize]);
+
+  const totalBattlePages = Math.max(1, Math.ceil(filteredBattles.length / battlePageSize));
+
+  const handleAddBattle = async (battleId: string) => {
+    const targetEventId = (selectedSubEventId === "all" || selectedSubEventId === "main") ? editId : selectedSubEventId;
+    if (!targetEventId) return;
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("battles")
+      .update({ event_id: targetEventId })
+      .eq("id", battleId);
+
+    if (!error) {
+      mutate(["event_battles_family", editId, allEventIds.join(",")]);
+      mutate(["event_battles", targetEventId]);
+      mutate("admin-events");
+      mutate("dropdown-event-options");
+    }
+  };
+
+  const handleRemoveBattle = async (battleId: string) => {
+    const supabase = createClient();
+    const { error } = await supabase
+      .from("battles")
+      .update({ event_id: null })
+      .eq("id", battleId);
+
+    if (!error) {
+      mutate(["event_battles_family", editId, allEventIds.join(",")]);
+      if (editId) mutate(["event_battles", editId]);
+      mutate("admin-events");
+      mutate("dropdown-event-options");
+    }
+  };
 
   const handleAction = async (formData: FormData) => {
     if (editId) {
@@ -300,7 +434,7 @@ export function EventSheetManager() {
         const params = new URLSearchParams(searchParams.toString());
         params.delete("add-event");
         params.set("view", result.id);
-        router.push(`${pathname}?${params.toString()}`, { scroll: false });
+        router.replace(`${pathname}?${params.toString()}`, { scroll: false });
       } else {
         closeSheet();
       }
@@ -308,8 +442,13 @@ export function EventSheetManager() {
     return result;
   };
 
+  const activeSubEvent = useMemo(() => {
+    if (selectedSubEventId === "all" || selectedSubEventId === "main") return null;
+    return subEvents.find((s) => s.id === selectedSubEventId) || null;
+  }, [subEvents, selectedSubEventId]);
+
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
+    <Sheet open={sheetOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
         className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 gap-0 flex flex-col"
@@ -323,7 +462,7 @@ export function EventSheetManager() {
                   href={`/events/${initialData.slug}`}
                   target="_blank"
                   className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none text-neutral-500 transition-colors hover:bg-neutral-800 hover:text-white"
-                    title="View public event page"
+                  title="View public event page"
                 >
                   <ExternalLink size={18} />
                 </Link>
@@ -353,16 +492,29 @@ export function EventSheetManager() {
                 <SheetTitle className="text-neutral-100 mt-0 truncate text-xl font-bold tracking-tight">
                   {isAdding ? "New Event" : (editName || "Edit Event")}
                 </SheetTitle>
-                <div className="flex items-center gap-2 mt-0.5 min-w-0">
+                <div className="flex flex-col gap-1 mt-0.5 min-w-0">
                   <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
                     {isAdding ? "Create a new event record." : (
-                      <div className="flex items-center gap-2">
+                      <span className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-neutral-700 font-bold">•</span>
                         <span>{editId}</span>
-                      </div>
+                      </span>
                     )}
                   </SheetDescription>
+                  {initialData?.parent_event && (
+                    <button
+                      type="button"
+                      onClick={() => openEventSheet(initialData.parent_event!.id)}
+                      className="inline-flex items-center gap-1.5 self-start px-2 py-0.5 text-[10px] font-medium bg-neutral-900 hover:bg-neutral-800 text-neutral-300 border border-neutral-700 transition-colors text-left"
+                    >
+                      <CornerDownRight size={11} className="text-neutral-400 shrink-0" />
+                      <span>Sub-event of:</span>
+                      <span className="font-semibold text-white underline decoration-neutral-500 underline-offset-2">
+                        {initialData.parent_event.name || initialData.parent_event.slug || "Parent Event"}
+                      </span>
+                    </button>
+                  )}
                 </div>
               </div>
             </div>
@@ -394,7 +546,7 @@ export function EventSheetManager() {
 
         <div className="flex-1 overflow-hidden">
           {activeTab === "details" && (
-            <div className="h-full overflow-y-auto">
+            <div className="h-full overflow-hidden">
               {isLoading ? (
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
@@ -418,6 +570,7 @@ export function EventSheetManager() {
                     city: initialData.city || "",
                     country: initialData.country || "Philippines",
                     date: initialData.date || "",
+                    year: initialData.year ?? undefined,
 
                     parent_event_id: initialData.parent_event_id || "",
                     status: initialData.status,
@@ -440,42 +593,137 @@ export function EventSheetManager() {
             <div className="flex flex-col h-full overflow-hidden">
                <div className="flex-1 overflow-y-auto px-6 py-4 space-y-3">
                   <div className="flex items-center justify-between pb-2 border-b border-neutral-950 shrink-0">
-                    <h3 className="text-xs font-black uppercase tracking-widest text-neutral-400">
-                      Battles in this Event
-                    </h3>
+                    <div className="flex items-center gap-2">
+                      <h3 className="text-xs font-black uppercase tracking-widest text-neutral-400">
+                        Battles
+                      </h3>
+                      {subEvents.length > 0 && selectedSubEventId !== "all" && (
+                        <span className="text-[10px] text-neutral-500 font-mono">
+                          ({selectedSubEventId === "main" ? "Main Event" : (activeSubEvent?.event_name || "Sub-event")})
+                        </span>
+                      )}
+                    </div>
                     
                     <BattleLinkPopover
-                      entityId={editId!}
+                      entityId={(selectedSubEventId === "all" || selectedSubEventId === "main") ? editId! : selectedSubEventId}
                       mode="event"
                       onLink={handleAddBattle}
                     />
                   </div>
 
+                  {subEvents.length > 0 && (
+                    <div className="flex flex-col gap-2 pb-1 border-b border-neutral-900">
+                      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                        <button
+                          type="button"
+                          onClick={() => { setSelectedSubEventId("all"); setBattlePage(1); }}
+                          className={`px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 shrink-0 ${
+                            selectedSubEventId === "all"
+                              ? "bg-neutral-100 text-black shadow-sm"
+                              : "bg-neutral-900 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800 border border-neutral-800"
+                          }`}
+                        >
+                          <span>All Days</span>
+                          <span className={`px-1.5 py-0.2 text-[10px] font-mono ${selectedSubEventId === "all" ? "bg-black text-white" : "bg-neutral-800 text-neutral-400"}`}>
+                            {subEventCounts.all}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => { setSelectedSubEventId("main"); setBattlePage(1); }}
+                          className={`px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 shrink-0 ${
+                            selectedSubEventId === "main"
+                              ? "bg-neutral-100 text-black shadow-sm"
+                              : "bg-neutral-900 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800 border border-neutral-800"
+                          }`}
+                        >
+                          <span>Main Event</span>
+                          <span className={`px-1.5 py-0.2 text-[10px] font-mono ${selectedSubEventId === "main" ? "bg-black text-white" : "bg-neutral-800 text-neutral-400"}`}>
+                            {subEventCounts.main || 0}
+                          </span>
+                        </button>
+
+                        {subEvents.map((sub, idx) => {
+                          const count = subEventCounts[sub.id] || 0;
+                          const isSelected = selectedSubEventId === sub.id;
+                          const displayName = sub.event_name || `Day ${idx + 1}`;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => { setSelectedSubEventId(sub.id); setBattlePage(1); }}
+                              className={`px-3 py-1.5 text-[11px] font-bold uppercase tracking-wider transition-all flex items-center gap-1.5 shrink-0 ${
+                                isSelected
+                                  ? "bg-neutral-100 text-black shadow-sm"
+                                  : "bg-neutral-900 text-neutral-400 hover:text-neutral-200 hover:bg-neutral-800 border border-neutral-800"
+                              }`}
+                            >
+                              <span>{displayName}</span>
+                              <span className={`px-1.5 py-0.2 text-[10px] font-mono ${isSelected ? "bg-black text-white" : "bg-neutral-800 text-neutral-400"}`}>
+                                {count}
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+
+                      {activeSubEvent && (
+                        <div className="flex items-center justify-between p-2.5 bg-neutral-950 border border-neutral-800 text-xs">
+                          <div className="flex items-center gap-2 min-w-0">
+                            <Calendar size={13} className="text-neutral-500 shrink-0" />
+                            <span className="font-semibold text-neutral-200 truncate">{activeSubEvent.event_name}</span>
+                            {activeSubEvent.date && (
+                              <span className="text-neutral-400 text-[11px] font-mono shrink-0">
+                                ({formatHumanReadableDate(activeSubEvent.date)})
+                              </span>
+                            )}
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => openEventSheet(activeSubEvent.id)}
+                            className="inline-flex items-center gap-1.5 px-2.5 py-1 text-[11px] font-semibold bg-neutral-900 hover:bg-neutral-800 text-neutral-300 hover:text-white border border-neutral-700 transition-colors shrink-0"
+                          >
+                            <span>Open Sub-event Sheet</span>
+                            <ExternalLink size={12} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {loadingBattles ? (
                     <div className="space-y-3">
                       <LoadingState message="Loading Data..." />
-</div>
-                  ) : eventBattles && eventBattles.length > 0 ? (
+                    </div>
+                  ) : filteredBattles && filteredBattles.length > 0 ? (
                     paginatedBattles.map((battle: any) => (
                       <BattleListCard
                         key={battle.id}
-                        battle={battle}
+                        battle={{
+                          ...battle,
+                          stage: battle.event_id !== editId && battle.event_name ? battle.event_name : battle.stage,
+                        }}
                         onUnlink={() => handleRemoveBattle(battle.id)}
                         viewHref={`?${new URLSearchParams({ ...Object.fromEntries(searchParams.entries()), "edit-battle": battle.id }).toString()}`}
                       />
                     ))
                   ) : (
-                    <div className="py-12 text-center text-neutral-500">No battles found for this event.</div>
+                    <div className="py-12 text-center text-neutral-500">
+                      {selectedSubEventId === "all"
+                        ? "No battles found for this event family."
+                        : "No battles found for this day."}
+                    </div>
                   )}
                </div>
-               {eventBattles && eventBattles.length > 0 && (
+               {filteredBattles && filteredBattles.length > 0 && (
                  <div className="shrink-0 border-t border-neutral-800 bg-black/50">
                     <AdminTableFooter
                       page={battlePage}
                       totalPages={totalBattlePages}
                       pageSize={battlePageSize}
                       pageSizeOptions={[50, 100, 200]}
-                      totalItems={eventBattles.length}
+                      totalItems={filteredBattles.length}
                       onPageChange={setBattlePage}
                       onPageSizeChange={(nextSize) => {
                         setBattlePageSize(nextSize);

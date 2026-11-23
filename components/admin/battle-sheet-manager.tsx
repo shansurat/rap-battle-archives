@@ -330,11 +330,11 @@ export function BattleSheetManager() {
                         "Create a new battle record."
                       )
                     ) : (
-                      <div className="flex items-center gap-2">
+                      <span className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-neutral-700 font-bold">•</span>
                         <span>{editId}</span>
-                      </div>
+                      </span>
                     )}
                   </SheetDescription>
                 </div>

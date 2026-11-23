@@ -430,11 +430,11 @@ export function EmceeSheetManager() {
                   </SheetTitle>
                   <div className="flex items-center gap-2 mt-0.5 min-w-0">
                     <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
-                      <div className="flex items-center gap-2">
+                      <span className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-neutral-700 font-bold">•</span>
                         <span>{editId}</span>
-                      </div>
+                      </span>
                     </SheetDescription>
                   </div>
                 </div>
