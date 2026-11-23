@@ -331,8 +331,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       }
 
       // Pre-fill poster metadata
-      setPosterAlt(`${rawName} official event poster`);
-      setPosterCaption("Official event poster");
+      // setPosterAlt(`${rawName} official event poster`);
+      // setPosterCaption("Official event poster");
       setPosterCredit("Official League Promotion");
       setPosterSourceUrl("https://facebook.com");
 
