@@ -189,12 +189,15 @@ export function TournamentSheetManager() {
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("view");
+    const currentView = params.get("view");
+    if (currentView?.startsWith("trn-") || currentView?.startsWith("tourn-")) {
+      params.delete("view");
+    }
     params.delete("edit-tournament");
     params.delete("add-tournament");
     params.delete("name");
     const query = params.toString();
-    router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
+    router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
 
   useEffect(() => {

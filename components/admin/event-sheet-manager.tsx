@@ -108,9 +108,7 @@ export function EventSheetManager() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      setSheetOpen(true);
-    }
+    setSheetOpen(isOpen);
   }, [isOpen]);
 
   const { isLoading: loadingLeagues } = useLeagueOptions();
@@ -203,7 +201,10 @@ export function EventSheetManager() {
   const closeSheet = useCallback(() => {
     setSheetOpen(false);
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("view");
+    const currentView = params.get("view");
+    if (currentView?.startsWith("evt-")) {
+      params.delete("view");
+    }
     params.delete("edit-event");
     params.delete("add-event");
     const query = params.toString();

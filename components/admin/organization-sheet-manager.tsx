@@ -44,12 +44,15 @@ export function OrganizationSheetManager() {
 
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("view");
+    const currentView = params.get("view");
+    if (currentView?.startsWith("org-")) {
+      params.delete("view");
+    }
     params.delete("edit-organization");
     params.delete("add-organization");
     params.delete("name");
     const query = params.toString();
-    router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
+    router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
 
   useEffect(() => {

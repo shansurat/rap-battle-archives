@@ -39,6 +39,13 @@ export function BattleSheetManager() {
   const fromVideoId = searchParams.get("from_video") || searchParams.get("from-video");
   const isOpen = !!editId || isAdding;
 
+  // Optimistic open state for instant closing response
+  const [sheetOpen, setSheetOpen] = useState(false);
+
+  useEffect(() => {
+    setSheetOpen(isOpen);
+  }, [isOpen]);
+
   const [activeTab, setActiveTab] = useState<"details" | "participants" | "videos" | "judgements">("details");
   const [initialData, setInitialData] = useState<any>(null);
   const [isBattleLoading, setIsBattleLoading] = useState(false);
@@ -88,14 +95,18 @@ export function BattleSheetManager() {
   }, [activeTab, showVideo]);
 
   const closeSheet = useCallback(() => {
+    setSheetOpen(false);
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("view");
+    const currentView = params.get("view");
+    if (currentView?.startsWith("btl-")) {
+      params.delete("view");
+    }
     params.delete("edit-battle");
     params.delete("add-battle");
     params.delete("from_video");
     params.delete("from-video");
     const query = params.toString();
-    router.push(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
+    router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
 
   const handleDelete = useCallback(async () => {
@@ -119,18 +130,22 @@ export function BattleSheetManager() {
     }
   }, [editId, closeSheet, mutate]);
 
+  // Defer heavy state cleanup until after the 250ms slide-out animation finishes
   useEffect(() => {
-    if (!isOpen) {
-      setActiveTab("details");
-      setInitialData(null);
-      setEditLogoPreview(null);
-      setEditName("");
-      setEditSlug("");
-      setShowVideo(false);
-      setSelectedVideoPart(0);
-      setVideoNotice(null);
+    if (!sheetOpen && !isOpen) {
+      const timer = setTimeout(() => {
+        setActiveTab("details");
+        setInitialData(null);
+        setEditLogoPreview(null);
+        setEditName("");
+        setEditSlug("");
+        setShowVideo(false);
+        setSelectedVideoPart(0);
+        setVideoNotice(null);
+      }, 250);
+      return () => clearTimeout(timer);
     }
-  }, [isOpen]);
+  }, [sheetOpen, isOpen]);
 
   const fetchVideoInitialData = useCallback(async (videoId: string) => {
     setIsBattleLoading(true);
@@ -243,7 +258,7 @@ export function BattleSheetManager() {
   }, [editId, fetchBattle]);
 
   return (
-    <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
+    <Sheet open={sheetOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
         className="h-dvh !w-[min(96vw,960px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none"

@@ -101,9 +101,7 @@ export function EmceeSheetManager() {
   const [sheetOpen, setSheetOpen] = useState(false);
 
   useEffect(() => {
-    if (isOpen) {
-      setSheetOpen(true);
-    }
+    setSheetOpen(isOpen);
   }, [isOpen]);
 
   const [activeTab, setActiveTab] = useState<"details" | "crews" | "battles">("details");
@@ -132,7 +130,10 @@ export function EmceeSheetManager() {
   const closeSheet = useCallback(() => {
     setSheetOpen(false);
     const params = new URLSearchParams(searchParams.toString());
-    params.delete("view");
+    const currentView = params.get("view");
+    if (currentView?.startsWith("emc-")) {
+      params.delete("view");
+    }
     params.delete("edit-emcee");
     params.delete("add-emcee");
     const query = params.toString();
