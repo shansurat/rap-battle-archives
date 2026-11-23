@@ -100,7 +100,7 @@ export function EventSheetManager() {
   const { mutate } = useSWRConfig();
 
   const viewId = searchParams.get("view");
-  const editId = (viewId?.startsWith("evt-") ? viewId : null) || searchParams.get("edit-event");
+  const editId = (viewId?.startsWith("evt-") ? viewId : (pathname.startsWith("/admin/events") ? viewId : null)) || searchParams.get("edit-event");
   const isAdding = searchParams.get("add-event") === "true";
   const isOpen = !!editId || isAdding;
 
@@ -202,7 +202,7 @@ export function EventSheetManager() {
     setSheetOpen(false);
     const params = new URLSearchParams(searchParams.toString());
     const currentView = params.get("view");
-    if (currentView?.startsWith("evt-")) {
+    if (currentView?.startsWith("evt-") || pathname === "/admin/events") {
       params.delete("view");
     }
     params.delete("edit-event");
@@ -219,7 +219,7 @@ export function EventSheetManager() {
     router.replace(`${pathname}?${params.toString()}`, { scroll: false });
   }, [pathname, router, searchParams]);
 
-  // Defer heavy state cleanup until after the 250ms slide-out animation finishes
+  // Defer heavy state cleanup until after the 350ms slide-out animation finishes
   useEffect(() => {
     if (!sheetOpen && !isOpen) {
       const timer = setTimeout(() => {
@@ -230,7 +230,7 @@ export function EventSheetManager() {
         setEditLogoPreview(null);
         setBattlePage(1);
         setSelectedSubEventId("all");
-      }, 250);
+      }, 350);
       return () => clearTimeout(timer);
     }
   }, [sheetOpen, isOpen]);

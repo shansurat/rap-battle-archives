@@ -26,7 +26,7 @@ export function OrganizationSheetManager() {
   const { mutate } = useSWRConfig();
 
   const viewId = searchParams.get("view");
-  const editId = (viewId?.startsWith("org-") ? viewId : null) || searchParams.get("edit-organization");
+  const editId = (viewId?.startsWith("org-") ? viewId : (pathname.startsWith("/admin/organizations") ? viewId : null)) || searchParams.get("edit-organization");
   const isAdding = searchParams.get("add-organization") === "true";
   const providedName = searchParams.get("name");
   const isOpen = !!editId || isAdding;
@@ -45,7 +45,7 @@ export function OrganizationSheetManager() {
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     const currentView = params.get("view");
-    if (currentView?.startsWith("org-")) {
+    if (currentView?.startsWith("org-") || pathname === "/admin/organizations") {
       params.delete("view");
     }
     params.delete("edit-organization");

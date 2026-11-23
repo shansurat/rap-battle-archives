@@ -34,7 +34,7 @@ export function BattleSheetManager() {
   const { mutate } = useSWRConfig();
 
   const viewId = searchParams.get("view");
-  const editId = (viewId?.startsWith("btl-") ? viewId : null) || searchParams.get("edit-battle");
+  const editId = (viewId?.startsWith("btl-") ? viewId : (pathname.startsWith("/admin/battles") ? viewId : null)) || searchParams.get("edit-battle");
   const isAdding = searchParams.get("add-battle") === "true";
   const fromVideoId = searchParams.get("from_video") || searchParams.get("from-video");
   const isOpen = !!editId || isAdding;
@@ -45,6 +45,18 @@ export function BattleSheetManager() {
   useEffect(() => {
     setSheetOpen(isOpen);
   }, [isOpen]);
+
+  // Cached values to preserve UI during the 300ms closing slide-out animation
+  const cachedEditIdRef = useRef<string | null>(null);
+  const cachedIsAddingRef = useRef<boolean>(false);
+
+  if (isOpen) {
+    cachedEditIdRef.current = editId;
+    cachedIsAddingRef.current = isAdding;
+  }
+
+  const effectiveEditId = editId || (sheetOpen ? cachedEditIdRef.current : null);
+  const effectiveIsAdding = isAdding || (sheetOpen ? (cachedIsAddingRef.current && !effectiveEditId) : false);
 
   const [activeTab, setActiveTab] = useState<"details" | "participants" | "videos" | "judgements">("details");
   const [initialData, setInitialData] = useState<any>(null);
@@ -98,7 +110,7 @@ export function BattleSheetManager() {
     setSheetOpen(false);
     const params = new URLSearchParams(searchParams.toString());
     const currentView = params.get("view");
-    if (currentView?.startsWith("btl-")) {
+    if (currentView?.startsWith("btl-") || pathname === "/admin/battles") {
       params.delete("view");
     }
     params.delete("edit-battle");
@@ -110,12 +122,12 @@ export function BattleSheetManager() {
   }, [pathname, router, searchParams]);
 
   const handleDelete = useCallback(async () => {
-    if (!editId) return;
+    if (!effectiveEditId) return;
     if (!confirm("Are you sure you want to delete this battle? This action is permanent and cannot be undone.")) return;
 
     setIsDeleting(true);
     try {
-      const res = await deleteBattleAction(editId);
+      const res = await deleteBattleAction(effectiveEditId);
       if (res.ok) {
         mutate("admin-battles-v5");
         mutate((key) => Array.isArray(key) && (key[0] === "event_battles" || key[0] === "tournament_battles"), undefined, { revalidate: true });
@@ -128,12 +140,14 @@ export function BattleSheetManager() {
     } finally {
       setIsDeleting(false);
     }
-  }, [editId, closeSheet, mutate]);
+  }, [effectiveEditId, closeSheet, mutate]);
 
-  // Defer heavy state cleanup until after the 250ms slide-out animation finishes
+  // Defer heavy state cleanup until after the 350ms slide-out animation finishes
   useEffect(() => {
     if (!sheetOpen && !isOpen) {
       const timer = setTimeout(() => {
+        cachedEditIdRef.current = null;
+        cachedIsAddingRef.current = false;
         setActiveTab("details");
         setInitialData(null);
         setEditLogoPreview(null);
@@ -142,7 +156,7 @@ export function BattleSheetManager() {
         setShowVideo(false);
         setSelectedVideoPart(0);
         setVideoNotice(null);
-      }, 250);
+      }, 350);
       return () => clearTimeout(timer);
     }
   }, [sheetOpen, isOpen]);
@@ -266,7 +280,7 @@ export function BattleSheetManager() {
         <div className="flex h-full flex-col overflow-hidden">
           <SheetHeader
             className="px-6 py-4 border-b border-neutral-800 items-center shrink-0"
-            right={!isAdding && (
+            right={!effectiveIsAdding && (
               <div className="flex items-center gap-1">
                 {initialData?.slug && (
                   <Link
@@ -279,7 +293,7 @@ export function BattleSheetManager() {
                     <ExternalLink size={16} />
                   </Link>
                 )}
-                {editId && (
+                {effectiveEditId && (
                   <>
                     <button
                       type="button"
@@ -328,17 +342,17 @@ export function BattleSheetManager() {
                         : "#27272a",
                     }}
                   >
-                    {(editName || (isAdding ? "N" : "B")).charAt(0)}
+                    {(editName || (effectiveIsAdding ? "N" : "B")).charAt(0)}
                   </div>
                 )}
               </div>
               <div className="min-w-0 flex-1">
                 <SheetTitle className="text-neutral-100 mt-0 truncate text-xl font-bold tracking-tight">
-                  {isAdding ? (editName ? `New Battle: ${editName}` : "Add New Battle") : (editName || "Edit Battle")}
+                  {effectiveIsAdding ? (editName ? `New Battle: ${editName}` : "Add New Battle") : (editName || "Edit Battle")}
                 </SheetTitle>
                 <div className="flex items-center gap-2 mt-0.5 min-w-0">
                   <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest">
-                    {isAdding ? (
+                    {effectiveIsAdding ? (
                       fromVideoId ? (
                         <span className="text-purple-400">Pre-filled from YouTube video • Review & save</span>
                       ) : (
@@ -348,7 +362,7 @@ export function BattleSheetManager() {
                       <span className="flex items-center gap-2">
                         <span>{editSlug || initialData?.slug || "NO SLUG"}</span>
                         <span className="text-neutral-700 font-bold">•</span>
-                        <span>{editId}</span>
+                        <span>{effectiveEditId}</span>
                       </span>
                     )}
                   </SheetDescription>
@@ -366,7 +380,7 @@ export function BattleSheetManager() {
             </div>
           )}
 
-          {showVideo && !isAdding && editId && (initialData?.youtube_parts?.length ?? 0) > 0 && (
+          {showVideo && !effectiveIsAdding && effectiveEditId && (initialData?.youtube_parts?.length ?? 0) > 0 && (
             <div className="border-b border-neutral-800 bg-black shrink-0 relative flex flex-col">
               {initialData.youtube_parts.length > 1 && (
                 <div className="flex items-center justify-between px-3 py-1.5 border-b border-neutral-800 bg-neutral-950">
@@ -394,7 +408,7 @@ export function BattleSheetManager() {
             </div>
           )}
 
-          {!isAdding && editId && (
+          {!effectiveIsAdding && effectiveEditId && (
             <div className="flex border-b border-neutral-800 bg-black overflow-hidden relative shrink-0">
               <button
                 type="button"
@@ -447,7 +461,7 @@ export function BattleSheetManager() {
           )}
  
             <div className="flex-1 overflow-hidden">
-              {isLoading && ((!initialData && !isAdding) || (isAdding && fromVideoId && !initialData)) ? (
+              {isLoading && ((!initialData && !effectiveIsAdding) || (effectiveIsAdding && fromVideoId && !initialData)) ? (
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
                     <Loader2 className="w-8 h-8 text-neutral-300 animate-spin" />
@@ -459,7 +473,7 @@ export function BattleSheetManager() {
               ) : (
                 <BattleForm
                   key={initialData?.id || (fromVideoId ? `add-from-${fromVideoId}-${initialData ? 'ready' : 'loading'}` : "add")}
-                  mode={isAdding ? "add" : "edit"}
+                  mode={effectiveIsAdding ? "add" : "edit"}
                   initialValues={initialData || {}}
                   action={async (formData) => {
                     const res = isAdding ? await createBattleAction(formData) : await updateBattleAction(formData);
@@ -523,7 +537,7 @@ export function BattleSheetManager() {
                   onClose={closeSheet}
                   onSlugChange={setEditSlug}
                   activeTab={activeTab}
-                  showParticipantsSection={isAdding}
+                  showParticipantsSection={effectiveIsAdding}
                 />
               )}
             </div>

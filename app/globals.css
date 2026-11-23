@@ -63,6 +63,11 @@
 		@apply border-border;
 	}
 
+	[data-slot="sheet-content"][data-state="closed"],
+	[data-slot="sheet-overlay"][data-state="closed"] {
+		animation-fill-mode: forwards !important;
+	}
+
 	body {
 		@apply bg-background text-foreground;
 	}

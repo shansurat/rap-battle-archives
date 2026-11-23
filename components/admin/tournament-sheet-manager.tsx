@@ -152,7 +152,7 @@ export function TournamentSheetManager() {
   const { mutate } = useSWRConfig();
 
   const viewId = searchParams.get("view");
-  const editId = (viewId?.startsWith("trn-") || viewId?.startsWith("tns-") ? viewId : null) || searchParams.get("edit-tournament");
+  const editId = (viewId?.startsWith("trn-") || viewId?.startsWith("tns-") ? viewId : (pathname.startsWith("/admin/tournaments") ? viewId : null)) || searchParams.get("edit-tournament");
   const isAdding = searchParams.get("add-tournament") === "true";
   const isOpen = !!editId || isAdding;
 
@@ -190,7 +190,7 @@ export function TournamentSheetManager() {
   const closeSheet = useCallback(() => {
     const params = new URLSearchParams(searchParams.toString());
     const currentView = params.get("view");
-    if (currentView?.startsWith("trn-") || currentView?.startsWith("tourn-")) {
+    if (currentView?.startsWith("trn-") || currentView?.startsWith("tourn-") || currentView?.startsWith("tns-") || pathname === "/admin/tournaments") {
       params.delete("view");
     }
     params.delete("edit-tournament");

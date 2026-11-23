@@ -93,7 +93,7 @@ export function EmceeSheetManager() {
   const { mutate } = useSWRConfig();
 
   const viewId = searchParams.get("view");
-  const editId = (viewId?.startsWith("emc-") ? viewId : null) || searchParams.get("edit-emcee");
+  const editId = (viewId?.startsWith("emc-") ? viewId : (pathname.startsWith("/admin/emcees") ? viewId : null)) || searchParams.get("edit-emcee");
   const isAdding = searchParams.get("add-emcee") === "true";
   const isOpen = !!editId || isAdding;
 
@@ -131,7 +131,7 @@ export function EmceeSheetManager() {
     setSheetOpen(false);
     const params = new URLSearchParams(searchParams.toString());
     const currentView = params.get("view");
-    if (currentView?.startsWith("emc-")) {
+    if (currentView?.startsWith("emc-") || pathname === "/admin/emcees") {
       params.delete("view");
     }
     params.delete("edit-emcee");
@@ -140,7 +140,7 @@ export function EmceeSheetManager() {
     router.replace(`${pathname}${query ? `?${query}` : ""}`, { scroll: false });
   }, [pathname, router, searchParams]);
 
-  // Defer heavy state cleanup until after the 250ms slide-out animation finishes
+  // Defer heavy state cleanup until after the 350ms slide-out animation finishes
   useEffect(() => {
     if (!sheetOpen && !isOpen) {
       const timer = setTimeout(() => {
@@ -155,7 +155,7 @@ export function EmceeSheetManager() {
         setIsDeleting(false);
         setDeleteConfirm(false);
         setBattlePage(1);
-      }, 250);
+      }, 350);
       return () => clearTimeout(timer);
     }
   }, [sheetOpen, isOpen]);
