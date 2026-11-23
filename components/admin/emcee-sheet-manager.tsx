@@ -326,11 +326,11 @@ export function EmceeSheetManager() {
     <Sheet open={isOpen} onOpenChange={(open) => !open && closeSheet()}>
       <SheetContent
         side="right"
-        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none gap-0"
+        className="h-dvh !w-[min(96vw,960px)] !max-w-none border-l border-neutral-800 bg-black p-0 text-neutral-100 sm:!max-w-none gap-0 flex flex-col"
       >
         {isAdding ? (
           <div className="flex h-full flex-col overflow-hidden">
-            <SheetHeader className="border-b border-neutral-800 px-6 py-4 flex flex-row items-center gap-4">
+            <SheetHeader className="border-b border-neutral-800 px-6 py-4 flex flex-row items-center gap-4 shrink-0">
               <div className="relative w-12 h-12 rounded-none overflow-hidden bg-neutral-900 border border-neutral-700 flex items-center justify-center shrink-0">
                 <div
                   className="flex h-full w-full items-center justify-center text-sm font-semibold uppercase text-white"
@@ -346,7 +346,7 @@ export function EmceeSheetManager() {
                 </SheetDescription>
               </div>
             </SheetHeader>
-            <div className="overflow-y-auto flex-1">
+            <div className="flex-1 overflow-hidden">
               <EmceeForm
                 action={async (formData) => {
                   const res = await createEmceeAction(formData);
@@ -469,7 +469,7 @@ export function EmceeSheetManager() {
                 </button>
               </div>
             )}
-            <div className="flex-1 overflow-y-auto">
+            <div className="flex-1 overflow-hidden">
               {isLoading ? (
                 <div className="p-8 flex items-center justify-center h-full">
                   <div className="flex flex-col items-center gap-3">
@@ -479,50 +479,49 @@ export function EmceeSheetManager() {
                 </div>
               ) : activeTab === "details" ? (
                 initialData && (
-                  <div className="flex flex-col">
-                    <EmceeForm
-                      key={initialData.id}
-                      action={async (formData) => {
-                        const res = await updateEmceeAction(formData);
-                        if (res.ok) mutate("admin-emcees");
-                        return res;
-                      }}
-                      mode="edit"
-                      onAvatarChange={setEditAvatarPreview}
-                      onStageNameChange={setEditStageName}
-                      onSlugChange={setEditSlug}
-                      onClose={closeSheet}
-                      showCrewsSection={false}
-                      initialValues={{
-                        id: initialData.id,
-                        stage_name: initialData.stage_name || "",
-                        full_name: initialData.real_name || "",
-                        aliases: initialData.aliases || "",
-                        hometown: initialData.hometown || "",
-                        birthdate: initialData.birthdate || "",
-                        death_date: initialData.death_date || "",
-                        gender_identity: initialData.gender_identity || "",
-                        bio: initialData.bio_markdown || "",
-                        slug: initialData.slug || "",
-                        avatar: initialData.avatar,
-                        crews: (editCrewLinks || []).map((crew) => ({
-                          crew_id: crew.crew_id,
-                          is_active_member: crew.is_active_member,
-                        })),
-                        socials: initialData.socials,
-                        status: initialData.status,
-                        updated_at: initialData.updated_at,
-                      }}
-                    />
+                  <EmceeForm
+                    key={initialData.id}
+                    action={async (formData) => {
+                      const res = await updateEmceeAction(formData);
+                      if (res.ok) mutate("admin-emcees");
+                      return res;
+                    }}
+                    mode="edit"
+                    onAvatarChange={setEditAvatarPreview}
+                    onStageNameChange={setEditStageName}
+                    onSlugChange={setEditSlug}
+                    onClose={closeSheet}
+                    showCrewsSection={false}
+                    initialValues={{
+                      id: initialData.id,
+                      stage_name: initialData.stage_name || "",
+                      full_name: initialData.real_name || "",
+                      aliases: initialData.aliases || "",
+                      hometown: initialData.hometown || "",
+                      birthdate: initialData.birthdate || "",
+                      death_date: initialData.death_date || "",
+                      gender_identity: initialData.gender_identity || "",
+                      bio: initialData.bio_markdown || "",
+                      slug: initialData.slug || "",
+                      avatar: initialData.avatar,
+                      crews: (editCrewLinks || []).map((crew) => ({
+                        crew_id: crew.crew_id,
+                        is_active_member: crew.is_active_member,
+                      })),
+                      socials: initialData.socials,
+                      status: initialData.status,
+                      updated_at: initialData.updated_at,
+                    }}
+                  >
                     {initialData.leagues && initialData.leagues.length > 0 && (
-                      <div className="border-t border-neutral-800 px-6 py-5">
+                      <section className="space-y-4 border-t border-neutral-800 pt-6">
                         <div className="flex items-center justify-between gap-3 border-b border-neutral-800 pb-2">
-                          <h3 className="text-sm font-semibold text-neutral-100">League affiliations</h3>
+                          <h2 className="text-base font-semibold text-neutral-100">League affiliations</h2>
                           <span className="text-[10px] font-bold uppercase tracking-widest text-neutral-500">
                             {initialData.leagues.length} total
                           </span>
                         </div>
-                        <div className="mt-4 space-y-3">
+                        <div className="space-y-3">
                           {initialData.leagues.map((league: any, index: number) => {
                             const organizationName = league.organization?.name || league.organization_id;
                             const divisionName = league.division?.name || null;
@@ -555,109 +554,111 @@ export function EmceeSheetManager() {
                             );
                           })}
                         </div>
-                      </div>
+                      </section>
                     )}
-                  </div>
+                  </EmceeForm>
                 )
               ) : activeTab === "crews" ? (
-                <div className="space-y-4 px-6 py-5">
-                  <div className="flex items-center justify-between gap-3 border-b border-neutral-800 pb-2">
-                    <h3 className="text-sm font-semibold text-neutral-100">Crew memberships</h3>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setEditCrewLinks((prev) => [
-                          ...(prev || []),
-                          { crew_id: "", is_active_member: false },
-                        ]);
-                      }}
-                      className="h-8 rounded-none border border-neutral-700 bg-neutral-800 px-3 text-xs font-semibold hover:bg-neutral-700"
-                    >
-                      Add Crew
-                    </button>
-                  </div>
-                  {crewsError && (
-                    <p className="rounded-none border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-purple-300">
-                      {crewsError}
-                    </p>
-                  )}
-                  <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
-                    {!editCrewLinks || editCrewLinks.length === 0 ? (
-                      <div className="col-span-full py-8 text-center bg-neutral-900 border border-neutral-800 rounded-none text-neutral-400 text-sm">
-                        No crews connected to this emcee yet.
-                      </div>
-                    ) : (
-                      editCrewLinks.map((crew, index) => (
-                        <div
-                          key={`${editId}:${index}:${crew.crew_id || "new"}`}
-                          className="flex items-center gap-3 p-3 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/50 transition-colors"
-                        >
-                          <div className="flex-1 min-w-0">
-                            <CrewDropdown
-                              id={`edit-emcee-crew-${index}`}
-                              value={crew.crew_id || ""}
-                              onValueChange={(nextCrewId) => {
-                                setEditCrewLinks((prev) =>
-                                  (prev || []).map((entry, entryIndex) =>
-                                    entryIndex === index
-                                      ? { ...entry, crew_id: nextCrewId }
-                                      : entry,
-                                  ),
-                                );
-                              }}
-                              excludeIds={(editCrewLinks || [])
-                                .map((entry, entryIndex) =>
-                                  entryIndex === index ? "" : entry.crew_id,
-                                )
-                                .filter(Boolean)}
-                            />
-                          </div>
-                          <div className="shrink-0 flex items-center">
-                            <label className="inline-flex items-center gap-2 text-xs text-neutral-300">
-                              <input
-                                type="checkbox"
-                                checked={!!crew.is_active_member}
-                                onChange={(event) => {
+                <div className="flex flex-col h-full overflow-hidden">
+                  <div className="flex-1 overflow-y-auto space-y-4 px-6 py-5">
+                    <div className="flex items-center justify-between gap-3 border-b border-neutral-800 pb-2">
+                      <h3 className="text-sm font-semibold text-neutral-100">Crew memberships</h3>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditCrewLinks((prev) => [
+                            ...(prev || []),
+                            { crew_id: "", is_active_member: false },
+                          ]);
+                        }}
+                        className="h-8 rounded-none border border-neutral-700 bg-neutral-800 px-3 text-xs font-semibold hover:bg-neutral-700"
+                      >
+                        Add Crew
+                      </button>
+                    </div>
+                    {crewsError && (
+                      <p className="rounded-none border border-neutral-700 bg-neutral-900 px-3 py-2 text-sm text-purple-300">
+                        {crewsError}
+                      </p>
+                    )}
+                    <div className="grid gap-3 grid-cols-1 md:grid-cols-2">
+                      {!editCrewLinks || editCrewLinks.length === 0 ? (
+                        <div className="col-span-full py-8 text-center bg-neutral-900 border border-neutral-800 rounded-none text-neutral-400 text-sm">
+                          No crews connected to this emcee yet.
+                        </div>
+                      ) : (
+                        editCrewLinks.map((crew, index) => (
+                          <div
+                            key={`${editId}:${index}:${crew.crew_id || "new"}`}
+                            className="flex items-center gap-3 p-3 rounded-none border border-neutral-800 bg-neutral-900/50 hover:bg-neutral-800/50 transition-colors"
+                          >
+                            <div className="flex-1 min-w-0">
+                              <CrewDropdown
+                                id={`edit-emcee-crew-${index}`}
+                                value={crew.crew_id || ""}
+                                onValueChange={(nextCrewId) => {
                                   setEditCrewLinks((prev) =>
                                     (prev || []).map((entry, entryIndex) =>
                                       entryIndex === index
-                                        ? { ...entry, is_active_member: event.target.checked }
+                                        ? { ...entry, crew_id: nextCrewId }
                                         : entry,
                                     ),
                                   );
                                 }}
+                                excludeIds={(editCrewLinks || [])
+                                  .map((entry, entryIndex) =>
+                                    entryIndex === index ? "" : entry.crew_id,
+                                  )
+                                  .filter(Boolean)}
                               />
-                              Active
-                            </label>
+                            </div>
+                            <div className="shrink-0 flex items-center">
+                              <label className="inline-flex items-center gap-2 text-xs text-neutral-300">
+                                <input
+                                  type="checkbox"
+                                  checked={!!crew.is_active_member}
+                                  onChange={(event) => {
+                                    setEditCrewLinks((prev) =>
+                                      (prev || []).map((entry, entryIndex) =>
+                                        entryIndex === index
+                                          ? { ...entry, is_active_member: event.target.checked }
+                                          : entry,
+                                      ),
+                                    );
+                                  }}
+                                />
+                                Active
+                              </label>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setEditCrewLinks((prev) =>
+                                  (prev || []).filter((_, entryIndex) => entryIndex !== index),
+                                );
+                              }}
+                              className="inline-flex h-8 w-8 items-center justify-center rounded-none text-neutral-400 hover:bg-neutral-800 hover:text-neutral-400"
+                            >
+                              ×
+                            </button>
                           </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setEditCrewLinks((prev) =>
-                                (prev || []).filter((_, entryIndex) => entryIndex !== index),
-                              );
-                            }}
-                            className="inline-flex h-8 w-8 items-center justify-center rounded-none text-neutral-400 hover:bg-neutral-800 hover:text-neutral-400"
-                          >
-                            ×
-                          </button>
-                        </div>
-                      ))
-                    )}
+                        ))
+                      )}
+                    </div>
                   </div>
-                  <div className="flex justify-end pt-2">
+                  <div className="flex-shrink-0 border-t border-neutral-800 bg-black px-6 py-2.5 flex justify-end">
                     <button
                       type="button"
                       onClick={saveCrewLinks}
                       disabled={isSavingCrews || !editId}
-                      className="h-9 rounded-none bg-white text-black px-4 text-sm font-semibold  hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60"
+                      className="h-8 rounded-none bg-white text-black px-4 text-xs font-semibold hover:bg-neutral-200 disabled:cursor-not-allowed disabled:opacity-60"
                     >
                       {isSavingCrews ? "Saving..." : "Save Crews"}
                     </button>
                   </div>
                 </div>
               ) : (
-                <div className="flex flex-col overflow-hidden">
+                <div className="flex flex-col h-full overflow-hidden">
                   <div className="flex items-center justify-between gap-3 border-b border-neutral-800 px-6 py-2 shrink-0">
                     <h3 className="text-lg font-semibold text-neutral-100">
                       {emceeBattles ? `${emceeBattles.length} Battles` : "Battles"}

@@ -73,6 +73,7 @@ interface EmceeFormProps {
   onSlugChange?: (slug: string) => void;
   onClose?: () => void;
   showCrewsSection?: boolean;
+  children?: React.ReactNode;
 }
 
 const publishingStatusOptions = [
@@ -92,6 +93,7 @@ export default function EmceeForm({
   onSlugChange,
   onClose,
   showCrewsSection = true,
+  children,
 }: EmceeFormProps) {
   const {
     register,
@@ -928,6 +930,8 @@ export default function EmceeForm({
             </Field>
           </div>
         </section>
+
+        {children}
 
         {/* Removed duplicate Bio field. */}
       </div>
