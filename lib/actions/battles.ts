@@ -1,8 +1,14 @@
 "use server";
 
+import { randomUUID } from "crypto";
 import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { battleSelectQuery, mapBattleRow } from "@/lib/admin/mappers";
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isValidUUID(value: string | null | undefined): boolean {
+  return typeof value === "string" && UUID_REGEX.test(value);
+}
 
 type BattleActionResult =
   | { ok: true; id?: string; data?: any }
@@ -505,6 +511,7 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
 
   if (participants.length > 0) {
     const pPayload = participants.map((p) => ({
+      id: isValidUUID(p.id) ? p.id! : randomUUID(),
       battle_id: createdBattle.id,
       emcee_id: p.emcee_id,
       guest_name: p.guest_name,
@@ -870,21 +877,16 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
       if (deleteError) throw new Error(deleteError.message || "Unable to clear old participants.");
 
       if (participants.length > 0) {
-        const pPayload = participants.map((p) => {
-          const rec: any = {
-            battle_id,
-            emcee_id: p.emcee_id,
-            guest_name: p.guest_name,
-            team_side: p.team_side,
-            billed_as: p.billed_as,
-            representing_organization_id: p.representing_organization_id,
-            is_unofficial: p.is_unofficial ?? false,
-          };
-          if (p.id && !p.id.startsWith("new_")) {
-            rec.id = p.id;
-          }
-          return rec;
-        });
+        const pPayload = participants.map((p) => ({
+          id: isValidUUID(p.id) ? p.id! : randomUUID(),
+          battle_id,
+          emcee_id: p.emcee_id,
+          guest_name: p.guest_name,
+          team_side: p.team_side,
+          billed_as: p.billed_as,
+          representing_organization_id: p.representing_organization_id,
+          is_unofficial: p.is_unofficial ?? false,
+        }));
 
         const { error: pInsertError } = await supabase.from("battle_participants").insert(pPayload);
         if (pInsertError) throw new Error(pInsertError.message || "Unable to save participants.");
