@@ -6,6 +6,9 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
 import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/gemini";
+import { autoChapterizeVideo } from "@/lib/admin/video-chapterizer";
+import { startVideoTranscription } from "@/lib/admin/video-transcription";
+import { getBaseUrl } from "@/lib/utils";
 import { splitBattleSides, battleSlugFromTitle, extractBattleTitleAndPart, cleanName } from "@/lib/utils/battle-slug";
 import { normalizeStageName } from "@/lib/utils/stage-name";
 import type { BattleFormInitialValues } from "@/types/admin/battle-form";
@@ -261,6 +264,136 @@ export async function updateTranscriptionAction(videoId: string, payload: { full
   return { ok: true };
 }
 
+export async function saveCompletedTranscriptionAndTriggerPipeline({
+  assemblyId,
+  videoId,
+  transcript,
+}: {
+  assemblyId: string;
+  videoId: string;
+  transcript: any;
+}): Promise<{ ok: boolean; error?: string }> {
+  const supabase = createAdminClient();
+
+  const utterances =
+    transcript.utterances?.map((utt: any) => ({
+      speaker: utt.speaker,
+      text: utt.text,
+      start: utt.start,
+      end: utt.end,
+      confidence: utt.confidence,
+    })) || [];
+
+  const words =
+    transcript.words?.map((w: any) => ({
+      text: w.text,
+      start: w.start,
+      end: w.end,
+      confidence: w.confidence,
+      speaker: w.speaker,
+    })) || [];
+
+  // 1. Save essential text first
+  const primaryPayload = {
+    full_text: transcript.text || "",
+    confidence: transcript.confidence || null,
+    language_code: transcript.language_code || "tl",
+  };
+
+  const { error: textError } = await supabase
+    .from("youtube_video_transcriptions")
+    .update(primaryPayload)
+    .eq("assembly_id", assemblyId);
+
+  if (textError) return { ok: false, error: `Text save failed: ${textError.message}` };
+
+  // 2. Save heavy metadata separately
+  const metaPayload = {
+    utterances,
+    words,
+  };
+
+  const { error: metaError } = await supabase
+    .from("youtube_video_transcriptions")
+    .update(metaPayload)
+    .eq("assembly_id", assemblyId);
+
+  if (metaError) {
+    console.warn(`[Database] Metadata update timed out or failed for ${videoId}, but text was saved:`, metaError.message);
+  }
+
+  // Cache in Redis
+  try {
+    const { data: fullRecord } = await supabase
+      .from("youtube_video_transcriptions")
+      .select("*")
+      .eq("assembly_id", assemblyId)
+      .single();
+
+    if (fullRecord) {
+      await redis.set(CACHE_KEYS.transcription(videoId), fullRecord, { ex: 3600 * 24 });
+    }
+  } catch (err) {
+    console.warn("[Redis] Post-completion cache error:", err);
+  }
+
+  // 3. Audio cleanup
+  try {
+    const { data: video } = await supabase
+      .from("youtube_videos")
+      .select("youtube_id, audio_storage_path")
+      .eq("id", videoId)
+      .single();
+
+    if (video) {
+      const storagePath = video.audio_storage_path || `youtube-audio/${video.youtube_id}.mp3`;
+      console.log(`[Cleanup] Deleting audio from storage: ${storagePath}`);
+      await supabase.storage.from("audio").remove([storagePath]);
+      await supabase
+        .from("youtube_videos")
+        .update({ audio_storage_path: null })
+        .eq("id", videoId);
+    }
+  } catch (cleanupErr) {
+    console.error("[Cleanup] Failed during completion:", cleanupErr);
+  }
+
+  // 4. Auto-Chapterize if video is linked to a battle and doesn't already have chapters
+  try {
+    const { count: chapterCount } = await supabase
+      .from("video_chapters")
+      .select("id", { count: "exact", head: true })
+      .eq("video_id", videoId);
+
+    if (!chapterCount || chapterCount === 0) {
+      // Check if linked to a battle
+      const { count: partCount } = await supabase
+        .from("battle_youtube_parts")
+        .select("id", { count: "exact", head: true })
+        .eq("youtube_video_id", videoId);
+
+      if (typeof partCount === "number" && partCount > 0) {
+        console.log(`[Pipeline] Auto-triggering chapterization for battle-linked video ${videoId}...`);
+        try {
+          after(async () => {
+            await autoChapterizeVideo(videoId);
+          });
+        } catch {
+          (async () => {
+            await autoChapterizeVideo(videoId);
+          })();
+        }
+      } else {
+        console.log(`[Pipeline] Video ${videoId} is not linked to a battle yet. Skipping auto-chapterize.`);
+      }
+    }
+  } catch (pipeErr) {
+    console.error("[Pipeline] Error auto-triggering chapterization:", pipeErr);
+  }
+
+  return { ok: true };
+}
+
 export async function checkTranscriptionStatusAction(assemblyId: string, recordId: string): Promise<VideoActionResult & { status?: string }> {
   const supabase = createAdminClient();
 
@@ -272,98 +405,39 @@ export async function checkTranscriptionStatusAction(assemblyId: string, recordI
     const transcript = await aai.transcripts.get(assemblyId);
 
     if (transcript.status === "completed" || transcript.status === "error") {
-      // 1. If completed, save the results
       if (transcript.status === "completed") {
-        const utterances = transcript.utterances?.map(utt => ({
-          speaker: utt.speaker,
-          text: utt.text,
-          start: utt.start,
-          end: utt.end,
-          confidence: utt.confidence
-        })) || [];
+        const saveRes = await saveCompletedTranscriptionAndTriggerPipeline({
+          assemblyId,
+          videoId: recordId,
+          transcript,
+        });
 
-        const words = transcript.words?.map(w => ({
-          text: w.text,
-          start: w.start,
-          end: w.end,
-          confidence: w.confidence,
-          speaker: w.speaker
-        })) || [];
-
-        // 1. First, save the essential full_text to ensure the transcript is preserved
-        const primaryPayload = {
-          full_text: transcript.text || "",
-          confidence: transcript.confidence || null,
-          language_code: transcript.language_code || "tl",
-        };
-
-        const { error: textError } = await supabase
-          .from("youtube_video_transcriptions")
-          .update(primaryPayload)
-          .eq("assembly_id", assemblyId);
-
-        if (textError) return { ok: false, error: `Text save failed: ${textError.message}` };
-
-        // 2. Then, try to save the heavy metadata (utterances/words) separately.
-        // This is the part that usually times out for very long videos.
-        const metaPayload = {
-          utterances: utterances,
-          words: words,
-        };
-
-        const { error: metaError } = await supabase
-          .from("youtube_video_transcriptions")
-          .update(metaPayload)
-          .eq("assembly_id", assemblyId);
-
-        if (metaError) {
-          console.warn("[Database] Metadata update timed out or failed, but text was saved:", metaError.message);
-          // We don't fail the whole process because the text IS saved.
+        if (!saveRes.ok) {
+          return { ok: false, error: saveRes.error || "Failed to save transcript results.", status: "error" };
         }
 
-        // Cache the completed transcript
-        try {
-          const { data: fullRecord } = await supabase
-            .from("youtube_video_transcriptions")
-            .select("*")
-            .eq("assembly_id", assemblyId)
-            .single();
-
-          if (fullRecord) {
-            await redis.set(CACHE_KEYS.transcription(recordId), fullRecord, { ex: 3600 * 24 });
-          }
-        } catch (err) {
-          console.warn("[Redis] Post-completion cache error:", err);
-        }
-      }
-
-      // 2. CLEANUP: Delete audio file and clear path as requested
-      try {
-        const { data: video } = await supabase
-          .from("youtube_videos")
-          .select("youtube_id, audio_storage_path")
-          .eq("id", recordId)
-          .single();
-
-        if (video) {
-          const storagePath = video.audio_storage_path || `youtube-audio/${video.youtube_id}.mp3`;
-
-          console.log(`[Cleanup] Deleting audio from storage: ${storagePath}`);
-          await supabase.storage.from('audio').remove([storagePath]);
-
-          console.log(`[Cleanup] Clearing audio_storage_path in DB`);
-          await supabase
-            .from("youtube_videos")
-            .update({ audio_storage_path: null })
-            .eq("id", recordId);
-        }
-      } catch (cleanupErr) {
-        console.error("[Cleanup] Failed during completion:", cleanupErr);
-      }
-
-      if (transcript.status === "completed") {
         return { ok: true, id: recordId, status: "completed" };
       } else {
+        // Cleanup audio on error
+        try {
+          const { data: video } = await supabase
+            .from("youtube_videos")
+            .select("youtube_id, audio_storage_path")
+            .eq("id", recordId)
+            .single();
+
+          if (video) {
+            const storagePath = video.audio_storage_path || `youtube-audio/${video.youtube_id}.mp3`;
+            await supabase.storage.from("audio").remove([storagePath]);
+            await supabase
+              .from("youtube_videos")
+              .update({ audio_storage_path: null })
+              .eq("id", recordId);
+          }
+        } catch (cleanupErr) {
+          console.error("[Cleanup] Failed during error cleanup:", cleanupErr);
+        }
+
         return { ok: false, error: transcript.error || "AssemblyAI transcription failed.", status: "error" };
       }
     }
@@ -377,174 +451,11 @@ export async function checkTranscriptionStatusAction(assemblyId: string, recordI
 
 
 export async function startTranscriptionAction(videoId: string, youtubeId: string): Promise<VideoActionResult> {
-  const supabase = createAdminClient();
-
-  if (!process.env.ASSEMBLYAI_API_KEY) {
-    return { ok: false, error: "AssemblyAI API Key not configured." };
+  const res = await startVideoTranscription(videoId, youtubeId);
+  if (!res.ok) {
+    return { ok: false, error: res.error };
   }
-
-  try {
-    // 1. Fetch video details
-    const { data: video, error: vError } = await supabase
-      .from("youtube_videos")
-      .select("youtube_id, audio_storage_path")
-      .eq("id", videoId)
-      .single();
-
-    if (vError || !video) return { ok: false, error: "Video not found." };
-    const targetYoutubeId = video.youtube_id || youtubeId;
-
-    // 2. Handle audio logic: Check DB/Storage first, then RapidAPI
-    // Respect the existing path if it's already in the DB (could be .opus, .m4a, etc.)
-    const storagePath = video.audio_storage_path || `youtube-audio/${targetYoutubeId}.mp3`;
-    let stableAudioUrl: string = "";
-    let source = "supabase";
-
-    try {
-      let fileExists = false;
-
-      // Split folder and filename for Supabase list call
-      const pathParts = storagePath.split('/');
-      const folder = pathParts.length > 1 ? pathParts.slice(0, -1).join('/') : '';
-      const filename = pathParts[pathParts.length - 1];
-
-      // Check if file exists in the audio bucket
-      console.log(`[Storage] Checking for existing audio: ${storagePath}`);
-      const { data: existingFiles } = await supabase.storage
-        .from('audio')
-        .list(folder, { search: filename });
-
-      if (existingFiles && existingFiles.length > 0) {
-        // Double check exact match to avoid partial search hits
-        const match = existingFiles.find(f => f.name === filename);
-        if (match) fileExists = true;
-      }
-
-      // If no file exists, fetch from RapidAPI and upload
-      if (!fileExists) {
-        console.log(`[Storage] Fetching fresh audio URL from RapidAPI for ${targetYoutubeId}...`);
-        const rapidAudioUrl = await getYoutubeAudioUrl(targetYoutubeId);
-
-        if (!rapidAudioUrl) {
-          throw new Error("RapidAPI failed to provide a valid audio URL.");
-        }
-
-        source = "rapidapi";
-        console.log(`[Storage] Downloading audio from RapidAPI...`);
-
-        const audioResponse = await fetch(rapidAudioUrl, {
-          headers: {
-            'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36'
-          }
-        });
-
-        if (!audioResponse.ok) {
-          throw new Error(`Failed to download audio from RapidAPI: ${audioResponse.status} ${audioResponse.statusText}`);
-        }
-
-        const arrayBuffer = await audioResponse.arrayBuffer();
-        const buffer = Buffer.from(arrayBuffer);
-
-        // Ensure new files go into the youtube-audio/ folder
-        const finalPath = storagePath.startsWith('youtube-audio/')
-          ? storagePath
-          : `youtube-audio/${targetYoutubeId}.mp3`;
-
-        let uploadSucceeded = false;
-        try {
-          console.log(`[Storage] Uploading ${buffer.length} bytes to Supabase: ${finalPath}`);
-          const { error: uploadError } = await supabase.storage
-            .from('audio')
-            .upload(finalPath, buffer, {
-              contentType: 'audio/mpeg',
-              upsert: true
-            });
-
-          if (!uploadError) {
-            uploadSucceeded = true;
-            // Update storage path in DB
-            const { error: updateError } = await supabase
-              .from("youtube_videos")
-              .update({ audio_storage_path: finalPath })
-              .eq("id", videoId);
-
-            if (updateError) console.warn("[Storage] Failed to update DB path, but file is uploaded.");
-
-            stableAudioUrl = await generateSignedUrl(supabase, finalPath);
-            console.log(`[Storage] Successfully prepared audio via RapidAPI + Supabase.`);
-          } else {
-            console.warn(`[Storage] Supabase upload failed (${uploadError.message}). Falling back to direct AssemblyAI upload.`);
-          }
-        } catch (supabaseErr: any) {
-          console.warn(`[Storage] Supabase upload exception (${supabaseErr?.message}). Falling back to direct AssemblyAI upload.`);
-        }
-
-        // If Supabase upload failed (e.g. storage quota, timeout, network fetch failed), directly upload to AssemblyAI
-        if (!uploadSucceeded || !stableAudioUrl) {
-          console.log(`[AssemblyAI] Uploading audio directly to AssemblyAI for ${targetYoutubeId}...`);
-          try {
-            stableAudioUrl = await aai.files.upload(buffer);
-            console.log(`[AssemblyAI] Uploaded audio directly to AssemblyAI: ${stableAudioUrl}`);
-          } catch (aaiUploadErr: any) {
-            console.warn(`[AssemblyAI] Direct upload failed (${aaiUploadErr?.message}), falling back to raw RapidAPI URL.`);
-            stableAudioUrl = rapidAudioUrl;
-          }
-        }
-      } else {
-        console.log(`[Storage] Using existing audio file: ${storagePath}`);
-        stableAudioUrl = await generateSignedUrl(supabase, storagePath);
-      }
-
-      if (!stableAudioUrl) throw new Error("Failed to generate a stable audio URL for transcription.");
-
-    } catch (err: any) {
-      console.error("[Storage] Lifecycle Error:", err);
-      return { ok: false, error: `Audio processing failed: ${err.message}` };
-    }
-
-
-
-    // 4. Submit to AssemblyAI
-    console.log(`[AssemblyAI] Submitting ${targetYoutubeId} for transcription...`);
-    const transcript = await aai.transcripts.submit({
-      audio: stableAudioUrl,
-      speaker_labels: true,
-      language_code: "tl",
-      word_boost: WORD_BOOST,
-      boost_param: "high",
-      speech_models: ["universal-2"],
-      punctuate: true,
-      format_text: true,
-    });
-
-    if (!transcript.id) {
-      console.error(`[AssemblyAI] Failed to create job for ${targetYoutubeId}`);
-      return { ok: false, error: "Failed to create AssemblyAI transcript job." };
-    }
-
-    console.log(`[AssemblyAI] Job created: ${transcript.id}`);
-
-    // 5. Upsert transcription record
-    console.log(`[Database] Upserting transcription record for ${targetYoutubeId}...`);
-    const { error: dbError } = await supabase
-      .from("youtube_video_transcriptions")
-      .upsert({
-        video_id: videoId,
-        assembly_id: transcript.id,
-        full_text: "",
-      }, { onConflict: "video_id" });
-
-    if (dbError) {
-      console.error(`[Database] Upsert failed for ${targetYoutubeId}:`, dbError.message);
-      return { ok: false, error: dbError.message };
-    }
-
-    console.log(`[Batch] Task ${targetYoutubeId} successfully initialized.`);
-    return { ok: true, id: transcript.id, source };
-  } catch (err: any) {
-    console.error("AssemblyAI Trigger Error:", err);
-    return { ok: false, error: err.message || "An unexpected error occurred." };
-  }
+  return { ok: true, id: res.id, source: res.source };
 }
 
 export async function transcribeWithYoutubeTranscriptAction(videoId: string, youtubeId: string): Promise<VideoActionResult> {
@@ -800,63 +711,27 @@ export async function batchCheckStatusesAction(
       const transcript = await aai.transcripts.get(assemblyId);
 
       if (transcript.status === "completed" || transcript.status === "error") {
-        // Completed: save results + cleanup
         if (transcript.status === "completed") {
-          const utterances = transcript.utterances?.map(utt => ({
-            speaker: utt.speaker, text: utt.text,
-            start: utt.start, end: utt.end, confidence: utt.confidence
-          })) || [];
-          const words = transcript.words?.map(w => ({
-            text: w.text, start: w.start, end: w.end,
-            confidence: w.confidence, speaker: w.speaker
-          })) || [];
-
-          // 1. Save essential text first
-          await supabase
-            .from("youtube_video_transcriptions")
-            .update({
-              full_text: transcript.text || "",
-              confidence: transcript.confidence || null,
-              language_code: transcript.language_code || "tl",
-            })
-            .eq("assembly_id", assemblyId);
-
-          // 2. Save heavy metadata separately
-          const { error: metaError } = await supabase
-            .from("youtube_video_transcriptions")
-            .update({
-              utterances,
-              words,
-            })
-            .eq("assembly_id", assemblyId);
-
-          if (metaError) {
-            console.warn(`[Batch] Metadata update failed for ${recordId}, but text was saved:`, metaError.message);
-          }
-
-          // Cache
+          await saveCompletedTranscriptionAndTriggerPipeline({
+            assemblyId,
+            videoId: recordId,
+            transcript,
+          });
+        } else {
+          // Cleanup audio
           try {
-            const { data: fullRecord } = await supabase
-              .from("youtube_video_transcriptions")
-              .select("*").eq("assembly_id", assemblyId).single();
-            if (fullRecord) {
-              await redis.set(CACHE_KEYS.transcription(recordId), fullRecord, { ex: 3600 * 24 });
+            const { data: video } = await supabase
+              .from("youtube_videos")
+              .select("youtube_id, audio_storage_path")
+              .eq("id", recordId)
+              .single();
+            if (video) {
+              const storagePath = video.audio_storage_path || `youtube-audio/${video.youtube_id}.mp3`;
+              await supabase.storage.from("audio").remove([storagePath]);
+              await supabase.from("youtube_videos").update({ audio_storage_path: null }).eq("id", recordId);
             }
-          } catch { }
+          } catch {}
         }
-
-        // Cleanup audio
-        try {
-          const { data: video } = await supabase
-            .from("youtube_videos")
-            .select("youtube_id, audio_storage_path")
-            .eq("id", recordId).single();
-          if (video) {
-            const storagePath = video.audio_storage_path || `youtube-audio/${video.youtube_id}.mp3`;
-            await supabase.storage.from('audio').remove([storagePath]);
-            await supabase.from("youtube_videos").update({ audio_storage_path: null }).eq("id", recordId);
-          }
-        } catch { }
 
         results[assemblyId] = {
           status: transcript.status,
@@ -1112,6 +987,20 @@ export async function getChapterGenerationStatusAction(
 }
 
 export async function magicLoadChaptersAction(videoId: string, source: 'utterances' | 'youtube' = 'utterances'): Promise<VideoActionResult> {
+  // If source is utterances, use the unified autoChapterizeVideo engine
+  if (source === 'utterances') {
+    try {
+      after(async () => {
+        await autoChapterizeVideo(videoId, { force: true });
+      });
+    } catch {
+      (async () => {
+        await autoChapterizeVideo(videoId, { force: true });
+      })();
+    }
+    return { ok: true };
+  }
+
   const supabase = await createClient();
 
   // 1. Check if already processing in Redis
@@ -1124,7 +1013,7 @@ export async function magicLoadChaptersAction(videoId: string, source: 'utteranc
     console.warn("Redis check error:", err);
   }
 
-  // 2. Get Required Data
+  // 2. Get Required Data (YouTube link fallback mode)
   const { data: video, error: vError } = await supabase
     .from("youtube_videos")
     .select("youtube_id, youtube_description")
@@ -1133,26 +1022,7 @@ export async function magicLoadChaptersAction(videoId: string, source: 'utteranc
 
   if (vError || !video) return { ok: false, error: "Video not found." };
 
-  let analysisData: any;
-
-  if (source === 'utterances') {
-    // Fetch transcription data directly to ensure we get utterances from AssemblyAI
-    const { data: transcription, error: tError } = await supabase
-      .from("youtube_video_transcriptions")
-      .select("full_text, utterances")
-      .eq("video_id", videoId)
-      .maybeSingle();
-
-    if (tError || !transcription || !transcription.full_text) {
-      return { ok: false, error: "No transcription found. Please transcribe the video first." };
-    }
-
-    const utterances = transcription.utterances as any[];
-    analysisData = (utterances && utterances.length > 0) ? utterances : transcription.full_text;
-  } else {
-    // Source is YouTube (Link mode)
-    analysisData = `https://www.youtube.com/watch?v=${video.youtube_id}`;
-  }
+  const analysisData = `https://www.youtube.com/watch?v=${video.youtube_id}`;
 
   // Get referring battles and their participants to pass emcee names
   const { data: parts } = await supabase

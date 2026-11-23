@@ -31,6 +31,7 @@ export interface YoutubeChannelFormInitialValues {
   organization_id?: string | null;
   auto_discover?: boolean;
   auto_create_battles?: boolean;
+  auto_transcribe_battles?: boolean;
 }
 
 interface YoutubeChannelFormProps {
@@ -90,6 +91,7 @@ export default function YoutubeChannelForm({
     organization_id: string;
     auto_discover: boolean;
     auto_create_battles: boolean;
+    auto_transcribe_battles: boolean;
   }>({
     mode: "onChange",
     defaultValues: {
@@ -107,6 +109,7 @@ export default function YoutubeChannelForm({
       organization_id: initialValues.organization_id || "",
       auto_discover: Boolean(initialValues.auto_discover),
       auto_create_battles: Boolean(initialValues.auto_create_battles),
+      auto_transcribe_battles: Boolean(initialValues.auto_transcribe_battles),
     },
   });
 
@@ -178,6 +181,7 @@ export default function YoutubeChannelForm({
         formData.set("organization_id", data.organization_id || "");
         formData.set("auto_discover", String(Boolean(data.auto_discover)));
         formData.set("auto_create_battles", String(Boolean(data.auto_create_battles)));
+        formData.set("auto_transcribe_battles", String(Boolean(data.auto_transcribe_battles)));
         await action(formData);
       })}
       className="flex h-full w-full flex-col overflow-hidden"
@@ -402,6 +406,29 @@ export default function YoutubeChannelForm({
                       checked={Boolean(field.value)}
                       onCheckedChange={field.onChange}
                       className="data-[state=checked]:bg-cyan-500"
+                    />
+                  )}
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4 border border-neutral-800/80 bg-neutral-950 p-3 rounded-none">
+                <div className="space-y-0.5">
+                  <Label htmlFor="auto_transcribe_battles" className="text-xs font-medium text-neutral-200">
+                    Auto-Transcribe & Chapterize
+                  </Label>
+                  <p className="text-[11px] text-neutral-500">
+                    Automatically transcribe and generate battle-aware chapters when a video is linked to a battle.
+                  </p>
+                </div>
+                <Controller
+                  control={control}
+                  name="auto_transcribe_battles"
+                  render={({ field }) => (
+                    <Switch
+                      id="auto_transcribe_battles"
+                      checked={Boolean(field.value)}
+                      onCheckedChange={field.onChange}
+                      className="data-[state=checked]:bg-amber-500"
                     />
                   )}
                 />

@@ -58,6 +58,7 @@ type ChannelRow = {
   status: string;
   auto_discover?: boolean;
   auto_create_battles?: boolean;
+  auto_transcribe_battles?: boolean;
   created_at: string;
   updated_at: string;
   organization_id: string | null;
@@ -208,7 +209,7 @@ export default function YoutubeChannelsAdminPage() {
 
   const handleToggleAutomation = async (
     id: string,
-    field: "auto_discover" | "auto_create_battles",
+    field: "auto_discover" | "auto_create_battles" | "auto_transcribe_battles",
     nextVal: boolean
   ) => {
     const result = await toggleChannelAutomationAction(id, field, nextVal);
@@ -370,7 +371,7 @@ export default function YoutubeChannelsAdminPage() {
                   <th className="sticky top-0 z-40 min-w-[100px] w-[100px] bg-neutral-800 p-2.5 border-r border-neutral-600/50">
                     Status
                   </th>
-                  <th className="sticky top-0 z-40 min-w-[170px] w-[170px] bg-neutral-800 p-2.5 border-r border-neutral-600/50">
+                  <th className="sticky top-0 z-40 min-w-[250px] w-[250px] bg-neutral-800 p-2.5 border-r border-neutral-600/50">
                     Automation
                   </th>
                   <th
@@ -521,7 +522,7 @@ export default function YoutubeChannelsAdminPage() {
                         </span>
                       </div>
                     </td>
-                    <td className="z-0 p-0 relative min-w-[170px] w-[170px]">
+                    <td className="z-0 p-0 relative min-w-[250px] w-[250px]">
                       <div className="absolute inset-0 flex items-center gap-1.5 px-3 py-2 text-xs group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800 border-r border-neutral-600/50 transition-colors">
                         <button
                           type="button"
@@ -560,6 +561,25 @@ export default function YoutubeChannelsAdminPage() {
                           title="Toggle automatic battle linking & draft creation for new videos"
                         >
                           Battles
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            handleToggleAutomation(
+                              channel.id,
+                              "auto_transcribe_battles",
+                              !channel.auto_transcribe_battles
+                            )
+                          }
+                          className={cn(
+                            "px-1.5 py-0.5 text-[9px] font-mono uppercase tracking-wider border rounded-none transition-colors",
+                            channel.auto_transcribe_battles
+                              ? "bg-amber-500/15 text-amber-300 border-amber-500/40"
+                              : "bg-neutral-950 text-neutral-600 border-neutral-800 hover:text-neutral-400"
+                          )}
+                          title="Toggle automatic transcription & chapter generation for linked battles"
+                        >
+                          Transcribe
                         </button>
                       </div>
                     </td>
@@ -741,6 +761,7 @@ export default function YoutubeChannelsAdminPage() {
                         organization_id: editingChannel.organization_id,
                         auto_discover: Boolean(editingChannel.auto_discover),
                         auto_create_battles: Boolean(editingChannel.auto_create_battles),
+                        auto_transcribe_battles: Boolean(editingChannel.auto_transcribe_battles),
                       }}
                       action={async (fd) => {
                         const res = await updateYoutubeChannelAction(fd);

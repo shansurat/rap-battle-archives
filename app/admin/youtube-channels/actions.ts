@@ -60,6 +60,7 @@ export async function createYoutubeChannelAction(formData: FormData): Promise<Ch
   const organization_id = String(formData.get("organization_id") || "").trim() || null;
   const auto_discover = formData.get("auto_discover") === "true";
   const auto_create_battles = formData.get("auto_create_battles") === "true";
+  const auto_transcribe_battles = formData.get("auto_transcribe_battles") === "true";
 
   if (!channel_id) return { ok: false, error: "Channel ID is required." };
   if (!channel_title) return { ok: false, error: "Channel Title is required." };
@@ -85,6 +86,7 @@ export async function createYoutubeChannelAction(formData: FormData): Promise<Ch
     organization_id,
     auto_discover,
     auto_create_battles,
+    auto_transcribe_battles,
   };
 
   const { data, error } = await supabase
@@ -123,6 +125,7 @@ export async function updateYoutubeChannelAction(formData: FormData): Promise<Ch
   const organization_id = String(formData.get("organization_id") || "").trim() || null;
   const auto_discover = formData.get("auto_discover") === "true";
   const auto_create_battles = formData.get("auto_create_battles") === "true";
+  const auto_transcribe_battles = formData.get("auto_transcribe_battles") === "true";
 
   if (!id) return { ok: false, error: "ID is required." };
   if (!channel_id) return { ok: false, error: "Channel ID is required." };
@@ -144,6 +147,7 @@ export async function updateYoutubeChannelAction(formData: FormData): Promise<Ch
     organization_id,
     auto_discover,
     auto_create_battles,
+    auto_transcribe_battles,
   };
 
   if (battle_video_count !== undefined) {
@@ -169,7 +173,7 @@ export async function updateYoutubeChannelAction(formData: FormData): Promise<Ch
 
 export async function toggleChannelAutomationAction(
   id: string,
-  field: "auto_discover" | "auto_create_battles",
+  field: "auto_discover" | "auto_create_battles" | "auto_transcribe_battles",
   value: boolean
 ): Promise<ChannelActionResult> {
   const supabase = createAdminClient();

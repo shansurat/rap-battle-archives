@@ -1,5 +1,7 @@
 import { createAdminClient } from "@/lib/supabase/admin";
 import { revalidatePath, revalidateTag } from "next/cache";
+import { after } from "next/server";
+import { startVideoTranscription } from "@/lib/admin/video-transcription";
 import { isValidBattleVideo } from "@/lib/video-validation";
 import {
   battleSlugFromTitle,
@@ -329,6 +331,53 @@ async function generateUniqueBattleSlug(
   return `${cleanBase}-${Date.now().toString().slice(-4)}`;
 }
 
+async function maybeTriggerAutoTranscribe(
+  supabase: any,
+  video: { id: string; youtube_id: string; duration_seconds?: number | null },
+  channel: any
+) {
+  try {
+    const channelRow: any = channel;
+    const autoTranscribe = Boolean(
+      Array.isArray(channelRow)
+        ? channelRow[0]?.auto_transcribe_battles
+        : channelRow?.auto_transcribe_battles
+    );
+    if (!autoTranscribe) return;
+
+    const duration = typeof video.duration_seconds === "number" ? video.duration_seconds : 0;
+    if (duration > 0 && (duration < 120 || duration > 7200)) {
+      console.log(
+        `[AutoTranscribe] Video ${video.youtube_id} skipped: duration ${duration}s out of bounds (120s - 7200s).`
+      );
+      return;
+    }
+
+    const { count: existingCount } = await supabase
+      .from("youtube_video_transcriptions")
+      .select("id", { count: "exact", head: true })
+      .eq("video_id", video.id);
+
+    if (typeof existingCount === "number" && existingCount > 0) {
+      console.log(`[AutoTranscribe] Video ${video.youtube_id} already has transcription. Skipping.`);
+      return;
+    }
+
+    console.log(`[AutoTranscribe] Triggering transcription for battle-linked video ${video.youtube_id}...`);
+    try {
+      after(async () => {
+        await startVideoTranscription(video.id, video.youtube_id);
+      });
+    } catch {
+      (async () => {
+        await startVideoTranscription(video.id, video.youtube_id);
+      })();
+    }
+  } catch (err: any) {
+    console.error(`[AutoTranscribe] Error triggering for ${video.id}:`, err?.message);
+  }
+}
+
 /**
  * Core unified engine: matches an ingested YouTube video to an existing battle (poster-first or multi-part)
  * or safely creates a new `draft` battle without auto-inserting unverified emcees.
@@ -358,7 +407,7 @@ export async function ingestBattleForVideo(
         published_at,
         youtube_channel_id,
         battle_youtube_parts(id, battle_id),
-        channel:youtube_channel_id(id, channel_id, organization_id, auto_create_battles)
+        channel:youtube_channel_id(id, channel_id, organization_id, auto_create_battles, auto_transcribe_battles)
       `
       )
       .eq("id", videoId)
@@ -731,6 +780,7 @@ export async function ingestBattleForVideo(
       };
 
       await persistVideoIngestStatus(supabase, video.id, "linked", linkedExistingBattleId, meta);
+      await maybeTriggerAutoTranscribe(supabase, video, video.channel);
 
       if (options?.revalidate !== false) {
         try {
@@ -861,6 +911,7 @@ export async function ingestBattleForVideo(
     };
 
     await persistVideoIngestStatus(supabase, video.id, finalStatus, createdBattle.id, meta);
+    await maybeTriggerAutoTranscribe(supabase, video, video.channel);
 
     if (options?.revalidate !== false) {
       try {
