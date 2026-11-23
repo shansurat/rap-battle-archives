@@ -56,6 +56,158 @@ export function formatBattleTitle(slug: string | null) {
   }
 }
 
+async function extractEdgeFunctionError(err: any): Promise<string> {
+  if (!err) return "Unknown error";
+  let detail = "";
+  if (err.context && typeof err.context.text === "function") {
+    try {
+      const text = await err.context.text();
+      if (text) {
+        try {
+          const json = JSON.parse(text);
+          detail = json.error || json.message || text;
+        } catch {
+          detail = text;
+        }
+      }
+    } catch {}
+  }
+  return detail ? `${err.message || "Error"}: ${detail}` : (err.message || JSON.stringify(err));
+}
+
+async function fetchBattlesDirectFallback(supabase: any) {
+  try {
+    const { count } = await supabase
+      .from("battles")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "published");
+
+    if (!count) return [];
+
+    const pages = Math.ceil(count / SUPABASE_PAGE_SIZE);
+    const promises = [];
+    for (let i = 0; i < pages; i++) {
+      promises.push(
+        supabase
+          .from("battles")
+          .select(`
+            id,
+            slug,
+            name,
+            match_format,
+            vocal_format,
+            primary_language,
+            is_promo,
+            is_tryout,
+            guest_host_name,
+            event_id,
+            winner,
+            status,
+            event:events(id, event_name, slug, date, year, poster:poster_id(public_url), organization:organization_id(id, name, slug, logo:logo_id(public_url))),
+            host:host_id(id, stage_name, slug),
+            division:division_id(id, name, slug),
+            poster:poster_id(public_url),
+            cover_image:cover_image_id(public_url),
+            battle_youtube_parts(
+              part_index,
+              timestamp_start,
+              timestamp_end,
+              part_label,
+              youtube_video:youtube_video_id(id, youtube_id, status, published_at, created_at, view_count)
+            ),
+            battle_participants(
+              team_side,
+              billed_as,
+              guest_name,
+              is_unofficial,
+              emcee:emcees(id, stage_name, slug, images!avatar_id(public_url)),
+              organization:representing_organization_id(id, name, slug)
+            ),
+            tournament_battles(
+              stage,
+              tournament:tournaments(id, name, slug, year, logo:logo_id(public_url), organization:organization_id(id, name, slug, logo:logo_id(public_url)))
+            )
+          `)
+          .eq("status", "published")
+          .range(i * SUPABASE_PAGE_SIZE, (i + 1) * SUPABASE_PAGE_SIZE - 1)
+      );
+    }
+
+    const results = await Promise.all(promises);
+    const rawBattles = results.flatMap((r: any) => r.data || []);
+
+    return rawBattles.map((row: any) => {
+      const event = Array.isArray(row.event) ? row.event[0] : row.event;
+      const host = Array.isArray(row.host) ? row.host[0] : row.host;
+      const tournamentBattle = Array.isArray(row.tournament_battles) ? row.tournament_battles[0] : row.tournament_battles;
+      const tournament = Array.isArray(tournamentBattle?.tournament) ? tournamentBattle.tournament[0] : tournamentBattle?.tournament;
+      const org = event?.organization || tournament?.organization || null;
+
+      const videoParts = Array.isArray(row.battle_youtube_parts)
+        ? [...row.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
+        : [];
+      const primaryVideo = videoParts[0]?.youtube_video ? (Array.isArray(videoParts[0].youtube_video) ? videoParts[0].youtube_video[0] : videoParts[0].youtube_video) : null;
+      const youtubeId = primaryVideo?.youtube_id || null;
+
+      let totalViews = 0;
+      for (const part of videoParts) {
+        const vid = Array.isArray(part.youtube_video) ? part.youtube_video[0] : part.youtube_video;
+        if (vid?.view_count) totalViews += Number(vid.view_count) || 0;
+      }
+
+      const poster = Array.isArray(row.poster) ? row.poster[0] : row.poster;
+      const eventPoster = Array.isArray(event?.poster) ? event.poster[0] : event?.poster;
+      const coverImage = Array.isArray(row.cover_image) ? row.cover_image[0] : row.cover_image;
+      const fallbackPosterUrl = poster?.public_url || eventPoster?.public_url || null;
+      const thumbnailUrl = youtubeId
+        ? `https://img.youtube.com/vi/${youtubeId}/hqdefault.jpg`
+        : (coverImage?.public_url || fallbackPosterUrl);
+
+      const participants = Array.isArray(row.battle_participants) ? row.battle_participants : [];
+      const mappedParticipants = participants.map((p: any) => {
+        const emcee = Array.isArray(p.emcee) ? p.emcee[0] : p.emcee;
+        const avatarImg = Array.isArray(emcee?.images) ? emcee.images[0] : emcee?.images;
+        return {
+          teamSide: p.team_side || null,
+          billedAs: p.billed_as || null,
+          isWinner: Array.isArray(row.winner) ? row.winner.includes(p.team_side) : false,
+          isDraw: Array.isArray(row.winner) ? row.winner.includes("Draw") : false,
+          emceeName: emcee?.stage_name || p.guest_name || null,
+          emceeSlug: emcee?.slug || null,
+          emceeAvatar: avatarImg?.public_url || null,
+          isGuest: !p.emcee_id,
+        };
+      });
+
+      const title = row.name || formatBattleTitle(row.slug);
+      const safeEventDate = event?.date ? String(event.date).replace(" ", "T") : null;
+      const dateMs = safeEventDate ? new Date(safeEventDate).getTime() : 0;
+
+      return {
+        id: row.id,
+        slug: row.slug,
+        title,
+        battleFormat: row.match_format || "1v1",
+        viewCount: totalViews,
+        battleClass: tournament ? "tournament" : (row.is_tryout ? "tryout" : (row.is_promo ? "promo" : "judged")),
+        eventName: event?.event_name || null,
+        eventDate: safeEventDate,
+        organizationName: org?.name || null,
+        organizationLogo: org?.logo?.public_url || null,
+        youtubeId,
+        thumbnailUrl,
+        participants: mappedParticipants,
+        searchIndex: `${title} ${row.slug} ${event?.event_name || ""}`.toLowerCase(),
+        dateMs,
+        yearInt: event?.year || (safeEventDate ? new Date(safeEventDate).getFullYear() : new Date().getFullYear()),
+      };
+    });
+  } catch (e) {
+    console.error("Direct fallback failed:", e);
+    return [];
+  }
+}
+
 export const getCachedBattles = unstable_cache(
   async () => {
     const supabase = createSupabaseClient(
@@ -63,10 +215,27 @@ export const getCachedBattles = unstable_cache(
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
     );
 
-    const battlesRes = await supabase.functions.invoke("get-battles", { method: 'POST' });
+    let battlesRes = await supabase.functions.invoke("get-battles", { method: 'POST' });
+
+    // Cold-start retry: If the edge function times out or hits a transient error, retry once after 1s
+    if (battlesRes.error) {
+      console.warn("get-battles first invocation failed, retrying in 1s...", battlesRes.error.message);
+      await new Promise((r) => setTimeout(r, 1000));
+      battlesRes = await supabase.functions.invoke("get-battles", { method: 'POST' });
+    }
 
     if (battlesRes.error) {
-      throw new Error(`Edge Function Error: ${battlesRes.error.message || JSON.stringify(battlesRes.error)}`);
+      const errorMsg = await extractEdgeFunctionError(battlesRes.error);
+      console.error("get-battles Edge Function Error:", errorMsg);
+
+      // Fallback to direct database query so the site never crashes on edge function cold-starts/downtime
+      const fallbackData = await fetchBattlesDirectFallback(supabase);
+      if (fallbackData.length > 0) {
+        console.warn(`Recovered getCachedBattles using direct query fallback (${fallbackData.length} battles)`);
+        return fallbackData;
+      }
+
+      throw new Error(`Edge Function Error: ${errorMsg}`);
     }
 
     return battlesRes.data || [];

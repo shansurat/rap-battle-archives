@@ -18,6 +18,25 @@ export const EMCEES_SELECT = `
   emcee_tags ( tags ( id, name ) )
 `;
 
+async function extractEdgeFunctionError(err: any): Promise<string> {
+  if (!err) return "Unknown error";
+  let detail = "";
+  if (err.context && typeof err.context.text === "function") {
+    try {
+      const text = await err.context.text();
+      if (text) {
+        try {
+          const json = JSON.parse(text);
+          detail = json.error || json.message || text;
+        } catch {
+          detail = text;
+        }
+      }
+    } catch {}
+  }
+  return detail ? `${err.message || "Error"}: ${detail}` : (err.message || JSON.stringify(err));
+}
+
 export const getCachedEmcees = unstable_cache(
   async () => {
     const supabase = createSupabaseClient(
@@ -25,15 +44,23 @@ export const getCachedEmcees = unstable_cache(
       process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
     );
 
-    const { data, error } = await supabase.functions.invoke("get-emcees", {
+    let res = await supabase.functions.invoke("get-emcees", {
       method: 'POST'
     });
 
-    if (error) {
-      throw new Error(`Edge Function Error: ${error.message || JSON.stringify(error)}`);
+    if (res.error) {
+      console.warn("get-emcees first invocation failed, retrying in 1s...", res.error.message);
+      await new Promise((r) => setTimeout(r, 1000));
+      res = await supabase.functions.invoke("get-emcees", { method: 'POST' });
     }
 
-    return data || [];
+    if (res.error) {
+      const errorMsg = await extractEdgeFunctionError(res.error);
+      console.error("get-emcees Edge Function Error:", errorMsg);
+      throw new Error(`Edge Function Error: ${errorMsg}`);
+    }
+
+    return res.data || [];
   },
   ["emcees-archive-list-v5"],
   { revalidate: 3600, tags: ["emcees"] }
