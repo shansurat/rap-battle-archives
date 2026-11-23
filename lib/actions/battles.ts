@@ -1,6 +1,6 @@
 "use server";
 
-import { revalidateTag } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { battleSelectQuery, mapBattleRow } from "@/lib/admin/mappers";
 
@@ -383,6 +383,34 @@ function parseYoutubeParts(
   }
 }
 
+/**
+ * Auto-promotes any participant emcees currently in 'draft' status to 'published'
+ * when a battle is published or updated to published.
+ */
+async function autoPublishDraftEmcees(supabase: any, emceeIds: (string | null | undefined)[]) {
+  const cleanIds = Array.from(new Set(emceeIds.filter((id): id is string => Boolean(id))));
+  if (cleanIds.length === 0) return;
+  try {
+    const { data: updated } = await supabase
+      .from("emcees")
+      .update({ status: "published", updated_at: new Date().toISOString() })
+      .in("id", cleanIds)
+      .eq("status", "draft")
+      .select("id");
+
+    if (updated && updated.length > 0) {
+      try {
+        revalidateTag("emcees", "max");
+        revalidatePath("/admin/emcees");
+        revalidatePath("/emcees");
+        revalidatePath("/emcees/all");
+      } catch {}
+    }
+  } catch (err) {
+    console.warn("Failed to auto-publish draft emcees:", err);
+  }
+}
+
 export async function createBattleAction(formData: FormData): Promise<BattleActionResult> {
   const supabase = await createClient();
 
@@ -602,6 +630,10 @@ export async function createBattleAction(formData: FormData): Promise<BattleActi
     if (coverUpdateError) {
       return { ok: false, error: coverUpdateError.message || "Unable to link battle cover image." };
     }
+  }
+
+  if (status === "published" && participants.length > 0) {
+    await autoPublishDraftEmcees(supabase, participants.map((p) => p.emcee_id));
   }
 
   return { ok: true, id: createdBattle.id };
@@ -914,6 +946,10 @@ export async function updateBattleAction(formData: FormData): Promise<BattleActi
     return { ok: false, error: err.message || "Failed to update battle child records." };
   }
 
+  if (status === "published" && participants.length > 0) {
+    await autoPublishDraftEmcees(supabase, participants.map((p) => p.emcee_id));
+  }
+
   // Fetch updated single battle to return directly to caller
   const { data: updatedRow } = await supabase
     .from("battles")
@@ -956,6 +992,17 @@ export async function updateBattleStatusAction(
 
   if (error) {
     return { ok: false, error: error.message };
+  }
+
+  if (status === "published") {
+    const { data: participants } = await supabase
+      .from("battle_participants")
+      .select("emcee_id")
+      .eq("battle_id", battleId)
+      .not("emcee_id", "is", null);
+
+    const emceeIds = (participants || []).map((p: any) => p.emcee_id);
+    await autoPublishDraftEmcees(supabase, emceeIds);
   }
 
   try {

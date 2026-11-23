@@ -15,14 +15,18 @@ import {
   ArrowUp,
   ArrowUpDown,
   ChevronDown,
+  CircleCheckIcon,
   ExternalLink,
   FileText,
+  Loader2,
   Merge,
   SquareUser,
   Users,
   Swords,
 } from "@/components/ui/icons";
 import Image from "next/image";
+import { toast } from "sonner";
+import { publishEmceesWithPublishedBattlesAction } from "./actions";
 
 type EmceeRow = {
   id: string;
@@ -143,6 +147,7 @@ export default function EmceesManagementPage() {
 
   const [mounted, setMounted] = useState(false);
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
+  const [isPublishing, setIsPublishing] = useState(false);
 
 
   const openEditSheet = (emcee: EmceeRow) => {
@@ -240,6 +245,28 @@ export default function EmceesManagementPage() {
     revalidateOnReconnect: true,
     keepPreviousData: true,
   });
+
+  const handleCheckAndPublishRoster = async () => {
+    if (isPublishing) return;
+    setIsPublishing(true);
+    try {
+      const res = await publishEmceesWithPublishedBattlesAction();
+      if (res.ok) {
+        if (res.count > 0) {
+          toast.success(`Published ${res.count} draft ${res.count === 1 ? "emcee" : "emcees"} with published battles.`);
+          mutate();
+        } else {
+          toast.info("All emcees with published battles are already published.");
+        }
+      } else {
+        toast.error(res.error || "Failed to publish emcees.");
+      }
+    } catch (err: unknown) {
+      toast.error(err instanceof Error ? err.message : "An unexpected error occurred.");
+    } finally {
+      setIsPublishing(false);
+    }
+  };
 
 
 
@@ -430,6 +457,20 @@ export default function EmceesManagementPage() {
         className="rounded-none border border-neutral-700 bg-neutral-900 text-sm px-3 py-1.5 focus:outline-none min-w-[180px]"
         aria-label="Filter emcees"
       />
+      <button
+        type="button"
+        disabled={isPublishing}
+        onClick={handleCheckAndPublishRoster}
+        className="rounded-none border border-neutral-700 bg-neutral-900 text-neutral-200 text-sm px-3 py-1.5 hover:bg-neutral-800 transition-colors flex items-center gap-1.5 disabled:opacity-50"
+        title="Find and publish all draft emcees who have published battles"
+      >
+        {isPublishing ? (
+          <Loader2 size={14} className="animate-spin text-neutral-400" />
+        ) : (
+          <CircleCheckIcon size={14} className="text-emerald-400" />
+        )}
+        Check & Publish Roster
+      </button>
       <button
         type="button"
         onClick={() => {

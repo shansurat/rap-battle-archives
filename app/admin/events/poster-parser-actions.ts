@@ -1,7 +1,7 @@
 "use server";
 
 import { createClient } from "@/lib/supabase/server";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, revalidateTag } from "next/cache";
 import Fuse from "fuse.js";
 import { extractEventFromPosterImage, PosterExtractionResult } from "@/lib/admin/poster-extractor";
 import {
@@ -1571,6 +1571,35 @@ export async function bulkCreateEventFromPosterAction(
           { mode: "create" }
         );
       }
+    }
+
+    // Auto-promote any participant emcees from published battles that are currently in draft
+    const publishedEmceeIds: string[] = [];
+    for (const b of battles) {
+      const finalStatus = b.status || event.status || "published";
+      if (finalStatus === "published") {
+        for (const p of b.participants || []) {
+          if (p.emcee_id) {
+            publishedEmceeIds.push(p.emcee_id);
+          }
+        }
+      }
+    }
+
+    if (publishedEmceeIds.length > 0) {
+      const uniqueEmceeIds = Array.from(new Set(publishedEmceeIds));
+      await supabase
+        .from("emcees")
+        .update({ status: "published", updated_at: new Date().toISOString() })
+        .in("id", uniqueEmceeIds)
+        .eq("status", "draft");
+
+      try {
+        revalidateTag("emcees", {});
+        revalidatePath("/admin/emcees");
+        revalidatePath("/emcees");
+        revalidatePath("/emcees/all");
+      } catch {}
     }
 
     // Revalidate paths

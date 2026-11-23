@@ -817,3 +817,71 @@ export async function createDraftEmceeAction(stageName: string): Promise<CreateD
     return { ok: false, error: message };
   }
 }
+
+export interface PublishEmceesCheckResult {
+  ok: boolean;
+  count: number;
+  promotedEmcees: { id: string; stage_name: string }[];
+  error?: string;
+}
+
+/**
+ * Scans for all draft emcees who have at least one published battle,
+ * and promotes their status to 'published'.
+ */
+export async function publishEmceesWithPublishedBattlesAction(): Promise<PublishEmceesCheckResult> {
+  try {
+    const supabase = await createClient();
+
+    // 1. Find all draft emcees who have at least one published battle
+    const { data: draftEmcees, error: selectErr } = await supabase
+      .from("emcees")
+      .select("id, stage_name, battle_participants!inner(battle:battles!inner(status))")
+      .eq("status", "draft")
+      .eq("battle_participants.battle.status", "published");
+
+    if (selectErr) {
+      return { ok: false, count: 0, promotedEmcees: [], error: selectErr.message };
+    }
+
+    if (!draftEmcees || draftEmcees.length === 0) {
+      return { ok: true, count: 0, promotedEmcees: [] };
+    }
+
+    // De-duplicate emcee IDs
+    const uniqueEmcees = Array.from(
+      new Map(draftEmcees.map((e: any) => [e.id, { id: e.id, stage_name: e.stage_name }])).values()
+    );
+    const ids = uniqueEmcees.map((e) => e.id);
+
+    // 2. Promote to published
+    const { error: updateErr } = await supabase
+      .from("emcees")
+      .update({ status: "published", updated_at: new Date().toISOString() })
+      .in("id", ids)
+      .eq("status", "draft");
+
+    if (updateErr) {
+      return { ok: false, count: 0, promotedEmcees: [], error: updateErr.message };
+    }
+
+    try {
+      revalidateTag("emcees", {});
+      revalidatePath("/admin/emcees");
+      revalidatePath("/emcees");
+      revalidatePath("/emcees/all");
+    } catch {
+      // Safe outside Next.js request context
+    }
+
+    return {
+      ok: true,
+      count: uniqueEmcees.length,
+      promotedEmcees: uniqueEmcees,
+    };
+  } catch (err: unknown) {
+    console.error("Error in publishEmceesWithPublishedBattlesAction:", err);
+    const message = err instanceof Error ? err.message : "Failed to reconcile and publish emcees.";
+    return { ok: false, count: 0, promotedEmcees: [], error: message };
+  }
+}
