@@ -806,7 +806,7 @@ export function BattleContent({
       <span className="inline-block text-sm md:text-base font-normal text-muted-foreground align-baseline">
         Produced by <span className="text-foreground">
           {battle.event?.organization ? (
-            <Link href={`/leagues/${battle.event.organization.slug}`} className="hover:text-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground">{battle.event.organization.name}</Link>
+            <Link href={`/league/${battle.event.organization.slug}`} className="hover:text-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground">{battle.event.organization.name}</Link>
           ) : "Independent"}
         </span>
       </span>

@@ -65,7 +65,7 @@ export function OverviewTab({
               )}
               <div className="flex flex-col gap-0.5">
                 <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">League</span>
-                <Link href={`/leagues/${battle.event.organization.slug}`} className="text-sm font-bold text-foreground hover:text-blue-400 transition-colors">
+                <Link href={`/league/${battle.event.organization.slug}`} className="text-sm font-bold text-foreground hover:text-muted-foreground transition-colors">
                   {battle.event.organization.name}
                 </Link>
               </div>

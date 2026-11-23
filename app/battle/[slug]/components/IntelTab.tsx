@@ -55,7 +55,7 @@ export function IntelTab({
           <IntelRow label="League">
             <div className="flex items-center gap-3">
               {battle.event.organization.logo?.storage_path && (
-                <Link href={`/leagues/${battle.event.organization.slug}`} className="shrink-0 group">
+                <Link href={`/league/${battle.event.organization.slug}`} className="shrink-0 group">
                   <div className="relative w-10 h-10 rounded-sm overflow-hidden bg-card border border-border group-hover:border-foreground/30 transition-colors">
                     <Image
                       src={getStorageUrl(battle.event.organization.logo.storage_path)}
@@ -67,7 +67,7 @@ export function IntelTab({
                 </Link>
               )}
               <div className="flex flex-col gap-1">
-                <Link href={`/leagues/${battle.event.organization.slug}`} className="hover:text-muted-foreground transition-colors font-medium w-fit">
+                <Link href={`/league/${battle.event.organization.slug}`} className="hover:text-muted-foreground transition-colors font-medium w-fit">
                   {battle.event.organization.name}
                 </Link>
                 {orgStats && orgStats.battles > 0 && (

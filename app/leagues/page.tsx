@@ -70,7 +70,7 @@ async function LeaguesGrid() {
   return (
     <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
       {leagues.map((league) => (
-        <Link key={league.id} href={`/leagues/${league.slug}`}>
+        <Link key={league.id} href={`/league/${league.slug}`}>
           <article
             className="group flex h-full flex-col overflow-hidden rounded-none border border-border bg-card transition-all duration-300 hover:border-foreground/30"
           >
@@ -111,7 +111,7 @@ async function LeaguesGrid() {
                 {league.slug ? (
                   <p className="line-clamp-1 text-sm text-muted-foreground font-mono">
                     <span className="mr-2 text-xs font-bold tracking-wider text-muted-foreground/70">PATH</span>
-                    /leagues/{league.slug}
+                    /league/{league.slug}
                   </p>
                 ) : null}
               </div>

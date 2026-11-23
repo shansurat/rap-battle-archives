@@ -49,7 +49,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   }));
 
   const leagueUrls: MetadataRoute.Sitemap = leagues.map((league) => ({
-    url: `${defaultUrl}/leagues/${league.slug}`,
+    url: `${defaultUrl}/league/${league.slug}`,
     lastModified: league.updated_at ? new Date(league.updated_at) : new Date(),
     changeFrequency: "monthly",
     priority: 0.7,
