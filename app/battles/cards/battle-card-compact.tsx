@@ -16,13 +16,25 @@ export function BattleCardCompact({
   participantsWithLabels: any;
   useCoverImage?: boolean;
 }) {
-  const displayThumbnail = (useCoverImage && battle.coverImageUrl)
-    ? battle.coverImageUrl
-    : battle.thumbnailUrl;
+  const effectiveParticipants =
+    (participantsWithLabels && participantsWithLabels.length > 0)
+      ? participantsWithLabels
+      : (battle.participants || []);
+
+  const hasVideo = !!battle.youtubeId || (
+    typeof battle.thumbnailUrl === "string" &&
+    (battle.thumbnailUrl.includes("img.youtube.com") || battle.thumbnailUrl.includes("i.ytimg.com"))
+  );
   const isCustomCover = useCoverImage && !!battle.coverImageUrl;
 
+  // In compact view, do not use the poster by default when there is no video yet.
+  // Instead, leave displayThumbnail null so ContenderMatchupFallback (split avatar) renders.
+  const displayThumbnail = isCustomCover
+    ? battle.coverImageUrl
+    : (hasVideo ? battle.thumbnailUrl : null);
+
   const titleContent = (() => {
-    const teamMap = groupParticipantsByTeam(participantsWithLabels);
+    const teamMap = groupParticipantsByTeam(effectiveParticipants);
     const teams = Object.values(teamMap);
     if (teams.length < 2) {
       return battle.title;
@@ -74,7 +86,7 @@ export function BattleCardCompact({
               )}
             />
           ) : (
-            <ContenderMatchupFallback participantsWithLabels={participantsWithLabels} title={battle.title} compact />
+            <ContenderMatchupFallback participantsWithLabels={effectiveParticipants} title={battle.title} compact />
           )}
 
           {/* Compact Subtle Dark Gradient Overlay */}

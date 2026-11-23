@@ -79,17 +79,32 @@ export function OpponentSplitCollage({
   const teamMap = groupParticipantsByTeam(participantsWithLabels || []);
   const teams = Object.values(teamMap);
 
-  const teamA = teams[0] || [];
-  const teamB = teams[1] || [];
+  let teamA = teams[0] || [];
+  let teamB = teams[1] || [];
+
+  // If participants don't have explicit team_side tags and are grouped together, split them 1v1
+  if (teams.length < 2 && teamA.length >= 2) {
+    teamB = [teamA[1]];
+    teamA = [teamA[0]];
+  }
 
   const emceeA = teamA[0] || null;
   const emceeB = teamB[0] || null;
 
-  const nameA = emceeA ? (emceeA.billedAs || emceeA.billed_as || emceeA.emceeName || emceeA.emcee_name || "Contender A") : "";
-  const nameB = emceeB ? (emceeB.billedAs || emceeB.billed_as || emceeB.emceeName || emceeB.emcee_name || "Contender B") : "";
+  let defaultNameA = "Contender A";
+  let defaultNameB = "Contender B";
+  if (title && title.includes(" vs ")) {
+    const titleParts = title.split(/\s+vs\s+/i);
+    if (titleParts[0]) defaultNameA = titleParts[0].trim();
+    if (titleParts[1]) defaultNameB = titleParts[1].trim();
+  }
+
+  const nameA = emceeA ? (emceeA.billedAs || emceeA.billed_as || emceeA.emceeName || emceeA.emcee_name || defaultNameA) : defaultNameA;
+  const nameB = emceeB ? (emceeB.billedAs || emceeB.billed_as || emceeB.emceeName || emceeB.emcee_name || defaultNameB) : defaultNameB;
 
   const avatarA = extractAvatarUrl(emceeA);
   const avatarB = extractAvatarUrl(emceeB);
+  const fallbackTextSize = compact ? "text-2xl sm:text-3xl" : "text-4xl sm:text-5xl";
 
   return (
     <div className="absolute inset-0 bg-neutral-950 overflow-hidden select-none border-b border-neutral-900 group">
@@ -106,7 +121,7 @@ export function OpponentSplitCollage({
             className="object-cover object-center grayscale-[0.25] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500 ease-out"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-neutral-900 to-black text-neutral-800 font-black text-4xl sm:text-5xl tracking-tighter select-none" style={{ paddingRight: "20%" }}>
+          <div className={cn("absolute inset-0 flex items-center justify-center bg-gradient-to-br from-neutral-900 to-black text-neutral-800 font-black tracking-tighter select-none", fallbackTextSize)} style={{ paddingRight: "20%" }}>
             {nameA ? nameA.charAt(0).toUpperCase() : "A"}
           </div>
         )}
@@ -126,7 +141,7 @@ export function OpponentSplitCollage({
             className="object-cover object-center grayscale-[0.25] group-hover:grayscale-0 group-hover:scale-105 transition-all duration-500 ease-out"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-bl from-neutral-900 to-black text-neutral-800 font-black text-4xl sm:text-5xl tracking-tighter select-none" style={{ paddingLeft: "20%" }}>
+          <div className={cn("absolute inset-0 flex items-center justify-center bg-gradient-to-bl from-neutral-900 to-black text-neutral-800 font-black tracking-tighter select-none", fallbackTextSize)} style={{ paddingLeft: "20%" }}>
             {nameB ? nameB.charAt(0).toUpperCase() : "B"}
           </div>
         )}
