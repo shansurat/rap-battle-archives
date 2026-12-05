@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { Info, SquarePlay, SquareUser, ListChecks, Calendar, AppStarIcon, AppLiveIcon, AppOnlineIcon, AppHeartIcon, AppWatchlistIcon, Clock, Eye, Play, Video, MoreHorizontal } from "@/components/ui/icons";
 import { cn, formatMatchFormat, getStorageUrl } from "@/lib/utils";
+import { resolveEventOrganizers, formatOrganizersLabel } from "@/lib/utils/event-organizers";
 import useSWR from "swr";
 import { createClient } from "@/lib/supabase/client";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
@@ -387,14 +388,17 @@ export function BattleContent({
     return Object.keys(teams).sort().map(side => teams[side]);
   }, [battle]);
 
+  const eventOrganizers = useMemo(() => resolveEventOrganizers(battle?.event), [battle?.event]);
+  const eventOrganizerIds = useMemo(() => eventOrganizers.map((o) => o.id), [eventOrganizers]);
+  const organizersLabel = useMemo(() => formatOrganizersLabel(eventOrganizers), [eventOrganizers]);
+
   useEffect(() => {
-    if (!battle || !battle.event?.organization?.id || !teamList) return;
+    if (!battle || eventOrganizerIds.length === 0 || !teamList) return;
     
     const emceeIds = teamList.flat().map((p: any) => p.emcee?.id).filter(Boolean);
     if (emceeIds.length === 0) return;
     
-    const orgId = battle.event.organization.id;
-    const currentDateStr = battle.event.date || battle.created_at;
+    const currentDateStr = battle.event?.date || battle.created_at;
     const currentDate = new Date(typeof currentDateStr === 'string' ? currentDateStr.replace(" ", "T") : currentDateStr);
 
     const fetchLeagueStats = async () => {
@@ -410,8 +414,10 @@ export function BattleContent({
               event:event_id (
                 date,
                 organization_id,
+                event_organizations(organization_id),
                 parent_event:parent_event_id (
-                  organization_id
+                  organization_id,
+                  event_organizations(organization_id)
                 )
               )
             )
@@ -442,8 +448,17 @@ export function BattleContent({
 
           const leagueMatches = allMatches.filter((row: any) => {
             const b = Array.isArray(row.battle) ? row.battle[0] : row.battle;
-            const bOrgId = b.event?.organization_id || b.event?.parent_event?.organization_id;
-            return bOrgId === orgId;
+            const bOrgIds = new Set<string>([
+              b.event?.organization_id,
+              b.event?.parent_event?.organization_id,
+              ...(Array.isArray(b.event?.event_organizations)
+                ? b.event.event_organizations.map((eo: any) => eo.organization_id)
+                : []),
+              ...(Array.isArray(b.event?.parent_event?.event_organizations)
+                ? b.event.parent_event.event_organizations.map((eo: any) => eo.organization_id)
+                : []),
+            ].filter(Boolean));
+            return eventOrganizerIds.some((targetOrgId) => bOrgIds.has(targetOrgId));
           });
           
           leagueStats[id] = leagueMatches.length;
@@ -587,11 +602,12 @@ export function BattleContent({
 
   const posterStoragePath = battle.poster?.storage_path
     || battle.event?.poster?.storage_path
+    || eventOrganizers[0]?.logoStoragePath
     || battle.event?.organization?.logo?.storage_path;
 
   const posterSrc = posterStoragePath
     ? getStorageUrl(posterStoragePath)
-    : (battle.poster?.public_url || battle.event?.poster?.public_url || battle.event?.organization?.logo?.public_url);
+    : (battle.poster?.public_url || battle.event?.poster?.public_url || eventOrganizers[0]?.logoUrl || battle.event?.organization?.logo?.public_url);
 
   const formattedScoreDisplay = useMemo(() => {
     if (!scoreDisplay) return null;
@@ -607,7 +623,7 @@ export function BattleContent({
     const hasUnofficial = battle.battle_participants?.some((p: any) => p.is_unofficial);
     const isNoShow = isNoShowWinner || hasUnofficial;
 
-    const league = battle.event?.organization?.name;
+    const league = organizersLabel || battle.event?.organization?.name;
     const event = battle.event?.event_name;
     const locationStr = league && event ? ` at ${league}'s ${event}` : (event ? ` at ${event}` : "");
 
@@ -702,11 +718,12 @@ export function BattleContent({
   const mainPosterStoragePath = mainPoster?.storage_path
     || battle?.poster?.storage_path
     || fallbackEventPoster?.storage_path
+    || eventOrganizers[0]?.logoStoragePath
     || battle?.event?.organization?.logo?.storage_path;
 
   const mainPosterSrc = mainPosterStoragePath
     ? getStorageUrl(mainPosterStoragePath)
-    : (mainPoster?.public_url || battle?.poster?.public_url || fallbackEventPoster?.public_url || battle?.event?.organization?.logo?.public_url);
+    : (mainPoster?.public_url || battle?.poster?.public_url || fallbackEventPoster?.public_url || eventOrganizers[0]?.logoUrl || battle?.event?.organization?.logo?.public_url);
 
   const heroLightboxImages =
     postersList.length > 0
@@ -805,8 +822,17 @@ export function BattleContent({
       {" "}
       <span className="inline-block text-sm md:text-base font-normal text-muted-foreground align-baseline">
         Produced by <span className="text-foreground">
-          {battle.event?.organization ? (
-            <Link href={`/league/${battle.event.organization.slug}`} className="hover:text-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground">{battle.event.organization.name}</Link>
+          {eventOrganizers.length > 0 ? (
+            eventOrganizers.map((org, idx) => (
+              <span key={org.id}>
+                {idx > 0 && <span className="text-muted-foreground mx-1.5">×</span>}
+                {org.slug ? (
+                  <Link href={`/league/${org.slug}`} className="hover:text-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground">{org.name}</Link>
+                ) : (
+                  <span>{org.name}</span>
+                )}
+              </span>
+            ))
           ) : "Independent"}
         </span>
       </span>
@@ -1030,7 +1056,7 @@ export function BattleContent({
                   {new Date(battle.effective_date || battle.created_at).getFullYear()} • Produced by
                 </div>
                 <div className="text-foreground/90 text-[11px] font-semibold mt-0.5">
-                  {battle.event?.organization?.name || "Independent"}
+                  {organizersLabel || battle.event?.organization?.name || "Independent"}
                 </div>
               </div>
 

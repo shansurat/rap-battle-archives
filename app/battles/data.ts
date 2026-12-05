@@ -34,7 +34,7 @@ export const BATTLES_SELECT = `
   ),
   battle_judgments(id),
   host:host_id(id, stage_name, slug),
-  event:event_id(id, event_name, slug, city, country, venue_name, date, year, logo_id, logo:logo_id(public_url, storage_path), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path))),
+  event:event_id(id, event_name, slug, city, country, venue_name, date, year, logo_id, logo:logo_id(public_url, storage_path), parent_event:parent_event_id(logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path)), event_organizations(organization_id, is_primary, sort_order, organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path)))),
   tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(public_url, storage_path), organization:organization_id(id, name, slug, logo_id, logo:logo_id(public_url, storage_path)))),
   division:division_id(id, name, slug),
   poster:poster_id(public_url)
@@ -103,7 +103,7 @@ async function fetchBattlesDirectFallback(supabase: any) {
             event_id,
             winner,
             status,
-            event:events(id, event_name, slug, date, year, poster:poster_id(public_url), organization:organization_id(id, name, slug, logo:logo_id(public_url))),
+            event:events(id, event_name, slug, date, year, poster:poster_id(public_url), organization:organization_id(id, name, slug, logo:logo_id(public_url)), event_organizations(organization_id, is_primary, sort_order, organization:organization_id(id, name, slug, logo:logo_id(public_url)))),
             host:host_id(id, stage_name, slug),
             division:division_id(id, name, slug),
             poster:poster_id(public_url),
@@ -141,7 +141,43 @@ async function fetchBattlesDirectFallback(supabase: any) {
       const host = Array.isArray(row.host) ? row.host[0] : row.host;
       const tournamentBattle = Array.isArray(row.tournament_battles) ? row.tournament_battles[0] : row.tournament_battles;
       const tournament = Array.isArray(tournamentBattle?.tournament) ? tournamentBattle.tournament[0] : tournamentBattle?.tournament;
-      const org = event?.organization || tournament?.organization || null;
+
+      const rawEventOrgs = Array.isArray(event?.event_organizations)
+        ? [...event.event_organizations].sort((a: any, b: any) => {
+            const primaryDiff = (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0);
+            if (primaryDiff !== 0) return primaryDiff;
+            return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+          })
+        : [];
+      const seenOrgIds = new Set<string>();
+      const organizers: Array<{ id: string; name: string; slug: string | null; logo: string | null; isPrimary: boolean }> = [];
+      for (const eo of rawEventOrgs) {
+        const eoOrg = Array.isArray(eo.organization) ? eo.organization[0] : eo.organization;
+        const eoLogo = Array.isArray(eoOrg?.logo) ? eoOrg.logo[0] : eoOrg?.logo;
+        const orgId = eoOrg?.id || eo.organization_id;
+        if (!orgId || !eoOrg?.name || seenOrgIds.has(orgId)) continue;
+        seenOrgIds.add(orgId);
+        organizers.push({
+          id: orgId,
+          name: eoOrg.name,
+          slug: eoOrg.slug || null,
+          logo: eoLogo?.public_url || null,
+          isPrimary: Boolean(eo.is_primary),
+        });
+      }
+      const fallbackOrgRaw = event?.organization || tournament?.organization || null;
+      const fallbackOrg = Array.isArray(fallbackOrgRaw) ? fallbackOrgRaw[0] : fallbackOrgRaw;
+      if (organizers.length === 0 && fallbackOrg?.id && fallbackOrg?.name) {
+        const fallbackLogo = Array.isArray(fallbackOrg.logo) ? fallbackOrg.logo[0] : fallbackOrg.logo;
+        organizers.push({
+          id: fallbackOrg.id,
+          name: fallbackOrg.name,
+          slug: fallbackOrg.slug || null,
+          logo: fallbackLogo?.public_url || null,
+          isPrimary: true,
+        });
+      }
+      const org = fallbackOrg || null;
 
       const videoParts = Array.isArray(row.battle_youtube_parts)
         ? [...row.battle_youtube_parts].sort((a: any, b: any) => (a.part_index || 0) - (b.part_index || 0))
@@ -192,15 +228,17 @@ async function fetchBattlesDirectFallback(supabase: any) {
         battleClass: tournament ? "tournament" : (row.is_tryout ? "tryout" : (row.is_promo ? "promo" : "judged")),
         eventName: event?.event_name || null,
         eventDate: safeEventDate,
-        organizationName: org?.name || null,
-        organizationLogo: org?.logo?.public_url || null,
+        organizationName: organizers[0]?.name || org?.name || null,
+        organizationLogo: organizers[0]?.logo || org?.logo?.public_url || null,
+        organizationNames: organizers.map((o) => o.name),
+        organizations: organizers,
         youtubeId,
         thumbnailUrl,
         posterUrl: fallbackPosterUrl,
         coverImageUrl: coverImage?.public_url || null,
         isPoster: !youtubeId && Boolean(fallbackPosterUrl && !coverImage),
         participants: mappedParticipants,
-        searchIndex: `${title} ${row.slug} ${event?.event_name || ""}`.toLowerCase(),
+        searchIndex: `${title} ${row.slug} ${event?.event_name || ""} ${organizers.map((o) => o.name).join(" ")}`.toLowerCase(),
         dateMs,
         yearInt: event?.year || (safeEventDate ? new Date(safeEventDate).getFullYear() : new Date().getFullYear()),
       };
@@ -243,7 +281,7 @@ export const getCachedBattles = unstable_cache(
 
     return battlesRes.data || [];
   },
-  ["battles-archive-list-v15"],
+  ["battles-archive-list-v16"],
   { revalidate: 3600, tags: ["battles"] }
 );
 
@@ -350,7 +388,17 @@ export const getBattlesMetadata = unstable_cache(
     const availableYears = Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(maxYear - i));
     const availableFormats = Array.from(new Set(mappedBattles.map((b: any) => b.battleFormat).filter(Boolean))) as string[];
     const availableTypes = Array.from(new Set(mappedBattles.map((b: any) => b.battleClass).filter(Boolean))) as string[];
-    const availableLeagues = Array.from(new Set(mappedBattles.map((b: any) => b.organizationName).filter(Boolean))) as string[];
+    const availableLeagues = Array.from(
+      new Set(
+        mappedBattles.flatMap((b: any) =>
+          Array.isArray(b.organizationNames) && b.organizationNames.length > 0
+            ? b.organizationNames
+            : b.organizationName
+              ? [b.organizationName]
+              : []
+        )
+      )
+    ) as string[];
 
     availableFormats.sort();
     availableTypes.sort();

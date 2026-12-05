@@ -16,7 +16,13 @@ export async function fetchEventsPage(page: number = 1, pageSize: number = 12) {
       date,
       city,
       country,
-      organization:organization_id(id, name, slug, logo:logo_id(public_url))
+      organization:organization_id(id, name, slug, logo:logo_id(public_url)),
+      event_organizations(
+        organization_id,
+        is_primary,
+        sort_order,
+        organization:organization_id(id, name, slug, logo:logo_id(public_url))
+      )
     `, { count: 'exact' })
     .order("date", { ascending: false })
     .order("event_name", { ascending: true })

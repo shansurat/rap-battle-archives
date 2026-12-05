@@ -10,6 +10,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { useBattleView } from "../battle-view-context";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { FallbackAvatar, OpponentSplitCollage, formatViews, groupParticipantsByTeam } from "./battle-card-shared";
+import { formatOrganizersLabel } from "@/lib/utils/event-organizers";
 
 const BattleCardInner = memo(function BattleCardInner({
   battle,
@@ -25,6 +26,16 @@ const BattleCardInner = memo(function BattleCardInner({
   useCoverImage?: boolean;
 }) {
   const view = isExpanded ? "detailed" : "logo";
+  const battleOrganizers: Array<{ id?: string; name: string; logo?: string | null }> =
+    Array.isArray(battle.organizations) && battle.organizations.length > 0
+      ? battle.organizations
+      : battle.organizationName
+        ? [{ name: battle.organizationName, logo: battle.organizationLogo || null }]
+        : [];
+  const orgDisplayLabel =
+    battleOrganizers.length > 1
+      ? formatOrganizersLabel(battleOrganizers)
+      : battleOrganizers[0]?.name || battle.organizationName || "";
   const displayThumbnail = (useCoverImage && battle.coverImageUrl)
     ? battle.coverImageUrl
     : battle.thumbnailUrl;
@@ -148,15 +159,33 @@ const BattleCardInner = memo(function BattleCardInner({
           >
             <div className="min-h-0">
               <motion.div layout className={cn("flex", view === "logo" ? "flex-row items-center gap-2" : "flex-col items-start gap-3")}>
-                {battle.organizationName && (
-                  <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-neutral-400")} title={view === "logo" ? battle.organizationName : undefined}>
-                    <motion.div layout="position" className="shrink-0 w-12 h-12 relative overflow-hidden rounded-none">
-                      {battle.organizationLogo ? (
-                        <Image src={battle.organizationLogo} alt={battle.organizationName} fill className="w-full h-full rounded-none object-cover bg-neutral-900 border border-neutral-800" />
-                      ) : (
-                        <FallbackAvatar name={battle.organizationName} className="w-full h-full text-base" />
-                      )}
-                    </motion.div>
+                {battleOrganizers.length > 0 && (
+                  <motion.div layout="position" className={cn("flex items-center", view === "logo" ? "gap-0" : "gap-3 text-neutral-400")} title={view === "logo" ? orgDisplayLabel : undefined}>
+                    {battleOrganizers.length === 1 ? (
+                      <motion.div layout="position" className="shrink-0 w-12 h-12 relative overflow-hidden rounded-none">
+                        {battleOrganizers[0].logo ? (
+                          <Image src={battleOrganizers[0].logo} alt={orgDisplayLabel} fill className="w-full h-full rounded-none object-cover bg-neutral-900 border border-neutral-800" />
+                        ) : (
+                          <FallbackAvatar name={orgDisplayLabel} className="w-full h-full text-base" />
+                        )}
+                      </motion.div>
+                    ) : (
+                      <motion.div layout="position" className="shrink-0 h-12 flex items-center -space-x-3">
+                        {battleOrganizers.slice(0, 3).map((org, idx) => (
+                          <div
+                            key={org.id || org.name || idx}
+                            style={{ zIndex: 10 - idx }}
+                            className="w-11 h-11 relative overflow-hidden rounded-none border border-neutral-800 bg-neutral-900"
+                          >
+                            {org.logo ? (
+                              <Image src={org.logo} alt={org.name} fill className="w-full h-full rounded-none object-cover" />
+                            ) : (
+                              <FallbackAvatar name={org.name} className="w-full h-full text-xs" />
+                            )}
+                          </div>
+                        ))}
+                      </motion.div>
+                    )}
                     <motion.div
                       layout="position"
                       initial={false}
@@ -166,7 +195,7 @@ const BattleCardInner = memo(function BattleCardInner({
                       }}
                       className="overflow-hidden whitespace-nowrap"
                     >
-                      <span className="text-xs font-semibold truncate leading-none">{battle.organizationName}</span>
+                      <span className="text-xs font-semibold truncate leading-none">{orgDisplayLabel}</span>
                     </motion.div>
                   </motion.div>
                 )}

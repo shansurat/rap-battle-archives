@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { BattleData } from "./types";
 import { formatMatchFormat, cn, getStorageUrl } from "@/lib/utils";
+import { resolveEventOrganizers } from "@/lib/utils/event-organizers";
 import Link from "next/link";
 import Image from "next/image";
 import { SquareUser, Trophy, Swords, Gavel, Shield } from "@/components/ui/icons";
@@ -50,24 +51,57 @@ export function OverviewTab({
     return acc;
   }, {});
 
+  const organizers = resolveEventOrganizers(battle.event);
+
   return (
     <div className="flex flex-col gap-10 px-4 sm:px-8 md:px-0 pt-6 md:pt-0">
       {/* Key Details */}
       <section className="flex flex-col gap-6">
         {/* League, Event, Tournament, Division Box */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 bg-card/60 p-6 rounded-md">
-          {battle.event?.organization && (
+          {organizers.length > 0 && (
             <div className="flex items-center gap-4">
-              {battle.event.organization.logo?.storage_path && (
-                <div className="relative w-14 h-14 rounded-full overflow-hidden shrink-0 border border-border bg-card">
-                  <img src={getStorageUrl(battle.event.organization.logo.storage_path)} alt={battle.event.organization.name} className="absolute inset-0 w-full h-full object-cover" />
-                </div>
+              {organizers.some((o) => o.logoUrl) && (
+                organizers.length === 1 ? (
+                  <div className="relative w-14 h-14 rounded-full overflow-hidden shrink-0 border border-border bg-card">
+                    <img src={organizers[0].logoUrl!} alt={organizers[0].name} className="absolute inset-0 w-full h-full object-cover" />
+                  </div>
+                ) : (
+                  <div className="flex items-center -space-x-3 shrink-0">
+                    {organizers.slice(0, 3).map((org, idx) => (
+                      <div
+                        key={org.id}
+                        style={{ zIndex: 10 - idx }}
+                        className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-card bg-card flex items-center justify-center"
+                      >
+                        {org.logoUrl ? (
+                          <img src={org.logoUrl} alt={org.name} className="w-full h-full object-cover" />
+                        ) : (
+                          <span className="text-xs font-bold text-muted-foreground">{org.name.charAt(0)}</span>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )
               )}
               <div className="flex flex-col gap-0.5">
-                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">League</span>
-                <Link href={`/league/${battle.event.organization.slug}`} className="text-sm font-bold text-foreground hover:text-muted-foreground transition-colors">
-                  {battle.event.organization.name}
-                </Link>
+                <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-medium">
+                  {organizers.length > 1 ? "Leagues" : "League"}
+                </span>
+                <div className="flex items-center flex-wrap gap-x-1.5 text-sm font-bold text-foreground">
+                  {organizers.map((org, idx) => (
+                    <span key={org.id} className="inline-flex items-center gap-1.5">
+                      {idx > 0 && <span className="text-muted-foreground font-normal">×</span>}
+                      {org.slug ? (
+                        <Link href={`/league/${org.slug}`} className="hover:text-muted-foreground transition-colors">
+                          {org.name}
+                        </Link>
+                      ) : (
+                        <span>{org.name}</span>
+                      )}
+                    </span>
+                  ))}
+                </div>
               </div>
             </div>
           )}

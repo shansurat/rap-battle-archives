@@ -76,10 +76,15 @@ Deno.serve(async (req) => {
     );
 
     // Fetch reference entities and battle count in parallel
-    const [eventsRes, tournamentsRes, orgsRes, emceesRes, battlesCountRes] = await Promise.all([
+    const [eventsRes, eventOrgsRes, tournamentsRes, orgsRes, emceesRes, battlesCountRes] = await Promise.all([
       supabase
         .from("events")
         .select("id, event_name, slug, city, country, venue_name, date, year, poster:poster_id(public_url), logo:logo_id(public_url), parent_event:parent_event_id(poster:poster_id(public_url), logo:logo_id(public_url)), organization:organization_id(id, name, slug, logo:logo_id(public_url))"),
+      supabase
+        .from("event_organizations")
+        .select("event_id, is_primary, sort_order, organization:organization_id(id, name, slug, logo:logo_id(public_url))")
+        .order("is_primary", { ascending: false })
+        .order("sort_order", { ascending: true }),
       supabase
         .from("tournaments")
         .select("id, name, slug, year, logo:logo_id(public_url), organization:organization_id(id, name, slug, logo:logo_id(public_url))"),
@@ -96,10 +101,36 @@ Deno.serve(async (req) => {
     ]);
 
     if (eventsRes.error) throw eventsRes.error;
+    if (eventOrgsRes.error) throw eventOrgsRes.error;
     if (tournamentsRes.error) throw tournamentsRes.error;
     if (orgsRes.error) throw orgsRes.error;
     if (emceesRes.error) throw emceesRes.error;
     if (battlesCountRes.error) throw battlesCountRes.error;
+
+    const eventOrgsMap = new Map<string, Array<{ id: string; name: string; slug: string; logo: string | null; isPrimary: boolean; sortOrder: number }>>();
+    for (const eo of eventOrgsRes.data || []) {
+      const orgRow = Array.isArray(eo.organization) ? eo.organization[0] : eo.organization;
+      if (!eo.event_id || !orgRow?.id) continue;
+      const logoObj = Array.isArray(orgRow.logo) ? orgRow.logo[0] : orgRow.logo;
+      const list = eventOrgsMap.get(eo.event_id) || [];
+      if (!list.some((item) => item.id === orgRow.id)) {
+        list.push({
+          id: orgRow.id,
+          name: orgRow.name,
+          slug: orgRow.slug,
+          logo: logoObj?.public_url || null,
+          isPrimary: Boolean(eo.is_primary),
+          sortOrder: eo.sort_order ?? 0,
+        });
+      }
+      eventOrgsMap.set(eo.event_id, list);
+    }
+    for (const [, list] of eventOrgsMap) {
+      list.sort((a, b) => {
+        if (a.isPrimary !== b.isPrimary) return a.isPrimary ? -1 : 1;
+        return a.sortOrder - b.sortOrder;
+      });
+    }
 
     const count = battlesCountRes.count;
     if (count === null || count === 0) {
@@ -141,7 +172,24 @@ Deno.serve(async (req) => {
       const tournamentOrg = Array.isArray(tournament?.organization) ? tournament.organization[0] : tournament?.organization;
       const tournamentStage = tournamentBattlesRow?.stage || null;
 
-      const org = eventOrg || tournamentOrg || null;
+      const mappedEventOrgs = (row.event_id ? eventOrgsMap.get(row.event_id) : null) || [];
+      const fallbackOrgObj = eventOrg || tournamentOrg || null;
+      const fallbackOrgLogo = (Array.isArray(fallbackOrgObj?.logo) ? fallbackOrgObj.logo[0] : fallbackOrgObj?.logo)?.public_url || null;
+      const organizers = mappedEventOrgs.length > 0
+        ? mappedEventOrgs.map(({ id, name, slug, logo, isPrimary }) => ({ id, name, slug, logo, isPrimary }))
+        : fallbackOrgObj?.id
+          ? [{
+              id: fallbackOrgObj.id,
+              name: fallbackOrgObj.name,
+              slug: fallbackOrgObj.slug || null,
+              logo: fallbackOrgLogo,
+              isPrimary: true,
+            }]
+          : [];
+      const primaryOrg = organizers[0] || null;
+      const org = primaryOrg
+        ? { id: primaryOrg.id, name: primaryOrg.name, slug: primaryOrg.slug, logo: primaryOrg.logo ? { public_url: primaryOrg.logo } : null }
+        : fallbackOrgObj;
 
       const participants = Array.isArray(row.battle_participants) ? row.battle_participants : [];
       const battleTitle = row.name || (row.slug ? formatBattleTitle(row.slug) : "Untitled Battle");
@@ -218,7 +266,7 @@ Deno.serve(async (req) => {
         tournament?.name,
         host?.stage_name,
         row.guest_host_name,
-        org?.name,
+        ...organizers.map((o: any) => o.name),
         ...mappedParticipants.map((p: any) => p.emceeName),
         ...mappedParticipants.map((p: any) => p.billedAs),
         ...mappedParticipants.map((p: any) => p.organizationName)
@@ -238,6 +286,8 @@ Deno.serve(async (req) => {
         tournamentName: tournament?.name || null,
         organizationName: org?.name || null,
         organizationLogo: orgLogoUrl,
+        organizationNames: organizers.map((o: any) => o.name).filter(Boolean),
+        organizations: organizers,
         eventLogo: eventLogoUrl,
         tournamentLogo: tournamentLogoUrl,
         title: battleTitle,

@@ -320,6 +320,11 @@ export function OverviewTab({
                       {event.battlesCount} Battles
                     </div>
                   )}
+                  {event.coOrganizers && event.coOrganizers.length > 0 && (
+                    <div className="absolute bottom-2 left-2 bg-black/80 backdrop-blur-sm text-[10px] font-bold uppercase tracking-wider text-neutral-200 px-2 py-0.5 border border-white/15 rounded-none truncate max-w-[calc(100%-1rem)]">
+                      × {event.coOrganizers.map((o) => o.name).join(" × ")}
+                    </div>
+                  )}
                 </div>
 
                 <div className="p-3 flex flex-col gap-1">

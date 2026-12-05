@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { BattleContent } from "./battle-content";
 import { processTranscriptionWords, processYoutubeTranscriptionWords } from "@/lib/utils/transcription";
 import { getBaseUrl, formatMatchFormat, formatDurationISO } from "@/lib/utils";
+import { resolveEventOrganizers, formatOrganizersLabel } from "@/lib/utils/event-organizers";
 
 export default async function BattlePage({
   params,
@@ -32,7 +33,7 @@ const getBattleBySlug = cache(async (slug: string) => {
       poster:poster_id(*),
       battle_posters(id, image_id, is_main, sort_order, image:images!image_id(*)),
       cover_image:cover_image_id(*),
-      event:event_id(id, event_name, slug, city, country, venue_name, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, venue_name, city, country, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder)),
+      event:event_id(id, event_name, slug, city, country, venue_name, date, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*), parent_event:parent_event_id(id, event_name, venue_name, city, country, poster_id, poster:poster_id(*), logo_id, logo:logo_id(*)), organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder), event_organizations(organization_id, is_primary, sort_order, organization:organization_id(id, name, slug, logo_id, logo:logo_id(*), description, year_established, founder))),
       tournament_battles(stage, tournament:tournaments(id, name, slug, year, logo_id, logo:logo_id(*), series:series_id(id, name, slug))),
       division:division_id(id, name, slug),
       host:host_id(id, stage_name, slug),
@@ -104,11 +105,19 @@ async function BattlePageFetcher({
 
   const supabase = await createClient();
 
-  // Fetch total stats for the organization in parallel for better performance
-  let orgStats = { battles: 0, events: 0, tournaments: 0, eventBattles: 0, tournamentBattles: 0, tournamentEmcees: 0 };
+  // Fetch total stats for the organization(s) in parallel for better performance
+  const organizers = resolveEventOrganizers(battle.event);
+  let orgStats: {
+    battles: number;
+    events: number;
+    tournaments: number;
+    byId: Record<string, { battles: number; events: number; tournaments: number }>;
+    eventBattles: number;
+    tournamentBattles: number;
+    tournamentEmcees: number;
+  } = { battles: 0, events: 0, tournaments: 0, byId: {}, eventBattles: 0, tournamentBattles: 0, tournamentEmcees: 0 };
 
-  if (battle.event?.organization?.id) {
-    const orgId = battle.event.organization.id;
+  if (organizers.length > 0 && battle.event?.id) {
     const eventId = battle.event.id;
 
     const tournamentBattlesRow = Array.isArray(battle.tournament_battles) ? battle.tournament_battles[0] : battle.tournament_battles;
@@ -119,32 +128,53 @@ async function BattlePageFetcher({
     battle.tournament = tournament;
     battle.tournament_stage = tournamentBattlesRow?.stage || null;
 
-    // Execute independent queries in parallel
-    const [
-      { data: orgEvents },
-      { count: eventCount },
-      { count: tournamentCount },
-      { count: eventBattleCount }
-    ] = await Promise.all([
-      supabase.from("events").select("id").eq("organization_id", orgId),
-      supabase.from("events").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
-      supabase.from("tournaments").select("id", { count: "exact", head: true }).eq("organization_id", orgId),
-      supabase.from("battles").select("id", { count: "exact", head: true }).eq("event_id", eventId)
+    const [{ count: eventBattleCount }, ...perOrgResults] = await Promise.all([
+      supabase.from("battles").select("id", { count: "exact", head: true }).eq("event_id", eventId),
+      ...organizers.map(async (org) => {
+        const [{ data: orgEvents }, { data: coEvents }, { count: tournamentCount }] = await Promise.all([
+          supabase.from("events").select("id").eq("organization_id", org.id),
+          supabase.from("event_organizations").select("event_id").eq("organization_id", org.id),
+          supabase.from("tournaments").select("id", { count: "exact", head: true }).eq("organization_id", org.id),
+        ]);
+
+        const evIds = Array.from(
+          new Set([
+            ...(orgEvents || []).map((e: any) => e.id),
+            ...(coEvents || []).map((e: any) => e.event_id),
+          ].filter(Boolean))
+        );
+
+        let battleCount = 0;
+        if (evIds.length > 0) {
+          const { count } = await supabase
+            .from("battles")
+            .select("id", { count: "exact", head: true })
+            .in("event_id", evIds);
+          battleCount = count || 0;
+        }
+
+        return {
+          orgId: org.id,
+          stats: {
+            battles: battleCount,
+            events: evIds.length,
+            tournaments: tournamentCount || 0,
+          },
+        };
+      }),
     ]);
 
-    let battleCount = 0;
-    if (orgEvents && orgEvents.length > 0) {
-      const { count } = await supabase
-        .from("battles")
-        .select("id", { count: "exact", head: true })
-        .in("event_id", orgEvents.map((e: any) => e.id));
-      battleCount = count || 0;
+    const byId: Record<string, { battles: number; events: number; tournaments: number }> = {};
+    for (const entry of perOrgResults) {
+      byId[entry.orgId] = entry.stats;
     }
+    const primaryStats = byId[organizers[0].id] || { battles: 0, events: 0, tournaments: 0 };
 
     orgStats = {
-      battles: battleCount,
-      events: eventCount || 0,
-      tournaments: tournamentCount || 0,
+      battles: primaryStats.battles,
+      events: primaryStats.events,
+      tournaments: primaryStats.tournaments,
+      byId,
       eventBattles: eventBattleCount || 0,
       tournamentBattles: 0,
       tournamentEmcees: 0
@@ -264,7 +294,7 @@ async function BattlePageFetcher({
 
   // Calculate matchup text for JSON-LD
   const matchupText = teamList.map(team => team.map((p: any) => p.billed_as || p.emcee?.stage_name).join(" / ")).join(" vs ");
-  const orgName = battle.event?.organization?.name || "Bersus";
+  const orgName = (organizers.length > 0 ? formatOrganizersLabel(organizers) : battle.event?.organization?.name) || "Bersus";
   const eventName = battle.event?.event_name || "Rap Battle";
   const defaultUrl = getBaseUrl();
   const battleUrl = `${defaultUrl}/battle/${slug}`;
@@ -391,7 +421,8 @@ export async function generateMetadata(
     : null;
 
   // 3. Metadata Context
-  const orgName = (battle.event as any)?.organization?.name;
+  const organizers = resolveEventOrganizers(battle.event as any);
+  const orgName = organizers.length > 0 ? formatOrganizersLabel(organizers) : (battle.event as any)?.organization?.name;
   const eventName = (battle.event as any)?.event_name;
   const contextSuffix = orgName && eventName ? ` ▪ ${orgName} ${eventName}` : "";
   const title = `${matchupText}${contextSuffix}`;

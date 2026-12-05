@@ -91,7 +91,11 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
   }
 
   if (league && league !== "any") {
-    filtered = filtered.filter(b => b.organizationName === league);
+    filtered = filtered.filter((b: any) =>
+      Array.isArray(b.organizationNames) && b.organizationNames.length > 0
+        ? b.organizationNames.includes(league)
+        : b.organizationName === league
+    );
   }
 
   if (promo === "hide") {
@@ -147,7 +151,17 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
 
   const availableFormats = Array.from(new Set(mappedBattles.map(b => b.battleFormat).filter(Boolean))) as string[];
   const availableTypes = Array.from(new Set(mappedBattles.map(b => b.battleClass).filter(Boolean))) as string[];
-  const availableLeagues = Array.from(new Set(mappedBattles.map(b => b.organizationName).filter(Boolean))) as string[];
+  const availableLeagues = Array.from(
+    new Set(
+      mappedBattles.flatMap((b: any) =>
+        Array.isArray(b.organizationNames) && b.organizationNames.length > 0
+          ? b.organizationNames
+          : b.organizationName
+            ? [b.organizationName]
+            : []
+      )
+    )
+  ) as string[];
   // Sort them
   availableFormats.sort();
   availableTypes.sort();

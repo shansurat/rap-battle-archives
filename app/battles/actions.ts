@@ -76,7 +76,11 @@ export async function loadMoreBattles({
   }
 
   if (league && league !== "any") {
-    filtered = filtered.filter(b => b.organizationName === league);
+    filtered = filtered.filter((b: any) =>
+      Array.isArray(b.organizationNames) && b.organizationNames.length > 0
+        ? b.organizationNames.includes(league)
+        : b.organizationName === league
+    );
   }
 
   if (promo === "hide") {

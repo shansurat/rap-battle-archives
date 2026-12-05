@@ -92,7 +92,8 @@ export const GET_BATTLE_SELECT = `
       date,
       year
     ),
-    organization:organization_id(id, name, slug, logo:logo_id(public_url))
+    organization:organization_id(id, name, slug, logo:logo_id(public_url)),
+    event_organizations(organization_id, is_primary, sort_order, organization:organization_id(id, name, slug, logo:logo_id(public_url)))
   ),
   tournament_battles(
     stage,
@@ -159,8 +160,46 @@ Deno.serve(async (req) => {
     const tournament = tournamentBattlesRow?.tournament;
     const tournamentStage = tournamentBattlesRow?.stage || null;
 
-    const org = (event?.organization && (Array.isArray(event.organization) ? event.organization[0] : event.organization)) ||
-      (tournament?.organization && (Array.isArray(tournament.organization) ? tournament.organization[0] : tournament.organization));
+    const rawEventOrgs = Array.isArray(event?.event_organizations)
+      ? [...event.event_organizations].sort((a: any, b: any) => {
+          const pDiff = (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0);
+          if (pDiff !== 0) return pDiff;
+          return (a.sort_order ?? 0) - (b.sort_order ?? 0);
+        })
+      : [];
+    const seenOrgIds = new Set<string>();
+    const organizers: Array<{ id: string; name: string; slug: string | null; logo: string | null; isPrimary: boolean }> = [];
+    for (const eo of rawEventOrgs) {
+      const eoOrg = Array.isArray(eo.organization) ? eo.organization[0] : eo.organization;
+      const eoLogo = Array.isArray(eoOrg?.logo) ? eoOrg.logo[0] : eoOrg?.logo;
+      const eoOrgId = eoOrg?.id || eo.organization_id;
+      if (!eoOrgId || !eoOrg?.name || seenOrgIds.has(eoOrgId)) continue;
+      seenOrgIds.add(eoOrgId);
+      organizers.push({
+        id: eoOrgId,
+        name: eoOrg.name,
+        slug: eoOrg.slug || null,
+        logo: eoLogo?.public_url || null,
+        isPrimary: Boolean(eo.is_primary),
+      });
+    }
+    const fallbackOrg = (event?.organization && (Array.isArray(event.organization) ? event.organization[0] : event.organization)) ||
+      (tournament?.organization && (Array.isArray(tournament.organization) ? tournament.organization[0] : tournament.organization)) || null;
+    if (organizers.length === 0 && fallbackOrg?.id && fallbackOrg?.name) {
+      const fallbackLogo = Array.isArray(fallbackOrg.logo) ? fallbackOrg.logo[0] : fallbackOrg.logo;
+      organizers.push({
+        id: fallbackOrg.id,
+        name: fallbackOrg.name,
+        slug: fallbackOrg.slug || null,
+        logo: fallbackLogo?.public_url || null,
+        isPrimary: true,
+      });
+    }
+    const primaryOrganizer = organizers[0] || null;
+    const org = primaryOrganizer
+      ? { id: primaryOrganizer.id, name: primaryOrganizer.name, slug: primaryOrganizer.slug, logo: primaryOrganizer.logo ? { public_url: primaryOrganizer.logo } : null }
+      : fallbackOrg;
+    const leaguesLabel = organizers.length > 1 ? organizers.map((o) => o.name).join(" × ") : (org?.name || "Unknown League");
 
     const leagueSlug = org?.slug || null;
     const leagueUrl = leagueSlug ? `${baseUrl}/league/${leagueSlug}` : null;
@@ -273,14 +312,20 @@ Deno.serve(async (req) => {
     if (orgId) {
       promises.push(
         (async () => {
-          const [eventsRes, tournamentsRes, orgEventsRes] = await Promise.all([
-            supabase.from("events").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "published"),
-            supabase.from("tournaments").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "published"),
+          const [orgEventsRes, coHostedEventsRes, tournamentsRes] = await Promise.all([
             supabase.from("events").select("id").eq("organization_id", orgId).eq("status", "published"),
+            supabase.from("event_organizations").select("event_id, event:events!inner(id, status)").eq("organization_id", orgId),
+            supabase.from("tournaments").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("status", "published"),
           ]);
 
+          const evIdSet = new Set<string>((orgEventsRes.data || []).map((e: any) => e.id).filter(Boolean));
+          for (const eoRow of coHostedEventsRes.data || []) {
+            const ev = Array.isArray((eoRow as any).event) ? (eoRow as any).event[0] : (eoRow as any).event;
+            if (ev?.id && ev.status === "published") evIdSet.add(ev.id);
+          }
+          const evIds = Array.from(evIdSet);
+
           let battlesCount = 0;
-          const evIds = (orgEventsRes.data || []).map((e: any) => e.id);
           if (evIds.length > 0) {
             const { count } = await supabase
               .from("battles")
@@ -291,7 +336,7 @@ Deno.serve(async (req) => {
           }
 
           leagueStats = {
-            eventsCount: eventsRes.count || 0,
+            eventsCount: evIds.length,
             tournamentsCount: tournamentsRes.count || 0,
             battlesCount,
           };
@@ -413,7 +458,7 @@ Deno.serve(async (req) => {
       return p.billed_as || emcee?.stage_name || "Unknown";
     });
 
-    const contextParts = [org?.name, event?.event_name].filter(Boolean).join("'s ");
+    const contextParts = [organizers.length > 0 ? leaguesLabel : org?.name, event?.event_name].filter(Boolean).join("'s ");
     const eventDateObj = safeEventDate ? new Date(safeEventDate) : null;
     const longDate = eventDateObj ? eventDateObj.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) : "";
 
@@ -512,10 +557,18 @@ Deno.serve(async (req) => {
     const battleData = {
       // League Details & Links
       leagueId: org?.id || null,
-      league: org?.name || "Unknown League",
+      league: organizers.length > 1 ? leaguesLabel : (org?.name || "Unknown League"),
       leagueSlug: leagueSlug,
       leagueUrl: leagueUrl,
       leagueLogo: org?.logo?.public_url || null,
+      organizers: organizers.map((o) => ({
+        id: o.id,
+        name: o.name,
+        slug: o.slug,
+        url: o.slug ? `${baseUrl}/league/${o.slug}` : null,
+        logo: o.logo,
+        isPrimary: o.isPrimary,
+      })),
 
       // Event Details & Links
       eventId: event?.id || null,

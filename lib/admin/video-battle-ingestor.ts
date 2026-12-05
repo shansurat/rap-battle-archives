@@ -56,6 +56,7 @@ interface EventDictItem {
   event_name: string;
   slug: string;
   organization_id: string | null;
+  organization_ids: string[];
   date: string | null;
   year: number | null;
 }
@@ -121,7 +122,7 @@ export async function loadIngestDictionaries(supabase = createAdminClient()): Pr
     supabase.from("emcees").select("id, stage_name, slug, aliases, real_name"),
     supabase
       .from("events")
-      .select("id, event_name, slug, organization_id, date, year")
+      .select("id, event_name, slug, organization_id, date, year, event_organizations(organization_id)")
       .order("date", { ascending: false }),
     supabase
       .from("tournaments")
@@ -137,14 +138,24 @@ export async function loadIngestDictionaries(supabase = createAdminClient()): Pr
     real_name: e.real_name || null,
   }));
 
-  const events: EventDictItem[] = (eventsRes.data || []).map((ev: any) => ({
-    id: ev.id,
-    event_name: ev.event_name || "",
-    slug: ev.slug || "",
-    organization_id: ev.organization_id || null,
-    date: ev.date || null,
-    year: ev.year ?? (ev.date ? new Date(ev.date).getFullYear() : null),
-  }));
+  const events: EventDictItem[] = (eventsRes.data || []).map((ev: any) => {
+    const orgIdSet = new Set<string>();
+    if (ev.organization_id) orgIdSet.add(ev.organization_id);
+    if (Array.isArray(ev.event_organizations)) {
+      for (const eo of ev.event_organizations) {
+        if (eo?.organization_id) orgIdSet.add(eo.organization_id);
+      }
+    }
+    return {
+      id: ev.id,
+      event_name: ev.event_name || "",
+      slug: ev.slug || "",
+      organization_id: ev.organization_id || null,
+      organization_ids: Array.from(orgIdSet),
+      date: ev.date || null,
+      year: ev.year ?? (ev.date ? new Date(ev.date).getFullYear() : null),
+    };
+  });
 
   const tournaments: TournamentDictItem[] = (tournamentsRes.data || []).map((t: any) => ({
     id: t.id,
@@ -169,7 +180,7 @@ function resolveEventFromText(
   events: EventDictItem[]
 ): EventDictItem | null {
   const scopedEvents = orgId
-    ? events.filter((e) => e.organization_id === orgId)
+    ? events.filter((e) => e.organization_ids.includes(orgId))
     : events;
   if (scopedEvents.length === 0) return null;
 
@@ -638,7 +649,7 @@ export async function ingestBattleForVideo(
           slug,
           event_id,
           created_at,
-          event:event_id(id, event_name, date, year, organization_id),
+          event:event_id(id, event_name, date, year, organization_id, event_organizations(organization_id)),
           battle_participants(emcee_id, team_side),
           battle_youtube_parts(
             id,
@@ -695,7 +706,13 @@ export async function ingestBattleForVideo(
           );
 
           let sameOrgRecentEvent = false;
-          if (candEvent?.date && (!channelOrgId || !candEvent.organization_id || candEvent.organization_id === channelOrgId)) {
+          const candEventOrgIds = new Set<string>([
+            candEvent?.organization_id,
+            ...(Array.isArray(candEvent?.event_organizations)
+              ? candEvent.event_organizations.map((eo: any) => eo.organization_id)
+              : []),
+          ].filter(Boolean));
+          if (candEvent?.date && (!channelOrgId || candEventOrgIds.size === 0 || candEventOrgIds.has(channelOrgId))) {
             const evTime = new Date(candEvent.date).getTime();
             if (!Number.isNaN(evTime)) {
               const daysAfterEvent = (pubTime - evTime) / MS_PER_DAY;

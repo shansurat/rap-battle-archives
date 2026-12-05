@@ -9,6 +9,7 @@ import Link from "next/link";
 import { ChevronLeft, MapPin, Calendar, ExternalLink } from "@/components/ui/icons";
 import { getBaseUrl } from "@/lib/utils";
 import { formatBattleTitle } from "@/app/battles/data";
+import { resolveEventOrganizers } from "@/lib/utils/event-organizers";
 
 interface EventPageProps {
   params: Promise<{
@@ -51,6 +52,19 @@ const getEventBySlug = cache(async (slug: string) => {
           public_url
         )
       ),
+      event_organizations (
+        organization_id,
+        is_primary,
+        sort_order,
+        organization:organizations (
+          id,
+          name,
+          slug,
+          logo_image:images!logo_id (
+            public_url
+          )
+        )
+      ),
       battles (
         id,
         slug,
@@ -86,15 +100,20 @@ async function EventDetail({ slug }: { slug: string }) {
   const logoImg = Array.isArray(event.logo) ? event.logo[0] : event.logo;
   const logoUrl = logoImg?.public_url;
 
-  const org = Array.isArray(event.organization) ? event.organization[0] : event.organization;
-  const orgLogoImg = Array.isArray(org?.logo_image) ? org?.logo_image[0] : org?.logo_image;
-  
+  const organizers = resolveEventOrganizers(event);
+
   const battles = (event.battles || []).filter((b: any) => b.status === 'published');
 
   const locationParts = [event.venue_name, event.city, event.country].filter(Boolean);
   
   const defaultUrl = getBaseUrl();
   const eventUrl = `${defaultUrl}/event/${slug}`;
+
+  const schemaOrganizers = organizers.map((org) => ({
+    "@type": "Organization",
+    name: org.name,
+    url: org.slug ? `${defaultUrl}/league/${org.slug}` : undefined,
+  }));
 
   const jsonLd = {
     "@context": "https://schema.org",
@@ -113,11 +132,12 @@ async function EventDetail({ slug }: { slug: string }) {
         addressCountry: event.country || undefined,
       }
     } : undefined,
-    organizer: org ? {
-      "@type": "Organization",
-      name: org.name,
-      url: `${defaultUrl}/league/${org.slug}`
-    } : undefined,
+    organizer:
+      schemaOrganizers.length > 1
+        ? schemaOrganizers
+        : schemaOrganizers.length === 1
+          ? schemaOrganizers[0]
+          : undefined,
   };
 
   return (
@@ -176,21 +196,33 @@ async function EventDetail({ slug }: { slug: string }) {
 
             {/* Header & Meta Info - Right Side */}
             <div className="md:col-span-2 flex flex-col justify-start">
-              {/* Organization Label */}
-              {org && (
-                <div className="mb-4">
-                  <Link href={`/league/${org.slug}`} className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none border border-border bg-card text-xs font-bold uppercase tracking-wider text-foreground hover:border-foreground/30 hover:bg-accent transition-all">
-                    {orgLogoImg?.public_url && (
-                      <Image
-                        src={orgLogoImg.public_url}
-                        alt={org.name}
-                        width={16}
-                        height={16}
-                        className="rounded-none object-contain"
-                      />
-                    )}
-                    {org.name}
-                  </Link>
+              {/* Organization Labels */}
+              {organizers.length > 0 && (
+                <div className="mb-4 flex flex-wrap items-center gap-2">
+                  {organizers.map((org, idx) => (
+                    <div key={org.id} className="inline-flex items-center gap-2">
+                      {idx > 0 && (
+                        <span className="text-xs font-black text-muted-foreground/60">
+                          ×
+                        </span>
+                      )}
+                      <Link
+                        href={org.slug ? `/league/${org.slug}` : "#"}
+                        className="inline-flex items-center gap-2 px-3 py-1.5 rounded-none border border-border bg-card text-xs font-bold uppercase tracking-wider text-foreground hover:border-foreground/30 hover:bg-accent transition-all"
+                      >
+                        {org.logoUrl && (
+                          <Image
+                            src={org.logoUrl}
+                            alt={org.name}
+                            width={16}
+                            height={16}
+                            className="rounded-none object-contain"
+                          />
+                        )}
+                        <span>{org.name}</span>
+                      </Link>
+                    </div>
+                  ))}
                 </div>
               )}
 

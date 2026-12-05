@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import type { Metadata } from "next";
 import { createClient } from "@/lib/supabase/server";
 import { getBaseUrl, getStorageUrl } from "@/lib/utils";
+import { resolveEventOrganizers } from "@/lib/utils/event-organizers";
 import { LeagueContent } from "./league-content";
 import {
   LeagueData,
@@ -75,42 +76,60 @@ const getLeagueArchiveData = cache(async (slug: string) => {
 
   const orgId = org.id;
 
-  // 2. Fetch events, tournaments, emcee_leagues, and youtube channel in parallel
+  const LEAGUE_EVENT_SELECT = `
+    id,
+    event_name,
+    slug,
+    date,
+    year,
+    venue_name,
+    city,
+    country,
+    status,
+    poster_id,
+    poster:images!poster_id (
+      id,
+      public_url,
+      storage_path,
+      alt_text
+    ),
+    logo_id,
+    logo:images!logo_id (
+      id,
+      public_url,
+      storage_path,
+      alt_text
+    ),
+    event_organizations (
+      organization_id,
+      is_primary,
+      sort_order,
+      organization:organizations (
+        id,
+        name,
+        slug
+      )
+    )
+  `;
+
+  // 2. Fetch direct events, co-organized event IDs, tournaments, and emcee_leagues in parallel
   const [
-    { data: eventsData },
+    { data: directEventsData },
+    { data: junctionEventRows },
     { data: tournamentsData },
     { data: emceeLeaguesData },
   ] = await Promise.all([
     supabase
       .from("events")
-      .select(`
-        id,
-        event_name,
-        slug,
-        date,
-        year,
-        venue_name,
-        city,
-        country,
-        status,
-        poster_id,
-        poster:images!poster_id (
-          id,
-          public_url,
-          storage_path,
-          alt_text
-        ),
-        logo_id,
-        logo:images!logo_id (
-          id,
-          public_url,
-          storage_path,
-          alt_text
-        )
-      `)
+      .select(LEAGUE_EVENT_SELECT)
       .eq("organization_id", orgId)
       .eq("status", "published")
       .order("date", { ascending: false, nullsFirst: false }),
+
+    supabase
+      .from("event_organizations")
+      .select("event_id")
+      .eq("organization_id", orgId),
 
     supabase
       .from("tournaments")
@@ -160,7 +179,27 @@ const getLeagueArchiveData = cache(async (slug: string) => {
       .eq("organization_id", orgId),
   ]);
 
-  const rawEvents = eventsData || [];
+  const directIds = new Set((directEventsData || []).map((e) => e.id));
+  const extraJunctionIds = (junctionEventRows || [])
+    .map((r) => r.event_id)
+    .filter((id): id is string => Boolean(id) && !directIds.has(id));
+
+  let extraEventsData: any[] = [];
+  if (extraJunctionIds.length > 0) {
+    const { data: extraData } = await supabase
+      .from("events")
+      .select(LEAGUE_EVENT_SELECT)
+      .in("id", extraJunctionIds)
+      .eq("status", "published");
+    extraEventsData = extraData || [];
+  }
+
+  const rawEvents = [...(directEventsData || []), ...extraEventsData].sort((a, b) => {
+    if (!a.date && !b.date) return 0;
+    if (!a.date) return 1;
+    if (!b.date) return -1;
+    return String(b.date).localeCompare(String(a.date));
+  });
   const rawTournaments = tournamentsData || [];
   const rawEmceeLeagues = emceeLeaguesData || [];
   const eventIds = rawEvents.map((e) => e.id);
@@ -339,6 +378,10 @@ const getLeagueArchiveData = cache(async (slug: string) => {
       ? getStorageUrl(logo.storage_path)
       : logo?.public_url || null;
 
+    const coOrganizers = resolveEventOrganizers(e)
+      .filter((o) => o.id !== orgId)
+      .map((o) => ({ id: o.id, name: o.name, slug: o.slug }));
+
     return {
       id: e.id,
       event_name: e.event_name,
@@ -352,6 +395,7 @@ const getLeagueArchiveData = cache(async (slug: string) => {
       posterUrl,
       logoUrl,
       battlesCount: eventBattleCountMap[e.id] || 0,
+      coOrganizers,
     };
   });
 

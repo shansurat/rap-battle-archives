@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { formatDate, formatMatchFormat, getStorageUrl } from "@/lib/utils";
+import { resolveEventOrganizers } from "@/lib/utils/event-organizers";
 import { BattleData, OrgStats } from "./types";
 import { SquareUser } from "@/components/ui/icons";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
@@ -46,44 +47,63 @@ export function IntelTab({
   emceeOverallStats = {}
 }: any) {
 
+  const organizers = resolveEventOrganizers(battle.event);
+
   return (
     <div className="mx-auto animate-in fade-in slide-in-from-bottom-4 duration-300 pb-20 px-4 sm:px-8 md:px-0 pt-6 md:pt-0">
       <div className="flex flex-col md:max-w-xl lg:max-w-[600px] pt-2">
 
         {/* League */}
-        {battle.event?.organization && (
-          <IntelRow label="League">
-            <div className="flex items-center gap-3">
-              {battle.event.organization.logo?.storage_path && (
-                <Link href={`/league/${battle.event.organization.slug}`} className="shrink-0 group">
-                  <div className="relative w-10 h-10 rounded-sm overflow-hidden bg-card border border-border group-hover:border-foreground/30 transition-colors">
-                    <Image
-                      src={getStorageUrl(battle.event.organization.logo.storage_path)}
-                      alt={battle.event.organization.name}
-                      fill
-                      className="object-cover"
-                    />
-                  </div>
-                </Link>
-              )}
-              <div className="flex flex-col gap-1">
-                <Link href={`/league/${battle.event.organization.slug}`} className="hover:text-muted-foreground transition-colors font-medium w-fit">
-                  {battle.event.organization.name}
-                </Link>
-                {orgStats && orgStats.battles > 0 && (
-                  <div className="text-[11px] text-muted-foreground/80 leading-snug flex items-center gap-1.5 flex-wrap">
-                    <span><strong className="text-foreground/90 font-semibold">{orgStats.battles}</strong> battles</span>
-                    <div className="w-[3px] h-[3px] bg-white/40 shrink-0" />
-                    <span><strong className="text-foreground/90 font-semibold">{orgStats.events}</strong> events</span>
-                    {orgStats.tournaments > 0 && (
-                      <>
-                        <div className="w-[3px] h-[3px] bg-white/40 shrink-0" />
-                        <span><strong className="text-foreground/90 font-semibold">{orgStats.tournaments}</strong> tournaments</span>
-                      </>
+        {organizers.length > 0 && (
+          <IntelRow label={organizers.length > 1 ? "Leagues" : "League"}>
+            <div className="flex flex-col gap-3">
+              {organizers.map((org) => {
+                const stats = orgStats?.byId?.[org.id] || (organizers.length === 1 ? orgStats : null);
+                return (
+                  <div key={org.id} className="flex items-center gap-3">
+                    {org.logoUrl && (
+                      org.slug ? (
+                        <Link href={`/league/${org.slug}`} className="shrink-0 group">
+                          <div className="relative w-10 h-10 rounded-sm overflow-hidden bg-card border border-border group-hover:border-foreground/30 transition-colors">
+                            <Image
+                              src={org.logoUrl}
+                              alt={org.name}
+                              fill
+                              className="object-cover"
+                            />
+                          </div>
+                        </Link>
+                      ) : (
+                        <div className="relative w-10 h-10 rounded-sm overflow-hidden bg-card border border-border shrink-0">
+                          <Image src={org.logoUrl} alt={org.name} fill className="object-cover" />
+                        </div>
+                      )
                     )}
+                    <div className="flex flex-col gap-1">
+                      {org.slug ? (
+                        <Link href={`/league/${org.slug}`} className="hover:text-muted-foreground transition-colors font-medium w-fit">
+                          {org.name}
+                        </Link>
+                      ) : (
+                        <span className="font-medium w-fit">{org.name}</span>
+                      )}
+                      {stats && stats.battles > 0 && (
+                        <div className="text-[11px] text-muted-foreground/80 leading-snug flex items-center gap-1.5 flex-wrap">
+                          <span><strong className="text-foreground/90 font-semibold">{stats.battles}</strong> battles</span>
+                          <div className="w-[3px] h-[3px] bg-white/40 shrink-0" />
+                          <span><strong className="text-foreground/90 font-semibold">{stats.events}</strong> events</span>
+                          {stats.tournaments > 0 && (
+                            <>
+                              <div className="w-[3px] h-[3px] bg-white/40 shrink-0" />
+                              <span><strong className="text-foreground/90 font-semibold">{stats.tournaments}</strong> tournaments</span>
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </div>
                   </div>
-                )}
-              </div>
+                );
+              })}
             </div>
           </IntelRow>
         )}

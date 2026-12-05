@@ -50,6 +50,21 @@ export interface BattleData {
       year_established?: number;
       founder?: string;
     };
+    event_organizations?: Array<{
+      organization_id?: string | null;
+      is_primary?: boolean | null;
+      sort_order?: number | null;
+      organization?: {
+        id: string;
+        name: string;
+        slug: string;
+        logo_id?: string;
+        logo?: any;
+        description?: string;
+        year_established?: number;
+        founder?: string;
+      } | null;
+    }>;
   };
   division?: any;
   host?: any;

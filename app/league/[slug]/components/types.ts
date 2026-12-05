@@ -68,6 +68,11 @@ export interface LeagueEvent {
   posterUrl?: string | null;
   logoUrl?: string | null;
   battlesCount: number;
+  coOrganizers?: Array<{
+    id: string;
+    name: string;
+    slug: string | null;
+  }>;
 }
 
 export interface LeagueTournament {

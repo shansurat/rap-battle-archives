@@ -2004,14 +2004,34 @@ export async function getBattleInitialValuesFromVideoAction(
           const logo = Array.isArray(org.logo_image) ? org.logo_image[0] : org.logo_image;
           orgLogoUrl = logo?.public_url || null;
 
-          const { data: events } = await supabase
-            .from("events")
-            .select("id, event_name")
-            .eq("organization_id", org.id)
-            .order("date", { ascending: false })
-            .limit(50);
+          const [{ data: directEvents }, { data: coOrgRows }] = await Promise.all([
+            supabase
+              .from("events")
+              .select("id, event_name, date")
+              .eq("organization_id", org.id)
+              .order("date", { ascending: false })
+              .limit(50),
+            supabase
+              .from("event_organizations")
+              .select("event:event_id(id, event_name, date)")
+              .eq("organization_id", org.id),
+          ]);
 
-          if (events && events.length > 0) {
+          const mergedEventMap = new Map<string, { id: string; event_name: string; date: string | null }>();
+          for (const evt of directEvents || []) {
+            if (evt?.id && evt.event_name) mergedEventMap.set(evt.id, evt);
+          }
+          for (const row of coOrgRows || []) {
+            const evt = Array.isArray((row as any).event) ? (row as any).event[0] : (row as any).event;
+            if (evt?.id && evt.event_name && !mergedEventMap.has(evt.id)) {
+              mergedEventMap.set(evt.id, evt);
+            }
+          }
+          const events = Array.from(mergedEventMap.values())
+            .sort((a, b) => (b.date || "").localeCompare(a.date || ""))
+            .slice(0, 50);
+
+          if (events.length > 0) {
             const titleLower = rawTitle.toLowerCase();
             const sortedEvents = [...events].sort((a, b) => b.event_name.length - a.event_name.length);
             for (const evt of sortedEvents) {

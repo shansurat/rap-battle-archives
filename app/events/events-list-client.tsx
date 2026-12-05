@@ -6,6 +6,10 @@ import { useInView } from "react-intersection-observer";
 import { fetchEventsPage } from "./actions";
 import { Loader2 } from "lucide-react";
 import { Calendar, MapPin, Shield, ArrowRight } from "@/components/ui/icons";
+import {
+  formatOrganizersLabel,
+  resolveEventOrganizers,
+} from "@/lib/utils/event-organizers";
 
 interface EventItem {
   id: string;
@@ -15,6 +19,7 @@ interface EventItem {
   city: string | null;
   country: string | null;
   organization: any;
+  event_organizations?: any;
 }
 
 function formatDate(dateString: string) {
@@ -78,21 +83,46 @@ export function EventsListClient({ initialEvents, initialCount }: { initialEvent
     <>
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
         {events.map((event) => {
-          const org = Array.isArray(event.organization) ? event.organization[0] : event.organization;
-          const logo = org?.logo && (Array.isArray(org.logo) ? org.logo[0] : org.logo);
+          const organizers = resolveEventOrganizers(event);
+          const primaryOrg = organizers[0] || null;
+          const isCollab = organizers.length > 1;
+          const orgLabel = formatOrganizersLabel(organizers) || "Independent";
 
           return (
             <Link key={event.id} href={`/event/${event.slug}`} className="block h-full group">
               <article className="relative h-full bg-black border border-neutral-950 rounded-none overflow-hidden transition-all duration-300 hover:border-neutral-700 flex flex-col">
                 <div className="p-8 flex flex-col gap-6 flex-1">
                   <div className="flex justify-between items-start">
-                    <div className="size-14 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center overflow-hidden relative">
-                      {logo?.public_url ? (
-                        <img src={logo.public_url} alt={org.name} className="size-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300" />
-                      ) : (
-                        <Calendar className="size-6 text-neutral-700 group-hover:text-white transition-colors" />
-                      )}
-                    </div>
+                    {isCollab ? (
+                      <div className="flex -space-x-2 items-center">
+                        {organizers.slice(0, 2).map((org) => (
+                          <div
+                            key={org.id}
+                            className="size-11 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center overflow-hidden relative"
+                          >
+                            {org.logoUrl ? (
+                              <img
+                                src={org.logoUrl}
+                                alt={org.name}
+                                className="size-full object-cover grayscale opacity-60 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300"
+                              />
+                            ) : (
+                              <span className="text-xs font-black text-neutral-500 uppercase">
+                                {org.name.charAt(0)}
+                              </span>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="size-14 rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center overflow-hidden relative">
+                        {primaryOrg?.logoUrl ? (
+                          <img src={primaryOrg.logoUrl} alt={primaryOrg.name} className="size-full object-cover grayscale opacity-50 group-hover:grayscale-0 group-hover:opacity-100 transition-all duration-300" />
+                        ) : (
+                          <Calendar className="size-6 text-neutral-700 group-hover:text-white transition-colors" />
+                        )}
+                      </div>
+                    )}
                     <div className="flex flex-col items-end gap-1">
                       <span className="text-[10px] font-black font-mono text-neutral-600 uppercase tracking-widest leading-none">Status</span>
                       <span className="text-[10px] font-black text-emerald-500 bg-emerald-500/10 px-2 py-0.5 rounded-none border border-emerald-500/20 uppercase tracking-widest leading-none">Archived</span>
@@ -104,8 +134,8 @@ export function EventsListClient({ initialEvents, initialCount }: { initialEvent
                       {event.event_name}
                     </h2>
                     <div className="flex items-center gap-2 text-[10px] font-bold uppercase tracking-[0.2em] text-neutral-500">
-                      <Shield className="size-3 text-neutral-700" />
-                      <span className="truncate">{org?.name || "Independent"}</span>
+                      <Shield className="size-3 text-neutral-700 shrink-0" />
+                      <span className="truncate">{orgLabel}</span>
                     </div>
                   </div>
 
