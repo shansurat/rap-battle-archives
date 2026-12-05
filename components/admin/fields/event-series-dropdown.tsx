@@ -296,7 +296,7 @@ export function useSeriesOptions() {
       const [seriesRes, eventsRes] = await Promise.all([
         supabase
           .from("events")
-          .select("id, event_name, organization_id, organization:organizations(name)")
+          .select("id, event_name, organization_id, organization:organizations!events_organization_id_fkey(name)")
           .is("series_id", null)
           .is("parent_event_id", null)
           .order("event_name", { ascending: true })

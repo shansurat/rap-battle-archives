@@ -7,7 +7,7 @@ export const battleSelectQuery = `
     event_name, 
     slug, 
     date,
-    organization:organizations(
+    organization:organizations!events_organization_id_fkey(
       id, 
       name, 
       slug, 

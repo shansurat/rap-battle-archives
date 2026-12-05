@@ -236,7 +236,7 @@ export function EmceeSheetManager() {
               event:events(
                 event_name, 
                 date,
-                organization:organizations(id, name)
+                organization:organizations!events_organization_id_fkey(id, name)
               ),
               tournament_battles(
                 tournament:tournaments(

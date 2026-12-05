@@ -106,7 +106,7 @@ export const VideoManagementSheet = memo(({ video, onDelete, onRefresh, onClose,
           event:events(
             id,
             event_name,
-            organization:organizations(
+            organization:organizations!events_organization_id_fkey(
               id,
               name,
               logo_image:logo_id(public_url)

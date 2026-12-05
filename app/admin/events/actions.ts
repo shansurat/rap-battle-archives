@@ -2,6 +2,12 @@
 
 import { createClient } from "@/lib/supabase/server";
 import { updateTag } from "next/cache";
+import {
+  fetchEventOrganizers,
+  parseOrganizersFromFormData,
+  resolveFallbackOrganizationId,
+  syncEventOrganizations,
+} from "@/lib/admin/event-organizations";
 
 type EventActionResult =
   | { ok: true; id?: string }
@@ -66,8 +72,12 @@ export async function createEventAction(formData: FormData): Promise<EventAction
 
   const event_name = String(formData.get("event_name") || "").trim();
   const slug = stringOrNull(formData.get("slug"));
-  const organization_id = stringOrNull(formData.get("organization_id"));
   const parent_event_id = stringOrNull(formData.get("parent_event_id"));
+  let organizers = parseOrganizersFromFormData(formData);
+  if (organizers.length === 0 && parent_event_id) {
+    organizers = await fetchEventOrganizers(supabase, parent_event_id);
+  }
+  const organization_id = resolveFallbackOrganizationId(organizers);
   const series_id = parent_event_id ? null : stringOrNull(formData.get("series_id"));
   const venue_name = stringOrNull(formData.get("venue_name"));
   const address = stringOrNull(formData.get("address"));
@@ -139,6 +149,11 @@ export async function createEventAction(formData: FormData): Promise<EventAction
 
   if (createError || !createdEvent) {
     return { ok: false, error: createError?.message || "Unable to create event." };
+  }
+
+  const orgSyncResult = await syncEventOrganizations(supabase, createdEvent.id, organizers);
+  if (!orgSyncResult.ok) {
+    return { ok: false, error: orgSyncResult.error || "Unable to link event organizers." };
   }
 
   if (imageFile && imageFile.size > 0) {
@@ -269,8 +284,12 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
 
   const event_name = String(formData.get("event_name") || "").trim();
   const slug = stringOrNull(formData.get("slug"));
-  const organization_id = stringOrNull(formData.get("organization_id"));
   const parent_event_id = stringOrNull(formData.get("parent_event_id"));
+  let organizers = parseOrganizersFromFormData(formData);
+  if (organizers.length === 0 && parent_event_id) {
+    organizers = await fetchEventOrganizers(supabase, parent_event_id);
+  }
+  const organization_id = resolveFallbackOrganizationId(organizers);
   const series_id = parent_event_id ? null : stringOrNull(formData.get("series_id"));
   const venue_name = stringOrNull(formData.get("venue_name"));
   const address = stringOrNull(formData.get("address"));
@@ -596,6 +615,11 @@ export async function updateEventAction(formData: FormData): Promise<EventAction
 
   if (error) {
     return { ok: false, error: error.message || "Unable to update event." };
+  }
+
+  const orgSyncResult = await syncEventOrganizations(supabase, event_id, organizers);
+  if (!orgSyncResult.ok) {
+    return { ok: false, error: orgSyncResult.error || "Unable to update event organizers." };
   }
 
   updateTag("battles");

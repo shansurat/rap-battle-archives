@@ -43,7 +43,7 @@ const getEventBySlug = cache(async (slug: string) => {
         public_url,
         alt_text
       ),
-      organization:organizations (
+      organization:organizations!events_organization_id_fkey (
         id,
         name,
         slug,
