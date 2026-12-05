@@ -1,12 +1,16 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback, Suspense } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { usePathname, useSearchParams } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { createClient } from "@/lib/supabase/client";
+import {
+  AUTH_UPDATED_EVENT,
+  type AuthUpdatedEventDetail,
+  type HeaderUserProfile,
+} from "@/lib/auth/events";
 import { AuthModal } from "@/components/auth-modal";
 import { toast } from "sonner";
 import { ThemeSwitcher } from "@/components/theme-switcher";
@@ -43,16 +47,10 @@ export function SiteHeader({
   initialAuthLoaded = true,
 }: {
   initialUserEmail?: string | null;
-  initialProfile?: {
-    username: string | null;
-    avatar_url: string | null;
-    is_verified: boolean;
-    role: string | null;
-  } | null;
+  initialProfile?: HeaderUserProfile | null;
   initialAuthLoaded?: boolean;
 } = {}) {
   const pathname = usePathname();
-  const router = useRouter();
   const [userEmail, setUserEmail] = useState<string | null>(initialUserEmail);
   const [userProfile, setUserProfile] = useState(initialProfile);
   const [authLoaded, setAuthLoaded] = useState(initialAuthLoaded);
@@ -62,16 +60,30 @@ export function SiteHeader({
   const [isScrolled, setIsScrolled] = useState(false);
 
   const closedAuthParamRef = useRef<string | null>(null);
+  const initialUserEmailRef = useRef(initialUserEmail);
+  initialUserEmailRef.current = initialUserEmail;
+
+  const syncAuthQueryParam = useCallback(
+    (tab: "login" | "register" | null) => {
+      if (typeof window === "undefined") return;
+      const params = new URLSearchParams(window.location.search);
+      if (tab) {
+        params.set("auth", tab);
+      } else {
+        params.delete("auth");
+      }
+      const newQuery = params.toString();
+      const newUrl = newQuery ? `${pathname}?${newQuery}` : pathname;
+      window.history.replaceState(window.history.state, "", newUrl);
+    },
+    [pathname]
+  );
 
   const openAuthModal = (tab: "login" | "register") => {
     closedAuthParamRef.current = null;
     setAuthModalTab(tab);
     setIsAuthModalOpen(true);
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      params.set("auth", tab);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    }
+    syncAuthQueryParam(tab);
   };
 
   const handleModalClose = (open: boolean) => {
@@ -81,10 +93,7 @@ export function SiteHeader({
       const currentAuth = params.get("auth");
       if (currentAuth) {
         closedAuthParamRef.current = currentAuth;
-        params.delete("auth");
-        const newQuery = params.toString();
-        const newUrl = newQuery ? `${pathname}?${newQuery}` : pathname;
-        router.replace(newUrl, { scroll: false });
+        syncAuthQueryParam(null);
       }
     }
   };
@@ -92,12 +101,13 @@ export function SiteHeader({
   const handleModalTabChange = (tab: "login" | "register") => {
     closedAuthParamRef.current = null;
     setAuthModalTab(tab);
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      params.set("auth", tab);
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    }
+    syncAuthQueryParam(tab);
   };
+
+  const handleAuthQuery = useCallback((tab: "login" | "register") => {
+    setAuthModalTab(tab);
+    setIsAuthModalOpen(true);
+  }, []);
 
   const isTransparentRoute = pathname.startsWith("/battle/") || pathname.startsWith("/events/");
 
@@ -127,29 +137,80 @@ export function SiteHeader({
     };
   }, [isMobileMenuOpen]);
 
+  // Sync updated server props after router.refresh() (login, logout, or profile/avatar edits)
   useEffect(() => {
+    setUserEmail(initialUserEmail);
+    setUserProfile(initialProfile);
+    setAuthLoaded(initialAuthLoaded);
+  }, [initialUserEmail, initialProfile, initialAuthLoaded]);
+
+  useEffect(() => {
+    const handleAuthUpdated = (event: Event) => {
+      const customEvent = event as CustomEvent<AuthUpdatedEventDetail>;
+      if (customEvent.detail) {
+        setUserEmail(customEvent.detail.email);
+        setUserProfile(customEvent.detail.profile);
+        setAuthLoaded(true);
+      }
+    };
+
+    window.addEventListener(AUTH_UPDATED_EVENT, handleAuthUpdated);
+
     const supabase = createClient();
+    let isMounted = true;
+
+    const syncProfileForSession = async (session: { user?: { id: string; email?: string | null } } | null) => {
+      if (!session?.user) {
+        if (!isMounted) return;
+        setUserEmail(null);
+        setUserProfile(null);
+        setAuthLoaded(true);
+        return;
+      }
+
+      const { data } = await supabase
+        .from("profiles")
+        .select("username, avatar_url, is_verified, role")
+        .eq("id", session.user.id)
+        .maybeSingle();
+
+      if (!isMounted) return;
+      setUserEmail(session.user.email ?? null);
+      if (data) {
+        setUserProfile(data);
+      }
+      setAuthLoaded(true);
+    };
 
     const {
       data: { subscription },
     } = supabase.auth.onAuthStateChange(async (event, session) => {
-      // Only fetch if it's a sign in/out event, avoid fetching on INITIAL_SESSION since server already provided it
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
-        setUserEmail(session?.user?.email ?? null);
-        if (session?.user) {
-          const { data } = await supabase
-            .from("profiles")
-            .select("username, avatar_url, is_verified, role")
-            .eq("id", session.user.id)
-            .single();
-          setUserProfile(data);
-        } else {
-          setUserProfile(null);
+      if (event === "SIGNED_OUT") {
+        if (!isMounted) return;
+        setUserEmail(null);
+        setUserProfile(null);
+        setAuthLoaded(true);
+        return;
+      }
+
+      if (event === "SIGNED_IN" || event === "USER_UPDATED" || event === "TOKEN_REFRESHED") {
+        await syncProfileForSession(session);
+        return;
+      }
+
+      if (event === "INITIAL_SESSION") {
+        const sessionEmail = session?.user?.email ?? null;
+        if (sessionEmail !== initialUserEmailRef.current) {
+          await syncProfileForSession(session);
         }
       }
     });
 
-    return () => subscription.unsubscribe();
+    return () => {
+      isMounted = false;
+      window.removeEventListener(AUTH_UPDATED_EVENT, handleAuthUpdated);
+      subscription.unsubscribe();
+    };
   }, []);
 
   const handleLogout = async () => {
@@ -302,10 +363,7 @@ export function SiteHeader({
       <Suspense fallback={null}>
         <AuthQueryListener
           closedAuthParamRef={closedAuthParamRef}
-          onAuthQuery={(tab) => {
-            setAuthModalTab(tab);
-            setIsAuthModalOpen(true);
-          }}
+          onAuthQuery={handleAuthQuery}
         />
       </Suspense>
       <AuthModal

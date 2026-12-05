@@ -4,16 +4,12 @@ import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { cn, getAvatarColor } from "@/lib/utils";
+import type { HeaderUserProfile } from "@/lib/auth/events";
 
 interface HeaderUserMenuProps {
   authLoaded: boolean;
   userEmail: string | null;
-  userProfile: {
-    username: string | null;
-    avatar_url: string | null;
-    is_verified: boolean;
-    role: string | null;
-  } | null;
+  userProfile: HeaderUserProfile | null;
   isTransparentRoute: boolean;
   isScrolled: boolean;
   onOpenAuthModal: (tab: "login" | "register") => void;
@@ -111,7 +107,7 @@ export function HeaderUserMenu({
           Home
         </Link>
         <Link
-          href={`/@${userProfile?.username || ""}`}
+          href={userProfile?.username ? `/@${userProfile.username}` : "/settings/profile"}
           className="cursor-pointer text-muted-foreground hover:text-foreground hover:bg-accent rounded-none px-4 py-2 text-sm font-medium transition-colors"
         >
           Profile

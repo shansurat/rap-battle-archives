@@ -6,6 +6,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { ThemeSwitcher } from "@/components/theme-switcher";
 import { SquareUser, LogOut, Settings, LayoutDashboard } from "@/components/ui/icons";
 import { cn, getAvatarColor } from "@/lib/utils";
+import type { HeaderUserProfile } from "@/lib/auth/events";
 
 interface HeaderMobileMenuProps {
   isOpen: boolean;
@@ -14,12 +15,7 @@ interface HeaderMobileMenuProps {
   pathname: string;
   authLoaded: boolean;
   userEmail: string | null;
-  userProfile: {
-    username: string | null;
-    avatar_url: string | null;
-    is_verified: boolean;
-    role: string | null;
-  } | null;
+  userProfile: HeaderUserProfile | null;
   onOpenAuthModal: (tab: "login" | "register") => void;
   onLogout: () => void;
 }

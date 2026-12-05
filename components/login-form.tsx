@@ -10,6 +10,7 @@ import Link from "next/link";
 import { Eye, EyeOff, Loader2 } from "lucide-react";
 import { GoogleIcon } from "@/components/ui/icons";
 import { createClient } from "@/lib/supabase/client";
+import { dispatchAuthUpdated } from "@/lib/auth/events";
 
 interface LoginFormProps extends React.ComponentPropsWithoutRef<"div"> {
   onSuccess?: () => void;
@@ -69,7 +70,24 @@ export function LoginForm({
         throw new Error(data.error || "Invalid credentials");
       }
 
-      router.refresh();
+      const supabase = createClient();
+      if (data.session?.access_token && data.session?.refresh_token) {
+        const { error: sessionError } = await supabase.auth.setSession({
+          access_token: data.session.access_token,
+          refresh_token: data.session.refresh_token,
+        });
+        if (sessionError) {
+          console.warn("Failed to sync browser auth session:", sessionError.message);
+        }
+      }
+
+      const signedInEmail = data.session?.user?.email ?? null;
+      if (signedInEmail) {
+        dispatchAuthUpdated({
+          email: signedInEmail,
+          profile: data.profile ?? null,
+        });
+      }
 
       if (onSuccess) {
         onSuccess();
@@ -77,7 +95,11 @@ export function LoginForm({
 
       if (redirectTo) {
         router.push(redirectTo);
+      } else if (!onSuccess) {
+        router.push("/");
       }
+
+      router.refresh();
     } catch (err: unknown) {
       setError(err instanceof Error ? err.message : "An error occurred");
     } finally {

@@ -94,6 +94,7 @@ export function AdminSidebar({
 
   const handleSignOut = async () => {
     try {
+      await supabase.auth.signOut();
       await fetch("/api/auth/logout", { method: "POST" });
       router.push("/");
       router.refresh();

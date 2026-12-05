@@ -25,12 +25,14 @@ export async function POST(req: NextRequest) {
         process.env.SUPABASE_SERVICE_ROLE_KEY!
       );
 
-      // Look up the profile by username to get the user ID
+      // Look up the profile by username to get the user ID (exact or lowercased)
+      const candidates = Array.from(new Set([identifier, identifier.toLowerCase()]));
       const { data: profile, error: profileError } = await adminClient
         .from("profiles")
         .select("id")
-        .eq("username", identifier)
-        .single();
+        .in("username", candidates)
+        .limit(1)
+        .maybeSingle();
 
       if (profileError || !profile) {
         return NextResponse.json(
@@ -67,9 +69,20 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    let headerProfile = null;
+    if (signInData.user?.id) {
+      const { data: profileData } = await supabase
+        .from("profiles")
+        .select("username, avatar_url, is_verified, role")
+        .eq("id", signInData.user.id)
+        .maybeSingle();
+      headerProfile = profileData ?? null;
+    }
+
     return NextResponse.json({
       success: true,
       session: signInData.session,
+      profile: headerProfile,
     });
   } catch (error) {
     console.error("Login error:", error);
