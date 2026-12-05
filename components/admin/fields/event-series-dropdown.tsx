@@ -32,7 +32,8 @@ type EventSeriesOption = {
 type EventSeriesDropdownProps = {
   id?: string;
   value: string;
-  leagueId: string;
+  leagueId?: string;
+  leagueIds?: string[];
   onValueChange: (seriesId: string) => void;
   ariaInvalid?: boolean;
   disabled?: boolean;
@@ -67,6 +68,7 @@ export default function EventSeriesDropdown({
   id = "series_id",
   value,
   leagueId,
+  leagueIds,
   onValueChange,
   ariaInvalid,
   disabled,
@@ -78,13 +80,22 @@ export default function EventSeriesDropdown({
   const [hoveredId, setHoveredId] = useState<string | null>(null);
   const { data: seriesOptions = [], isLoading: loading } = useSeriesOptions();
 
+  const activeLeagueIds = useMemo(() => {
+    if (leagueIds && leagueIds.length > 0) return leagueIds;
+    return leagueId ? [leagueId] : [];
+  }, [leagueId, leagueIds]);
+
+  const activeLeagueSet = useMemo(() => new Set(activeLeagueIds), [activeLeagueIds]);
+
   const filteredSeriesOptions = useMemo(() => {
-    if (!leagueId) {
+    if (activeLeagueIds.length === 0) {
       return [];
     }
 
     const query = search.trim().toLowerCase();
-    const inLeague = seriesOptions.filter((series) => series.organization_id === leagueId);
+    const inLeague = seriesOptions.filter(
+      (series) => series.organization_id && activeLeagueSet.has(series.organization_id)
+    );
 
     let filtered = inLeague;
     if (query) {
@@ -103,7 +114,7 @@ export default function EventSeriesDropdown({
     }
 
     return filtered;
-  }, [seriesOptions, leagueId, search, value]);
+  }, [seriesOptions, activeLeagueIds, activeLeagueSet, search, value]);
 
   const visibleSeriesOptions = useMemo(
     () => filteredSeriesOptions.slice(0, 5),
@@ -113,26 +124,26 @@ export default function EventSeriesDropdown({
   const selectedSeries = seriesOptions.find((series) => series.id === value) || null;
 
   useEffect(() => {
-    if (!leagueId && value) {
+    if (activeLeagueIds.length === 0 && value) {
       onValueChange("");
       return;
     }
 
-    if (!leagueId || !value) {
+    if (activeLeagueIds.length === 0 || !value) {
       return;
     }
 
     const selected = seriesOptions.find((series) => series.id === value);
-    if (selected && selected.organization_id !== leagueId) {
+    if (selected && (!selected.organization_id || !activeLeagueSet.has(selected.organization_id))) {
       onValueChange("");
     }
-  }, [leagueId, value, seriesOptions, onValueChange]);
+  }, [activeLeagueIds, activeLeagueSet, value, seriesOptions, onValueChange]);
 
   return (
     <Popover
       open={open}
       onOpenChange={(nextOpen) => {
-        if (!leagueId && nextOpen) {
+        if (activeLeagueIds.length === 0 && nextOpen) {
           return;
         }
 
@@ -151,7 +162,7 @@ export default function EventSeriesDropdown({
           role="combobox"
           aria-expanded={open}
           aria-invalid={ariaInvalid}
-          disabled={disabled || !leagueId || loading}
+          disabled={disabled || activeLeagueIds.length === 0 || loading}
           className={cn(
             "h-11 w-full justify-between border-neutral-800 bg-neutral-900 text-white hover:bg-neutral-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-60",
             triggerClassName,
@@ -176,7 +187,11 @@ export default function EventSeriesDropdown({
             </span>
           ) : (
             <span className="truncate text-neutral-400">
-              {loading ? "Loading series..." : leagueId ? placeholder : "Select organization first"}
+              {loading
+                ? "Loading series..."
+                : activeLeagueIds.length > 0
+                  ? placeholder
+                  : "Select organizer first"}
             </span>
           )}
           <span className="ml-2 flex items-center gap-1">
@@ -222,9 +237,9 @@ export default function EventSeriesDropdown({
           />
           <CommandList onMouseLeave={() => setHoveredId(null)}>
             <CommandEmpty>
-              {leagueId
+              {activeLeagueIds.length > 0
                 ? "No event series found."
-                : "Select an organization first."}
+                : "Select an organizer first."}
             </CommandEmpty>
             <CommandGroup className="[&_[cmdk-group-items]]:space-y-1">
               {visibleSeriesOptions.map((series) => (

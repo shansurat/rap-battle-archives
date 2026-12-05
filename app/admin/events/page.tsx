@@ -21,6 +21,19 @@ import {
 } from "@/components/ui/icons";
 import { PosterEventGeneratorModal } from "@/components/admin/modals/poster-event-generator-modal";
 
+type EventOrganizerSummary = {
+  id: string;
+  name: string | null;
+  slug: string | null;
+  is_primary?: boolean;
+  sort_order?: number;
+  logo?: {
+    id: string;
+    public_url: string;
+    alt_text?: string;
+  } | null;
+};
+
 type EventRow = {
   id: string;
   event_name: string | null;
@@ -41,16 +54,8 @@ type EventRow = {
   poster_id: string | null;
   created_at?: string;
   updated_at?: string;
-  organization?: {
-    id: string;
-    name: string | null;
-    slug: string | null;
-    logo?: {
-      id: string;
-      public_url: string;
-      alt_text?: string;
-    } | null;
-  } | null;
+  organization?: EventOrganizerSummary | null;
+  organizers?: EventOrganizerSummary[];
   series?: {
     id: string;
     name: string | null;
@@ -88,6 +93,150 @@ const formatHumanReadableDate = (value: string | null | undefined) => {
   });
 };
 
+const EVENT_ROW_SELECT = `
+  id,
+  event_name,
+  slug,
+  status,
+  organization_id,
+  series_id,
+  venue_name,
+  address,
+  google_maps_url,
+  city,
+  country,
+  date,
+  year,
+  parent_event_id,
+  logo_id,
+  poster_id,
+  created_at,
+  updated_at,
+  organization:organizations!events_organization_id_fkey(
+    id,
+    name,
+    slug,
+    logo_image:logo_id(id, public_url, alt_text)
+  ),
+  event_organizations(
+    organization_id,
+    is_primary,
+    sort_order,
+    organization:organizations(
+      id,
+      name,
+      slug,
+      logo_image:logo_id(id, public_url, alt_text)
+    )
+  ),
+  series:series_id(
+    id,
+    event_name,
+    logo_image:images!events_logo_id_fkey(public_url)
+  ),
+  parent_event:parent_event_id(
+    id,
+    event_name,
+    logo_image:images!events_logo_id_fkey(public_url)
+  ),
+  logo_image:images!events_logo_id_fkey(id, public_url, alt_text),
+  poster_image:images!events_poster_id_fkey(id, public_url, alt_text),
+  child_series_events:events!series_id(count)
+`;
+
+function mapOrgSummary(
+  leagueRow: any,
+  meta?: { is_primary?: boolean; sort_order?: number }
+): EventOrganizerSummary | null {
+  const row = Array.isArray(leagueRow) ? leagueRow[0] : leagueRow;
+  if (!row) return null;
+  const logoImg = Array.isArray(row.logo_image) ? row.logo_image[0] : row.logo_image;
+  return {
+    id: row.id,
+    name: row.name,
+    slug: row.slug,
+    ...(meta ? { is_primary: Boolean(meta.is_primary), sort_order: meta.sort_order ?? 0 } : {}),
+    logo: logoImg
+      ? {
+          id: logoImg.id,
+          public_url: logoImg.public_url,
+          alt_text: logoImg.alt_text || undefined,
+        }
+      : null,
+  };
+}
+
+function mapEventRow(row: any): EventRow {
+  const fallbackOrg = mapOrgSummary(row.organization, { is_primary: true, sort_order: 0 });
+  const junctionOrgs: EventOrganizerSummary[] = Array.isArray(row.event_organizations)
+    ? [...row.event_organizations]
+        .sort((a: any, b: any) => (b.is_primary ? 1 : 0) - (a.is_primary ? 1 : 0) || (a.sort_order ?? 0) - (b.sort_order ?? 0))
+        .map((eo: any) =>
+          mapOrgSummary(eo.organization, {
+            is_primary: eo.is_primary,
+            sort_order: eo.sort_order,
+          })
+        )
+        .filter((item): item is EventOrganizerSummary => Boolean(item))
+    : [];
+
+  const organizers = junctionOrgs.length > 0 ? junctionOrgs : (fallbackOrg ? [fallbackOrg] : []);
+
+  return {
+    ...row,
+    is_series_root:
+      Array.isArray(row.child_series_events) && row.child_series_events.length > 0
+        ? row.child_series_events[0].count > 0
+        : false,
+    organization: fallbackOrg || organizers[0] || null,
+    organizers,
+    series: (() => {
+      const seriesRow = Array.isArray(row.series) ? row.series[0] : row.series;
+      if (!seriesRow) return null;
+      const seriesLogo = seriesRow.logo_image
+        ? Array.isArray(seriesRow.logo_image)
+          ? seriesRow.logo_image[0]
+          : seriesRow.logo_image
+        : null;
+      return {
+        id: seriesRow.id,
+        name: seriesRow.event_name,
+        logo: seriesLogo ? { public_url: seriesLogo.public_url } : null,
+      };
+    })(),
+    parent_event: (() => {
+      const parentEventRow = Array.isArray(row.parent_event)
+        ? row.parent_event[0]
+        : row.parent_event;
+      if (!parentEventRow) return null;
+      const parentEventLogo = parentEventRow.logo_image
+        ? Array.isArray(parentEventRow.logo_image)
+          ? parentEventRow.logo_image[0]
+          : parentEventRow.logo_image
+        : null;
+      return {
+        id: parentEventRow.id,
+        name: parentEventRow.event_name,
+        logo: parentEventLogo ? { public_url: parentEventLogo.public_url } : null,
+      };
+    })(),
+    logo: row.logo_image
+      ? {
+          id: row.logo_image.id,
+          public_url: row.logo_image.public_url,
+          alt_text: row.logo_image.alt_text || undefined,
+        }
+      : null,
+    poster: row.poster_image
+      ? {
+          id: row.poster_image.id,
+          public_url: row.poster_image.public_url,
+          alt_text: row.poster_image.alt_text || undefined,
+        }
+      : null,
+  };
+}
+
 export default function AdminEventsPage() {
   const router = useRouter();
   const pathname = usePathname();
@@ -115,126 +264,12 @@ export default function AdminEventsPage() {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("events")
-      .select(
-        `
-          id,
-          event_name,
-          slug,
-          status,
-          organization_id,
-          series_id,
-          venue_name,
-          address,
-          google_maps_url,
-          city,
-          country,
-          date,
-          year,
-
-          parent_event_id,
-          logo_id,
-          poster_id,
-          created_at,
-          updated_at,
-          organization:organizations!events_organization_id_fkey(
-            id,
-            name,
-            slug,
-            logo_image:logo_id(id, public_url, alt_text)
-          ),
-          series:series_id(
-            id, 
-            event_name,
-            logo_image:images!events_logo_id_fkey(public_url)
-          ),
-          parent_event:parent_event_id(
-            id, 
-            event_name,
-            logo_image:images!events_logo_id_fkey(public_url)
-          ),
-          logo_image:images!events_logo_id_fkey(id, public_url, alt_text),
-          poster_image:images!events_poster_id_fkey(id, public_url, alt_text),
-          child_series_events:events!series_id(count)
-        `,
-      )
+      .select(EVENT_ROW_SELECT)
       .order("created_at", { ascending: false });
 
     if (error) throw new Error(error.message || "Unable to fetch events.");
 
-    return (data || []).map((row: any) => ({
-      ...row,
-      is_series_root:
-        Array.isArray(row.child_series_events) &&
-        row.child_series_events.length > 0
-          ? row.child_series_events[0].count > 0
-          : false,
-      organization: (() => {
-        const leagueRow = Array.isArray(row.organization)
-          ? row.organization[0]
-          : row.organization;
-        if (!leagueRow) return null;
-        return {
-          id: leagueRow.id,
-          name: leagueRow.name,
-          slug: leagueRow.slug,
-          logo: leagueRow.logo_image
-            ? {
-                id: leagueRow.logo_image.id,
-                public_url: leagueRow.logo_image.public_url,
-                alt_text: leagueRow.logo_image.alt_text || undefined,
-              }
-            : null,
-        };
-      })(),
-      series: (() => {
-        const seriesRow = Array.isArray(row.series)
-          ? row.series[0]
-          : row.series;
-        if (!seriesRow) return null;
-        const seriesLogo = seriesRow.logo_image
-          ? Array.isArray(seriesRow.logo_image)
-            ? seriesRow.logo_image[0]
-            : seriesRow.logo_image
-          : null;
-        return {
-          id: seriesRow.id,
-          name: seriesRow.event_name,
-          logo: seriesLogo ? { public_url: seriesLogo.public_url } : null,
-        };
-      })(),
-      parent_event: (() => {
-        const parentEventRow = Array.isArray(row.parent_event)
-          ? row.parent_event[0]
-          : row.parent_event;
-        if (!parentEventRow) return null;
-        const parentEventLogo = parentEventRow.logo_image
-          ? Array.isArray(parentEventRow.logo_image)
-            ? parentEventRow.logo_image[0]
-            : parentEventRow.logo_image
-          : null;
-        return {
-          id: parentEventRow.id,
-          name: parentEventRow.event_name,
-          logo: parentEventLogo
-            ? { public_url: parentEventLogo.public_url }
-            : null,
-        };
-      })(),
-      logo: row.logo_image
-        ? {
-            id: row.logo_image.id,
-            public_url: row.logo_image.public_url,
-            alt_text: row.logo_image.alt_text || undefined,
-          }
-        : null,
-      poster: row.poster_image
-        ? {
-            id: row.poster_image.id,
-            public_url: row.poster_image.public_url,
-            alt_text: row.poster_image.alt_text || undefined,
-          }
-        : null,
-    }));
+    return (data || []).map(mapEventRow);
   };
 
   const {
@@ -257,128 +292,13 @@ export default function AdminEventsPage() {
     const supabase = createClient();
     const { data, error } = await supabase
       .from("events")
-      .select(
-        `
-          id,
-          event_name,
-          slug,
-          status,
-          organization_id,
-          series_id,
-          venue_name,
-          address,
-          google_maps_url,
-          city,
-          country,
-          date,
-          year,
-
-          parent_event_id,
-          logo_id,
-          poster_id,
-          created_at,
-          updated_at,
-          organization:organizations!events_organization_id_fkey(
-            id,
-            name,
-            slug,
-            logo_image:logo_id(id, public_url, alt_text)
-          ),
-          series:series_id(
-            id, 
-            event_name,
-            logo_image:images!events_logo_id_fkey(public_url)
-          ),
-          parent_event:parent_event_id(
-            id, 
-            event_name,
-            logo_image:images!events_logo_id_fkey(public_url)
-          ),
-          logo_image:images!events_logo_id_fkey(id, public_url, alt_text),
-          poster_image:images!events_poster_id_fkey(id, public_url, alt_text),
-          child_series_events:events!series_id(count)
-        `,
-      )
+      .select(EVENT_ROW_SELECT)
       .eq("id", eventId)
       .single();
 
     if (error || !data) return null;
 
-    const row = data as any;
-    return {
-      ...row,
-      is_series_root:
-        Array.isArray(row.child_series_events) &&
-        row.child_series_events.length > 0
-          ? row.child_series_events[0].count > 0
-          : false,
-      organization: (() => {
-        const leagueRow = Array.isArray(row.organization)
-          ? row.organization[0]
-          : row.organization;
-        if (!leagueRow) return null;
-        return {
-          id: leagueRow.id,
-          name: leagueRow.name,
-          slug: leagueRow.slug,
-          logo: leagueRow.logo_image
-            ? {
-                id: leagueRow.logo_image.id,
-                public_url: leagueRow.logo_image.public_url,
-                alt_text: leagueRow.logo_image.alt_text || undefined,
-              }
-            : null,
-        };
-      })(),
-      series: (() => {
-        const seriesRow = Array.isArray(row.series)
-          ? row.series[0]
-          : row.series;
-        if (!seriesRow) return null;
-        const seriesLogo = seriesRow.logo_image
-          ? Array.isArray(seriesRow.logo_image)
-            ? seriesRow.logo_image[0]
-            : seriesRow.logo_image
-          : null;
-        return {
-          id: seriesRow.id,
-          name: seriesRow.event_name,
-          logo: seriesLogo ? { public_url: seriesLogo.public_url } : null,
-        };
-      })(),
-      parent_event: (() => {
-        const parentEventRow = Array.isArray(row.parent_event)
-          ? row.parent_event[0]
-          : row.parent_event;
-        if (!parentEventRow) return null;
-        const parentEventLogo = parentEventRow.logo_image
-          ? Array.isArray(parentEventRow.logo_image)
-            ? parentEventRow.logo_image[0]
-            : parentEventRow.logo_image
-          : null;
-        return {
-          id: parentEventRow.id,
-          name: parentEventRow.event_name,
-          logo: parentEventLogo
-            ? { public_url: parentEventLogo.public_url }
-            : null,
-        };
-      })(),
-      logo: row.logo_image
-        ? {
-            id: row.logo_image.id,
-            public_url: row.logo_image.public_url,
-            alt_text: row.logo_image.alt_text || undefined,
-          }
-        : null,
-      poster: row.poster_image
-        ? {
-            id: row.poster_image.id,
-            public_url: row.poster_image.public_url,
-            alt_text: row.poster_image.alt_text || undefined,
-          }
-        : null,
-    };
+    return mapEventRow(data);
   };
 
   useEffect(() => {
@@ -429,6 +349,19 @@ export default function AdminEventsPage() {
             payload.eventType === "DELETE" ? payload.old?.id : payload.new?.id;
           if (eventId) {
             handleRealtimeChange(eventId, payload.eventType === "DELETE");
+          }
+        },
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "event_organizations" },
+        (payload) => {
+          const eventId =
+            payload.eventType === "DELETE"
+              ? payload.old?.event_id
+              : payload.new?.event_id;
+          if (eventId) {
+            handleRealtimeChange(eventId, false);
           }
         },
       )
@@ -523,8 +456,16 @@ export default function AdminEventsPage() {
   };
 
   const getSortValue = (row: EventRow, key: SortKey): string | number => {
-    if (key === "league_name")
+    if (key === "league_name") {
+      if (row.organizers && row.organizers.length > 0) {
+        return row.organizers
+          .map((o) => o.name || "")
+          .filter(Boolean)
+          .join(" × ")
+          .toLowerCase();
+      }
       return row.organization?.name?.toLowerCase() || "";
+    }
     if (key === "series_name") return row.series?.name?.toLowerCase() || "";
     if (key === "parent_event_name")
       return row.parent_event?.name?.toLowerCase() || "";
@@ -536,39 +477,39 @@ export default function AdminEventsPage() {
   };
 
   const eventOrgMap = useMemo(() => {
-    const map = new Map<string, { id: string; name: string; logoUrl: string | null }>();
+    const map = new Map<string, EventOrganizerSummary[]>();
     events.forEach((e) => {
-      if (e.organization?.id) {
-        map.set(e.id, {
-          id: e.organization.id,
-          name: e.organization.name || "Unnamed League",
-          logoUrl: e.organization.logo?.public_url || null,
-        });
+      if (e.organizers && e.organizers.length > 0) {
+        map.set(e.id, e.organizers);
+      } else if (e.organization?.id) {
+        map.set(e.id, [e.organization]);
       }
     });
     return map;
   }, [events]);
 
-  const getEventOrg = useCallback(
-    (e: EventRow) => {
+  const getEventOrgs = useCallback(
+    (e: EventRow): EventOrganizerSummary[] => {
+      if (e.organizers && e.organizers.length > 0) {
+        return e.organizers;
+      }
       if (e.organization?.id) {
-        return {
-          id: e.organization.id,
-          name: e.organization.name || "Unnamed League",
-          logoUrl: e.organization.logo?.public_url || null,
-        };
+        return [e.organization];
       }
       if (e.organization_id) {
-        return {
-          id: e.organization_id,
-          name: "Unnamed League",
-          logoUrl: null,
-        };
+        return [
+          {
+            id: e.organization_id,
+            name: "Unnamed League",
+            slug: null,
+            logo: null,
+          },
+        ];
       }
       if (e.parent_event_id && eventOrgMap.has(e.parent_event_id)) {
         return eventOrgMap.get(e.parent_event_id)!;
       }
-      return null;
+      return [];
     },
     [eventOrgMap],
   );
@@ -581,21 +522,23 @@ export default function AdminEventsPage() {
     let unassigned = 0;
 
     events.forEach((e) => {
-      const org = getEventOrg(e);
-      if (!org) {
+      const orgs = getEventOrgs(e);
+      if (orgs.length === 0) {
         unassigned++;
         return;
       }
-      const existing = leagues.get(org.id);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        leagues.set(org.id, {
-          id: org.id,
-          name: org.name,
-          logoUrl: org.logoUrl,
-          count: 1,
-        });
+      for (const org of orgs) {
+        const existing = leagues.get(org.id);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          leagues.set(org.id, {
+            id: org.id,
+            name: org.name || "Unnamed League",
+            logoUrl: org.logo?.public_url || null,
+            count: 1,
+          });
+        }
       }
     });
 
@@ -604,7 +547,7 @@ export default function AdminEventsPage() {
     );
 
     return { leagueOptions: sorted, unassignedCount: unassigned };
-  }, [events, getEventOrg]);
+  }, [events, getEventOrgs]);
 
   const filteredLeagueOptions = useMemo(() => {
     if (!leagueSearch.trim()) return leagueOptions;
@@ -620,11 +563,11 @@ export default function AdminEventsPage() {
   }, [leagueFilter, leagueOptions]);
 
   const filtered = events.filter((e) => {
+    const orgs = getEventOrgs(e);
     if (leagueFilter === "unassigned") {
-      if (getEventOrg(e)) return false;
+      if (orgs.length > 0) return false;
     } else if (leagueFilter !== "all") {
-      const org = getEventOrg(e);
-      if (org?.id !== leagueFilter) return false;
+      if (!orgs.some((o) => o.id === leagueFilter)) return false;
     }
 
     if (!filter.trim()) return true;
@@ -633,7 +576,10 @@ export default function AdminEventsPage() {
       e.id.toLowerCase().includes(q) ||
       e.event_name?.toLowerCase().includes(q) ||
       e.slug?.toLowerCase().includes(q) ||
-      e.organization?.name?.toLowerCase().includes(q) ||
+      orgs.some(
+        (o) =>
+          o.name?.toLowerCase().includes(q) || o.id.toLowerCase().includes(q),
+      ) ||
       e.series?.name?.toLowerCase().includes(q) ||
       e.parent_event?.name?.toLowerCase().includes(q) ||
       e.city?.toLowerCase().includes(q)
@@ -1119,60 +1065,113 @@ export default function AdminEventsPage() {
                       )}
                     </td>
                     <td className="relative z-0 p-0 min-w-[280px] w-[280px]">
-                      <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
-                        {e.organization?.logo?.public_url ? (
-                          <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-800">
-                            <Image
-                              src={e.organization.logo.public_url}
-                              alt=""
-                              fill
-                              className="object-cover"
-                            />
-                          </div>
-                        ) : (
-                          <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-900 flex items-center justify-center text-[10px] font-semibold text-neutral-500 uppercase">
-                            {(e.organization?.name || "O").charAt(0)}
-                          </div>
-                        )}
-                        <div className="min-w-0 flex-1">
-                          {e.organization ? (
-                            <Link
-                              href={`?edit-organization=${e.organization.id}&name=${encodeURIComponent(e.organization.name || "")}`}
-                              className="block max-w-full truncate text-left text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
-                              title={e.organization.name || "Organization"}
-                            >
-                              {e.organization.name}
-                            </Link>
-                          ) : (
-                            <span className="text-neutral-500">—</span>
-                          )}
-                          {e.organization && (
-                            <div className="truncate text-[9px] font-mono font-light text-neutral-500">
-                              {e.organization.id}
+                      {(() => {
+                        const cellOrgs = e.organizers && e.organizers.length > 0
+                          ? e.organizers
+                          : e.organization
+                            ? [e.organization]
+                            : [];
+                        const leadOrg = cellOrgs[0] || null;
+                        const isCollab = cellOrgs.length > 1;
+                        const hasExplicitLead = isCollab && cellOrgs.some((o) => o.is_primary);
+                        return (
+                          <div className="absolute inset-0 flex items-center gap-2 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
+                            {isCollab ? (
+                              <div className="flex -space-x-2 shrink-0 items-center">
+                                {cellOrgs.slice(0, 2).map((orgItem) => (
+                                  <div
+                                    key={orgItem.id}
+                                    className="relative h-7 w-7 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-900 flex items-center justify-center text-[10px] font-semibold text-neutral-400 uppercase"
+                                  >
+                                    {orgItem.logo?.public_url ? (
+                                      <Image
+                                        src={orgItem.logo.public_url}
+                                        alt=""
+                                        fill
+                                        className="object-cover"
+                                      />
+                                    ) : (
+                                      (orgItem.name || "O").charAt(0)
+                                    )}
+                                  </div>
+                                ))}
+                              </div>
+                            ) : leadOrg?.logo?.public_url ? (
+                              <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-800">
+                                <Image
+                                  src={leadOrg.logo.public_url}
+                                  alt=""
+                                  fill
+                                  className="object-cover"
+                                />
+                              </div>
+                            ) : (
+                              <div className="relative h-8 w-8 rounded-none overflow-hidden shrink-0 border border-neutral-700 bg-neutral-900 flex items-center justify-center text-[10px] font-semibold text-neutral-500 uppercase">
+                                {(leadOrg?.name || "O").charAt(0)}
+                              </div>
+                            )}
+
+                            <div className="min-w-0 flex-1">
+                              {cellOrgs.length > 0 ? (
+                                <div className="flex items-center gap-1 truncate text-sm font-medium">
+                                  {cellOrgs.map((orgItem, idx) => (
+                                    <span key={orgItem.id} className="inline-flex items-center min-w-0">
+                                      {idx > 0 && (
+                                        <span className="mx-1 text-[10px] font-mono text-neutral-500 shrink-0">
+                                          ×
+                                        </span>
+                                      )}
+                                      <Link
+                                        href={`?edit-organization=${orgItem.id}&name=${encodeURIComponent(orgItem.name || "")}`}
+                                        className="truncate underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
+                                        title={orgItem.name || "Organization"}
+                                      >
+                                        {orgItem.name || orgItem.id}
+                                      </Link>
+                                    </span>
+                                  ))}
+                                </div>
+                              ) : (
+                                <span className="text-neutral-500">—</span>
+                              )}
+
+                              {cellOrgs.length > 0 && (
+                                <div className="flex items-center gap-1.5 truncate text-[9px] font-mono font-light text-neutral-500">
+                                  <span className="truncate">
+                                    {cellOrgs.map((o) => o.id).join(" · ")}
+                                  </span>
+                                  {isCollab && (
+                                    <span className="shrink-0 border border-neutral-800 bg-neutral-950 px-1 py-0 text-[8px] uppercase text-neutral-400">
+                                      {hasExplicitLead ? "Lead" : "Equal"}
+                                    </span>
+                                  )}
+                                </div>
+                              )}
                             </div>
-                          )}
-                        </div>
-                        {e.organization ? (
-                          e.organization.slug ? (
-                            <Link
-                              href={`/leagues/${e.organization.slug}`}
-                              target="_blank"
-                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100"
-                              aria-label={`Open public page for ${e.organization.name || "organization"}`}
-                              title="Open public organization page in new tab"
-                            >
-                              <ExternalLink size={13} />
-                            </Link>
-                          ) : (
-                            <span
-                              className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-700/50 opacity-0 group-hover:opacity-100 transition-all"
-                              aria-hidden="true"
-                            >
-                              <ExternalLink size={13} />
-                            </span>
-                          )
-                        ) : null}
-                      </div>
+
+                            {leadOrg ? (
+                              leadOrg.slug ? (
+                                <Link
+                                  href={`/leagues/${leadOrg.slug}`}
+                                  target="_blank"
+                                  className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-500 opacity-0 group-hover:opacity-100 hover:bg-neutral-700 hover:text-neutral-300 transition-all focus:opacity-100"
+                                  aria-label={`Open public page for ${leadOrg.name || "organization"}`}
+                                  title="Open public organization page in new tab"
+                                >
+                                  <ExternalLink size={13} />
+                                </Link>
+                              ) : (
+                                <span
+                                  className="ml-auto inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-none text-neutral-700/50 opacity-0 group-hover:opacity-100 transition-all"
+                                  aria-hidden="true"
+                                >
+                                  <ExternalLink size={13} />
+                                </span>
+                              )
+                            ) : null}
+                          </div>
+                        );
+                      })()}
                     </td>
                     <td className="relative z-0 p-0 px-3 text-xs text-neutral-300 border-r border-neutral-600/50 group-odd:bg-neutral-900 group-even:bg-black group-hover:bg-neutral-800">
                       {e.series ? (

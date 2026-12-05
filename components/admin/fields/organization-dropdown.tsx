@@ -21,7 +21,7 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 
-type LeagueOption = {
+export type LeagueOption = {
   id: string;
   name: string;
   year_established: number | null;
@@ -41,11 +41,11 @@ type LeagueDropdownProps = {
   triggerClassName?: string;
 };
 
-const formatCount = (count: number, singular: string, plural: string) => {
+export const formatCount = (count: number, singular: string, plural: string) => {
   return `${count} ${count === 1 ? singular : plural}`;
 };
 
-const YearMeta = ({ year }: { year: number }) => {
+export const YearMeta = ({ year }: { year: number }) => {
   return (
     <span className="shrink-0 text-[10px] font-normal text-neutral-500 font-mono">
       Est. {year}
@@ -64,7 +64,7 @@ const avatarColors = [
   "bg-fuchsia-600/25 text-fuchsia-100",
 ];
 
-const getFallbackClasses = (seed: string) => {
+export const getFallbackClasses = (seed: string) => {
   let hash = 0;
   for (let index = 0; index < seed.length; index += 1) {
     hash = (hash * 31 + seed.charCodeAt(index)) >>> 0;
@@ -72,7 +72,7 @@ const getFallbackClasses = (seed: string) => {
   return avatarColors[hash % avatarColors.length];
 };
 
-const getInitial = (name: string) => {
+export const getInitial = (name: string) => {
   return name.trim().charAt(0).toUpperCase() || "L";
 };
 
@@ -287,13 +287,14 @@ export function useLeagueOptions() {
     "dropdown-league-options",
     async () => {
       const supabase = createClient();
-      const [leaguesRes, divisionsRes, eventsRes] = await Promise.all([
+      const [leaguesRes, divisionsRes, eventsRes, eventOrgsRes] = await Promise.all([
         supabase
           .from("organizations")
           .select("id, name, year_established, logo_image:logo_id(public_url, alt_text)")
           .order("name", { ascending: true }),
         supabase.from("divisions").select("id, organization_id"),
         supabase.from("events").select("id, organization_id"),
+        supabase.from("event_organizations").select("event_id, organization_id"),
       ]);
 
       if (leaguesRes.error || !leaguesRes.data) {
@@ -315,16 +316,35 @@ export function useLeagueOptions() {
         }
       }
 
-      const eventsById = new Map<string, string>();
+      const orgsByEventId = new Map<string, Set<string>>();
+      const addEventOrgLink = (eventId: string, orgId: string) => {
+        let orgSet = orgsByEventId.get(eventId);
+        if (!orgSet) {
+          orgSet = new Set<string>();
+          orgsByEventId.set(eventId, orgSet);
+        }
+        orgSet.add(orgId);
+      };
+
+      if (!eventOrgsRes.error && eventOrgsRes.data) {
+        for (const row of eventOrgsRes.data as Array<{ event_id?: string | null; organization_id?: string | null }>) {
+          if (row.event_id && row.organization_id) {
+            addEventOrgLink(row.event_id, row.organization_id);
+          }
+        }
+      }
+
       if (!eventsRes.error && eventsRes.data) {
         for (const eventRow of eventsRes.data as Array<{ id: string; organization_id?: string | null }>) {
-          if (eventRow.organization_id) {
-            eventCounts.set(
-              eventRow.organization_id,
-              (eventCounts.get(eventRow.organization_id) || 0) + 1,
-            );
-            eventsById.set(eventRow.id, eventRow.organization_id);
+          if (eventRow.id && eventRow.organization_id) {
+            addEventOrgLink(eventRow.id, eventRow.organization_id);
           }
+        }
+      }
+
+      for (const orgSet of orgsByEventId.values()) {
+        for (const orgId of orgSet) {
+          eventCounts.set(orgId, (eventCounts.get(orgId) || 0) + 1);
         }
       }
 
@@ -332,9 +352,11 @@ export function useLeagueOptions() {
       if (!battlesByEventRes.error && battlesByEventRes.data) {
         for (const battle of battlesByEventRes.data as Array<{ event_id?: string | null }>) {
           if (battle.event_id) {
-            const leagueId = eventsById.get(battle.event_id);
-            if (leagueId) {
-              battleCounts.set(leagueId, (battleCounts.get(leagueId) || 0) + 1);
+            const orgSet = orgsByEventId.get(battle.event_id);
+            if (orgSet) {
+              for (const orgId of orgSet) {
+                battleCounts.set(orgId, (battleCounts.get(orgId) || 0) + 1);
+              }
             }
           }
         }

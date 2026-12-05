@@ -122,21 +122,55 @@ export function OrganizationSheetManager() {
       : null,
     async ([, id]) => {
       const supabase = createClient();
-      const { data, error } = await supabase
-        .from("events")
-        .select(`
-          id,
-          event_name,
-          slug,
-          date,
-          status,
-          logo_image:images!events_logo_id_fkey(public_url)
-        `)
-        .eq("organization_id", id)
-        .order("date", { ascending: false });
+      const [directRes, junctionRes] = await Promise.all([
+        supabase
+          .from("events")
+          .select(`
+            id,
+            event_name,
+            slug,
+            date,
+            status,
+            logo_image:images!events_logo_id_fkey(public_url)
+          `)
+          .eq("organization_id", id)
+          .order("date", { ascending: false }),
+        supabase
+          .from("event_organizations")
+          .select(`
+            event:events(
+              id,
+              event_name,
+              slug,
+              date,
+              status,
+              logo_image:images!events_logo_id_fkey(public_url)
+            )
+          `)
+          .eq("organization_id", id),
+      ]);
 
-      if (error) throw error;
-      return data;
+      if (directRes.error) throw directRes.error;
+
+      const byId = new Map<string, any>();
+      for (const row of directRes.data || []) {
+        byId.set(row.id, row);
+      }
+      if (!junctionRes.error && junctionRes.data) {
+        for (const item of junctionRes.data as Array<{ event?: any }>) {
+          const ev = Array.isArray(item.event) ? item.event[0] : item.event;
+          if (ev?.id && !byId.has(ev.id)) {
+            byId.set(ev.id, ev);
+          }
+        }
+      }
+
+      return Array.from(byId.values()).sort((a, b) => {
+        if (!a.date && !b.date) return 0;
+        if (!a.date) return 1;
+        if (!b.date) return -1;
+        return b.date.localeCompare(a.date);
+      });
     }
   );
 

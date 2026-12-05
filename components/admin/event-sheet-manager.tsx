@@ -66,6 +66,16 @@ type EventRow = {
     name: string | null;
     slug: string | null;
   } | null;
+  event_organizations?: Array<{
+    organization_id: string;
+    is_primary: boolean;
+    sort_order: number;
+    organization?: {
+      id: string;
+      name: string | null;
+      slug: string | null;
+    } | null;
+  }>;
   parent_event?: {
     id: string;
     name: string | null;
@@ -147,6 +157,16 @@ export function EventSheetManager() {
             id,
             name,
             slug
+          ),
+          event_organizations(
+            organization_id,
+            is_primary,
+            sort_order,
+            organization:organizations(
+              id,
+              name,
+              slug
+            )
           ),
           parent_event:parent_event_id (
             id,
@@ -428,6 +448,8 @@ export function EventSheetManager() {
     if (result.ok) {
       mutate("admin-events");
       mutate("dropdown-event-options");
+      mutate("dropdown-league-options");
+      mutate("admin-organizations");
       if (editId) {
         mutate(["admin-event-detail", editId]);
       } else if (result.id) {
@@ -564,6 +586,24 @@ export function EventSheetManager() {
                     event_name: initialData.event_name || "",
                     slug: initialData.slug || "",
                     organization_id: initialData.organization_id || "",
+                    organizers:
+                      initialData.event_organizations && initialData.event_organizations.length > 0
+                        ? [...initialData.event_organizations]
+                            .sort((a, b) => a.sort_order - b.sort_order)
+                            .map((eo) => ({
+                              organization_id: eo.organization_id,
+                              is_primary: Boolean(eo.is_primary),
+                              sort_order: eo.sort_order ?? 0,
+                            }))
+                        : initialData.organization_id
+                          ? [
+                              {
+                                organization_id: initialData.organization_id,
+                                is_primary: true,
+                                sort_order: 0,
+                              },
+                            ]
+                          : [],
                     series_id: initialData.series_id || "",
                     venue_name: initialData.venue_name || "",
                     address: initialData.address || "",

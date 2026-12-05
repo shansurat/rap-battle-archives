@@ -13,7 +13,9 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import DatepickerField from "@/components/admin/fields/datepicker-field";
 import { InputGroup, InputGroupInput } from "@/components/ui/input-group";
-import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
+import OrganizationMultiDropdown, {
+  type EventOrganizerValue,
+} from "@/components/admin/fields/organization-multi-dropdown";
 import EventSeriesDropdown from "@/components/admin/fields/event-series-dropdown";
 import EventDropdown from "@/components/admin/fields/event-dropdown";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
@@ -37,6 +39,7 @@ export interface EventFormInitialValues {
   event_name?: string;
   slug?: string;
   organization_id?: string;
+  organizers?: EventOrganizerValue[];
   series_id?: string;
   venue_name?: string;
   address?: string;
@@ -96,6 +99,24 @@ export default function EventForm({
   onSlugChange,
   onClose,
 }: EventFormProps) {
+  const initialOrganizers: EventOrganizerValue[] =
+    initialValues.organizers && initialValues.organizers.length > 0
+      ? [...initialValues.organizers].sort((a, b) => a.sort_order - b.sort_order)
+      : initialValues.organization_id
+        ? [
+            {
+              organization_id: initialValues.organization_id,
+              is_primary: true,
+              sort_order: 0,
+            },
+          ]
+        : [];
+
+  const initialFallbackOrgId =
+    initialOrganizers.find((o) => o.is_primary)?.organization_id ||
+    initialOrganizers[0]?.organization_id ||
+    "";
+
   const {
     register,
     handleSubmit,
@@ -108,6 +129,7 @@ export default function EventForm({
     event_name: string;
     slug: string;
     organization_id: string;
+    organizers: EventOrganizerValue[];
     series_id: string;
     venue_name: string;
     address: string;
@@ -137,7 +159,8 @@ export default function EventForm({
     defaultValues: {
       event_name: initialValues.event_name || "",
       slug: initialValues.slug || "",
-      organization_id: initialValues.organization_id || "",
+      organization_id: initialFallbackOrgId,
+      organizers: initialOrganizers,
       series_id: initialValues.series_id || "",
       venue_name: initialValues.venue_name || "",
       address: initialValues.address || "",
@@ -200,6 +223,8 @@ export default function EventForm({
   const watchedName = watch("event_name");
   const selectedSeriesId = watch("series_id");
   const selectedLeagueId = watch("organization_id");
+  const selectedOrganizers = watch("organizers") || [];
+  const selectedLeagueIds = selectedOrganizers.map((o) => o.organization_id);
 
   const watchedParentEventId = watch("parent_event_id");
 
@@ -486,7 +511,12 @@ export default function EventForm({
 
 
 
-        formData.set("organization_id", data.organization_id || "");
+        const fallbackOrg =
+          data.organizers.find((o) => o.is_primary)?.organization_id ||
+          data.organizers[0]?.organization_id ||
+          "";
+        formData.set("organizers", JSON.stringify(data.organizers || []));
+        formData.set("organization_id", fallbackOrg);
         formData.set("series_id", data.series_id || "");
         formData.set("date", data.date || "");
         formData.set("year", data.year ? String(data.year).trim() : "");
@@ -553,26 +583,40 @@ export default function EventForm({
 
             <div className="space-y-1.5">
               <Label htmlFor="organization_id" className="text-neutral-300 text-sm">
-                Organization <span className="text-neutral-300">*</span>
+                Organizer(s) <span className="text-neutral-300">*</span>
               </Label>
               <input
                 type="hidden"
-                {...register("organization_id", { required: "Organization is required" })}
+                {...register("organizers", {
+                  validate: (val) =>
+                    (Array.isArray(val) && val.length > 0) ||
+                    "At least one organizer is required",
+                })}
               />
-              <LeagueDropdown
+              <input type="hidden" {...register("organization_id")} />
+              <OrganizationMultiDropdown
                 id="organization_id"
-                value={selectedLeagueId || ""}
-                ariaInvalid={!!errors.organization_id}
-                onValueChange={(leagueId) => {
-                  setValue("organization_id", leagueId, {
+                value={selectedOrganizers}
+                ariaInvalid={!!errors.organizers}
+                onValueChange={(nextOrganizers) => {
+                  const primary = nextOrganizers.find((o) => o.is_primary);
+                  const fallback =
+                    primary?.organization_id ||
+                    nextOrganizers[0]?.organization_id ||
+                    "";
+                  setValue("organizers", nextOrganizers, {
+                    shouldDirty: true,
+                    shouldValidate: true,
+                  });
+                  setValue("organization_id", fallback, {
                     shouldDirty: true,
                     shouldValidate: true,
                   });
                 }}
               />
-              {errors.organization_id && (
+              {errors.organizers && (
                 <p className="text-xs text-neutral-300">
-                  {errors.organization_id.message}
+                  {errors.organizers.message as string}
                 </p>
               )}
             </div>
@@ -642,6 +686,7 @@ export default function EventForm({
                 value={watch("series_id") || ""}
                 disabled={!!watchedParentEventId || !!initialValues.is_series_root}
                 leagueId={selectedLeagueId || ""}
+                leagueIds={selectedLeagueIds}
                 ariaInvalid={!!errors.series_id}
                 onValueChange={(seriesId) => {
                   setValue("series_id", seriesId, {
