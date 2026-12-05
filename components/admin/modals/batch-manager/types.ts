@@ -23,6 +23,7 @@ export interface TranscribeLeagueOption {
 export interface BatchTask {
   id: string;
   youtube_id: string;
+  youtube_title?: string | null;
   title: string;
   status: TaskStatus;
   subStatus?: string;
@@ -32,6 +33,9 @@ export interface BatchTask {
   source?: "supabase" | "rapidapi";
   leagueId?: string | null;
   leagueName?: string | null;
+  leagueIds?: string[];
+  leagueNames?: string[];
+  battleName?: string | null;
   duration_seconds?: number | null;
   channelTitle?: string | null;
   // Chapters mode fields

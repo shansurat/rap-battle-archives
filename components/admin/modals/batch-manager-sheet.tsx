@@ -33,8 +33,14 @@ export function BatchManagerSheet({ open, onOpenChange, initialMode, onComplete 
     router.push(`${window.location.pathname}?${params.toString()}`, { scroll: false });
   };
 
-  const emptyMessage =
-    bm.mode === "battles"
+  const isFilteredEmptyTranscribe =
+    bm.mode === "transcribe" && bm.totalTranscribeCount > 0 && bm.visibleTasks.length === 0;
+
+  const emptyHeading = isFilteredEmptyTranscribe ? "No Matching Videos" : "Everything Optimized";
+
+  const emptyMessage = isFilteredEmptyTranscribe
+    ? "No untranscribed videos matched your current search or league filter."
+    : bm.mode === "battles"
       ? bm.hiddenNonBattleCount > 0 && bm.onlyBattleTitles
         ? `No unlinked battle titles left (${bm.hiddenNonBattleCount} non-battle/short videos hidden).`
         : "Every video in your archive is already linked to a battle."
@@ -74,7 +80,7 @@ export function BatchManagerSheet({ open, onOpenChange, initialMode, onComplete 
           />
         ) : (
           <>
-            {!bm.isLoading && (bm.visibleTasks.length > 0 || bm.hiddenNonBattleCount > 0) && (
+            {!bm.isLoading && (bm.tasks.length > 0 || bm.hiddenNonBattleCount > 0) && (
               <BatchStatusBar
                 mode={bm.mode}
                 visibleCount={bm.visibleTasks.length}
@@ -90,6 +96,8 @@ export function BatchManagerSheet({ open, onOpenChange, initialMode, onComplete 
                 onTranscribeSortChange={bm.setTranscribeSortBy}
                 transcribeLeague={bm.transcribeLeague}
                 onTranscribeLeagueChange={bm.setTranscribeLeague}
+                transcribeSearch={bm.transcribeSearch}
+                onTranscribeSearchChange={bm.setTranscribeSearch}
                 availableTranscribeLeagues={bm.availableTranscribeLeagues}
                 transcribePage={bm.transcribePage}
                 onTranscribePageChange={bm.setTranscribePage}
@@ -117,7 +125,7 @@ export function BatchManagerSheet({ open, onOpenChange, initialMode, onComplete 
                     </div>
                     <div>
                       <p className="text-lg font-black text-white uppercase tracking-tighter">
-                        Everything Optimized
+                        {emptyHeading}
                       </p>
                       <p className="text-sm text-neutral-500 mt-1 max-w-[320px] mx-auto">
                         {emptyMessage}

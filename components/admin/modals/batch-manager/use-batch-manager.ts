@@ -25,6 +25,11 @@ import { runTranscribeBatch } from "./runners/run-transcribe-batch";
 import { runChaptersBatch } from "./runners/run-chapters-batch";
 import { runCleanupBatch } from "./runners/run-cleanup-batch";
 import { runSyncBatch } from "./runners/run-sync-batch";
+import {
+  buildTranscribeLeagueOptions,
+  filterAndSortTranscribeTasks,
+  mapMissingTranscriptionToTask,
+} from "./transcribe-utils";
 
 interface UseBatchManagerProps {
   open: boolean;
@@ -51,9 +56,10 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
   const [battlesSortBy, setBattlesSortBy] = useState<BatchSortOption>("date_asc");
   const [chapterSortBy, setChapterSortBy] = useState<BatchSortOption>("date_desc");
 
-  // Transcribe mode filter, sort & pagination options
+  // Transcribe mode filter, search, sort & pagination options
   const [transcribeSortBy, setTranscribeSortBy] = useState<TranscribeSortOption>("views_desc");
   const [transcribeLeague, setTranscribeLeague] = useState<string>("all");
+  const [transcribeSearch, setTranscribeSearch] = useState<string>("");
   const [transcribePage, setTranscribePage] = useState<number>(1);
   const [transcribePageSize, setTranscribePageSize] = useState<number | "all">(25);
 
@@ -87,20 +93,7 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
       } else if (mode === "transcribe") {
         const res = await getMissingTranscriptionsAction();
         if (res.ok && res.data) {
-          setTasks(
-            res.data.map((v: any) => ({
-              id: v.id,
-              youtube_id: v.youtube_id,
-              title: v.youtube_title || v.youtube_id,
-              status: "pending" as TaskStatus,
-              published_at: v.published_at,
-              view_count: v.view_count,
-              duration_seconds: v.duration_seconds,
-              leagueId: v.leagueId,
-              leagueName: v.leagueName,
-              channelTitle: v.channelTitle,
-            }))
-          );
+          setTasks(res.data.map(mapMissingTranscriptionToTask));
         }
       } else if (mode === "cleanup") {
         const res = await getOrphanedAudioAction();
@@ -168,6 +161,7 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
     if (!open && !isProcessing) {
       setTasks([]);
       setIsHalted(false);
+      setTranscribeSearch("");
       if (pollRef.current) {
         clearInterval(pollRef.current);
         pollRef.current = null;
@@ -201,66 +195,17 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
   // Transcribe mode memoized leagues, filtered tasks, and pagination
   const availableTranscribeLeagues: TranscribeLeagueOption[] = useMemo(() => {
     if (mode !== "transcribe") return [];
-    const map = new Map<string, { id: string; name: string; count: number }>();
-    let unassignedCount = 0;
-
-    for (const task of tasks) {
-      if (task.leagueId && task.leagueName) {
-        const existing = map.get(task.leagueId);
-        if (existing) {
-          existing.count += 1;
-        } else {
-          map.set(task.leagueId, { id: task.leagueId, name: task.leagueName, count: 1 });
-        }
-      } else {
-        unassignedCount += 1;
-      }
-    }
-
-    const list = Array.from(map.values()).sort((a, b) => b.count - a.count);
-    if (unassignedCount > 0) {
-      list.push({ id: "unassigned", name: "Unassigned / Other", count: unassignedCount });
-    }
-    return list;
+    return buildTranscribeLeagueOptions(tasks);
   }, [mode, tasks]);
 
   const filteredTranscribeTasks = useMemo(() => {
     if (mode !== "transcribe") return tasks;
-
-    let list = tasks;
-
-    // Filter by League
-    if (transcribeLeague !== "all") {
-      if (transcribeLeague === "unassigned") {
-        list = list.filter((t) => !t.leagueId);
-      } else {
-        list = list.filter((t) => t.leagueId === transcribeLeague);
-      }
-    }
-
-    // Sort order
-    return [...list].sort((a, b) => {
-      if (transcribeSortBy === "views_desc") {
-        return (Number(b.view_count) || 0) - (Number(a.view_count) || 0);
-      }
-      if (transcribeSortBy === "views_asc") {
-        return (Number(a.view_count) || 0) - (Number(b.view_count) || 0);
-      }
-      if (transcribeSortBy === "date_desc") {
-        return new Date(b.published_at || 0).getTime() - new Date(a.published_at || 0).getTime();
-      }
-      if (transcribeSortBy === "date_asc") {
-        return new Date(a.published_at || 0).getTime() - new Date(b.published_at || 0).getTime();
-      }
-      if (transcribeSortBy === "duration_desc") {
-        return (Number(b.duration_seconds) || 0) - (Number(a.duration_seconds) || 0);
-      }
-      if (transcribeSortBy === "duration_asc") {
-        return (Number(a.duration_seconds) || 0) - (Number(b.duration_seconds) || 0);
-      }
-      return 0;
+    return filterAndSortTranscribeTasks(tasks, {
+      league: transcribeLeague,
+      search: transcribeSearch,
+      sortBy: transcribeSortBy,
     });
-  }, [mode, tasks, transcribeLeague, transcribeSortBy]);
+  }, [mode, tasks, transcribeLeague, transcribeSearch, transcribeSortBy]);
 
   const transcribeTotalPages = useMemo(() => {
     if (transcribePageSize === "all") return 1;
@@ -472,6 +417,8 @@ export function useBatchManager({ open, initialMode, onComplete }: UseBatchManag
     setTranscribeSortBy,
     transcribeLeague,
     setTranscribeLeague,
+    transcribeSearch,
+    setTranscribeSearch,
     availableTranscribeLeagues,
     transcribePage,
     setTranscribePage,

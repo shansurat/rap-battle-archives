@@ -3,6 +3,7 @@
 import { AlertCircle, CheckSquare, ExternalLink, Loader2 } from "@/components/ui/icons";
 import { Plus } from "lucide-react";
 import { cn, formatViews } from "@/lib/utils";
+import { formatDurationShort } from "./transcribe-utils";
 import type { BatchMode, BatchTask } from "./types";
 
 interface BatchTaskCardProps {
@@ -21,6 +22,12 @@ export function BatchTaskCard({
   onOpenBattle,
 }: BatchTaskCardProps) {
   const isRunning = task.status === "processing" || task.status === "transcribing";
+  const durationLabel = mode === "transcribe" ? formatDurationShort(task.duration_seconds) : null;
+  const publishedYear = (() => {
+    if (mode !== "transcribe" || !task.published_at) return null;
+    const yr = new Date(task.published_at).getFullYear();
+    return Number.isNaN(yr) ? null : yr;
+  })();
 
   const renderBadge = () => {
     if (mode === "battles" && task.battleOutcome) {
@@ -107,7 +114,7 @@ export function BatchTaskCard({
       <div className="flex-1 min-w-0">
         <p
           className="text-xs font-black truncate text-neutral-100 tracking-tight mb-1"
-          title={task.title}
+          title={task.youtube_id ? `${task.title} (${task.youtube_id})` : task.title}
         >
           {task.title}
         </p>
@@ -115,14 +122,40 @@ export function BatchTaskCard({
           {renderBadge()}
 
           {mode === "transcribe" && task.leagueName && (
-            <span className="text-[9px] uppercase font-mono font-bold tracking-wider px-1.5 py-0.5 rounded-none bg-neutral-800 text-neutral-300 border border-neutral-700/60 truncate max-w-[130px]">
+            <span
+              className="text-[9px] uppercase font-mono font-bold tracking-wider px-1.5 py-0.5 rounded-none bg-neutral-800 text-neutral-300 border border-neutral-700/60 truncate max-w-[160px]"
+              title={task.leagueName}
+            >
               {task.leagueName}
             </span>
           )}
 
+          {mode === "transcribe" &&
+            task.battleName &&
+            task.battleName.toLowerCase() !== task.title.toLowerCase() && (
+              <span
+                className="text-[9px] font-mono px-1.5 py-0.5 rounded-none bg-cyan-950/20 text-cyan-300 border border-cyan-900/50 truncate max-w-[170px]"
+                title={`Linked battle: ${task.battleName}`}
+              >
+                {task.battleName}
+              </span>
+            )}
+
+          {mode === "transcribe" && durationLabel && (
+            <span className="text-[9px] font-mono text-neutral-400 tabular-nums">
+              {durationLabel}
+            </span>
+          )}
+
           {mode === "transcribe" && task.view_count !== undefined && task.view_count > 0 && (
-            <span className="text-[9px] font-mono text-neutral-400">
+            <span className="text-[9px] font-mono text-neutral-400 tabular-nums">
               {formatViews(task.view_count)} views
+            </span>
+          )}
+
+          {mode === "transcribe" && publishedYear && (
+            <span className="text-[9px] font-mono text-neutral-500 tabular-nums">
+              {publishedYear}
             </span>
           )}
 
@@ -155,16 +188,22 @@ export function BatchTaskCard({
           </button>
         )}
 
-        {mode === "battles" && task.battleId && onOpenBattle ? (
+        {(mode === "battles" || mode === "transcribe") && task.battleId && onOpenBattle && (
           <button
             type="button"
             onClick={() => onOpenBattle(task.battleId!)}
             className="h-7 w-7 flex items-center justify-center border border-neutral-800 bg-neutral-900 text-neutral-400 hover:text-white hover:border-neutral-600 rounded-none transition-colors"
-            title="Open battle in Battle Sheet"
+            title={
+              task.battleName
+                ? `Open battle "${task.battleName}" in Battle Sheet`
+                : "Open battle in Battle Sheet"
+            }
           >
             <ExternalLink size={12} />
           </button>
-        ) : (
+        )}
+
+        {!(mode === "battles" && task.battleId && onOpenBattle) && (
           <>
             {task.status === "completed" && <CheckSquare className="size-5 text-emerald-500" />}
             {task.status === "error" && <AlertCircle className="size-5 text-neutral-300" />}

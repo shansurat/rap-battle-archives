@@ -9,6 +9,7 @@ import { generateChaptersWithGemini, getChaptersFromYoutubeLink } from "@/lib/ge
 import { autoChapterizeVideo } from "@/lib/admin/video-chapterizer";
 import { startVideoTranscription } from "@/lib/admin/video-transcription";
 import { getBaseUrl } from "@/lib/utils";
+import { resolveEventOrganizers, formatOrganizersLabel } from "@/lib/utils/event-organizers";
 import { splitBattleSides, battleSlugFromTitle, extractBattleTitleAndPart, cleanName } from "@/lib/utils/battle-slug";
 import { normalizeStageName } from "@/lib/utils/stage-name";
 import type { BattleFormInitialValues } from "@/types/admin/battle-form";
@@ -608,58 +609,163 @@ export async function getTranscriptionsAction() {
   return { ok: true, data };
 }
 
-export async function getMissingTranscriptionsAction() {
+export interface MissingTranscriptionCandidate {
+  id: string;
+  youtube_id: string;
+  youtube_title: string | null;
+  title: string;
+  battleId: string | null;
+  battleName: string | null;
+  published_at: string | null;
+  view_count: number;
+  duration_seconds: number | null;
+  leagueId: string | null;
+  leagueName: string | null;
+  leagueIds: string[];
+  leagueNames: string[];
+  channelTitle: string | null;
+}
+
+export async function getMissingTranscriptionsAction(): Promise<
+  { ok: true; data: MissingTranscriptionCandidate[] } | { ok: false; error: string }
+> {
   const supabase = createAdminClient();
+  const FETCH_CHUNK_SIZE = 1000;
+  const allRows: any[] = [];
+  const seenIds = new Set<string>();
+  let from = 0;
+  let hasMore = true;
 
-  // Use a LEFT JOIN with count: 'none' to efficiently find videos without transcriptions.
-  // Enrich with channel league association, published_at, view_count, and duration for filtering/sorting.
-  const { data, error } = await supabase
-    .from("youtube_videos")
-    .select(`
-      id,
-      youtube_id,
-      youtube_title,
-      published_at,
-      view_count,
-      duration_seconds,
-      created_at,
-      youtube_channel:youtube_channel_id (
+  // Use a LEFT JOIN via !left to efficiently find videos without transcriptions across all backlog pages.
+  // Enrich with linked battle, event multi-organizers, channel league, view count, date, and duration.
+  while (hasMore) {
+    const { data, error } = await supabase
+      .from("youtube_videos")
+      .select(`
         id,
-        channel_title,
-        organization:organizations (
+        youtube_id,
+        youtube_title,
+        published_at,
+        view_count,
+        duration_seconds,
+        created_at,
+        youtube_channel:youtube_channel_id (
           id,
-          name,
-          slug
-        )
-      ),
-      youtube_video_transcriptions!left(id)
-    `)
-    .is("youtube_video_transcriptions", null)
-    .order("published_at", { ascending: false, nullsFirst: false })
-    .limit(500);
+          channel_title,
+          organization:organizations (
+            id,
+            name,
+            slug
+          )
+        ),
+        battle_youtube_parts (
+          battle:battle_id (
+            id,
+            name,
+            slug,
+            event:event_id (
+              id,
+              event_name,
+              organization:organization_id (
+                id,
+                name,
+                slug
+              ),
+              event_organizations (
+                organization_id,
+                is_primary,
+                sort_order,
+                organization:organization_id (
+                  id,
+                  name,
+                  slug
+                )
+              )
+            )
+          )
+        ),
+        youtube_video_transcriptions!left(id)
+      `)
+      .is("youtube_video_transcriptions", null)
+      .order("view_count", { ascending: false, nullsFirst: false })
+      .order("id", { ascending: true })
+      .range(from, from + FETCH_CHUNK_SIZE - 1);
 
-  if (error) {
-    console.error("[Database] Error fetching missing transcriptions:", error.message);
-    return { ok: false, error: error.message };
+    if (error) {
+      console.error("[Database] Error fetching missing transcriptions:", error.message);
+      return { ok: false, error: error.message };
+    }
+
+    if (data && data.length > 0) {
+      for (const row of data) {
+        if (row?.id && !seenIds.has(row.id)) {
+          seenIds.add(row.id);
+          allRows.push(row);
+        }
+      }
+      if (data.length < FETCH_CHUNK_SIZE) {
+        hasMore = false;
+      } else {
+        from += FETCH_CHUNK_SIZE;
+      }
+    } else {
+      hasMore = false;
+    }
   }
 
-  const normalized = (data || []).map((row: any) => {
+  const normalized: MissingTranscriptionCandidate[] = allRows.map((row: any) => {
     const channel = Array.isArray(row.youtube_channel) ? row.youtube_channel[0] : row.youtube_channel;
-    const org = channel?.organization
+    const channelOrg = channel?.organization
       ? Array.isArray(channel.organization)
         ? channel.organization[0]
         : channel.organization
       : null;
 
+    const parts = Array.isArray(row.battle_youtube_parts) ? row.battle_youtube_parts : [];
+    const firstPart = parts[0] || null;
+    const battle = Array.isArray(firstPart?.battle) ? firstPart.battle[0] : firstPart?.battle;
+    const event = Array.isArray(battle?.event) ? battle.event[0] : battle?.event;
+    const eventOrganizers = resolveEventOrganizers(event);
+
+    const leagueIds =
+      eventOrganizers.length > 0
+        ? eventOrganizers.map((o) => o.id)
+        : channelOrg?.id
+          ? [channelOrg.id]
+          : [];
+    const leagueNames =
+      eventOrganizers.length > 0
+        ? eventOrganizers.map((o) => o.name)
+        : channelOrg?.name
+          ? [channelOrg.name]
+          : [];
+
+    const youtubeTitle =
+      typeof row.youtube_title === "string" && row.youtube_title.trim()
+        ? row.youtube_title.trim()
+        : null;
+    const battleName =
+      typeof battle?.name === "string" && battle.name.trim()
+        ? battle.name.trim()
+        : null;
+
     return {
       id: row.id,
       youtube_id: row.youtube_id,
-      title: row.youtube_title || row.youtube_id,
+      youtube_title: youtubeTitle,
+      title: youtubeTitle || battleName || row.youtube_id,
+      battleId: battle?.id || null,
+      battleName,
       published_at: row.published_at || null,
       view_count: Number(row.view_count) || 0,
       duration_seconds: typeof row.duration_seconds === "number" ? row.duration_seconds : null,
-      leagueId: org?.id || null,
-      leagueName: org?.name || null,
+      leagueId: leagueIds[0] || null,
+      leagueName:
+        eventOrganizers.length > 0
+          ? formatOrganizersLabel(eventOrganizers)
+          : channelOrg?.name || null,
+      leagueIds,
+      leagueNames,
       channelTitle: channel?.channel_title || null,
     };
   });

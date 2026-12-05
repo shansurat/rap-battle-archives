@@ -18,6 +18,8 @@ interface BatchStatusBarProps {
   onTranscribeSortChange?: (val: TranscribeSortOption) => void;
   transcribeLeague?: string;
   onTranscribeLeagueChange?: (val: string) => void;
+  transcribeSearch?: string;
+  onTranscribeSearchChange?: (val: string) => void;
   availableTranscribeLeagues?: TranscribeLeagueOption[];
   transcribePage?: number;
   onTranscribePageChange?: (page: number) => void;
@@ -43,6 +45,8 @@ export function BatchStatusBar({
   onTranscribeSortChange,
   transcribeLeague,
   onTranscribeLeagueChange,
+  transcribeSearch,
+  onTranscribeSearchChange,
   availableTranscribeLeagues,
   transcribePage,
   onTranscribePageChange,
@@ -59,7 +63,7 @@ export function BatchStatusBar({
           <>
             Showing <span className="text-neutral-300 font-bold">{visibleCount}</span> of{" "}
             <span className="text-neutral-300 font-bold">{filteredTranscribeCount}</span>{" "}
-            {transcribeLeague !== "all" ? "filtered " : ""}battles
+            {(transcribeLeague !== "all" || Boolean(transcribeSearch?.trim())) ? "filtered " : ""}videos
             {totalTranscribeCount !== undefined && totalTranscribeCount !== filteredTranscribeCount && (
               <span className="text-neutral-600"> ({totalTranscribeCount} total backlog)</span>
             )}
@@ -131,6 +135,20 @@ export function BatchStatusBar({
 
         {mode === "transcribe" && (
           <div className="flex flex-wrap items-center gap-3">
+            {/* Search by Title / Battle / ID */}
+            <input
+              type="search"
+              value={transcribeSearch || ""}
+              onChange={(e) => {
+                onTranscribeSearchChange?.(e.target.value);
+                onTranscribePageChange?.(1);
+              }}
+              placeholder="Search title, battle, ID..."
+              disabled={isProcessing}
+              aria-label="Filter untranscribed videos"
+              className="bg-neutral-900 border border-neutral-800 text-[10px] font-mono text-neutral-200 placeholder:text-neutral-600 py-1 px-2 rounded-none outline-none focus:border-neutral-700 w-[160px] sm:w-[190px] disabled:opacity-40"
+            />
+
             {/* Filter by League */}
             {availableTranscribeLeagues && availableTranscribeLeagues.length > 0 && (
               <div className="flex items-center gap-1.5">
