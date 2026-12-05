@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Switch } from "@/components/ui/switch";
 import { RefreshCw, Plus, Link2, ExternalLink } from "lucide-react";
-import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
+import OrganizationMultiDropdown, { type EventOrganizerValue } from "@/components/admin/fields/organization-multi-dropdown";
 import EventSeriesDropdown from "@/components/admin/fields/event-series-dropdown";
 import EventDropdown from "@/components/admin/fields/event-dropdown";
 import DatepickerField from "@/components/admin/fields/datepicker-field";
@@ -27,8 +27,8 @@ interface PosterEventDetailsFormProps {
   setReplaceEventPoster: (val: boolean) => void;
   eventName: string;
   setEventName: (val: string) => void;
-  organizationId: string;
-  setOrganizationId: (val: string) => void;
+  organizers: EventOrganizerValue[];
+  setOrganizers: (val: EventOrganizerValue[]) => void;
   seriesId: string;
   setSeriesId: (val: string) => void;
   parentEventId: string;
@@ -93,8 +93,8 @@ export function PosterEventDetailsForm({
   setReplaceEventPoster,
   eventName,
   setEventName,
-  organizationId,
-  setOrganizationId,
+  organizers,
+  setOrganizers,
   seriesId,
   setSeriesId,
   parentEventId,
@@ -331,20 +331,36 @@ export function PosterEventDetailsForm({
           />
         </div>
 
-        {/* Organization */}
+        {/* Organizer(s) */}
         <div className="space-y-1.5">
           <Label htmlFor="organization_id" className="text-neutral-300 text-sm">
-            Organization <span className="text-neutral-300">*</span>
+            Organizer(s) <span className="text-neutral-300">*</span>
           </Label>
-          <LeagueDropdown
-            id="organization_id"
-            value={organizationId}
-            onValueChange={(val: string) => {
-              setOrganizationId(val);
-              setSeriesId("");
-            }}
-            placeholder="Select organization"
-          />
+          {(() => {
+            const hasLockedExistingOrgs =
+              eventMode === "link" &&
+              Boolean(
+                (selectedExistingEvent?.organizers && selectedExistingEvent.organizers.length > 0) ||
+                  selectedExistingEvent?.organization_id
+              );
+            return (
+              <>
+                <div className={cn(hasLockedExistingOrgs && "pointer-events-none opacity-80")}>
+                  <OrganizationMultiDropdown
+                    id="organization_id"
+                    value={organizers}
+                    onValueChange={setOrganizers}
+                    placeholder="Select organizer(s)"
+                  />
+                </div>
+                {hasLockedExistingOrgs && (
+                  <p className="text-[11px] text-neutral-500">
+                    Existing organizers are preserved during non-destructive linking.
+                  </p>
+                )}
+              </>
+            );
+          })()}
         </div>
 
         {/* Date */}
@@ -421,7 +437,8 @@ export function PosterEventDetailsForm({
           <EventSeriesDropdown
             id="series_id"
             value={seriesId}
-            leagueId={organizationId}
+            leagueId={organizers[0]?.organization_id || ""}
+            leagueIds={organizers.map((o) => o.organization_id)}
             disabled={!!parentEventId}
             onValueChange={(val: string) => setSeriesId(val)}
           />

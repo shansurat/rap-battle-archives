@@ -5,6 +5,7 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Video, ChevronDown, ArrowUpDown, ArrowUp, ArrowDown, ExternalLink, Trophy, Play, Gavel, Check, Loader2 } from "@/components/ui/icons";
 import Image from "next/image";
 import { BattleRow, SortKey } from "@/types/admin";
+import { formatOrganizersLabel } from "@/lib/utils/event-organizers";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
   DropdownMenu,
@@ -121,34 +122,59 @@ type BattleSourceInfo = {
   viaChannel: boolean;
 };
 
-const getBattleSource = (battle: BattleRow): BattleSourceInfo | null => {
-  const org = battle.event?.organization || battle.organization;
-  if (org?.id) {
-    return {
+const getBattleSources = (battle: BattleRow): BattleSourceInfo[] => {
+  const resolvedOrganizers =
+    Array.isArray(battle.event?.organizers) && battle.event.organizers.length > 0
+      ? battle.event.organizers
+      : null;
+
+  if (resolvedOrganizers) {
+    return resolvedOrganizers.map((org) => ({
       kind: "league",
       key: `org:${org.id}`,
       id: org.id,
       name: org.name || "Unnamed League",
       slug: org.slug || null,
-      logoUrl: org.logo?.public_url || null,
-      viaChannel: !battle.event?.organization,
-    };
+      logoUrl: org.logoUrl || null,
+      viaChannel: false,
+    }));
+  }
+
+  const org = battle.event?.organization || battle.organization;
+  if (org?.id) {
+    return [
+      {
+        kind: "league",
+        key: `org:${org.id}`,
+        id: org.id,
+        name: org.name || "Unnamed League",
+        slug: org.slug || null,
+        logoUrl: org.logo?.public_url || null,
+        viaChannel: !battle.event?.organization,
+      },
+    ];
   }
 
   const ch = battle.source_channel;
   if (ch?.id) {
-    return {
-      kind: "channel",
-      key: `ch:${ch.id}`,
-      id: ch.id,
-      name: ch.title || "YouTube Channel",
-      slug: null,
-      logoUrl: ch.thumbnail_url || null,
-      viaChannel: true,
-    };
+    return [
+      {
+        kind: "channel",
+        key: `ch:${ch.id}`,
+        id: ch.id,
+        name: ch.title || "YouTube Channel",
+        slug: null,
+        logoUrl: ch.thumbnail_url || null,
+        viaChannel: true,
+      },
+    ];
   }
 
-  return null;
+  return [];
+};
+
+const getBattleSource = (battle: BattleRow): BattleSourceInfo | null => {
+  return getBattleSources(battle)[0] || null;
 };
 
 export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet, onUpdateBattleStatus }: BattlesTableProps) {
@@ -218,24 +244,30 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet, 
     let unassigned = 0;
 
     for (const battle of battles) {
-      const source = getBattleSource(battle);
-      if (!source) {
+      const sources = getBattleSources(battle);
+      if (sources.length === 0) {
         unassigned++;
         continue;
       }
 
-      const targetMap = source.kind === "league" ? leagues : channels;
-      const existing = targetMap.get(source.key);
-      if (existing) {
-        existing.count += 1;
-      } else {
-        targetMap.set(source.key, {
-          key: source.key,
-          id: source.id,
-          name: source.name,
-          logoUrl: source.logoUrl,
-          count: 1,
-        });
+      const seenKeys = new Set<string>();
+      for (const source of sources) {
+        if (seenKeys.has(source.key)) continue;
+        seenKeys.add(source.key);
+
+        const targetMap = source.kind === "league" ? leagues : channels;
+        const existing = targetMap.get(source.key);
+        if (existing) {
+          existing.count += 1;
+        } else {
+          targetMap.set(source.key, {
+            key: source.key,
+            id: source.id,
+            name: source.name,
+            logoUrl: source.logoUrl,
+            count: 1,
+          });
+        }
       }
     }
 
@@ -270,10 +302,10 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet, 
   let filteredBattles = battles;
 
   if (leagueFilter === "unassigned") {
-    filteredBattles = filteredBattles.filter((battle) => !getBattleSource(battle));
+    filteredBattles = filteredBattles.filter((battle) => getBattleSources(battle).length === 0);
   } else if (leagueFilter !== "all") {
-    filteredBattles = filteredBattles.filter(
-      (battle) => getBattleSource(battle)?.key === leagueFilter
+    filteredBattles = filteredBattles.filter((battle) =>
+      getBattleSources(battle).some((s) => s.key === leagueFilter)
     );
   }
 
@@ -288,11 +320,11 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet, 
   if (filter.trim() !== "") {
     const q = filter.toLowerCase();
     filteredBattles = filteredBattles.filter((battle) => {
-      const source = getBattleSource(battle);
+      const sources = getBattleSources(battle);
       return (
         (battle.visual_title && battle.visual_title.toLowerCase().includes(q)) ||
         (battle.slug && battle.slug.toLowerCase().includes(q)) ||
-        (source?.name && source.name.toLowerCase().includes(q)) ||
+        sources.some((s) => s.name && s.name.toLowerCase().includes(q)) ||
         (battle.event?.event_name && battle.event.event_name.toLowerCase().includes(q)) ||
         (battle.tournament?.name && battle.tournament.name.toLowerCase().includes(q)) ||
         (battle.event_date && (battle.event_date.toLowerCase().includes(q) || formatHumanReadableDate(battle.event_date).toLowerCase().includes(q))) ||
@@ -322,7 +354,10 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet, 
     }
     else if (sortBy === "event_name") { aVal = a.event?.event_name || ""; bVal = b.event?.event_name || ""; }
     else if (sortBy === "tournament_name") { aVal = a.tournament?.name || ""; bVal = b.tournament?.name || ""; }
-    else if (sortBy === "league_name") { aVal = getBattleSource(a)?.name || ""; bVal = getBattleSource(b)?.name || ""; }
+    else if (sortBy === "league_name") {
+      aVal = formatOrganizersLabel(getBattleSources(a));
+      bVal = formatOrganizersLabel(getBattleSources(b));
+    }
     else { aVal = a[sortBy as keyof BattleRow] ?? ""; bVal = b[sortBy as keyof BattleRow] ?? ""; }
 
     // Push empty string values (mostly missing standard columns) to the bottom safely
@@ -589,17 +624,21 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet, 
                       <div className="absolute inset-0 flex items-center gap-2 px-3 py-2">
                         {(() => {
                           const isLeagueSort = sortBy === "league_name";
-                          const source = getBattleSource(battle);
-                          const hasSource = !!source;
+                          const sources = getBattleSources(battle);
+                          const source = sources[0] || null;
+                          const hasSource = sources.length > 0;
                           const hasEvent = !!battle.event;
                           if (!hasSource && !hasEvent) return <div className="text-neutral-500">—</div>;
 
-                          const isChannelOnly = source?.kind === "channel";
-                          const mainText = isLeagueSort ? (source?.name || "—") : (battle.event?.event_name || "No Event");
-                          const subText = isLeagueSort ? (battle.event?.event_name || "No Event") : (source?.name || "—");
+                          const isChannelOnly = sources.length === 1 && source?.kind === "channel";
+                          const leagueSources = sources.filter((s) => s.kind === "league");
+                          const leagueLabel = sources.length > 1
+                            ? formatOrganizersLabel(sources)
+                            : (source?.name || "—");
+                          const mainText = isLeagueSort ? leagueLabel : (battle.event?.event_name || "No Event");
+                          const subText = isLeagueSort ? (battle.event?.event_name || "No Event") : leagueLabel;
 
                           // Links to open Edit sheet (only for real league orgs)
-                          const mainId = isLeagueSort && source?.kind === "league" ? source.id : null;
                           const mainSlug = isLeagueSort
                             ? (source?.kind === "league" ? source.slug : null)
                             : battle.event?.slug;
@@ -611,7 +650,25 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet, 
 
                           return (
                             <>
-                              {logoUrl ? (
+                              {sources.length > 1 ? (
+                                <div className="flex items-center -space-x-2 shrink-0">
+                                  {sources.slice(0, 3).map((src, idx) => (
+                                    <div
+                                      key={src.key}
+                                      style={{ zIndex: 10 - idx }}
+                                      className="relative w-7 h-7 rounded-none overflow-hidden border border-neutral-700 bg-neutral-800 flex items-center justify-center"
+                                    >
+                                      {src.logoUrl ? (
+                                        <Image src={src.logoUrl} alt={src.name} fill className="object-cover" />
+                                      ) : (
+                                        <span className="text-[9px] font-semibold uppercase text-neutral-400">
+                                          {src.name.charAt(0) || "E"}
+                                        </span>
+                                      )}
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : logoUrl ? (
                                 <div className="relative w-8 h-8 rounded-none overflow-hidden border border-neutral-700 bg-neutral-800 shrink-0">
                                   <Image
                                     src={logoUrl}
@@ -627,10 +684,20 @@ export function BattlesTable({ battles, isLoading, openEditSheet, openAddSheet, 
                                 </div>
                               )}
                               <div className="min-w-0 flex-1">
-                                {isLeagueSort && mainId ? (
-                                  <Link href={`?edit-organization=${mainId}&name=${encodeURIComponent(mainText)}`} className="block max-w-full truncate text-sm font-medium underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300" title={mainText}>
-                                    {mainText}
-                                  </Link>
+                                {isLeagueSort && leagueSources.length > 0 ? (
+                                  <div className="flex items-center gap-1 truncate text-sm font-medium" title={mainText}>
+                                    {leagueSources.map((orgSrc, idx) => (
+                                      <span key={orgSrc.id} className="inline-flex items-center gap-1 min-w-0">
+                                        {idx > 0 && <span className="text-neutral-500">×</span>}
+                                        <Link
+                                          href={`?edit-organization=${orgSrc.id}&name=${encodeURIComponent(orgSrc.name)}`}
+                                          className="truncate underline-offset-2 transition-colors group-hover:underline hover:text-neutral-300 focus-visible:text-neutral-300"
+                                        >
+                                          {orgSrc.name}
+                                        </Link>
+                                      </span>
+                                    ))}
+                                  </div>
                                 ) : (
                                   <div className="flex items-center gap-1.5 min-w-0">
                                     <span className="truncate text-sm font-medium text-neutral-200 group-hover:underline underline-offset-2">{mainText}</span>

@@ -1,3 +1,5 @@
+import type { EventOrganizerValue } from "@/components/admin/fields/organization-multi-dropdown";
+
 export type EventActionMode = "create" | "link";
 export type BattleActionMode = "create" | "link" | "skip";
 
@@ -8,6 +10,8 @@ export interface ExistingEventCandidate {
   date: string | null;
   year: number | null;
   organization_id: string | null;
+  organization_ids?: string[];
+  organizers?: EventOrganizerValue[];
   series_id: string | null;
   parent_event_id: string | null;
   venue_name: string | null;

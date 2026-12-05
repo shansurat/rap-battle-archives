@@ -117,6 +117,16 @@ export function useAdminBattles() {
     };
 
     const realtimeDebounceMap = new Map<string, NodeJS.Timeout>();
+    let fullRefreshTimer: NodeJS.Timeout | null = null;
+    const triggerFullRefresh = () => {
+      if (fullRefreshTimer) {
+        clearTimeout(fullRefreshTimer);
+      }
+      fullRefreshTimer = setTimeout(() => {
+        fullRefreshTimer = null;
+        mutate();
+      }, 250);
+    };
 
     const triggerRealtimeUpdate = (battleId: string, isDelete: boolean) => {
       const existingTimer = realtimeDebounceMap.get(battleId);
@@ -178,12 +188,29 @@ export function useAdminBattles() {
           }
         }
       )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "events" },
+        () => {
+          triggerFullRefresh();
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "event_organizations" },
+        () => {
+          triggerFullRefresh();
+        }
+      )
       .subscribe((status, err) => {
         console.log(`Realtime: Subscription status is ${status}`, err || "");
       });
 
     return () => {
       console.log("Realtime: Cleaning up battles subscription...");
+      if (fullRefreshTimer) {
+        clearTimeout(fullRefreshTimer);
+      }
       realtimeDebounceMap.forEach((timer) => clearTimeout(timer));
       realtimeDebounceMap.clear();
       supabase.removeChannel(channel);

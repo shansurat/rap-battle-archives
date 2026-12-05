@@ -577,7 +577,10 @@ export function useSelectedEmcees(emceeIds: string[], shouldFetch: boolean = tru
           ),
           battle_participants (
             battle:battle_id (
-              event:event_id (organization_id),
+              event:event_id (
+                organization_id,
+                event_organizations (organization_id)
+              ),
               tournament_battles (
                 tournament:tournament_id (organization_id)
               ),
@@ -603,7 +606,10 @@ export function useSelectedEmcees(emceeIds: string[], shouldFetch: boolean = tru
         } | null;
         battle_participants: Array<{
           battle: {
-            event: { organization_id: string | null } | null;
+            event: {
+              organization_id: string | null;
+              event_organizations?: Array<{ organization_id: string | null }> | null;
+            } | null;
             tournament_battles: Array<{ tournament: { organization_id: string | null } | null }> | null;
             division: { organization_id: string | null } | null;
           } | null;
@@ -623,6 +629,9 @@ export function useSelectedEmcees(emceeIds: string[], shouldFetch: boolean = tru
           const eventOrg = b.event?.organization_id;
           const divOrg = b.division?.organization_id;
           if (eventOrg) orgIds.add(eventOrg);
+          b.event?.event_organizations?.forEach((eo) => {
+            if (eo.organization_id) orgIds.add(eo.organization_id);
+          });
           if (divOrg) orgIds.add(divOrg);
           b.tournament_battles?.forEach((tb: any) => {
              if (tb.tournament?.organization_id) {

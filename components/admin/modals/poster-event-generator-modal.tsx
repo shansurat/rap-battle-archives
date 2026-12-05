@@ -321,8 +321,8 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                     setReplaceEventPoster={g.setReplaceEventPoster}
                     eventName={g.eventName}
                     setEventName={g.setEventName}
-                    organizationId={g.organizationId}
-                    setOrganizationId={g.setOrganizationId}
+                    organizers={g.organizers}
+                    setOrganizers={g.setOrganizers}
                     seriesId={g.seriesId}
                     setSeriesId={g.setSeriesId}
                     parentEventId={g.parentEventId}
@@ -395,6 +395,7 @@ export function PosterEventGeneratorModal(props: PosterEventGeneratorModalProps)
                     eventName={g.eventName}
                     parentSlug={g.slug}
                     parentOrgId={g.organizationId}
+                    parentOrganizers={g.organizers}
                     parentSeriesId={g.seriesId}
                     parentYear={g.year}
                     parentVenueName={g.venueName}

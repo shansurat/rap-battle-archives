@@ -8,7 +8,7 @@ import { Trash2, RefreshCw } from "lucide-react";
 import Compressor from "compressorjs";
 import { toast } from "sonner";
 import DatepickerField from "@/components/admin/fields/datepicker-field";
-import LeagueDropdown from "@/components/admin/fields/organization-dropdown";
+import OrganizationMultiDropdown, { type EventOrganizerValue } from "@/components/admin/fields/organization-multi-dropdown";
 import EventSeriesDropdown from "@/components/admin/fields/event-series-dropdown";
 import PublishedStatusDropdown from "@/components/admin/fields/published-status-dropdown";
 import { AdminImageDropzone } from "@/components/admin/forms/admin-image-dropzone";
@@ -23,6 +23,7 @@ interface PosterDayDetailsFormProps {
   eventName: string;
   parentSlug: string;
   parentOrgId: string;
+  parentOrganizers: EventOrganizerValue[];
   parentSeriesId: string;
   parentYear: number | "";
   parentVenueName: string;
@@ -47,6 +48,7 @@ export function PosterDayDetailsForm({
   eventName,
   parentSlug,
   parentOrgId,
+  parentOrganizers,
   parentSeriesId,
   parentYear,
   parentVenueName,
@@ -245,15 +247,15 @@ export function PosterDayDetailsForm({
           </p>
         </div>
 
-        {/* Organization */}
+        {/* Organizer(s) */}
         <div className="space-y-1.5">
           <Label htmlFor="sub_org_id" className="text-neutral-300 text-sm">
-            Organization <span className="text-neutral-300">*</span>
+            Organizer(s) <span className="text-neutral-300">*</span>
           </Label>
           <div className="pointer-events-none opacity-70">
-            <LeagueDropdown
+            <OrganizationMultiDropdown
               id="sub_org_id"
-              value={parentOrgId}
+              value={parentOrganizers}
               onValueChange={() => {}}
               placeholder="Inherited from parent event"
             />
@@ -311,6 +313,7 @@ export function PosterDayDetailsForm({
             id="sub_series_id"
             value={parentSeriesId}
             leagueId={parentOrgId}
+            leagueIds={parentOrganizers.map((o) => o.organization_id)}
             disabled
             onValueChange={() => {}}
           />

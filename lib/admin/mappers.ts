@@ -1,4 +1,5 @@
 import { BattleRow } from "@/types/admin";
+import { resolveEventOrganizers } from "@/lib/utils/event-organizers";
 
 export const battleSelectQuery = `
   id, slug, event_id, division_id, match_format, vocal_format, primary_language, is_promo, is_tryout, host_id, guest_host_name, name, status, winner, created_at, updated_at, poster_id,
@@ -12,6 +13,17 @@ export const battleSelectQuery = `
       name, 
       slug, 
       logo_image:logo_id(public_url)
+    ),
+    event_organizations(
+      organization_id,
+      is_primary,
+      sort_order,
+      organization:organizations(
+        id,
+        name,
+        slug,
+        logo_image:logo_id(public_url)
+      )
     )
   ),
   tournament_battles(stage, tournament_id, tournament:tournaments(id, name, slug, year)),
@@ -79,20 +91,30 @@ export function mapBattleRow(row: any): BattleRow {
     }
   }
 
+  const resolvedOrganizers = resolveEventOrganizers(eventRow);
+  const primaryOrganizer = resolvedOrganizers[0] || null;
+
   const leagueRowRaw = eventRow?.organization;
   const leagueRow = Array.isArray(leagueRowRaw) ? leagueRowRaw[0] : leagueRowRaw;
 
   const logoRowRaw = leagueRow?.logo_image;
   const logoRow = Array.isArray(logoRowRaw) ? logoRowRaw[0] : logoRowRaw;
 
-  const eventOrg = leagueRow
+  const eventOrg = primaryOrganizer
     ? {
-        id: leagueRow.id,
-        name: leagueRow.name,
-        slug: leagueRow.slug,
-        logo: logoRow ? { public_url: logoRow.public_url } : null,
+        id: primaryOrganizer.id,
+        name: primaryOrganizer.name,
+        slug: primaryOrganizer.slug,
+        logo: primaryOrganizer.logoUrl ? { public_url: primaryOrganizer.logoUrl } : null,
       }
-    : null;
+    : leagueRow
+      ? {
+          id: leagueRow.id,
+          name: leagueRow.name,
+          slug: leagueRow.slug,
+          logo: logoRow ? { public_url: logoRow.public_url } : null,
+        }
+      : null;
 
   // Fallback to linked YouTube channel's organization (and record primary channel details)
   let channelOrg: {
@@ -233,6 +255,7 @@ export function mapBattleRow(row: any): BattleRow {
       slug: eventRow.slug,
       date: eventRow.date,
       organization: eventOrg,
+      organizers: resolvedOrganizers,
     } : null,
     organization: resolvedOrg,
     source_channel: sourceChannel,

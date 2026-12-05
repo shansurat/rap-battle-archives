@@ -22,6 +22,7 @@ import {
   slugify,
   getStagedBattleTitle,
 } from "./types";
+import type { EventOrganizerValue } from "@/components/admin/fields/organization-multi-dropdown";
 
 interface UsePosterGeneratorProps {
   isOpen: boolean;
@@ -71,7 +72,11 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   const [slug, setSlug] = useState("");
   const [isCustomSlug, setIsCustomSlug] = useState(false);
 
-  const [organizationId, setOrganizationId] = useState("");
+  const [organizers, setOrganizers] = useState<EventOrganizerValue[]>([]);
+  const organizationId = useMemo(() => {
+    const primary = organizers.find((o) => o.is_primary);
+    return primary?.organization_id || organizers[0]?.organization_id || "";
+  }, [organizers]);
   const [seriesId, setSeriesId] = useState("");
   const [parentEventId, setParentEventId] = useState("");
   const [year, setYear] = useState<number | "">("");
@@ -184,7 +189,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     setEventName("");
     setSlug("");
     setIsCustomSlug(false);
-    setOrganizationId("");
+    setOrganizers([]);
     setSeriesId("");
     setParentEventId("");
     setYear("");
@@ -287,8 +292,21 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         return;
       }
 
-      const { extraction, matchedLeague, existingEventMatches: foundEvents, resolvedMatchups } =
+      const { extraction, matchedLeague, matchedLeagues, existingEventMatches: foundEvents, resolvedMatchups } =
         res.data;
+
+      const matchedOrgIds = Array.from(
+        new Set(
+          (matchedLeagues && matchedLeagues.length > 0 ? matchedLeagues : matchedLeague ? [matchedLeague] : [])
+            .map((m) => m.matched_league_id)
+            .filter((id): id is string => Boolean(id))
+        )
+      );
+      const extractedOrganizers: EventOrganizerValue[] = matchedOrgIds.map((id, idx) => ({
+        organization_id: id,
+        is_primary: matchedOrgIds.length === 1 && idx === 0,
+        sort_order: idx,
+      }));
 
       // Populate Event Details
       const rawName = extraction.event_name || "";
@@ -306,10 +324,14 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         setExistingEventId(topHighEvent.id);
         setSelectedExistingEvent(topHighEvent);
         setReplaceEventPoster(!topHighEvent.has_poster);
-        if (topHighEvent.organization_id) {
-          setOrganizationId(topHighEvent.organization_id);
-        } else if (matchedLeague?.matched_league_id) {
-          setOrganizationId(matchedLeague.matched_league_id);
+        if (Array.isArray(topHighEvent.organizers) && topHighEvent.organizers.length > 0) {
+          setOrganizers(topHighEvent.organizers);
+        } else if (topHighEvent.organization_id) {
+          setOrganizers([
+            { organization_id: topHighEvent.organization_id, is_primary: true, sort_order: 0 },
+          ]);
+        } else if (extractedOrganizers.length > 0) {
+          setOrganizers(extractedOrganizers);
         }
         if (topHighEvent.series_id) setSeriesId(topHighEvent.series_id);
         setVenueName(topHighEvent.venue_name || extraction.venue.venue_name || "");
@@ -323,9 +345,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         setExistingEventId("");
         setSelectedExistingEvent(null);
         setReplaceEventPoster(false);
-        if (matchedLeague?.matched_league_id) {
-          setOrganizationId(matchedLeague.matched_league_id);
-        }
+        setOrganizers(extractedOrganizers);
         setVenueName(extraction.venue.venue_name || "");
         setCity(extraction.venue.city || "");
       }
@@ -898,7 +918,11 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       setSlug(ev.slug);
       setIsCustomSlug(true);
     }
-    if (ev.organization_id) setOrganizationId(ev.organization_id);
+    if (Array.isArray(ev.organizers) && ev.organizers.length > 0) {
+      setOrganizers(ev.organizers);
+    } else if (ev.organization_id) {
+      setOrganizers([{ organization_id: ev.organization_id, is_primary: true, sort_order: 0 }]);
+    }
     if (ev.series_id) setSeriesId(ev.series_id);
     if (ev.venue_name && !venueName) setVenueName(ev.venue_name);
     if (ev.city && !city) setCity(ev.city);
@@ -1076,6 +1100,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         matchedEventIds,
         posterYear: year ? Number(year) : null,
         matchedLeagueId: organizationId || null,
+        matchedLeagueIds: organizers.map((o) => o.organization_id),
       });
 
       if (res.ok) {
@@ -1177,6 +1202,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         name: eventName.trim() || selectedExistingEvent?.event_name || "",
         slug: slug.trim() || slugify(eventName),
         organization_id: organizationId || null,
+        organizers,
         series_id: seriesId || null,
         parent_event_id: parentEventId || null,
         year: year ? Number(year) : null,
@@ -1343,6 +1369,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
 
       mutate("admin-events");
       mutate("admin-battles-v5");
+      mutate("dropdown-league-options");
+      mutate("admin-organizations");
 
       if (onSuccess) {
         onSuccess(res.data.parentEventId);
@@ -1489,7 +1517,8 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     isCustomSlug,
     setIsCustomSlug,
     organizationId,
-    setOrganizationId,
+    organizers,
+    setOrganizers,
     seriesId,
     setSeriesId,
     parentEventId,

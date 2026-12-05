@@ -5,6 +5,12 @@ import { revalidatePath, revalidateTag } from "next/cache";
 import Fuse from "fuse.js";
 import { extractEventFromPosterImage, PosterExtractionResult } from "@/lib/admin/poster-extractor";
 import {
+  EventOrganizerInput,
+  normalizeEventOrganizers,
+  resolveFallbackOrganizationId,
+  syncEventOrganizations,
+} from "@/lib/admin/event-organizations";
+import {
   createEmceeMatcher,
   matchEmcee,
   matchLeague,
@@ -47,6 +53,7 @@ export interface ResolvedMatchupItem {
 export interface AnalyzePosterResult {
   extraction: PosterExtractionResult;
   matchedLeague: ResolvedLeagueMatch | null;
+  matchedLeagues: ResolvedLeagueMatch[];
   existingEventMatches: ExistingEventCandidate[];
   resolvedMatchups: ResolvedMatchupItem[];
   stats: {
@@ -108,6 +115,7 @@ export interface BulkCreateEventPosterPayload {
     name: string;
     slug?: string | null;
     organization_id?: string | null;
+    organizers?: Array<{ organization_id: string; is_primary?: boolean; sort_order?: number }>;
     series_id?: string | null;
     parent_event_id?: string | null;
     year?: number | null;
@@ -206,6 +214,36 @@ const MATCH_REASON_PRIORITY: Record<ExistingBattleCandidate["match_reason"], num
   slug_match: 4,
 };
 
+function extractNormalizedEventOrganizers(ev: {
+  organization_id?: string | null;
+  event_organizations?: Array<{
+    organization_id?: string | null;
+    is_primary?: boolean | null;
+    sort_order?: number | null;
+  }> | null;
+} | null | undefined): EventOrganizerInput[] {
+  if (!ev) return [];
+  const rawRows = Array.isArray(ev.event_organizations)
+    ? ev.event_organizations.map((row) => ({
+        organization_id: row.organization_id,
+        is_primary: Boolean(row.is_primary),
+        sort_order: row.sort_order ?? 0,
+      }))
+    : [];
+  const normalized = normalizeEventOrganizers(rawRows);
+  if (normalized.length > 0) return normalized;
+  if (ev.organization_id) {
+    return [
+      {
+        organization_id: ev.organization_id,
+        is_primary: true,
+        sort_order: 0,
+      },
+    ];
+  }
+  return [];
+}
+
 async function matchExistingBattlesInDb(
   supabase: any,
   items: Array<{
@@ -218,6 +256,7 @@ async function matchExistingBattlesInDb(
     matchedEventIds: Set<string>;
     posterYear: number | null;
     matchedLeagueId: string | null;
+    matchedLeagueIds?: string[];
   }
 ): Promise<Map<string, ExistingBattleCandidate[]>> {
   const resultMap = new Map<string, ExistingBattleCandidate[]>();
@@ -299,7 +338,7 @@ async function matchExistingBattlesInDb(
       match_format,
       status,
       poster_id,
-      event:event_id(id, event_name, date, year, organization_id),
+      event:event_id(id, event_name, date, year, organization_id, event_organizations(organization_id)),
       battle_participants(emcee_id, team_side),
       battle_posters(id),
       battle_youtube_parts(id),
@@ -323,6 +362,16 @@ async function matchExistingBattlesInDb(
 
     const eventYear: number | null =
       ev?.year ?? (ev?.date ? new Date(ev.date).getFullYear() : null);
+    const orgIds = Array.from(
+      new Set<string>(
+        [
+          ev?.organization_id,
+          ...(Array.isArray(ev?.event_organizations)
+            ? ev.event_organizations.map((eo: any) => eo.organization_id)
+            : []),
+        ].filter(Boolean)
+      )
+    );
 
     return {
       row,
@@ -330,11 +379,21 @@ async function matchExistingBattlesInDb(
       tb,
       eventYear,
       orgId: ev?.organization_id || null,
+      orgIds,
       signature: computeLineupSignatureFromDbRows(participants),
       hasPoster: Boolean(row.poster_id) || posters.length > 0,
       hasVideo: videos.length > 0,
     };
   });
+
+  const targetLeagueIds = Array.from(
+    new Set<string>(
+      [
+        ...(context.matchedLeagueIds || []),
+        ...(context.matchedLeagueId ? [context.matchedLeagueId] : []),
+      ].filter(Boolean)
+    )
+  );
 
   // Match each staged item against prepared candidates
   for (const item of items) {
@@ -364,7 +423,9 @@ async function matchExistingBattlesInDb(
           context.posterYear &&
           c.eventYear &&
           Math.abs(c.eventYear - context.posterYear) <= 1 &&
-          (!context.matchedLeagueId || !c.orgId || c.orgId === context.matchedLeagueId)
+          (targetLeagueIds.length === 0 ||
+            c.orgIds.length === 0 ||
+            c.orgIds.some((id) => targetLeagueIds.includes(id)))
         ) {
           match_reason = "same_year_lineup";
           confidence = "high";
@@ -437,7 +498,7 @@ export async function analyzeEventPosterAction(
       supabase
         .from("events")
         .select(
-          "id, event_name, slug, date, year, organization_id, series_id, parent_event_id, poster_id, venue_name, address, city, country, google_maps_url, description, status"
+          "id, event_name, slug, date, year, organization_id, series_id, parent_event_id, poster_id, venue_name, address, city, country, google_maps_url, description, status, event_organizations(organization_id, is_primary, sort_order)"
         ),
     ]);
 
@@ -480,7 +541,26 @@ export async function analyzeEventPosterAction(
 
     // Create Matchers
     const emceeMatcher = createEmceeMatcher(emcees);
-    const matchedLeague = matchLeague(extraction.league_name, leagues);
+    const rawExtractedLeagues =
+      Array.isArray(extraction.league_names) && extraction.league_names.length > 0
+        ? extraction.league_names
+        : extraction.league_name
+          ? [extraction.league_name]
+          : [];
+    const matchedLeaguesRaw = rawExtractedLeagues
+      .map((name) => matchLeague(name, leagues))
+      .filter((m): m is ResolvedLeagueMatch => Boolean(m));
+    const seenLeagueIds = new Set<string>();
+    const matchedLeagues: ResolvedLeagueMatch[] = [];
+    for (const match of matchedLeaguesRaw) {
+      if (match.matched_league_id) {
+        if (seenLeagueIds.has(match.matched_league_id)) continue;
+        seenLeagueIds.add(match.matched_league_id);
+      }
+      matchedLeagues.push(match);
+    }
+    const matchedLeague = matchedLeagues[0] || null;
+    const matchedLeagueIds = Array.from(seenLeagueIds);
     const tournamentMatcher = new Fuse(tournaments, {
       keys: [{ name: "name", weight: 0.8 }, { name: "slug", weight: 0.2 }],
       threshold: 0.45,
@@ -502,33 +582,38 @@ export async function analyzeEventPosterAction(
     const toEventCandidate = (
       ev: any,
       confidence: "high" | "medium"
-    ): ExistingEventCandidate => ({
-      id: ev.id,
-      event_name: ev.event_name || "",
-      slug: ev.slug || "",
-      date: ev.date || null,
-      year: ev.year ?? (ev.date ? new Date(ev.date).getFullYear() : null),
-      organization_id: ev.organization_id || null,
-      series_id: ev.series_id || null,
-      parent_event_id: ev.parent_event_id || null,
-      venue_name: ev.venue_name || null,
-      address: ev.address || null,
-      city: ev.city || null,
-      country: ev.country || null,
-      google_maps_url: ev.google_maps_url || null,
-      description: ev.description || null,
-      status: ev.status || null,
-      has_poster: Boolean(ev.poster_id),
-      confidence,
-      child_events: allEvents
-        .filter((c) => c.parent_event_id === ev.id)
-        .map((c) => ({
-          id: c.id,
-          event_name: c.event_name || "",
-          slug: c.slug || "",
-          date: c.date || null,
-        })),
-    });
+    ): ExistingEventCandidate => {
+      const normalizedOrgs = extractNormalizedEventOrganizers(ev);
+      return {
+        id: ev.id,
+        event_name: ev.event_name || "",
+        slug: ev.slug || "",
+        date: ev.date || null,
+        year: ev.year ?? (ev.date ? new Date(ev.date).getFullYear() : null),
+        organization_id: ev.organization_id || null,
+        organization_ids: normalizedOrgs.map((o) => o.organization_id),
+        organizers: normalizedOrgs,
+        series_id: ev.series_id || null,
+        parent_event_id: ev.parent_event_id || null,
+        venue_name: ev.venue_name || null,
+        address: ev.address || null,
+        city: ev.city || null,
+        country: ev.country || null,
+        google_maps_url: ev.google_maps_url || null,
+        description: ev.description || null,
+        status: ev.status || null,
+        has_poster: Boolean(ev.poster_id),
+        confidence,
+        child_events: allEvents
+          .filter((c) => c.parent_event_id === ev.id)
+          .map((c) => ({
+            id: c.id,
+            event_name: c.event_name || "",
+            slug: c.slug || "",
+            date: c.date || null,
+          })),
+      };
+    };
 
     if (candidateEventSlug) {
       // 1. Exact slug match
@@ -557,10 +642,11 @@ export async function analyzeEventPosterAction(
 
         const evYear = ev.year ?? (ev.date ? new Date(ev.date).getFullYear() : null);
         const yearMatches = !posterYear || !evYear || Math.abs(evYear - posterYear) <= 1;
+        const evOrgIds = extractNormalizedEventOrganizers(ev).map((o) => o.organization_id);
         const leagueMatches =
-          !matchedLeague?.matched_league_id ||
-          !ev.organization_id ||
-          ev.organization_id === matchedLeague.matched_league_id;
+          matchedLeagueIds.length === 0 ||
+          evOrgIds.length === 0 ||
+          evOrgIds.some((id) => matchedLeagueIds.includes(id));
 
         const isHigh = (hit.score ?? 1) < 0.18 && yearMatches && leagueMatches;
         existingEventMatches.push(toEventCandidate(ev, isHigh ? "high" : "medium"));
@@ -680,6 +766,7 @@ export async function analyzeEventPosterAction(
         matchedEventIds,
         posterYear,
         matchedLeagueId: matchedLeague?.matched_league_id || null,
+        matchedLeagueIds,
       }
     );
 
@@ -698,6 +785,7 @@ export async function analyzeEventPosterAction(
       data: {
         extraction,
         matchedLeague,
+        matchedLeagues,
         existingEventMatches: topEventMatches,
         resolvedMatchups,
         stats: {
@@ -725,6 +813,7 @@ export async function findMatchingBattlesAction(params: {
   matchedEventIds?: string[];
   posterYear?: number | null;
   matchedLeagueId?: string | null;
+  matchedLeagueIds?: string[];
 }): Promise<{ ok: true; candidates: ExistingBattleCandidate[] } | { ok: false; error: string }> {
   try {
     const supabase = await createClient();
@@ -742,6 +831,7 @@ export async function findMatchingBattlesAction(params: {
         matchedEventIds: new Set(params.matchedEventIds || []),
         posterYear: params.posterYear ?? null,
         matchedLeagueId: params.matchedLeagueId ?? null,
+        matchedLeagueIds: params.matchedLeagueIds ?? [],
       }
     );
     return { ok: true, candidates: map.get("single") || [] };
@@ -764,7 +854,7 @@ export async function getExistingEventDetailsAction(
       supabase
         .from("events")
         .select(
-          "id, event_name, slug, date, year, organization_id, series_id, parent_event_id, poster_id, venue_name, address, city, country, google_maps_url, description, status"
+          "id, event_name, slug, date, year, organization_id, series_id, parent_event_id, poster_id, venue_name, address, city, country, google_maps_url, description, status, event_organizations(organization_id, is_primary, sort_order)"
         )
         .eq("id", eventId)
         .single(),
@@ -778,6 +868,8 @@ export async function getExistingEventDetailsAction(
       return { ok: false, error: evErr?.message || "Event not found." };
     }
 
+    const normalizedOrgs = extractNormalizedEventOrganizers(ev as any);
+
     return {
       ok: true,
       data: {
@@ -787,6 +879,8 @@ export async function getExistingEventDetailsAction(
         date: ev.date || null,
         year: ev.year ?? (ev.date ? new Date(ev.date).getFullYear() : null),
         organization_id: ev.organization_id || null,
+        organization_ids: normalizedOrgs.map((o) => o.organization_id),
+        organizers: normalizedOrgs,
         series_id: ev.series_id || null,
         parent_event_id: ev.parent_event_id || null,
         venue_name: ev.venue_name || null,
@@ -1002,19 +1096,28 @@ export async function bulkCreateEventFromPosterAction(
       }
     }
 
-    // 1. Determine base slug
+    // 1. Determine base slug & organizers
     const baseSlug = event.slug?.trim() ? slugify(event.slug) : slugify(event.name || "event");
+    const inputOrganizers = normalizeEventOrganizers(
+      Array.isArray(event.organizers) && event.organizers.length > 0
+        ? event.organizers
+        : event.organization_id
+          ? [{ organization_id: event.organization_id, is_primary: true, sort_order: 0 }]
+          : []
+    );
+    const fallbackOrganizationId = resolveFallbackOrganizationId(inputOrganizers);
 
     // 2. Create or Link Parent Event
     let parentEventId: string;
     let existingParentEvent: any = null;
+    let effectiveParentOrganizers: EventOrganizerInput[] = inputOrganizers;
     let eventAction: "created" | "linked" = "created";
 
     if (eventMode === "link" && event.existing_event_id) {
       const { data: foundEvent, error: foundErr } = await supabase
         .from("events")
         .select(
-          "id, event_name, slug, organization_id, series_id, venue_name, city, address, country, google_maps_url, description, year, date, poster_id, logo_id"
+          "id, event_name, slug, organization_id, series_id, venue_name, city, address, country, google_maps_url, description, year, date, poster_id, logo_id, event_organizations(organization_id, is_primary, sort_order)"
         )
         .eq("id", event.existing_event_id)
         .single();
@@ -1030,10 +1133,13 @@ export async function bulkCreateEventFromPosterAction(
       existingParentEvent = foundEvent;
       eventAction = "linked";
 
+      const existingOrgs = extractNormalizedEventOrganizers(foundEvent as any);
+      effectiveParentOrganizers = existingOrgs.length > 0 ? existingOrgs : inputOrganizers;
+
       // Non-destructive fill of blank metadata fields on the existing event
       const nonDestructiveEventUpdates: Record<string, any> = {};
-      if (!foundEvent.organization_id && event.organization_id) {
-        nonDestructiveEventUpdates.organization_id = event.organization_id;
+      if (existingOrgs.length === 0 && fallbackOrganizationId) {
+        nonDestructiveEventUpdates.organization_id = fallbackOrganizationId;
       }
       if (!foundEvent.series_id && event.series_id) {
         nonDestructiveEventUpdates.series_id = event.series_id;
@@ -1069,6 +1175,13 @@ export async function bulkCreateEventFromPosterAction(
           .update(nonDestructiveEventUpdates)
           .eq("id", parentEventId);
       }
+
+      if (existingOrgs.length === 0 && inputOrganizers.length > 0) {
+        const syncRes = await syncEventOrganizations(supabase, parentEventId, inputOrganizers);
+        if (!syncRes.ok) {
+          console.warn("Failed to backfill event_organizations on linked event:", syncRes.error);
+        }
+      }
     } else {
       // Friendly check for duplicate event slug before attempting insert
       const { data: slugConflict } = await supabase
@@ -1087,7 +1200,7 @@ export async function bulkCreateEventFromPosterAction(
       const parentEventPayload = {
         event_name: event.name.trim(),
         slug: baseSlug,
-        organization_id: event.organization_id || null,
+        organization_id: fallbackOrganizationId,
         series_id: event.series_id || null,
         venue_name: event.venue_name || null,
         city: event.city || null,
@@ -1117,6 +1230,13 @@ export async function bulkCreateEventFromPosterAction(
       }
 
       parentEventId = parentEvent.id;
+
+      if (inputOrganizers.length > 0) {
+        const syncRes = await syncEventOrganizations(supabase, parentEventId, inputOrganizers);
+        if (!syncRes.ok) {
+          console.warn("Failed to sync parent event_organizations:", syncRes.error);
+        }
+      }
     }
 
     const effectiveEventName = existingParentEvent?.event_name || event.name.trim();
@@ -1264,13 +1384,16 @@ export async function bulkCreateEventFromPosterAction(
           }
         }
 
+        const childOrganizers = effectiveParentOrganizers;
+        const childFallbackOrgId = resolveFallbackOrganizationId(childOrganizers);
+
         const { data: childEvent, error: childErr } = await supabase
           .from("events")
           .insert([
             {
               event_name: childName,
               slug: childSlug,
-              organization_id: event.organization_id || existingParentEvent?.organization_id || null,
+              organization_id: childFallbackOrgId || existingParentEvent?.organization_id || null,
               venue_name: day.venue_name?.trim() || null,
               city: day.city?.trim() || null,
               address: day.address?.trim() || null,
@@ -1296,6 +1419,12 @@ export async function bulkCreateEventFromPosterAction(
           console.error(`Failed to create child event for ${day.day_label}:`, childErr);
         } else if (childEvent) {
           dayEventIdMap[cleanDayKey] = childEvent.id;
+          if (childOrganizers.length > 0) {
+            const childSyncRes = await syncEventOrganizations(supabase, childEvent.id, childOrganizers);
+            if (!childSyncRes.ok) {
+              console.warn(`Failed to sync child event_organizations for ${day.day_label}:`, childSyncRes.error);
+            }
+          }
         }
       }
     }
@@ -1602,7 +1731,11 @@ export async function bulkCreateEventFromPosterAction(
       } catch {}
     }
 
-    // Revalidate paths
+    // Revalidate paths and cache tags
+    try {
+      revalidateTag("events", {});
+      revalidateTag("battles", {});
+    } catch {}
     revalidatePath("/admin/events");
     revalidatePath("/admin/battles");
 

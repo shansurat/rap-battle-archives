@@ -43,6 +43,14 @@ export type BattleRow = {
         public_url: string;
       } | null;
     } | null;
+    organizers?: Array<{
+      id: string;
+      name: string;
+      slug: string | null;
+      logoUrl: string | null;
+      isPrimary: boolean;
+      sortOrder: number;
+    }>;
   } | null;
   /** Resolved league: prefers event.organization, falls back to linked YouTube channel's organization */
   organization?: {

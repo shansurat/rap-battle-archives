@@ -260,7 +260,7 @@ export function BattleSheetManager() {
       setInitialData(mappedData);
       setEditName(mappedData.name || mappedData.visual_title || "");
       setEditSlug(mappedData.slug || "");
-      setEditLogoPreview(mappedData.event?.organization?.logo?.public_url || null);
+      setEditLogoPreview(mappedData.event?.organizers?.[0]?.logoUrl || mappedData.event?.organization?.logo?.public_url || null);
     }
     setIsBattleLoading(false);
   }, []);
@@ -526,7 +526,7 @@ export function BattleSheetManager() {
                           setInitialData(updatedBattle);
                           setEditName(updatedBattle.name || updatedBattle.visual_title || "");
                           setEditSlug(updatedBattle.slug || "");
-                          setEditLogoPreview(updatedBattle.event?.organization?.logo?.public_url || null);
+                          setEditLogoPreview(updatedBattle.event?.organizers?.[0]?.logoUrl || updatedBattle.event?.organization?.logo?.public_url || null);
                         } else if (editId) {
                           await fetchBattle(editId);
                         }

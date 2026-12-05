@@ -7,6 +7,7 @@ import Image from "next/image";
 import { Check, ChevronDown, X } from "@/components/ui/icons";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { resolveEventOrganizers, formatOrganizersLabel } from "@/lib/utils/event-organizers";
 import {
   Command,
   CommandEmpty,
@@ -334,7 +335,8 @@ export function useEventOptions() {
             venue_name,
             parent_event_id,
             logo:images!events_logo_id_fkey(public_url, alt_text),
-            organization:organizations!events_organization_id_fkey(name)
+            organization:organizations!events_organization_id_fkey(name),
+            event_organizations(organization_id, is_primary, sort_order, organization:organization_id(id, name))
           `)
           .order("date", { ascending: false, nullsFirst: false })
           .limit(10000);
@@ -409,22 +411,29 @@ export function useEventOptions() {
         }
       }
 
-      return eventsRes.data.map((event: any) => ({
-        id: event.id,
-        event_name: event.event_name,
-        date: event.date,
-        venue_name: event.venue_name,
-        parent_event_id: event.parent_event_id,
-        organization_name: event.organization?.name || null,
-        logo_url: Array.isArray(event.logo)
-          ? event.logo[0]?.public_url || null
-          : event.logo?.public_url || null,
-        logo_alt_text: Array.isArray(event.logo)
-          ? event.logo[0]?.alt_text || null
-          : event.logo?.alt_text || null,
-        battle_count: battleCounts.get(event.id) || 0,
-        child_event_count: childrenCounts.get(event.id) || 0,
-      })) as EventOption[];
+      return eventsRes.data.map((event: any) => {
+        const organizers = resolveEventOrganizers(event);
+        const orgLabel =
+          organizers.length > 0
+            ? formatOrganizersLabel(organizers)
+            : event.organization?.name || null;
+        return {
+          id: event.id,
+          event_name: event.event_name,
+          date: event.date,
+          venue_name: event.venue_name,
+          parent_event_id: event.parent_event_id,
+          organization_name: orgLabel,
+          logo_url: Array.isArray(event.logo)
+            ? event.logo[0]?.public_url || null
+            : event.logo?.public_url || null,
+          logo_alt_text: Array.isArray(event.logo)
+            ? event.logo[0]?.alt_text || null
+            : event.logo?.alt_text || null,
+          battle_count: battleCounts.get(event.id) || 0,
+          child_event_count: childrenCounts.get(event.id) || 0,
+        };
+      }) as EventOption[];
     },
     { revalidateOnFocus: false, dedupingInterval: 300000 }
   );
@@ -440,6 +449,13 @@ export function useEventOptions() {
         { event: "*", schema: "public", table: "events" },
         (payload) => {
           console.log("Realtime: Event table change received in dropdown:", payload);
+          mutate();
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "event_organizations" },
+        () => {
           mutate();
         }
       )

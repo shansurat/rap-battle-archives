@@ -30,6 +30,7 @@ export interface ExtractedEventDate {
 
 export interface PosterExtractionResult {
   league_name: string | null;
+  league_names: string[];
   event_name: string;
   is_multi_day: boolean;
   dates: ExtractedEventDate[];
@@ -41,6 +42,35 @@ export interface PosterExtractionResult {
   matchups: PosterMatchup[];
   guest_performers: string[];
   hosts: string[];
+}
+
+function normalizeExtractedLeagueNames(rawLeagueNames: unknown, rawLeagueName: unknown): string[] {
+  const rawList: string[] = [];
+  if (Array.isArray(rawLeagueNames)) {
+    for (const item of rawLeagueNames) {
+      if (typeof item === "string" && item.trim()) {
+        rawList.push(item.trim());
+      }
+    }
+  }
+  if (rawList.length === 0 && typeof rawLeagueName === "string" && rawLeagueName.trim()) {
+    rawList.push(rawLeagueName.trim());
+  }
+
+  const seen = new Set<string>();
+  const result: string[] = [];
+  for (const entry of rawList) {
+    const parts = entry.split(/\s*\u00d7\s*|\s+x\s+/i);
+    for (const part of parts) {
+      const cleaned = part.trim();
+      if (!cleaned) continue;
+      const key = cleaned.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(cleaned);
+    }
+  }
+  return result;
 }
 
 function parseGeminiJson(text: string): any {
@@ -71,8 +101,9 @@ You are an expert archivist and historian for battle rap leagues, specializing i
 Analyze this uploaded rap battle event poster image in detail. Extract structured event data, dates, venue information, and the full battle fight card (matchups).
 
 CRITICAL INSTRUCTIONS & DOMAIN RULES:
-1. EVENT & LEAGUE:
-   - Identify the battle league (e.g. "FlipTop", "PSP", "Sunugan", "Motus", "Bahay Katay", "Pulo").
+1. EVENT & LEAGUE(S):
+   - Identify all organizing battle league(s) shown on the poster (e.g. "FlipTop", "PSP", "Sunugan", "Motus", "Bahay Katay", "Pulo").
+   - If the event is co-organized / crossover (e.g. "FlipTop x Sunugan", "PSP × Motus"), list ALL organizing leagues in left-to-right / billing order in "league_names" (e.g. ["FlipTop", "Sunugan"]), and put the lead/first league in "league_name".
    - Identify the event title (e.g. "Ahon 14", "Bwelta Balentong 11", "Second Sight 12", "Zoning 17", "Gubat 12"). Do not include league name in the event_name if it is separate (e.g. just "Ahon 14").
 
 2. DATES & MULTI-DAY:
@@ -120,6 +151,7 @@ CRITICAL INSTRUCTIONS & DOMAIN RULES:
 Return a JSON object conforming exactly to this structure:
 {
   "league_name": "FlipTop",
+  "league_names": ["FlipTop"],
   "event_name": "Ahon 14",
   "is_multi_day": true,
   "dates": [
@@ -168,8 +200,10 @@ Return a JSON object conforming exactly to this structure:
     const parsed = parseGeminiJson(response.text());
 
     // Normalize and sanitize fields
+    const leagueNames = normalizeExtractedLeagueNames(parsed.league_names, parsed.league_name);
     return {
-      league_name: parsed.league_name || null,
+      league_name: leagueNames[0] || null,
+      league_names: leagueNames,
       event_name: (parsed.event_name || "").trim() || "Untitled Event",
       is_multi_day: Boolean(parsed.is_multi_day || (Array.isArray(parsed.dates) && parsed.dates.length > 1)),
       dates: Array.isArray(parsed.dates)
