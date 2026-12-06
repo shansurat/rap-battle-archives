@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/sheet";
 import EmceeForm from "@/components/admin/forms/emcee-form";
 import { createEmceeAction, updateEmceeAction, updateEmceeCrewsAction, deleteEmceeAction } from "@/app/admin/emcees/actions";
+import { invalidateEmceeOptionsCache } from "@/lib/utils/emcee-search";
 import { SquareUser, Loader2, FileText, Users, Swords, ExternalLink, Trash2 } from "@/components/ui/icons";
 import Link from "next/link";
 import Image from "next/image";
@@ -204,7 +205,7 @@ export function EmceeSheetManager() {
       const result = await deleteEmceeAction(editId);
       if (result.ok) {
         mutate("admin-emcees");
-        mutate("dropdown-emcee-options");
+        invalidateEmceeOptionsCache(mutate);
         closeSheet();
       } else {
         setCrewsError(result.error);
@@ -346,6 +347,8 @@ export function EmceeSheetManager() {
         return;
       }
       mutate("admin-emcees");
+      invalidateEmceeOptionsCache(mutate);
+      if (editId) mutate(`selected-emcee-${editId}`);
     } catch (err) {
       setCrewsError(err instanceof Error ? err.message : "Unable to update crew memberships.");
     } finally {
@@ -393,6 +396,7 @@ export function EmceeSheetManager() {
                   const res = await createEmceeAction(formData);
                   if (res.ok) {
                     mutate("admin-emcees");
+                    invalidateEmceeOptionsCache(mutate);
                     closeSheet();
                   }
                   return res;
@@ -524,7 +528,11 @@ export function EmceeSheetManager() {
                     key={initialData.id}
                     action={async (formData) => {
                       const res = await updateEmceeAction(formData);
-                      if (res.ok) mutate("admin-emcees");
+                      if (res.ok) {
+                        mutate("admin-emcees");
+                        invalidateEmceeOptionsCache(mutate);
+                        mutate(`selected-emcee-${initialData.id}`);
+                      }
                       return res;
                     }}
                     mode="edit"

@@ -1,11 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Image from "next/image";
 import { useDebounce } from "use-debounce";
 import { Plus, X, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Check } from "@/components/ui/icons";
+import {
+  filterAndRankEmceeOptions,
+  getMatchedEmceeAlias,
+} from "@/lib/utils/emcee-search";
 import {
   Dialog,
   DialogContent,
@@ -19,7 +23,7 @@ import {
 } from "@/components/admin/fields/emcee-dropdown";
 
 const avatarColors = [
-  "bg-white text-black/25 text-purple-100",
+  "bg-purple-600/25 text-purple-100",
   "bg-orange-600/25 text-orange-100",
   "bg-amber-600/25 text-amber-100",
   "bg-emerald-600/25 text-emerald-100",
@@ -60,11 +64,25 @@ export function FavoriteEmceeSlot({ value, onValueChange, disabledIds }: Favorit
   const [debouncedSearch] = useDebounce(search, 250);
 
   const { data: selectedEmceeData } = useSelectedEmcee(value, !!value);
-  const { data, isLoading: internalLoading } = useEmceeOptions(debouncedSearch, open && debouncedSearch.trim().length > 0);
+  const hasDebouncedQuery = debouncedSearch.trim().length > 0;
+  const {
+    data,
+    isLoading: internalLoading,
+    isValidating,
+  } = useEmceeOptions(debouncedSearch, open && hasDebouncedQuery, {
+    publishedOnly: true,
+    limit: 20,
+  });
 
-  const internalEmceeOptions = data?.emcees || [];
-  const displayOptions = internalEmceeOptions.slice(0, 5);
-  const isSearching = search.trim() !== debouncedSearch.trim() || internalLoading;
+  const rankedOptions = useMemo(() => {
+    if (!search.trim()) return [];
+    return filterAndRankEmceeOptions(data?.emcees || [], search);
+  }, [data?.emcees, search]);
+
+  const displayOptions = rankedOptions.slice(0, 12);
+  const isSearching =
+    search.trim() !== debouncedSearch.trim() ||
+    (hasDebouncedQuery && (internalLoading || isValidating));
 
   const selectedEmcee = selectedEmceeData || null;
 
@@ -139,7 +157,7 @@ export function FavoriteEmceeSlot({ value, onValueChange, disabledIds }: Favorit
       </div>
 
       <Dialog open={open} onOpenChange={setOpen}>
-        <DialogContent 
+        <DialogContent
           className="bg-neutral-950 border-neutral-800 text-white max-w-[450px] p-6 [&>button]:right-6 [&>button]:top-6 data-[state=open]:slide-in-from-left-1/2 data-[state=open]:slide-in-from-top-1/2 data-[state=closed]:slide-out-to-left-1/2 data-[state=closed]:slide-out-to-top-1/2 data-[state=open]:zoom-in-[105%] data-[state=closed]:zoom-out-[105%] data-[state=open]:fade-in-0 data-[state=closed]:fade-out-0 transition-all duration-200 ease-out gap-0"
         >
           <DialogHeader className="mb-6">
@@ -147,20 +165,25 @@ export function FavoriteEmceeSlot({ value, onValueChange, disabledIds }: Favorit
               Pick a Favorite Emcee
             </DialogTitle>
           </DialogHeader>
-          
+
           <div className="flex flex-col mb-4">
             <label className="text-sm font-medium text-white mb-2">Name of Emcee</label>
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              className="h-10 border-neutral-800 bg-neutral-900 text-white focus-visible:ring-1 focus-visible:ring-neutral-700 w-full rounded-md px-3"
-              autoFocus
-              spellCheck={false}
-            />
+            <div className="relative">
+              <Input
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="h-10 border-neutral-800 bg-neutral-900 text-white focus-visible:ring-1 focus-visible:ring-neutral-700 w-full rounded-md px-3 pr-9"
+                autoFocus
+                spellCheck={false}
+              />
+              {isSearching && (
+                <Loader2 className="h-4 w-4 animate-spin text-neutral-400 absolute right-3 top-1/2 -translate-y-1/2" />
+              )}
+            </div>
           </div>
 
           <div className="-mx-6 -mb-2">
-            {debouncedSearch.length === 0 ? (
+            {search.trim().length === 0 ? (
               <div className="py-8 flex items-center justify-center text-sm text-neutral-400">
                 Type an emcee name to search...
               </div>
@@ -174,56 +197,64 @@ export function FavoriteEmceeSlot({ value, onValueChange, disabledIds }: Favorit
                 No emcees found.
               </div>
             ) : (
-              <div className="flex flex-col">
+              <div className="flex flex-col max-h-[320px] overflow-y-auto">
                 {displayOptions.map((emcee) => {
                   const isSelected = value === emcee.id;
                   const isAlreadyPicked = disabledIds?.includes(emcee.id) && !isSelected;
-                  
+                  const matchedAlias = getMatchedEmceeAlias(emcee, search);
+
                   return (
-                  <button
-                    key={emcee.id}
-                    type="button"
-                    disabled={isAlreadyPicked}
-                    onClick={() => {
-                      if (isAlreadyPicked) return;
-                      onValueChange(emcee.id);
-                      setOpen(false);
-                    }}
-                    className={cn(
-                      "flex items-center gap-3 w-full px-6 py-2 rounded-none hover:bg-neutral-900 transition-colors text-left",
-                      isSelected && "bg-neutral-900",
-                      isAlreadyPicked && "opacity-50 cursor-not-allowed hover:bg-transparent"
-                    )}
-                  >
-                    {emcee.avatar_url ? (
-                      <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-sm bg-transparent">
-                        <Image
-                          src={emcee.avatar_url}
-                          alt={emcee.avatar_alt_text || emceeDisplayName(emcee)}
-                          fill
-                          className="object-cover"
-                        />
+                    <button
+                      key={emcee.id}
+                      type="button"
+                      disabled={isAlreadyPicked}
+                      onClick={() => {
+                        if (isAlreadyPicked) return;
+                        onValueChange(emcee.id);
+                        setOpen(false);
+                      }}
+                      className={cn(
+                        "flex items-center gap-3 w-full px-6 py-2 rounded-none hover:bg-neutral-900 transition-colors text-left",
+                        isSelected && "bg-neutral-900",
+                        isAlreadyPicked && "opacity-50 cursor-not-allowed hover:bg-transparent"
+                      )}
+                    >
+                      {emcee.avatar_url ? (
+                        <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-sm bg-transparent">
+                          <Image
+                            src={emcee.avatar_url}
+                            alt={emcee.avatar_alt_text || emceeDisplayName(emcee)}
+                            fill
+                            className="object-cover"
+                          />
+                        </div>
+                      ) : (
+                        <div
+                          className={cn(
+                            "flex h-12 w-12 shrink-0 items-center justify-center rounded-sm text-sm font-bold",
+                            getFallbackClasses(emcee.stage_name || emcee.real_name || emcee.id)
+                          )}
+                        >
+                          {getInitial(emcee.stage_name || emcee.real_name || "E")}
+                        </div>
+                      )}
+                      <div className="flex flex-col min-w-0 flex-1 py-1">
+                        <span className="truncate text-base font-bold text-neutral-100 leading-tight">
+                          {emceeDisplayName(emcee)}
+                        </span>
+                        <span className="text-sm text-neutral-400 mt-0.5 truncate">
+                          {isAlreadyPicked
+                            ? "Already selected"
+                            : [
+                                `${emcee.battle_count} ${emcee.battle_count === 1 ? "battle" : "battles"}`,
+                                matchedAlias && `aka ${matchedAlias}`,
+                              ]
+                                .filter(Boolean)
+                                .join(" · ")}
+                        </span>
                       </div>
-                    ) : (
-                      <div
-                        className={cn(
-                          "flex h-12 w-12 shrink-0 items-center justify-center rounded-sm text-sm font-bold",
-                          getFallbackClasses(emcee.stage_name || emcee.real_name || emcee.id)
-                        )}
-                      >
-                        {getInitial(emcee.stage_name || emcee.real_name || "E")}
-                      </div>
-                    )}
-                    <div className="flex flex-col min-w-0 flex-1 py-1">
-                      <span className="truncate text-base font-bold text-neutral-100 leading-tight">
-                        {emceeDisplayName(emcee)}
-                      </span>
-                      <span className="text-sm text-neutral-400 mt-0.5">
-                        {isAlreadyPicked ? "Already selected" : `${emcee.battle_count} ${emcee.battle_count === 1 ? "battle" : "battles"}`}
-                      </span>
-                    </div>
-                    {isSelected && <Check className="h-4 w-4 text-white ml-auto" />}
-                  </button>
+                      {isSelected && <Check className="h-4 w-4 text-white ml-auto" />}
+                    </button>
                   );
                 })}
               </div>

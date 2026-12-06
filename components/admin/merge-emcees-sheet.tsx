@@ -11,6 +11,7 @@ import {
   SheetTitle,
 } from "@/components/ui/sheet";
 import EmceeDropdown, { useSelectedEmcee } from "@/components/admin/fields/emcee-dropdown";
+import { invalidateEmceeOptionsCache } from "@/lib/utils/emcee-search";
 import { mergeEmceesAction } from "@/app/admin/emcees/actions";
 import {
   ArrowRight,
@@ -87,7 +88,7 @@ export function MergeEmceesSheet() {
         // Refresh emcee and battle lists
         mutate("admin-emcees");
         mutate("admin-battles-v5");
-        mutate("dropdown-emcee-options");
+        invalidateEmceeOptionsCache(mutate);
       }
     } catch (err) {
       setError(err instanceof Error ? err.message : "An unexpected error occurred.");

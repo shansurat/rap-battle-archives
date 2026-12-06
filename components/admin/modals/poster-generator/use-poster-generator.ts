@@ -5,6 +5,7 @@ import Compressor from "compressorjs";
 import { toast } from "sonner";
 import { useSWRConfig } from "swr";
 import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
+import { invalidateEmceeOptionsCache } from "@/lib/utils/emcee-search";
 import {
   findMatchingBattlesAction,
   getExistingEventDetailsAction,
@@ -629,7 +630,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         })
       );
 
-      mutate("dropdown-emcee-options");
+      invalidateEmceeOptionsCache(mutate);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Error creating draft emcee.";
       toast.error(msg);

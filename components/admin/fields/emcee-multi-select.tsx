@@ -1,11 +1,14 @@
 "use client";
 
-import { createClient } from "@/lib/supabase/client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Image from "next/image";
-import { Check, ChevronDown, X, Search } from "@/components/ui/icons";
-import { Button } from "@/components/ui/button";
+import { Check, ChevronDown, Loader2 } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import {
+  EmceeOption,
+  filterAndRankEmceeOptions,
+  getMatchedEmceeAlias,
+} from "@/lib/utils/emcee-search";
 import {
   Command,
   CommandEmpty,
@@ -21,16 +24,7 @@ import {
 } from "@/components/ui/popover";
 import EmceeChip from "./emcee-chip";
 
-type EmceeOption = {
-  id: string;
-  stage_name: string | null;
-  real_name: string | null;
-  avatar_url?: string | null;
-  avatar_alt_text?: string | null;
-  battle_count: number;
-  organization_count: number;
-  crew_count: number;
-};
+const DEFAULT_MULTI_LIMIT = 30;
 
 type EmceeMultiSelectProps = {
   id?: string;
@@ -41,6 +35,11 @@ type EmceeMultiSelectProps = {
   triggerClassName?: string;
   options?: EmceeOption[];
   loading?: boolean;
+  isSearching?: boolean;
+  totalCount?: number;
+  hasMore?: boolean;
+  onLoadMore?: () => void;
+  onOpenChange?: (open: boolean) => void;
   side?: string;
   onSearchChange?: (search: string) => void;
 };
@@ -68,7 +67,7 @@ const emceeDisplayName = (emcee: { stage_name: string | null; real_name: string 
 };
 
 const avatarColors = [
-  "bg-white text-black/25 text-purple-100",
+  "bg-purple-600/25 text-purple-100",
   "bg-orange-600/25 text-orange-100",
   "bg-amber-600/25 text-amber-100",
   "bg-emerald-600/25 text-emerald-100",
@@ -99,89 +98,106 @@ export default function EmceeMultiSelect({
   triggerClassName,
   options = [],
   loading = false,
+  isSearching,
+  totalCount,
+  hasMore,
+  onLoadMore,
+  onOpenChange,
   side = "A",
   onSearchChange,
 }: EmceeMultiSelectProps) {
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState("");
+  const [localLimit, setLocalLimit] = useState(DEFAULT_MULTI_LIMIT);
+  const listRef = useRef<HTMLDivElement | null>(null);
 
   const sideColors = getSideColor(side);
+  const activeSearching = isSearching ?? loading;
 
   useEffect(() => {
     if (!open) {
       setSearch("");
+      setLocalLimit(DEFAULT_MULTI_LIMIT);
       if (onSearchChange) onSearchChange("");
     }
   }, [open, onSearchChange]);
 
-  const filteredOptions = useMemo(() => {
-    const query = search.trim().toLowerCase();
-    const filtered = options.filter(opt =>
-      !query ||
-      (opt.stage_name || "").toLowerCase().includes(query) ||
-      (opt.real_name || "").toLowerCase().includes(query)
-    );
+  const rankedMatches = useMemo(() => {
+    const hasQuery = Boolean(search.trim());
+    if (hasQuery) {
+      // During active search, sort strictly by relevance so selected substring matches
+      // never push an exact match down.
+      return filterAndRankEmceeOptions(options, search);
+    }
 
-    // Sort selected emcees to the top
-    return [...filtered].sort((a, b) => {
-      const aSelected = values.includes(a.id);
-      const bSelected = values.includes(b.id);
-      if (aSelected && !bSelected) return -1;
-      if (!aSelected && bSelected) return 1;
-      
-      if (query) {
-        const aName = (a.stage_name || "").toLowerCase();
-        const bName = (b.stage_name || "").toLowerCase();
-        
-        const aExact = aName === query;
-        const bExact = bName === query;
-        if (aExact && !bExact) return -1;
-        if (!aExact && bExact) return 1;
-        
-        const aStarts = aName.startsWith(query);
-        const bStarts = bName.startsWith(query);
-        if (aStarts && !bStarts) return -1;
-        if (!aStarts && bStarts) return 1;
-        
-        const aWordStarts = aName.includes(` ${query}`);
-        const bWordStarts = bName.includes(` ${query}`);
-        if (aWordStarts && !bWordStarts) return -1;
-        if (!aWordStarts && bWordStarts) return 1;
-        
-        return aName.localeCompare(bName);
-      }
-      
-      return 0;
-    }).slice(0, 7);
+    const selectedSet = new Set(values);
+    const selectedFirst = options.filter((opt) => selectedSet.has(opt.id));
+    const remaining = options.filter((opt) => !selectedSet.has(opt.id));
+    return [...selectedFirst, ...remaining];
   }, [options, search, values]);
 
+  const filteredOptions = useMemo(() => {
+    if (onLoadMore) {
+      return rankedMatches;
+    }
+    const effectiveLimit = search.trim()
+      ? localLimit
+      : Math.max(localLimit, values.length + 15);
+    return rankedMatches.slice(0, effectiveLimit);
+  }, [localLimit, onLoadMore, rankedMatches, search, values.length]);
+
+  const topOptionId = filteredOptions[0]?.id || null;
+  useEffect(() => {
+    if (open && listRef.current) {
+      listRef.current.scrollTop = 0;
+    }
+  }, [open, search, topOptionId]);
+
   const selectedEmcees = useMemo(() => {
-    return values.map(val => options.find(opt => opt.id === val)).filter(Boolean) as EmceeOption[];
+    return values.map((val) => options.find((opt) => opt.id === val)).filter(Boolean) as EmceeOption[];
   }, [values, options]);
 
   const toggleEmcee = (emceeId: string) => {
     if (values.includes(emceeId)) {
-      onValueChange(values.filter(id => id !== emceeId));
+      onValueChange(values.filter((existingId) => existingId !== emceeId));
     } else {
       onValueChange([...values, emceeId]);
     }
   };
 
+  const canLoadMore = onLoadMore
+    ? Boolean(hasMore) && !activeSearching
+    : rankedMatches.length > filteredOptions.length;
+
+  const remainingCount = onLoadMore
+    ? Math.max((totalCount ?? filteredOptions.length) - filteredOptions.length, 0)
+    : Math.max(rankedMatches.length - filteredOptions.length, 0);
+
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover
+      open={open}
+      onOpenChange={(nextOpen) => {
+        setOpen(nextOpen);
+        onOpenChange?.(nextOpen);
+      }}
+    >
       <PopoverTrigger asChild>
         <div
+          id={id}
           role="combobox"
           aria-expanded={open}
+          aria-controls={`${id}-listbox`}
           className={cn(
             "flex min-h-[44px] w-full items-center justify-between gap-2 rounded-none border border-neutral-800 bg-black px-3 py-2 text-sm transition-all hover:bg-neutral-900/50 cursor-pointer",
             disabled && "opacity-50 cursor-not-allowed",
-            triggerClassName
+            triggerClassName,
           )}
         >
           <div className="flex flex-wrap items-center gap-1.5 flex-1 min-w-0">
             {selectedEmcees.length === 0 ? (
-              <span className="text-neutral-500 font-medium">{loading ? "Loading emcees..." : placeholder}</span>
+              <span className="text-neutral-500 font-medium">
+                {loading && values.length > 0 ? "Loading emcees..." : placeholder}
+              </span>
             ) : (
               selectedEmcees.map((emcee) => (
                 <EmceeChip
@@ -207,104 +223,150 @@ export default function EmceeMultiSelect({
             value={search}
             onValueChange={(val) => {
               setSearch(val);
+              setLocalLimit(DEFAULT_MULTI_LIMIT);
               if (onSearchChange) onSearchChange(val);
             }}
             className="h-11 border-0 ring-0 focus:outline-none focus-visible:outline-none"
           />
           <CommandList
-            className="max-h-[240px] overflow-y-auto"
+            ref={listRef}
+            id={`${id}-listbox`}
+            className="max-h-[260px] overflow-y-auto"
             onWheel={(e) => e.stopPropagation()}
           >
-            <CommandEmpty className="py-8 text-center text-xs text-neutral-500 uppercase tracking-widest font-bold">
-              {loading ? "Loading database..." : "No emcees found"}
-            </CommandEmpty>
-            <CommandGroup className="[&_[cmdk-group-items]]:space-y-2 p-1">
-              {filteredOptions.map((emcee) => {
-                const isSelected = values.includes(emcee.id);
+            {activeSearching && filteredOptions.length === 0 ? (
+              <div className="py-8 flex flex-col items-center justify-center gap-2 text-xs text-neutral-500">
+                <Loader2 className="h-4 w-4 animate-spin text-neutral-300" />
+                <span>Searching database...</span>
+              </div>
+            ) : (
+              <>
+                {!activeSearching && (
+                  <CommandEmpty className="py-8 text-center text-xs text-neutral-500 uppercase tracking-widest font-bold">
+                    No emcees found
+                  </CommandEmpty>
+                )}
+                <CommandGroup className="[&_[cmdk-group-items]]:space-y-2 p-1">
+                  {filteredOptions.map((emcee) => {
+                    const isSelected = values.includes(emcee.id);
+                    const matchedAlias = getMatchedEmceeAlias(emcee, search);
+                    const nonPublishedStatus =
+                      emcee.status && emcee.status !== "published"
+                        ? emcee.status.toUpperCase()
+                        : null;
+                    const metaItems = [
+                      emcee.battle_count > 0 && formatCount(emcee.battle_count, "battle", "battles"),
+                      emcee.organization_count > 0 && formatCount(emcee.organization_count, "org", "orgs"),
+                      emcee.crew_count > 0 && formatCount(emcee.crew_count, "crew", "crews"),
+                      matchedAlias && `aka ${matchedAlias}`,
+                    ].filter(Boolean) as string[];
 
-                return (
-                  <CommandItem
-                    key={emcee.id}
-                    onSelect={() => toggleEmcee(emcee.id)}
-                    className={cn(
-                      "group flex items-start gap-3 p-3 rounded-none cursor-pointer transition-all duration-200",
-                      isSelected
-                        ? cn(sideColors.selected, "text-white data-[selected=true]:opacity-100",
-                          sideColors.selected.replace('bg-', 'data-[selected=true]:bg-'))
-                        : "data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white text-neutral-400"
-                    )}
-                  >
-                    <div className="flex flex-1 min-w-0 items-start gap-3">
-                      <div className="relative shrink-0">
-                        {emcee.avatar_url ? (
-                          <div className="relative h-10 w-10 overflow-hidden rounded-none ring-1 ring-neutral-800">
-                            <Image src={emcee.avatar_url} alt="" fill className="object-cover" />
-                          </div>
-                        ) : (
-                          <div className={cn(
-                            "h-10 w-10 flex items-center justify-center rounded-none text-[10px] font-bold ring-1 ring-neutral-800",
-                            getFallbackClasses(emcee.stage_name || emcee.id)
-                          )}>
-                            {getInitial(emcee.stage_name || "E")}
-                          </div>
+                    return (
+                      <CommandItem
+                        key={emcee.id}
+                        value={`${emceeDisplayName(emcee)}::${emcee.id}`}
+                        onSelect={() => toggleEmcee(emcee.id)}
+                        className={cn(
+                          "group flex items-start gap-3 p-3 rounded-none cursor-pointer transition-all duration-200",
+                          isSelected
+                            ? cn(
+                                sideColors.selected,
+                                "text-white data-[selected=true]:opacity-100",
+                                sideColors.selected.replace("bg-", "data-[selected=true]:bg-"),
+                              )
+                            : "data-[selected=true]:bg-neutral-900 data-[selected=true]:text-white text-neutral-400",
                         )}
-                      </div>
+                      >
+                        <div className="flex flex-1 min-w-0 items-start gap-3">
+                          <div className="relative shrink-0">
+                            {emcee.avatar_url ? (
+                              <div className="relative h-10 w-10 overflow-hidden rounded-none ring-1 ring-neutral-800">
+                                <Image src={emcee.avatar_url} alt="" fill className="object-cover" />
+                              </div>
+                            ) : (
+                              <div className={cn(
+                                "h-10 w-10 flex items-center justify-center rounded-none text-[10px] font-bold ring-1 ring-neutral-800",
+                                getFallbackClasses(emcee.stage_name || emcee.id),
+                              )}>
+                                {getInitial(emcee.stage_name || "E")}
+                              </div>
+                            )}
+                          </div>
 
-                      <div className="flex flex-col min-w-0 flex-1 pt-0.5">
-                        <div className="flex items-center gap-2">
-                          <span className={cn(
-                            "text-sm font-bold tracking-tight truncate",
-                            isSelected ? "text-white" : "group-data-[selected=true]:text-white text-neutral-100"
-                          )}>
-                            {emcee.stage_name}
-                          </span>
-                          {emcee.real_name && (
-                            <span className={cn(
-                              "text-[10px] truncate font-medium opacity-60",
-                              isSelected ? "text-neutral-300" : "group-data-[selected=true]:text-neutral-300 text-neutral-500"
+                          <div className="flex flex-col min-w-0 flex-1 pt-0.5">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className={cn(
+                                "text-sm font-bold tracking-tight truncate",
+                                isSelected ? "text-white" : "group-data-[selected=true]:text-white text-neutral-100",
+                              )}>
+                                {emcee.stage_name || emcee.real_name || "Unknown emcee"}
+                              </span>
+                              {emcee.real_name && (
+                                <span className={cn(
+                                  "text-[10px] truncate font-medium opacity-60",
+                                  isSelected ? "text-neutral-300" : "group-data-[selected=true]:text-neutral-300 text-neutral-500",
+                                )}>
+                                  {emcee.real_name}
+                                </span>
+                              )}
+                              {nonPublishedStatus && (
+                                <span className="shrink-0 px-1 py-0.2 text-[9px] font-mono uppercase tracking-wider border border-neutral-700 bg-neutral-900 text-neutral-400">
+                                  {nonPublishedStatus}
+                                </span>
+                              )}
+                            </div>
+                            <div className={cn(
+                              "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-medium mt-1",
+                              isSelected ? "text-neutral-400" : "group-data-[selected=true]:text-neutral-400 text-neutral-500",
                             )}>
-                              {emcee.real_name}
-                            </span>
+                              {metaItems.map((stat, i) => (
+                                <div key={i} className="flex items-center gap-2">
+                                  <span>{stat}</span>
+                                  {i < metaItems.length - 1 && (
+                                    <span className={cn(
+                                      "font-black opacity-30",
+                                      isSelected ? "text-neutral-500" : "group-data-[selected=true]:text-neutral-500 text-neutral-600",
+                                    )}>·</span>
+                                  )}
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+
+                          {isSelected && (
+                            <div className="pt-2 pr-1">
+                              <Check className={cn("h-4 w-4", sideColors.check)} />
+                            </div>
                           )}
                         </div>
-                        <div className={cn(
-                          "flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[10px] font-medium mt-1",
-                          isSelected ? "text-neutral-400" : "group-data-[selected=true]:text-neutral-400 text-neutral-500"
-                        )}>
-                          {[
-                            emcee.battle_count > 0 && formatCount(emcee.battle_count, "battle", "battles"),
-                            emcee.organization_count > 0 && formatCount(emcee.organization_count, "org", "orgs"),
-                            emcee.crew_count > 0 && formatCount(emcee.crew_count, "crew", "crews"),
-                          ]
-                            .filter(Boolean)
-                            .map((stat, i, arr) => (
-                              <div key={i} className="flex items-center gap-2">
-                                <span>{stat}</span>
-                                {i < arr.length - 1 && (
-                                  <span className={cn(
-                                    "font-black opacity-30",
-                                    isSelected ? "text-neutral-500" : "group-data-[selected=true]:text-neutral-500 text-neutral-600"
-                                  )}>·</span>
-                                )}
-                              </div>
-                            ))}
-                        </div>
-                      </div>
-
-                      {isSelected && (
-                        <div className="pt-2 pr-1">
-                          <Check className={cn("h-4 w-4", sideColors.check)} />
-                        </div>
-                      )}
-                    </div>
-                  </CommandItem>
-                );
-              })}
-            </CommandGroup>
+                      </CommandItem>
+                    );
+                  })}
+                </CommandGroup>
+                {canLoadMore && (
+                  <div className="px-2 py-1.5 border-t border-neutral-900">
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        if (onLoadMore) {
+                          onLoadMore();
+                        } else {
+                          setLocalLimit((prev) => prev + DEFAULT_MULTI_LIMIT);
+                        }
+                      }}
+                      className="w-full py-1.5 text-[11px] font-mono uppercase tracking-wider text-neutral-400 hover:text-white hover:bg-neutral-900 transition-colors"
+                    >
+                      Show more ({remainingCount} remaining)
+                    </button>
+                  </div>
+                )}
+              </>
+            )}
           </CommandList>
         </Command>
       </PopoverContent>
     </Popover>
   );
 }
-
