@@ -1,16 +1,24 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Compressor from "compressorjs";
 import { toast } from "sonner";
 import { useSWRConfig } from "swr";
 import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
 import {
-  analyzeEventPosterAction,
-  bulkCreateEventFromPosterAction,
   findMatchingBattlesAction,
   getExistingEventDetailsAction,
 } from "@/app/admin/events/poster-parser-actions";
+import {
+  analyzeUploadedPoster,
+  cleanupStagedTempPaths,
+  saveBulkPosterPayload,
+  uploadStagedImagesToTemp,
+} from "@/lib/admin/client-poster-upload";
+import type {
+  StagedUploadedFilesMap,
+  UploadedTempFile,
+} from "@/lib/admin/poster-storage";
 import {
   BattleActionMode,
   EventActionMode,
@@ -40,6 +48,20 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDrafting, setIsDrafting] = useState<string | null>(null);
+
+  const uploadedPosterRef = useRef<{ file: File; uploaded: UploadedTempFile } | null>(null);
+  const tempPathsRef = useRef<Set<string>>(new Set());
+  const uploadSessionIdRef = useRef<string | null>(null);
+
+  const getUploadSessionId = () => {
+    if (!uploadSessionIdRef.current) {
+      uploadSessionIdRef.current =
+        typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+          ? crypto.randomUUID()
+          : `session-${Date.now()}`;
+    }
+    return uploadSessionIdRef.current;
+  };
 
   // Left Poster Sidebar Toggle (Docked vs Collapsed)
   const [showPosterSidebar, setShowPosterSidebar] = useState<boolean>(true);
@@ -145,9 +167,30 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     };
   }, [posterPreviewUrl, logoPreviewUrl]);
 
+  // Clean up any unattached temp Storage files on modal unmount
+  useEffect(() => {
+    const tempPaths = tempPathsRef.current;
+    return () => {
+      if (tempPaths.size > 0) {
+        const paths = Array.from(tempPaths);
+        tempPaths.clear();
+        void cleanupStagedTempPaths(paths, { keepalive: true });
+      }
+    };
+  }, []);
+
   // Reset sheet state on close
   const handleClose = () => {
     if (isAnalyzing || isSubmitting) return;
+
+    const pendingCleanup = Array.from(tempPathsRef.current);
+    tempPathsRef.current.clear();
+    uploadedPosterRef.current = null;
+    uploadSessionIdRef.current = null;
+    if (pendingCleanup.length > 0) {
+      void cleanupStagedTempPaths(pendingCleanup, { keepalive: true });
+    }
+
     setStep("upload");
     setActiveMainTab("poster");
     setEventDetailsActiveTab("parent");
@@ -213,6 +256,21 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
   };
 
   // Poster Image Selection & Compression
+  const applyPosterSelection = (selectedFile: File) => {
+    const previousUploaded = uploadedPosterRef.current;
+    if (previousUploaded) {
+      uploadedPosterRef.current = null;
+      const oldPath = previousUploaded.uploaded.storagePath;
+      tempPathsRef.current.delete(oldPath);
+      void cleanupStagedTempPaths([oldPath]);
+    }
+    if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
+      URL.revokeObjectURL(posterPreviewUrl);
+    }
+    setPosterFile(selectedFile);
+    setPosterPreviewUrl(URL.createObjectURL(selectedFile));
+  };
+
   const handleFileSelect = (file: File) => {
     if (!file.type.startsWith("image/")) {
       toast.error("Please upload an image file (PNG, JPG, WEBP).");
@@ -225,21 +283,16 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       maxHeight: 3000,
       mimeType: "image/webp",
       success(compressedBlob) {
-        if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
-          URL.revokeObjectURL(posterPreviewUrl);
-        }
         const compressedFile = new File(
           [compressedBlob],
           file.name.replace(/\.[^/.]+$/, ".webp"),
           { type: "image/webp" }
         );
-        setPosterFile(compressedFile);
-        setPosterPreviewUrl(URL.createObjectURL(compressedFile));
+        applyPosterSelection(compressedFile);
       },
       error(err) {
         console.error("Compression error:", err);
-        setPosterFile(file);
-        setPosterPreviewUrl(URL.createObjectURL(file));
+        applyPosterSelection(file);
       },
     });
   };
@@ -281,19 +334,33 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     if (!posterFile) return;
 
     setIsAnalyzing(true);
-    const formData = new FormData();
-    formData.set("poster_image", posterFile);
 
     try {
-      const res = await analyzeEventPosterAction(formData);
-      if (!res.ok) {
-        toast.error(res.error || "Analysis failed.");
-        setIsAnalyzing(false);
-        return;
+      let stagedPoster =
+        uploadedPosterRef.current?.file === posterFile
+          ? uploadedPosterRef.current.uploaded
+          : null;
+
+      if (!stagedPoster) {
+        const uploadedMap = await uploadStagedImagesToTemp(
+          [{ key: "poster", file: posterFile }],
+          { sessionId: getUploadSessionId() }
+        );
+        stagedPoster = uploadedMap.poster || null;
+        if (!stagedPoster) {
+          throw new Error("Failed to upload poster image.");
+        }
+        uploadedPosterRef.current = { file: posterFile, uploaded: stagedPoster };
+        tempPathsRef.current.add(stagedPoster.storagePath);
       }
 
+      const analysisData = await analyzeUploadedPoster({
+        storagePath: stagedPoster.storagePath,
+        mimeType: stagedPoster.contentType,
+      });
+
       const { extraction, matchedLeague, matchedLeagues, existingEventMatches: foundEvents, resolvedMatchups } =
-        res.data;
+        analysisData;
 
       const matchedOrgIds = Array.from(
         new Set(
@@ -505,7 +572,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       const autoLinkedCount = staged.filter((b) => b.action_mode === "link").length;
       const summaryParts = [
         `${staged.length} battles`,
-        `${res.data.stats.matchedParticipants} emcees resolved`,
+        `${analysisData.stats.matchedParticipants} emcees resolved`,
       ];
       if (topHighEvent) {
         summaryParts.push(`matched existing event "${topHighEvent.event_name}"`);
@@ -1329,34 +1396,77 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
         : undefined,
     };
 
-    const formData = new FormData();
-    formData.set("payload_json", JSON.stringify(payload));
-    if (posterFile) {
-      formData.set("poster_image", posterFile);
-    }
-    if (logoFile) {
-      formData.set("logo_image", logoFile);
-    }
-    matchups.forEach((m, i) => {
-      if (m.cover_image_file) {
-        formData.set(`battle_cover_${i}`, m.cover_image_file);
-      }
-      (m.posters || []).forEach((p, pIdx) => {
-        if (p.file) {
-          formData.set(`battle_${i}_poster_${pIdx}`, p.file);
-        }
-      });
-    });
-
     try {
-      const res = await bulkCreateEventFromPosterAction(formData);
-      if (!res.ok) {
-        toast.error(res.error || "Failed to save event.");
-        setIsSubmitting(false);
-        return;
+      const sessionId = getUploadSessionId();
+      const uploadQueue: Array<{ key: string; file: File }> = [];
+      const uploadedFiles: StagedUploadedFilesMap = {
+        battleCovers: {},
+        battlePosters: {},
+      };
+
+      if (posterFile) {
+        if (uploadedPosterRef.current?.file === posterFile) {
+          uploadedFiles.poster = uploadedPosterRef.current.uploaded;
+        } else {
+          uploadQueue.push({ key: "poster", file: posterFile });
+        }
       }
 
-      const { eventAction, createdBattles, linkedBattles, skippedBattles } = res.data;
+      if (logoFile) {
+        uploadQueue.push({ key: "logo", file: logoFile });
+      }
+
+      matchups.forEach((m, i) => {
+        if (m.action_mode === "skip") return;
+        if (m.cover_image_file && m.action_mode !== "link") {
+          uploadQueue.push({ key: `battle_cover_${i}`, file: m.cover_image_file });
+        }
+        (m.posters || []).forEach((p, pIdx) => {
+          if (p.file) {
+            uploadQueue.push({ key: `battle_${i}_poster_${pIdx}`, file: p.file });
+          }
+        });
+      });
+
+      if (uploadQueue.length > 0) {
+        const uploadedMap = await uploadStagedImagesToTemp(uploadQueue, { sessionId });
+        for (const uploaded of Object.values(uploadedMap)) {
+          tempPathsRef.current.add(uploaded.storagePath);
+        }
+
+        if (uploadedMap.poster) {
+          uploadedFiles.poster = uploadedMap.poster;
+          if (posterFile) {
+            uploadedPosterRef.current = { file: posterFile, uploaded: uploadedMap.poster };
+          }
+        }
+        if (uploadedMap.logo) {
+          uploadedFiles.logo = uploadedMap.logo;
+        }
+        matchups.forEach((m, i) => {
+          const coverKey = `battle_cover_${i}`;
+          if (uploadedMap[coverKey] && uploadedFiles.battleCovers) {
+            uploadedFiles.battleCovers[String(i)] = uploadedMap[coverKey];
+          }
+          (m.posters || []).forEach((_, pIdx) => {
+            const pKey = `battle_${i}_poster_${pIdx}`;
+            if (uploadedMap[pKey] && uploadedFiles.battlePosters) {
+              uploadedFiles.battlePosters[pKey] = uploadedMap[pKey];
+            }
+          });
+        });
+      }
+
+      const saveResult = await saveBulkPosterPayload({
+        payload,
+        uploadedFiles,
+      });
+
+      tempPathsRef.current.clear();
+      uploadedPosterRef.current = null;
+      uploadSessionIdRef.current = null;
+
+      const { eventAction, createdBattles, linkedBattles, skippedBattles } = saveResult;
       const parts: string[] = [];
       if (createdBattles > 0) parts.push(`${createdBattles} created`);
       if (linkedBattles > 0) parts.push(`${linkedBattles} linked`);
@@ -1373,7 +1483,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
       mutate("admin-organizations");
 
       if (onSuccess) {
-        onSuccess(res.data.parentEventId);
+        onSuccess(saveResult.parentEventId);
       }
       handleClose();
     } catch (err: unknown) {
