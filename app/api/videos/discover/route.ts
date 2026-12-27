@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getNewChannelVideos, getBatchYoutubeVideoDetails } from "@/lib/youtube";
-import { createClient } from "@/lib/supabase/server";
+import { isAuthorizedCronOrUser } from "@/lib/api/cron-auth";
 import { isChannelBattleTitle, isShortBattleClip } from "@/lib/video-validation";
 import { ingestBattlesForVideos } from "@/lib/admin/video-battle-ingestor";
 
@@ -11,17 +11,8 @@ const FALLBACK_FLIPTOP_CHANNEL_ID = "UCBdHwFIE4AJWSa3Wxdu7bAQ";
 
 export async function POST(request: Request) {
   try {
-    const supabaseServer = await createClient();
-    const {
-      data: { user },
-    } = await supabaseServer.auth.getUser();
-
-    if (!user) {
-      const authHeader = request.headers.get("authorization");
-      const cronSecret = process.env.CRON_SECRET;
-      if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-        return new NextResponse("Unauthorized", { status: 401 });
-      }
+    if (!(await isAuthorizedCronOrUser(request))) {
+      return new NextResponse("Unauthorized", { status: 401 });
     }
 
     const supabase = createAdminClient();

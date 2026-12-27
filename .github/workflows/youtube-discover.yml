@@ -5,26 +5,74 @@ on:
     - cron: '0 0 * * *' # Every day at 00:00 UTC
   workflow_dispatch:
 
+concurrency:
+  group: youtube-discovery-sync
+  cancel-in-progress: false
+
 jobs:
   discover-videos:
     runs-on: ubuntu-latest
     steps:
       - name: Trigger YouTube Discovery API
         env:
+          CRON_API_URL: "${{ secrets.CRON_API_URL }}"
           PRODUCTION_URL: "${{ secrets.PRODUCTION_URL }}"
           CRON_SECRET: "${{ secrets.CRON_SECRET }}"
+          VERCEL_AUTOMATION_BYPASS_SECRET: "${{ secrets.VERCEL_AUTOMATION_BYPASS_SECRET }}"
         run: |
-          if [ -z "$PRODUCTION_URL" ]; then
-            echo "Error: PRODUCTION_URL secret is not set."
+          TARGET_URL="${CRON_API_URL:-$PRODUCTION_URL}"
+          TARGET_URL="${TARGET_URL%/}"
+
+          if [ -z "$TARGET_URL" ]; then
+            echo "Error: Neither CRON_API_URL nor PRODUCTION_URL secret is set."
             exit 1
           fi
           if [ -z "$CRON_SECRET" ]; then
             echo "Error: CRON_SECRET secret is not set."
             exit 1
           fi
-          
-          echo "Running discovery for missing videos..."
-          curl -X POST "$PRODUCTION_URL/api/videos/discover" \
-          -H "Authorization: Bearer $CRON_SECRET" \
-          -H "Content-Type: application/json" \
-          --fail-with-body
+
+          ENDPOINT="$TARGET_URL/api/videos/discover"
+          ORIGIN="$(echo "$TARGET_URL" | sed -E 's#^(https?://[^/]+).*#\1#')"
+          echo "Running discovery for missing videos against $ORIGIN"
+
+          HEADERS_FILE="$(mktemp)"
+          BODY_FILE="$(mktemp)"
+          trap 'rm -f "$HEADERS_FILE" "$BODY_FILE"' EXIT
+
+          CURL_ARGS=(
+            -sS
+            --connect-timeout 15
+            --max-time 320
+            -X POST "$ENDPOINT"
+            -H "Authorization: Bearer $CRON_SECRET"
+            -H "Content-Type: application/json"
+            -D "$HEADERS_FILE"
+            -o "$BODY_FILE"
+            -w "%{http_code}"
+          )
+
+          if [ -n "${VERCEL_AUTOMATION_BYPASS_SECRET:-}" ]; then
+            CURL_ARGS+=(-H "x-vercel-protection-bypass: $VERCEL_AUTOMATION_BYPASS_SECRET")
+          fi
+
+          HTTP_STATUS="$(curl "${CURL_ARGS[@]}")"
+          echo "HTTP status: $HTTP_STATUS"
+          cat "$BODY_FILE"
+          echo ""
+
+          if [[ "$HTTP_STATUS" =~ ^3 ]]; then
+            LOCATION="$(grep -i '^location:' "$HEADERS_FILE" | head -n 1 || true)"
+            echo "Error: Received redirect ($HTTP_STATUS). Ensure CRON_API_URL points to an unproxied origin that does not redirect. $LOCATION"
+            exit 1
+          fi
+
+          if grep -iq '^cf-mitigated:.*challenge' "$HEADERS_FILE"; then
+            echo "Error: Request was challenged by Cloudflare Bot Fight Mode. Set CRON_API_URL to your unproxied origin URL (e.g., https://<project>.vercel.app)."
+            exit 1
+          fi
+
+          if [[ ! "$HTTP_STATUS" =~ ^2 ]]; then
+            echo "Error: Endpoint returned HTTP $HTTP_STATUS"
+            exit 1
+          fi

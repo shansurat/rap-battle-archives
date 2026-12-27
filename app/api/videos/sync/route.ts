@@ -1,25 +1,15 @@
 import { NextResponse } from "next/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getBatchYoutubeVideoDetails, getYoutubeVideoDetails } from "@/lib/youtube";
-import { createClient } from "@/lib/supabase/server";
+import { isAuthorizedCronOrUser } from "@/lib/api/cron-auth";
 import { revalidateTag } from "next/cache";
 
 export const maxDuration = 300;
 
 export async function POST(request: Request) {
   try {
-    // 1. Auth Check (Optional but recommended for Admin endpoints)
-    const supabaseServer = await createClient();
-    const { data: { user } } = await supabaseServer.auth.getUser();
-
-    // You might want to check for admin role here if you have one
-    if (!user) {
-      // Also allow cron secret if needed
-      const authHeader = request.headers.get("authorization");
-      const cronSecret = process.env.CRON_SECRET;
-      if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-        return new NextResponse("Unauthorized", { status: 401 });
-      }
+    if (!(await isAuthorizedCronOrUser(request))) {
+      return new NextResponse("Unauthorized", { status: 401 });
     }
 
     const body = await request.json().catch(() => ({}));
@@ -69,7 +59,10 @@ export async function POST(request: Request) {
 
       // 1. Wrap your query builder in a function so we can generate fresh queries for each page
       const getFilteredQuery = () => {
-        let q = supabase.from("youtube_videos").select("id, youtube_id");
+        let q = supabase
+          .from("youtube_videos")
+          .select("id, youtube_id")
+          .order("id", { ascending: true });
 
         if (videoIds) {
           q = q.in("id", videoIds);

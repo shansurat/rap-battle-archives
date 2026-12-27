@@ -17,6 +17,18 @@ export interface WebSubSyncResult {
  * Resolves the public WebSub callback URL (never localhost so Google's hub can verify it).
  */
 export function getWebSubCallbackUrl(): string {
+  const websubBaseUrl = process.env.WEBSUB_CALLBACK_BASE_URL?.trim();
+  if (
+    websubBaseUrl &&
+    !websubBaseUrl.includes("localhost") &&
+    !websubBaseUrl.includes("127.0.0.1")
+  ) {
+    const normalized = websubBaseUrl.startsWith("http")
+      ? websubBaseUrl
+      : `https://${websubBaseUrl}`;
+    return `${normalized.replace(/\/+$/, "")}/api/videos/listener`;
+  }
+
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (siteUrl && !siteUrl.includes("localhost") && !siteUrl.includes("127.0.0.1")) {
     return `${siteUrl.replace(/\/+$/, "")}/api/videos/listener`;
