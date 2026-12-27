@@ -1,9 +1,9 @@
 "use client";
 
+import { Fragment } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn, formatDate, formatMatchFormat } from "@/lib/utils";
-import { Trophy, Flame, Activity, Gavel } from "@/components/ui/icons";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { formatOrganizersLabel } from "@/lib/utils/event-organizers";
 import {
@@ -33,55 +33,67 @@ export interface CompactEntityBadges {
   } | null;
 }
 
-export type CompactBattleClass =
-  | "tournament"
-  | "promo_tryout"
-  | "promo"
-  | "tryout"
-  | "judged";
-
-export interface CompactTopBadges {
-  formatLabel: string | null;
-  classType: CompactBattleClass;
-  classLabel: string;
-  stageLabel: string | null;
+export interface CompactMetadataTag {
+  key: "format" | "type";
+  label: string;
+  colorClass: string;
 }
 
-export function resolveCompactTopBadges(battle: any): CompactTopBadges {
-  const rawFormat = typeof battle.battleFormat === "string" ? battle.battleFormat.trim() : "";
-  const formatLabel =
-    rawFormat && rawFormat.toLowerCase() !== "1v1"
-      ? formatMatchFormat(rawFormat)
-      : null;
+export interface CompactMetadataTagsResult {
+  isTournament: boolean;
+  tags: CompactMetadataTag[];
+}
 
-  const rawClass = typeof battle.battleClass === "string" ? battle.battleClass.trim() : "";
-  let classType: CompactBattleClass = "judged";
-  let classLabel = "Judged";
+export function resolveCompactMetadataTags(
+  battle: any
+): CompactMetadataTagsResult {
+  const tags: CompactMetadataTag[] = [];
 
-  if (rawClass === "tournament") {
-    classType = "tournament";
-    classLabel = "Tournament";
-  } else if (rawClass === "promo_tryout") {
-    classType = "promo_tryout";
-    classLabel = "Promo Tryout";
-  } else if (rawClass === "promo") {
-    classType = "promo";
-    classLabel = "Promo";
-  } else if (rawClass === "tryout") {
-    classType = "tryout";
-    classLabel = "Tryout";
+  const rawFormat =
+    typeof battle.battleFormat === "string" ? battle.battleFormat.trim() : "";
+  if (rawFormat && rawFormat.toLowerCase() !== "1v1") {
+    tags.push({
+      key: "format",
+      label: formatMatchFormat(rawFormat),
+      colorClass: "text-neutral-200",
+    });
   }
 
-  const rawStage =
-    typeof battle.tournamentStage === "string" ? battle.tournamentStage.trim() : "";
-  const stageLabel = classType === "tournament" && rawStage ? rawStage : null;
+  const rawClass =
+    typeof battle.battleClass === "string" ? battle.battleClass.trim() : "";
+  const isTournament = rawClass === "tournament";
 
-  return {
-    formatLabel,
-    classType,
-    classLabel,
-    stageLabel,
-  };
+  if (isTournament) {
+    const rawStage =
+      typeof battle.tournamentStage === "string"
+        ? battle.tournamentStage.trim()
+        : "";
+    tags.push({
+      key: "type",
+      label: rawStage || "Tournament",
+      colorClass: "text-purple-400",
+    });
+  } else if (rawClass === "promo_tryout") {
+    tags.push({
+      key: "type",
+      label: "Promo Tryout",
+      colorClass: "text-amber-300",
+    });
+  } else if (rawClass === "promo") {
+    tags.push({
+      key: "type",
+      label: "Promo",
+      colorClass: "text-violet-400",
+    });
+  } else if (rawClass === "tryout") {
+    tags.push({
+      key: "type",
+      label: "Tryout",
+      colorClass: "text-amber-400",
+    });
+  }
+
+  return { isTournament, tags };
 }
 
 export function resolveCompactEntityBadges(battle: any): CompactEntityBadges {
@@ -234,7 +246,8 @@ export function BattleCardCompact({
     ? "50vw"
     : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw";
 
-  const topBadges = resolveCompactTopBadges(battle);
+  const { isTournament, tags: exceptionTags } =
+    resolveCompactMetadataTags(battle);
   const { organizers, orgDisplayLabel, event, tournament } =
     resolveCompactEntityBadges(battle);
 
@@ -256,6 +269,82 @@ export function BattleCardCompact({
     !dense && battle.eventName
       ? [battle.eventName, battle.eventCity].filter(Boolean).join(" • ")
       : null;
+
+  const isUpcoming = Boolean(
+    battle.eventDate && new Date(battle.eventDate).getTime() > Date.now()
+  );
+  const isUnreleased = !battle.youtubeId;
+
+  const metadataItems: Array<{
+    key: string;
+    label: string;
+    className: string;
+  }> = [];
+
+  if (isUpcoming) {
+    metadataItems.push({
+      key: "status",
+      label: "Upcoming",
+      className: "shrink-0 font-bold text-amber-400",
+    });
+  } else if (isUnreleased) {
+    metadataItems.push({
+      key: "status",
+      label: "Unreleased",
+      className: "shrink-0 font-bold text-neutral-500",
+    });
+  }
+
+  if (!dense) {
+    for (const tag of exceptionTags) {
+      metadataItems.push({
+        key: tag.key,
+        label: tag.label,
+        className: cn("shrink-0 font-bold", tag.colorClass),
+      });
+    }
+  }
+
+  if (!isUpcoming && !isUnreleased && battle.viewCount > 0) {
+    metadataItems.push({
+      key: "views",
+      label: `${formatViews(battle.viewCount)} views`,
+      className: "shrink-0 text-neutral-400",
+    });
+  }
+
+  const dateLabel = isUpcoming
+    ? battle.eventDate
+      ? formatDate(battle.eventDate)
+      : null
+    : isUnreleased
+      ? battle.eventDate
+        ? formatDate(battle.eventDate)
+        : battle.yearInt
+          ? String(battle.yearInt)
+          : null
+      : battle.youtubePublishedAt
+        ? formatDate(battle.youtubePublishedAt)
+        : battle.eventDate
+          ? formatDate(battle.eventDate)
+          : battle.yearInt
+            ? String(battle.yearInt)
+            : null;
+
+  if (dateLabel) {
+    metadataItems.push({
+      key: "date",
+      label: dateLabel,
+      className: cn(
+        "truncate",
+        isUpcoming
+          ? "text-amber-400/80"
+          : isUnreleased
+            ? "text-neutral-500"
+            : "text-neutral-400"
+      ),
+    });
+  }
 
   const titleContent = (() => {
     const teamMap = groupParticipantsByTeam(effectiveParticipants);
@@ -296,7 +385,14 @@ export function BattleCardCompact({
   })();
 
   return (
-    <article className="group relative h-full flex flex-col bg-black border border-neutral-900 rounded-none transition-all duration-300 hover:border-neutral-700 hover:z-30 focus-within:z-30 transform-gpu">
+    <article
+      className={cn(
+        "group relative h-full flex flex-col bg-black border rounded-none transition-all duration-300 hover:z-30 focus-within:z-30 transform-gpu",
+        isTournament
+          ? "border-purple-500/40 hover:border-purple-400/80"
+          : "border-neutral-900 hover:border-neutral-700"
+      )}
+    >
       {/* Stretched Card Link (keeps entity icon links as valid siblings rather than nested <a>) */}
       <Link
         href={`/battle/${battle.slug}`}
@@ -304,7 +400,7 @@ export function BattleCardCompact({
         className="absolute inset-0 z-10"
       />
 
-      {/* Thumbnail with Compact Dark Gradient Overlay */}
+      {/* Unobstructed Thumbnail with Bottom Gradient Overlay */}
       <figure className="relative aspect-video w-full overflow-hidden bg-neutral-950 m-0">
         {displayThumbnail ? (
           <Image
@@ -326,60 +422,6 @@ export function BattleCardCompact({
             compact
           />
         )}
-
-        {/* Top-Right Format & Battle Class/Stage Cluster */}
-        <div
-          data-testid="compact-top-badges"
-          className="absolute top-2.5 right-2.5 z-20 flex items-center gap-1 pointer-events-none"
-        >
-          {!dense && topBadges.formatLabel && (
-            <div
-              data-testid="compact-format-badge"
-              className="h-[22px] inline-flex items-center justify-center px-1.5 rounded-none bg-black/75 border border-neutral-800 backdrop-blur-md text-[9px] font-black uppercase tracking-wider leading-none text-neutral-200"
-            >
-              {topBadges.formatLabel}
-            </div>
-          )}
-
-          <div
-            data-testid="compact-battle-class-badge"
-            className={cn(
-              "h-[22px] inline-flex items-center justify-center rounded-none bg-black/75 border border-neutral-800 backdrop-blur-md",
-              !dense && topBadges.stageLabel ? "gap-1 px-1.5" : "w-[22px]",
-              topBadges.classType === "tournament"
-                ? "text-purple-400"
-                : topBadges.classType === "promo_tryout"
-                  ? "text-amber-300"
-                  : topBadges.classType === "promo"
-                    ? "text-violet-400"
-                    : topBadges.classType === "tryout"
-                      ? "text-amber-400"
-                      : "text-emerald-400"
-            )}
-            title={
-              topBadges.stageLabel
-                ? `${topBadges.classLabel} • ${topBadges.stageLabel}`
-                : topBadges.classLabel
-            }
-          >
-            {topBadges.classType === "tournament" ? (
-              <Trophy className="w-3 h-3 shrink-0" />
-            ) : topBadges.classType === "promo_tryout" ? (
-              <Flame className="w-3 h-3 shrink-0" />
-            ) : topBadges.classType === "promo" ? (
-              <Flame className="w-3 h-3 shrink-0" />
-            ) : topBadges.classType === "tryout" ? (
-              <Activity className="w-3 h-3 shrink-0" />
-            ) : (
-              <Gavel className="w-3 h-3 shrink-0" />
-            )}
-            {!dense && topBadges.stageLabel && (
-              <span className="text-[9px] font-black uppercase tracking-wider leading-none">
-                {topBadges.stageLabel}
-              </span>
-            )}
-          </div>
-        </div>
 
         {/* Compact Subtle Dark Gradient Overlay */}
         <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none z-10" />
@@ -405,271 +447,200 @@ export function BattleCardCompact({
             </MarqueeText>
           </h2>
 
-          {/* Metadata (Views & Date) with Optional Desktop Hover Event Cross-Fade */}
+          {/* Inline Exception Tags + Metadata with Optional Desktop Hover Event Cross-Fade */}
           <div className="relative h-[11px] flex items-center overflow-hidden">
-              {(() => {
-                const isUpcoming =
-                  battle.eventDate &&
-                  new Date(battle.eventDate).getTime() > Date.now();
-                const isUnreleased = !battle.youtubeId;
-                const fadeOutClass = hoverEventLabel
-                  ? "transition-opacity duration-200 sm:group-hover:opacity-0"
-                  : "";
-
-                if (isUpcoming) {
-                  return (
-                    <div
-                      data-testid="compact-metadata-row"
-                      className={cn(
-                        "flex items-center gap-1.5 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider text-amber-400 w-full",
-                        fadeOutClass
-                      )}
-                    >
-                      <span className="shrink-0">Upcoming</span>
-                      {battle.eventDate && (
-                        <>
-                          <div className="w-1 h-1 rounded-none bg-amber-400 shrink-0" />
-                          <span className="truncate">
-                            {formatDate(battle.eventDate)}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  );
-                }
-
-                if (isUnreleased) {
-                  return (
-                    <div
-                      data-testid="compact-metadata-row"
-                      className={cn(
-                        "flex items-center gap-1.5 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider text-neutral-500 w-full",
-                        fadeOutClass
-                      )}
-                    >
-                      <span className="shrink-0">Unreleased</span>
-                      {(battle.eventDate || battle.yearInt) && (
-                        <>
-                          <div className="w-1 h-1 rounded-none bg-neutral-500 shrink-0" />
-                          <span className="truncate">
-                            {battle.eventDate
-                              ? formatDate(battle.eventDate)
-                              : battle.yearInt}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  );
-                }
-
-                return (
-                  <div
-                    data-testid="compact-metadata-row"
-                    className={cn(
-                      "flex items-center gap-1.5 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider text-neutral-400 w-full",
-                      fadeOutClass
-                    )}
-                  >
-                    {battle.viewCount > 0 && (
-                      <span className="shrink-0">
-                        {formatViews(battle.viewCount)} views
-                      </span>
-                    )}
-                    {battle.viewCount > 0 &&
-                      (battle.youtubePublishedAt ||
-                        battle.eventDate ||
-                        battle.yearInt) && (
-                        <div className="w-1 h-1 rounded-none bg-neutral-400 shrink-0" />
-                      )}
-                    {battle.youtubePublishedAt ? (
-                      <span className="truncate">
-                        {formatDate(battle.youtubePublishedAt)}
-                      </span>
-                    ) : battle.eventDate ? (
-                      <span className="truncate">
-                        {formatDate(battle.eventDate)}
-                      </span>
-                    ) : battle.yearInt ? (
-                      <span className="truncate">{battle.yearInt}</span>
-                    ) : null}
-                  </div>
-                );
-              })()}
-
-              {hoverEventLabel && (
-                <div
-                  data-testid="compact-hover-event"
-                  className="hidden sm:flex items-center absolute inset-0 opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider text-neutral-300"
-                >
-                  <span className="truncate">{hoverEventLabel}</span>
-                </div>
-              )}
-            </div>
-          </div>
-
-          {hasEntityIcons && (
             <div
-              data-testid="compact-entity-icons"
-              className="relative z-30 shrink-0 flex items-center gap-1.5 pointer-events-auto"
-            >
-              {/* League / Organization Logo(s) */}
-              {visibleOrganizers.length > 0 && (
-                <div
-                  data-testid="compact-league-icon"
-                  className="flex items-center gap-1 shrink-0"
-                >
-                  {visibleOrganizers.map((org, idx) => {
-                    const label = org.name || orgDisplayLabel || "League";
-                    const innerImage = (
-                      <span
-                        className={cn(
-                          ICON_IMAGE_BOX_CLASS,
-                          org.slug && ICON_LINK_HOVER_CLASS
-                        )}
-                      >
-                        {org.logo ? (
-                          <Image
-                            src={org.logo}
-                            alt={label}
-                            fill
-                            sizes="36px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <FallbackAvatar
-                            name={label}
-                            className="w-full h-full text-xs sm:text-sm border-0"
-                          />
-                        )}
-                      </span>
-                    );
-
-                    const tooltip = (
-                      <CompactEntityTooltip label={label} dense={dense} />
-                    );
-
-                    return org.slug ? (
-                      <Link
-                        key={org.id || org.name || idx}
-                        href={`/league/${org.slug}`}
-                        aria-label={label}
-                        className={iconWrapperClass}
-                      >
-                        {innerImage}
-                        {tooltip}
-                      </Link>
-                    ) : (
-                      <div
-                        key={org.id || org.name || idx}
-                        className={iconWrapperClass}
-                      >
-                        {innerImage}
-                        {tooltip}
-                      </div>
-                    );
-                  })}
-                </div>
+              data-testid="compact-metadata-row"
+              className={cn(
+                "flex items-center gap-1.5 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider w-full",
+                hoverEventLabel &&
+                  "transition-opacity duration-200 sm:group-hover:opacity-0"
               )}
-
-              {/* Event Logo (shown when logo exists and not dense) */}
-              {visibleEvent &&
-                (visibleEvent.slug ? (
-                  <Link
-                    data-testid="compact-event-icon"
-                    href={`/event/${visibleEvent.slug}`}
-                    aria-label={visibleEvent.name}
-                    className={iconWrapperClass}
-                  >
-                    <span
-                      className={cn(
-                        ICON_IMAGE_BOX_CLASS,
-                        ICON_LINK_HOVER_CLASS
-                      )}
-                    >
-                      <Image
-                        src={visibleEvent.logo}
-                        alt={visibleEvent.name}
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    </span>
-                    <CompactEntityTooltip
-                      label={visibleEvent.name}
-                      dense={dense}
-                    />
-                  </Link>
-                ) : (
-                  <div
-                    data-testid="compact-event-icon"
-                    className={iconWrapperClass}
-                  >
-                    <span className={ICON_IMAGE_BOX_CLASS}>
-                      <Image
-                        src={visibleEvent.logo}
-                        alt={visibleEvent.name}
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    </span>
-                    <CompactEntityTooltip
-                      label={visibleEvent.name}
-                      dense={dense}
-                    />
-                  </div>
-                ))}
-
-              {/* Tournament Logo (shown when logo exists and not dense) */}
-              {visibleTournament &&
-                (visibleTournament.slug ? (
-                  <Link
-                    data-testid="compact-tournament-icon"
-                    href={`/tournament/${visibleTournament.slug}`}
-                    aria-label={visibleTournament.label}
-                    className={iconWrapperClass}
-                  >
-                    <span
-                      className={cn(
-                        ICON_IMAGE_BOX_CLASS,
-                        ICON_LINK_HOVER_CLASS
-                      )}
-                    >
-                      <Image
-                        src={visibleTournament.logo}
-                        alt={visibleTournament.name}
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    </span>
-                    <CompactEntityTooltip
-                      label={visibleTournament.label}
-                      dense={dense}
-                    />
-                  </Link>
-                ) : (
-                  <div
-                    data-testid="compact-tournament-icon"
-                    className={iconWrapperClass}
-                  >
-                    <span className={ICON_IMAGE_BOX_CLASS}>
-                      <Image
-                        src={visibleTournament.logo}
-                        alt={visibleTournament.name}
-                        fill
-                        sizes="36px"
-                        className="object-cover"
-                      />
-                    </span>
-                    <CompactEntityTooltip
-                      label={visibleTournament.label}
-                      dense={dense}
-                    />
-                  </div>
-                ))}
+            >
+              {metadataItems.map((item, idx) => (
+                <Fragment key={item.key}>
+                  {idx > 0 && (
+                    <div className="w-1 h-1 rounded-none bg-neutral-600 shrink-0" />
+                  )}
+                  <span className={item.className}>{item.label}</span>
+                </Fragment>
+              ))}
             </div>
-          )}
+
+            {hoverEventLabel && (
+              <div
+                data-testid="compact-hover-event"
+                className="hidden sm:flex items-center absolute inset-0 opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider text-neutral-300"
+              >
+                <span className="truncate">{hoverEventLabel}</span>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {hasEntityIcons && (
+          <div
+            data-testid="compact-entity-icons"
+            className="relative z-30 shrink-0 flex items-center gap-1.5 pointer-events-auto"
+          >
+            {/* League / Organization Logo(s) */}
+            {visibleOrganizers.length > 0 && (
+              <div
+                data-testid="compact-league-icon"
+                className="flex items-center gap-1 shrink-0"
+              >
+                {visibleOrganizers.map((org, idx) => {
+                  const label = org.name || orgDisplayLabel || "League";
+                  const innerImage = (
+                    <span
+                      className={cn(
+                        ICON_IMAGE_BOX_CLASS,
+                        org.slug && ICON_LINK_HOVER_CLASS
+                      )}
+                    >
+                      {org.logo ? (
+                        <Image
+                          src={org.logo}
+                          alt={label}
+                          fill
+                          sizes="36px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <FallbackAvatar
+                          name={label}
+                          className="w-full h-full text-xs sm:text-sm border-0"
+                        />
+                      )}
+                    </span>
+                  );
+
+                  const tooltip = (
+                    <CompactEntityTooltip label={label} dense={dense} />
+                  );
+
+                  return org.slug ? (
+                    <Link
+                      key={org.id || org.name || idx}
+                      href={`/league/${org.slug}`}
+                      aria-label={label}
+                      className={iconWrapperClass}
+                    >
+                      {innerImage}
+                      {tooltip}
+                    </Link>
+                  ) : (
+                    <div
+                      key={org.id || org.name || idx}
+                      className={iconWrapperClass}
+                    >
+                      {innerImage}
+                      {tooltip}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Event Logo (shown when logo exists and not dense) */}
+            {visibleEvent &&
+              (visibleEvent.slug ? (
+                <Link
+                  data-testid="compact-event-icon"
+                  href={`/event/${visibleEvent.slug}`}
+                  aria-label={visibleEvent.name}
+                  className={iconWrapperClass}
+                >
+                  <span
+                    className={cn(
+                      ICON_IMAGE_BOX_CLASS,
+                      ICON_LINK_HOVER_CLASS
+                    )}
+                  >
+                    <Image
+                      src={visibleEvent.logo}
+                      alt={visibleEvent.name}
+                      fill
+                      sizes="36px"
+                      className="object-cover"
+                    />
+                  </span>
+                  <CompactEntityTooltip
+                    label={visibleEvent.name}
+                    dense={dense}
+                  />
+                </Link>
+              ) : (
+                <div
+                  data-testid="compact-event-icon"
+                  className={iconWrapperClass}
+                >
+                  <span className={ICON_IMAGE_BOX_CLASS}>
+                    <Image
+                      src={visibleEvent.logo}
+                      alt={visibleEvent.name}
+                      fill
+                      sizes="36px"
+                      className="object-cover"
+                    />
+                  </span>
+                  <CompactEntityTooltip
+                    label={visibleEvent.name}
+                    dense={dense}
+                  />
+                </div>
+              ))}
+
+            {/* Tournament Logo (shown when logo exists and not dense) */}
+            {visibleTournament &&
+              (visibleTournament.slug ? (
+                <Link
+                  data-testid="compact-tournament-icon"
+                  href={`/tournament/${visibleTournament.slug}`}
+                  aria-label={visibleTournament.label}
+                  className={iconWrapperClass}
+                >
+                  <span
+                    className={cn(
+                      ICON_IMAGE_BOX_CLASS,
+                      ICON_LINK_HOVER_CLASS
+                    )}
+                  >
+                    <Image
+                      src={visibleTournament.logo}
+                      alt={visibleTournament.name}
+                      fill
+                      sizes="36px"
+                      className="object-cover"
+                    />
+                  </span>
+                  <CompactEntityTooltip
+                    label={visibleTournament.label}
+                    dense={dense}
+                  />
+                </Link>
+              ) : (
+                <div
+                  data-testid="compact-tournament-icon"
+                  className={iconWrapperClass}
+                >
+                  <span className={ICON_IMAGE_BOX_CLASS}>
+                    <Image
+                      src={visibleTournament.logo}
+                      alt={visibleTournament.name}
+                      fill
+                      sizes="36px"
+                      className="object-cover"
+                    />
+                  </span>
+                  <CompactEntityTooltip
+                    label={visibleTournament.label}
+                    dense={dense}
+                  />
+                </div>
+              ))}
+          </div>
+        )}
       </div>
     </article>
   );

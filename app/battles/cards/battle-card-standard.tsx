@@ -82,7 +82,10 @@ const BattleCardInner = memo(function BattleCardInner({
     <Link href={`/battle/${battle.slug}`} className="block group h-full">
       <article
         className={cn(
-          "group relative h-full flex flex-col bg-black border border-neutral-950 rounded-none transition-all duration-300 transform-gpu overflow-hidden",
+          "group relative h-full flex flex-col bg-black border rounded-none transition-all duration-300 transform-gpu overflow-hidden",
+          battle.battleClass === "tournament"
+            ? "border-purple-500/40 hover:border-purple-400/80"
+            : "border-neutral-950",
           isExpanded ? "shadow-2xl h-auto" : "min-h-[150px] max-h-[360px]"
         )}
       >
@@ -293,7 +296,7 @@ const BattleCardInner = memo(function BattleCardInner({
                   className={cn(
                     "flex items-center gap-1.5 rounded-none border px-2 py-1 text-[9px] font-black uppercase tracking-[0.15em] leading-none",
                     battle.battleClass === "tournament"
-                      ? "bg-white text-black/10 text-neutral-400 border-purple-500/20"
+                      ? "bg-purple-500/10 text-purple-300 border-purple-500/25"
                       : battle.battleClass === "promo"
                         ? "bg-violet-500/10 text-violet-300 border-violet-500/20"
                         : battle.battleClass === "tryout"
