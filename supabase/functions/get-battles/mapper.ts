@@ -164,11 +164,14 @@ export interface MappedBattle {
   viewCount?: number;
   battleClass?: string;
   eventName?: string;
+  eventSlug?: string;
   eventCity?: string;
   eventVenue?: string;
   eventDate?: string;
   tournamentName?: string;
+  tournamentSlug?: string;
   organizationName?: string;
+  organizationSlug?: string;
   organizationLogo?: string;
   organizationNames: string[];
   organizations: MappedBattleOrganizer[];
@@ -613,11 +616,14 @@ export function mapBattlesArchive(dataset: BattlesArchiveDataset): MappedBattle[
                 ? "tournament"
                 : "judged",
       eventName: event?.event_name || null,
+      eventSlug: event?.slug || null,
       eventCity: event?.city || null,
       eventVenue: event?.venue_name || null,
       eventDate: safeEventDate,
       tournamentName: tournament?.name || null,
+      tournamentSlug: tournament?.slug || null,
       organizationName,
+      organizationSlug: primaryOrg?.slug ?? fallbackOrgObj?.slug ?? null,
       organizationLogo: orgLogoUrl,
       organizationNames: organizers
         .map((o) => o.name)

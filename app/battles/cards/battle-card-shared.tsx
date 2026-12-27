@@ -8,7 +8,7 @@ export function FallbackAvatar({ name, className = "w-12 h-12 text-base" }: { na
   const initial = name.charAt(0).toUpperCase();
   const hash = name.split("").reduce((acc, char) => char.charCodeAt(0) + ((acc << 5) - acc), 0);
   const colors = [
-    "bg-white text-black/20 text-neutral-300 border-purple-500/20",
+    "bg-purple-500/20 text-purple-300 border-purple-500/20",
     "bg-blue-500/20 text-blue-500 border-blue-500/20",
     "bg-green-500/20 text-green-500 border-green-500/20",
     "bg-amber-500/20 text-amber-500 border-amber-500/20",

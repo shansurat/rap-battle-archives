@@ -8,9 +8,16 @@ interface MarqueeTextProps {
   className?: string;
   velocity?: number; // pixels per second
   separator?: React.ReactNode;
+  playOnGroupHover?: boolean;
 }
 
-export function MarqueeText({ children, className, velocity = 30, separator }: MarqueeTextProps) {
+export function MarqueeText({
+  children,
+  className,
+  velocity = 30,
+  separator,
+  playOnGroupHover = false,
+}: MarqueeTextProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const [isOverflowing, setIsOverflowing] = useState(false);
@@ -44,23 +51,29 @@ export function MarqueeText({ children, className, velocity = 30, separator }: M
     return () => resizeObserver.disconnect();
   }, [children, velocity]);
 
+  const maskGradient = !isOverflowing
+    ? "none"
+    : playOnGroupHover
+      ? "linear-gradient(to right, black 0%, black 85%, transparent 100%)"
+      : "linear-gradient(to right, transparent, black 5%, black 95%, transparent)";
+
   return (
     <div
       ref={containerRef}
       className={cn("relative overflow-hidden whitespace-nowrap w-full", className)}
       style={{
-        maskImage: isOverflowing 
-          ? "linear-gradient(to right, transparent, black 5%, black 95%, transparent)"
-          : "none",
-        WebkitMaskImage: isOverflowing 
-          ? "linear-gradient(to right, transparent, black 5%, black 95%, transparent)"
-          : "none",
+        maskImage: maskGradient,
+        WebkitMaskImage: maskGradient,
       }}
     >
       <div
         className={cn(
-          "inline-flex w-max items-center",
-          isOverflowing ? "animate-marquee" : ""
+          "flex w-max items-center",
+          isOverflowing
+            ? playOnGroupHover
+              ? "group-hover:animate-marquee"
+              : "animate-marquee"
+            : ""
         )}
         style={isOverflowing ? { animationDuration: duration } : undefined}
       >

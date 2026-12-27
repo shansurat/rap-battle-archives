@@ -163,7 +163,7 @@ export function fetchBattlesSingleFlight(): Promise<MappedBattle[]> {
 
 export const getCachedBattles = unstable_cache(
   async () => fetchBattlesSingleFlight(),
-  ["battles-archive-list-v16"],
+  ["battles-archive-list-v17"],
   { revalidate: 3600, tags: ["battles"] }
 );
 
@@ -333,6 +333,6 @@ export const getFeaturedBattles = unstable_cache(
       })
       .slice(0, 5);
   },
-  ["battles-featured-v2"],
+  ["battles-featured-v3"],
   { revalidate: 3600, tags: ["battles"] }
 );

@@ -229,8 +229,11 @@ describe("mapBattlesArchive", () => {
     expect(b1.title).toBe("Gl vs Vitrum");
     expect(b1.battleClass).toBe("tournament");
     expect(b1.tournamentName).toBe("Isabuhay 2024");
+    expect(b1.tournamentSlug).toBe("isabuhay-2024");
     expect(b1.tournamentStage).toBe("Finals");
     expect(b1.tournamentLogo).toBe("https://cdn.test/isabuhay.png");
+    expect(b1.eventSlug).toBe("ahon-15-day-2");
+    expect(b1.organizationSlug).toBe("fliptop");
 
     // Multi-part video: part 1 provides primary youtubeId & published_at, views are summed
     expect(b1.youtubeId).toBe("vidPart1");

@@ -81,7 +81,7 @@ async function BattlesGrid() {
                   ...p,
                   label: String.fromCharCode(97 + idx),
                 }));
-                return <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
+                return <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} dense />
               })}
             </div>
           </div>
