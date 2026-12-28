@@ -16,6 +16,7 @@ function makeEvent(overrides: Partial<MappedEvent>): MappedEvent {
     eventDates: ["2024-12-14"],
     yearInt: 2024,
     venueName: "The Tent at Villar Sipag",
+    address: null,
     city: "Las Pinas",
     country: "Philippines",
     posterUrl: "https://cdn.test/ahon15.jpg",
@@ -39,6 +40,7 @@ function makeEvent(overrides: Partial<MappedEvent>): MappedEvent {
     isSubEvent: false,
     childDaysCount: 0,
     battlesCount: 18,
+    uploadedBattlesCount: 18,
     totalViews: 12000000,
     hasTournament: false,
     tournamentBattlesCount: 0,
@@ -62,6 +64,7 @@ const sampleEvents: MappedEvent[] = [
     city: "Las Pinas",
     seriesName: "Ahon",
     battlesCount: 18,
+    uploadedBattlesCount: 18,
     totalViews: 12000000,
   }),
   makeEvent({

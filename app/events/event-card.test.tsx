@@ -62,6 +62,7 @@ const baseEvent: MappedEvent = {
   eventDates: ["2024-12-14"],
   yearInt: 2024,
   venueName: "The Tent at Villar Sipag",
+  address: "C5 Extension, Brgy. Pulang Lupa Uno",
   city: "Las Pinas",
   country: "Philippines",
   posterUrl: "https://cdn.test/ahon15-poster.jpg",
@@ -97,6 +98,7 @@ const baseEvent: MappedEvent = {
   isSubEvent: false,
   childDaysCount: 0,
   battlesCount: 18,
+  uploadedBattlesCount: 15,
   totalViews: 12400000,
   hasTournament: false,
   tournamentBattlesCount: 0,
@@ -197,15 +199,21 @@ describe("EventCardCompact", () => {
       "cover"
     );
 
-    // Date and venue-only location (no city appended) are visible directly
+    // Date, default venue-only location, and hover full address are rendered cleanly
     expect(screen.getByTestId("event-primary-date")).toBeInTheDocument();
     const location = screen.getByTestId("event-location-row");
-    expect(location.textContent).toBe("The Tent at Villar Sipag");
-    expect(location.textContent).not.toContain("Las Pinas");
+    expect(location.textContent).toContain("The Tent at Villar Sipag");
+    expect(screen.getByTestId("event-hover-location").textContent).toBe(
+      "C5 Extension, Brgy. Pulang Lupa Uno, Las Pinas"
+    );
 
-    // Bottom stats show battle count
+    // Bottom stats show 1 crisp primary stat (total views when > 0, no truncation) and hover shows upload progress
     const meta = screen.getByTestId("event-metadata-row");
-    expect(meta.textContent).toContain("18 battles");
+    expect(meta.textContent).toContain("12.4M views");
+    expect(meta.textContent).not.toContain("18 battles");
+    expect(screen.getByTestId("event-hover-stats").textContent).toContain(
+      "15/18 uploaded"
+    );
 
     // League icon links to /league/fliptop with underneath tooltip
     const leagueLink = screen.getByRole("link", { name: "FlipTop" });
@@ -281,12 +289,32 @@ describe("EventCardCompact", () => {
     expect(tournamentLink).toHaveAttribute("href", "/tournament/isabuhay-2024");
   });
 
-  it("surfaces total views in bottom stats when metric='views'", () => {
-    render(<EventCardCompact event={baseEvent} metric="views" nowMs={NOW} />);
+  it("falls back to battle count when totalViews is 0 or metric='battles', and highlights full upload completion in emerald on hover", () => {
+    const { rerender } = render(
+      <EventCardCompact
+        event={{ ...baseEvent, totalViews: 0, uploadedBattlesCount: 18 }}
+        nowMs={NOW}
+      />
+    );
 
-    const meta = screen.getByTestId("event-metadata-row");
-    expect(meta.textContent).toContain("12.4M views");
-    expect(meta.textContent).toContain("18 battles");
+    expect(screen.getByTestId("event-metadata-row").textContent).toContain(
+      "18 battles"
+    );
+    const hoverStats = screen.getByTestId("event-hover-stats");
+    expect(hoverStats.textContent).toContain("18/18 uploaded");
+    expect(hoverStats.querySelector("span")!.className).toContain(
+      "text-emerald-400"
+    );
+
+    rerender(
+      <EventCardCompact event={baseEvent} metric="battles" nowMs={NOW} />
+    );
+    expect(screen.getByTestId("event-metadata-row").textContent).toContain(
+      "18 battles"
+    );
+    expect(screen.getByTestId("event-metadata-row").textContent).not.toContain(
+      "12.4M views"
+    );
   });
 
   it("does not display event series name in bottom stats fallback when event has 0 battles", () => {

@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -158,6 +158,35 @@ function formatLocationLabel(event: MappedEvent): string | null {
   return event.venueName?.trim() || null;
 }
 
+function formatHoverLocationLabel(
+  event: MappedEvent,
+  defaultLocation: string | null
+): string | null {
+  const address = event.address?.trim() || "";
+  const city = event.city?.trim() || "";
+  const country = event.country?.trim() || "";
+
+  let candidate = "";
+  if (address) {
+    if (city && !address.toLowerCase().includes(city.toLowerCase())) {
+      candidate = `${address}, ${city}`;
+    } else {
+      candidate = address;
+    }
+  } else {
+    candidate = [city, country].filter(Boolean).join(", ");
+  }
+
+  if (!candidate) return null;
+  if (
+    defaultLocation &&
+    candidate.toLowerCase() === defaultLocation.toLowerCase()
+  ) {
+    return null;
+  }
+  return candidate;
+}
+
 const ICON_WRAPPER_BASE_CLASS =
   "group/icon relative block shrink-0 w-6 h-6 sm:w-7 sm:h-7 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70";
 const ICON_IMAGE_BOX_CLASS =
@@ -302,18 +331,33 @@ export function EventCardCompact({
     event.yearInt
   );
   const locationLabel = formatLocationLabel(event);
+  const hoverLocationLabel = formatHoverLocationLabel(event, locationLabel);
+  const hasLocationHover = Boolean(locationLabel && hoverLocationLabel);
 
-  const bottomStats: string[] = [];
-  if (metric === "views" && event.totalViews > 0) {
-    bottomStats.push(`${formatViews(event.totalViews)} views`);
-    if (event.battlesCount > 0) {
-      bottomStats.push(formatBattlesLabel(event.battlesCount));
-    }
+  let primaryStat: string | null = null;
+  if (metric === "battles" && event.battlesCount > 0) {
+    primaryStat = formatBattlesLabel(event.battlesCount);
+  } else if (event.totalViews > 0) {
+    primaryStat = `${formatViews(event.totalViews)} views`;
   } else if (event.battlesCount > 0) {
-    bottomStats.push(formatBattlesLabel(event.battlesCount));
+    primaryStat = formatBattlesLabel(event.battlesCount);
   } else if (!isTournament && orgDisplayLabel) {
-    bottomStats.push(orgDisplayLabel);
+    primaryStat = orgDisplayLabel;
   }
+
+  const uploadedCount = Math.min(
+    event.uploadedBattlesCount ?? 0,
+    event.battlesCount
+  );
+  const hasStatsHover = event.battlesCount > 0;
+  const allUploaded =
+    event.battlesCount > 0 && uploadedCount >= event.battlesCount;
+  const uploadStatusLabel = `${uploadedCount}/${event.battlesCount} uploaded`;
+
+  const tournamentBadgeTitle =
+    event.tournamentBattlesCount > 0
+      ? `${event.tournamentBattlesCount} tournament ${event.tournamentBattlesCount === 1 ? "battle" : "battles"}`
+      : "Includes tournament battle";
 
   const borderClass = isUpcoming
     ? "border-amber-500/40 hover:border-amber-400/80"
@@ -486,62 +530,106 @@ export function EventCardCompact({
                   aria-hidden="true"
                   className="w-3 h-3 shrink-0 opacity-65"
                 />
-                <span className="truncate">{locationLabel}</span>
+                <div className="relative flex-1 min-w-0 h-[14px] flex items-center overflow-hidden">
+                  <span
+                    className={cn(
+                      "truncate w-full",
+                      hasLocationHover &&
+                        "transition-opacity duration-200 sm:group-hover:opacity-0"
+                    )}
+                  >
+                    {locationLabel}
+                  </span>
+                  {hasLocationHover && (
+                    <span
+                      data-testid="event-hover-location"
+                      className="hidden sm:block truncate w-full absolute inset-0 opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 text-neutral-300"
+                    >
+                      {hoverLocationLabel}
+                    </span>
+                  )}
+                </div>
               </div>
             )}
           </div>
         </div>
 
-        {/* Bottom Stats + Tournament Indicator + Entity Icons */}
+        {/* Bottom Stats (with Desktop Hover Upload Progress Cross-Fade) + Entity Icons */}
         <div className="flex items-end justify-between gap-2 pt-1">
-          <div
-            data-testid="event-metadata-row"
-            className="flex items-center gap-1.5 min-w-0 text-[10px] font-semibold uppercase tracking-wider text-neutral-300/90 whitespace-nowrap overflow-hidden"
-          >
-            {bottomStats.map((stat, idx) => (
-              <Fragment key={stat}>
-                {idx > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
-                  />
-                )}
-                <span className="truncate">{stat}</span>
-              </Fragment>
-            ))}
+          <div className="relative flex-1 min-w-0 h-[14px] flex items-center overflow-hidden">
+            <div
+              data-testid="event-metadata-row"
+              className={cn(
+                "flex items-center gap-1.5 min-w-0 w-full text-[10px] leading-none font-semibold uppercase tracking-wider text-neutral-300/90 whitespace-nowrap overflow-hidden",
+                hasStatsHover &&
+                  "transition-opacity duration-200 sm:group-hover:opacity-0"
+              )}
+            >
+              {primaryStat && <span className="shrink-0">{primaryStat}</span>}
 
-            {isTournament && (
-              <>
-                {bottomStats.length > 0 && (
-                  <span
-                    aria-hidden="true"
-                    className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
-                  />
-                )}
-                <span
-                  data-testid="event-tournament-indicator"
-                  title={
-                    event.tournamentBattlesCount > 0
-                      ? `${event.tournamentBattlesCount} tournament ${event.tournamentBattlesCount === 1 ? "battle" : "battles"}`
-                      : "Includes tournament battle"
-                  }
-                  aria-label={
-                    event.tournamentBattlesCount > 0
-                      ? `${event.tournamentBattlesCount} tournament ${event.tournamentBattlesCount === 1 ? "battle" : "battles"}`
-                      : "Includes tournament battle"
-                  }
-                  className="inline-flex items-center gap-0.5 shrink-0 font-bold text-purple-400"
-                >
-                  <Trophy
-                    solid
-                    aria-hidden="true"
-                    className="w-2.5 h-2.5 shrink-0"
-                  />
-                  {event.tournamentBattlesCount > 0 && (
-                    <span>{event.tournamentBattlesCount}</span>
+              {isTournament && (
+                <>
+                  {primaryStat && (
+                    <span
+                      aria-hidden="true"
+                      className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
+                    />
                   )}
+                  <span
+                    data-testid="event-tournament-indicator"
+                    title={tournamentBadgeTitle}
+                    aria-label={tournamentBadgeTitle}
+                    className="inline-flex items-center gap-0.5 shrink-0 font-bold text-purple-400"
+                  >
+                    <Trophy
+                      solid
+                      aria-hidden="true"
+                      className="w-2.5 h-2.5 shrink-0"
+                    />
+                    {event.tournamentBattlesCount > 0 && (
+                      <span>{event.tournamentBattlesCount}</span>
+                    )}
+                  </span>
+                </>
+              )}
+            </div>
+
+            {hasStatsHover && (
+              <div
+                data-testid="event-hover-stats"
+                className="hidden sm:flex items-center gap-1.5 absolute inset-0 opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 text-[10px] leading-none font-semibold uppercase tracking-wider whitespace-nowrap overflow-hidden"
+              >
+                <span
+                  className={cn(
+                    "shrink-0",
+                    allUploaded
+                      ? "text-emerald-400/90"
+                      : uploadedCount > 0
+                        ? "text-neutral-200"
+                        : "text-neutral-400"
+                  )}
+                >
+                  {uploadStatusLabel}
                 </span>
-              </>
+                {isTournament && (
+                  <>
+                    <span
+                      aria-hidden="true"
+                      className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
+                    />
+                    <span className="inline-flex items-center gap-0.5 shrink-0 font-bold text-purple-400">
+                      <Trophy
+                        solid
+                        aria-hidden="true"
+                        className="w-2.5 h-2.5 shrink-0"
+                      />
+                      {event.tournamentBattlesCount > 0 && (
+                        <span>{event.tournamentBattlesCount}</span>
+                      )}
+                    </span>
+                  </>
+                )}
+              </div>
             )}
           </div>
 

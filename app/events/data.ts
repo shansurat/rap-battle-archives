@@ -44,6 +44,7 @@ export interface MappedEvent {
   eventDates: string[];
   yearInt: number | null;
   venueName: string | null;
+  address: string | null;
   city: string | null;
   country: string | null;
   posterUrl: string | null;
@@ -65,6 +66,7 @@ export interface MappedEvent {
   isSubEvent: boolean;
   childDaysCount: number;
   battlesCount: number;
+  uploadedBattlesCount: number;
   totalViews: number;
   hasTournament: boolean;
   tournamentBattlesCount: number;
@@ -79,6 +81,7 @@ const EVENTS_ARCHIVE_SELECT = `
   date,
   year,
   venue_name,
+  address,
   city,
   country,
   series_id,
@@ -110,6 +113,10 @@ const EVENTS_ARCHIVE_SELECT = `
     id,
     event_name,
     slug,
+    venue_name,
+    address,
+    city,
+    country,
     logo_image:images!events_logo_id_fkey(public_url),
     poster_image:images!events_poster_id_fkey(public_url, alt_text, caption, credit, source_url)
   ),
@@ -145,6 +152,10 @@ interface RawRelatedEventRef {
   id: string;
   event_name?: string | null;
   slug?: string | null;
+  venue_name?: string | null;
+  address?: string | null;
+  city?: string | null;
+  country?: string | null;
   logo_image?: RawImageRef | RawImageRef[] | null;
   poster_image?: RawImageRef | RawImageRef[] | null;
 }
@@ -156,6 +167,7 @@ interface RawEventRow extends EventWithOrganizationsShape {
   date?: string | null;
   year?: number | null;
   venue_name?: string | null;
+  address?: string | null;
   city?: string | null;
   country?: string | null;
   series_id?: string | null;
@@ -202,9 +214,18 @@ interface RawTournamentRef {
   logo?: RawImageRef | RawImageRef[] | null;
 }
 
+interface RawYoutubeVideoStatRef {
+  youtube_id?: string | null;
+  view_count?: number | null;
+}
+
 interface RawBattleStatRow {
   event_id: string | null;
   view_count: number | null;
+  battle_youtube_parts?:
+    | Array<{ youtube_video?: RawYoutubeVideoStatRef | RawYoutubeVideoStatRef[] | null }>
+    | { youtube_video?: RawYoutubeVideoStatRef | RawYoutubeVideoStatRef[] | null }
+    | null;
   tournament_battles?:
     | Array<{ tournament?: RawTournamentRef | RawTournamentRef[] | null }>
     | { tournament?: RawTournamentRef | RawTournamentRef[] | null }
@@ -213,6 +234,7 @@ interface RawBattleStatRow {
 
 interface EventBattleStatsEntry {
   count: number;
+  uploadedCount: number;
   views: number;
   tournamentBattlesCount: number;
   tournaments: Map<string, EventTournamentRef>;
@@ -230,6 +252,12 @@ async function fetchPublishedBattleStatsByEvent(
       .select(`
         event_id,
         view_count,
+        battle_youtube_parts(
+          youtube_video:youtube_video_id(
+            youtube_id,
+            view_count
+          )
+        ),
         tournament_battles(
           tournament:tournaments(
             id,
@@ -256,6 +284,7 @@ async function fetchPublishedBattleStatsByEvent(
       if (!entry) {
         entry = {
           count: 0,
+          uploadedCount: 0,
           views: 0,
           tournamentBattlesCount: 0,
           tournaments: new Map<string, EventTournamentRef>(),
@@ -264,7 +293,34 @@ async function fetchPublishedBattleStatsByEvent(
       }
 
       entry.count += 1;
-      entry.views += typeof row.view_count === "number" ? row.view_count : 0;
+
+      const ytParts = Array.isArray(row.battle_youtube_parts)
+        ? row.battle_youtube_parts
+        : row.battle_youtube_parts
+          ? [row.battle_youtube_parts]
+          : [];
+
+      let hasYoutubeVideo = false;
+      let youtubeViews = 0;
+      for (const part of ytParts) {
+        const vid = unwrapSingle(part.youtube_video);
+        if (vid?.youtube_id) {
+          hasYoutubeVideo = true;
+        }
+        if (vid?.view_count) {
+          youtubeViews += Number(vid.view_count) || 0;
+        }
+      }
+
+      if (hasYoutubeVideo) {
+        entry.uploadedCount += 1;
+      }
+
+      const fallbackViews =
+        typeof row.view_count === "number" && row.view_count > 0
+          ? row.view_count
+          : 0;
+      entry.views += youtubeViews > 0 ? youtubeViews : fallbackViews;
 
       const tbRows = Array.isArray(row.tournament_battles)
         ? row.tournament_battles
@@ -341,6 +397,7 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
     }
 
     let battlesCount = directStats?.count ?? 0;
+    let uploadedBattlesCount = directStats?.uploadedCount ?? 0;
     let totalViews = directStats?.views ?? 0;
     let tournamentBattlesCount = directStats?.tournamentBattlesCount ?? 0;
     const tournamentMap = new Map<string, EventTournamentRef>(
@@ -351,6 +408,7 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
       const childStats = battleStats.get(child.id);
       if (childStats) {
         battlesCount += childStats.count;
+        uploadedBattlesCount += childStats.uploadedCount;
         totalViews += childStats.views;
         tournamentBattlesCount += childStats.tournamentBattlesCount;
         for (const [tId, tRef] of childStats.tournaments.entries()) {
@@ -467,16 +525,29 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
 
     const venueName =
       row.venue_name ||
+      parentObj?.venue_name ||
       childDays.find((c) => c.venue_name)?.venue_name ||
       null;
+    const address =
+      row.address ||
+      parentObj?.address ||
+      childDays.find((c) => c.address)?.address ||
+      null;
     const city =
-      row.city || childDays.find((c) => c.city)?.city || null;
+      row.city ||
+      parentObj?.city ||
+      childDays.find((c) => c.city)?.city ||
+      null;
     const country =
-      row.country || childDays.find((c) => c.country)?.country || null;
+      row.country ||
+      parentObj?.country ||
+      childDays.find((c) => c.country)?.country ||
+      null;
 
     const searchTokens = [
       row.event_name,
       venueName,
+      address,
       city,
       country,
       seriesObj?.event_name,
@@ -500,6 +571,7 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
       eventDates,
       yearInt,
       venueName,
+      address,
       city,
       country,
       posterUrl,
@@ -521,6 +593,7 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
       isSubEvent: Boolean(row.parent_event_id),
       childDaysCount: childDays.length,
       battlesCount,
+      uploadedBattlesCount,
       totalViews,
       hasTournament,
       tournamentBattlesCount,
@@ -543,7 +616,7 @@ function fetchEventsSingleFlight(): Promise<MappedEvent[]> {
 
 export const getCachedEvents = unstable_cache(
   async () => fetchEventsSingleFlight(),
-  ["events-archive-list-v4"],
+  ["events-archive-list-v6"],
   { revalidate: 3600, tags: ["events", "battles"] }
 );
 
@@ -629,6 +702,6 @@ export const getFeaturedEvents = unstable_cache(
       .sort((a, b) => b.dateMs - a.dateMs || a.eventName.localeCompare(b.eventName))
       .slice(0, 6);
   },
-  ["events-featured-v5"],
+  ["events-featured-v7"],
   { revalidate: 3600, tags: ["events", "battles"] }
 );
