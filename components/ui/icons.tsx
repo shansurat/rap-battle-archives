@@ -20,8 +20,6 @@ import {
 } from "@radix-ui/react-icons";
 import {
   LucideIcon as OriginalLucideIcon,
-  RectangleVertical as LucideRectangleVertical,
-  RectangleHorizontal as LucideRectangleHorizontal,
   LayoutGrid as LucideLayoutGrid,
 } from "lucide-react";
 
@@ -91,44 +89,52 @@ export const LayoutDashboard = createIcon(DashboardIcon);
 export const LayoutGrid: LucideIcon = ({ size = 24, className, ...props }) => (
   <LucideLayoutGrid size={size} className={className} {...props} />
 );
-export const LayoutGridHorizontal: LucideIcon = ({ size = 24, className, ...props }) => (
+export const LayoutGridSolid: LucideIcon = ({ size, className, ...props }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
+    width={size ?? 12}
+    height={size ?? 12}
+    viewBox="0 0 12 12"
+    fill="currentColor"
     className={className}
     {...props}
   >
-    <rect width="8" height="5" x="2" y="5" rx="1" />
-    <rect width="8" height="5" x="14" y="5" rx="1" />
-    <rect width="8" height="5" x="2" y="14" rx="1" />
-    <rect width="8" height="5" x="14" y="14" rx="1" />
+    <rect x="0" y="0" width="5" height="5" />
+    <rect x="7" y="0" width="5" height="5" />
+    <rect x="0" y="7" width="5" height="5" />
+    <rect x="7" y="7" width="5" height="5" />
   </svg>
 );
-export const LayoutGridVertical: LucideIcon = ({ size = 24, className, ...props }) => (
+export const LayoutGridHorizontal: LucideIcon = ({ size, className, ...props }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"
-    width={size}
-    height={size}
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth={2}
-    strokeLinecap="round"
-    strokeLinejoin="round"
+    width={size ?? 14}
+    height={size ?? 10}
+    viewBox="0 0 14 10"
+    fill="currentColor"
     className={className}
     {...props}
   >
-    <rect width="5" height="8" x="5" y="2" rx="1" />
-    <rect width="5" height="8" x="14" y="2" rx="1" />
-    <rect width="5" height="8" x="5" y="14" rx="1" />
-    <rect width="5" height="8" x="14" y="14" rx="1" />
+    <rect x="0" y="0" width="6" height="4" />
+    <rect x="8" y="0" width="6" height="4" />
+    <rect x="0" y="6" width="6" height="4" />
+    <rect x="8" y="6" width="6" height="4" />
+  </svg>
+);
+export const LayoutGridVertical: LucideIcon = ({ size, className, ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size ?? 12}
+    height={size ?? 14}
+    viewBox="0 0 12 14"
+    fill="currentColor"
+    className={className}
+    {...props}
+  >
+    <rect x="0" y="0" width="5" height="6" />
+    <rect x="7" y="0" width="5" height="6" />
+    <rect x="0" y="8" width="5" height="6" />
+    <rect x="7" y="8" width="5" height="6" />
   </svg>
 );
 export const Link = createIcon(Link1Icon);
@@ -158,11 +164,31 @@ export const Pause = createIcon(PauseIcon);
 export const Pencil = createIcon(Pencil1Icon);
 export const Play = createIcon(RadixPlayIcon);
 export const Plus = createIcon(PlusIcon);
-export const RectangleVertical: LucideIcon = ({ size = 24, className, ...props }) => (
-  <LucideRectangleVertical size={size} className={className} {...props} />
+export const RectangleVertical: LucideIcon = ({ size, className, ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size ?? 11}
+    height={size ?? 14}
+    viewBox="0 0 11 14"
+    fill="currentColor"
+    className={className}
+    {...props}
+  >
+    <rect x="0" y="0" width="11" height="14" />
+  </svg>
 );
-export const RectangleHorizontal: LucideIcon = ({ size = 24, className, ...props }) => (
-  <LucideRectangleHorizontal size={size} className={className} {...props} />
+export const RectangleHorizontal: LucideIcon = ({ size, className, ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size ?? 14}
+    height={size ?? 10}
+    viewBox="0 0 14 10"
+    fill="currentColor"
+    className={className}
+    {...props}
+  >
+    <rect x="0" y="0" width="14" height="10" />
+  </svg>
 );
 export const RefreshCw = createIcon(ReloadIcon);
 export const RotateCcw = createIcon(ResetIcon);

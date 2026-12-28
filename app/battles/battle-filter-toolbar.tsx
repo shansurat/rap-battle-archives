@@ -123,30 +123,11 @@ export function BattleFilterToolbar({
   const remainingYears = availableYears.filter((y) => y !== latestYear);
 
   const viewToggleButtons = (
-    <>
+    <div className="flex items-center gap-1.5">
       <button
         type="button"
         className={cn(
-          "flex items-center justify-center transition-colors outline-none",
-          viewMode === "poster"
-            ? "text-foreground"
-            : "text-muted-foreground hover:text-foreground"
-        )}
-        onClick={() => onViewModeChange("poster")}
-        title="Poster View"
-        aria-label="Poster view"
-      >
-        <RectangleVertical
-          className={cn(
-            "w-4 h-4 transition-colors",
-            viewMode === "poster" ? "fill-current" : ""
-          )}
-        />
-      </button>
-      <button
-        type="button"
-        className={cn(
-          "flex items-center justify-center transition-colors outline-none",
+          "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
           viewMode === "poster-grid"
             ? "text-foreground"
             : "text-muted-foreground hover:text-foreground"
@@ -154,37 +135,29 @@ export function BattleFilterToolbar({
         onClick={() => onViewModeChange("poster-grid")}
         title="Poster Grid View"
         aria-label="Poster grid view"
+        aria-pressed={viewMode === "poster-grid"}
       >
-        <LayoutGridVertical
-          className={cn(
-            "w-4 h-4 transition-colors",
-            viewMode === "poster-grid" ? "fill-current" : ""
-          )}
-        />
+        <LayoutGridVertical className="w-[12px] h-[14px]" />
       </button>
       <button
         type="button"
         className={cn(
-          "flex items-center justify-center transition-colors outline-none",
-          viewMode === "compact"
+          "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          viewMode === "poster"
             ? "text-foreground"
             : "text-muted-foreground hover:text-foreground"
         )}
-        onClick={() => onViewModeChange("compact")}
-        title="Compact View"
-        aria-label="Compact view"
+        onClick={() => onViewModeChange("poster")}
+        title="Poster View"
+        aria-label="Poster view"
+        aria-pressed={viewMode === "poster"}
       >
-        <RectangleHorizontal
-          className={cn(
-            "w-4 h-4 transition-colors",
-            viewMode === "compact" ? "fill-current" : ""
-          )}
-        />
+        <RectangleVertical className="w-[11px] h-[14px]" />
       </button>
       <button
         type="button"
         className={cn(
-          "flex items-center justify-center transition-colors outline-none",
+          "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
           viewMode === "grid"
             ? "text-foreground"
             : "text-muted-foreground hover:text-foreground"
@@ -192,15 +165,26 @@ export function BattleFilterToolbar({
         onClick={() => onViewModeChange("grid")}
         title="Grid View"
         aria-label="Grid view"
+        aria-pressed={viewMode === "grid"}
       >
-        <LayoutGridHorizontal
-          className={cn(
-            "w-4 h-4 transition-colors",
-            viewMode === "grid" ? "fill-current" : ""
-          )}
-        />
+        <LayoutGridHorizontal className="w-[14px] h-[10px]" />
       </button>
-    </>
+      <button
+        type="button"
+        className={cn(
+          "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
+          viewMode === "compact"
+            ? "text-foreground"
+            : "text-muted-foreground hover:text-foreground"
+        )}
+        onClick={() => onViewModeChange("compact")}
+        title="Compact View"
+        aria-label="Compact view"
+        aria-pressed={viewMode === "compact"}
+      >
+        <RectangleHorizontal className="w-[14px] h-[10px]" />
+      </button>
+    </div>
   );
 
   return (
@@ -228,10 +212,8 @@ export function BattleFilterToolbar({
             </h2>
 
             {/* Mobile Only: View Toggles + Filter Toggle */}
-            <div className="flex items-center gap-2.5 sm:hidden">
-              <div className="flex items-center gap-2">
-                {viewToggleButtons}
-              </div>
+            <div className="flex items-center gap-2 sm:hidden">
+              {viewToggleButtons}
               <div className="h-3.5 w-px bg-border" aria-hidden="true" />
               <button
                 type="button"
@@ -974,7 +956,7 @@ export function BattleFilterToolbar({
             </div>
 
             {/* Desktop View Toggles */}
-            <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
+            <div className="hidden sm:flex items-center ml-2 order-last">
               {viewToggleButtons}
             </div>
           </div>

@@ -4,7 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  LayoutGrid,
+  LayoutGridSolid,
   RectangleVertical,
   ChevronDown,
   X,
@@ -1099,36 +1099,36 @@ export function EmceeFilterToolbar({
           </div>
 
           {/* Desktop View Toggles */}
-          <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
+          <div className="hidden sm:flex items-center gap-1.5 ml-2 order-last">
             <button
               type="button"
               className={cn(
-                "flex items-center justify-center transition-colors outline-none",
+                "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
                 viewMode === "compact"
                   ? "text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
               onClick={() => onViewModeChange("compact")}
+              title="Compact View"
               aria-label="Compact view"
+              aria-pressed={viewMode === "compact"}
             >
-              <LayoutGrid
-                className={cn("w-4 h-4 transition-colors", viewMode === "compact" ? "fill-current" : "")}
-              />
+              <LayoutGridSolid className="w-[12px] h-[12px]" />
             </button>
             <button
               type="button"
               className={cn(
-                "flex items-center justify-center transition-colors outline-none",
+                "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
                 viewMode === "standard"
                   ? "text-foreground"
                   : "text-muted-foreground hover:text-foreground"
               )}
               onClick={() => onViewModeChange("standard")}
+              title="Standard View"
               aria-label="Standard view"
+              aria-pressed={viewMode === "standard"}
             >
-              <RectangleVertical
-                className={cn("w-4 h-4 transition-colors", viewMode === "standard" ? "fill-current" : "")}
-              />
+              <RectangleVertical className="w-[11px] h-[14px]" />
             </button>
           </div>
         </div>

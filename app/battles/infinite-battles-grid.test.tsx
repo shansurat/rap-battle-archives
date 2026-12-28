@@ -113,7 +113,7 @@ describe("InfiniteBattlesGrid view switcher", () => {
       "lg:grid-cols-3"
     );
 
-    // All 4 toggles render on both mobile and desktop
+    // All 4 toggles render on both mobile and desktop with accurate aria-pressed state
     const posterButtons = screen.getAllByRole("button", { name: /^poster view$/i });
     const posterGridButtons = screen.getAllByRole("button", { name: /^poster grid view$/i });
     const compactButtons = screen.getAllByRole("button", { name: /^compact view$/i });
@@ -122,9 +122,13 @@ describe("InfiniteBattlesGrid view switcher", () => {
     expect(posterGridButtons).toHaveLength(2);
     expect(compactButtons).toHaveLength(2);
     expect(gridButtons).toHaveLength(2);
+    expect(compactButtons[0]).toHaveAttribute("aria-pressed", "true");
+    expect(gridButtons[0]).toHaveAttribute("aria-pressed", "false");
 
     // Switching to Grid View switches to 2/3/4/5 dense compact cards
     fireEvent.click(gridButtons[0]);
+    expect(gridButtons[0]).toHaveAttribute("aria-pressed", "true");
+    expect(compactButtons[0]).toHaveAttribute("aria-pressed", "false");
     expect(window.localStorage.getItem("battles.viewMode")).toBe("grid");
     expect(screen.getByTestId("battles-grid-container").className).toContain(
       "xl:grid-cols-5"
@@ -135,6 +139,7 @@ describe("InfiniteBattlesGrid view switcher", () => {
 
     // Switching to Poster View renders 5-col posters
     fireEvent.click(posterButtons[0]);
+    expect(posterButtons[0]).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByTestId("compact-bottom-bar")).not.toBeInTheDocument();
     expect(screen.getByTestId("battles-grid-container").className).toContain(
       "xl:grid-cols-5"
@@ -147,6 +152,7 @@ describe("InfiniteBattlesGrid view switcher", () => {
 
     // Switching to Poster Grid View renders dense 3/4/6/8 posters
     fireEvent.click(posterGridButtons[0]);
+    expect(posterGridButtons[0]).toHaveAttribute("aria-pressed", "true");
     expect(screen.queryByTestId("compact-bottom-bar")).not.toBeInTheDocument();
     expect(screen.getByTestId("battles-grid-container").className).toContain(
       "grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8"
@@ -159,6 +165,7 @@ describe("InfiniteBattlesGrid view switcher", () => {
 
     // Switching back to Compact View restores 3-col compact cards
     fireEvent.click(compactButtons[0]);
+    expect(compactButtons[0]).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByTestId("compact-bottom-bar")).toBeInTheDocument();
     expect(screen.getByTestId("battles-grid-container").className).toContain(
       "lg:grid-cols-3"
