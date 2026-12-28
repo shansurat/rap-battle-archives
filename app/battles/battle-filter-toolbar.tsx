@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   LayoutGridHorizontal,
+  LayoutGridVertical,
   RectangleVertical,
   RectangleHorizontal,
   ChevronDown,
@@ -23,6 +24,8 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Switch } from "@/components/ui/switch";
 import { BattleSearch } from "./battle-search";
+
+export type BattleViewMode = "poster" | "poster-grid" | "compact" | "grid";
 
 interface BattleFilterToolbarProps {
   displayedCount: number;
@@ -46,8 +49,8 @@ interface BattleFilterToolbarProps {
   upcoming?: string;
   fadeUnreleased?: boolean;
   useCoverImage?: boolean;
-  viewMode: "compact" | "grid" | "poster";
-  onViewModeChange: (mode: "compact" | "grid" | "poster") => void;
+  viewMode: BattleViewMode;
+  onViewModeChange: (mode: BattleViewMode) => void;
   buildQuery: (params: Record<string, any>) => string;
   startTransition: (callback: () => void) => void;
 }
@@ -137,6 +140,25 @@ export function BattleFilterToolbar({
           className={cn(
             "w-4 h-4 transition-colors",
             viewMode === "poster" ? "fill-current" : ""
+          )}
+        />
+      </button>
+      <button
+        type="button"
+        className={cn(
+          "flex items-center justify-center transition-colors outline-none",
+          viewMode === "poster-grid"
+            ? "text-foreground"
+            : "text-muted-foreground hover:text-foreground"
+        )}
+        onClick={() => onViewModeChange("poster-grid")}
+        title="Poster Grid View"
+        aria-label="Poster grid view"
+      >
+        <LayoutGridVertical
+          className={cn(
+            "w-4 h-4 transition-colors",
+            viewMode === "poster-grid" ? "fill-current" : ""
           )}
         />
       </button>

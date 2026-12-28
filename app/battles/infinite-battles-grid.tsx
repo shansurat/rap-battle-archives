@@ -5,7 +5,7 @@ import Image from "next/image";
 import { BattleCardCompact } from "./battle-card-compact";
 import { BattleCardPoster } from "./battle-card-poster";
 import { loadMoreBattles } from "./actions";
-import { BattleFilterToolbar } from "./battle-filter-toolbar";
+import { BattleFilterToolbar, type BattleViewMode } from "./battle-filter-toolbar";
 
 // Assign participant letters: a, b, c, ...
 function getParticipantLetter(idx: number) {
@@ -59,14 +59,19 @@ export function InfiniteBattlesGrid({
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
-  const [viewMode, setViewMode] = useState<"compact" | "grid" | "poster">("compact");
+  const [viewMode, setViewMode] = useState<BattleViewMode>("compact");
   const [isPending, startTransition] = useTransition();
 
   // Restore user's preferred view mode from localStorage (migrating legacy "standard" -> "grid")
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("battles.viewMode");
-      if (saved === "compact" || saved === "grid" || saved === "poster") {
+      if (
+        saved === "compact" ||
+        saved === "grid" ||
+        saved === "poster" ||
+        saved === "poster-grid"
+      ) {
         setViewMode(saved);
       } else if (saved === "standard") {
         setViewMode("grid");
@@ -77,7 +82,7 @@ export function InfiniteBattlesGrid({
     }
   }, []);
 
-  const handleViewModeChange = (mode: "compact" | "grid" | "poster") => {
+  const handleViewModeChange = (mode: BattleViewMode) => {
     setViewMode(mode);
     try {
       window.localStorage.setItem("battles.viewMode", mode);
@@ -251,10 +256,14 @@ export function InfiniteBattlesGrid({
           ? "opacity-30 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300"
           : "";
 
-      if (viewMode === "poster") {
+      if (viewMode === "poster" || viewMode === "poster-grid") {
         return (
           <div key={battle.id} className={fadeClass}>
-            <BattleCardPoster battle={battle} participantsWithLabels={participantsWithLabels} />
+            <BattleCardPoster
+              battle={battle}
+              participantsWithLabels={participantsWithLabels}
+              dense={viewMode === "poster-grid"}
+            />
           </div>
         );
       }
@@ -290,6 +299,13 @@ export function InfiniteBattlesGrid({
           <div
             data-testid="battles-grid-container"
             className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start"
+          >
+            {cards}
+          </div>
+        ) : viewMode === "poster-grid" ? (
+          <div
+            data-testid="battles-grid-container"
+            className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2 sm:gap-3 items-start"
           >
             {cards}
           </div>
