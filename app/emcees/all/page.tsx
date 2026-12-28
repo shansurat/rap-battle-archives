@@ -1,7 +1,13 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 
 import { ArchiveBrowserSkeleton } from "@/components/archive";
+import {
+  EMCEES_VIEW_COOKIE,
+  parseEmceeViewMode,
+  type EmceeViewModeValue,
+} from "@/lib/utils/archive-view-cookie";
 import { getWinLossAccuracy } from "@/app/battles/data";
 import { getCachedEmcees } from "../data";
 import { filterAndSortEmcees } from "../filter-emcees";
@@ -22,8 +28,10 @@ export const metadata: Metadata = {
 
 async function EmceeBrowser({
   searchParams,
+  initialViewMode,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
+  initialViewMode?: EmceeViewModeValue;
 }) {
   const resolvedParams = await searchParams;
   const q = (resolvedParams.q as string) || "";
@@ -105,32 +113,43 @@ async function EmceeBrowser({
         }}
         availableCrews={availableCrews}
         availableRegions={availableRegions}
+        initialViewMode={initialViewMode}
       />
     </div>
   );
 }
 
-export default function AllEmceesPage({
+export default async function AllEmceesPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const cookieStore = await cookies();
+  const initialViewMode = parseEmceeViewMode(
+    cookieStore.get(EMCEES_VIEW_COOKIE)?.value
+  );
+
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full">
         <Suspense
           fallback={
             <ArchiveBrowserSkeleton
-              variant="portrait"
+              mode={
+                initialViewMode === "compact"
+                  ? "emcee-compact"
+                  : "emcee-standard"
+              }
               loadingLabel="Loading emcees..."
-              filterCount={3}
-              viewToggleVariant="emcees"
               testId="emcees-archive-skeleton"
               cardTestId="emcee-skeleton-card"
             />
           }
         >
-          <EmceeBrowser searchParams={searchParams} />
+          <EmceeBrowser
+            searchParams={searchParams}
+            initialViewMode={initialViewMode}
+          />
         </Suspense>
       </main>
     </div>

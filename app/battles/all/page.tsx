@@ -1,6 +1,12 @@
 import { Suspense } from "react";
+import { cookies } from "next/headers";
 import type { Metadata } from "next";
 
+import {
+  BATTLES_VIEW_COOKIE,
+  parseBattleViewMode,
+  type BattleViewModeValue,
+} from "@/lib/utils/archive-view-cookie";
 import { InfiniteBattlesGrid } from "../infinite-battles-grid";
 import { BattlesArchiveSkeleton } from "../battles-archive-skeleton";
 import { getCachedBattles } from "../data";
@@ -18,7 +24,13 @@ export const metadata: Metadata = {
   }
 };
 
-async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: string; useCoverImage?: string }> }) {
+async function AllBattlesGrid({
+  searchParams,
+  initialViewMode,
+}: {
+  searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: string; useCoverImage?: string }>;
+  initialViewMode?: BattleViewModeValue;
+}) {
   const { page: pageParam, q, sort, order, year: yearParam, format: formatParam, type: typeParam, league: leagueParam, promo: promoParam, judged: judgedParam, tournament: tournamentParam, unreleased: unreleasedParam, upcoming: upcomingParam, fadeUnreleased: fadeUnreleasedParam, useCoverImage: useCoverImageParam } = await searchParams;
   const page = Number(pageParam) || 1;
   const searchQuery = q || "";
@@ -188,22 +200,34 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
         upcoming={upcoming}
         fadeUnreleased={fadeUnreleased}
         useCoverImage={useCoverImage}
+        initialViewMode={initialViewMode}
       />
     </div>
   );
 }
 
-export default function AllBattlesPage({
+export default async function AllBattlesPage({
   searchParams,
 }: {
   searchParams: Promise<{ page?: string; q?: string; sort?: string; order?: string; year?: string; format?: string; type?: string; league?: string; promo?: string; judged?: string; tournament?: string; unreleased?: string; upcoming?: string; fadeUnreleased?: string; useCoverImage?: string }>;
 }) {
+  const cookieStore = await cookies();
+  const initialViewMode = parseBattleViewMode(
+    cookieStore.get(BATTLES_VIEW_COOKIE)?.value
+  );
 
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full">
-        <Suspense fallback={<BattlesArchiveSkeleton />}>
-          <AllBattlesGrid searchParams={searchParams} />
+        <Suspense
+          fallback={
+            <BattlesArchiveSkeleton viewMode={initialViewMode ?? "compact"} />
+          }
+        >
+          <AllBattlesGrid
+            searchParams={searchParams}
+            initialViewMode={initialViewMode}
+          />
         </Suspense>
       </main>
     </div>

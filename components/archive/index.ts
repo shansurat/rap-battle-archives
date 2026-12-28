@@ -37,8 +37,8 @@ export {
 } from "./archive-grid-chrome";
 export {
   ArchiveBrowserSkeleton,
-  ArchiveLandingSkeleton,
+  BattlesFeaturedCardsSkeleton,
+  EmceesFeaturedCardsSkeleton,
   type ArchiveBrowserSkeletonProps,
-  type ArchiveLandingSkeletonProps,
-  type ArchiveSkeletonVariant,
+  type ArchiveBrowserSkeletonMode,
 } from "./archive-skeleton";

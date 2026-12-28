@@ -7,6 +7,11 @@ import {
   ArchiveResultsRegion,
   ArchiveScrollFooter,
 } from "@/components/archive";
+import {
+  EMCEES_VIEW_COOKIE,
+  parseEmceeViewMode,
+  writeViewModeCookie,
+} from "@/lib/utils/archive-view-cookie";
 import { cn } from "@/lib/utils";
 import { EmceeCard } from "./emcee-card";
 import { EmceeCardCompact } from "./emcee-card-compact";
@@ -40,6 +45,7 @@ export function InfiniteEmceesGrid({
   soloWinLoss = false,
   winLossAccuracyAll,
   winLossAccuracy1v1,
+  initialViewMode,
 }: {
   initialEmcees: any[];
   totalCount: number;
@@ -59,23 +65,33 @@ export function InfiniteEmceesGrid({
   soloWinLoss?: boolean;
   winLossAccuracyAll?: EmceeWinLossAccuracyStats;
   winLossAccuracy1v1?: EmceeWinLossAccuracyStats;
+  initialViewMode?: EmceeViewMode;
 }) {
   const router = useRouter();
   const [emcees, setEmcees] = useState<any[]>(initialEmcees);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialEmcees.length < totalCount);
-  const [viewMode, setViewMode] = useState<EmceeViewMode>("standard");
+  const [viewMode, setViewMode] = useState<EmceeViewMode>(
+    initialViewMode ?? "standard"
+  );
   const [localShowWinLoss, setLocalShowWinLoss] = useState<boolean>(showWinLoss);
   const [localSoloWinLoss, setLocalSoloWinLoss] = useState<boolean>(soloWinLoss);
   const [isPending, startTransition] = useTransition();
 
-  // Restore user's preferred view mode & display switches from localStorage
+  // Restore user's preferred view mode & display switches from localStorage (and sync cookie for SSR skeletons)
   useEffect(() => {
     try {
-      const savedView = window.localStorage.getItem("emcees.viewMode");
-      if (savedView === "standard" || savedView === "compact") {
-        setViewMode(savedView);
+      if (initialViewMode) {
+        window.localStorage.setItem("emcees.viewMode", initialViewMode);
+      } else {
+        const savedView = parseEmceeViewMode(
+          window.localStorage.getItem("emcees.viewMode")
+        );
+        if (savedView) {
+          setViewMode(savedView);
+          writeViewModeCookie(EMCEES_VIEW_COOKIE, savedView);
+        }
       }
 
       if (!showWinLoss) {
@@ -93,7 +109,7 @@ export function InfiniteEmceesGrid({
     } catch {
       // Ignore storage access errors
     }
-  }, [showWinLoss, soloWinLoss]);
+  }, [initialViewMode, showWinLoss, soloWinLoss]);
 
   useEffect(() => {
     setLocalSoloWinLoss(soloWinLoss);
@@ -101,6 +117,7 @@ export function InfiniteEmceesGrid({
 
   const handleViewModeChange = (mode: EmceeViewMode) => {
     setViewMode(mode);
+    writeViewModeCookie(EMCEES_VIEW_COOKIE, mode);
     try {
       window.localStorage.setItem("emcees.viewMode", mode);
     } catch {

@@ -98,6 +98,7 @@ const sampleBattles = [
 describe("InfiniteBattlesGrid view switcher", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    document.cookie = "battles.viewMode=; path=/; max-age=0";
     pushMock.mockClear();
   });
 
@@ -136,6 +137,7 @@ describe("InfiniteBattlesGrid view switcher", () => {
     expect(gridButtons[0]).toHaveAttribute("aria-pressed", "true");
     expect(compactButtons[0]).toHaveAttribute("aria-pressed", "false");
     expect(window.localStorage.getItem("battles.viewMode")).toBe("grid");
+    expect(document.cookie).toContain("battles.viewMode=grid");
     expect(screen.getByTestId("battles-grid-container").className).toContain(
       "xl:grid-cols-5"
     );
@@ -168,6 +170,7 @@ describe("InfiniteBattlesGrid view switcher", () => {
       "(max-width: 640px) 33vw, (max-width: 1024px) 25vw, (max-width: 1280px) 17vw, 13vw"
     );
     expect(window.localStorage.getItem("battles.viewMode")).toBe("poster-grid");
+    expect(document.cookie).toContain("battles.viewMode=poster-grid");
 
     // Switching back to Compact View restores 3-col compact cards
     fireEvent.click(compactButtons[0]);
@@ -177,6 +180,26 @@ describe("InfiniteBattlesGrid view switcher", () => {
       "lg:grid-cols-3"
     );
     expect(window.localStorage.getItem("battles.viewMode")).toBe("compact");
+    expect(document.cookie).toContain("battles.viewMode=compact");
+  });
+
+  it("initializes directly from SSR initialViewMode without flashing compact view", () => {
+    render(
+      <InfiniteBattlesGrid
+        initialBattles={sampleBattles}
+        totalCount={1}
+        initialViewMode="poster-grid"
+        availableYears={["2024"]}
+        availableFormats={["1v1"]}
+        availableTypes={["tournament"]}
+        availableLeagues={["FlipTop"]}
+      />
+    );
+
+    expect(screen.getByTestId("battles-grid-container").className).toContain(
+      "xl:grid-cols-8"
+    );
+    expect(screen.queryByTestId("compact-bottom-bar")).not.toBeInTheDocument();
   });
 
   it("migrates legacy localStorage battles.viewMode='standard' cleanly to 'grid'", async () => {
@@ -334,15 +357,63 @@ describe("InfiniteBattlesGrid view switcher", () => {
 });
 
 describe("BattlesArchiveSkeleton", () => {
-  it("renders 9 sharp aspect-video skeleton cards and pulsing text without any spinner", () => {
+  it("renders real toolbar labels and 9 aspect-video cards in default compact mode without any spinner", () => {
     const { container } = render(<BattlesArchiveSkeleton />);
 
     expect(screen.getByTestId("battles-archive-skeleton")).toHaveAttribute(
       "aria-busy",
       "true"
     );
+    expect(screen.getByTestId("battles-archive-skeleton")).toHaveAttribute(
+      "data-view-mode",
+      "battle-compact"
+    );
     expect(screen.getByText(/loading battles\.\.\./i)).toBeInTheDocument();
+    expect(screen.getByText("League")).toBeInTheDocument();
+    expect(screen.getByText("Format")).toBeInTheDocument();
+    expect(screen.getByText("Type")).toBeInTheDocument();
+    expect(screen.getByText("Year")).toBeInTheDocument();
+    expect(screen.getByText("Sort By")).toBeInTheDocument();
+    expect(screen.getByTestId("archive-skeleton-grid").className).toContain(
+      "lg:grid-cols-3"
+    );
     expect(screen.getAllByTestId("battle-skeleton-card")).toHaveLength(9);
     expect(container.querySelector(".animate-spin")).toBeNull();
+  });
+
+  it("aligns skeleton grid columns and card counts for grid, poster, and poster-grid modes", () => {
+    const { rerender } = render(<BattlesArchiveSkeleton viewMode="grid" />);
+    expect(screen.getByTestId("battles-archive-skeleton")).toHaveAttribute(
+      "data-view-mode",
+      "battle-grid"
+    );
+    expect(screen.getByTestId("archive-skeleton-grid").className).toContain(
+      "xl:grid-cols-5"
+    );
+    expect(screen.getAllByTestId("battle-skeleton-card")).toHaveLength(15);
+
+    rerender(<BattlesArchiveSkeleton viewMode="poster" />);
+    expect(screen.getByTestId("battles-archive-skeleton")).toHaveAttribute(
+      "data-view-mode",
+      "battle-poster"
+    );
+    expect(screen.getByTestId("archive-skeleton-grid").className).toContain(
+      "xl:grid-cols-5"
+    );
+    const posterCards = screen.getAllByTestId("battle-skeleton-card");
+    expect(posterCards).toHaveLength(10);
+    expect(posterCards[0].className).toContain("aspect-[4/5]");
+
+    rerender(<BattlesArchiveSkeleton viewMode="poster-grid" />);
+    expect(screen.getByTestId("battles-archive-skeleton")).toHaveAttribute(
+      "data-view-mode",
+      "battle-poster-grid"
+    );
+    expect(screen.getByTestId("archive-skeleton-grid").className).toContain(
+      "xl:grid-cols-8"
+    );
+    const posterGridCards = screen.getAllByTestId("battle-skeleton-card");
+    expect(posterGridCards).toHaveLength(16);
+    expect(posterGridCards[0].className).toContain("aspect-[4/5]");
   });
 });

@@ -108,6 +108,7 @@ const sampleEmcees = [
 describe("InfiniteEmceesGrid", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    document.cookie = "emcees.viewMode=; path=/; max-age=0";
     pushMock.mockClear();
     loadMoreEmceesMock.mockClear();
     intersectionCallback = null;
@@ -140,6 +141,23 @@ describe("InfiniteEmceesGrid", () => {
     expect(compactButtons[0]).toHaveAttribute("aria-pressed", "true");
     expect(standardButtons[0]).toHaveAttribute("aria-pressed", "false");
     expect(window.localStorage.getItem("emcees.viewMode")).toBe("compact");
+    expect(document.cookie).toContain("emcees.viewMode=compact");
+    expect(screen.getByTestId("emcees-grid-container").className).toContain(
+      "grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+    );
+  });
+
+  it("initializes directly from SSR initialViewMode='compact' without flashing standard view", () => {
+    render(
+      <InfiniteEmceesGrid
+        initialEmcees={sampleEmcees}
+        totalCount={1}
+        initialViewMode="compact"
+        availableCrews={["Old Gods"]}
+        availableRegions={["Manila"]}
+      />
+    );
+
     expect(screen.getByTestId("emcees-grid-container").className).toContain(
       "grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
     );
@@ -230,13 +248,13 @@ describe("InfiniteEmceesGrid", () => {
     });
   });
 
-  it("renders portrait ArchiveBrowserSkeleton with 10 sharp cards and no spinner", () => {
-    const { container } = render(
+  it("renders emcee-standard and emcee-compact ArchiveBrowserSkeleton with real toolbar labels and view-matched cards", () => {
+    const { container, rerender } = render(
       <ArchiveBrowserSkeleton
-        variant="portrait"
+        mode="emcee-standard"
         loadingLabel="Loading emcees..."
-        filterCount={3}
-        viewToggleVariant="emcees"
+        searchPlaceholder="Search emcees..."
+        filterLabels={["Crew", "Region", "Battles"]}
         testId="emcees-archive-skeleton"
         cardTestId="emcee-skeleton-card"
       />
@@ -246,8 +264,43 @@ describe("InfiniteEmceesGrid", () => {
       "aria-busy",
       "true"
     );
+    expect(screen.getByTestId("emcees-archive-skeleton")).toHaveAttribute(
+      "data-view-mode",
+      "emcee-standard"
+    );
     expect(screen.getByText(/loading emcees\.\.\./i)).toBeInTheDocument();
-    expect(screen.getAllByTestId("emcee-skeleton-card")).toHaveLength(10);
+    expect(screen.getByText("Crew")).toBeInTheDocument();
+    expect(screen.getByText("Region")).toBeInTheDocument();
+    expect(screen.getByText("Battles")).toBeInTheDocument();
+    expect(screen.getByText("Sort By")).toBeInTheDocument();
+    expect(screen.getByTestId("archive-skeleton-grid").className).toContain(
+      "xl:grid-cols-5"
+    );
+    const standardCards = screen.getAllByTestId("emcee-skeleton-card");
+    expect(standardCards).toHaveLength(10);
+    expect(standardCards[0].className).toContain("aspect-[4/5]");
     expect(container.querySelector(".animate-spin")).toBeNull();
+
+    rerender(
+      <ArchiveBrowserSkeleton
+        mode="emcee-compact"
+        loadingLabel="Loading emcees..."
+        searchPlaceholder="Search emcees..."
+        filterLabels={["Crew", "Region", "Battles"]}
+        testId="emcees-archive-skeleton"
+        cardTestId="emcee-skeleton-card"
+      />
+    );
+
+    expect(screen.getByTestId("emcees-archive-skeleton")).toHaveAttribute(
+      "data-view-mode",
+      "emcee-compact"
+    );
+    expect(screen.getByTestId("archive-skeleton-grid").className).toContain(
+      "xl:grid-cols-6"
+    );
+    const compactCards = screen.getAllByTestId("emcee-skeleton-card");
+    expect(compactCards).toHaveLength(12);
+    expect(compactCards[0].className).toContain("aspect-square");
   });
 });

@@ -7,6 +7,11 @@ import {
   ArchiveResultsRegion,
   ArchiveScrollFooter,
 } from "@/components/archive";
+import {
+  BATTLES_VIEW_COOKIE,
+  parseBattleViewMode,
+  writeViewModeCookie,
+} from "@/lib/utils/archive-view-cookie";
 import { BattleCardCompact } from "./battle-card-compact";
 import { BattleCardPoster } from "./battle-card-poster";
 import { loadMoreBattles } from "./actions";
@@ -38,6 +43,7 @@ export function InfiniteBattlesGrid({
   upcoming = "show",
   fadeUnreleased = false,
   useCoverImage = false,
+  initialViewMode,
 }: {
   initialBattles: any[];
   totalCount: number;
@@ -59,31 +65,35 @@ export function InfiniteBattlesGrid({
   upcoming?: string;
   fadeUnreleased?: boolean;
   useCoverImage?: boolean;
+  initialViewMode?: BattleViewMode;
 }) {
   const router = useRouter();
   const [battles, setBattles] = useState<any[]>(initialBattles);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
-  const [viewMode, setViewMode] = useState<BattleViewMode>("compact");
+  const [viewMode, setViewMode] = useState<BattleViewMode>(
+    initialViewMode ?? "compact"
+  );
   const [localFadeUnreleased, setLocalFadeUnreleased] = useState<boolean>(fadeUnreleased);
   const [localUseCoverImage, setLocalUseCoverImage] = useState<boolean>(useCoverImage);
   const [isPending, startTransition] = useTransition();
 
-  // Restore user's preferred view mode & display switches from localStorage
+  // Restore user's preferred view mode & display switches from localStorage (and sync cookie for SSR skeletons)
   useEffect(() => {
     try {
-      const saved = window.localStorage.getItem("battles.viewMode");
-      if (
-        saved === "compact" ||
-        saved === "grid" ||
-        saved === "poster" ||
-        saved === "poster-grid"
-      ) {
-        setViewMode(saved);
-      } else if (saved === "standard") {
-        setViewMode("grid");
-        window.localStorage.setItem("battles.viewMode", "grid");
+      if (initialViewMode) {
+        window.localStorage.setItem("battles.viewMode", initialViewMode);
+      } else {
+        const saved = window.localStorage.getItem("battles.viewMode");
+        const parsed = parseBattleViewMode(saved);
+        if (parsed) {
+          setViewMode(parsed);
+          if (saved === "standard") {
+            window.localStorage.setItem("battles.viewMode", parsed);
+          }
+          writeViewModeCookie(BATTLES_VIEW_COOKIE, parsed);
+        }
       }
 
       if (!fadeUnreleased) {
@@ -101,10 +111,11 @@ export function InfiniteBattlesGrid({
     } catch {
       // Ignore storage access errors
     }
-  }, [fadeUnreleased, useCoverImage]);
+  }, [initialViewMode, fadeUnreleased, useCoverImage]);
 
   const handleViewModeChange = (mode: BattleViewMode) => {
     setViewMode(mode);
+    writeViewModeCookie(BATTLES_VIEW_COOKIE, mode);
     try {
       window.localStorage.setItem("battles.viewMode", mode);
     } catch {
