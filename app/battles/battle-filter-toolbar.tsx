@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -49,6 +49,8 @@ interface BattleFilterToolbarProps {
   upcoming?: string;
   fadeUnreleased?: boolean;
   useCoverImage?: boolean;
+  onFadeUnreleasedChange?: (checked: boolean) => void;
+  onUseCoverImageChange?: (checked: boolean) => void;
   viewMode: BattleViewMode;
   onViewModeChange: (mode: BattleViewMode) => void;
   buildQuery: (params: Record<string, any>) => string;
@@ -77,6 +79,8 @@ export function BattleFilterToolbar({
   upcoming = "show",
   fadeUnreleased = false,
   useCoverImage = false,
+  onFadeUnreleasedChange,
+  onUseCoverImageChange,
   viewMode,
   onViewModeChange,
   buildQuery,
@@ -121,6 +125,32 @@ export function BattleFilterToolbar({
   const currentYear = new Date().getFullYear();
   const latestYear = availableYears.length > 0 ? availableYears[0] : String(currentYear);
   const remainingYears = availableYears.filter((y) => y !== latestYear);
+
+  const navigateFilter = (params: Record<string, any>) => {
+    startTransition(() => {
+      router.push(`/battles/all${buildQuery({ page: 1, ...params })}`, {
+        scroll: false,
+      });
+    });
+  };
+
+  const handleFilterLinkClick = (
+    e: MouseEvent<HTMLAnchorElement>,
+    params: Record<string, any>
+  ) => {
+    if (
+      e.defaultPrevented ||
+      e.button !== 0 ||
+      e.metaKey ||
+      e.ctrlKey ||
+      e.shiftKey ||
+      e.altKey
+    ) {
+      return;
+    }
+    e.preventDefault();
+    navigateFilter(params);
+  };
 
   const viewToggleButtons = (
     <div className="flex items-center gap-1.5">
@@ -207,7 +237,12 @@ export function BattleFilterToolbar({
             <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground flex items-center gap-2">
               {displayedCount.toLocaleString()} OF {totalCount.toLocaleString()} BATTLES
               {isPending && (
-                <div className="w-2 h-2 rounded-none bg-foreground text-background animate-pulse" />
+                <span
+                  data-testid="toolbar-updating-indicator"
+                  className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/70 animate-pulse"
+                >
+                  · Updating...
+                </span>
               )}
             </h2>
 
@@ -239,7 +274,7 @@ export function BattleFilterToolbar({
             )}
           >
             <div className="w-full sm:w-40 shrink-0 mb-3 sm:mb-0 mx-4">
-              <BattleSearch defaultValue={searchQuery} />
+              <BattleSearch defaultValue={searchQuery} onStartTransition={startTransition} />
             </div>
 
             {/* League Dropdown */}
@@ -316,6 +351,17 @@ export function BattleFilterToolbar({
                           sort: sortBy,
                           order: sortOrder,
                         })}`}
+                        onClick={(e) =>
+                          handleFilterLinkClick(e, {
+                            ...(searchQuery ? { q: searchQuery } : {}),
+                            year,
+                            league: l,
+                            format,
+                            type,
+                            sort: sortBy,
+                            order: sortOrder,
+                          })
+                        }
                         scroll={false}
                       >
                         {l}
@@ -398,6 +444,16 @@ export function BattleFilterToolbar({
                           sort: sortBy,
                           order: sortOrder,
                         })}`}
+                        onClick={(e) =>
+                          handleFilterLinkClick(e, {
+                            ...(searchQuery ? { q: searchQuery } : {}),
+                            year,
+                            type,
+                            format: f,
+                            sort: sortBy,
+                            order: sortOrder,
+                          })
+                        }
                         scroll={false}
                       >
                         {formatLabel(f)}
@@ -480,6 +536,16 @@ export function BattleFilterToolbar({
                           sort: sortBy,
                           order: sortOrder,
                         })}`}
+                        onClick={(e) =>
+                          handleFilterLinkClick(e, {
+                            ...(searchQuery ? { q: searchQuery } : {}),
+                            year,
+                            format,
+                            type: t,
+                            sort: sortBy,
+                            order: sortOrder,
+                          })
+                        }
                         scroll={false}
                       >
                         {formatLabel(t)}
@@ -556,6 +622,14 @@ export function BattleFilterToolbar({
                         sort: sortBy,
                         order: sortOrder,
                       })}`}
+                      onClick={(e) =>
+                        handleFilterLinkClick(e, {
+                          ...(searchQuery ? { q: searchQuery } : {}),
+                          year: "upcoming",
+                          sort: sortBy,
+                          order: sortOrder,
+                        })
+                      }
                       scroll={false}
                     >
                       Upcoming
@@ -577,6 +651,14 @@ export function BattleFilterToolbar({
                         sort: sortBy,
                         order: sortOrder,
                       })}`}
+                      onClick={(e) =>
+                        handleFilterLinkClick(e, {
+                          ...(searchQuery ? { q: searchQuery } : {}),
+                          year: latestYear,
+                          sort: sortBy,
+                          order: sortOrder,
+                        })
+                      }
                       scroll={false}
                     >
                       {latestYear}
@@ -602,6 +684,14 @@ export function BattleFilterToolbar({
                           sort: sortBy,
                           order: sortOrder,
                         })}`}
+                        onClick={(e) =>
+                          handleFilterLinkClick(e, {
+                            ...(searchQuery ? { q: searchQuery } : {}),
+                            year: y,
+                            sort: sortBy,
+                            order: sortOrder,
+                          })
+                        }
                         scroll={false}
                       >
                         {y}
@@ -670,6 +760,16 @@ export function BattleFilterToolbar({
                         format: format !== "any" ? format : undefined,
                         type: type !== "any" ? type : undefined,
                       })}`}
+                      onClick={(e) =>
+                        handleFilterLinkClick(e, {
+                          ...(searchQuery ? { q: searchQuery } : {}),
+                          sort: "date",
+                          order: "desc",
+                          year: year !== "any" ? year : undefined,
+                          format: format !== "any" ? format : undefined,
+                          type: type !== "any" ? type : undefined,
+                        })
+                      }
                       scroll={false}
                     >
                       Newest First
@@ -694,6 +794,16 @@ export function BattleFilterToolbar({
                         format: format !== "any" ? format : undefined,
                         type: type !== "any" ? type : undefined,
                       })}`}
+                      onClick={(e) =>
+                        handleFilterLinkClick(e, {
+                          ...(searchQuery ? { q: searchQuery } : {}),
+                          sort: "date",
+                          order: "asc",
+                          year: year !== "any" ? year : undefined,
+                          format: format !== "any" ? format : undefined,
+                          type: type !== "any" ? type : undefined,
+                        })
+                      }
                       scroll={false}
                     >
                       Earliest First
@@ -724,6 +834,16 @@ export function BattleFilterToolbar({
                         format: format !== "any" ? format : undefined,
                         type: type !== "any" ? type : undefined,
                       })}`}
+                      onClick={(e) =>
+                        handleFilterLinkClick(e, {
+                          ...(searchQuery ? { q: searchQuery } : {}),
+                          sort: "published",
+                          order: "desc",
+                          year: year !== "any" ? year : undefined,
+                          format: format !== "any" ? format : undefined,
+                          type: type !== "any" ? type : undefined,
+                        })
+                      }
                       scroll={false}
                     >
                       Recently Uploaded
@@ -748,6 +868,16 @@ export function BattleFilterToolbar({
                         format: format !== "any" ? format : undefined,
                         type: type !== "any" ? type : undefined,
                       })}`}
+                      onClick={(e) =>
+                        handleFilterLinkClick(e, {
+                          ...(searchQuery ? { q: searchQuery } : {}),
+                          sort: "published",
+                          order: "asc",
+                          year: year !== "any" ? year : undefined,
+                          format: format !== "any" ? format : undefined,
+                          type: type !== "any" ? type : undefined,
+                        })
+                      }
                       scroll={false}
                     >
                       Oldest Uploaded
@@ -778,6 +908,16 @@ export function BattleFilterToolbar({
                         format: format !== "any" ? format : undefined,
                         type: type !== "any" ? type : undefined,
                       })}`}
+                      onClick={(e) =>
+                        handleFilterLinkClick(e, {
+                          ...(searchQuery ? { q: searchQuery } : {}),
+                          sort: "views",
+                          order: "desc",
+                          year: year !== "any" ? year : undefined,
+                          format: format !== "any" ? format : undefined,
+                          type: type !== "any" ? type : undefined,
+                        })
+                      }
                       scroll={false}
                     >
                       Most Viewed
@@ -802,6 +942,16 @@ export function BattleFilterToolbar({
                         format: format !== "any" ? format : undefined,
                         type: type !== "any" ? type : undefined,
                       })}`}
+                      onClick={(e) =>
+                        handleFilterLinkClick(e, {
+                          ...(searchQuery ? { q: searchQuery } : {}),
+                          sort: "views",
+                          order: "asc",
+                          year: year !== "any" ? year : undefined,
+                          format: format !== "any" ? format : undefined,
+                          type: type !== "any" ? type : undefined,
+                        })
+                      }
                       scroll={false}
                     >
                       Least Viewed
@@ -836,14 +986,14 @@ export function BattleFilterToolbar({
                     <span className="text-xs font-semibold text-foreground">Fade not yet uploaded</span>
                     <Switch
                       size="sm"
+                      aria-label="Fade not yet uploaded"
                       checked={fadeUnreleased}
                       onCheckedChange={(checked) => {
-                        startTransition(() => {
-                          router.push(
-                            `/battles/all${buildQuery({ page: 1, fadeUnreleased: checked })}`,
-                            { scroll: false }
-                          );
-                        });
+                        if (onFadeUnreleasedChange) {
+                          onFadeUnreleasedChange(checked);
+                        } else {
+                          navigateFilter({ fadeUnreleased: checked });
+                        }
                       }}
                     />
                   </div>
@@ -854,20 +1004,20 @@ export function BattleFilterToolbar({
                     </span>
                     <Switch
                       size="sm"
+                      aria-label="Use cover image if existing"
                       checked={useCoverImage}
                       onCheckedChange={(checked) => {
-                        startTransition(() => {
-                          router.push(
-                            `/battles/all${buildQuery({ page: 1, useCoverImage: checked })}`,
-                            { scroll: false }
-                          );
-                        });
+                        if (onUseCoverImageChange) {
+                          onUseCoverImageChange(checked);
+                        } else {
+                          navigateFilter({ useCoverImage: checked });
+                        }
                       }}
                     />
                   </div>
 
                   <div className="flex flex-col bg-muted/40 pb-1 pt-1">
-                    <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                    <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                       Content Filters
                     </DropdownMenuLabel>
 
@@ -880,6 +1030,11 @@ export function BattleFilterToolbar({
                           page: 1,
                           promo: promo === "show" ? "hide" : "show",
                         })}`}
+                        onClick={(e) =>
+                          handleFilterLinkClick(e, {
+                            promo: promo === "show" ? "hide" : "show",
+                          })
+                        }
                         scroll={false}
                         className="w-full"
                       >
@@ -896,6 +1051,11 @@ export function BattleFilterToolbar({
                           page: 1,
                           judged: judged === "show" ? "hide" : "show",
                         })}`}
+                        onClick={(e) =>
+                          handleFilterLinkClick(e, {
+                            judged: judged === "show" ? "hide" : "show",
+                          })
+                        }
                         scroll={false}
                         className="w-full"
                       >
@@ -912,6 +1072,11 @@ export function BattleFilterToolbar({
                           page: 1,
                           tournament: tournament === "show" ? "hide" : "show",
                         })}`}
+                        onClick={(e) =>
+                          handleFilterLinkClick(e, {
+                            tournament: tournament === "show" ? "hide" : "show",
+                          })
+                        }
                         scroll={false}
                         className="w-full"
                       >
@@ -928,6 +1093,11 @@ export function BattleFilterToolbar({
                           page: 1,
                           unreleased: unreleased === "show" ? "hide" : "show",
                         })}`}
+                        onClick={(e) =>
+                          handleFilterLinkClick(e, {
+                            unreleased: unreleased === "show" ? "hide" : "show",
+                          })
+                        }
                         scroll={false}
                         className="w-full"
                       >
@@ -944,6 +1114,11 @@ export function BattleFilterToolbar({
                           page: 1,
                           upcoming: upcoming === "show" ? "hide" : "show",
                         })}`}
+                        onClick={(e) =>
+                          handleFilterLinkClick(e, {
+                            upcoming: upcoming === "show" ? "hide" : "show",
+                          })
+                        }
                         scroll={false}
                         className="w-full"
                       >

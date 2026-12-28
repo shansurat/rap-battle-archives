@@ -1,8 +1,8 @@
-import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
 import { InfiniteBattlesGrid } from "../infinite-battles-grid";
+import { BattlesArchiveSkeleton } from "../battles-archive-skeleton";
 import { getCachedBattles } from "../data";
 
 export const metadata: Metadata = {
@@ -202,7 +202,7 @@ export default function AllBattlesPage({
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full">
-        <Suspense fallback={<LoadingState message="Loading..." />}>
+        <Suspense fallback={<BattlesArchiveSkeleton />}>
           <AllBattlesGrid searchParams={searchParams} />
         </Suspense>
       </main>

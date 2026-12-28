@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback, useTransition } from "react";
 import Image from "next/image";
+import { cn } from "@/lib/utils";
 import { BattleCardCompact } from "./battle-card-compact";
 import { BattleCardPoster } from "./battle-card-poster";
 import { loadMoreBattles } from "./actions";
@@ -60,9 +61,11 @@ export function InfiniteBattlesGrid({
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
   const [viewMode, setViewMode] = useState<BattleViewMode>("compact");
+  const [localFadeUnreleased, setLocalFadeUnreleased] = useState<boolean>(fadeUnreleased);
+  const [localUseCoverImage, setLocalUseCoverImage] = useState<boolean>(useCoverImage);
   const [isPending, startTransition] = useTransition();
 
-  // Restore user's preferred view mode from localStorage (migrating legacy "standard" -> "grid")
+  // Restore user's preferred view mode & display switches from localStorage
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("battles.viewMode");
@@ -77,10 +80,23 @@ export function InfiniteBattlesGrid({
         setViewMode("grid");
         window.localStorage.setItem("battles.viewMode", "grid");
       }
+
+      if (!fadeUnreleased) {
+        const savedFade = window.localStorage.getItem("battles.fadeUnreleased");
+        if (savedFade === "true") {
+          setLocalFadeUnreleased(true);
+        }
+      }
+      if (!useCoverImage) {
+        const savedCover = window.localStorage.getItem("battles.useCoverImage");
+        if (savedCover === "true") {
+          setLocalUseCoverImage(true);
+        }
+      }
     } catch {
       // Ignore storage access errors
     }
-  }, []);
+  }, [fadeUnreleased, useCoverImage]);
 
   const handleViewModeChange = (mode: BattleViewMode) => {
     setViewMode(mode);
@@ -110,8 +126,6 @@ export function InfiniteBattlesGrid({
     tournament,
     unreleased,
     upcoming,
-    fadeUnreleased,
-    useCoverImage,
   ]);
 
   const observerTarget = useRef<HTMLDivElement>(null);
@@ -206,8 +220,8 @@ export function InfiniteBattlesGrid({
       const tm = "tournament" in params ? params.tournament : tournament;
       const ur = "unreleased" in params ? params.unreleased : unreleased;
       const uc = "upcoming" in params ? params.upcoming : upcoming;
-      const fu = "fadeUnreleased" in params ? params.fadeUnreleased : fadeUnreleased;
-      const uci = "useCoverImage" in params ? params.useCoverImage : useCoverImage;
+      const fu = "fadeUnreleased" in params ? params.fadeUnreleased : localFadeUnreleased;
+      const uci = "useCoverImage" in params ? params.useCoverImage : localUseCoverImage;
 
       if (y && y !== "any") search.set("year", y);
       if (f && f !== "any") search.set("format", f);
@@ -221,7 +235,8 @@ export function InfiniteBattlesGrid({
       if (fu) search.set("fadeUnreleased", "true");
       if (uci) search.set("useCoverImage", "true");
 
-      return `?${search.toString()}`;
+      const qs = search.toString();
+      return qs ? `?${qs}` : "";
     },
     [
       searchQuery,
@@ -236,9 +251,45 @@ export function InfiniteBattlesGrid({
       tournament,
       unreleased,
       upcoming,
-      fadeUnreleased,
-      useCoverImage,
+      localFadeUnreleased,
+      localUseCoverImage,
     ]
+  );
+
+  const handleFadeUnreleasedChange = useCallback(
+    (checked: boolean) => {
+      setLocalFadeUnreleased(checked);
+      try {
+        window.localStorage.setItem("battles.fadeUnreleased", String(checked));
+      } catch {
+        // Ignore storage access errors
+      }
+      try {
+        const nextUrl = `/battles/all${buildQuery({ fadeUnreleased: checked })}`;
+        window.history.replaceState(null, "", nextUrl);
+      } catch {
+        // Ignore history errors
+      }
+    },
+    [buildQuery]
+  );
+
+  const handleUseCoverImageChange = useCallback(
+    (checked: boolean) => {
+      setLocalUseCoverImage(checked);
+      try {
+        window.localStorage.setItem("battles.useCoverImage", String(checked));
+      } catch {
+        // Ignore storage access errors
+      }
+      try {
+        const nextUrl = `/battles/all${buildQuery({ useCoverImage: checked })}`;
+        window.history.replaceState(null, "", nextUrl);
+      } catch {
+        // Ignore history errors
+      }
+    },
+    [buildQuery]
   );
 
   const renderBattleGrid = (battlesToRender: any[], title?: string) => {
@@ -252,7 +303,7 @@ export function InfiniteBattlesGrid({
 
       const isUnreleased = !battle.youtubeId;
       const fadeClass =
-        fadeUnreleased && isUnreleased
+        localFadeUnreleased && isUnreleased
           ? "opacity-30 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300"
           : "";
 
@@ -273,7 +324,7 @@ export function InfiniteBattlesGrid({
           <BattleCardCompact
             battle={battle}
             participantsWithLabels={participantsWithLabels}
-            useCoverImage={useCoverImage}
+            useCoverImage={localUseCoverImage}
             dense={viewMode === "grid"}
             dateContext={sortBy === "published" ? "published" : "event"}
             denseMetric={
@@ -350,15 +401,24 @@ export function InfiniteBattlesGrid({
         tournament={tournament}
         unreleased={unreleased}
         upcoming={upcoming}
-        fadeUnreleased={fadeUnreleased}
-        useCoverImage={useCoverImage}
+        fadeUnreleased={localFadeUnreleased}
+        useCoverImage={localUseCoverImage}
+        onFadeUnreleasedChange={handleFadeUnreleasedChange}
+        onUseCoverImageChange={handleUseCoverImageChange}
         viewMode={viewMode}
         onViewModeChange={handleViewModeChange}
         buildQuery={buildQuery}
         startTransition={startTransition}
       />
 
-      <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 py-6">
+      <div
+        data-testid="battles-results-region"
+        aria-busy={isPending}
+        className={cn(
+          "w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 transition-opacity duration-150",
+          isPending && "opacity-40 pointer-events-none"
+        )}
+      >
         {!battles.length ? (
           <div className="flex flex-col items-center justify-center py-24 mt-4">
             <div className="relative w-80 sm:w-[480px] aspect-video rounded-none overflow-hidden opacity-90 mb-6 pointer-events-none">
@@ -394,13 +454,10 @@ export function InfiniteBattlesGrid({
         )}
 
         {hasMore && (
-          <div ref={observerTarget} className="flex items-center justify-center py-12">
-            <div className="flex flex-col items-center gap-4 text-muted-foreground">
-              <div className="h-6 w-6 animate-spin rounded-none border-2 border-primary border-t-transparent" />
-              <span className="text-[10px] font-bold uppercase tracking-widest">
-                Loading Battles...
-              </span>
-            </div>
+          <div ref={observerTarget} className="flex items-center justify-center py-10">
+            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground animate-pulse">
+              {loading ? "Loading more battles..." : "Loading battles..."}
+            </span>
           </div>
         )}
 

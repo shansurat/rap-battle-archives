@@ -24,8 +24,10 @@ beforeAll(() => {
   }
 });
 
+const pushMock = vi.fn();
+
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+  useRouter: () => ({ push: pushMock, replace: vi.fn(), refresh: vi.fn() }),
   usePathname: () => "/battles/all",
   useSearchParams: () => new URLSearchParams(),
 }));
@@ -68,6 +70,7 @@ vi.mock("./actions", () => ({
 }));
 
 import { InfiniteBattlesGrid } from "./infinite-battles-grid";
+import { BattlesArchiveSkeleton } from "./battles-archive-skeleton";
 
 const sampleBattles = [
   {
@@ -93,6 +96,7 @@ const sampleBattles = [
 describe("InfiniteBattlesGrid view switcher", () => {
   beforeEach(() => {
     window.localStorage.clear();
+    pushMock.mockClear();
   });
 
   it("defaults to compact view and switches cleanly between Poster, Poster Grid, Compact, and Grid views on mobile and desktop", () => {
@@ -268,5 +272,75 @@ describe("InfiniteBattlesGrid view switcher", () => {
     const metadataRow = screen.getByTestId("compact-metadata-row");
     expect(metadataRow.textContent).toContain("250.0K views");
     expect(metadataRow.textContent).not.toContain("Finals");
+  });
+
+  it("renders text-only infinite scroll footer with no spinner when more battles exist", () => {
+    const { container } = render(
+      <InfiniteBattlesGrid
+        initialBattles={sampleBattles}
+        totalCount={30}
+        availableYears={["2024"]}
+        availableFormats={["1v1"]}
+        availableTypes={["tournament"]}
+        availableLeagues={["FlipTop"]}
+      />
+    );
+
+    expect(screen.getByText(/loading battles\.\.\./i)).toBeInTheDocument();
+    expect(container.querySelector(".animate-spin")).toBeNull();
+  });
+
+  it("toggles Use cover image immediately on the client without router.push and persists to localStorage", async () => {
+    render(
+      <InfiniteBattlesGrid
+        initialBattles={[
+          {
+            ...sampleBattles[0],
+            coverImageUrl: "https://cdn.test/custom-cover.jpg",
+          },
+        ]}
+        totalCount={1}
+        availableYears={["2024"]}
+        availableFormats={["1v1"]}
+        availableTypes={["tournament"]}
+        availableLeagues={["FlipTop"]}
+      />
+    );
+
+    expect(screen.getByAltText("GL vs Vitrum")).toHaveAttribute(
+      "src",
+      "https://img.youtube.com/vi/abc123/hqdefault.jpg"
+    );
+
+    // Open Filters (Eye) dropdown
+    const filtersTrigger = screen.getByText("Filters").closest('[role="button"]')!;
+    fireEvent.pointerDown(filtersTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(filtersTrigger);
+
+    const coverSwitch = await screen.findByRole("switch", {
+      name: /use cover image if existing/i,
+    });
+    fireEvent.click(coverSwitch);
+
+    expect(screen.getByAltText("GL vs Vitrum")).toHaveAttribute(
+      "src",
+      "https://cdn.test/custom-cover.jpg"
+    );
+    expect(window.localStorage.getItem("battles.useCoverImage")).toBe("true");
+    expect(pushMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("BattlesArchiveSkeleton", () => {
+  it("renders 9 sharp aspect-video skeleton cards and pulsing text without any spinner", () => {
+    const { container } = render(<BattlesArchiveSkeleton />);
+
+    expect(screen.getByTestId("battles-archive-skeleton")).toHaveAttribute(
+      "aria-busy",
+      "true"
+    );
+    expect(screen.getByText(/loading battles\.\.\./i)).toBeInTheDocument();
+    expect(screen.getAllByTestId("battle-skeleton-card")).toHaveLength(9);
+    expect(container.querySelector(".animate-spin")).toBeNull();
   });
 });

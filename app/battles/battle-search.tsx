@@ -2,9 +2,21 @@
 
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Search, X } from "@/components/ui/icons";
-import { useTransition, useState, useEffect } from "react";
+import { useTransition, useState, useEffect, type TransitionStartFunction } from "react";
 import { useDebouncedCallback } from "use-debounce";
-export function BattleSearch({ defaultValue, redirectPath, searchOnChange = true, size = "default" }: { defaultValue: string, redirectPath?: string, searchOnChange?: boolean, size?: "default" | "large" }) {
+export function BattleSearch({
+  defaultValue,
+  redirectPath,
+  searchOnChange = true,
+  size = "default",
+  onStartTransition,
+}: {
+  defaultValue: string;
+  redirectPath?: string;
+  searchOnChange?: boolean;
+  size?: "default" | "large";
+  onStartTransition?: TransitionStartFunction;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -20,9 +32,10 @@ export function BattleSearch({ defaultValue, redirectPath, searchOnChange = true
     }
     params.set("page", "1");
 
-    startTransition(() => {
+    const runTransition = onStartTransition ?? startTransition;
+    runTransition(() => {
       const path = redirectPath || pathname;
-      router.push(`${path}?${params.toString()}`);
+      router.push(`${path}?${params.toString()}`, redirectPath ? undefined : { scroll: false });
     });
   };
 
