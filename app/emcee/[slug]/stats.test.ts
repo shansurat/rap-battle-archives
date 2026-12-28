@@ -1,10 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCareerFirsts,
   buildEmceeCareerStats,
   buildNaturalCareerSynopsis,
   computeBattleVoteBreakdown,
   formatActiveSpan,
   formatAgeFromDates,
+  groupCareerFirsts,
   resolveBattleOutcome,
 } from "./stats";
 import type {
@@ -60,6 +62,7 @@ function makeBattle(overrides: Partial<EmceeBattleItem>): EmceeBattleItem {
     eventLogoUrl: null,
     venueName: "Metrotent",
     city: "Pasig",
+    country: "Philippines",
     organizers: [
       {
         id: "org-ft",
@@ -505,5 +508,479 @@ describe("emcee stats pure helpers", () => {
     expect(
       formatAgeFromDates("1995-05-10", null, new Date("2026-06-01T00:00:00Z"))
     ).toBe(31);
+  });
+
+  it("derives career firsts accurately across tryout/official debut, formats, languages, international, rematch, finals/title, judging, and hosting", () => {
+    const careerBattles: EmceeBattleItem[] = [
+      // Undated & upcoming battles should be ignored
+      makeBattle({
+        id: "b-undated",
+        slug: "undated",
+        effectiveDate: null,
+        effectiveDateMs: 0,
+        yearInt: null,
+      }),
+      makeBattle({
+        id: "b-upcoming",
+        slug: "upcoming",
+        outcome: "upcoming",
+        effectiveDate: "2027-01-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2027-01-01T00:00:00Z"),
+        yearInt: 2027,
+      }),
+      // #1: Tryout debut
+      makeBattle({
+        id: "b-tryout",
+        slug: "emcee-vs-rookie",
+        opponentsLabel: "Rookie",
+        isTryout: true,
+        outcome: "tryout",
+        scoreLabel: null,
+        judgmentsCount: 0,
+        effectiveDate: "2018-03-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2018-03-10T00:00:00Z"),
+        yearInt: 2018,
+        eventName: "Process of Illumination 6",
+        opponents: [
+          {
+            id: "o-rookie",
+            emceeId: "em-rookie",
+            stageName: "Rookie",
+            billedAs: "Rookie",
+            slug: "rookie",
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+      // #2: First official battle + First Win (split) + First Tournament
+      makeBattle({
+        id: "b-official-win",
+        slug: "emcee-vs-rival",
+        opponentsLabel: "Rival",
+        outcome: "win",
+        isUnanimous: false,
+        isSplit: true,
+        scoreLabel: "3-2",
+        judgmentsCount: 5,
+        effectiveDate: "2019-04-12T00:00:00Z",
+        effectiveDateMs: Date.parse("2019-04-12T00:00:00Z"),
+        yearInt: 2019,
+        tournament: {
+          id: "t-2019",
+          name: "Isabuhay 2019",
+          slug: "isabuhay-2019",
+          year: 2019,
+          stage: "Round 1",
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+        },
+        opponents: [
+          {
+            id: "o-rival-1",
+            emceeId: "em-rival",
+            stageName: "Rival",
+            billedAs: "Rival",
+            slug: "rival",
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+      // #3: First Finals + First Loss (different tournament from First Title -> emits First Finals!)
+      makeBattle({
+        id: "b-finals-loss",
+        slug: "emcee-vs-champ19",
+        opponentsLabel: "Champ19",
+        outcome: "loss",
+        isUnanimous: false,
+        isSplit: false,
+        scoreLabel: "4-3",
+        judgmentsCount: 7,
+        effectiveDate: "2019-12-14T00:00:00Z",
+        effectiveDateMs: Date.parse("2019-12-14T00:00:00Z"),
+        yearInt: 2019,
+        tournament: {
+          id: "t-2019",
+          name: "Isabuhay 2019",
+          slug: "isabuhay-2019",
+          year: 2019,
+          stage: "Finals",
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+        },
+        opponents: [
+          {
+            id: "o-champ19",
+            emceeId: "em-champ19",
+            stageName: "Champ19",
+            billedAs: "Champ19",
+            slug: "champ19",
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+      // #4: First Unanimous Win + First 2v2 + First With Beat
+      makeBattle({
+        id: "b-2v2-beat",
+        slug: "emcee-mate-vs-duo",
+        matchFormat: "2v2",
+        vocalFormat: "with_beat",
+        outcome: "win",
+        isUnanimous: true,
+        isSplit: false,
+        scoreLabel: "5-0",
+        judgmentsCount: 5,
+        effectiveDate: "2020-08-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2020-08-01T00:00:00Z"),
+        yearInt: 2020,
+        opponentsLabel: "Duo A / Duo B",
+        teammatesLabel: "Partner",
+        opponents: [
+          {
+            id: "o-duoa",
+            emceeId: "em-duoa",
+            stageName: "Duo A",
+            billedAs: "Duo A",
+            slug: "duo-a",
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+      // #5: First English Battle + First International + First Rematch (vs Rival)
+      makeBattle({
+        id: "b-intl-rematch",
+        slug: "emcee-vs-rival-2",
+        opponentsLabel: "Rival",
+        primaryLanguage: "English",
+        country: "Canada",
+        outcome: "win",
+        isUnanimous: true,
+        isSplit: false,
+        scoreLabel: "5-0",
+        judgmentsCount: 5,
+        effectiveDate: "2021-10-15T00:00:00Z",
+        effectiveDateMs: Date.parse("2021-10-15T00:00:00Z"),
+        yearInt: 2021,
+        opponents: [
+          {
+            id: "o-rival-2",
+            emceeId: "em-rival",
+            stageName: "Rival",
+            billedAs: "Rival",
+            slug: "rival",
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+      // #6: First Title (2022 Finals Win)
+      makeBattle({
+        id: "b-title-2022",
+        slug: "emcee-vs-finalist22",
+        opponentsLabel: "Finalist22",
+        outcome: "win",
+        isUnanimous: false,
+        isSplit: true,
+        scoreLabel: "5-2",
+        judgmentsCount: 7,
+        effectiveDate: "2022-12-17T00:00:00Z",
+        effectiveDateMs: Date.parse("2022-12-17T00:00:00Z"),
+        yearInt: 2022,
+        tournament: {
+          id: "t-2022",
+          name: "Isabuhay 2022",
+          slug: "isabuhay-2022",
+          year: 2022,
+          stage: "Finals",
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+        },
+        opponents: [
+          {
+            id: "o-fin22",
+            emceeId: "em-fin22",
+            stageName: "Finalist22",
+            billedAs: "Finalist22",
+            slug: "finalist22",
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+    ];
+
+    const stats = buildEmceeCareerStats({
+      affiliations: [],
+      battles: careerBattles,
+      placements: [
+        {
+          tournamentId: "t-2022",
+          name: "Isabuhay 2022",
+          slug: "isabuhay-2022",
+          year: 2022,
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+          placement: 1,
+        },
+      ],
+      judgedBattles: [
+        {
+          battleId: "j-late",
+          slug: "late-judge",
+          matchupLabel: "X vs Y",
+          eventName: "Event B",
+          eventSlug: "event-b",
+          leagueName: "FlipTop",
+          leagueSlug: "fliptop",
+          leagueLogoUrl: null,
+          effectiveDate: "2023-05-01T00:00:00Z",
+          effectiveDateMs: Date.parse("2023-05-01T00:00:00Z"),
+          votedForTeam: "1",
+          votedForLabel: "X",
+          finalWinnerLabel: "X",
+          scoreLabel: "5-0",
+          alignment: "majority",
+          viewCount: 100_000,
+        },
+        {
+          battleId: "j-early",
+          slug: "early-judge",
+          matchupLabel: "A vs B",
+          eventName: "Event A",
+          eventSlug: "event-a",
+          leagueName: "FlipTop",
+          leagueSlug: "fliptop",
+          leagueLogoUrl: null,
+          effectiveDate: "2020-02-01T00:00:00Z",
+          effectiveDateMs: Date.parse("2020-02-01T00:00:00Z"),
+          votedForTeam: "1",
+          votedForLabel: "A",
+          finalWinnerLabel: "A",
+          scoreLabel: "5-0",
+          alignment: "majority",
+          viewCount: 100_000,
+        },
+      ],
+      hostedBattles: [
+        {
+          battleId: "h-early",
+          slug: "early-host",
+          matchupLabel: "C vs D",
+          eventName: "Gubat",
+          eventSlug: "gubat",
+          leagueName: "FlipTop",
+          leagueSlug: "fliptop",
+          leagueLogoUrl: null,
+          effectiveDate: "2021-01-01T00:00:00Z",
+          effectiveDateMs: Date.parse("2021-01-01T00:00:00Z"),
+          matchFormat: "1v1",
+          viewCount: 50_000,
+        },
+      ],
+      currentYear: 2026,
+    });
+
+    const byKind = new Map(stats.careerFirsts.map((f) => [f.kind, f]));
+    expect(byKind.get("first_battle")).toMatchObject({
+      label: "First Tryout",
+      targetId: "b-tryout",
+      careerBattleNumber: 1,
+    });
+    expect(byKind.get("first_official")).toMatchObject({
+      label: "First Official Battle",
+      targetId: "b-official-win",
+      careerBattleNumber: 2,
+    });
+    expect(byKind.get("first_win")).toMatchObject({
+      targetId: "b-official-win",
+      careerBattleNumber: 2,
+    });
+    expect(byKind.get("first_tournament")).toMatchObject({
+      targetId: "b-official-win",
+      detailNote: "Isabuhay 2019",
+    });
+    expect(byKind.get("first_loss")).toMatchObject({
+      targetId: "b-finals-loss",
+      careerBattleNumber: 3,
+    });
+    expect(byKind.get("first_finals")).toMatchObject({
+      targetId: "b-finals-loss",
+      detailNote: "Isabuhay 2019",
+    });
+    expect(byKind.get("first_judged")).toMatchObject({
+      targetId: "j-early",
+      href: "/battle/early-judge",
+    });
+    expect(byKind.get("first_unanimous_win")).toMatchObject({
+      targetId: "b-2v2-beat",
+      careerBattleNumber: 4,
+    });
+    expect(byKind.get("first_multi_format")).toMatchObject({
+      label: "First 2v2",
+      targetId: "b-2v2-beat",
+    });
+    expect(byKind.get("first_vocal_style")).toMatchObject({
+      label: "First With Beat",
+      targetId: "b-2v2-beat",
+    });
+    expect(byKind.get("first_hosted")).toMatchObject({
+      targetId: "h-early",
+      href: "/battle/early-host",
+    });
+    expect(byKind.get("first_language")).toMatchObject({
+      label: "First English Battle",
+      targetId: "b-intl-rematch",
+      careerBattleNumber: 5,
+    });
+    expect(byKind.get("first_international")).toMatchObject({
+      label: "First International",
+      targetId: "b-intl-rematch",
+      detailNote: "Canada",
+    });
+    expect(byKind.get("first_rematch")).toMatchObject({
+      label: "First Rematch",
+      targetId: "b-intl-rematch",
+    });
+    expect(byKind.get("first_championship")).toMatchObject({
+      label: "First Title",
+      targetType: "tournament",
+      targetId: "t-2022",
+      href: "/tournament/isabuhay-2022",
+    });
+
+    // Grouping merges overlapping milestones on the same battle without repeating rows
+    const grouped = groupCareerFirsts(stats.careerFirsts);
+    const officialRow = grouped.find((g) => g.targetId === "b-official-win")!;
+    expect(officialRow.labels).toEqual([
+      "First Official Battle",
+      "First Win",
+      "First Tournament",
+    ]);
+    const beatRow = grouped.find((g) => g.targetId === "b-2v2-beat")!;
+    expect(beatRow.labels).toEqual([
+      "First Unanimous Win",
+      "First 2v2",
+      "First With Beat",
+    ]);
+    const intlRow = grouped.find((g) => g.targetId === "b-intl-rematch")!;
+    expect(intlRow.labels).toEqual([
+      "First English Battle",
+      "First International",
+      "First Rematch",
+    ]);
+    expect(intlRow.detailNotes).toEqual(["Canada"]);
+  });
+
+  it("suppresses redundant First Unanimous Win and First Finals when identical to First Win or First Title, and orders same-day tournament battles by stage", () => {
+    const sameDayDate = "2024-12-20T00:00:00Z";
+    const sameDayMs = Date.parse(sameDayDate);
+    const sameDayBattles: EmceeBattleItem[] = [
+      // Finals listed before Semis in input array; tie-breaker should order Semis (#1) before Finals (#2)
+      makeBattle({
+        id: "b-finals",
+        slug: "finals-win",
+        outcome: "win",
+        isUnanimous: true,
+        isSplit: false,
+        scoreLabel: "5-0",
+        judgmentsCount: 5,
+        effectiveDate: sameDayDate,
+        effectiveDateMs: sameDayMs,
+        tournament: {
+          id: "t-day",
+          name: "One Day Cup",
+          slug: "one-day-cup",
+          year: 2024,
+          stage: "Finals",
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+        },
+      }),
+      makeBattle({
+        id: "b-semis",
+        slug: "semis-win",
+        outcome: "win",
+        isUnanimous: true,
+        isSplit: false,
+        scoreLabel: "5-0",
+        judgmentsCount: 5,
+        effectiveDate: sameDayDate,
+        effectiveDateMs: sameDayMs,
+        tournament: {
+          id: "t-day",
+          name: "One Day Cup",
+          slug: "one-day-cup",
+          year: 2024,
+          stage: "Semifinals",
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+        },
+      }),
+    ];
+
+    const firsts = buildCareerFirsts({
+      battles: sameDayBattles,
+      championships: [
+        {
+          tournamentId: "t-day",
+          name: "One Day Cup",
+          slug: "one-day-cup",
+          year: 2024,
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+          placement: 1,
+          furthestStage: "Champion",
+          isChampion: true,
+          isRunnerUp: false,
+          isOngoing: false,
+          battles: sameDayBattles,
+        },
+      ],
+      judgedBattles: [],
+      hostedBattles: [],
+    });
+
+    const kinds = firsts.map((f) => f.kind);
+    expect(kinds).toContain("first_battle");
+    expect(kinds).toContain("first_win");
+    expect(kinds).toContain("first_championship");
+    expect(kinds).not.toContain("first_official");
+    expect(kinds).not.toContain("first_unanimous_win");
+    expect(kinds).not.toContain("first_finals");
+
+    // Semifinals ordered as Battle #1
+    const firstBattle = firsts.find((f) => f.kind === "first_battle")!;
+    expect(firstBattle.targetId).toBe("b-semis");
+    expect(firstBattle.careerBattleNumber).toBe(1);
   });
 });

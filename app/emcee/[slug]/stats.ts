@@ -2,6 +2,9 @@ import { formatViews } from "@/lib/utils";
 import type {
   EmceeBattleItem,
   EmceeBattleOutcome,
+  EmceeCareerFirst,
+  EmceeCareerFirstGroup,
+  EmceeCareerFirstKind,
   EmceeCareerStats,
   EmceeFormatSplits,
   EmceeHostedBattle,
@@ -565,6 +568,512 @@ function computeMedian(values: number[]): number {
   return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
 }
 
+const CAREER_FIRST_KIND_ORDER: Record<EmceeCareerFirstKind, number> = {
+  first_battle: 1,
+  first_official: 2,
+  first_win: 3,
+  first_unanimous_win: 4,
+  first_loss: 5,
+  first_multi_format: 6,
+  first_vocal_style: 7,
+  first_language: 8,
+  first_international: 9,
+  first_tournament: 10,
+  first_finals: 11,
+  first_championship: 12,
+  first_rematch: 13,
+  first_judged: 14,
+  first_hosted: 15,
+};
+
+function parseTimestampMs(raw: string | null | undefined): number {
+  if (!raw) return 0;
+  const ts = Date.parse(raw.replace(" ", "T"));
+  return Number.isNaN(ts) ? 0 : ts;
+}
+
+function yearFromDateOrMs(
+  rawDate: string | null | undefined,
+  ms: number
+): number | null {
+  if (rawDate) {
+    const parsed = new Date(rawDate.replace(" ", "T"));
+    if (!Number.isNaN(parsed.getTime())) return parsed.getUTCFullYear();
+  }
+  if (ms > 0) {
+    return new Date(ms).getUTCFullYear();
+  }
+  return null;
+}
+
+export function compareBattlesChronologicalAsc(
+  a: EmceeBattleItem,
+  b: EmceeBattleItem
+): number {
+  if (a.effectiveDateMs !== b.effectiveDateMs) {
+    return a.effectiveDateMs - b.effectiveDateMs;
+  }
+  const stageDiff =
+    getTournamentStageRank(a.tournament?.stage) -
+    getTournamentStageRank(b.tournament?.stage);
+  if (stageDiff !== 0) return stageDiff;
+  const pubDiff =
+    parseTimestampMs(a.youtubePublishedAt) -
+    parseTimestampMs(b.youtubePublishedAt);
+  if (pubDiff !== 0) return pubDiff;
+  return a.id.localeCompare(b.id);
+}
+
+function findDominantNormalizedValue(
+  battlesAsc: EmceeBattleItem[],
+  getter: (b: EmceeBattleItem) => string | null | undefined
+): { primaryKey: string | null; distinctCount: number } {
+  const counts = new Map<string, { count: number; firstIndex: number }>();
+  for (let i = 0; i < battlesAsc.length; i += 1) {
+    const raw = (getter(battlesAsc[i]) || "").trim().toLowerCase();
+    if (!raw) continue;
+    const existing = counts.get(raw);
+    if (existing) {
+      existing.count += 1;
+    } else {
+      counts.set(raw, { count: 1, firstIndex: i });
+    }
+  }
+  if (counts.size === 0) {
+    return { primaryKey: null, distinctCount: 0 };
+  }
+  let primaryKey: string | null = null;
+  let bestCount = -1;
+  let bestFirstIndex = Number.MAX_SAFE_INTEGER;
+  for (const [key, info] of counts.entries()) {
+    if (
+      info.count > bestCount ||
+      (info.count === bestCount && info.firstIndex < bestFirstIndex)
+    ) {
+      primaryKey = key;
+      bestCount = info.count;
+      bestFirstIndex = info.firstIndex;
+    }
+  }
+  return { primaryKey, distinctCount: counts.size };
+}
+
+function formatLanguageDisplay(raw: string): string {
+  const trimmed = raw.trim();
+  if (!trimmed) return "";
+  if (trimmed === trimmed.toLowerCase()) {
+    return trimmed
+      .split(/[\s_-]+/)
+      .filter(Boolean)
+      .map((w) => w.charAt(0).toUpperCase() + w.slice(1))
+      .join(" ");
+  }
+  return trimmed;
+}
+
+export function buildCareerFirsts({
+  battles,
+  championships,
+  judgedBattles,
+  hostedBattles,
+}: {
+  battles: EmceeBattleItem[];
+  championships: EmceeTournamentRun[];
+  judgedBattles: EmceeJudgedBattle[];
+  hostedBattles: EmceeHostedBattle[];
+}): EmceeCareerFirst[] {
+  const datedPastBattles = battles
+    .filter((b) => b.outcome !== "upcoming" && b.effectiveDateMs > 0)
+    .sort(compareBattlesChronologicalAsc);
+
+  const battleNumberById = new Map<string, number>();
+  datedPastBattles.forEach((b, idx) => {
+    battleNumberById.set(b.id, idx + 1);
+  });
+
+  const makeBattleFirst = (
+    kind: EmceeCareerFirstKind,
+    label: string,
+    battle: EmceeBattleItem,
+    detailNote?: string | null
+  ): EmceeCareerFirst => ({
+    kind,
+    label,
+    targetType: "battle",
+    targetId: battle.id,
+    href: `/battle/${battle.slug}`,
+    title: battle.matchupLabel,
+    opponentsLabel: battle.opponentsLabel,
+    teammatesLabel: battle.teammatesLabel,
+    billedAs: battle.billedAs,
+    contextLabel: battle.eventName || battle.primaryLeagueName || null,
+    effectiveDate: battle.effectiveDate,
+    effectiveDateMs: battle.effectiveDateMs,
+    yearInt: battle.yearInt ?? yearFromDateOrMs(battle.effectiveDate, battle.effectiveDateMs),
+    careerBattleNumber: battleNumberById.get(battle.id) ?? null,
+    outcome: battle.outcome,
+    scoreLabel: battle.scoreLabel,
+    detailNote: detailNote ?? null,
+  });
+
+  const firsts: EmceeCareerFirst[] = [];
+
+  // 1. Debut (First Battle / Tryout / Promo / Unofficial) & First Official Battle
+  const firstBattle = datedPastBattles[0] ?? null;
+  if (firstBattle) {
+    const isSpecialDebut =
+      firstBattle.isTryout || firstBattle.isPromo || firstBattle.isUnofficial;
+    const debutLabel = firstBattle.isTryout
+      ? "First Tryout"
+      : firstBattle.isPromo
+        ? "First Promo"
+        : firstBattle.isUnofficial
+          ? "First Unofficial"
+          : "First Battle";
+    firsts.push(makeBattleFirst("first_battle", debutLabel, firstBattle));
+
+    if (isSpecialDebut) {
+      const firstOfficial = datedPastBattles.find(
+        (b) => !b.isTryout && !b.isPromo && !b.isUnofficial
+      );
+      if (firstOfficial) {
+        firsts.push(
+          makeBattleFirst(
+            "first_official",
+            "First Official Battle",
+            firstOfficial
+          )
+        );
+      }
+    }
+  }
+
+  // 2. First Win & First Unanimous Win (suppressed if same battle as First Win)
+  const firstWin = datedPastBattles.find((b) => b.outcome === "win") ?? null;
+  if (firstWin) {
+    firsts.push(makeBattleFirst("first_win", "First Win", firstWin));
+  }
+
+  const firstUnanimousWin =
+    datedPastBattles.find(
+      (b) => b.outcome === "win" && b.isUnanimous && b.judgmentsCount > 0
+    ) ?? null;
+  if (firstUnanimousWin && firstUnanimousWin.id !== firstWin?.id) {
+    firsts.push(
+      makeBattleFirst(
+        "first_unanimous_win",
+        "First Unanimous Win",
+        firstUnanimousWin
+      )
+    );
+  }
+
+  // 3. First Loss
+  const firstLoss = datedPastBattles.find((b) => b.outcome === "loss") ?? null;
+  if (firstLoss) {
+    firsts.push(makeBattleFirst("first_loss", "First Loss", firstLoss));
+  }
+
+  // 4. First Multi-Format (2v2 / 3v3 / Royal Rumble / etc.)
+  const firstMulti =
+    datedPastBattles.find((b) => {
+      const fmt = (b.matchFormat || "").trim();
+      return Boolean(fmt) && fmt.toLowerCase() !== "1v1";
+    }) ?? null;
+  if (firstMulti && firstMulti.matchFormat) {
+    firsts.push(
+      makeBattleFirst(
+        "first_multi_format",
+        `First ${firstMulti.matchFormat.trim()}`,
+        firstMulti
+      )
+    );
+  }
+
+  // 5. First Secondary Vocal Format (when emcee has 2+ vocal formats)
+  const vocalBaseline = findDominantNormalizedValue(
+    datedPastBattles,
+    (b) => b.vocalFormat
+  );
+  if (vocalBaseline.distinctCount >= 2 && vocalBaseline.primaryKey) {
+    const firstSecondaryVocal = datedPastBattles.find((b) => {
+      const v = (b.vocalFormat || "").trim().toLowerCase();
+      return Boolean(v) && v !== vocalBaseline.primaryKey;
+    });
+    if (firstSecondaryVocal?.vocalFormat) {
+      firsts.push(
+        makeBattleFirst(
+          "first_vocal_style",
+          `First ${formatVocalStyleLabel(firstSecondaryVocal.vocalFormat)}`,
+          firstSecondaryVocal
+        )
+      );
+    }
+  }
+
+  // 6. First Secondary Language Battle (when emcee has 2+ languages)
+  const langBaseline = findDominantNormalizedValue(
+    datedPastBattles,
+    (b) => b.primaryLanguage
+  );
+  if (langBaseline.distinctCount >= 2 && langBaseline.primaryKey) {
+    const firstSecondaryLang = datedPastBattles.find((b) => {
+      const l = (b.primaryLanguage || "").trim().toLowerCase();
+      return Boolean(l) && l !== langBaseline.primaryKey;
+    });
+    if (firstSecondaryLang?.primaryLanguage) {
+      firsts.push(
+        makeBattleFirst(
+          "first_language",
+          `First ${formatLanguageDisplay(firstSecondaryLang.primaryLanguage)} Battle`,
+          firstSecondaryLang
+        )
+      );
+    }
+  }
+
+  // 7. First International Battle (when emcee has battled in 2+ countries)
+  const countryBaseline = findDominantNormalizedValue(
+    datedPastBattles,
+    (b) => b.country
+  );
+  if (countryBaseline.distinctCount >= 2 && countryBaseline.primaryKey) {
+    const firstIntl = datedPastBattles.find((b) => {
+      const c = (b.country || "").trim().toLowerCase();
+      return Boolean(c) && c !== countryBaseline.primaryKey;
+    });
+    if (firstIntl?.country) {
+      firsts.push(
+        makeBattleFirst(
+          "first_international",
+          "First International",
+          firstIntl,
+          firstIntl.country.trim()
+        )
+      );
+    }
+  }
+
+  // 8. First Tournament, First Championship Title, and First Finals
+  const firstTournament =
+    datedPastBattles.find((b) => Boolean(b.tournament)) ?? null;
+  if (firstTournament) {
+    firsts.push(
+      makeBattleFirst(
+        "first_tournament",
+        "First Tournament",
+        firstTournament,
+        firstTournament.tournament?.name || null
+      )
+    );
+  }
+
+  const champsWithSortMs = championships
+    .map((champ) => {
+      const finalsBattle =
+        champ.battles.find(
+          (b) =>
+            b.effectiveDateMs > 0 &&
+            Boolean(b.tournament?.stage?.match(/^finals?$|^championship$/i))
+        ) ??
+        [...champ.battles]
+          .filter((b) => b.effectiveDateMs > 0)
+          .sort(compareBattlesChronologicalAsc)
+          .slice(-1)[0] ??
+        null;
+      const ms =
+        finalsBattle?.effectiveDateMs ||
+        (champ.year && champ.year > 0 ? Date.UTC(champ.year, 11, 31) : 0);
+      return { champ, finalsBattle, ms };
+    })
+    .filter((entry) => entry.ms > 0)
+    .sort(
+      (a, b) => a.ms - b.ms || a.champ.name.localeCompare(b.champ.name)
+    );
+
+  const firstChampEntry = champsWithSortMs[0] ?? null;
+  if (firstChampEntry) {
+    const { champ, finalsBattle, ms } = firstChampEntry;
+    firsts.push({
+      kind: "first_championship",
+      label: "First Title",
+      targetType: "tournament",
+      targetId: champ.tournamentId,
+      href: `/tournament/${champ.slug}`,
+      title: champ.name,
+      contextLabel: champ.organizationName || null,
+      effectiveDate: finalsBattle?.effectiveDate ?? null,
+      effectiveDateMs: ms,
+      yearInt: champ.year ?? finalsBattle?.yearInt ?? yearFromDateOrMs(null, ms),
+      careerBattleNumber: null,
+      outcome: null,
+      scoreLabel: null,
+      detailNote: null,
+    });
+  }
+
+  const firstFinals =
+    datedPastBattles.find((b) =>
+      Boolean(b.tournament?.stage?.match(/^finals?$|^championship$/i))
+    ) ?? null;
+  if (
+    firstFinals &&
+    firstFinals.tournament?.id !== firstChampEntry?.champ.tournamentId
+  ) {
+    firsts.push(
+      makeBattleFirst(
+        "first_finals",
+        "First Finals",
+        firstFinals,
+        firstFinals.tournament?.name || null
+      )
+    );
+  }
+
+  // 9. First Rematch
+  const seenOpponents = new Set<string>();
+  for (const battle of datedPastBattles) {
+    const repeatOpponent = battle.opponents.find((opp) => {
+      const key = opp.emceeId || `guest:${opp.stageName.toLowerCase()}`;
+      return seenOpponents.has(key);
+    });
+    if (repeatOpponent) {
+      firsts.push(
+        makeBattleFirst(
+          "first_rematch",
+          "First Rematch",
+          battle,
+          battle.opponents.length > 1 ? repeatOpponent.stageName : null
+        )
+      );
+      break;
+    }
+    for (const opp of battle.opponents) {
+      const key = opp.emceeId || `guest:${opp.stageName.toLowerCase()}`;
+      seenOpponents.add(key);
+    }
+  }
+
+  // 10. First Battle Judged
+  const firstJudged =
+    [...judgedBattles]
+      .filter((j) => j.effectiveDateMs > 0)
+      .sort(
+        (a, b) =>
+          a.effectiveDateMs - b.effectiveDateMs ||
+          a.battleId.localeCompare(b.battleId)
+      )[0] ?? null;
+  if (firstJudged) {
+    firsts.push({
+      kind: "first_judged",
+      label: "First Judged",
+      targetType: "judged",
+      targetId: firstJudged.battleId,
+      href: `/battle/${firstJudged.slug}`,
+      title: firstJudged.matchupLabel,
+      contextLabel: firstJudged.eventName || firstJudged.leagueName || null,
+      effectiveDate: firstJudged.effectiveDate,
+      effectiveDateMs: firstJudged.effectiveDateMs,
+      yearInt: yearFromDateOrMs(
+        firstJudged.effectiveDate,
+        firstJudged.effectiveDateMs
+      ),
+      careerBattleNumber: null,
+      outcome: null,
+      scoreLabel: null,
+      detailNote: null,
+    });
+  }
+
+  // 11. First Battle Hosted
+  const firstHosted =
+    [...hostedBattles]
+      .filter((h) => h.effectiveDateMs > 0)
+      .sort(
+        (a, b) =>
+          a.effectiveDateMs - b.effectiveDateMs ||
+          a.battleId.localeCompare(b.battleId)
+      )[0] ?? null;
+  if (firstHosted) {
+    firsts.push({
+      kind: "first_hosted",
+      label: "First Hosted",
+      targetType: "hosted",
+      targetId: firstHosted.battleId,
+      href: `/battle/${firstHosted.slug}`,
+      title: firstHosted.matchupLabel,
+      contextLabel: firstHosted.eventName || firstHosted.leagueName || null,
+      effectiveDate: firstHosted.effectiveDate,
+      effectiveDateMs: firstHosted.effectiveDateMs,
+      yearInt: yearFromDateOrMs(
+        firstHosted.effectiveDate,
+        firstHosted.effectiveDateMs
+      ),
+      careerBattleNumber: null,
+      outcome: null,
+      scoreLabel: null,
+      detailNote: null,
+    });
+  }
+
+  firsts.sort((a, b) => {
+    if (a.effectiveDateMs !== b.effectiveDateMs) {
+      return a.effectiveDateMs - b.effectiveDateMs;
+    }
+    return CAREER_FIRST_KIND_ORDER[a.kind] - CAREER_FIRST_KIND_ORDER[b.kind];
+  });
+
+  return firsts;
+}
+
+export function groupCareerFirsts(
+  firsts: EmceeCareerFirst[]
+): EmceeCareerFirstGroup[] {
+  const byKey = new Map<string, EmceeCareerFirstGroup>();
+  const ordered: EmceeCareerFirstGroup[] = [];
+
+  for (const item of firsts) {
+    const key = `${item.targetType}:${item.targetId}`;
+    let group = byKey.get(key);
+    if (!group) {
+      group = {
+        key,
+        targetType: item.targetType,
+        targetId: item.targetId,
+        href: item.href,
+        kinds: [],
+        labels: [],
+        title: item.title,
+        opponentsLabel: item.opponentsLabel,
+        teammatesLabel: item.teammatesLabel,
+        billedAs: item.billedAs,
+        contextLabel: item.contextLabel,
+        effectiveDate: item.effectiveDate,
+        effectiveDateMs: item.effectiveDateMs,
+        yearInt: item.yearInt,
+        careerBattleNumber: item.careerBattleNumber,
+        outcome: item.outcome,
+        scoreLabel: item.scoreLabel,
+        detailNotes: [],
+      };
+      byKey.set(key, group);
+      ordered.push(group);
+    }
+
+    if (!group.kinds.includes(item.kind)) {
+      group.kinds.push(item.kind);
+    }
+    if (!group.labels.includes(item.label)) {
+      group.labels.push(item.label);
+    }
+    if (item.detailNote && !group.detailNotes.includes(item.detailNote)) {
+      group.detailNotes.push(item.detailNote);
+    }
+  }
+
+  return ordered;
+}
+
 export function buildEmceeCareerStats({
   affiliations,
   battles,
@@ -673,6 +1182,12 @@ export function buildEmceeCareerStats({
 
   const tournamentRuns = buildTournamentRuns(battles, placements, currentYear);
   const championships = tournamentRuns.filter((r) => r.isChampion);
+  const careerFirsts = buildCareerFirsts({
+    battles,
+    championships,
+    judgedBattles,
+    hostedBattles,
+  });
   const leagueBreakdown = buildLeagueBreakdown(affiliations, battles);
 
   // Frequent opponents & tag-team partners
@@ -772,6 +1287,7 @@ export function buildEmceeCareerStats({
     latestBattle,
     topBattle,
     upcomingBattle: upcomingAsc[0] ?? null,
+    careerFirsts,
     championships,
     tournamentRuns,
     leagueBreakdown,

@@ -150,6 +150,7 @@ const battles: EmceeBattleItem[] = [
     eventLogoUrl: "https://cdn.test/ahon15.png",
     venueName: "Metrotent",
     city: "Pasig",
+    country: "Philippines",
     organizers: [
       {
         id: "org-ft",
@@ -253,6 +254,7 @@ const battles: EmceeBattleItem[] = [
     eventLogoUrl: null,
     venueName: "TIU Theater",
     city: "Makati",
+    country: "Philippines",
     organizers: [
       {
         id: "org-ft",
@@ -430,6 +432,7 @@ describe("EmceeContent", () => {
       screen.queryByTestId("emcee-activity-by-year")
     ).not.toBeInTheDocument();
     expect(screen.getAllByTestId("emcee-career-milestones")[0]).toBeInTheDocument();
+    expect(screen.getAllByTestId("emcee-career-firsts")[0]).toBeInTheDocument();
 
     // Small-sample (<3 judged) shows compact Judging Profile (no proportion bar), Competitive Splits, and hides Views Trend (<3 uploaded)
     expect(
@@ -810,5 +813,170 @@ describe("EmceeContent", () => {
     expect(
       screen.queryByRole("tab", { name: /hosted/i })
     ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("emcee-career-firsts")
+    ).not.toBeInTheDocument();
+  });
+
+  it("renders chronological Career Firsts with grouped labels, battle sequence, age, and links", () => {
+    render(<EmceeContent data={makePayload()} />);
+
+    const firstsSection = screen.getAllByTestId("emcee-career-firsts")[0];
+    expect(firstsSection).toBeInTheDocument();
+    const firstRows = firstsSection.querySelectorAll(
+      '[data-testid="career-first-row"]'
+    );
+    expect(firstRows).toHaveLength(5);
+    expect(firstRows[0]).toHaveAttribute("href", "/battle/gl-partner-vs-duo");
+    expect(firstRows[0].textContent).toContain("First Battle");
+    expect(firstRows[0].textContent).toContain("First Loss");
+    expect(firstRows[0].textContent).toContain("First 2v2");
+    expect(firstRows[0].textContent).toContain("Battle #1");
+    expect(firstRows[0].textContent).toContain("Age 27");
+    expect(firstRows[1]).toHaveAttribute("href", "/battle/gl-vs-vitrum");
+    expect(firstRows[1].textContent).toContain("First Win");
+    expect(firstRows[1].textContent).toContain("First Tournament");
+    expect(firstRows[1].textContent).toContain("Battle #2");
+    expect(firstRows[2]).toHaveAttribute("href", "/tournament/isabuhay-2024");
+    expect(firstRows[2].textContent).toContain("First Title");
+    expect(firstRows[2].textContent).toContain("Isabuhay 2024");
+    expect(firstRows[3]).toHaveAttribute("href", "/battle/lhipkram-vs-ban");
+    expect(firstRows[3].textContent).toContain("First Judged");
+    expect(firstRows[4]).toHaveAttribute("href", "/battle/gubat-opener");
+    expect(firstRows[4].textContent).toContain("First Hosted");
+  });
+
+  it("collapses Career Firsts beyond 6 grouped rows and expands via Show all toggle", () => {
+    const manyFirstsBattles: EmceeBattleItem[] = [
+      // #1: Tryout
+      {
+        ...battles[1],
+        id: "f-1",
+        slug: "first-tryout",
+        matchFormat: "1v1",
+        isTryout: true,
+        outcome: "tryout",
+        scoreLabel: null,
+        teammatesLabel: null,
+        opponentsLabel: "Opp 1",
+        effectiveDate: "2018-01-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2018-01-10T00:00:00Z"),
+        yearInt: 2018,
+      },
+      // #2: First Official + First Win (split)
+      {
+        ...battles[0],
+        id: "f-2",
+        slug: "first-official",
+        tournament: null,
+        opponentsLabel: "Opp 2",
+        outcome: "win",
+        isUnanimous: false,
+        isSplit: true,
+        scoreLabel: "3-2",
+        effectiveDate: "2019-02-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2019-02-10T00:00:00Z"),
+        yearInt: 2019,
+      },
+      // #3: First Loss
+      {
+        ...battles[1],
+        id: "f-3",
+        slug: "first-loss",
+        matchFormat: "1v1",
+        teammatesLabel: null,
+        opponentsLabel: "Opp 3",
+        outcome: "loss",
+        effectiveDate: "2020-03-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2020-03-10T00:00:00Z"),
+        yearInt: 2020,
+      },
+      // #4: First Unanimous Win
+      {
+        ...battles[0],
+        id: "f-4",
+        slug: "first-unanimous",
+        tournament: null,
+        opponentsLabel: "Opp 4",
+        outcome: "win",
+        isUnanimous: true,
+        isSplit: false,
+        scoreLabel: "5-0",
+        judgmentsCount: 5,
+        effectiveDate: "2021-04-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2021-04-10T00:00:00Z"),
+        yearInt: 2021,
+      },
+      // #5: First 2v2
+      {
+        ...battles[1],
+        id: "f-5",
+        slug: "first-2v2",
+        matchFormat: "2v2",
+        outcome: "win",
+        isUnanimous: false,
+        effectiveDate: "2022-05-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2022-05-10T00:00:00Z"),
+        yearInt: 2022,
+      },
+      // #6: First With Beat
+      {
+        ...battles[0],
+        id: "f-6",
+        slug: "first-beat",
+        tournament: null,
+        vocalFormat: "with_beat",
+        opponentsLabel: "Opp 6",
+        effectiveDate: "2023-06-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2023-06-10T00:00:00Z"),
+        yearInt: 2023,
+      },
+      // #7: First English + First International
+      {
+        ...battles[0],
+        id: "f-7",
+        slug: "first-intl",
+        tournament: null,
+        primaryLanguage: "English",
+        country: "Canada",
+        opponentsLabel: "Opp 7",
+        effectiveDate: "2024-07-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2024-07-10T00:00:00Z"),
+        yearInt: 2024,
+      },
+    ];
+
+    render(
+      <EmceeContent
+        data={makePayload({
+          battles: manyFirstsBattles,
+          judgedBattles: [],
+          hostedBattles: [],
+        })}
+      />
+    );
+
+    const firstsSection = screen.getAllByTestId("emcee-career-firsts")[0];
+    expect(
+      firstsSection.querySelectorAll('[data-testid="career-first-row"]')
+    ).toHaveLength(6);
+
+    const showAllBtn = screen.getAllByRole("button", { name: "Show all 7" })[0];
+    fireEvent.click(showAllBtn);
+    expect(
+      screen
+        .getAllByTestId("emcee-career-firsts")[0]
+        .querySelectorAll('[data-testid="career-first-row"]')
+    ).toHaveLength(7);
+
+    const showFewerBtn = screen.getAllByRole("button", {
+      name: "Show fewer",
+    })[0];
+    fireEvent.click(showFewerBtn);
+    expect(
+      screen
+        .getAllByTestId("emcee-career-firsts")[0]
+        .querySelectorAll('[data-testid="career-first-row"]')
+    ).toHaveLength(6);
   });
 });

@@ -865,6 +865,7 @@ async function fetchEmceePageDataUncached(
       eventLogoUrl,
       venueName: event?.venue_name || parentEvent?.venue_name || null,
       city: event?.city || parentEvent?.city || null,
+      country: event?.country || parentEvent?.country || null,
       organizers,
       primaryLeagueName: primaryOrg?.name || null,
       primaryLeagueSlug: primaryOrg?.slug || null,
@@ -1094,7 +1095,7 @@ async function fetchEmceePageDataUncached(
 
 const getCachedEmceePageData = unstable_cache(
   async (slug: string) => fetchEmceePageDataUncached(slug),
-  ["emcee-detail-page-v1"],
+  ["emcee-detail-page-v2"],
   {
     revalidate: 3600,
     tags: ["emcees", "battles", "events", "tournaments", "judges"],

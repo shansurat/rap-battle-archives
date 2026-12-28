@@ -159,6 +159,7 @@ export interface EmceeBattleItem {
   eventLogoUrl: string | null;
   venueName: string | null;
   city: string | null;
+  country: string | null;
   organizers: EmceeOrganizerRef[];
   primaryLeagueName: string | null;
   primaryLeagueSlug: string | null;
@@ -313,6 +314,64 @@ export interface EmceeJudgingCoverage {
   missingResultCount: number;
 }
 
+export type EmceeCareerFirstKind =
+  | "first_battle"
+  | "first_official"
+  | "first_win"
+  | "first_unanimous_win"
+  | "first_loss"
+  | "first_multi_format"
+  | "first_vocal_style"
+  | "first_language"
+  | "first_international"
+  | "first_tournament"
+  | "first_finals"
+  | "first_championship"
+  | "first_rematch"
+  | "first_judged"
+  | "first_hosted";
+
+export interface EmceeCareerFirst {
+  kind: EmceeCareerFirstKind;
+  label: string;
+  targetType: "battle" | "tournament" | "judged" | "hosted";
+  targetId: string;
+  href: string;
+  title: string;
+  opponentsLabel?: string | null;
+  teammatesLabel?: string | null;
+  billedAs?: string | null;
+  contextLabel: string | null;
+  effectiveDate: string | null;
+  effectiveDateMs: number;
+  yearInt: number | null;
+  careerBattleNumber: number | null;
+  outcome?: EmceeBattleOutcome | null;
+  scoreLabel?: string | null;
+  detailNote?: string | null;
+}
+
+export interface EmceeCareerFirstGroup {
+  key: string;
+  targetType: EmceeCareerFirst["targetType"];
+  targetId: string;
+  href: string;
+  kinds: EmceeCareerFirstKind[];
+  labels: string[];
+  title: string;
+  opponentsLabel?: string | null;
+  teammatesLabel?: string | null;
+  billedAs?: string | null;
+  contextLabel: string | null;
+  effectiveDate: string | null;
+  effectiveDateMs: number;
+  yearInt: number | null;
+  careerBattleNumber: number | null;
+  outcome?: EmceeBattleOutcome | null;
+  scoreLabel?: string | null;
+  detailNotes: string[];
+}
+
 export interface EmceeCareerStats {
   totalBattles: number;
   totalViews: number;
@@ -334,6 +393,7 @@ export interface EmceeCareerStats {
   latestBattle: EmceeBattleItem | null;
   topBattle: EmceeBattleItem | null;
   upcomingBattle: EmceeBattleItem | null;
+  careerFirsts: EmceeCareerFirst[];
   championships: EmceeTournamentRun[];
   tournamentRuns: EmceeTournamentRun[];
   leagueBreakdown: EmceeLeagueSummary[];
