@@ -445,9 +445,11 @@ export const getEventsMetadata = unstable_cache(
 export const getFeaturedEvents = unstable_cache(
   async () => {
     const mappedEvents = await getCachedEvents();
+    const topLevelEvents = mappedEvents.filter((e) => !e.isSubEvent);
+    const pool = topLevelEvents.length > 0 ? topLevelEvents : mappedEvents;
     const nowMs = Date.now();
 
-    const pastOrToday = mappedEvents
+    const pastOrToday = pool
       .filter((e) => e.dateMs > 0 && e.dateMs <= nowMs)
       .sort((a, b) => b.dateMs - a.dateMs || a.eventName.localeCompare(b.eventName));
 
@@ -455,10 +457,10 @@ export const getFeaturedEvents = unstable_cache(
       return pastOrToday.slice(0, 6);
     }
 
-    return [...mappedEvents]
+    return [...pool]
       .sort((a, b) => b.dateMs - a.dateMs || a.eventName.localeCompare(b.eventName))
       .slice(0, 6);
   },
-  ["events-featured-v1"],
+  ["events-featured-v2"],
   { revalidate: 3600, tags: ["events", "battles"] }
 );

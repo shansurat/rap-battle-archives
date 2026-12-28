@@ -81,7 +81,7 @@ async function AllEventsGrid({
   const upcoming = upcomingParam || "show";
   const empty = emptyParam || "show";
   const posterless = posterlessParam || "show";
-  const subEvents = subEventsParam || "show";
+  const subEvents = subEventsParam || "hide";
   const fadeUpcoming = fadeUpcomingParam === "true";
   const useEventLogo = useEventLogoParam === "true";
 

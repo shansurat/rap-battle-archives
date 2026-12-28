@@ -1,10 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
 import { formatOrganizersLabel } from "@/lib/utils/event-organizers";
 import type { MappedEvent } from "./data";
+
+type PosterFitMode = "wide" | "tall" | "cover";
 
 export function EventCardPoster({
   event,
@@ -15,6 +18,7 @@ export function EventCardPoster({
   dense?: boolean;
   nowMs?: number;
 }) {
+  const [fitMode, setFitMode] = useState<PosterFitMode>("wide");
   const referenceNow = nowMs ?? Date.now();
   const hasPoster = Boolean(event.posterUrl);
   const isUpcoming = Boolean(event.dateMs && event.dateMs > referenceNow);
@@ -28,33 +32,127 @@ export function EventCardPoster({
       ? formatOrganizersLabel(event.organizations)
       : event.organizationName || "";
 
+  const handleImageLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget;
+    if (!naturalWidth || !naturalHeight) return;
+    const ratio = naturalWidth / naturalHeight;
+    if (ratio >= 0.68 && ratio <= 0.92) {
+      setFitMode("cover");
+    } else if (ratio < 0.68) {
+      setFitMode("tall");
+    } else {
+      setFitMode("wide");
+    }
+  };
+
+  const posterBorderClass = isUpcoming
+    ? "border-amber-500/40 group-hover:border-amber-400/80"
+    : "border-neutral-800 group-hover:border-neutral-500";
+
+  const posterRingClass = isUpcoming
+    ? "ring-amber-500/15 group-hover:ring-amber-400/30"
+    : "ring-white/5 group-hover:ring-white/20";
+
   return (
     <Link
       href={`/event/${event.slug}`}
       title={event.eventName}
       className="block group h-full"
     >
-      <article
-        className={cn(
-          "group relative w-full aspect-[4/5] flex flex-col bg-neutral-900 border rounded-none overflow-hidden transition-all duration-300 transform-gpu",
-          isUpcoming
-            ? "border-amber-500/40 hover:border-amber-400/80"
-            : "border-neutral-800 hover:border-neutral-500"
-        )}
-      >
+      <article className="relative w-full aspect-[4/5] flex flex-col bg-background rounded-none overflow-hidden transform-gpu">
         {hasPoster && event.posterUrl ? (
-          <Image
-            src={event.posterUrl}
-            alt={event.posterAlt || event.eventName}
-            fill
-            sizes={posterSizes}
-            className="absolute inset-0 w-full h-full object-cover transition-all duration-300 ease-out group-hover:brightness-110"
-          />
+          <>
+            {/* Ambient saturated poster backdrop + edge vignette (hidden once near-4:5 snaps to full cover) */}
+            {fitMode !== "cover" && (
+              <>
+                <Image
+                  src={event.posterUrl}
+                  alt=""
+                  aria-hidden="true"
+                  data-testid="event-poster-backdrop"
+                  fill
+                  sizes={posterSizes}
+                  className="object-cover scale-125 blur-2xl saturate-150 brightness-[0.3] pointer-events-none select-none"
+                />
+                <div
+                  aria-hidden="true"
+                  data-testid="event-poster-vignette"
+                  className={cn(
+                    "absolute inset-0 pointer-events-none",
+                    fitMode === "tall"
+                      ? "bg-gradient-to-r from-background via-background/15 to-background"
+                      : "bg-gradient-to-b from-background via-background/15 to-background"
+                  )}
+                />
+              </>
+            )}
+
+            {/* Main poster frame: holds border, hover border, inner ring, and hover brightness strictly on the poster itself */}
+            {fitMode === "cover" ? (
+              <div
+                data-testid="event-poster-frame"
+                data-fit-mode="cover"
+                className={cn(
+                  "relative z-10 w-full h-full border rounded-none overflow-hidden transition-colors duration-300",
+                  posterBorderClass
+                )}
+              >
+                <Image
+                  src={event.posterUrl}
+                  alt={event.posterAlt || event.eventName}
+                  fill
+                  sizes={posterSizes}
+                  onLoad={handleImageLoad}
+                  className="object-cover transition-[filter] duration-300 ease-out group-hover:brightness-110"
+                />
+                <div
+                  aria-hidden="true"
+                  className={cn(
+                    "absolute inset-0 pointer-events-none ring-1 ring-inset transition-all duration-300",
+                    posterRingClass
+                  )}
+                />
+              </div>
+            ) : (
+              <div className="absolute inset-0 z-10 flex items-center justify-center">
+                <div
+                  data-testid="event-poster-frame"
+                  data-fit-mode={fitMode}
+                  className={cn(
+                    "relative border rounded-none overflow-hidden transition-colors duration-300 shadow-[0_10px_24px_rgba(0,0,0,0.85)]",
+                    fitMode === "tall" ? "h-full" : "w-full",
+                    posterBorderClass
+                  )}
+                >
+                  <Image
+                    src={event.posterUrl}
+                    alt={event.posterAlt || event.eventName}
+                    width={800}
+                    height={1000}
+                    sizes={posterSizes}
+                    onLoad={handleImageLoad}
+                    className={cn(
+                      "block transition-[filter] duration-300 ease-out group-hover:brightness-110",
+                      fitMode === "tall" ? "h-full w-auto" : "w-full h-auto"
+                    )}
+                  />
+                  <div
+                    aria-hidden="true"
+                    className={cn(
+                      "absolute inset-0 pointer-events-none ring-1 ring-inset transition-all duration-300",
+                      posterRingClass
+                    )}
+                  />
+                </div>
+              </div>
+            )}
+          </>
         ) : (
           <div
             data-testid="event-poster-fallback"
             className={cn(
-              "absolute inset-0 flex flex-col items-center justify-center text-center bg-black",
+              "relative w-full h-full flex flex-col items-center justify-center text-center bg-black border rounded-none transition-colors duration-300",
+              posterBorderClass,
               dense ? "p-2" : "p-3"
             )}
           >
@@ -97,18 +195,15 @@ export function EventCardPoster({
                 {event.yearInt}
               </span>
             )}
+            <div
+              aria-hidden="true"
+              className={cn(
+                "absolute inset-0 pointer-events-none ring-1 ring-inset transition-all duration-300",
+                posterRingClass
+              )}
+            />
           </div>
         )}
-
-        {/* Subtle inner ring overlay */}
-        <div
-          className={cn(
-            "absolute inset-0 pointer-events-none ring-1 ring-inset transition-all duration-300",
-            isUpcoming
-              ? "ring-amber-500/15 group-hover:ring-amber-400/30"
-              : "ring-white/5 group-hover:ring-white/20"
-          )}
-        />
       </article>
     </Link>
   );

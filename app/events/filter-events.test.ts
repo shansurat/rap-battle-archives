@@ -107,11 +107,11 @@ const sampleEvents: MappedEvent[] = [
 ];
 
 describe("filterAndSortEvents", () => {
-  it("sorts by date descending by default and places undated events at the end without mutating input", () => {
+  it("hides multi-day sub-events by default, sorts by date descending, and places undated events at the end without mutating input", () => {
     const originalOrder = sampleEvents.map((e) => e.id);
     const result = filterAndSortEvents(sampleEvents, { nowMs: NOW });
 
-    expect(result.map((e) => e.id)).toEqual(["e-3", "e-1", "e-2", "e-4"]);
+    expect(result.map((e) => e.id)).toEqual(["e-3", "e-1", "e-4"]);
     expect(sampleEvents.map((e) => e.id)).toEqual(originalOrder);
   });
 
@@ -129,9 +129,11 @@ describe("filterAndSortEvents", () => {
     ).toEqual(["e-3"]);
 
     expect(
-      filterAndSortEvents(sampleEvents, { year: "2024", nowMs: NOW }).map(
-        (e) => e.id
-      )
+      filterAndSortEvents(sampleEvents, {
+        year: "2024",
+        subEvents: "show",
+        nowMs: NOW,
+      }).map((e) => e.id)
     ).toEqual(["e-1", "e-2"]);
 
     expect(
@@ -150,33 +152,39 @@ describe("filterAndSortEvents", () => {
       filterAndSortEvents(sampleEvents, { series: "Ahon", nowMs: NOW }).map(
         (e) => e.id
       )
-    ).toEqual(["e-1", "e-2"]);
+    ).toEqual(["e-1"]);
   });
 
   it("applies Eye menu content filters (upcoming, empty, posterless, subEvents)", () => {
     expect(
-      filterAndSortEvents(sampleEvents, { upcoming: "hide", nowMs: NOW }).map(
-        (e) => e.id
-      )
+      filterAndSortEvents(sampleEvents, {
+        upcoming: "hide",
+        subEvents: "show",
+        nowMs: NOW,
+      }).map((e) => e.id)
     ).toEqual(["e-1", "e-2", "e-4"]);
 
     expect(
-      filterAndSortEvents(sampleEvents, { empty: "hide", nowMs: NOW }).map(
-        (e) => e.id
-      )
+      filterAndSortEvents(sampleEvents, {
+        empty: "hide",
+        subEvents: "show",
+        nowMs: NOW,
+      }).map((e) => e.id)
     ).toEqual(["e-1", "e-2", "e-4"]);
 
     expect(
-      filterAndSortEvents(sampleEvents, { posterless: "hide", nowMs: NOW }).map(
-        (e) => e.id
-      )
+      filterAndSortEvents(sampleEvents, {
+        posterless: "hide",
+        subEvents: "show",
+        nowMs: NOW,
+      }).map((e) => e.id)
     ).toEqual(["e-1", "e-2", "e-4"]);
 
     expect(
-      filterAndSortEvents(sampleEvents, { subEvents: "hide", nowMs: NOW }).map(
+      filterAndSortEvents(sampleEvents, { subEvents: "show", nowMs: NOW }).map(
         (e) => e.id
       )
-    ).toEqual(["e-3", "e-1", "e-4"]);
+    ).toEqual(["e-3", "e-1", "e-2", "e-4"]);
   });
 
   it("sorts cleanly by name, battles, views, and date ascending", () => {
@@ -184,6 +192,7 @@ describe("filterAndSortEvents", () => {
       filterAndSortEvents(sampleEvents, {
         sortBy: "name",
         sortOrder: "asc",
+        subEvents: "show",
         nowMs: NOW,
       }).map((e) => e.id)
     ).toEqual(["e-1", "e-2", "e-4", "e-3"]);
@@ -192,6 +201,7 @@ describe("filterAndSortEvents", () => {
       filterAndSortEvents(sampleEvents, {
         sortBy: "battles",
         sortOrder: "desc",
+        subEvents: "show",
         nowMs: NOW,
       }).map((e) => e.id)
     ).toEqual(["e-1", "e-4", "e-2", "e-3"]);
@@ -200,6 +210,7 @@ describe("filterAndSortEvents", () => {
       filterAndSortEvents(sampleEvents, {
         sortBy: "views",
         sortOrder: "desc",
+        subEvents: "show",
         nowMs: NOW,
       }).map((e) => e.id)
     ).toEqual(["e-4", "e-1", "e-2", "e-3"]);
@@ -208,6 +219,7 @@ describe("filterAndSortEvents", () => {
       filterAndSortEvents(sampleEvents, {
         sortBy: "date",
         sortOrder: "asc",
+        subEvents: "show",
         nowMs: NOW,
       }).map((e) => e.id)
     ).toEqual(["e-2", "e-1", "e-3", "e-4"]);

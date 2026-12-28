@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import type { MappedEvent } from "./data";
 import { EventCardCompact } from "./event-card-compact";
@@ -166,22 +166,83 @@ describe("EventCardCompact", () => {
 });
 
 describe("EventCardPoster", () => {
-  it("renders poster artwork when available and typographic fallback when posterless", () => {
-    const { rerender } = render(
+  it("renders a deep saturated blurred backdrop + vignette and puts border and hover strictly on the main poster frame", () => {
+    const { container, rerender } = render(
       <EventCardPoster event={baseEvent} nowMs={NOW} />
     );
-    expect(screen.getByAltText("Ahon 15")).toHaveAttribute(
+    const article = container.querySelector("article")!;
+    expect(article.className).toContain("aspect-[4/5]");
+    expect(article.className).not.toContain("border-neutral-800");
+
+    const backdrop = screen.getByTestId("event-poster-backdrop");
+    expect(backdrop).toHaveAttribute(
       "src",
       "https://cdn.test/ahon15-poster.jpg"
     );
-    expect(screen.queryByTestId("event-poster-fallback")).not.toBeInTheDocument();
+    expect(backdrop).toHaveAttribute("aria-hidden", "true");
+    expect(backdrop.className).toContain("blur-2xl");
+    expect(backdrop.className).toContain("saturate-150");
+    expect(backdrop.className).toContain("brightness-[0.3]");
+    expect(backdrop.className).not.toContain("group-hover:");
 
+    const vignette = screen.getByTestId("event-poster-vignette");
+    expect(vignette.className).toContain("bg-gradient-to-b");
+
+    const frame = screen.getByTestId("event-poster-frame");
+    expect(frame.className).toContain("border-neutral-800");
+    expect(frame.className).toContain("group-hover:border-neutral-500");
+
+    const posterImg = screen.getByAltText("Ahon 15") as HTMLImageElement;
+    expect(posterImg).toHaveAttribute(
+      "src",
+      "https://cdn.test/ahon15-poster.jpg"
+    );
+    expect(posterImg.className).toContain("w-full h-auto");
+    expect(posterImg.className).toContain("group-hover:brightness-110");
+
+    // Simulate a 16:9 wide flyer load -> stays in wide mode with ambient backdrop
+    Object.defineProperty(posterImg, "naturalWidth", {
+      value: 1600,
+      configurable: true,
+    });
+    Object.defineProperty(posterImg, "naturalHeight", {
+      value: 900,
+      configurable: true,
+    });
+    fireEvent.load(posterImg);
+    expect(screen.getByTestId("event-poster-frame")).toHaveAttribute(
+      "data-fit-mode",
+      "wide"
+    );
+    expect(screen.getByTestId("event-poster-backdrop")).toBeInTheDocument();
+
+    // Simulate a 3:4 near-portrait poster load -> snaps cleanly to full-bleed cover
+    Object.defineProperty(posterImg, "naturalWidth", {
+      value: 900,
+      configurable: true,
+    });
+    Object.defineProperty(posterImg, "naturalHeight", {
+      value: 1200,
+      configurable: true,
+    });
+    fireEvent.load(posterImg);
+    expect(screen.getByTestId("event-poster-frame")).toHaveAttribute(
+      "data-fit-mode",
+      "cover"
+    );
+    expect(screen.getByAltText("Ahon 15").className).toContain("object-cover");
+    expect(screen.queryByTestId("event-poster-backdrop")).not.toBeInTheDocument();
+
+    // Posterless fallback retains 4:5 container and border
     rerender(
       <EventCardPoster
         event={{ ...baseEvent, posterUrl: null }}
         dense
         nowMs={NOW}
       />
+    );
+    expect(container.querySelector("article")!.className).toContain(
+      "aspect-[4/5]"
     );
     expect(screen.getByTestId("event-poster-fallback")).toBeInTheDocument();
     expect(screen.getByText("Ahon 15")).toBeInTheDocument();

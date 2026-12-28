@@ -21,7 +21,7 @@ export async function loadMoreEvents({
   upcoming = "show",
   empty = "show",
   posterless = "show",
-  subEvents = "show",
+  subEvents = "hide",
 }: {
   page?: number;
   searchQuery?: string;

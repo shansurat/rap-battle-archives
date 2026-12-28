@@ -35,7 +35,7 @@ export function InfiniteEventsGrid({
   upcoming = "show",
   empty = "show",
   posterless = "show",
-  subEvents = "show",
+  subEvents = "hide",
   fadeUpcoming = false,
   useEventLogo = false,
   initialViewMode,
@@ -225,7 +225,7 @@ export function InfiniteEventsGrid({
       const uc = String("upcoming" in params ? (params.upcoming ?? "show") : upcoming);
       const em = String("empty" in params ? (params.empty ?? "show") : empty);
       const pl = String("posterless" in params ? (params.posterless ?? "show") : posterless);
-      const se = String("subEvents" in params ? (params.subEvents ?? "show") : subEvents);
+      const se = String("subEvents" in params ? (params.subEvents ?? "hide") : subEvents);
       const fu = Boolean(
         "fadeUpcoming" in params ? params.fadeUpcoming : localFadeUpcoming
       );
@@ -240,7 +240,7 @@ export function InfiniteEventsGrid({
       if (uc && uc !== "show") search.set("upcoming", uc);
       if (em && em !== "show") search.set("empty", em);
       if (pl && pl !== "show") search.set("posterless", pl);
-      if (se && se !== "show") search.set("subEvents", se);
+      if (se && se !== "hide") search.set("subEvents", se);
       if (fu) search.set("fadeUpcoming", "true");
       if (uel) search.set("useEventLogo", "true");
 
@@ -427,7 +427,7 @@ export function InfiniteEventsGrid({
               upcoming !== "show" ||
               empty !== "show" ||
               posterless !== "show" ||
-              subEvents !== "show"
+              subEvents !== "hide"
                 ? () =>
                     startTransition(() => {
                       router.push("/events/all", { scroll: false });

@@ -79,7 +79,7 @@ export function EventFilterToolbar({
   upcoming = "show",
   empty = "show",
   posterless = "show",
-  subEvents = "show",
+  subEvents = "hide",
   fadeUpcoming = false,
   useEventLogo = false,
   onFadeUpcomingChange,

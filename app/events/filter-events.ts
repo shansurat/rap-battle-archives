@@ -58,7 +58,7 @@ export function filterAndSortEvents(
     upcoming = "show",
     empty = "show",
     posterless = "show",
-    subEvents = "show",
+    subEvents = "hide",
     nowMs = Date.now(),
   }: EventFilterOptions = {}
 ): MappedEvent[] {
