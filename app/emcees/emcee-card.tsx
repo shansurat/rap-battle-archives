@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Scale } from "lucide-react";
 import { Swords, Trophy, PlayIcon, WinIcon, LossIcon } from "@/components/ui/icons";
 
 function formatViews(count: number) {

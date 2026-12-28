@@ -53,10 +53,12 @@ vi.mock("next/link", () => ({
   default: ({
     href,
     children,
+    scroll: _scroll,
     ...rest
   }: {
     href: string;
     children: React.ReactNode;
+    scroll?: boolean;
     [key: string]: unknown;
   }) => (
     <a href={href} {...rest}>

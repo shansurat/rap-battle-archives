@@ -1,28 +1,30 @@
 "use client";
 
-import { useState, useEffect, useRef, type MouseEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  ChevronDown,
   LayoutGridHorizontal,
   LayoutGridVertical,
-  RectangleVertical,
   RectangleHorizontal,
-  ChevronDown,
+  RectangleVertical,
   X,
-  SlidersHorizontal,
-  Eye,
 } from "@/components/ui/icons";
-import { cn, formatMatchFormat } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Switch } from "@/components/ui/switch";
+import {
+  ArchiveDisplayMenu,
+  ArchiveFilterDropdown,
+  ArchiveSortDropdown,
+  ArchiveToolbarShell,
+  ArchiveViewSwitcher,
+  handleArchiveLinkClick,
+} from "@/components/archive";
+import { cn, formatMatchFormat } from "@/lib/utils";
 import { BattleSearch } from "./battle-search";
 
 export type BattleViewMode = "poster" | "poster-grid" | "compact" | "grid";
@@ -87,41 +89,6 @@ export function BattleFilterToolbar({
   startTransition,
 }: BattleFilterToolbarProps) {
   const router = useRouter();
-  const [isMobileFiltersOpen, setIsMobileFiltersOpen] = useState(false);
-  const [isStuck, setIsStuck] = useState(false);
-  const stickyRef = useRef<HTMLDivElement>(null);
-
-  useEffect(() => {
-    let ticking = false;
-
-    const handleScroll = () => {
-      if (!ticking) {
-        window.requestAnimationFrame(() => {
-          if (stickyRef.current) {
-            const headerOffset = window.innerWidth >= 640 ? 80 : 56;
-            const rect = stickyRef.current.getBoundingClientRect();
-            const stuck = rect.top <= headerOffset + 1;
-            setIsStuck((prev) => (prev !== stuck ? stuck : prev));
-          }
-          ticking = false;
-        });
-        ticking = true;
-      }
-    };
-
-    window.addEventListener("scroll", handleScroll, { passive: true });
-    window.addEventListener("resize", handleScroll, { passive: true });
-    handleScroll();
-    return () => {
-      window.removeEventListener("scroll", handleScroll);
-      window.removeEventListener("resize", handleScroll);
-    };
-  }, []);
-
-  const formatLabel = (value: string) => {
-    return formatMatchFormat(value);
-  };
-
   const currentYear = new Date().getFullYear();
   const latestYear = availableYears.length > 0 ? availableYears[0] : String(currentYear);
   const remainingYears = availableYears.filter((y) => y !== latestYear);
@@ -134,1009 +101,356 @@ export function BattleFilterToolbar({
     });
   };
 
-  const handleFilterLinkClick = (
-    e: MouseEvent<HTMLAnchorElement>,
-    params: Record<string, any>
-  ) => {
-    if (
-      e.defaultPrevented ||
-      e.button !== 0 ||
-      e.metaKey ||
-      e.ctrlKey ||
-      e.shiftKey ||
-      e.altKey
-    ) {
-      return;
-    }
-    e.preventDefault();
-    navigateFilter(params);
-  };
+  const makeUrl = (params: Record<string, any>) =>
+    `/battles/all${buildQuery({ page: 1, ...params })}`;
 
-  const viewToggleButtons = (
-    <div className="flex items-center gap-1.5">
-      <button
-        type="button"
-        className={cn(
-          "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
-          viewMode === "poster-grid"
-            ? "text-foreground"
-            : "text-muted-foreground hover:text-foreground"
-        )}
-        onClick={() => onViewModeChange("poster-grid")}
-        title="Poster Grid View"
-        aria-label="Poster grid view"
-        aria-pressed={viewMode === "poster-grid"}
-      >
-        <LayoutGridVertical className="w-[12px] h-[14px]" />
-      </button>
-      <button
-        type="button"
-        className={cn(
-          "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
-          viewMode === "poster"
-            ? "text-foreground"
-            : "text-muted-foreground hover:text-foreground"
-        )}
-        onClick={() => onViewModeChange("poster")}
-        title="Poster View"
-        aria-label="Poster view"
-        aria-pressed={viewMode === "poster"}
-      >
-        <RectangleVertical className="w-[11px] h-[14px]" />
-      </button>
-      <button
-        type="button"
-        className={cn(
-          "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
-          viewMode === "grid"
-            ? "text-foreground"
-            : "text-muted-foreground hover:text-foreground"
-        )}
-        onClick={() => onViewModeChange("grid")}
-        title="Grid View"
-        aria-label="Grid view"
-        aria-pressed={viewMode === "grid"}
-      >
-        <LayoutGridHorizontal className="w-[14px] h-[10px]" />
-      </button>
-      <button
-        type="button"
-        className={cn(
-          "flex items-center justify-center py-1 transition-colors outline-none focus-visible:ring-1 focus-visible:ring-ring",
-          viewMode === "compact"
-            ? "text-foreground"
-            : "text-muted-foreground hover:text-foreground"
-        )}
-        onClick={() => onViewModeChange("compact")}
-        title="Compact View"
-        aria-label="Compact view"
-        aria-pressed={viewMode === "compact"}
-      >
-        <RectangleHorizontal className="w-[14px] h-[10px]" />
-      </button>
-    </div>
+  const activeSortLabel =
+    sortBy === "date"
+      ? sortOrder === "desc"
+        ? "Newest First"
+        : "Oldest First"
+      : sortBy === "published"
+        ? sortOrder === "desc"
+          ? "Recently Uploaded"
+          : "Oldest Uploaded"
+        : sortOrder === "desc"
+          ? "Most Viewed"
+          : "Least Viewed";
+
+  const viewSwitcher = (
+    <ArchiveViewSwitcher<BattleViewMode>
+      value={viewMode}
+      onChange={onViewModeChange}
+      options={[
+        {
+          value: "poster-grid",
+          title: "Poster Grid View",
+          ariaLabel: "Poster grid view",
+          icon: <LayoutGridVertical className="w-[12px] h-[14px]" />,
+        },
+        {
+          value: "poster",
+          title: "Poster View",
+          ariaLabel: "Poster view",
+          icon: <RectangleVertical className="w-[11px] h-[14px]" />,
+        },
+        {
+          value: "grid",
+          title: "Grid View",
+          ariaLabel: "Grid view",
+          icon: <LayoutGridHorizontal className="w-[14px] h-[10px]" />,
+        },
+        {
+          value: "compact",
+          title: "Compact View",
+          ariaLabel: "Compact view",
+          icon: <RectangleHorizontal className="w-[14px] h-[10px]" />,
+        },
+      ]}
+    />
   );
 
   return (
-    <div
-      ref={stickyRef}
-      className={cn(
-        "sticky top-[calc(3.5rem+env(safe-area-inset-top))] sm:top-[calc(5rem+env(safe-area-inset-top))] z-40 w-full mt-4 sm:mt-6 transition-colors duration-150",
-        isStuck ? "bg-background/95 backdrop-blur-xl" : "bg-transparent backdrop-blur-none"
-      )}
+    <ArchiveToolbarShell
+      displayedCount={displayedCount}
+      totalCount={totalCount}
+      entityLabel="BATTLES"
+      isPending={isPending}
+      search={
+        <BattleSearch
+          defaultValue={searchQuery}
+          onStartTransition={startTransition}
+        />
+      }
+      viewSwitcher={viewSwitcher}
     >
-      <div className="max-w-7xl mx-auto px-4 sm:px-8">
-        <div
-          className={cn(
-            "py-3 sm:py-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 sm:gap-3 border-b transition-colors duration-150",
-            isStuck ? "border-transparent" : "border-border"
-          )}
-        >
-          {/* Top Row: Title + Mobile Icons */}
-          <div className="flex items-center justify-between w-full sm:w-auto">
-            <h2 className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground flex items-center gap-2">
-              {displayedCount.toLocaleString()} OF {totalCount.toLocaleString()} BATTLES
-              {isPending && (
-                <span
-                  data-testid="toolbar-updating-indicator"
-                  className="text-[10px] font-bold uppercase tracking-[0.15em] text-muted-foreground/70 animate-pulse"
-                >
-                  · Updating...
-                </span>
-              )}
-            </h2>
+      <ArchiveFilterDropdown
+        label="League"
+        value={league}
+        widthClass="sm:w-56"
+        emptyText="No leagues found"
+        onClear={() => navigateFilter({ league: "any" })}
+        options={availableLeagues.map((l) => ({
+          value: l,
+          label: l,
+          href: makeUrl({ league: l }),
+          onSelect: () => navigateFilter({ league: l }),
+        }))}
+      />
 
-            {/* Mobile Only: View Toggles + Filter Toggle */}
-            <div className="flex items-center gap-2 sm:hidden">
-              {viewToggleButtons}
-              <div className="h-3.5 w-px bg-border" aria-hidden="true" />
-              <button
-                type="button"
-                className={cn(
-                  "flex items-center justify-center transition-colors outline-none",
-                  isMobileFiltersOpen
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-                onClick={() => setIsMobileFiltersOpen(!isMobileFiltersOpen)}
-                aria-label="Toggle filters"
-              >
-                <SlidersHorizontal className="w-4 h-4" />
-              </button>
-            </div>
-          </div>
+      <ArchiveFilterDropdown
+        label="Format"
+        value={format}
+        displayValue={format === "any" ? "Format" : formatMatchFormat(format)}
+        widthClass="sm:w-48"
+        emptyText="No formats found"
+        onClear={() => navigateFilter({ format: "any" })}
+        options={availableFormats.map((f) => ({
+          value: f,
+          label: formatMatchFormat(f),
+          href: makeUrl({ format: f }),
+          onSelect: () => navigateFilter({ format: f }),
+        }))}
+      />
 
-          {/* Desktop Filters Row AND Mobile Collapsible Filters */}
+      <ArchiveFilterDropdown
+        label="Type"
+        value={type}
+        displayValue={type === "any" ? "Type" : formatMatchFormat(type)}
+        widthClass="sm:w-56"
+        emptyText="No types found"
+        onClear={() => navigateFilter({ type: "any" })}
+        options={availableTypes.map((t) => ({
+          value: t,
+          label: formatMatchFormat(t),
+          href: makeUrl({ type: t }),
+          onSelect: () => navigateFilter({ type: t }),
+        }))}
+      />
+
+      {/* Year Grid Dropdown */}
+      <DropdownMenu modal={false}>
+        <DropdownMenuTrigger asChild>
           <div
-            className={cn(
-              "flex-col sm:flex-row sm:items-center sm:gap-0 w-full sm:w-auto",
-              isMobileFiltersOpen ? "flex mt-2" : "hidden sm:flex"
-            )}
+            role="button"
+            tabIndex={0}
+            className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground transition-colors outline-none cursor-pointer border-b border-border sm:border-none bg-transparent"
           >
-            <div className="w-full sm:w-40 shrink-0 mb-3 sm:mb-0 mx-4">
-              <BattleSearch defaultValue={searchQuery} onStartTransition={startTransition} />
-            </div>
-
-            {/* League Dropdown */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground transition-colors outline-none cursor-pointer border-b border-border sm:border-none bg-transparent"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-muted-foreground normal-case sm:hidden">League</span>
-                    <span className={cn(league !== "any" ? "text-foreground" : "sm:inline-block hidden")}>
-                      {league === "any" ? "League" : league}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {league !== "any" && (
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        className="text-muted-foreground hover:text-foreground opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-none pointer-events-auto"
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          startTransition(() => {
-                            router.push(
-                              `/battles/all${buildQuery({
-                                page: 1,
-                                ...(searchQuery ? { q: searchQuery } : {}),
-                                year,
-                                league: "any",
-                                format,
-                                type,
-                                sort: sortBy,
-                                order: sortOrder,
-                              })}`,
-                              { scroll: false }
-                            );
-                          });
-                        }}
-                      >
-                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                      </div>
-                    )}
-                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
-                  </div>
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                sideOffset={0}
-                className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none p-0 z-50 shadow-md"
-              >
-                <div className="flex flex-col">
-                  {availableLeagues.map((l) => (
-                    <DropdownMenuItem
-                      key={l}
-                      asChild
-                      className={cn(
-                        "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs",
-                        league === l ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
-                      )}
-                    >
-                      <Link
-                        href={`/battles/all${buildQuery({
-                          page: 1,
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          year,
-                          league: l,
-                          format,
-                          type,
-                          sort: sortBy,
-                          order: sortOrder,
-                        })}`}
-                        onClick={(e) =>
-                          handleFilterLinkClick(e, {
-                            ...(searchQuery ? { q: searchQuery } : {}),
-                            year,
-                            league: l,
-                            format,
-                            type,
-                            sort: sortBy,
-                            order: sortOrder,
-                          })
-                        }
-                        scroll={false}
-                      >
-                        {l}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Format Dropdown */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground transition-colors outline-none cursor-pointer border-b border-border sm:border-none bg-transparent"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Format</span>
-                    <span className={cn(format !== "any" ? "text-foreground" : "sm:inline-block hidden")}>
-                      {format === "any" ? "Format" : formatLabel(format)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {format !== "any" && (
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        className="text-muted-foreground hover:text-foreground opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-none pointer-events-auto"
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          startTransition(() => {
-                            router.push(
-                              `/battles/all${buildQuery({
-                                page: 1,
-                                ...(searchQuery ? { q: searchQuery } : {}),
-                                year,
-                                type,
-                                format: "any",
-                                sort: sortBy,
-                                order: sortOrder,
-                              })}`,
-                              { scroll: false }
-                            );
-                          });
-                        }}
-                      >
-                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                      </div>
-                    )}
-                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
-                  </div>
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                sideOffset={0}
-                className="w-full sm:w-48 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none p-0 z-50 shadow-md"
-              >
-                <div className="flex flex-col">
-                  {availableFormats.map((f) => (
-                    <DropdownMenuItem
-                      key={f}
-                      asChild
-                      className={cn(
-                        "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs",
-                        format === f ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
-                      )}
-                    >
-                      <Link
-                        href={`/battles/all${buildQuery({
-                          page: 1,
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          year,
-                          type,
-                          format: f,
-                          sort: sortBy,
-                          order: sortOrder,
-                        })}`}
-                        onClick={(e) =>
-                          handleFilterLinkClick(e, {
-                            ...(searchQuery ? { q: searchQuery } : {}),
-                            year,
-                            type,
-                            format: f,
-                            sort: sortBy,
-                            order: sortOrder,
-                          })
-                        }
-                        scroll={false}
-                      >
-                        {formatLabel(f)}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Type Dropdown */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground transition-colors outline-none cursor-pointer border-b border-border sm:border-none bg-transparent"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Type</span>
-                    <span className={cn(type !== "any" ? "text-foreground" : "sm:inline-block hidden")}>
-                      {type === "any" ? "Type" : formatLabel(type)}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {type !== "any" && (
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        className="text-muted-foreground hover:text-foreground opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-none pointer-events-auto"
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          startTransition(() => {
-                            router.push(
-                              `/battles/all${buildQuery({
-                                page: 1,
-                                ...(searchQuery ? { q: searchQuery } : {}),
-                                year,
-                                format,
-                                type: "any",
-                                sort: sortBy,
-                                order: sortOrder,
-                              })}`,
-                              { scroll: false }
-                            );
-                          });
-                        }}
-                      >
-                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                      </div>
-                    )}
-                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
-                  </div>
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                sideOffset={0}
-                className="w-full sm:w-56 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none p-0 z-50 shadow-md"
-              >
-                <div className="flex flex-col">
-                  {availableTypes.map((t) => (
-                    <DropdownMenuItem
-                      key={t}
-                      asChild
-                      className={cn(
-                        "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs",
-                        type === t ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
-                      )}
-                    >
-                      <Link
-                        href={`/battles/all${buildQuery({
-                          page: 1,
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          year,
-                          format,
-                          type: t,
-                          sort: sortBy,
-                          order: sortOrder,
-                        })}`}
-                        onClick={(e) =>
-                          handleFilterLinkClick(e, {
-                            ...(searchQuery ? { q: searchQuery } : {}),
-                            year,
-                            format,
-                            type: t,
-                            sort: sortBy,
-                            order: sortOrder,
-                          })
-                        }
-                        scroll={false}
-                      >
-                        {formatLabel(t)}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Year Dropdown */}
-            <DropdownMenu modal={false}>
-              <DropdownMenuTrigger asChild>
-                <div
-                  role="button"
-                  tabIndex={0}
-                  className="flex items-center justify-between sm:justify-start gap-1 sm:gap-1.5 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground transition-colors outline-none cursor-pointer border-b border-border sm:border-none bg-transparent"
-                >
-                  <div className="flex items-center gap-1.5">
-                    <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Decade/Year</span>
-                    <span className={cn(year !== "any" ? "text-foreground" : "sm:inline-block hidden")}>
-                      {year === "any" ? "Year" : year === "upcoming" ? "Upcoming" : year}
-                    </span>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    {year !== "any" && (
-                      <div
-                        role="button"
-                        tabIndex={0}
-                        className="text-muted-foreground hover:text-foreground opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-none pointer-events-auto"
-                        onPointerDown={(e) => e.stopPropagation()}
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          e.preventDefault();
-                          startTransition(() => {
-                            router.push(
-                              `/battles/all${buildQuery({
-                                page: 1,
-                                ...(searchQuery ? { q: searchQuery } : {}),
-                                year: "any",
-                                sort: sortBy,
-                                order: sortOrder,
-                              })}`,
-                              { scroll: false }
-                            );
-                          });
-                        }}
-                      >
-                        <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
-                      </div>
-                    )}
-                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
-                  </div>
-                </div>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="start"
-                sideOffset={0}
-                className="w-full sm:w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none p-0 z-50 shadow-md"
-              >
-                <div className="grid grid-cols-2 gap-px bg-border border-b border-border">
-                  <DropdownMenuItem
-                    asChild
-                    className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-center relative transition-colors text-xs bg-popover",
-                      year === "upcoming" ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
-                    )}
-                  >
-                    <Link
-                      href={`/battles/all${buildQuery({
-                        page: 1,
-                        ...(searchQuery ? { q: searchQuery } : {}),
-                        year: "upcoming",
-                        sort: sortBy,
-                        order: sortOrder,
-                      })}`}
-                      onClick={(e) =>
-                        handleFilterLinkClick(e, {
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          year: "upcoming",
-                          sort: sortBy,
-                          order: sortOrder,
-                        })
-                      }
-                      scroll={false}
-                    >
-                      Upcoming
-                    </Link>
-                  </DropdownMenuItem>
-
-                  <DropdownMenuItem
-                    asChild
-                    className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-center relative transition-colors text-xs bg-popover",
-                      year === latestYear ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
-                    )}
-                  >
-                    <Link
-                      href={`/battles/all${buildQuery({
-                        page: 1,
-                        ...(searchQuery ? { q: searchQuery } : {}),
-                        year: latestYear,
-                        sort: sortBy,
-                        order: sortOrder,
-                      })}`}
-                      onClick={(e) =>
-                        handleFilterLinkClick(e, {
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          year: latestYear,
-                          sort: sortBy,
-                          order: sortOrder,
-                        })
-                      }
-                      scroll={false}
-                    >
-                      {latestYear}
-                    </Link>
-                  </DropdownMenuItem>
-                </div>
-
-                <div className="grid grid-cols-4 gap-px bg-border">
-                  {remainingYears.map((y) => (
-                    <DropdownMenuItem
-                      key={y}
-                      asChild
-                      className={cn(
-                        "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 flex items-center justify-center relative transition-colors text-xs bg-popover",
-                        year === y ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
-                      )}
-                    >
-                      <Link
-                        href={`/battles/all${buildQuery({
-                          page: 1,
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          year: y,
-                          sort: sortBy,
-                          order: sortOrder,
-                        })}`}
-                        onClick={(e) =>
-                          handleFilterLinkClick(e, {
-                            ...(searchQuery ? { q: searchQuery } : {}),
-                            year: y,
-                            sort: sortBy,
-                            order: sortOrder,
-                          })
-                        }
-                        scroll={false}
-                      >
-                        {y}
-                      </Link>
-                    </DropdownMenuItem>
-                  ))}
-                </div>
-              </DropdownMenuContent>
-            </DropdownMenu>
-
-            {/* Sort Dropdown */}
-            <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
-              <span className="hidden sm:inline-block text-[11px] text-muted-foreground capitalize shrink-0 sm:mr-0.5">
-                Sort By
+            <div className="flex items-center gap-1.5">
+              <span className="text-[11px] text-muted-foreground normal-case sm:hidden">
+                Decade/Year
               </span>
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground transition-colors outline-none cursor-pointer border-b border-border sm:border-none bg-transparent"
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Sort By</span>
-                      <span className="text-foreground sm:text-muted-foreground group-hover:text-foreground sm:data-[state=open]:text-foreground">
-                        {sortBy === "date"
-                          ? sortOrder === "desc"
-                            ? "Newest First"
-                            : "Oldest First"
-                          : sortBy === "published"
-                            ? sortOrder === "desc"
-                              ? "Recently Uploaded"
-                              : "Oldest Uploaded"
-                            : sortOrder === "desc"
-                              ? "Most Viewed"
-                              : "Least Viewed"}
-                      </span>
-                    </div>
-                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
-                  </div>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="start"
-                  sideOffset={0}
-                  className="w-[var(--radix-dropdown-menu-trigger-width)] sm:w-auto min-w-[var(--radix-dropdown-menu-trigger-width)] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none py-1 px-0 z-50 shadow-md"
-                >
-                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Battle Date
-                  </DropdownMenuLabel>
-                  <DropdownMenuItem
-                    asChild
-                    className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
-                      sortBy === "date" && sortOrder === "desc"
-                        ? "text-foreground font-bold bg-accent"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    <Link
-                      href={`/battles/all${buildQuery({
-                        page: 1,
-                        ...(searchQuery ? { q: searchQuery } : {}),
-                        sort: "date",
-                        order: "desc",
-                        year: year !== "any" ? year : undefined,
-                        format: format !== "any" ? format : undefined,
-                        type: type !== "any" ? type : undefined,
-                      })}`}
-                      onClick={(e) =>
-                        handleFilterLinkClick(e, {
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          sort: "date",
-                          order: "desc",
-                          year: year !== "any" ? year : undefined,
-                          format: format !== "any" ? format : undefined,
-                          type: type !== "any" ? type : undefined,
-                        })
-                      }
-                      scroll={false}
-                    >
-                      Newest First
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    asChild
-                    className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
-                      sortBy === "date" && sortOrder === "asc"
-                        ? "text-foreground font-bold bg-accent"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    <Link
-                      href={`/battles/all${buildQuery({
-                        page: 1,
-                        ...(searchQuery ? { q: searchQuery } : {}),
-                        sort: "date",
-                        order: "asc",
-                        year: year !== "any" ? year : undefined,
-                        format: format !== "any" ? format : undefined,
-                        type: type !== "any" ? type : undefined,
-                      })}`}
-                      onClick={(e) =>
-                        handleFilterLinkClick(e, {
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          sort: "date",
-                          order: "asc",
-                          year: year !== "any" ? year : undefined,
-                          format: format !== "any" ? format : undefined,
-                          type: type !== "any" ? type : undefined,
-                        })
-                      }
-                      scroll={false}
-                    >
-                      Earliest First
-                    </Link>
-                  </DropdownMenuItem>
-
-                  <DropdownMenuSeparator className="bg-border my-1" />
-
-                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    YouTube Upload
-                  </DropdownMenuLabel>
-                  <DropdownMenuItem
-                    asChild
-                    className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
-                      sortBy === "published" && sortOrder === "desc"
-                        ? "text-foreground font-bold bg-accent"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    <Link
-                      href={`/battles/all${buildQuery({
-                        page: 1,
-                        ...(searchQuery ? { q: searchQuery } : {}),
-                        sort: "published",
-                        order: "desc",
-                        year: year !== "any" ? year : undefined,
-                        format: format !== "any" ? format : undefined,
-                        type: type !== "any" ? type : undefined,
-                      })}`}
-                      onClick={(e) =>
-                        handleFilterLinkClick(e, {
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          sort: "published",
-                          order: "desc",
-                          year: year !== "any" ? year : undefined,
-                          format: format !== "any" ? format : undefined,
-                          type: type !== "any" ? type : undefined,
-                        })
-                      }
-                      scroll={false}
-                    >
-                      Recently Uploaded
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    asChild
-                    className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
-                      sortBy === "published" && sortOrder === "asc"
-                        ? "text-foreground font-bold bg-accent"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    <Link
-                      href={`/battles/all${buildQuery({
-                        page: 1,
-                        ...(searchQuery ? { q: searchQuery } : {}),
-                        sort: "published",
-                        order: "asc",
-                        year: year !== "any" ? year : undefined,
-                        format: format !== "any" ? format : undefined,
-                        type: type !== "any" ? type : undefined,
-                      })}`}
-                      onClick={(e) =>
-                        handleFilterLinkClick(e, {
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          sort: "published",
-                          order: "asc",
-                          year: year !== "any" ? year : undefined,
-                          format: format !== "any" ? format : undefined,
-                          type: type !== "any" ? type : undefined,
-                        })
-                      }
-                      scroll={false}
-                    >
-                      Oldest Uploaded
-                    </Link>
-                  </DropdownMenuItem>
-
-                  <DropdownMenuSeparator className="bg-border my-1" />
-
-                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                    Battle Views
-                  </DropdownMenuLabel>
-                  <DropdownMenuItem
-                    asChild
-                    className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
-                      sortBy === "views" && sortOrder === "desc"
-                        ? "text-foreground font-bold bg-accent"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    <Link
-                      href={`/battles/all${buildQuery({
-                        page: 1,
-                        ...(searchQuery ? { q: searchQuery } : {}),
-                        sort: "views",
-                        order: "desc",
-                        year: year !== "any" ? year : undefined,
-                        format: format !== "any" ? format : undefined,
-                        type: type !== "any" ? type : undefined,
-                      })}`}
-                      onClick={(e) =>
-                        handleFilterLinkClick(e, {
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          sort: "views",
-                          order: "desc",
-                          year: year !== "any" ? year : undefined,
-                          format: format !== "any" ? format : undefined,
-                          type: type !== "any" ? type : undefined,
-                        })
-                      }
-                      scroll={false}
-                    >
-                      Most Viewed
-                    </Link>
-                  </DropdownMenuItem>
-                  <DropdownMenuItem
-                    asChild
-                    className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
-                      sortBy === "views" && sortOrder === "asc"
-                        ? "text-foreground font-bold bg-accent"
-                        : "text-muted-foreground"
-                    )}
-                  >
-                    <Link
-                      href={`/battles/all${buildQuery({
-                        page: 1,
-                        ...(searchQuery ? { q: searchQuery } : {}),
-                        sort: "views",
-                        order: "asc",
-                        year: year !== "any" ? year : undefined,
-                        format: format !== "any" ? format : undefined,
-                        type: type !== "any" ? type : undefined,
-                      })}`}
-                      onClick={(e) =>
-                        handleFilterLinkClick(e, {
-                          ...(searchQuery ? { q: searchQuery } : {}),
-                          sort: "views",
-                          order: "asc",
-                          year: year !== "any" ? year : undefined,
-                          format: format !== "any" ? format : undefined,
-                          type: type !== "any" ? type : undefined,
-                        })
-                      }
-                      scroll={false}
-                    >
-                      Least Viewed
-                    </Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              <span className={cn(year !== "any" ? "text-foreground" : "sm:inline-block hidden")}>
+                {year === "any" ? "Year" : year === "upcoming" ? "Upcoming" : year}
+              </span>
             </div>
-
-            {/* View Filters Dropdown */}
-            <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
-              <DropdownMenu modal={false}>
-                <DropdownMenuTrigger asChild>
-                  <div
-                    role="button"
-                    tabIndex={0}
-                    className="flex items-center justify-between sm:justify-start gap-1 w-full sm:w-fit px-0 py-2 sm:px-2 sm:py-1.5 text-[11px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground data-[state=open]:bg-accent data-[state=open]:text-accent-foreground transition-colors outline-none cursor-pointer border-b border-border sm:border-none bg-transparent"
-                  >
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[11px] text-muted-foreground normal-case sm:hidden">Filters</span>
-                      <Eye className="w-4 h-4 transition-colors hidden sm:block" />
-                    </div>
-                    <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
-                  </div>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent
-                  align="end"
-                  sideOffset={0}
-                  className="w-full sm:w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none p-0 z-50 shadow-md"
+            <div className="flex items-center gap-1.5">
+              {year !== "any" && (
+                <div
+                  role="button"
+                  tabIndex={0}
+                  aria-label="Clear Year"
+                  className="text-muted-foreground hover:text-foreground opacity-50 hover:opacity-100 transition-opacity ml-0.5 relative z-50 p-1 rounded-none pointer-events-auto"
+                  onPointerDown={(e) => e.stopPropagation()}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    e.preventDefault();
+                    navigateFilter({ year: "any" });
+                  }}
                 >
-                  <div className="flex items-center justify-between px-3 py-2.5 border-b border-border">
-                    <span className="text-xs font-semibold text-foreground">Fade not yet uploaded</span>
-                    <Switch
-                      size="sm"
-                      aria-label="Fade not yet uploaded"
-                      checked={fadeUnreleased}
-                      onCheckedChange={(checked) => {
-                        if (onFadeUnreleasedChange) {
-                          onFadeUnreleasedChange(checked);
-                        } else {
-                          navigateFilter({ fadeUnreleased: checked });
-                        }
-                      }}
-                    />
-                  </div>
-
-                  <div className="flex items-center justify-between px-3 py-2.5 border-b border-border">
-                    <span className="text-xs font-semibold text-foreground">
-                      Use cover image if existing
-                    </span>
-                    <Switch
-                      size="sm"
-                      aria-label="Use cover image if existing"
-                      checked={useCoverImage}
-                      onCheckedChange={(checked) => {
-                        if (onUseCoverImageChange) {
-                          onUseCoverImageChange(checked);
-                        } else {
-                          navigateFilter({ useCoverImage: checked });
-                        }
-                      }}
-                    />
-                  </div>
-
-                  <div className="flex flex-col bg-muted/40 pb-1 pt-1">
-                    <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
-                      Content Filters
-                    </DropdownMenuLabel>
-
-                    <DropdownMenuItem
-                      asChild
-                      className="cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      <Link
-                        href={`/battles/all${buildQuery({
-                          page: 1,
-                          promo: promo === "show" ? "hide" : "show",
-                        })}`}
-                        onClick={(e) =>
-                          handleFilterLinkClick(e, {
-                            promo: promo === "show" ? "hide" : "show",
-                          })
-                        }
-                        scroll={false}
-                        className="w-full"
-                      >
-                        {promo === "show" ? "Hide promo battles" : "Show promo battles"}
-                      </Link>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      asChild
-                      className="cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      <Link
-                        href={`/battles/all${buildQuery({
-                          page: 1,
-                          judged: judged === "show" ? "hide" : "show",
-                        })}`}
-                        onClick={(e) =>
-                          handleFilterLinkClick(e, {
-                            judged: judged === "show" ? "hide" : "show",
-                          })
-                        }
-                        scroll={false}
-                        className="w-full"
-                      >
-                        {judged === "show" ? "Hide judged battles" : "Show judged battles"}
-                      </Link>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      asChild
-                      className="cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      <Link
-                        href={`/battles/all${buildQuery({
-                          page: 1,
-                          tournament: tournament === "show" ? "hide" : "show",
-                        })}`}
-                        onClick={(e) =>
-                          handleFilterLinkClick(e, {
-                            tournament: tournament === "show" ? "hide" : "show",
-                          })
-                        }
-                        scroll={false}
-                        className="w-full"
-                      >
-                        {tournament === "show" ? "Hide tournament battles" : "Show tournament battles"}
-                      </Link>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      asChild
-                      className="cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      <Link
-                        href={`/battles/all${buildQuery({
-                          page: 1,
-                          unreleased: unreleased === "show" ? "hide" : "show",
-                        })}`}
-                        onClick={(e) =>
-                          handleFilterLinkClick(e, {
-                            unreleased: unreleased === "show" ? "hide" : "show",
-                          })
-                        }
-                        scroll={false}
-                        className="w-full"
-                      >
-                        {unreleased === "show" ? "Hide unreleased battles" : "Show unreleased battles"}
-                      </Link>
-                    </DropdownMenuItem>
-
-                    <DropdownMenuItem
-                      asChild
-                      className="cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      <Link
-                        href={`/battles/all${buildQuery({
-                          page: 1,
-                          upcoming: upcoming === "show" ? "hide" : "show",
-                        })}`}
-                        onClick={(e) =>
-                          handleFilterLinkClick(e, {
-                            upcoming: upcoming === "show" ? "hide" : "show",
-                          })
-                        }
-                        scroll={false}
-                        className="w-full"
-                      >
-                        {upcoming === "show" ? "Hide upcoming battles" : "Show upcoming battles"}
-                      </Link>
-                    </DropdownMenuItem>
-                  </div>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-
-            {/* Desktop View Toggles */}
-            <div className="hidden sm:flex items-center ml-2 order-last">
-              {viewToggleButtons}
+                  <X className="w-3.5 h-3.5 sm:w-3 sm:h-3" />
+                </div>
+              )}
+              <ChevronDown className="w-3.5 h-3.5 sm:w-3 sm:h-3 opacity-50" />
             </div>
           </div>
-        </div>
-      </div>
-    </div>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent
+          align="start"
+          sideOffset={0}
+          className="w-full sm:w-64 max-h-[400px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none p-0 z-50 shadow-md"
+        >
+          <div className="grid grid-cols-2 gap-px bg-border border-b border-border">
+            <DropdownMenuItem
+              asChild
+              className={cn(
+                "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-center relative transition-colors text-xs bg-popover",
+                year === "upcoming" ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
+              )}
+            >
+              <Link
+                href={makeUrl({ year: "upcoming" })}
+                onClick={(e) =>
+                  handleArchiveLinkClick(e, () => navigateFilter({ year: "upcoming" }))
+                }
+                scroll={false}
+              >
+                Upcoming
+              </Link>
+            </DropdownMenuItem>
+
+            <DropdownMenuItem
+              asChild
+              className={cn(
+                "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 flex items-center justify-center relative transition-colors text-xs bg-popover",
+                year === latestYear ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
+              )}
+            >
+              <Link
+                href={makeUrl({ year: latestYear })}
+                onClick={(e) =>
+                  handleArchiveLinkClick(e, () => navigateFilter({ year: latestYear }))
+                }
+                scroll={false}
+              >
+                {latestYear}
+              </Link>
+            </DropdownMenuItem>
+          </div>
+
+          <div className="grid grid-cols-4 gap-px bg-border">
+            {remainingYears.map((y) => (
+              <DropdownMenuItem
+                key={y}
+                asChild
+                className={cn(
+                  "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 flex items-center justify-center relative transition-colors text-xs bg-popover",
+                  year === y ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
+                )}
+              >
+                <Link
+                  href={makeUrl({ year: y })}
+                  onClick={(e) =>
+                    handleArchiveLinkClick(e, () => navigateFilter({ year: y }))
+                  }
+                  scroll={false}
+                >
+                  {y}
+                </Link>
+              </DropdownMenuItem>
+            ))}
+          </div>
+        </DropdownMenuContent>
+      </DropdownMenu>
+
+      <ArchiveSortDropdown
+        activeLabel={activeSortLabel}
+        maxHeightClass="max-h-[300px]"
+        sections={[
+          {
+            label: "Battle Date",
+            options: [
+              {
+                label: "Newest First",
+                href: makeUrl({ sort: "date", order: "desc" }),
+                active: sortBy === "date" && sortOrder === "desc",
+                onSelect: () => navigateFilter({ sort: "date", order: "desc" }),
+              },
+              {
+                label: "Earliest First",
+                href: makeUrl({ sort: "date", order: "asc" }),
+                active: sortBy === "date" && sortOrder === "asc",
+                onSelect: () => navigateFilter({ sort: "date", order: "asc" }),
+              },
+            ],
+          },
+          {
+            label: "YouTube Upload",
+            options: [
+              {
+                label: "Recently Uploaded",
+                href: makeUrl({ sort: "published", order: "desc" }),
+                active: sortBy === "published" && sortOrder === "desc",
+                onSelect: () => navigateFilter({ sort: "published", order: "desc" }),
+              },
+              {
+                label: "Oldest Uploaded",
+                href: makeUrl({ sort: "published", order: "asc" }),
+                active: sortBy === "published" && sortOrder === "asc",
+                onSelect: () => navigateFilter({ sort: "published", order: "asc" }),
+              },
+            ],
+          },
+          {
+            label: "Battle Views",
+            options: [
+              {
+                label: "Most Viewed",
+                href: makeUrl({ sort: "views", order: "desc" }),
+                active: sortBy === "views" && sortOrder === "desc",
+                onSelect: () => navigateFilter({ sort: "views", order: "desc" }),
+              },
+              {
+                label: "Least Viewed",
+                href: makeUrl({ sort: "views", order: "asc" }),
+                active: sortBy === "views" && sortOrder === "asc",
+                onSelect: () => navigateFilter({ sort: "views", order: "asc" }),
+              },
+            ],
+          },
+        ]}
+      />
+
+      <ArchiveDisplayMenu
+        switches={[
+          {
+            id: "fadeUnreleased",
+            label: "Fade not yet uploaded",
+            checked: fadeUnreleased,
+            onCheckedChange: (checked) => {
+              if (onFadeUnreleasedChange) {
+                onFadeUnreleasedChange(checked);
+              } else {
+                navigateFilter({ fadeUnreleased: checked });
+              }
+            },
+          },
+          {
+            id: "useCoverImage",
+            label: "Use cover image if existing",
+            checked: useCoverImage,
+            onCheckedChange: (checked) => {
+              if (onUseCoverImageChange) {
+                onUseCoverImageChange(checked);
+              } else {
+                navigateFilter({ useCoverImage: checked });
+              }
+            },
+          },
+        ]}
+        contentFilters={[
+          {
+            id: "promo",
+            label: promo === "show" ? "Hide promo battles" : "Show promo battles",
+            href: makeUrl({ promo: promo === "show" ? "hide" : "show" }),
+            onSelect: () =>
+              navigateFilter({ promo: promo === "show" ? "hide" : "show" }),
+          },
+          {
+            id: "judged",
+            label: judged === "show" ? "Hide judged battles" : "Show judged battles",
+            href: makeUrl({ judged: judged === "show" ? "hide" : "show" }),
+            onSelect: () =>
+              navigateFilter({ judged: judged === "show" ? "hide" : "show" }),
+          },
+          {
+            id: "tournament",
+            label:
+              tournament === "show"
+                ? "Hide tournament battles"
+                : "Show tournament battles",
+            href: makeUrl({ tournament: tournament === "show" ? "hide" : "show" }),
+            onSelect: () =>
+              navigateFilter({
+                tournament: tournament === "show" ? "hide" : "show",
+              }),
+          },
+          {
+            id: "unreleased",
+            label:
+              unreleased === "show"
+                ? "Hide unreleased battles"
+                : "Show unreleased battles",
+            href: makeUrl({ unreleased: unreleased === "show" ? "hide" : "show" }),
+            onSelect: () =>
+              navigateFilter({
+                unreleased: unreleased === "show" ? "hide" : "show",
+              }),
+          },
+          {
+            id: "upcoming",
+            label:
+              upcoming === "show"
+                ? "Hide upcoming battles"
+                : "Show upcoming battles",
+            href: makeUrl({ upcoming: upcoming === "show" ? "hide" : "show" }),
+            onSelect: () =>
+              navigateFilter({
+                upcoming: upcoming === "show" ? "hide" : "show",
+              }),
+          },
+        ]}
+      />
+    </ArchiveToolbarShell>
   );
 }

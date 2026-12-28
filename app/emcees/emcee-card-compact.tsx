@@ -1,6 +1,5 @@
 import Link from "next/link";
 import Image from "next/image";
-import { Scale } from "lucide-react";
 import { Swords, Trophy, PlayIcon, WinIcon, LossIcon } from "@/components/ui/icons";
 
 function formatViews(count: number) {
@@ -21,7 +20,7 @@ export function EmceeCardCompact({ emcee, showWinLoss = false }: { emcee: any; s
       href={emcee.slug ? `/emcee/${emcee.slug}` : `#`}
       className="group block h-full outline-none"
     >
-      <article className="relative aspect-square overflow-hidden rounded-none border border-border bg-card transition-all duration-200 ease-in-out hover:border-primary group- transform-gpu">
+      <article className="relative aspect-square overflow-hidden rounded-none border border-border bg-card transition-all duration-200 ease-in-out hover:border-primary transform-gpu">
         <figure className="absolute inset-0 m-0 bg-muted">
           {emcee.avatarUrl ? (
             <Image

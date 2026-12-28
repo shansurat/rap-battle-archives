@@ -24,7 +24,7 @@ export function EmceeAccuracyBanner({
   if (!shouldShow) return null;
 
   return (
-    <div className="bg-primary/10 border border-primary/20 text-primary px-4 py-3 rounded-none text-xs mb-[-1rem] flex gap-2">
+    <div className="bg-primary/10 border border-primary/20 text-primary px-4 py-3 rounded-none text-xs mb-6 flex gap-2">
       <Info className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
       <div className="flex-1">
         <strong>Note:</strong> Win/Loss records are based on available judging data. Currently,{" "}

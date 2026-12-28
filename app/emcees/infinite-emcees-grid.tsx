@@ -1,14 +1,25 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useTransition } from "react";
+import { useRouter } from "next/navigation";
+import {
+  ArchiveEmptyState,
+  ArchiveResultsRegion,
+  ArchiveScrollFooter,
+} from "@/components/archive";
+import { cn } from "@/lib/utils";
 import { EmceeCard } from "./emcee-card";
 import { EmceeCardCompact } from "./emcee-card-compact";
 import { loadMoreEmcees } from "./actions";
-import { cn } from "@/lib/utils";
-import { Activity } from "@/components/ui/icons";
-import { useRouter } from "next/navigation";
-import { EmceeFilterToolbar } from "./emcee-filter-toolbar";
+import { EmceeFilterToolbar, type EmceeViewMode } from "./emcee-filter-toolbar";
 import { EmceeAccuracyBanner } from "./emcee-accuracy-banner";
+import { isWinLossSort, resolveEmceeWinLossRecord } from "./filter-emcees";
+
+export interface EmceeWinLossAccuracyStats {
+  percentage: string;
+  missingRecords: number;
+  missingBattles: string[];
+}
 
 export function InfiniteEmceesGrid({
   initialEmcees,
@@ -26,10 +37,9 @@ export function InfiniteEmceesGrid({
   nonTournament = "show",
   nonWinners = "show",
   showWinLoss = false,
-  winLossAccuracy,
-  missingRecords,
-  missingBattles = [],
   soloWinLoss = false,
+  winLossAccuracyAll,
+  winLossAccuracy1v1,
 }: {
   initialEmcees: any[];
   totalCount: number;
@@ -47,29 +57,76 @@ export function InfiniteEmceesGrid({
   nonWinners?: string;
   showWinLoss?: boolean;
   soloWinLoss?: boolean;
-  winLossAccuracy?: string;
-  missingRecords?: number;
-  missingBattles?: string[];
+  winLossAccuracyAll?: EmceeWinLossAccuracyStats;
+  winLossAccuracy1v1?: EmceeWinLossAccuracyStats;
 }) {
   const router = useRouter();
   const [emcees, setEmcees] = useState<any[]>(initialEmcees);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialEmcees.length < totalCount);
-  const [viewMode, setViewMode] = useState<"standard" | "compact">("standard");
+  const [viewMode, setViewMode] = useState<EmceeViewMode>("standard");
+  const [localShowWinLoss, setLocalShowWinLoss] = useState<boolean>(showWinLoss);
+  const [localSoloWinLoss, setLocalSoloWinLoss] = useState<boolean>(soloWinLoss);
   const [isPending, startTransition] = useTransition();
 
+  // Restore user's preferred view mode & display switches from localStorage
   useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth < 640) {
-      setViewMode("compact");
+    try {
+      const savedView = window.localStorage.getItem("emcees.viewMode");
+      if (savedView === "standard" || savedView === "compact") {
+        setViewMode(savedView);
+      }
+
+      if (!showWinLoss) {
+        const savedWinLoss = window.localStorage.getItem("emcees.showWinLoss");
+        if (savedWinLoss === "true") {
+          setLocalShowWinLoss(true);
+        }
+      }
+      if (!soloWinLoss) {
+        const savedSolo = window.localStorage.getItem("emcees.soloWinLoss");
+        if (savedSolo === "true") {
+          setLocalSoloWinLoss(true);
+        }
+      }
+    } catch {
+      // Ignore storage access errors
     }
-  }, []);
+  }, [showWinLoss, soloWinLoss]);
+
+  useEffect(() => {
+    setLocalSoloWinLoss(soloWinLoss);
+  }, [soloWinLoss]);
+
+  const handleViewModeChange = (mode: EmceeViewMode) => {
+    setViewMode(mode);
+    try {
+      window.localStorage.setItem("emcees.viewMode", mode);
+    } catch {
+      // Ignore storage access errors
+    }
+  };
 
   useEffect(() => {
     setEmcees(initialEmcees);
     setPage(1);
     setHasMore(initialEmcees.length < totalCount);
-  }, [initialEmcees, totalCount, searchQuery, sortBy, sortOrder, crew, region, battleRange]);
+  }, [
+    initialEmcees,
+    totalCount,
+    searchQuery,
+    sortBy,
+    sortOrder,
+    crew,
+    region,
+    battleRange,
+    avatarless,
+    zeroBattles,
+    nonTournament,
+    nonWinners,
+    soloWinLoss,
+  ]);
 
   const observerTarget = useRef<HTMLDivElement>(null);
 
@@ -86,6 +143,11 @@ export function InfiniteEmceesGrid({
         crew,
         region,
         battleRange,
+        avatarless,
+        zeroBattles,
+        nonTournament,
+        nonWinners,
+        soloWinLoss: localSoloWinLoss ? "true" : "false",
       });
       if (res.emcees.length === 0) {
         setHasMore(false);
@@ -102,7 +164,23 @@ export function InfiniteEmceesGrid({
     } finally {
       setLoading(false);
     }
-  }, [page, loading, hasMore, searchQuery, sortBy, sortOrder, crew, region, battleRange, totalCount]);
+  }, [
+    page,
+    loading,
+    hasMore,
+    searchQuery,
+    sortBy,
+    sortOrder,
+    crew,
+    region,
+    battleRange,
+    avatarless,
+    zeroBattles,
+    nonTournament,
+    nonWinners,
+    localSoloWinLoss,
+    totalCount,
+  ]);
 
   useEffect(() => {
     const observer = new IntersectionObserver(
@@ -111,7 +189,7 @@ export function InfiniteEmceesGrid({
           fetchMore();
         }
       },
-      { threshold: 0.1 }
+      { threshold: 0.1, rootMargin: "200px" }
     );
 
     if (observerTarget.current) {
@@ -140,8 +218,8 @@ export function InfiniteEmceesGrid({
       const z = "zeroBattles" in params ? params.zeroBattles : zeroBattles;
       const nt = "nonTournament" in params ? params.nonTournament : nonTournament;
       const nw = "nonWinners" in params ? params.nonWinners : nonWinners;
-      const wl = "showWinLoss" in params ? params.showWinLoss : showWinLoss;
-      const swl = "soloWinLoss" in params ? params.soloWinLoss : soloWinLoss;
+      const wl = "showWinLoss" in params ? params.showWinLoss : localShowWinLoss;
+      const swl = "soloWinLoss" in params ? params.soloWinLoss : localSoloWinLoss;
 
       if (c && c !== "any") search.set("crew", c);
       if (r && r !== "any") search.set("region", r);
@@ -153,7 +231,8 @@ export function InfiniteEmceesGrid({
       if (wl) search.set("showWinLoss", "true");
       if (swl) search.set("soloWinLoss", "true");
 
-      return `?${search.toString()}`;
+      const qs = search.toString();
+      return qs ? `?${qs}` : "";
     },
     [
       searchQuery,
@@ -166,18 +245,78 @@ export function InfiniteEmceesGrid({
       zeroBattles,
       nonTournament,
       nonWinners,
-      showWinLoss,
-      soloWinLoss,
+      localShowWinLoss,
+      localSoloWinLoss,
     ]
   );
 
+  const handleShowWinLossChange = useCallback(
+    (checked: boolean) => {
+      setLocalShowWinLoss(checked);
+      try {
+        window.localStorage.setItem("emcees.showWinLoss", String(checked));
+      } catch {
+        // Ignore storage access errors
+      }
+      try {
+        const nextUrl = `/emcees/all${buildQuery({ showWinLoss: checked })}`;
+        window.history.replaceState(null, "", nextUrl);
+      } catch {
+        // Ignore history errors
+      }
+    },
+    [buildQuery]
+  );
+
+  const handleSoloWinLossChange = useCallback(
+    (checked: boolean) => {
+      setLocalSoloWinLoss(checked);
+      try {
+        window.localStorage.setItem("emcees.soloWinLoss", String(checked));
+      } catch {
+        // Ignore storage access errors
+      }
+
+      if (isWinLossSort(sortBy)) {
+        startTransition(() => {
+          router.push(
+            `/emcees/all${buildQuery({ page: 1, soloWinLoss: checked })}`,
+            { scroll: false }
+          );
+        });
+      } else {
+        try {
+          const nextUrl = `/emcees/all${buildQuery({ soloWinLoss: checked })}`;
+          window.history.replaceState(null, "", nextUrl);
+        } catch {
+          // Ignore history errors
+        }
+      }
+    },
+    [buildQuery, router, sortBy]
+  );
+
+  const activeAccuracy = localSoloWinLoss
+    ? winLossAccuracy1v1
+    : winLossAccuracyAll;
+
+  const hasActiveFilters = Boolean(
+    searchQuery ||
+      crew !== "any" ||
+      region !== "any" ||
+      battleRange !== "any" ||
+      avatarless !== "show" ||
+      zeroBattles !== "show" ||
+      nonTournament !== "show" ||
+      nonWinners !== "show"
+  );
+
   return (
-    <div className="flex flex-col gap-8">
+    <div className="flex flex-col w-full">
       <EmceeFilterToolbar
         displayedCount={emcees.length}
         totalCount={totalCount}
         isPending={isPending}
-        loading={loading}
         searchQuery={searchQuery}
         sortBy={sortBy}
         sortOrder={sortOrder}
@@ -190,71 +329,74 @@ export function InfiniteEmceesGrid({
         zeroBattles={zeroBattles}
         nonTournament={nonTournament}
         nonWinners={nonWinners}
-        showWinLoss={showWinLoss}
-        soloWinLoss={soloWinLoss}
+        showWinLoss={localShowWinLoss}
+        soloWinLoss={localSoloWinLoss}
+        onShowWinLossChange={handleShowWinLossChange}
+        onSoloWinLossChange={handleSoloWinLossChange}
         viewMode={viewMode}
-        onViewModeChange={setViewMode}
+        onViewModeChange={handleViewModeChange}
         buildQuery={buildQuery}
         startTransition={startTransition}
       />
 
-      <EmceeAccuracyBanner
-        showWinLoss={showWinLoss}
-        sortBy={sortBy}
-        winLossAccuracy={winLossAccuracy}
-        missingRecords={missingRecords}
-        missingBattles={missingBattles}
-      />
+      <ArchiveResultsRegion isPending={isPending} testId="emcees-results-region">
+        <EmceeAccuracyBanner
+          showWinLoss={localShowWinLoss}
+          sortBy={sortBy}
+          winLossAccuracy={activeAccuracy?.percentage}
+          missingRecords={activeAccuracy?.missingRecords}
+          missingBattles={activeAccuracy?.missingBattles}
+        />
 
-      {/* Grid */}
-      <div
-        className={cn(
-          "grid gap-4 sm:gap-6",
-          viewMode === "standard"
-            ? "grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
-            : "grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
-        )}
-      >
-        {emcees.map((emcee) =>
-          viewMode === "standard" ? (
-            <EmceeCard key={emcee.id} emcee={emcee} showWinLoss={showWinLoss} />
-          ) : (
-            <EmceeCardCompact key={emcee.id} emcee={emcee} showWinLoss={showWinLoss} />
-          )
-        )}
-      </div>
-
-      {/* States */}
-      {emcees.length === 0 && !loading && (
-        <div className="flex flex-col items-center justify-center py-20 text-center">
-          <div className="w-16 h-16 rounded-none bg-card flex items-center justify-center mb-4">
-            <Activity className="w-8 h-8 text-muted-foreground" />
-          </div>
-          <h3 className="text-xl font-bold text-foreground mb-2 uppercase tracking-tight">
-            No emcees found
-          </h3>
-          <p className="text-muted-foreground text-sm max-w-xs">
-            Try adjusting your filters or search query to find who you&apos;re looking for.
-          </p>
-          <button
-            onClick={() => router.push("/emcees/all")}
-            className="mt-6 px-6 py-2 bg-foreground text-background text-xs font-bold uppercase tracking-widest rounded-none hover:bg-primary hover:text-primary-foreground transition-colors"
+        {emcees.length === 0 ? (
+          <ArchiveEmptyState
+            entityPlural="emcees"
+            onReset={
+              hasActiveFilters
+                ? () =>
+                    startTransition(() => {
+                      router.push("/emcees/all", { scroll: false });
+                    })
+                : undefined
+            }
+          />
+        ) : (
+          <div
+            data-testid="emcees-grid-container"
+            className={cn(
+              "grid items-start",
+              viewMode === "standard"
+                ? "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6"
+                : "grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4"
+            )}
           >
-            Reset All Filters
-          </button>
-        </div>
-      )}
-
-      <div ref={observerTarget} className="h-20 flex items-center justify-center">
-        {loading && (
-          <div className="flex flex-col items-center gap-2">
-            <div className="w-5 h-5 border-2 border-primary border-t-transparent rounded-none animate-spin" />
-            <span className="text-[10px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-              Loading
-            </span>
+            {emcees.map((rawEmcee) => {
+              const emcee = resolveEmceeWinLossRecord(rawEmcee, localSoloWinLoss);
+              return viewMode === "standard" ? (
+                <EmceeCard
+                  key={emcee.id}
+                  emcee={emcee}
+                  showWinLoss={localShowWinLoss}
+                />
+              ) : (
+                <EmceeCardCompact
+                  key={emcee.id}
+                  emcee={emcee}
+                  showWinLoss={localShowWinLoss}
+                />
+              );
+            })}
           </div>
         )}
-      </div>
+
+        <ArchiveScrollFooter
+          observerRef={observerTarget}
+          hasMore={hasMore}
+          loading={loading}
+          itemCount={emcees.length}
+          entityPlural="emcees"
+        />
+      </ArchiveResultsRegion>
     </div>
   );
 }

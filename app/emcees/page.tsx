@@ -1,12 +1,9 @@
-import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
-import Link from "next/link";
-import { cn } from "@/lib/utils";
+import { ArchiveFeaturedSection, ArchiveLandingSkeleton } from "@/components/archive";
 import { getEmceesMetadata, getFeaturedEmcees } from "./data";
 import { BrowseDropdowns } from "./browse-dropdowns";
-import { EmceeSearch } from "./emcee-search";
 import { EmceeCard } from "./emcee-card";
 
 export const metadata: Metadata = {
@@ -19,7 +16,7 @@ export const metadata: Metadata = {
   twitter: {
     title: "Roster ▪ Bersus",
     description: "The official battle rap roster and emcee profiles on Bersus.",
-  }
+  },
 };
 
 async function EmceeGrid() {
@@ -29,7 +26,7 @@ async function EmceeGrid() {
   try {
     [metadataObj, featured] = await Promise.all([
       getEmceesMetadata(),
-      getFeaturedEmcees()
+      getFeaturedEmcees(),
     ]);
   } catch (error: any) {
     return (
@@ -43,37 +40,19 @@ async function EmceeGrid() {
 
   return (
     <div className="flex flex-col gap-10">
-      {/* Filter / Search Bar */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mt-2">
-        <BrowseDropdowns 
-          availableCrews={availableCrews}
-        />
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full lg:w-auto mt-2 lg:mt-0">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap px-1">Find an emcee</span>
-          <div className="w-full sm:w-80 shrink-0">
-            <EmceeSearch defaultValue="" redirectPath="/emcees/all" searchOnChange={false} size="large" />
-          </div>
-        </div>
-      </div>
+      <BrowseDropdowns availableCrews={availableCrews} />
 
-      {/* Featured Section */}
-      <section>
-        <div className="flex items-end justify-between border-b border-border pb-2 mb-4">
-          <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-            Recently Uploaded
-          </h2>
-          <Link href="/emcees/all" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground/80 hover:text-muted-foreground transition-colors">
-            Full Roster
-          </Link>
+      <ArchiveFeaturedSection
+        title="Recently Uploaded"
+        actionHref="/emcees/all"
+        actionLabel="Full Roster"
+      >
+        <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6 items-start">
+          {featured.map((emcee) => (
+            <EmceeCard key={emcee.id} emcee={emcee} />
+          ))}
         </div>
-        <div className="w-full">
-          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-6 items-start">
-            {featured.map(emcee => (
-              <EmceeCard key={emcee.id} emcee={emcee} />
-            ))}
-          </div>
-        </div>
-      </section>
+      </ArchiveFeaturedSection>
     </div>
   );
 }
@@ -82,13 +61,16 @@ export default function EmceesRosterPage() {
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
-        <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
-          <h1 className="text-xl md:text-[26px] font-normal text-foreground tracking-wide font-sans">
-            Roster
-          </h1>
-        </div>
-
-        <Suspense fallback={<LoadingState message="Loading..." />}>
+        <Suspense
+          fallback={
+            <ArchiveLandingSkeleton
+              variant="portrait"
+              browseCount={2}
+              cardCount={5}
+              loadingLabel="Loading emcees..."
+            />
+          }
+        >
           <EmceeGrid />
         </Suspense>
       </main>

@@ -1,9 +1,7 @@
-import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
-import Link from "next/link";
-import { BattleSearch } from "./battle-search";
+import { ArchiveFeaturedSection, ArchiveLandingSkeleton } from "@/components/archive";
 import { RealtimeBattles } from "./realtime-battles";
 import { getBattlesMetadata, getFeaturedBattles } from "./data";
 import { BattleCardCompact } from "./battle-card-compact";
@@ -19,7 +17,7 @@ export const metadata: Metadata = {
   twitter: {
     title: "Battles ▪ Bersus",
     description: "Explore battle rap matchups, records, and recordings on Bersus.",
-  }
+  },
 };
 
 async function BattlesGrid() {
@@ -29,7 +27,7 @@ async function BattlesGrid() {
   try {
     [metadataObj, featured] = await Promise.all([
       getBattlesMetadata(),
-      getFeaturedBattles()
+      getFeaturedBattles(),
     ]);
   } catch (error: any) {
     return (
@@ -45,64 +43,61 @@ async function BattlesGrid() {
     <div className="flex flex-col gap-10">
       <RealtimeBattles />
 
-      {/* Filter / Search Bar */}
-      <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 mt-2">
-        <BrowseDropdowns
-          availableYears={availableYears}
-          availableFormats={availableFormats}
-          availableTypes={availableTypes}
-          availableLeagues={availableLeagues}
-        />
-        <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2 sm:gap-4 w-full lg:w-auto mt-2 lg:mt-0">
-          <span className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground whitespace-nowrap px-1">Find a battle</span>
-          <div className="w-full sm:w-80 shrink-0">
-            <BattleSearch defaultValue="" redirectPath="/battles/all" searchOnChange={false} size="large" />
-          </div>
-        </div>
-      </div>
+      <BrowseDropdowns
+        availableYears={availableYears}
+        availableFormats={availableFormats}
+        availableTypes={availableTypes}
+        availableLeagues={availableLeagues}
+      />
 
-      {/* Featured Section */}
-      <section>
-        <div className="flex items-end justify-between border-b border-border pb-2 mb-4">
-          <h2 className="text-[11px] font-bold uppercase tracking-widest text-muted-foreground">
-            Recently Uploaded
-          </h2>
-          <Link href="/battles/all?sort=published" className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground hover:text-foreground transition-colors">
-            More
-          </Link>
-        </div>
-        <div className="w-full">
-          <div className="block sm:hidden">
-            <div className="grid grid-cols-2 gap-3 items-start">
-              {featured.map(battle => {
-                const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
+      <ArchiveFeaturedSection
+        title="Recently Uploaded"
+        actionHref="/battles/all?sort=published"
+        actionLabel="More"
+      >
+        <div className="block sm:hidden">
+          <div className="grid grid-cols-2 gap-3 items-start">
+            {featured.map((battle) => {
+              const participantsWithLabels = battle.participants.map(
+                (p: any, idx: number) => ({
                   ...p,
                   label: String.fromCharCode(97 + idx),
-                }));
-                return <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} dense dateContext="published" />
-              })}
-            </div>
-          </div>
-          <div className="hidden sm:block">
-            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
-              {featured.map(battle => {
-                const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
-                  ...p,
-                  label: String.fromCharCode(97 + idx),
-                }));
-                return <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} dateContext="published" />
-              })}
-            </div>
+                })
+              );
+              return (
+                <BattleCardCompact
+                  key={battle.id}
+                  battle={battle}
+                  participantsWithLabels={participantsWithLabels}
+                  dense
+                  dateContext="published"
+                />
+              );
+            })}
           </div>
         </div>
-      </section>
+        <div className="hidden sm:block">
+          <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
+            {featured.map((battle) => {
+              const participantsWithLabels = battle.participants.map(
+                (p: any, idx: number) => ({
+                  ...p,
+                  label: String.fromCharCode(97 + idx),
+                })
+              );
+              return (
+                <BattleCardCompact
+                  key={battle.id}
+                  battle={battle}
+                  participantsWithLabels={participantsWithLabels}
+                  dateContext="published"
+                />
+              );
+            })}
+          </div>
+        </div>
+      </ArchiveFeaturedSection>
     </div>
-  );
-}
-
-async function BattlesSection() {
-  return (
-    <BattlesGrid />
   );
 }
 
@@ -110,8 +105,17 @@ export default function BattlesPage() {
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
-        <Suspense fallback={<LoadingState message="Loading..." />}>
-          <BattlesSection />
+        <Suspense
+          fallback={
+            <ArchiveLandingSkeleton
+              variant="landscape"
+              browseCount={4}
+              cardCount={6}
+              loadingLabel="Loading battles..."
+            />
+          }
+        >
+          <BattlesGrid />
         </Suspense>
       </main>
     </div>

@@ -1,0 +1,246 @@
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+
+let intersectionCallback:
+  | ((entries: Array<{ isIntersecting: boolean }>) => void)
+  | null = null;
+
+beforeAll(() => {
+  if (typeof globalThis.ResizeObserver === "undefined") {
+    globalThis.ResizeObserver = class ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+  globalThis.IntersectionObserver = class IntersectionObserver {
+    constructor(cb: (entries: Array<{ isIntersecting: boolean }>) => void) {
+      intersectionCallback = cb;
+    }
+    observe() {}
+    unobserve() {}
+    disconnect() {}
+    takeRecords() {
+      return [];
+    }
+    root = null;
+    rootMargin = "";
+    thresholds = [];
+  } as unknown as typeof IntersectionObserver;
+});
+
+const pushMock = vi.fn();
+
+vi.mock("next/navigation", () => ({
+  useRouter: () => ({ push: pushMock, replace: vi.fn(), refresh: vi.fn() }),
+  usePathname: () => "/emcees/all",
+  useSearchParams: () => new URLSearchParams(),
+}));
+
+vi.mock("next/image", () => ({
+  default: ({
+    src,
+    alt,
+    fill: _fill,
+    ...rest
+  }: {
+    src: string;
+    alt: string;
+    fill?: boolean;
+    [key: string]: unknown;
+  }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} {...rest} />
+  ),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    scroll: _scroll,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+    scroll?: boolean;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+const loadMoreEmceesMock = vi.fn(async (_args: Record<string, unknown>) => ({
+  emcees: [],
+  totalCount: 1,
+  hasNextPage: false,
+}));
+
+vi.mock("./actions", () => ({
+  loadMoreEmcees: (args: Record<string, unknown>) => loadMoreEmceesMock(args),
+}));
+
+import { ArchiveBrowserSkeleton } from "@/components/archive";
+import { InfiniteEmceesGrid } from "./infinite-emcees-grid";
+
+const sampleEmcees = [
+  {
+    id: "e-1",
+    slug: "gl",
+    stageName: "GL",
+    avatarUrl: "https://cdn.test/gl.jpg",
+    crews: [{ name: "Old Gods" }],
+    battlesCount: 15,
+    tournamentsCount: 2,
+    tournamentsWon: 1,
+    totalViews: 4200000,
+    wins: 12,
+    losses: 3,
+    draws: 0,
+    wins1v1: 10,
+    losses1v1: 2,
+    draws1v1: 0,
+  },
+];
+
+describe("InfiniteEmceesGrid", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+    pushMock.mockClear();
+    loadMoreEmceesMock.mockClear();
+    intersectionCallback = null;
+  });
+
+  it("renders mobile & desktop view switchers with aria-pressed and persists emcees.viewMode", () => {
+    render(
+      <InfiniteEmceesGrid
+        initialEmcees={sampleEmcees}
+        totalCount={1}
+        availableCrews={["Old Gods"]}
+        availableRegions={["Manila"]}
+      />
+    );
+
+    const compactButtons = screen.getAllByRole("button", {
+      name: /^compact view$/i,
+    });
+    const standardButtons = screen.getAllByRole("button", {
+      name: /^standard view$/i,
+    });
+    expect(compactButtons).toHaveLength(2);
+    expect(standardButtons).toHaveLength(2);
+    expect(standardButtons[0]).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("emcees-grid-container").className).toContain(
+      "grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5"
+    );
+
+    fireEvent.click(compactButtons[0]);
+    expect(compactButtons[0]).toHaveAttribute("aria-pressed", "true");
+    expect(standardButtons[0]).toHaveAttribute("aria-pressed", "false");
+    expect(window.localStorage.getItem("emcees.viewMode")).toBe("compact");
+    expect(screen.getByTestId("emcees-grid-container").className).toContain(
+      "grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
+    );
+  });
+
+  it("toggles Show win/loss and 1v1-only immediately on the client when not sorting by win/loss metrics", async () => {
+    render(
+      <InfiniteEmceesGrid
+        initialEmcees={sampleEmcees}
+        totalCount={1}
+        sortBy="name"
+        availableCrews={["Old Gods"]}
+        availableRegions={["Manila"]}
+      />
+    );
+
+    // Default shows battle count (15), not wins (12)
+    expect(screen.getByTitle("Battles")).toHaveTextContent("15");
+    expect(screen.queryByTitle("Wins")).not.toBeInTheDocument();
+
+    const filtersTrigger = screen.getByText("Filters").closest('[role="button"]')!;
+    fireEvent.pointerDown(filtersTrigger, { button: 0, ctrlKey: false });
+    fireEvent.click(filtersTrigger);
+
+    const winLossSwitch = await screen.findByRole("switch", {
+      name: /show win\/loss record/i,
+    });
+    fireEvent.click(winLossSwitch);
+
+    expect(screen.getByTitle("Wins")).toHaveTextContent("12");
+    expect(screen.getByTitle("Losses")).toHaveTextContent("3");
+    expect(window.localStorage.getItem("emcees.showWinLoss")).toBe("true");
+    expect(pushMock).not.toHaveBeenCalled();
+
+    // Turning on 1v1 battles only switches wins/losses to 10/2 instantaneously without router.push
+    const soloSwitch = await screen.findByRole("switch", {
+      name: /1v1 battles only/i,
+    });
+    fireEvent.click(soloSwitch);
+    expect(screen.getByTitle("Wins")).toHaveTextContent("10");
+    expect(screen.getByTitle("Losses")).toHaveTextContent("2");
+    expect(pushMock).not.toHaveBeenCalled();
+
+    // Turning off 1v1 battles only restores overall 12/3 cleanly
+    fireEvent.click(soloSwitch);
+    expect(screen.getByTitle("Wins")).toHaveTextContent("12");
+    expect(screen.getByTitle("Losses")).toHaveTextContent("3");
+  });
+
+  it("forwards all content filters and soloWinLoss to loadMoreEmcees and renders text-only infinite scroll footer", async () => {
+    const { container } = render(
+      <InfiniteEmceesGrid
+        initialEmcees={sampleEmcees}
+        totalCount={30}
+        avatarless="hide"
+        zeroBattles="hide"
+        nonTournament="hide"
+        nonWinners="hide"
+        soloWinLoss
+        availableCrews={["Old Gods"]}
+        availableRegions={["Manila"]}
+      />
+    );
+
+    expect(screen.getByText(/loading emcees\.\.\./i)).toBeInTheDocument();
+    expect(container.querySelector(".animate-spin")).toBeNull();
+
+    intersectionCallback?.([{ isIntersecting: true }]);
+
+    await waitFor(() => {
+      expect(loadMoreEmceesMock).toHaveBeenCalledWith(
+        expect.objectContaining({
+          page: 2,
+          avatarless: "hide",
+          zeroBattles: "hide",
+          nonTournament: "hide",
+          nonWinners: "hide",
+          soloWinLoss: "true",
+        })
+      );
+    });
+  });
+
+  it("renders portrait ArchiveBrowserSkeleton with 10 sharp cards and no spinner", () => {
+    const { container } = render(
+      <ArchiveBrowserSkeleton
+        variant="portrait"
+        loadingLabel="Loading emcees..."
+        filterCount={3}
+        viewToggleVariant="emcees"
+        testId="emcees-archive-skeleton"
+        cardTestId="emcee-skeleton-card"
+      />
+    );
+
+    expect(screen.getByTestId("emcees-archive-skeleton")).toHaveAttribute(
+      "aria-busy",
+      "true"
+    );
+    expect(screen.getByText(/loading emcees\.\.\./i)).toBeInTheDocument();
+    expect(screen.getAllByTestId("emcee-skeleton-card")).toHaveLength(10);
+    expect(container.querySelector(".animate-spin")).toBeNull();
+  });
+});

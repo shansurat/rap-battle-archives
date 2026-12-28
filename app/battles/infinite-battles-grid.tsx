@@ -1,8 +1,12 @@
 "use client";
 
 import { useState, useEffect, useRef, useCallback, useTransition } from "react";
-import Image from "next/image";
-import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
+import {
+  ArchiveEmptyState,
+  ArchiveResultsRegion,
+  ArchiveScrollFooter,
+} from "@/components/archive";
 import { BattleCardCompact } from "./battle-card-compact";
 import { BattleCardPoster } from "./battle-card-poster";
 import { loadMoreBattles } from "./actions";
@@ -56,6 +60,7 @@ export function InfiniteBattlesGrid({
   fadeUnreleased?: boolean;
   useCoverImage?: boolean;
 }) {
+  const router = useRouter();
   const [battles, setBattles] = useState<any[]>(initialBattles);
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
@@ -411,28 +416,28 @@ export function InfiniteBattlesGrid({
         startTransition={startTransition}
       />
 
-      <div
-        data-testid="battles-results-region"
-        aria-busy={isPending}
-        className={cn(
-          "w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 transition-opacity duration-150",
-          isPending && "opacity-40 pointer-events-none"
-        )}
-      >
+      <ArchiveResultsRegion isPending={isPending} testId="battles-results-region">
         {!battles.length ? (
-          <div className="flex flex-col items-center justify-center py-24 mt-4">
-            <div className="relative w-80 sm:w-[480px] aspect-video rounded-none overflow-hidden opacity-90 mb-6 pointer-events-none">
-              <Image
-                src="/images/placeholders/zero-results.jpeg"
-                alt="No results"
-                fill
-                className="object-cover"
-              />
-            </div>
-            <p className="text-base text-muted-foreground tracking-wide font-medium">
-              0 battles found :(
-            </p>
-          </div>
+          <ArchiveEmptyState
+            entityPlural="battles"
+            onReset={
+              searchQuery ||
+              year !== "any" ||
+              format !== "any" ||
+              type !== "any" ||
+              league !== "any" ||
+              promo !== "show" ||
+              judged !== "show" ||
+              tournament !== "show" ||
+              unreleased !== "show" ||
+              upcoming !== "show"
+                ? () =>
+                    startTransition(() => {
+                      router.push("/battles/all", { scroll: false });
+                    })
+                : undefined
+            }
+          />
         ) : (
           (() => {
             const shouldSplit = sortBy === "date" && sortOrder === "desc" && year !== "upcoming";
@@ -453,22 +458,14 @@ export function InfiniteBattlesGrid({
           })()
         )}
 
-        {hasMore && (
-          <div ref={observerTarget} className="flex items-center justify-center py-10">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground animate-pulse">
-              {loading ? "Loading more battles..." : "Loading battles..."}
-            </span>
-          </div>
-        )}
-
-        {!hasMore && battles.length > 0 && (
-          <div className="flex items-center justify-center py-12 border-t border-border mt-4">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-              End of Battles
-            </span>
-          </div>
-        )}
-      </div>
+        <ArchiveScrollFooter
+          observerRef={observerTarget}
+          hasMore={hasMore}
+          loading={loading}
+          itemCount={battles.length}
+          entityPlural="battles"
+        />
+      </ArchiveResultsRegion>
     </div>
   );
 }
