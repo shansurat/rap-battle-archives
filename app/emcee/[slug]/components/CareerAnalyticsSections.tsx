@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
-import { ChartBarsDescSolid, ChartBarsSolid } from "@/components/ui/icons";
+import { Tooltip as TooltipPrimitive } from "radix-ui";
+import { ChartBarsDescSolid, ChartBarsSolid, Info } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { formatViews } from "@/app/battles/cards/battle-card-shared";
 import type { EmceeCareerStats, EmceeSplitBucket } from "../types";
@@ -21,6 +22,31 @@ const VIEWS_TREND_SORT_STORAGE_KEY = "emcee.viewsTrendSort";
 function formatRecordShort(wins: number, losses: number, draws: number): string {
   const base = `${wins}W–${losses}L`;
   return draws > 0 ? `${base}–${draws}D` : base;
+}
+
+function formatLayoffDuration(gapDays: number): string {
+  if (gapDays < 365) {
+    const months = Math.max(6, Math.round(gapDays / 30));
+    return `${months} mos`;
+  }
+  const years = Math.floor(gapDays / 365);
+  const remMonths = Math.round((gapDays % 365) / 30);
+  if (remMonths >= 12) {
+    return `${years + 1} yrs`;
+  }
+  if (remMonths === 0) {
+    return `${years} ${years === 1 ? "yr" : "yrs"}`;
+  }
+  return `${years}y ${remMonths}m`;
+}
+
+function formatYearRange(
+  startYear: number | null,
+  endYear: number | null
+): string | null {
+  if (!startYear) return null;
+  if (!endYear || startYear === endYear) return String(startYear);
+  return `${startYear}–${endYear}`;
 }
 
 function SplitRow({
@@ -109,8 +135,10 @@ function SplitRow({
 
 export function CareerAnalyticsSections({
   stats,
+  onSelectYear,
 }: {
   stats: EmceeCareerStats;
+  onSelectYear?: (year: string) => void;
 }) {
   const prefersReducedMotion = useReducedMotion();
   const [viewsSort, setViewsSort] = useState<ViewsTrendSort>("date");
@@ -143,7 +171,9 @@ export function CareerAnalyticsSections({
     formatSplits,
     viewsTrend,
     judgingCoverage,
+    careerExtremes,
     avgViews,
+    medianViews,
   } = stats;
 
   const orderedViewsTrend = useMemo(() => {
@@ -201,7 +231,123 @@ export function CareerAnalyticsSections({
   const hasScoredWins =
     overallRecord.unanimousWins > 0 || overallRecord.splitWins > 0;
 
-  if (!hasJudged && splitRows.length === 0 && !showViewsTrend) {
+  // Build qualifying tiles for Records & Pace (2-4 column adaptive strip)
+  const {
+    longestWinStreak,
+    longestUnbeatenStreak,
+    clutchRecord,
+    busiestYear,
+    longestLayoff,
+    viewTiers,
+  } = careerExtremes;
+
+  interface ExtremeTile {
+    key: string;
+    label: string;
+    badge?: string | null;
+    tooltip?: string;
+    value: string;
+    valueMuted?: string | null;
+    valueAccent?: string | null;
+    valueAccentClass?: string;
+    sublabel: string;
+    onClick?: () => void;
+    ariaLabel?: string;
+  }
+
+  const extremeTiles: ExtremeTile[] = [];
+
+  if (longestWinStreak) {
+    const streakSpan = formatYearRange(
+      longestWinStreak.startYear,
+      longestWinStreak.endYear
+    );
+    const unbeatenExtra =
+      longestUnbeatenStreak &&
+      longestUnbeatenStreak.count > longestWinStreak.count
+        ? `${longestUnbeatenStreak.count} unbeaten`
+        : null;
+    extremeTiles.push({
+      key: "win-streak",
+      label: "Best Win Streak",
+      badge: longestWinStreak.isActive ? "Active" : null,
+      value: `${longestWinStreak.count} Wins`,
+      sublabel:
+        [streakSpan, unbeatenExtra].filter(Boolean).join(" · ") ||
+        "Consecutive wins",
+    });
+  }
+
+  if (clutchRecord.count >= 1) {
+    extremeTiles.push({
+      key: "clutch",
+      label: "Close Decisions",
+      tooltip:
+        "Record in close battles decided by a single judge's vote (e.g. 3–2, 4–3, 5–4).",
+      value: `${clutchRecord.wins}W–${clutchRecord.losses}L`,
+      valueAccent:
+        clutchRecord.winRate !== null ? `${clutchRecord.winRate}%` : null,
+      valueAccentClass:
+        clutchRecord.winRate !== null && clutchRecord.winRate >= 50
+          ? "text-emerald-400"
+          : "text-red-400",
+      sublabel: `${clutchRecord.count} ${clutchRecord.count === 1 ? "battle" : "battles"} decided by 1 vote`,
+    });
+  }
+
+  if (busiestYear) {
+    const yearRecord =
+      busiestYear.wins + busiestYear.losses + busiestYear.draws > 0
+        ? formatRecordShort(
+            busiestYear.wins,
+            busiestYear.losses,
+            busiestYear.draws
+          )
+        : null;
+    extremeTiles.push({
+      key: "busiest-year",
+      label: "Busiest Year",
+      value: `${busiestYear.count} Battles`,
+      sublabel: [`in ${busiestYear.year}`, yearRecord]
+        .filter(Boolean)
+        .join(" · "),
+      onClick: onSelectYear
+        ? () => onSelectYear(String(busiestYear.year))
+        : undefined,
+      ariaLabel: `Filter battles in ${busiestYear.year} (${busiestYear.count} battles)`,
+    });
+  }
+
+  if (viewTiers.over1MCount >= 1) {
+    const highTier =
+      viewTiers.over10MCount > 0
+        ? `${viewTiers.over10MCount} over 10M`
+        : viewTiers.over5MCount > 0
+          ? `${viewTiers.over5MCount} over 5M`
+          : null;
+    extremeTiles.push({
+      key: "view-tiers",
+      label: "1M+ Battles",
+      value: String(viewTiers.over1MCount),
+      valueMuted:
+        viewTiers.uploadedCount > viewTiers.over1MCount
+          ? `/${viewTiers.uploadedCount}`
+          : null,
+      sublabel:
+        [
+          viewTiers.over1MPct !== null
+            ? `${viewTiers.over1MPct}% of uploads`
+            : null,
+          highTier,
+        ]
+          .filter(Boolean)
+          .join(" · ") || "Million-view battles",
+    });
+  }
+
+  const showExtremes = extremeTiles.length >= 2;
+
+  if (!hasJudged && splitRows.length === 0 && !showViewsTrend && !showExtremes) {
     return null;
   }
 
@@ -440,6 +586,12 @@ export function CareerAnalyticsSections({
                 </h2>
                 <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground/75 tabular-nums">
                   <span>Avg {formatViews(avgViews)}</span>
+                  {medianViews > 0 && (
+                    <>
+                      <span className="text-muted-foreground/40">·</span>
+                      <span>Median {formatViews(medianViews)}</span>
+                    </>
+                  )}
                   <span className="text-muted-foreground/40">·</span>
                   <span>Peak {formatViews(maxViewsInTrend)}</span>
                 </div>
@@ -554,6 +706,188 @@ export function CareerAnalyticsSections({
                 )
               )}
             </div>
+          </section>
+        )}
+
+        {/* 4. Records & Pace (Career Extremes & Clutch) */}
+        {showExtremes && (
+          <section
+            data-testid="emcee-career-extremes"
+            className="flex flex-col gap-3"
+          >
+            <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+              Records &amp; Pace
+            </h2>
+            <div
+              className={cn(
+                "grid grid-cols-2 bg-card/50 border border-border/40 divide-y sm:divide-y-0 sm:divide-x divide-border/40 rounded-none",
+                extremeTiles.length === 2
+                  ? "sm:grid-cols-2"
+                  : extremeTiles.length === 3
+                    ? "sm:grid-cols-3"
+                    : "sm:grid-cols-4"
+              )}
+            >
+              {extremeTiles.map((tile) => {
+                const tileInner = (
+                  <>
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="flex items-center gap-1 min-w-0">
+                        <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground truncate">
+                          {tile.label}
+                        </span>
+                        {tile.tooltip && !tile.onClick && (
+                          <TooltipPrimitive.Root>
+                            <TooltipPrimitive.Trigger asChild>
+                              <button
+                                type="button"
+                                aria-label={`About ${tile.label}`}
+                                data-testid={`extreme-tile-info-${tile.key}`}
+                                className="inline-flex items-center justify-center text-muted-foreground/70 hover:text-foreground focus-visible:text-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground rounded-none shrink-0 transition-colors"
+                              >
+                                <Info
+                                  aria-hidden="true"
+                                  className="w-3 h-3"
+                                />
+                              </button>
+                            </TooltipPrimitive.Trigger>
+                            <TooltipPrimitive.Portal>
+                              <TooltipPrimitive.Content
+                                side="top"
+                                align="center"
+                                sideOffset={6}
+                                avoidCollisions
+                                collisionPadding={{
+                                  top: 100,
+                                  left: 12,
+                                  right: 12,
+                                  bottom: 16,
+                                }}
+                                data-testid="extreme-tile-tooltip"
+                                className={cn(
+                                  "z-[60] pointer-events-none select-none w-max max-w-[min(240px,calc(100vw-24px))] bg-neutral-900 border border-neutral-700/90 rounded-none px-2.5 py-1.5 font-sans text-[11px] leading-snug text-neutral-200 text-left",
+                                  "animate-in fade-in-0 duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
+                                )}
+                                style={{
+                                  filter:
+                                    "drop-shadow(0 8px 18px rgba(0, 0, 0, 0.85)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75))",
+                                }}
+                              >
+                                {tile.tooltip}
+                                <TooltipPrimitive.Arrow
+                                  asChild
+                                  width={10}
+                                  height={6}
+                                >
+                                  <svg
+                                    aria-hidden="true"
+                                    viewBox="0 0 12 7"
+                                    className="block overflow-visible -mt-px"
+                                  >
+                                    <path
+                                      d="M0 0 L12 0 L6 6.5 Z"
+                                      className="fill-neutral-900"
+                                    />
+                                    <path
+                                      d="M0.5 0.5 L6 6 L11.5 0.5"
+                                      fill="none"
+                                      className="stroke-neutral-700/90"
+                                      strokeWidth="1"
+                                    />
+                                  </svg>
+                                </TooltipPrimitive.Arrow>
+                              </TooltipPrimitive.Content>
+                            </TooltipPrimitive.Portal>
+                          </TooltipPrimitive.Root>
+                        )}
+                      </div>
+                      {tile.badge && (
+                        <span className="px-1 py-0.5 text-[8px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-none shrink-0">
+                          {tile.badge}
+                        </span>
+                      )}
+                    </div>
+                    <div className="flex items-baseline gap-1.5 tabular-nums">
+                      <span className="text-lg font-black text-foreground tracking-tight leading-tight">
+                        {tile.value}
+                      </span>
+                      {tile.valueMuted && (
+                        <span className="text-xs font-mono text-muted-foreground">
+                          {tile.valueMuted}
+                        </span>
+                      )}
+                      {tile.valueAccent && (
+                        <span
+                          className={cn(
+                            "text-xs font-mono font-bold",
+                            tile.valueAccentClass
+                          )}
+                        >
+                          {tile.valueAccent}
+                        </span>
+                      )}
+                    </div>
+                    <p className="text-[11px] text-muted-foreground truncate">
+                      {tile.sublabel}
+                    </p>
+                  </>
+                );
+
+                return tile.onClick ? (
+                  <button
+                    key={tile.key}
+                    type="button"
+                    onClick={tile.onClick}
+                    aria-label={tile.ariaLabel}
+                    data-testid={`extreme-tile-${tile.key}`}
+                    className="group p-4 flex flex-col gap-1 text-left hover:bg-card/80 transition-colors min-w-0 cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground"
+                  >
+                    {tileInner}
+                  </button>
+                ) : (
+                  <div
+                    key={tile.key}
+                    data-testid={`extreme-tile-${tile.key}`}
+                    className="p-4 flex flex-col gap-1 min-w-0"
+                  >
+                    {tileInner}
+                  </div>
+                );
+              })}
+            </div>
+
+            {longestLayoff && (
+              <p
+                data-testid="career-longest-layoff"
+                className="text-[11px] text-muted-foreground/75 leading-relaxed"
+              >
+                Longest layoff:{" "}
+                <span className="font-mono font-semibold text-foreground/85 tabular-nums">
+                  {formatLayoffDuration(longestLayoff.gapDays)}
+                </span>
+                {formatYearRange(
+                  longestLayoff.fromYear,
+                  longestLayoff.toYear
+                ) && (
+                  <span className="font-mono tabular-nums">
+                    {" "}
+                    (
+                    {formatYearRange(
+                      longestLayoff.fromYear,
+                      longestLayoff.toYear
+                    )}
+                    )
+                  </span>
+                )}
+                {" · "}Returned{" "}
+                <Link
+                  href={`/battle/${longestLayoff.toBattleSlug}`}
+                  className="text-foreground/90 hover:text-white underline underline-offset-4 decoration-border hover:decoration-foreground transition-colors"
+                >
+                  vs {longestLayoff.toOpponentsLabel}
+                </Link>
+              </p>
+            )}
           </section>
         )}
       </div>

@@ -726,6 +726,7 @@ describe("EmceeContent", () => {
 
     const viewsTrendSection = screen.getAllByTestId("emcee-views-trend")[0];
     expect(viewsTrendSection).toHaveAttribute("data-sort-mode", "date");
+    expect(viewsTrendSection.textContent).toContain("Median 4.8M");
     const dateOrderedBars = viewsTrendSection.querySelectorAll(
       '[data-testid="views-trend-bar"]'
     );
@@ -1197,5 +1198,111 @@ describe("EmceeContent", () => {
     expect(
       partnerDrawer.querySelector('a[href="/battle/gl-plaridhel-vs-vitrum-duo"]')
     ).toBeInTheDocument();
+  });
+
+  it("renders Records & Pace extremes strip with win streak, 1-vote clutch record, interactive busiest year, 1M+ tiers, and layoff comeback link", () => {
+    const extremesBattles: EmceeBattleItem[] = [
+      // 2020: Win #1 (3-2 clutch)
+      {
+        ...battles[0],
+        id: "e-1",
+        slug: "gl-vs-alpha",
+        opponentsLabel: "Alpha",
+        outcome: "win",
+        votesForMe: 3,
+        votesAgainstMe: 2,
+        judgmentsCount: 5,
+        scoreLabel: "3-2",
+        viewCount: 2_000_000,
+        effectiveDate: "2020-02-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2020-02-01T00:00:00Z"),
+        yearInt: 2020,
+        tournament: null,
+      },
+      // 2022-05: Comeback after 2y 3m layoff -> Win #2 (4-3 clutch)
+      {
+        ...battles[0],
+        id: "e-2",
+        slug: "gl-vs-beta",
+        opponentsLabel: "Beta",
+        outcome: "win",
+        votesForMe: 4,
+        votesAgainstMe: 3,
+        judgmentsCount: 7,
+        scoreLabel: "4-3",
+        viewCount: 6_500_000,
+        effectiveDate: "2022-05-15T00:00:00Z",
+        effectiveDateMs: Date.parse("2022-05-15T00:00:00Z"),
+        yearInt: 2022,
+        tournament: null,
+      },
+      // 2022-11: Win #3 (active 3-win streak, 5-0, 12M views)
+      {
+        ...battles[0],
+        id: "e-3",
+        slug: "gl-vs-gamma",
+        opponentsLabel: "Gamma",
+        outcome: "win",
+        votesForMe: 5,
+        votesAgainstMe: 0,
+        judgmentsCount: 5,
+        scoreLabel: "5-0",
+        viewCount: 12_000_000,
+        effectiveDate: "2022-11-20T00:00:00Z",
+        effectiveDateMs: Date.parse("2022-11-20T00:00:00Z"),
+        yearInt: 2022,
+        tournament: null,
+      },
+    ];
+
+    render(
+      <EmceeContent
+        data={makePayload({
+          battles: extremesBattles,
+          judgedBattles: [],
+          hostedBattles: [],
+        })}
+      />
+    );
+
+    const extremesSection = screen.getAllByTestId("emcee-career-extremes")[0];
+    expect(extremesSection).toBeInTheDocument();
+
+    const streakTile = screen.getAllByTestId("extreme-tile-win-streak")[0];
+    expect(streakTile.textContent).toContain("3 Wins");
+    expect(streakTile.textContent).toContain("Active");
+    expect(streakTile.textContent).toContain("2020–2022");
+
+    const clutchTile = screen.getAllByTestId("extreme-tile-clutch")[0];
+    expect(clutchTile.textContent).toContain("Close Decisions");
+    expect(clutchTile.textContent).toContain("2W–0L");
+    expect(clutchTile.textContent).toContain("100%");
+    expect(clutchTile.textContent).toContain("2 battles decided by 1 vote");
+    const clutchInfoTrigger = screen.getAllByTestId(
+      "extreme-tile-info-clutch"
+    )[0];
+    expect(clutchInfoTrigger).toHaveAttribute(
+      "aria-label",
+      "About Close Decisions"
+    );
+
+    const busiestTile = screen.getAllByTestId("extreme-tile-busiest-year")[0];
+    expect(busiestTile.textContent).toContain("2 Battles");
+    expect(busiestTile.textContent).toContain("in 2022 · 2W–0L");
+
+    const tiersTile = screen.getAllByTestId("extreme-tile-view-tiers")[0];
+    expect(tiersTile.textContent).toContain("3");
+    expect(tiersTile.textContent).toContain("100% of uploads");
+    expect(tiersTile.textContent).toContain("1 over 10M");
+
+    const layoffNote = screen.getAllByTestId("career-longest-layoff")[0];
+    expect(layoffNote.textContent).toContain("2y 3m");
+    expect(layoffNote.textContent).toContain("2020–2022");
+    expect(layoffNote.querySelector('a[href="/battle/gl-vs-beta"]')).toBeInTheDocument();
+
+    // Clicking Busiest Year filters Battles tab to 2022
+    fireEvent.click(busiestTile);
+    expect(screen.getAllByTestId("emcee-battles-list")[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/2 OF 3 BATTLES/i).length).toBeGreaterThan(0);
   });
 });

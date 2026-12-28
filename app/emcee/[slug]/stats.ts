@@ -2,6 +2,8 @@ import { formatViews } from "@/lib/utils";
 import type {
   EmceeBattleItem,
   EmceeBattleOutcome,
+  EmceeBusiestYear,
+  EmceeCareerExtremes,
   EmceeCareerFirst,
   EmceeCareerFirstGroup,
   EmceeCareerFirstKind,
@@ -12,6 +14,7 @@ import type {
   EmceeJudgedBattle,
   EmceeJudgingCoverage,
   EmceeJudgingStats,
+  EmceeLayoffRecord,
   EmceeLeagueAffiliation,
   EmceeLeagueSummary,
   EmceeOpponentStat,
@@ -21,6 +24,7 @@ import type {
   EmceeRecordSummary,
   EmceeSplitBucket,
   EmceeStreak,
+  EmceeStreakRecord,
   EmceeTournamentPlacementInput,
   EmceeTournamentRun,
 } from "./types";
@@ -1371,6 +1375,181 @@ export function buildTagTeamPartners(
     });
 }
 
+function computeBestStreak(
+  decidedBattlesAsc: EmceeBattleItem[],
+  isExtending: (outcome: EmceeBattleOutcome) => boolean
+): EmceeStreakRecord | null {
+  let best: EmceeStreakRecord | null = null;
+  let curCount = 0;
+  let curStart: EmceeBattleItem | null = null;
+  let curEnd: EmceeBattleItem | null = null;
+
+  const commitRun = (isActive: boolean) => {
+    if (curCount >= 2 && curStart && curEnd) {
+      if (!best || curCount >= best.count) {
+        best = {
+          count: curCount,
+          startDate: curStart.effectiveDate,
+          endDate: curEnd.effectiveDate,
+          startYear:
+            curStart.yearInt ??
+            yearFromDateOrMs(curStart.effectiveDate, curStart.effectiveDateMs),
+          endYear:
+            curEnd.yearInt ??
+            yearFromDateOrMs(curEnd.effectiveDate, curEnd.effectiveDateMs),
+          isActive,
+        };
+      }
+    }
+    curCount = 0;
+    curStart = null;
+    curEnd = null;
+  };
+
+  for (const battle of decidedBattlesAsc) {
+    if (isExtending(battle.outcome)) {
+      if (curCount === 0) curStart = battle;
+      curEnd = battle;
+      curCount += 1;
+    } else {
+      commitRun(false);
+    }
+  }
+  commitRun(true);
+
+  return best;
+}
+
+export function buildCareerExtremes(
+  battles: EmceeBattleItem[]
+): EmceeCareerExtremes {
+  const pastBattles = battles.filter((b) => b.outcome !== "upcoming");
+  const pastBattlesAsc =
+    orderBattlesChronologicalAscWithUndatedLast(pastBattles);
+
+  const decidedAsc = pastBattlesAsc.filter(
+    (b) => b.outcome === "win" || b.outcome === "loss" || b.outcome === "draw"
+  );
+
+  const longestWinStreak = computeBestStreak(
+    decidedAsc,
+    (outcome) => outcome === "win"
+  );
+  const longestUnbeatenStreak = computeBestStreak(
+    decidedAsc,
+    (outcome) => outcome === "win" || outcome === "draw"
+  );
+
+  // Clutch: genuine 1-vote split decisions (3+ total judge votes, |for - against| === 1)
+  let clutchWins = 0;
+  let clutchLosses = 0;
+  for (const b of pastBattlesAsc) {
+    if (b.outcome !== "win" && b.outcome !== "loss") continue;
+    const forMe = b.votesForMe || 0;
+    const againstMe = b.votesAgainstMe || 0;
+    if (
+      forMe > 0 &&
+      againstMe > 0 &&
+      forMe + againstMe >= 3 &&
+      Math.abs(forMe - againstMe) === 1
+    ) {
+      if (b.outcome === "win") clutchWins += 1;
+      else clutchLosses += 1;
+    }
+  }
+  const clutchCount = clutchWins + clutchLosses;
+  const clutchRecord = {
+    wins: clutchWins,
+    losses: clutchLosses,
+    count: clutchCount,
+    winRate:
+      clutchCount >= 2 ? Math.round((clutchWins / clutchCount) * 100) : null,
+  };
+
+  // Busiest Year (past battles only, >= 2 battles, tie-break by most recent year)
+  const yearMap = new Map<number, EmceeBusiestYear>();
+  for (const b of pastBattles) {
+    if (typeof b.yearInt !== "number" || b.yearInt <= 0) continue;
+    let entry = yearMap.get(b.yearInt);
+    if (!entry) {
+      entry = { year: b.yearInt, count: 0, wins: 0, losses: 0, draws: 0 };
+      yearMap.set(b.yearInt, entry);
+    }
+    entry.count += 1;
+    if (b.outcome === "win") entry.wins += 1;
+    else if (b.outcome === "loss") entry.losses += 1;
+    else if (b.outcome === "draw") entry.draws += 1;
+  }
+  let busiestYear: EmceeBusiestYear | null = null;
+  for (const entry of yearMap.values()) {
+    if (entry.count < 2) continue;
+    if (
+      !busiestYear ||
+      entry.count > busiestYear.count ||
+      (entry.count === busiestYear.count && entry.year > busiestYear.year)
+    ) {
+      busiestYear = entry;
+    }
+  }
+
+  // Longest Layoff (>= 180 days between consecutive dated past battles)
+  const datedPastAsc = pastBattles
+    .filter((b) => b.effectiveDateMs > 0)
+    .sort(compareBattlesChronologicalAsc);
+  let longestLayoff: EmceeLayoffRecord | null = null;
+  for (let i = 1; i < datedPastAsc.length; i += 1) {
+    const prev = datedPastAsc[i - 1];
+    const next = datedPastAsc[i];
+    const gapDays = Math.round(
+      (next.effectiveDateMs - prev.effectiveDateMs) / 86_400_000
+    );
+    if (gapDays < 180) continue;
+    if (!longestLayoff || gapDays >= longestLayoff.gapDays) {
+      longestLayoff = {
+        gapDays,
+        fromYear:
+          prev.yearInt ??
+          yearFromDateOrMs(prev.effectiveDate, prev.effectiveDateMs),
+        toYear:
+          next.yearInt ??
+          yearFromDateOrMs(next.effectiveDate, next.effectiveDateMs),
+        fromBattleSlug: prev.slug,
+        toBattleSlug: next.slug,
+        toOpponentsLabel: next.opponentsLabel,
+      };
+    }
+  }
+
+  // Viewership Tiers
+  const viewedBattles = battles.filter((b) => (b.viewCount || 0) > 0);
+  const uploadedCount = viewedBattles.length;
+  let over1MCount = 0;
+  let over5MCount = 0;
+  let over10MCount = 0;
+  for (const b of viewedBattles) {
+    if (b.viewCount >= 1_000_000) over1MCount += 1;
+    if (b.viewCount >= 5_000_000) over5MCount += 1;
+    if (b.viewCount >= 10_000_000) over10MCount += 1;
+  }
+  const viewTiers = {
+    uploadedCount,
+    over1MCount,
+    over5MCount,
+    over10MCount,
+    over1MPct:
+      uploadedCount > 0 ? Math.round((over1MCount / uploadedCount) * 100) : null,
+  };
+
+  return {
+    longestWinStreak,
+    longestUnbeatenStreak,
+    clutchRecord,
+    busiestYear,
+    longestLayoff,
+    viewTiers,
+  };
+}
+
 export function buildEmceeCareerStats({
   affiliations,
   battles,
@@ -1426,6 +1605,7 @@ export function buildEmceeCareerStats({
   const judgeVotes = buildJudgeVoteSummary(battles);
   const formatSplits = buildFormatSplits(battles);
   const judgingCoverage = buildJudgingCoverage(battles);
+  const careerExtremes = buildCareerExtremes(battles);
 
   const years = battles
     .map((b) => b.yearInt)
@@ -1507,6 +1687,7 @@ export function buildEmceeCareerStats({
     formatSplits,
     viewsTrend: viewedBattlesAsc,
     judgingCoverage,
+    careerExtremes,
     activeYearStart,
     activeYearEnd,
     activityByYear,

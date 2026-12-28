@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  buildCareerExtremes,
   buildCareerFirsts,
   buildEmceeCareerStats,
   buildFrequentOpponents,
@@ -1325,5 +1326,160 @@ describe("emcee stats pure helpers", () => {
       "dpd-semis",
       "dpd-finals",
     ]);
+  });
+
+  it("computes career extremes: win vs unbeaten streaks, 1-vote clutch splits, busiest year, longest layoff, and viewership tiers", () => {
+    const extremeBattles: EmceeBattleItem[] = [
+      // 2019: Win #1 (3-2 clutch win, 1.5M views)
+      makeBattle({
+        id: "ex-1",
+        slug: "b-2019-1",
+        outcome: "win",
+        votesForMe: 3,
+        votesAgainstMe: 2,
+        judgmentsCount: 5,
+        viewCount: 1_500_000,
+        effectiveDate: "2019-02-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2019-02-01T00:00:00Z"),
+        yearInt: 2019,
+      }),
+      // 2019: Win #2 (5-0 non-clutch, 6M views)
+      makeBattle({
+        id: "ex-2",
+        slug: "b-2019-2",
+        outcome: "win",
+        votesForMe: 5,
+        votesAgainstMe: 0,
+        judgmentsCount: 5,
+        viewCount: 6_000_000,
+        effectiveDate: "2019-06-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2019-06-01T00:00:00Z"),
+        yearInt: 2019,
+      }),
+      // 2021-09: Comeback after 2y 3m layoff! Draw breaks win streak (2) but keeps unbeaten streak alive (3)
+      makeBattle({
+        id: "ex-3",
+        slug: "b-2021-comeback",
+        opponentsLabel: "Comeback Opp",
+        outcome: "draw",
+        votesForMe: 0,
+        votesAgainstMe: 0,
+        judgmentsCount: 0,
+        viewCount: 400_000,
+        effectiveDate: "2021-09-15T00:00:00Z",
+        effectiveDateMs: Date.parse("2021-09-15T00:00:00Z"),
+        yearInt: 2021,
+      }),
+      // 2021-10: Promo (must NOT break streaks!)
+      makeBattle({
+        id: "ex-promo",
+        slug: "b-2021-promo",
+        outcome: "promo",
+        isPromo: true,
+        votesForMe: 0,
+        votesAgainstMe: 0,
+        viewCount: 200_000,
+        effectiveDate: "2021-10-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2021-10-01T00:00:00Z"),
+        yearInt: 2021,
+      }),
+      // 2023-02: Win (unbeaten #4, new win streak #1; 1-0 incomplete judge panel must NOT count as clutch!)
+      makeBattle({
+        id: "ex-4",
+        slug: "b-2023-1",
+        outcome: "win",
+        votesForMe: 1,
+        votesAgainstMe: 0,
+        judgmentsCount: 1,
+        viewCount: 12_000_000,
+        effectiveDate: "2023-02-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2023-02-01T00:00:00Z"),
+        yearInt: 2023,
+      }),
+      // 2023-06: Win (4-3 clutch win, unbeaten #5, win streak #2)
+      makeBattle({
+        id: "ex-5",
+        slug: "b-2023-2",
+        outcome: "win",
+        votesForMe: 4,
+        votesAgainstMe: 3,
+        judgmentsCount: 7,
+        viewCount: 2_500_000,
+        effectiveDate: "2023-06-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2023-06-01T00:00:00Z"),
+        yearInt: 2023,
+      }),
+      // 2023-11: Loss (3-2 clutch loss, breaks unbeaten at 5 and win streak at 2)
+      makeBattle({
+        id: "ex-6",
+        slug: "b-2023-3",
+        outcome: "loss",
+        votesForMe: 2,
+        votesAgainstMe: 3,
+        judgmentsCount: 5,
+        viewCount: 800_000,
+        effectiveDate: "2023-11-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2023-11-01T00:00:00Z"),
+        yearInt: 2023,
+      }),
+      // 2027: Upcoming battle (must NOT count toward busiest year or layoff)
+      makeBattle({
+        id: "ex-upcoming",
+        slug: "b-2027-upcoming",
+        outcome: "upcoming",
+        viewCount: 0,
+        effectiveDate: "2027-01-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2027-01-01T00:00:00Z"),
+        yearInt: 2027,
+      }),
+    ];
+
+    const extremes = buildCareerExtremes(extremeBattles);
+
+    // Most recent 2-win streak (2023) wins tie-break over 2019 2-win streak
+    expect(extremes.longestWinStreak).toMatchObject({
+      count: 2,
+      startYear: 2023,
+      endYear: 2023,
+      isActive: false,
+    });
+    // Unbeaten streak spans 2019–2023 across the draw & promo (5 decided: W, W, D, W, W)
+    expect(extremes.longestUnbeatenStreak).toMatchObject({
+      count: 5,
+      startYear: 2019,
+      endYear: 2023,
+      isActive: false,
+    });
+    // Clutch: 2 wins (3-2, 4-3) and 1 loss (2-3) = 67%
+    expect(extremes.clutchRecord).toEqual({
+      wins: 2,
+      losses: 1,
+      count: 3,
+      winRate: 67,
+    });
+    // Busiest year: 2023 with 3 battles (2W-1L)
+    expect(extremes.busiestYear).toEqual({
+      year: 2023,
+      count: 3,
+      wins: 2,
+      losses: 1,
+      draws: 0,
+    });
+    // Longest layoff: 2019-06-01 -> 2021-09-15 (837 days)
+    expect(extremes.longestLayoff).toMatchObject({
+      fromYear: 2019,
+      toYear: 2021,
+      toBattleSlug: "b-2021-comeback",
+      toOpponentsLabel: "Comeback Opp",
+    });
+    expect(extremes.longestLayoff!.gapDays).toBeGreaterThan(800);
+    // Viewership tiers: 7 viewed battles; 4 >= 1M (57%), 2 >= 5M, 1 >= 10M
+    expect(extremes.viewTiers).toEqual({
+      uploadedCount: 7,
+      over1MCount: 4,
+      over5MCount: 2,
+      over10MCount: 1,
+      over1MPct: 57,
+    });
   });
 });

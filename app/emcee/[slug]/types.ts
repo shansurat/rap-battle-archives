@@ -348,6 +348,56 @@ export interface EmceeJudgingCoverage {
   missingResultCount: number;
 }
 
+export interface EmceeStreakRecord {
+  count: number;
+  startDate: string | null;
+  endDate: string | null;
+  startYear: number | null;
+  endYear: number | null;
+  isActive: boolean;
+}
+
+export interface EmceeClutchRecord {
+  wins: number;
+  losses: number;
+  count: number;
+  winRate: number | null;
+}
+
+export interface EmceeBusiestYear {
+  year: number;
+  count: number;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface EmceeLayoffRecord {
+  gapDays: number;
+  fromYear: number | null;
+  toYear: number | null;
+  fromBattleSlug: string;
+  toBattleSlug: string;
+  toOpponentsLabel: string;
+}
+
+export interface EmceeViewTiers {
+  uploadedCount: number;
+  over1MCount: number;
+  over5MCount: number;
+  over10MCount: number;
+  over1MPct: number | null;
+}
+
+export interface EmceeCareerExtremes {
+  longestWinStreak: EmceeStreakRecord | null;
+  longestUnbeatenStreak: EmceeStreakRecord | null;
+  clutchRecord: EmceeClutchRecord;
+  busiestYear: EmceeBusiestYear | null;
+  longestLayoff: EmceeLayoffRecord | null;
+  viewTiers: EmceeViewTiers;
+}
+
 export type EmceeCareerFirstKind =
   | "first_battle"
   | "first_official"
@@ -420,6 +470,7 @@ export interface EmceeCareerStats {
   formatSplits: EmceeFormatSplits;
   viewsTrend: EmceeBattleItem[];
   judgingCoverage: EmceeJudgingCoverage;
+  careerExtremes: EmceeCareerExtremes;
   activeYearStart: number | null;
   activeYearEnd: number | null;
   activityByYear: EmceeYearActivity[];
