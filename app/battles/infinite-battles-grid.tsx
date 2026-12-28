@@ -2,7 +2,6 @@
 
 import { useState, useEffect, useRef, useCallback, useTransition } from "react";
 import Image from "next/image";
-import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
 import { BattleCardPoster } from "./battle-card-poster";
 import { loadMoreBattles } from "./actions";
@@ -60,22 +59,25 @@ export function InfiniteBattlesGrid({
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
-  const [viewMode, setViewMode] = useState<"standard" | "compact" | "poster">("standard");
+  const [viewMode, setViewMode] = useState<"compact" | "poster">("compact");
   const [isPending, startTransition] = useTransition();
 
-  // Restore user's preferred view mode from localStorage
+  // Restore user's preferred view mode from localStorage (migrating legacy "standard" -> "compact")
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("battles.viewMode");
-      if (saved === "standard" || saved === "compact" || saved === "poster") {
+      if (saved === "compact" || saved === "poster") {
         setViewMode(saved);
+      } else if (saved === "standard") {
+        setViewMode("compact");
+        window.localStorage.setItem("battles.viewMode", "compact");
       }
     } catch {
       // Ignore storage access errors
     }
   }, []);
 
-  const handleViewModeChange = (mode: "standard" | "compact" | "poster") => {
+  const handleViewModeChange = (mode: "compact" | "poster") => {
     setViewMode(mode);
     try {
       window.localStorage.setItem("battles.viewMode", mode);
@@ -257,34 +259,13 @@ export function InfiniteBattlesGrid({
         );
       }
 
-      if (viewMode === "compact") {
-        return (
-          <div key={battle.id} className={fadeClass}>
-            <BattleCardCompact
-              battle={battle}
-              participantsWithLabels={participantsWithLabels}
-              useCoverImage={useCoverImage}
-            />
-          </div>
-        );
-      }
-
       return (
         <div key={battle.id} className={fadeClass}>
-          <div className="block sm:hidden">
-            <BattleCardCompact
-              battle={battle}
-              participantsWithLabels={participantsWithLabels}
-              useCoverImage={useCoverImage}
-            />
-          </div>
-          <div className="hidden sm:block">
-            <BattleCard
-              battle={battle}
-              participantsWithLabels={participantsWithLabels}
-              useCoverImage={useCoverImage}
-            />
-          </div>
+          <BattleCardCompact
+            battle={battle}
+            participantsWithLabels={participantsWithLabels}
+            useCoverImage={useCoverImage}
+          />
         </div>
       );
     });
@@ -300,12 +281,8 @@ export function InfiniteBattlesGrid({
           <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start">
             {cards}
           </div>
-        ) : viewMode === "compact" ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
-            {cards}
-          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-5 items-start">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
             {cards}
           </div>
         )}

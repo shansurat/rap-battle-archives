@@ -2,10 +2,8 @@ import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
 import type { Metadata } from "next";
 
-import { BattleViewProvider } from "../battle-view-context";
 import { InfiniteBattlesGrid } from "../infinite-battles-grid";
 import { getCachedBattles } from "../data";
-import { BattleSearch } from "../battle-search";
 
 export const metadata: Metadata = {
   title: "All Battles",
@@ -169,30 +167,28 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
 
   return (
     <div className="flex flex-col gap-10">
-      <BattleViewProvider>
-        <InfiniteBattlesGrid
-          initialBattles={battles}
-          totalCount={count}
-          searchQuery={searchQuery}
-          sortBy={sortBy}
-          sortOrder={sortOrder}
-          year={year}
-          availableYears={availableYears}
-          format={format}
-          type={type}
-          league={league}
-          availableFormats={availableFormats}
-          availableTypes={availableTypes}
-          availableLeagues={availableLeagues}
-          promo={promo}
-          judged={judged}
-          tournament={tournament}
-          unreleased={unreleased}
-          upcoming={upcoming}
-          fadeUnreleased={fadeUnreleased}
-          useCoverImage={useCoverImage}
-        />
-      </BattleViewProvider>
+      <InfiniteBattlesGrid
+        initialBattles={battles}
+        totalCount={count}
+        searchQuery={searchQuery}
+        sortBy={sortBy}
+        sortOrder={sortOrder}
+        year={year}
+        availableYears={availableYears}
+        format={format}
+        type={type}
+        league={league}
+        availableFormats={availableFormats}
+        availableTypes={availableTypes}
+        availableLeagues={availableLeagues}
+        promo={promo}
+        judged={judged}
+        tournament={tournament}
+        unreleased={unreleased}
+        upcoming={upcoming}
+        fadeUnreleased={fadeUnreleased}
+        useCoverImage={useCoverImage}
+      />
     </div>
   );
 }

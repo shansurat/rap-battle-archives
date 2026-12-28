@@ -331,8 +331,8 @@ export const getFeaturedBattles = unstable_cache(
       .sort((a, b) => {
         return (b.publishedMs || 0) - (a.publishedMs || 0);
       })
-      .slice(0, 5);
+      .slice(0, 6);
   },
-  ["battles-featured-v3"],
+  ["battles-featured-v4"],
   { revalidate: 3600, tags: ["battles"] }
 );

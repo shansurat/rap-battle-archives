@@ -3,11 +3,9 @@ import { Suspense } from "react";
 import type { Metadata } from "next";
 
 import Link from "next/link";
-import { cn } from "@/lib/utils";
 import { BattleSearch } from "./battle-search";
 import { RealtimeBattles } from "./realtime-battles";
 import { getBattlesMetadata, getFeaturedBattles } from "./data";
-import { BattleCard } from "./battle-card";
 import { BattleCardCompact } from "./battle-card-compact";
 import { BrowseDropdowns } from "./browse-dropdowns";
 
@@ -86,13 +84,13 @@ async function BattlesGrid() {
             </div>
           </div>
           <div className="hidden sm:block">
-            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 items-start">
+            <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
               {featured.map(battle => {
                 const participantsWithLabels = battle.participants.map((p: any, idx: number) => ({
                   ...p,
                   label: String.fromCharCode(97 + idx),
                 }));
-                return <BattleCard key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
+                return <BattleCardCompact key={battle.id} battle={battle} participantsWithLabels={participantsWithLabels} />
               })}
             </div>
           </div>

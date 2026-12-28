@@ -4,7 +4,6 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
-  LayoutGrid,
   RectangleVertical,
   RectangleHorizontal,
   ChevronDown,
@@ -46,8 +45,8 @@ interface BattleFilterToolbarProps {
   upcoming?: string;
   fadeUnreleased?: boolean;
   useCoverImage?: boolean;
-  viewMode: "standard" | "compact" | "poster";
-  onViewModeChange: (mode: "standard" | "compact" | "poster") => void;
+  viewMode: "compact" | "poster";
+  onViewModeChange: (mode: "compact" | "poster") => void;
   buildQuery: (params: Record<string, any>) => string;
   startTransition: (callback: () => void) => void;
 }
@@ -119,6 +118,49 @@ export function BattleFilterToolbar({
   const latestYear = availableYears.length > 0 ? availableYears[0] : String(currentYear);
   const remainingYears = availableYears.filter((y) => y !== latestYear);
 
+  const viewToggleButtons = (
+    <>
+      <button
+        type="button"
+        className={cn(
+          "flex items-center justify-center transition-colors outline-none",
+          viewMode === "poster"
+            ? "text-foreground"
+            : "text-muted-foreground hover:text-foreground"
+        )}
+        onClick={() => onViewModeChange("poster")}
+        title="Poster View"
+        aria-label="Poster view"
+      >
+        <RectangleVertical
+          className={cn(
+            "w-4 h-4 transition-colors",
+            viewMode === "poster" ? "fill-current" : ""
+          )}
+        />
+      </button>
+      <button
+        type="button"
+        className={cn(
+          "flex items-center justify-center transition-colors outline-none",
+          viewMode === "compact"
+            ? "text-foreground"
+            : "text-muted-foreground hover:text-foreground"
+        )}
+        onClick={() => onViewModeChange("compact")}
+        title="Compact View"
+        aria-label="Compact view"
+      >
+        <RectangleHorizontal
+          className={cn(
+            "w-4 h-4 transition-colors",
+            viewMode === "compact" ? "fill-current" : ""
+          )}
+        />
+      </button>
+    </>
+  );
+
   return (
     <div
       ref={stickyRef}
@@ -143,8 +185,12 @@ export function BattleFilterToolbar({
               )}
             </h2>
 
-            {/* Mobile Only: Filter Toggle */}
-            <div className="flex items-center gap-3 sm:hidden">
+            {/* Mobile Only: View Toggles + Filter Toggle */}
+            <div className="flex items-center gap-2.5 sm:hidden">
+              <div className="flex items-center gap-2">
+                {viewToggleButtons}
+              </div>
+              <div className="h-3.5 w-px bg-border" aria-hidden="true" />
               <button
                 type="button"
                 className={cn(
@@ -887,59 +933,7 @@ export function BattleFilterToolbar({
 
             {/* Desktop View Toggles */}
             <div className="hidden sm:flex items-center gap-2 ml-2 order-last">
-              <button
-                type="button"
-                className={cn(
-                  "flex items-center justify-center transition-colors outline-none",
-                  viewMode === "poster" ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                )}
-                onClick={() => onViewModeChange("poster")}
-                title="Poster View"
-                aria-label="Poster view"
-              >
-                <RectangleVertical
-                  className={cn(
-                    "w-4 h-4 transition-colors",
-                    viewMode === "poster" ? "fill-current" : ""
-                  )}
-                />
-              </button>
-              <button
-                type="button"
-                className={cn(
-                  "flex items-center justify-center transition-colors outline-none",
-                  viewMode === "compact" ? "text-foreground" : "text-muted-foreground hover:text-foreground"
-                )}
-                onClick={() => onViewModeChange("compact")}
-                title="Compact View"
-                aria-label="Compact view"
-              >
-                <RectangleHorizontal
-                  className={cn(
-                    "w-4 h-4 transition-colors",
-                    viewMode === "compact" ? "fill-current" : ""
-                  )}
-                />
-              </button>
-              <button
-                type="button"
-                className={cn(
-                  "flex items-center justify-center transition-colors outline-none",
-                  viewMode === "standard"
-                    ? "text-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                )}
-                onClick={() => onViewModeChange("standard")}
-                title="Grid View"
-                aria-label="Grid view"
-              >
-                <LayoutGrid
-                  className={cn(
-                    "w-4 h-4 transition-colors",
-                    viewMode === "standard" ? "fill-current" : ""
-                  )}
-                />
-              </button>
+              {viewToggleButtons}
             </div>
           </div>
         </div>
