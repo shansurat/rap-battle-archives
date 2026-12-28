@@ -18,7 +18,6 @@ export type ArchiveBrowserSkeletonMode =
   | "battle-poster"
   | "battle-poster-grid"
   | "event-compact"
-  | "event-grid"
   | "event-poster"
   | "event-poster-grid"
   | "emcee-standard"
@@ -61,18 +60,47 @@ function RealToolbarViewIcons({
     );
   }
 
-  const isPosterGrid =
-    mode === "battle-poster-grid" || mode === "event-poster-grid";
-  const isPoster = mode === "battle-poster" || mode === "event-poster";
-  const isGrid = mode === "battle-grid" || mode === "event-grid";
-  const isCompact = mode === "battle-compact" || mode === "event-compact";
+  if (
+    mode === "event-compact" ||
+    mode === "event-poster" ||
+    mode === "event-poster-grid"
+  ) {
+    return (
+      <div className="flex items-center gap-1.5" aria-hidden="true">
+        <span
+          className={cn(
+            "flex items-center justify-center py-1",
+            mode === "event-poster-grid" ? "text-foreground" : "text-muted-foreground"
+          )}
+        >
+          <LayoutGridVertical className="w-[12px] h-[14px]" />
+        </span>
+        <span
+          className={cn(
+            "flex items-center justify-center py-1",
+            mode === "event-poster" ? "text-foreground" : "text-muted-foreground"
+          )}
+        >
+          <RectangleVertical className="w-[11px] h-[14px]" />
+        </span>
+        <span
+          className={cn(
+            "flex items-center justify-center py-1",
+            mode === "event-compact" ? "text-foreground" : "text-muted-foreground"
+          )}
+        >
+          <RectangleHorizontal className="w-[14px] h-[10px]" />
+        </span>
+      </div>
+    );
+  }
 
   return (
     <div className="flex items-center gap-1.5" aria-hidden="true">
       <span
         className={cn(
           "flex items-center justify-center py-1",
-          isPosterGrid ? "text-foreground" : "text-muted-foreground"
+          mode === "battle-poster-grid" ? "text-foreground" : "text-muted-foreground"
         )}
       >
         <LayoutGridVertical className="w-[12px] h-[14px]" />
@@ -80,7 +108,7 @@ function RealToolbarViewIcons({
       <span
         className={cn(
           "flex items-center justify-center py-1",
-          isPoster ? "text-foreground" : "text-muted-foreground"
+          mode === "battle-poster" ? "text-foreground" : "text-muted-foreground"
         )}
       >
         <RectangleVertical className="w-[11px] h-[14px]" />
@@ -88,7 +116,7 @@ function RealToolbarViewIcons({
       <span
         className={cn(
           "flex items-center justify-center py-1",
-          isGrid ? "text-foreground" : "text-muted-foreground"
+          mode === "battle-grid" ? "text-foreground" : "text-muted-foreground"
         )}
       >
         <LayoutGridHorizontal className="w-[14px] h-[10px]" />
@@ -96,7 +124,7 @@ function RealToolbarViewIcons({
       <span
         className={cn(
           "flex items-center justify-center py-1",
-          isCompact ? "text-foreground" : "text-muted-foreground"
+          mode === "battle-compact" ? "text-foreground" : "text-muted-foreground"
         )}
       >
         <RectangleHorizontal className="w-[14px] h-[10px]" />
@@ -154,6 +182,30 @@ function BattlePosterCardSkeleton({ testId }: { testId: string }) {
       className="relative aspect-[4/5] w-full bg-neutral-950 border border-neutral-900 rounded-none overflow-hidden"
     >
       <div className="absolute inset-0 bg-neutral-900/45 animate-pulse" />
+    </div>
+  );
+}
+
+function EventCompactCardSkeleton({ testId }: { testId: string }) {
+  return (
+    <div
+      data-testid={testId}
+      className="flex flex-row items-stretch bg-neutral-950 border border-neutral-900 rounded-none overflow-hidden"
+    >
+      <div className="w-[88px] sm:w-[100px] shrink-0 pl-2.5 py-2.5 sm:pl-3 sm:py-3 flex items-center justify-center">
+        <div className="w-full aspect-[4/5] bg-neutral-900/60 animate-pulse" />
+      </div>
+      <div className="min-w-0 flex-1 py-2.5 px-3 sm:py-3 sm:px-3.5 flex flex-col justify-between gap-2">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-3.5 w-3/4 bg-neutral-800/90" />
+          <Skeleton className="h-2.5 w-1/2 bg-neutral-800/60" />
+          <Skeleton className="h-2.5 w-2/3 bg-neutral-800/50" />
+        </div>
+        <div className="flex items-end justify-between gap-2">
+          <Skeleton className="h-2.5 w-1/3 bg-neutral-800/60" />
+          <Skeleton className="w-6 h-6 sm:w-7 sm:h-7 shrink-0 bg-neutral-800/70" />
+        </div>
+      </div>
     </div>
   );
 }
@@ -219,14 +271,8 @@ const MODE_CONFIG: Record<
     defaultSearch: "Search battles...",
   },
   "event-compact": {
-    gridClass: "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start",
+    gridClass: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-5 items-stretch",
     cardCount: 9,
-    defaultFilters: ["League", "Series", "City", "Year"],
-    defaultSearch: "Search events...",
-  },
-  "event-grid": {
-    gridClass: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 items-start",
-    cardCount: 15,
     defaultFilters: ["League", "Series", "City", "Year"],
     defaultSearch: "Search events...",
   },
@@ -347,11 +393,14 @@ export function ArchiveBrowserSkeleton({
       <div className="w-full max-w-7xl mx-auto px-4 sm:px-8 py-6">
         <div data-testid="archive-skeleton-grid" className={cfg.gridClass}>
           {Array.from({ length: cfg.cardCount }).map((_, idx) => {
-            if (mode === "battle-compact" || mode === "event-compact") {
+            if (mode === "battle-compact") {
               return <BattleCompactCardSkeleton key={idx} testId={cardTestId} />;
             }
-            if (mode === "battle-grid" || mode === "event-grid") {
+            if (mode === "battle-grid") {
               return <BattleCompactCardSkeleton key={idx} testId={cardTestId} dense />;
+            }
+            if (mode === "event-compact") {
+              return <EventCompactCardSkeleton key={idx} testId={cardTestId} />;
             }
             if (
               mode === "battle-poster" ||
@@ -409,21 +458,14 @@ export function EmceesFeaturedCardsSkeleton({ count = 5 }: { count?: number }) {
 
 export function EventsFeaturedCardsSkeleton({ count = 6 }: { count?: number }) {
   return (
-    <div aria-busy="true" aria-label="Loading featured events">
-      <div className="block sm:hidden">
-        <div className="grid grid-cols-2 gap-3 items-start">
-          {Array.from({ length: count }).map((_, idx) => (
-            <BattleCompactCardSkeleton key={idx} testId="landing-skeleton-card" dense />
-          ))}
-        </div>
-      </div>
-      <div className="hidden sm:block">
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
-          {Array.from({ length: count }).map((_, idx) => (
-            <BattleCompactCardSkeleton key={idx} testId="landing-skeleton-card" />
-          ))}
-        </div>
-      </div>
+    <div
+      aria-busy="true"
+      aria-label="Loading featured events"
+      className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-5 items-stretch"
+    >
+      {Array.from({ length: count }).map((_, idx) => (
+        <EventCompactCardSkeleton key={idx} testId="landing-skeleton-card" />
+      ))}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MappedEvent } from "./data";
 
@@ -86,12 +86,23 @@ const sampleEvents: MappedEvent[] = [
     slug: "ahon-15",
     date: "2024-12-14",
     dateMs: new Date("2024-12-14").getTime(),
+    endDate: null,
+    endDateMs: new Date("2024-12-14").getTime(),
+    eventDates: ["2024-12-14"],
     yearInt: 2024,
     venueName: "The Tent at Villar Sipag",
     city: "Las Pinas",
     country: "Philippines",
     posterUrl: "https://cdn.test/ahon15-poster.jpg",
     posterAlt: "Ahon 15",
+    posters: [
+      {
+        url: "https://cdn.test/ahon15-poster.jpg",
+        alt: "Ahon 15",
+        caption: "Ahon 15",
+        isMain: true,
+      },
+    ],
     logoUrl: "https://cdn.test/ahon15-logo.png",
     logoAlt: "Ahon 15 Logo",
     organizations: [
@@ -116,6 +127,9 @@ const sampleEvents: MappedEvent[] = [
     childDaysCount: 0,
     battlesCount: 18,
     totalViews: 12400000,
+    hasTournament: false,
+    tournamentBattlesCount: 0,
+    tournaments: [],
     searchIndex: "ahon 15 fliptop las pinas",
   },
 ];
@@ -127,7 +141,7 @@ describe("InfiniteEventsGrid", () => {
     pushMock.mockClear();
   });
 
-  it("defaults to compact view and switches cleanly across Poster Grid, Poster, Grid, and Compact while syncing localStorage and cookie", () => {
+  it("defaults to compact view and switches cleanly across Poster Grid, Poster, and Compact (with no Grid View) while syncing localStorage and cookie", () => {
     render(
       <InfiniteEventsGrid
         initialEvents={sampleEvents}
@@ -139,9 +153,9 @@ describe("InfiniteEventsGrid", () => {
       />
     );
 
-    expect(screen.getByTestId("event-compact-bottom-bar")).toBeInTheDocument();
+    expect(screen.getByTestId("event-compact-card")).toBeInTheDocument();
     expect(screen.getByTestId("events-grid-container").className).toContain(
-      "lg:grid-cols-3"
+      "md:grid-cols-2 xl:grid-cols-3"
     );
 
     const posterButtons = screen.getAllByRole("button", { name: /^poster view$/i });
@@ -151,25 +165,16 @@ describe("InfiniteEventsGrid", () => {
     const compactButtons = screen.getAllByRole("button", {
       name: /^compact view$/i,
     });
-    const gridButtons = screen.getAllByRole("button", { name: /^grid view$/i });
 
     expect(posterButtons).toHaveLength(2);
     expect(posterGridButtons).toHaveLength(2);
     expect(compactButtons).toHaveLength(2);
-    expect(gridButtons).toHaveLength(2);
+    expect(screen.queryByRole("button", { name: /^grid view$/i })).not.toBeInTheDocument();
     expect(compactButtons[0]).toHaveAttribute("aria-pressed", "true");
-
-    fireEvent.click(gridButtons[0]);
-    expect(gridButtons[0]).toHaveAttribute("aria-pressed", "true");
-    expect(window.localStorage.getItem("events.viewMode")).toBe("grid");
-    expect(document.cookie).toContain("events.viewMode=grid");
-    expect(screen.getByTestId("events-grid-container").className).toContain(
-      "xl:grid-cols-5"
-    );
 
     fireEvent.click(posterButtons[0]);
     expect(posterButtons[0]).toHaveAttribute("aria-pressed", "true");
-    expect(screen.queryByTestId("event-compact-bottom-bar")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("event-compact-card")).not.toBeInTheDocument();
     expect(window.localStorage.getItem("events.viewMode")).toBe("poster");
     expect(document.cookie).toContain("events.viewMode=poster");
 
@@ -183,8 +188,30 @@ describe("InfiniteEventsGrid", () => {
 
     fireEvent.click(compactButtons[0]);
     expect(compactButtons[0]).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByTestId("event-compact-card")).toBeInTheDocument();
     expect(window.localStorage.getItem("events.viewMode")).toBe("compact");
     expect(document.cookie).toContain("events.viewMode=compact");
+  });
+
+  it("migrates legacy localStorage events.viewMode='grid' cleanly to 'compact'", async () => {
+    window.localStorage.setItem("events.viewMode", "grid");
+
+    render(
+      <InfiniteEventsGrid
+        initialEvents={sampleEvents}
+        totalCount={1}
+        availableYears={["2024"]}
+        availableLeagues={["FlipTop"]}
+        availableCities={["Las Pinas"]}
+        availableSeries={["Ahon"]}
+      />
+    );
+
+    await waitFor(() => {
+      expect(window.localStorage.getItem("events.viewMode")).toBe("compact");
+    });
+    expect(document.cookie).toContain("events.viewMode=compact");
+    expect(screen.getByTestId("event-compact-card")).toBeInTheDocument();
   });
 
   it("initializes directly from SSR initialViewMode without flashing compact view", () => {
@@ -203,7 +230,7 @@ describe("InfiniteEventsGrid", () => {
     expect(screen.getByTestId("events-grid-container").className).toContain(
       "xl:grid-cols-8"
     );
-    expect(screen.queryByTestId("event-compact-bottom-bar")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("event-compact-card")).not.toBeInTheDocument();
   });
 
   it("toggles Use event logo immediately on the client without router.push", async () => {
@@ -255,7 +282,7 @@ describe("InfiniteEventsGrid", () => {
 });
 
 describe("EventsArchiveSkeleton", () => {
-  it("renders real toolbar chrome and view-matched skeleton cards across all 4 event view modes", () => {
+  it("renders real toolbar chrome and view-matched skeleton cards across all 3 event view modes", () => {
     const { container, rerender } = render(<EventsArchiveSkeleton />);
 
     expect(screen.getByTestId("events-archive-skeleton")).toHaveAttribute(
@@ -273,20 +300,12 @@ describe("EventsArchiveSkeleton", () => {
     expect(screen.getByText("Year")).toBeInTheDocument();
     expect(screen.getByText("Sort By")).toBeInTheDocument();
     expect(screen.getByTestId("archive-skeleton-grid").className).toContain(
-      "lg:grid-cols-3"
+      "md:grid-cols-2 xl:grid-cols-3"
     );
-    expect(screen.getAllByTestId("event-skeleton-card")).toHaveLength(9);
+    const compactCards = screen.getAllByTestId("event-skeleton-card");
+    expect(compactCards).toHaveLength(9);
+    expect(compactCards[0].className).toContain("flex-row");
     expect(container.querySelector(".animate-spin")).toBeNull();
-
-    rerender(<EventsArchiveSkeleton viewMode="grid" />);
-    expect(screen.getByTestId("events-archive-skeleton")).toHaveAttribute(
-      "data-view-mode",
-      "event-grid"
-    );
-    expect(screen.getByTestId("archive-skeleton-grid").className).toContain(
-      "xl:grid-cols-5"
-    );
-    expect(screen.getAllByTestId("event-skeleton-card")).toHaveLength(15);
 
     rerender(<EventsArchiveSkeleton viewMode="poster" />);
     expect(screen.getByTestId("events-archive-skeleton")).toHaveAttribute(

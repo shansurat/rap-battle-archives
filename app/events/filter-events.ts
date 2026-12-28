@@ -71,7 +71,7 @@ export function filterAndSortEvents(
 
   if (year && year !== "any") {
     if (year === "upcoming") {
-      filtered = filtered.filter((e) => e.dateMs > nowMs);
+      filtered = filtered.filter((e) => (e.endDateMs || e.dateMs) > nowMs);
     } else {
       const targetYear = parseInt(year, 10);
       if (!Number.isNaN(targetYear)) {
@@ -100,7 +100,7 @@ export function filterAndSortEvents(
   }
 
   if (upcoming === "hide") {
-    filtered = filtered.filter((e) => !(e.dateMs > nowMs));
+    filtered = filtered.filter((e) => !((e.endDateMs || e.dateMs) > nowMs));
   }
 
   if (empty === "hide") {

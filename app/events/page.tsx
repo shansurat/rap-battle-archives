@@ -84,22 +84,11 @@ async function FeaturedEventsCards() {
   }
 
   return (
-    <>
-      <div className="block sm:hidden">
-        <div className="grid grid-cols-2 gap-3 items-start">
-          {featured.map((event) => (
-            <EventCardCompact key={event.id} event={event} dense />
-          ))}
-        </div>
-      </div>
-      <div className="hidden sm:block">
-        <div className="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
-          {featured.map((event) => (
-            <EventCardCompact key={event.id} event={event} />
-          ))}
-        </div>
-      </div>
-    </>
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-5 items-stretch">
+      {featured.map((event) => (
+        <EventCardCompact key={event.id} event={event} />
+      ))}
+    </div>
   );
 }
 

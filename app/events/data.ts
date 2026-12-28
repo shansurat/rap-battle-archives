@@ -17,18 +17,38 @@ export interface EventOrganizerRef {
   logo: string | null;
 }
 
+export interface EventTournamentRef {
+  id: string;
+  name: string;
+  slug: string | null;
+  logo: string | null;
+}
+
+export interface EventPosterItem {
+  url: string;
+  alt: string;
+  caption?: string | null;
+  credit?: string | null;
+  sourceUrl?: string | null;
+  isMain?: boolean;
+}
+
 export interface MappedEvent {
   id: string;
   eventName: string;
   slug: string;
   date: string | null;
   dateMs: number;
+  endDate: string | null;
+  endDateMs: number;
+  eventDates: string[];
   yearInt: number | null;
   venueName: string | null;
   city: string | null;
   country: string | null;
   posterUrl: string | null;
   posterAlt: string | null;
+  posters: EventPosterItem[];
   logoUrl: string | null;
   logoAlt: string | null;
   organizations: EventOrganizerRef[];
@@ -46,6 +66,9 @@ export interface MappedEvent {
   childDaysCount: number;
   battlesCount: number;
   totalViews: number;
+  hasTournament: boolean;
+  tournamentBattlesCount: number;
+  tournaments: EventTournamentRef[];
   searchIndex: string;
 }
 
@@ -88,10 +111,10 @@ const EVENTS_ARCHIVE_SELECT = `
     event_name,
     slug,
     logo_image:images!events_logo_id_fkey(public_url),
-    poster_image:images!events_poster_id_fkey(public_url)
+    poster_image:images!events_poster_id_fkey(public_url, alt_text, caption, credit, source_url)
   ),
   logo_image:images!events_logo_id_fkey(public_url, alt_text),
-  poster_image:images!events_poster_id_fkey(public_url, alt_text),
+  poster_image:images!events_poster_id_fkey(public_url, alt_text, caption, credit, source_url),
   child_series_events:events!series_id(count)
 `;
 
@@ -113,6 +136,9 @@ let inFlightEventsFetch: Promise<MappedEvent[]> | null = null;
 interface RawImageRef {
   public_url?: string | null;
   alt_text?: string | null;
+  caption?: string | null;
+  credit?: string | null;
+  source_url?: string | null;
 }
 
 interface RawRelatedEventRef {
@@ -169,16 +195,50 @@ async function fetchAllPublishedEventRows(
   return rows;
 }
 
+interface RawTournamentRef {
+  id?: string | null;
+  name?: string | null;
+  slug?: string | null;
+  logo?: RawImageRef | RawImageRef[] | null;
+}
+
+interface RawBattleStatRow {
+  event_id: string | null;
+  view_count: number | null;
+  tournament_battles?:
+    | Array<{ tournament?: RawTournamentRef | RawTournamentRef[] | null }>
+    | { tournament?: RawTournamentRef | RawTournamentRef[] | null }
+    | null;
+}
+
+interface EventBattleStatsEntry {
+  count: number;
+  views: number;
+  tournamentBattlesCount: number;
+  tournaments: Map<string, EventTournamentRef>;
+}
+
 async function fetchPublishedBattleStatsByEvent(
   supabase: SupabaseClient
-): Promise<Map<string, { count: number; views: number }>> {
-  const stats = new Map<string, { count: number; views: number }>();
+): Promise<Map<string, EventBattleStatsEntry>> {
+  const stats = new Map<string, EventBattleStatsEntry>();
   let offset = 0;
 
   while (true) {
     const { data, error } = await supabase
       .from("battles")
-      .select("event_id, view_count")
+      .select(`
+        event_id,
+        view_count,
+        tournament_battles(
+          tournament:tournaments(
+            id,
+            name,
+            slug,
+            logo:logo_id(public_url)
+          )
+        )
+      `)
       .eq("status", "published")
       .not("event_id", "is", null)
       .range(offset, offset + SUPABASE_PAGE_SIZE - 1);
@@ -188,20 +248,45 @@ async function fetchPublishedBattleStatsByEvent(
       return stats;
     }
 
-    const batch = (data || []) as Array<{
-      event_id: string | null;
-      view_count: number | null;
-    }>;
+    const batch = (data || []) as RawBattleStatRow[];
 
     for (const row of batch) {
       if (!row.event_id) continue;
-      const existing = stats.get(row.event_id);
-      const views = typeof row.view_count === "number" ? row.view_count : 0;
-      if (existing) {
-        existing.count += 1;
-        existing.views += views;
-      } else {
-        stats.set(row.event_id, { count: 1, views });
+      let entry = stats.get(row.event_id);
+      if (!entry) {
+        entry = {
+          count: 0,
+          views: 0,
+          tournamentBattlesCount: 0,
+          tournaments: new Map<string, EventTournamentRef>(),
+        };
+        stats.set(row.event_id, entry);
+      }
+
+      entry.count += 1;
+      entry.views += typeof row.view_count === "number" ? row.view_count : 0;
+
+      const tbRows = Array.isArray(row.tournament_battles)
+        ? row.tournament_battles
+        : row.tournament_battles
+          ? [row.tournament_battles]
+          : [];
+
+      if (tbRows.length > 0) {
+        entry.tournamentBattlesCount += 1;
+        for (const tb of tbRows) {
+          const t = unwrapSingle(tb.tournament);
+          if (!t?.id || !t.name) continue;
+          if (!entry.tournaments.has(t.id)) {
+            const logoObj = unwrapSingle(t.logo);
+            entry.tournaments.set(t.id, {
+              id: t.id,
+              name: t.name,
+              slug: t.slug || null,
+              logo: logoObj?.public_url || null,
+            });
+          }
+        }
       }
     }
 
@@ -243,27 +328,41 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
       childSeriesRows.length > 0 && (childSeriesRows[0]?.count ?? 0) > 0;
 
     const childDays = childrenByParent.get(row.id) || [];
-    const directStats = battleStats.get(row.id) || { count: 0, views: 0 };
+    const directStats = battleStats.get(row.id);
 
     // Skip abstract undated series containers (e.g. "Ahon") that hold no battles themselves
     if (
       isSeriesRoot &&
       !row.date &&
-      directStats.count === 0 &&
+      (directStats?.count ?? 0) === 0 &&
       childDays.length === 0
     ) {
       continue;
     }
 
-    let battlesCount = directStats.count;
-    let totalViews = directStats.views;
+    let battlesCount = directStats?.count ?? 0;
+    let totalViews = directStats?.views ?? 0;
+    let tournamentBattlesCount = directStats?.tournamentBattlesCount ?? 0;
+    const tournamentMap = new Map<string, EventTournamentRef>(
+      directStats ? Array.from(directStats.tournaments.entries()) : []
+    );
+
     for (const child of childDays) {
       const childStats = battleStats.get(child.id);
       if (childStats) {
         battlesCount += childStats.count;
         totalViews += childStats.views;
+        tournamentBattlesCount += childStats.tournamentBattlesCount;
+        for (const [tId, tRef] of childStats.tournaments.entries()) {
+          if (!tournamentMap.has(tId)) {
+            tournamentMap.set(tId, tRef);
+          }
+        }
       }
     }
+
+    const tournaments = Array.from(tournamentMap.values());
+    const hasTournament = tournamentBattlesCount > 0 || tournaments.length > 0;
 
     const resolvedOrgs = resolveEventOrganizers(row);
     const organizations: EventOrganizerRef[] = resolvedOrgs.map((org) => ({
@@ -287,6 +386,51 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
 
     const posterUrl = posterObj?.public_url || parentPoster?.public_url || null;
     const posterAlt = posterObj?.alt_text || row.event_name || null;
+
+    // Collect the event's main poster plus any distinct multi-day child posters for the lightbox
+    const posters: EventPosterItem[] = [];
+    const seenPosterUrls = new Set<string>();
+    const pushPoster = (
+      img: RawImageRef | null | undefined,
+      fallbackLabel: string,
+      isMain = false
+    ) => {
+      const url = img?.public_url?.trim();
+      if (!url || seenPosterUrls.has(url)) return;
+      seenPosterUrls.add(url);
+      posters.push({
+        url,
+        alt: img?.alt_text || fallbackLabel,
+        caption: img?.caption || fallbackLabel,
+        credit: img?.credit || null,
+        sourceUrl: img?.source_url || null,
+        isMain,
+      });
+    };
+
+    const eventLabel = row.event_name || "Untitled Event";
+    if (posterObj?.public_url) {
+      pushPoster(posterObj, eventLabel, true);
+    } else if (parentPoster?.public_url) {
+      pushPoster(parentPoster, parentObj?.event_name || eventLabel, true);
+    }
+
+    if (childDays.length > 0) {
+      const sortedChildren = [...childDays].sort(
+        (a, b) =>
+          parseDateMs(a.date) - parseDateMs(b.date) ||
+          (a.event_name || "").localeCompare(b.event_name || "")
+      );
+      for (const child of sortedChildren) {
+        const childPoster = unwrapSingle(child.poster_image);
+        pushPoster(
+          childPoster,
+          child.event_name || eventLabel,
+          posters.length === 0
+        );
+      }
+    }
+
     const logoUrl =
       logoObj?.public_url ||
       parentLogo?.public_url ||
@@ -294,19 +438,26 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
       null;
     const logoAlt = logoObj?.alt_text || row.event_name || null;
 
-    // For a multi-day parent event without an explicit date, inherit earliest child date
-    let effectiveDate: string | null = row.date || null;
-    if (!effectiveDate && childDays.length > 0) {
-      const datedChildren = childDays
-        .map((c) => c.date as string | null)
-        .filter((d): d is string => Boolean(d))
-        .sort();
-      if (datedChildren.length > 0) {
-        effectiveDate = datedChildren[0];
-      }
+    // Collect all distinct UTC calendar dates across the event and any multi-day child events
+    const seenDateKeys = new Set<string>();
+    const eventDates: string[] = [];
+    const sortedCandidates = [row.date, ...childDays.map((c) => c.date)]
+      .filter((d): d is string => Boolean(d && parseDateMs(d) > 0))
+      .sort((a, b) => parseDateMs(a) - parseDateMs(b));
+
+    for (const d of sortedCandidates) {
+      const dayKey = new Date(parseDateMs(d)).toISOString().slice(0, 10);
+      if (seenDateKeys.has(dayKey)) continue;
+      seenDateKeys.add(dayKey);
+      eventDates.push(dayKey);
     }
 
+    const effectiveDate: string | null = eventDates[0] || row.date || null;
+    const endDate: string | null =
+      eventDates.length > 1 ? eventDates[eventDates.length - 1] : null;
+
     const dateMs = parseDateMs(effectiveDate);
+    const endDateMs = endDate ? parseDateMs(endDate) : dateMs;
     const yearInt =
       typeof row.year === "number" && !Number.isNaN(row.year)
         ? row.year
@@ -314,14 +465,24 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
           ? new Date(dateMs).getUTCFullYear()
           : null;
 
+    const venueName =
+      row.venue_name ||
+      childDays.find((c) => c.venue_name)?.venue_name ||
+      null;
+    const city =
+      row.city || childDays.find((c) => c.city)?.city || null;
+    const country =
+      row.country || childDays.find((c) => c.country)?.country || null;
+
     const searchTokens = [
       row.event_name,
-      row.venue_name,
-      row.city,
-      row.country,
+      venueName,
+      city,
+      country,
       seriesObj?.event_name,
       parentObj?.event_name,
       ...organizationNames,
+      ...tournaments.map((t) => t.name),
       yearInt ? String(yearInt) : null,
     ]
       .filter((t): t is string => Boolean(t && String(t).trim()))
@@ -334,12 +495,16 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
       slug: row.slug,
       date: effectiveDate,
       dateMs,
+      endDate,
+      endDateMs,
+      eventDates,
       yearInt,
-      venueName: row.venue_name || null,
-      city: row.city || null,
-      country: row.country || null,
+      venueName,
+      city,
+      country,
       posterUrl,
       posterAlt,
+      posters,
       logoUrl,
       logoAlt,
       organizations,
@@ -357,6 +522,9 @@ async function fetchEventsUncached(): Promise<MappedEvent[]> {
       childDaysCount: childDays.length,
       battlesCount,
       totalViews,
+      hasTournament,
+      tournamentBattlesCount,
+      tournaments,
       searchIndex: searchTokens,
     });
   }
@@ -375,7 +543,7 @@ function fetchEventsSingleFlight(): Promise<MappedEvent[]> {
 
 export const getCachedEvents = unstable_cache(
   async () => fetchEventsSingleFlight(),
-  ["events-archive-list-v1"],
+  ["events-archive-list-v4"],
   { revalidate: 3600, tags: ["events", "battles"] }
 );
 
@@ -461,6 +629,6 @@ export const getFeaturedEvents = unstable_cache(
       .sort((a, b) => b.dateMs - a.dateMs || a.eventName.localeCompare(b.eventName))
       .slice(0, 6);
   },
-  ["events-featured-v2"],
+  ["events-featured-v5"],
   { revalidate: 3600, tags: ["events", "battles"] }
 );

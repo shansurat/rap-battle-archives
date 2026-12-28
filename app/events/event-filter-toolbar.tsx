@@ -4,7 +4,6 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
   ChevronDown,
-  LayoutGridHorizontal,
   LayoutGridVertical,
   RectangleHorizontal,
   RectangleVertical,
@@ -27,7 +26,7 @@ import {
 import { cn } from "@/lib/utils";
 import { EventSearch } from "./event-search";
 
-export type EventViewMode = "poster" | "poster-grid" | "compact" | "grid";
+export type EventViewMode = "poster" | "poster-grid" | "compact";
 
 type EventQueryParamValue = string | number | boolean | null | undefined;
 type EventQueryParams = Record<string, EventQueryParamValue>;
@@ -139,12 +138,6 @@ export function EventFilterToolbar({
           title: "Poster View",
           ariaLabel: "Poster view",
           icon: <RectangleVertical className="w-[11px] h-[14px]" />,
-        },
-        {
-          value: "grid",
-          title: "Grid View",
-          ariaLabel: "Grid view",
-          icon: <LayoutGridHorizontal className="w-[14px] h-[10px]" />,
         },
         {
           value: "compact",

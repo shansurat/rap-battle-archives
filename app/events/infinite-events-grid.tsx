@@ -85,6 +85,9 @@ export function InfiniteEventsGrid({
         const parsed = parseEventViewMode(saved);
         if (parsed) {
           setViewMode(parsed);
+          if (saved !== parsed) {
+            window.localStorage.setItem("events.viewMode", parsed);
+          }
           writeViewModeCookie(EVENTS_VIEW_COOKIE, parsed);
         }
       }
@@ -306,7 +309,7 @@ export function InfiniteEventsGrid({
     const nowMs = Date.now();
 
     const cards = eventsToRender.map((event) => {
-      const isUpcoming = Boolean(event.dateMs && event.dateMs > nowMs);
+      const isUpcoming = Boolean((event.endDateMs || event.dateMs) > nowMs);
       const fadeClass =
         localFadeUpcoming && isUpcoming
           ? "opacity-30 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300"
@@ -329,8 +332,7 @@ export function InfiniteEventsGrid({
           <EventCardCompact
             event={event}
             useEventLogo={localUseEventLogo}
-            dense={viewMode === "grid"}
-            denseMetric={
+            metric={
               sortBy === "views"
                 ? "views"
                 : sortBy === "battles"
@@ -364,17 +366,10 @@ export function InfiniteEventsGrid({
           >
             {cards}
           </div>
-        ) : viewMode === "grid" ? (
-          <div
-            data-testid="events-grid-container"
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 items-start"
-          >
-            {cards}
-          </div>
         ) : (
           <div
             data-testid="events-grid-container"
-            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start"
+            className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-5 items-stretch"
           >
             {cards}
           </div>
@@ -442,10 +437,10 @@ export function InfiniteEventsGrid({
             if (shouldSplit) {
               const nowMs = Date.now();
               const upcomingEvents = events.filter(
-                (e) => e.dateMs && e.dateMs > nowMs
+                (e) => (e.endDateMs || e.dateMs) > nowMs
               );
               const recentEvents = events.filter(
-                (e) => !e.dateMs || e.dateMs <= nowMs
+                (e) => !((e.endDateMs || e.dateMs) > nowMs)
               );
 
               if (upcomingEvents.length > 0) {

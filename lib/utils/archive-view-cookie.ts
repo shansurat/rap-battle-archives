@@ -4,7 +4,7 @@ export const EVENTS_VIEW_COOKIE = "events.viewMode";
 
 export type BattleViewModeValue = "poster" | "poster-grid" | "compact" | "grid";
 export type EmceeViewModeValue = "compact" | "standard";
-export type EventViewModeValue = "poster" | "poster-grid" | "compact" | "grid";
+export type EventViewModeValue = "poster" | "poster-grid" | "compact";
 
 export function parseBattleViewMode(
   raw: string | null | undefined
@@ -35,13 +35,11 @@ export function parseEmceeViewMode(
 export function parseEventViewMode(
   raw: string | null | undefined
 ): EventViewModeValue | undefined {
-  if (
-    raw === "poster" ||
-    raw === "poster-grid" ||
-    raw === "compact" ||
-    raw === "grid"
-  ) {
+  if (raw === "poster" || raw === "poster-grid" || raw === "compact") {
     return raw;
+  }
+  if (raw === "grid") {
+    return "compact";
   }
   return undefined;
 }

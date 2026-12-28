@@ -21,7 +21,8 @@ export function EventCardPoster({
   const [fitMode, setFitMode] = useState<PosterFitMode>("wide");
   const referenceNow = nowMs ?? Date.now();
   const hasPoster = Boolean(event.posterUrl);
-  const isUpcoming = Boolean(event.dateMs && event.dateMs > referenceNow);
+  const isUpcoming = Boolean((event.endDateMs || event.dateMs) > referenceNow);
+  const isTournament = Boolean(event.hasTournament);
 
   const posterSizes = dense
     ? "(max-width: 640px) 33vw, (max-width: 1024px) 25vw, (max-width: 1280px) 17vw, 13vw"
@@ -47,11 +48,15 @@ export function EventCardPoster({
 
   const posterBorderClass = isUpcoming
     ? "border-amber-500/40 group-hover:border-amber-400/80"
-    : "border-neutral-800 group-hover:border-neutral-500";
+    : isTournament
+      ? "border-purple-500/40 group-hover:border-purple-400/80"
+      : "border-neutral-800 group-hover:border-neutral-500";
 
   const posterRingClass = isUpcoming
     ? "ring-amber-500/15 group-hover:ring-amber-400/30"
-    : "ring-white/5 group-hover:ring-white/20";
+    : isTournament
+      ? "ring-purple-500/15 group-hover:ring-purple-400/30"
+      : "ring-white/5 group-hover:ring-white/20";
 
   return (
     <Link

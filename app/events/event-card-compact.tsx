@@ -1,156 +1,170 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { cn, formatDate } from "@/lib/utils";
-import { Calendar } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
+import { Calendar, MapPin, Trophy } from "@/components/ui/icons";
+import { ImageLightbox, type LightboxItem } from "@/components/ui/image-lightbox";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { formatOrganizersLabel } from "@/lib/utils/event-organizers";
 import { FallbackAvatar, formatViews } from "@/app/battles/cards/battle-card-shared";
-import type { EventOrganizerRef, MappedEvent } from "./data";
+import type { EventOrganizerRef, EventTournamentRef, MappedEvent } from "./data";
 
-export type EventDenseMetric = "date" | "battles" | "views";
+export type EventCompactMetric = "date" | "battles" | "views";
 
-export interface EventMetadataItem {
-  key: string;
-  label: string;
-  className: string;
-  isDate?: boolean;
-  desktopOnly?: boolean;
+const SHORT_MONTHS = [
+  "Jan",
+  "Feb",
+  "Mar",
+  "Apr",
+  "May",
+  "Jun",
+  "Jul",
+  "Aug",
+  "Sep",
+  "Oct",
+  "Nov",
+  "Dec",
+] as const;
+
+interface UtcCalendarDay {
+  year: number;
+  month: number;
+  day: number;
+  dayIndex: number;
 }
 
-export interface EventHoverItem {
-  key: string;
-  label: string;
-  className: string;
+interface DateRun {
+  start: UtcCalendarDay;
+  end: UtcCalendarDay;
 }
 
-function formatDateLabel(event: MappedEvent): string | null {
-  if (event.date) return formatDate(event.date);
-  if (event.yearInt) return String(event.yearInt);
-  return null;
+function parseUtcCalendarDay(raw: string | null | undefined): UtcCalendarDay | null {
+  if (!raw) return null;
+  const parsed = new Date(raw.replace(" ", "T"));
+  if (Number.isNaN(parsed.getTime())) return null;
+  const year = parsed.getUTCFullYear();
+  const month = parsed.getUTCMonth();
+  const day = parsed.getUTCDate();
+  const dayIndex = Math.floor(Date.UTC(year, month, day) / 86_400_000);
+  return { year, month, day, dayIndex };
+}
+
+function formatDateRunBody(
+  run: DateRun,
+  { includeMonth, includeYear }: { includeMonth: boolean; includeYear: boolean }
+): string {
+  const { start, end } = run;
+  if (start.dayIndex === end.dayIndex) {
+    const monthPrefix = includeMonth ? `${SHORT_MONTHS[start.month]} ` : "";
+    const yearSuffix = includeYear ? `, ${start.year}` : "";
+    return `${monthPrefix}${start.day}${yearSuffix}`;
+  }
+
+  if (start.year === end.year && start.month === end.month) {
+    const monthPrefix = includeMonth ? `${SHORT_MONTHS[start.month]} ` : "";
+    const yearSuffix = includeYear ? `, ${start.year}` : "";
+    return `${monthPrefix}${start.day}–${end.day}${yearSuffix}`;
+  }
+
+  if (start.year === end.year) {
+    const yearSuffix = includeYear ? `, ${end.year}` : "";
+    return `${SHORT_MONTHS[start.month]} ${start.day} – ${SHORT_MONTHS[end.month]} ${end.day}${yearSuffix}`;
+  }
+
+  return `${SHORT_MONTHS[start.month]} ${start.day}, ${start.year} – ${SHORT_MONTHS[end.month]} ${end.day}, ${end.year}`;
+}
+
+function joinWithAmpersand(parts: string[]): string {
+  if (parts.length <= 1) return parts[0] || "";
+  if (parts.length === 2) return `${parts[0]} & ${parts[1]}`;
+  return `${parts.slice(0, -1).join(", ")} & ${parts[parts.length - 1]}`;
+}
+
+/**
+ * Formats one or more event dates cleanly:
+ * - Consecutive days (1-day gap) become en-dash ranges (e.g. "Dec 19–20, 2026", "Nov 30 – Dec 1, 2026").
+ * - Non-consecutive days across weeks/months are listed with "&" / "," (e.g. "Oct 25 & 31, 2026", "Aug 1, 8 & 15, 2026").
+ */
+export function formatEventDates(
+  eventDates?: readonly string[] | null,
+  fallbackDate?: string | null,
+  fallbackEndDate?: string | null,
+  yearInt?: number | null
+): string | null {
+  const rawList: Array<string | null | undefined> =
+    Array.isArray(eventDates) && eventDates.length > 0
+      ? [...eventDates]
+      : [fallbackDate, fallbackEndDate];
+
+  const byDayIndex = new Map<number, UtcCalendarDay>();
+  for (const raw of rawList) {
+    const day = parseUtcCalendarDay(raw);
+    if (day && !byDayIndex.has(day.dayIndex)) {
+      byDayIndex.set(day.dayIndex, day);
+    }
+  }
+
+  const days = Array.from(byDayIndex.values()).sort(
+    (a, b) => a.dayIndex - b.dayIndex
+  );
+
+  if (days.length === 0) {
+    return yearInt ? String(yearInt) : null;
+  }
+
+  const runs: DateRun[] = [];
+  for (const day of days) {
+    const lastRun = runs[runs.length - 1];
+    if (lastRun && day.dayIndex === lastRun.end.dayIndex + 1) {
+      lastRun.end = day;
+    } else {
+      runs.push({ start: day, end: day });
+    }
+  }
+
+  if (runs.length === 1) {
+    return formatDateRunBody(runs[0], {
+      includeMonth: true,
+      includeYear: true,
+    });
+  }
+
+  const allSameYear = days.every((d) => d.year === days[0].year);
+  if (allSameYear) {
+    const parts = runs.map((run, idx) => {
+      const prevEndMonth = idx > 0 ? runs[idx - 1].end.month : -1;
+      const includeMonth = idx === 0 || run.start.month !== prevEndMonth;
+      return formatDateRunBody(run, {
+        includeMonth,
+        includeYear: false,
+      });
+    });
+    return `${joinWithAmpersand(parts)}, ${days[0].year}`;
+  }
+
+  const parts = runs.map((run) =>
+    formatDateRunBody(run, { includeMonth: true, includeYear: true })
+  );
+  return joinWithAmpersand(parts);
 }
 
 function formatBattlesLabel(count: number): string {
   return `${count} ${count === 1 ? "battle" : "battles"}`;
 }
 
-export function resolveDenseEventMetadata(
-  event: MappedEvent,
-  {
-    metric,
-    isUpcoming,
-  }: {
-    metric: EventDenseMetric;
-    isUpcoming: boolean;
-  }
-): {
-  metadataItems: EventMetadataItem[];
-  hoverItems: EventHoverItem[];
-} {
-  const metadataItems: EventMetadataItem[] = [];
-  const hoverItems: EventHoverItem[] = [];
-
-  const hoverPrimary =
-    event.city ||
-    event.venueName ||
-    event.seriesName ||
-    event.organizationName ||
-    null;
-  if (hoverPrimary) {
-    hoverItems.push({
-      key: "location",
-      label: hoverPrimary,
-      className: "truncate text-neutral-300",
-    });
-  }
-
-  const dateLabel = formatDateLabel(event);
-
-  if (isUpcoming) {
-    metadataItems.push({
-      key: "status",
-      label: "Upcoming",
-      className: "shrink-0 font-bold text-amber-400",
-    });
-    if (dateLabel) {
-      metadataItems.push({
-        key: "date",
-        label: dateLabel,
-        isDate: true,
-        desktopOnly: true,
-        className: "hidden sm:inline-flex items-center gap-1 min-w-0 text-amber-400/80",
-      });
-    }
-    return { metadataItems, hoverItems };
-  }
-
-  if (metric === "views" && event.totalViews > 0) {
-    metadataItems.push({
-      key: "views",
-      label: `${formatViews(event.totalViews)} views`,
-      className: "shrink-0 text-neutral-400",
-    });
-    if (event.yearInt) {
-      metadataItems.push({
-        key: "year",
-        label: String(event.yearInt),
-        desktopOnly: true,
-        className: "hidden sm:inline shrink-0 text-neutral-500",
-      });
-    }
-    return { metadataItems, hoverItems };
-  }
-
-  if (metric === "battles" && event.battlesCount > 0) {
-    metadataItems.push({
-      key: "battles",
-      label: formatBattlesLabel(event.battlesCount),
-      className: "shrink-0 text-neutral-400",
-    });
-    if (event.yearInt) {
-      metadataItems.push({
-        key: "year",
-        label: String(event.yearInt),
-        desktopOnly: true,
-        className: "hidden sm:inline shrink-0 text-neutral-500",
-      });
-    }
-    return { metadataItems, hoverItems };
-  }
-
-  if (dateLabel) {
-    metadataItems.push({
-      key: "date",
-      label: dateLabel,
-      isDate: true,
-      className: "inline-flex items-center gap-1 min-w-0 text-neutral-400",
-    });
-  } else if (event.battlesCount > 0) {
-    metadataItems.push({
-      key: "battles",
-      label: formatBattlesLabel(event.battlesCount),
-      className: "shrink-0 text-neutral-400",
-    });
-  }
-
-  return { metadataItems, hoverItems };
+function formatLocationLabel(event: MappedEvent): string | null {
+  return event.venueName?.trim() || null;
 }
 
 const ICON_WRAPPER_BASE_CLASS =
-  "group/icon relative block shrink-0 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70";
+  "group/icon relative block shrink-0 w-6 h-6 sm:w-7 sm:h-7 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70";
 const ICON_IMAGE_BOX_CLASS =
   "relative block w-full h-full overflow-hidden rounded-none drop-shadow-[0_2px_6px_rgba(0,0,0,0.85)] transition-[filter] duration-150";
 const ICON_LINK_HOVER_CLASS = "group-hover/icon:brightness-110";
 
-function EventEntityTooltip({
-  label,
-  dense = false,
-}: {
-  label: string;
-  dense?: boolean;
-}) {
+function EventEntityTooltip({ label }: { label: string }) {
   return (
     <div
       role="tooltip"
@@ -165,12 +179,7 @@ function EventEntityTooltip({
         <div
           aria-hidden="true"
           data-testid="event-tooltip-caret"
-          className={cn(
-            "absolute w-2.5 h-2.5 bg-neutral-800 border-solid border-neutral-700",
-            dense
-              ? "right-[7px] sm:right-[9px]"
-              : "right-[11px] sm:right-[13px]"
-          )}
+          className="absolute w-2.5 h-2.5 bg-neutral-800 border-solid border-neutral-700 right-[7px] sm:right-[9px]"
           style={{
             top: "-5.5px",
             transform: "rotate(45deg)",
@@ -188,28 +197,39 @@ function EventEntityTooltip({
 export function EventCardCompact({
   event,
   useEventLogo = false,
-  dense = false,
-  denseMetric = "date",
+  metric = "date",
   nowMs,
 }: {
   event: MappedEvent;
   useEventLogo?: boolean;
-  dense?: boolean;
-  denseMetric?: EventDenseMetric;
+  metric?: EventCompactMetric;
   nowMs?: number;
 }) {
+  const [posterFit, setPosterFit] = useState<"wide" | "tall" | "cover">("wide");
+  const [isLightboxOpen, setIsLightboxOpen] = useState(false);
   const referenceNow = nowMs ?? Date.now();
-  const isUpcoming = Boolean(event.dateMs && event.dateMs > referenceNow);
+  const isUpcoming = Boolean((event.endDateMs || event.dateMs) > referenceNow);
+  const isTournament = Boolean(event.hasTournament);
 
   const showLogoAsHero =
     (useEventLogo && Boolean(event.logoUrl)) ||
     (!event.posterUrl && Boolean(event.logoUrl));
   const displayPoster = !showLogoAsHero ? event.posterUrl : null;
   const displayLogo = showLogoAsHero ? event.logoUrl : null;
+  const backdropImageUrl = displayPoster || displayLogo;
 
-  const thumbnailSizes = dense
-    ? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
-    : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw";
+  const handlePosterLoad = (e: React.SyntheticEvent<HTMLImageElement>) => {
+    const { naturalWidth, naturalHeight } = e.currentTarget;
+    if (!naturalWidth || !naturalHeight) return;
+    const ratio = naturalWidth / naturalHeight;
+    if (ratio >= 0.68 && ratio <= 0.92) {
+      setPosterFit("cover");
+    } else if (ratio < 0.68) {
+      setPosterFit("tall");
+    } else {
+      setPosterFit("wide");
+    }
+  };
 
   const organizers: EventOrganizerRef[] =
     Array.isArray(event.organizations) && event.organizations.length > 0
@@ -230,348 +250,416 @@ export function EventCardCompact({
       ? formatOrganizersLabel(organizers)
       : organizers[0]?.name || event.organizationName || "";
 
-  const visibleOrganizers = dense
-    ? organizers.slice(0, 1)
-    : organizers.slice(0, 3);
-
+  const visibleOrganizers = organizers.slice(0, 3);
   const shownLogos = new Set<string>(
     visibleOrganizers
       .map((o) => o.logo)
       .filter((logo): logo is string => Boolean(logo))
   );
 
-  const visibleEventLogo =
-    !dense &&
-    !showLogoAsHero &&
-    event.logoUrl &&
-    !shownLogos.has(event.logoUrl)
-      ? event.logoUrl
-      : null;
-
-  const hasEntityIcons =
-    visibleOrganizers.length > 0 || Boolean(visibleEventLogo);
-
-  const iconWrapperClass = cn(
-    ICON_WRAPPER_BASE_CLASS,
-    dense ? "w-6 h-6 sm:w-7 sm:h-7" : "w-8 h-8 sm:w-9 sm:h-9"
-  );
-
-  let metadataItems: EventMetadataItem[] = [];
-  let hoverItems: EventHoverItem[] = [];
-
-  if (dense) {
-    const resolvedDense = resolveDenseEventMetadata(event, {
-      metric: denseMetric,
-      isUpcoming,
-    });
-    metadataItems = resolvedDense.metadataItems;
-    hoverItems = resolvedDense.hoverItems;
-  } else {
-    const dateLabel = formatDateLabel(event);
-
-    if (event.venueName && event.city) {
-      hoverItems.push({
-        key: "venue",
-        label: event.venueName,
-        className: "truncate text-neutral-300",
-      });
-      hoverItems.push({
-        key: "city",
-        label: event.city,
-        className: "shrink-0 text-neutral-400",
-      });
-    } else if (event.city || event.venueName) {
-      hoverItems.push({
-        key: "location",
-        label: event.city || event.venueName || "",
-        className: "truncate text-neutral-300",
-      });
-      if (event.country && event.city) {
-        hoverItems.push({
-          key: "country",
-          label: event.country,
-          className: "shrink-0 text-neutral-400",
-        });
-      }
-    } else if (event.seriesName) {
-      hoverItems.push({
-        key: "series",
-        label: event.seriesName,
-        className: "truncate text-neutral-300",
-      });
-    } else if (orgDisplayLabel) {
-      hoverItems.push({
-        key: "org",
-        label: orgDisplayLabel,
-        className: "truncate text-neutral-300",
-      });
-    }
-
-    if (isUpcoming) {
-      metadataItems.push({
-        key: "status",
-        label: "Upcoming",
-        className: "shrink-0 font-bold text-amber-400",
-      });
-    }
-
-    if (denseMetric === "views" && event.totalViews > 0) {
-      metadataItems.push({
-        key: "views",
-        label: `${formatViews(event.totalViews)} views`,
-        className: "shrink-0 text-neutral-400",
-      });
-    } else if (event.battlesCount > 0) {
-      metadataItems.push({
-        key: "battles",
-        label: formatBattlesLabel(event.battlesCount),
-        className: "shrink-0 text-neutral-400",
-      });
-    }
-
-    if (dateLabel) {
-      metadataItems.push({
-        key: "date",
-        label: dateLabel,
-        isDate: true,
-        className: cn(
-          "inline-flex items-center gap-1 min-w-0",
-          isUpcoming ? "text-amber-400/80" : "text-neutral-400"
-        ),
-      });
-    }
+  const visibleTournaments: EventTournamentRef[] = [];
+  for (const t of event.tournaments || []) {
+    if (!t.logo || shownLogos.has(t.logo)) continue;
+    shownLogos.add(t.logo);
+    visibleTournaments.push(t);
+    if (visibleTournaments.length >= 2) break;
   }
 
-  const hasHoverLine = hoverItems.length > 0;
+  const hasEntityIcons =
+    visibleOrganizers.length > 0 || visibleTournaments.length > 0;
+
+  const lightboxImages: LightboxItem[] =
+    Array.isArray(event.posters) && event.posters.length > 0
+      ? event.posters.map((p) => ({
+          src: p.url,
+          alt: p.alt,
+          caption: p.caption,
+          credit: p.credit,
+          sourceUrl: p.sourceUrl,
+          isMain: p.isMain,
+        }))
+      : event.posterUrl
+        ? [
+            {
+              src: event.posterUrl,
+              alt: event.posterAlt || event.eventName,
+              caption: event.eventName,
+              isMain: true,
+            },
+          ]
+        : [];
+
+  const canOpenLightbox = Boolean(displayPoster && lightboxImages.length > 0);
+  const posterButtonLabel =
+    lightboxImages.length > 1
+      ? `View ${event.eventName} posters (${lightboxImages.length})`
+      : `View ${event.eventName} poster`;
+
+  const dateLabel = formatEventDates(
+    event.eventDates,
+    event.date,
+    event.endDate,
+    event.yearInt
+  );
+  const locationLabel = formatLocationLabel(event);
+
+  const bottomStats: string[] = [];
+  if (metric === "views" && event.totalViews > 0) {
+    bottomStats.push(`${formatViews(event.totalViews)} views`);
+    if (event.battlesCount > 0) {
+      bottomStats.push(formatBattlesLabel(event.battlesCount));
+    }
+  } else if (event.battlesCount > 0) {
+    bottomStats.push(formatBattlesLabel(event.battlesCount));
+  } else if (!isTournament && orgDisplayLabel) {
+    bottomStats.push(orgDisplayLabel);
+  }
+
+  const borderClass = isUpcoming
+    ? "border-amber-500/40 hover:border-amber-400/80"
+    : isTournament
+      ? "border-purple-500/40 hover:border-purple-400/80"
+      : "border-neutral-900 hover:border-neutral-700";
 
   return (
-    <article
-      className={cn(
-        "group relative h-full flex flex-col bg-black border rounded-none transition-all duration-300 hover:z-30 focus-within:z-30 transform-gpu",
-        isUpcoming
-          ? "border-amber-500/40 hover:border-amber-400/80"
-          : "border-neutral-900 hover:border-neutral-700"
-      )}
-    >
-      {/* Stretched Card Link (keeps league/event icon links as valid siblings) */}
-      <Link
-        href={`/event/${event.slug}`}
-        aria-label={event.eventName || "View event"}
-        className="absolute inset-0 z-10"
-      />
-
-      {/* Visual Container */}
-      <figure className="relative aspect-video w-full overflow-hidden bg-neutral-950 m-0">
-        {displayPoster ? (
-          <Image
-            src={displayPoster}
-            alt={event.posterAlt || event.eventName}
-            fill
-            sizes={thumbnailSizes}
-            className="absolute inset-0 w-full h-full object-cover object-center transition-all duration-300 ease-out group-hover:opacity-90 grayscale-[0.3] group-hover:grayscale-0 scale-100 group-hover:scale-[1.05]"
-          />
-        ) : displayLogo ? (
-          <div
-            data-testid="event-logo-backdrop"
-            className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-neutral-900/90 to-black p-6 pb-10"
-          >
-            <div className="relative w-full h-full max-w-[68%]">
-              <Image
-                src={displayLogo}
-                alt={event.logoAlt || event.eventName}
-                fill
-                sizes={thumbnailSizes}
-                className="object-contain grayscale-[0.2] group-hover:grayscale-0 transition-all duration-300 ease-out group-hover:scale-[1.05]"
-              />
-            </div>
-          </div>
-        ) : (
-          <div
-            data-testid="event-fallback-backdrop"
-            className="absolute inset-0 flex items-center justify-center bg-gradient-to-b from-neutral-900/70 to-black"
-          >
-            <Calendar
-              aria-hidden="true"
-              className="w-8 h-8 text-neutral-800 group-hover:text-neutral-700 transition-colors"
-            />
-          </div>
-        )}
-
-        {/* Bottom Dark Gradient Overlay */}
-        <div
-          data-testid="event-bottom-gradient"
-          className={cn(
-            "absolute inset-x-0 bottom-0 bg-gradient-to-t pointer-events-none z-10",
-            dense
-              ? "h-1/2 from-black/90 via-black/45 to-transparent"
-              : "h-3/5 from-black/95 via-black/60 to-transparent"
-          )}
-        />
-      </figure>
-
-      {/* Bottom Overlay: sibling of <figure> so underneath tooltips are never clipped */}
-      <div
-        data-testid="event-compact-bottom-bar"
+    <>
+      <article
+        data-testid="event-compact-card"
         className={cn(
-          "absolute z-20 flex items-center justify-between gap-2 pointer-events-none",
-          dense ? "bottom-2 left-2 right-2" : "bottom-2.5 left-2.5 right-2.5"
+          "group relative h-full flex flex-row items-stretch bg-neutral-950 border rounded-none transition-all duration-300 hover:z-30 focus-within:z-30 transform-gpu",
+          borderClass
         )}
       >
-        <div className="min-w-0 flex-1 flex flex-col justify-center gap-[1px] sm:gap-0.5">
-          <h2
-            className={cn(
-              "font-extrabold leading-[1.1] text-white group-hover:text-neutral-200 transition-colors w-full overflow-hidden",
-              dense ? "text-xs" : "text-xs sm:text-sm"
-            )}
+        {/* Clipped Unified Full-Card Blurred Poster Backdrop (keeps <article> free of overflow-hidden so tooltips never clip) */}
+        {backdropImageUrl && (
+          <div
+            aria-hidden="true"
+            data-testid="event-compact-backdrop"
+            className="absolute inset-0 overflow-hidden pointer-events-none"
           >
-            <MarqueeText playOnGroupHover className="w-full">
-              {event.eventName}
-            </MarqueeText>
-          </h2>
+            <Image
+              src={backdropImageUrl}
+              alt=""
+              aria-hidden="true"
+              fill
+              sizes="360px"
+              className="object-cover scale-125 blur-2xl saturate-150 brightness-50 pointer-events-none select-none"
+            />
+            <div className="absolute inset-0 bg-gradient-to-r from-black/40 via-black/60 to-black/80 pointer-events-none" />
+          </div>
+        )}
 
-          <div className="relative h-[11px] flex items-center overflow-hidden">
-            <div
-              data-testid="event-metadata-row"
-              className={cn(
-                "flex items-center gap-1.5 leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider w-full",
-                dense ? "text-[9px] sm:text-[10px]" : "text-[10px]",
-                hasHoverLine &&
-                  "transition-opacity duration-200 sm:group-hover:opacity-0"
-              )}
-            >
-              {metadataItems.map((item, idx) => (
-                <Fragment key={item.key}>
-                  {idx > 0 && (
-                    <div
-                      className={cn(
-                        "w-1 h-1 rounded-none bg-neutral-600 shrink-0",
-                        (item.desktopOnly || metadataItems[idx - 1]?.desktopOnly) &&
-                          "hidden sm:block"
-                      )}
-                    />
-                  )}
-                  {item.isDate ? (
-                    <span
-                      data-testid="event-primary-date"
-                      className={item.className}
-                    >
-                      <Calendar
-                        aria-hidden="true"
-                        className="w-2.5 h-2.5 shrink-0 opacity-75"
-                      />
-                      <span className="truncate">{item.label}</span>
-                    </span>
-                  ) : (
-                    <span className={item.className}>{item.label}</span>
-                  )}
-                </Fragment>
-              ))}
-            </div>
+        {/* Stretched Card Link (keeps poster lightbox button & league/tournament links as valid siblings) */}
+        <Link
+          href={`/event/${event.slug}`}
+          aria-label={event.eventName || "View event"}
+          className="absolute inset-0 z-10"
+        />
 
-            {hasHoverLine && (
-              <div
-                data-testid="event-hover-meta"
-                className="hidden sm:flex items-center gap-1.5 absolute inset-0 opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider"
-              >
-                {hoverItems.map((item, idx) => (
-                  <Fragment key={item.key}>
-                    {idx > 0 && (
-                      <div className="w-1 h-1 rounded-none bg-neutral-600 shrink-0" />
+        {/* Inset Left Borderless Poster / Logo Thumbnail floating cleanly over the single unified backdrop */}
+        <figure
+          data-testid="event-compact-media"
+          className="relative z-20 w-[88px] sm:w-[100px] shrink-0 pl-2.5 py-2.5 sm:pl-3 sm:py-3 flex items-center justify-center m-0 pointer-events-none"
+        >
+          <div className="relative w-full aspect-[4/5] flex items-center justify-center">
+            {displayPoster ? (
+              posterFit === "cover" ? (
+                <button
+                  type="button"
+                  data-testid="event-compact-poster-frame"
+                  data-fit-mode="cover"
+                  aria-label={posterButtonLabel}
+                  title={posterButtonLabel}
+                  onClick={() => canOpenLightbox && setIsLightboxOpen(true)}
+                  className="relative w-full h-full p-0 m-0 bg-transparent border-0 rounded-none overflow-hidden shadow-[0_6px_16px_rgba(0,0,0,0.75)] pointer-events-auto cursor-zoom-in focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70"
+                >
+                  <Image
+                    src={displayPoster}
+                    alt={event.posterAlt || event.eventName}
+                    fill
+                    sizes="96px"
+                    onLoad={handlePosterLoad}
+                    className="object-cover transition-all duration-300 ease-out grayscale-[0.2] group-hover:grayscale-0 hover:brightness-110"
+                  />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  data-testid="event-compact-poster-frame"
+                  data-fit-mode={posterFit}
+                  aria-label={posterButtonLabel}
+                  title={posterButtonLabel}
+                  onClick={() => canOpenLightbox && setIsLightboxOpen(true)}
+                  className={cn(
+                    "relative p-0 m-0 bg-transparent border-0 rounded-none overflow-hidden shadow-[0_6px_16px_rgba(0,0,0,0.75)] pointer-events-auto cursor-zoom-in focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70",
+                    posterFit === "tall" ? "h-full" : "w-full"
+                  )}
+                >
+                  <Image
+                    src={displayPoster}
+                    alt={event.posterAlt || event.eventName}
+                    width={200}
+                    height={250}
+                    sizes="96px"
+                    onLoad={handlePosterLoad}
+                    className={cn(
+                      "block transition-all duration-300 ease-out grayscale-[0.2] group-hover:grayscale-0 hover:brightness-110",
+                      posterFit === "tall" ? "h-full w-auto" : "w-full h-auto"
                     )}
-                    <span className={item.className}>{item.label}</span>
-                  </Fragment>
-                ))}
+                  />
+                </button>
+              )
+            ) : displayLogo ? (
+              <div
+                data-testid="event-logo-backdrop"
+                className="relative w-full h-full flex items-center justify-center bg-black/50 rounded-none p-2.5 shadow-[0_6px_16px_rgba(0,0,0,0.65)]"
+              >
+                <div className="relative w-full h-full">
+                  <Image
+                    src={displayLogo}
+                    alt={event.logoAlt || event.eventName}
+                    fill
+                    sizes="96px"
+                    className="object-contain grayscale-[0.2] group-hover:grayscale-0 transition-all duration-300 ease-out group-hover:scale-[1.04]"
+                  />
+                </div>
+              </div>
+            ) : (
+              <div
+                data-testid="event-fallback-backdrop"
+                className="relative w-full h-full flex items-center justify-center bg-black/40 rounded-none"
+              >
+                <Calendar
+                  aria-hidden="true"
+                  className="w-6 h-6 text-neutral-700 group-hover:text-neutral-500 transition-colors"
+                />
+              </div>
+            )}
+          </div>
+        </figure>
+
+      {/* Right Metadata Stack */}
+      <div
+        data-testid="event-compact-body"
+        className="relative z-20 min-w-0 flex-1 py-2.5 px-3 sm:py-3 sm:px-3.5 flex flex-col justify-between gap-2 pointer-events-none"
+      >
+        <div className="min-w-0 flex flex-col gap-1.5">
+          <div className="flex items-center justify-between gap-2">
+            <h2 className="min-w-0 flex-1 font-extrabold text-xs sm:text-sm leading-tight text-white group-hover:text-neutral-200 transition-colors overflow-hidden">
+              <MarqueeText playOnGroupHover className="w-full">
+                {event.eventName}
+              </MarqueeText>
+            </h2>
+            {isUpcoming && (
+              <span
+                data-testid="event-upcoming-badge"
+                className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-amber-400"
+              >
+                Upcoming
+              </span>
+            )}
+          </div>
+
+          <div className="flex flex-col gap-1 text-[11px] leading-tight">
+            {dateLabel && (
+              <div
+                data-testid="event-primary-date"
+                className={cn(
+                  "flex items-center gap-1.5 min-w-0 font-medium",
+                  isUpcoming ? "text-amber-400/90" : "text-neutral-200"
+                )}
+              >
+                <Calendar
+                  aria-hidden="true"
+                  className="w-3 h-3 shrink-0 opacity-75"
+                />
+                <span className="truncate">{dateLabel}</span>
+              </div>
+            )}
+
+            {locationLabel && (
+              <div
+                data-testid="event-location-row"
+                className="flex items-center gap-1.5 min-w-0 text-neutral-400"
+              >
+                <MapPin
+                  aria-hidden="true"
+                  className="w-3 h-3 shrink-0 opacity-65"
+                />
+                <span className="truncate">{locationLabel}</span>
               </div>
             )}
           </div>
         </div>
 
-        {hasEntityIcons && (
+        {/* Bottom Stats + Tournament Indicator + Entity Icons */}
+        <div className="flex items-end justify-between gap-2 pt-1">
           <div
-            data-testid="event-entity-icons"
-            className="relative z-30 shrink-0 flex items-center gap-1.5 pointer-events-auto"
+            data-testid="event-metadata-row"
+            className="flex items-center gap-1.5 min-w-0 text-[10px] font-semibold uppercase tracking-wider text-neutral-300/90 whitespace-nowrap overflow-hidden"
           >
-            {visibleOrganizers.length > 0 && (
-              <div
-                data-testid="event-league-icon"
-                className="flex items-center gap-1 shrink-0"
-              >
-                {visibleOrganizers.map((org, idx) => {
-                  const label = org.name || orgDisplayLabel || "League";
-                  const innerImage = (
-                    <span
-                      className={cn(
-                        ICON_IMAGE_BOX_CLASS,
-                        org.slug && ICON_LINK_HOVER_CLASS
-                      )}
-                    >
-                      {org.logo ? (
-                        <Image
-                          src={org.logo}
-                          alt={label}
-                          fill
-                          sizes="36px"
-                          className="object-cover"
-                        />
-                      ) : (
-                        <FallbackAvatar
-                          name={label}
-                          className="w-full h-full text-xs sm:text-sm border-0"
-                        />
-                      )}
-                    </span>
-                  );
-
-                  const tooltip = (
-                    <EventEntityTooltip label={label} dense={dense} />
-                  );
-
-                  return org.slug ? (
-                    <Link
-                      key={org.id || org.name || idx}
-                      href={`/league/${org.slug}`}
-                      aria-label={label}
-                      className={iconWrapperClass}
-                    >
-                      {innerImage}
-                      {tooltip}
-                    </Link>
-                  ) : (
-                    <div
-                      key={org.id || org.name || idx}
-                      className={iconWrapperClass}
-                    >
-                      {innerImage}
-                      {tooltip}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            {visibleEventLogo && (
-              <div
-                data-testid="event-logo-icon"
-                className={iconWrapperClass}
-              >
-                <span className={ICON_IMAGE_BOX_CLASS}>
-                  <Image
-                    src={visibleEventLogo}
-                    alt={`${event.eventName} logo`}
-                    fill
-                    sizes="36px"
-                    className="object-cover"
+            {bottomStats.map((stat, idx) => (
+              <Fragment key={stat}>
+                {idx > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
                   />
+                )}
+                <span className="truncate">{stat}</span>
+              </Fragment>
+            ))}
+
+            {isTournament && (
+              <>
+                {bottomStats.length > 0 && (
+                  <span
+                    aria-hidden="true"
+                    className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
+                  />
+                )}
+                <span
+                  data-testid="event-tournament-indicator"
+                  title={
+                    event.tournamentBattlesCount > 0
+                      ? `${event.tournamentBattlesCount} tournament ${event.tournamentBattlesCount === 1 ? "battle" : "battles"}`
+                      : "Includes tournament battle"
+                  }
+                  aria-label={
+                    event.tournamentBattlesCount > 0
+                      ? `${event.tournamentBattlesCount} tournament ${event.tournamentBattlesCount === 1 ? "battle" : "battles"}`
+                      : "Includes tournament battle"
+                  }
+                  className="inline-flex items-center gap-0.5 shrink-0 font-bold text-purple-400"
+                >
+                  <Trophy
+                    solid
+                    aria-hidden="true"
+                    className="w-2.5 h-2.5 shrink-0"
+                  />
+                  {event.tournamentBattlesCount > 0 && (
+                    <span>{event.tournamentBattlesCount}</span>
+                  )}
                 </span>
-                <EventEntityTooltip
-                  label={event.seriesName || event.eventName}
-                  dense={dense}
-                />
-              </div>
+              </>
             )}
           </div>
-        )}
+
+          {hasEntityIcons && (
+            <div
+              data-testid="event-entity-icons"
+              className="relative z-30 shrink-0 flex items-center gap-1.5 pointer-events-auto"
+            >
+              {visibleOrganizers.length > 0 && (
+                <div
+                  data-testid="event-league-icon"
+                  className="flex items-center gap-1 shrink-0"
+                >
+                  {visibleOrganizers.map((org, idx) => {
+                    const label = org.name || orgDisplayLabel || "League";
+                    const innerImage = (
+                      <span
+                        className={cn(
+                          ICON_IMAGE_BOX_CLASS,
+                          org.slug && ICON_LINK_HOVER_CLASS
+                        )}
+                      >
+                        {org.logo ? (
+                          <Image
+                            src={org.logo}
+                            alt={label}
+                            fill
+                            sizes="28px"
+                            className="object-cover"
+                          />
+                        ) : (
+                          <FallbackAvatar
+                            name={label}
+                            className="w-full h-full text-[10px] border-0"
+                          />
+                        )}
+                      </span>
+                    );
+
+                    const tooltip = <EventEntityTooltip label={label} />;
+
+                    return org.slug ? (
+                      <Link
+                        key={org.id || org.name || idx}
+                        href={`/league/${org.slug}`}
+                        aria-label={label}
+                        className={ICON_WRAPPER_BASE_CLASS}
+                      >
+                        {innerImage}
+                        {tooltip}
+                      </Link>
+                    ) : (
+                      <div
+                        key={org.id || org.name || idx}
+                        className={ICON_WRAPPER_BASE_CLASS}
+                      >
+                        {innerImage}
+                        {tooltip}
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {visibleTournaments.map((t) => {
+                const innerImage = (
+                  <span
+                    className={cn(
+                      ICON_IMAGE_BOX_CLASS,
+                      t.slug && ICON_LINK_HOVER_CLASS
+                    )}
+                  >
+                    <Image
+                      src={t.logo!}
+                      alt={t.name}
+                      fill
+                      sizes="28px"
+                      className="object-cover"
+                    />
+                  </span>
+                );
+                const tooltip = <EventEntityTooltip label={t.name} />;
+
+                return t.slug ? (
+                  <Link
+                    key={t.id}
+                    data-testid="event-tournament-icon"
+                    href={`/tournament/${t.slug}`}
+                    aria-label={t.name}
+                    className={ICON_WRAPPER_BASE_CLASS}
+                  >
+                    {innerImage}
+                    {tooltip}
+                  </Link>
+                ) : (
+                  <div
+                    key={t.id}
+                    data-testid="event-tournament-icon"
+                    className={ICON_WRAPPER_BASE_CLASS}
+                  >
+                    {innerImage}
+                    {tooltip}
+                  </div>
+                );
+              })}
+            </div>
+          )}
+        </div>
       </div>
-    </article>
+      </article>
+
+      {isLightboxOpen && lightboxImages.length > 0 && (
+        <ImageLightbox
+          images={lightboxImages}
+          isOpen={isLightboxOpen}
+          onOpenChange={setIsLightboxOpen}
+        />
+      )}
+    </>
   );
 }

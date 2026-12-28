@@ -6,7 +6,6 @@ import type { EventViewMode } from "./event-filter-toolbar";
 
 const VIEW_MODE_TO_SKELETON: Record<EventViewMode, ArchiveBrowserSkeletonMode> = {
   compact: "event-compact",
-  grid: "event-grid",
   poster: "event-poster",
   "poster-grid": "event-poster-grid",
 };
