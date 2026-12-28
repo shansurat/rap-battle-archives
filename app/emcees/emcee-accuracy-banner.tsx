@@ -1,6 +1,5 @@
 "use client";
 
-import { Info } from "@/components/ui/icons";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface EmceeAccuracyBannerProps {
@@ -24,19 +23,18 @@ export function EmceeAccuracyBanner({
   if (!shouldShow) return null;
 
   return (
-    <div className="bg-primary/10 border border-primary/20 text-primary px-4 py-3 rounded-none text-xs mb-6 flex gap-2">
-      <Info className="w-4 h-4 mt-0.5 shrink-0 text-primary" />
-      <div className="flex-1">
-        <strong>Note:</strong> Win/Loss records are based on available judging data. Currently,{" "}
-        <strong>{winLossAccuracy}%</strong> of judged (non-promo) battles have results recorded.{" "}
+    <div className="bg-muted/30 border-l-2 border-border text-muted-foreground px-3.5 py-2.5 text-xs leading-relaxed mb-6">
+      <p>
+        Win/Loss records are based on available judging data. Currently,{" "}
+        <span className="text-foreground font-medium">{winLossAccuracy}%</span> of judged (non-promo) battles have results recorded.{" "}
         {missingRecords && missingRecords > 0 ? (
-          <span className="inline-block">
+          <span>
             There are{" "}
             <TooltipProvider delayDuration={0}>
               <Tooltip>
                 <TooltipTrigger asChild>
-                  <span className="underline decoration-dotted underline-offset-4 cursor-help opacity-90 hover:opacity-100 transition-opacity">
-                    <strong>{missingRecords}</strong> judged battles
+                  <span className="underline decoration-dotted decoration-muted-foreground/60 underline-offset-4 cursor-help text-foreground/90 hover:text-foreground transition-colors">
+                    <span className="font-medium">{missingRecords}</span> judged battles
                   </span>
                 </TooltipTrigger>
                 <TooltipContent
@@ -50,7 +48,7 @@ export function EmceeAccuracyBanner({
                   <ul className="text-xs space-y-1">
                     {missingBattles.slice(0, 10).map((b, i) => (
                       <li key={i} className="truncate">
-                        • {b}
+                        · {b}
                       </li>
                     ))}
                     {missingBattles.length > 10 && (
@@ -65,12 +63,12 @@ export function EmceeAccuracyBanner({
             that do not have any recorded results yet.
           </span>
         ) : null}
-        {isWinLossMetric && (
-          <span className="block mt-1 opacity-80 text-[11px]">
-            Emcees with 0 wins and 0 losses are hidden when sorting by win/loss metrics.
-          </span>
-        )}
-      </div>
+      </p>
+      {isWinLossMetric && (
+        <p className="mt-1 text-muted-foreground/80 text-[11px]">
+          Emcees with 0 wins and 0 losses are hidden when sorting by win/loss metrics.
+        </p>
+      )}
     </div>
   );
 }
