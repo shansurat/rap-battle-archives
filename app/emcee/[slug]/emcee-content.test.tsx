@@ -421,17 +421,53 @@ describe("EmceeContent", () => {
     expect(screen.queryByText(/^Champion$/i)).not.toBeInTheDocument();
     expect(screen.getAllByText("Technical").length).toBeGreaterThan(0);
 
-    // Overview owns GitHub-style BattleContribGrid + Career Milestones
-    expect(
-      screen.getAllByTestId("emcee-battle-contrib-grid")[0]
-    ).toBeInTheDocument();
+    // Overview owns borderless BattleContribGrid + Career Milestones
+    const contribGrid = screen.getAllByTestId("emcee-battle-contrib-grid")[0];
+    expect(contribGrid).toBeInTheDocument();
+    expect(contribGrid.className).not.toContain("border");
+    expect(contribGrid).toHaveAttribute("data-layout-mode", "year");
     expect(
       screen.queryByTestId("emcee-activity-by-year")
     ).not.toBeInTheDocument();
     expect(screen.getAllByTestId("emcee-career-milestones")[0]).toBeInTheDocument();
 
+    // Small-sample (<3 judged) shows compact Judging Profile (no proportion bar), Competitive Splits, and hides Views Trend (<3 uploaded)
+    expect(
+      screen.getAllByTestId("emcee-judging-profile")[0]
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("judging-proportion-bar")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByTestId("emcee-competitive-splits")[0]
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("emcee-views-trend")
+    ).not.toBeInTheDocument();
+
+    // Toggle BattleContribGrid from By Year -> Grid and persist in localStorage
+    const gridToggleBtn = screen.getAllByRole("button", {
+      name: "Arrange battles in grid",
+    })[0];
+    const yearToggleBtn = screen.getAllByRole("button", {
+      name: "Group battles by year",
+    })[0];
+    expect(yearToggleBtn).toHaveAttribute("aria-pressed", "true");
+    expect(gridToggleBtn).toHaveAttribute("aria-pressed", "false");
+
+    fireEvent.click(gridToggleBtn);
+    expect(contribGrid).toHaveAttribute("data-layout-mode", "grid");
+    expect(screen.getAllByTestId("contrib-flat-grid")[0]).toBeInTheDocument();
+    expect(window.localStorage.getItem("emcee.activityViewMode")).toBe("grid");
+
+    // Toggle back to By Year so year-axis filter test runs
+    fireEvent.click(yearToggleBtn);
+    expect(contribGrid).toHaveAttribute("data-layout-mode", "year");
+    expect(
+      screen.getAllByTestId("contrib-year-columns")[0]
+    ).toBeInTheDocument();
+
     // Verify BattleContribGrid squares, links, and interactive outcome legend
-    const contribGrid = screen.getAllByTestId("emcee-battle-contrib-grid")[0];
     const squares = contribGrid.querySelectorAll(
       '[data-testid="contrib-battle-square"]'
     );
@@ -442,11 +478,23 @@ describe("EmceeContent", () => {
     expect(squares[1]).toHaveAttribute("data-outcome", "win");
 
     const legend = screen.getAllByTestId("contrib-legend")[0];
+    // Present-only legends: this fixture only has Win and Loss (no Promo or Unjudged)
+    expect(legend.textContent).toContain("Win");
+    expect(legend.textContent).toContain("Loss");
+    expect(legend.textContent).not.toContain("Promo");
+    expect(legend.textContent).not.toContain("Unjudged");
     const winLegendBtn = legend.querySelector("button")!;
     fireEvent.click(winLegendBtn);
     expect(squares[0].className).toContain("opacity-20");
     expect(squares[1].className).not.toContain("opacity-20");
     fireEvent.click(winLegendBtn);
+
+    // Championships uses minimalist hairline rows without loud amber fills or redundant "Champion" label
+    const championshipsSection = screen.getAllByTestId("emcee-championships")[0];
+    const champLink = championshipsSection.querySelector("a")!;
+    expect(champLink.textContent).toContain("Isabuhay 2024");
+    expect(champLink.textContent).not.toContain("Champion");
+    expect(championshipsSection.innerHTML).not.toContain("bg-amber-500/");
 
     // Zero raw debug strings or emojis
     expect(container.textContent).not.toContain("League slug:");
@@ -473,6 +521,16 @@ describe("EmceeContent", () => {
       (el) => el.textContent === "/" && el.className.includes("font-light")
     );
     expect(slashTokens.length).toBeGreaterThan(0);
+
+    // Verify subtle row accents on Battles list (gold Finals win vs standard default)
+    const finalsRow = battlesList.querySelector('a[href="/battle/gl-vs-vitrum"]')!;
+    const standardRow = battlesList.querySelector(
+      'a[href="/battle/gl-partner-vs-duo"]'
+    )!;
+    expect(finalsRow).toHaveAttribute("data-row-accent", "finals-win");
+    expect(standardRow).toHaveAttribute("data-row-accent", "default");
+    // Same stageName ("GL") should NOT show "as GL"
+    expect(finalsRow.textContent).not.toContain("as GL");
 
     // Switch to Compact view (/battles/all BattleCardCompact)
     fireEvent.click(screen.getAllByRole("button", { name: "Compact view" })[0]);
@@ -510,9 +568,21 @@ describe("EmceeContent", () => {
     expect(screen.getAllByTestId("emcee-battles-list")[0]).toBeInTheDocument();
     expect(window.localStorage.getItem("emcee.battlesViewMode")).toBe("list");
 
-    // Verify Tournaments, Judged, Hosted, Full Details tabs still work (including styled "vs" tokens)
+    // Verify minimalist chip-free Tournaments tab, plus Judged, Hosted, Full Details tabs
     fireEvent.click(screen.getAllByRole("tab", { name: /tournaments/i })[0]);
     expect(screen.getAllByText("Isabuhay 2024").length).toBeGreaterThan(0);
+    const runStatus = screen.getAllByTestId("tournament-run-status")[0];
+    expect(runStatus.textContent).toContain("Champion");
+    expect(runStatus.className).not.toContain("border");
+    expect(runStatus.className).not.toContain("bg-");
+    expect(
+      screen.getAllByTestId("tournament-run-squares")[0].querySelectorAll("a")
+    ).toHaveLength(1);
+    expect(
+      screen
+        .getAllByTestId("tournament-run-section")[0]
+        .querySelector('a[href="/battle/gl-vs-vitrum"][data-row-accent]')
+    ).toHaveAttribute("data-row-accent", "finals-win");
 
     fireEvent.click(screen.getAllByRole("tab", { name: /judged/i })[0]);
     const judgedLinks = Array.from(container.querySelectorAll("a")).filter(
@@ -578,10 +648,130 @@ describe("EmceeContent", () => {
       screen.getAllByRole("button", { name: "Show less" }).length
     ).toBeGreaterThan(0);
 
-    // 2023 gap year renders an empty dark square
+    // 2023 gap year renders an empty column spacer (no box border or fill)
+    const gapYearSpacer = screen.getAllByTestId("contrib-gap-year-2023")[0];
+    expect(gapYearSpacer).toBeInTheDocument();
+    expect(gapYearSpacer.className).not.toContain("border");
+    expect(gapYearSpacer.className).not.toContain("bg-");
+  });
+
+  it("renders full Judging Profile bar, Last 5 Form, Judge Votes, Competitive Splits, and Views Per Battle trend for emcees with 3+ judged/uploaded battles", () => {
+    const richBattles: EmceeBattleItem[] = [
+      battles[0],
+      battles[1],
+      {
+        ...battles[0],
+        id: "b-3",
+        slug: "gl-vs-lhipkram",
+        matchupLabel: "GL vs Lhipkram",
+        opponentsLabel: "Lhipkram",
+        outcome: "win",
+        isUnanimous: true,
+        isSplit: false,
+        scoreLabel: "5-0",
+        votesForMe: 5,
+        votesAgainstMe: 0,
+        judgmentsCount: 5,
+        viewCount: 6_400_000,
+        eventDate: "2024-06-01T00:00:00Z",
+        effectiveDate: "2024-06-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2024-06-01T00:00:00Z"),
+        yearInt: 2024,
+        tournament: null,
+      },
+      {
+        ...battles[0],
+        id: "b-4",
+        slug: "gl-vs-mzhayt",
+        matchupLabel: "GL vs M Zhayt",
+        opponentsLabel: "M Zhayt",
+        outcome: "unjudged",
+        isJudged: true,
+        scoreLabel: null,
+        votesForMe: 0,
+        votesAgainstMe: 0,
+        judgmentsCount: 0,
+        viewCount: 2_100_000,
+        eventDate: "2025-02-01T00:00:00Z",
+        effectiveDate: "2025-02-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2025-02-01T00:00:00Z"),
+        yearInt: 2025,
+        tournament: null,
+      },
+    ];
+
+    render(<EmceeContent data={makePayload({ battles: richBattles })} />);
+
     expect(
-      screen.getAllByTestId("contrib-gap-year-2023")[0]
+      screen.getAllByTestId("judging-proportion-bar")[0]
     ).toBeInTheDocument();
+    const formSquares = screen
+      .getAllByTestId("emcee-recent-form")[0]
+      .querySelectorAll('[data-testid="recent-form-square"]');
+    expect(formSquares).toHaveLength(3);
+    expect(screen.getAllByTestId("judge-vote-share")[0].textContent).toBe("65%");
+    expect(
+      screen.getAllByTestId("emcee-judging-profile")[0].textContent
+    ).toContain("1 judged battle does not have recorded results yet.");
+
+    const viewsTrendSection = screen.getAllByTestId("emcee-views-trend")[0];
+    expect(viewsTrendSection).toHaveAttribute("data-sort-mode", "date");
+    const dateOrderedBars = viewsTrendSection.querySelectorAll(
+      '[data-testid="views-trend-bar"]'
+    );
+    expect(dateOrderedBars).toHaveLength(4);
+    expect(dateOrderedBars[0]).toHaveAttribute("data-views", "3200000");
+
+    // Sort Views Per Battle descending by views and persist in localStorage
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Arrange battles by views" })[0]
+    );
+    expect(viewsTrendSection).toHaveAttribute("data-sort-mode", "views");
+    expect(window.localStorage.getItem("emcee.viewsTrendSort")).toBe("views");
+    const viewsOrderedBars = viewsTrendSection.querySelectorAll(
+      '[data-testid="views-trend-bar"]'
+    );
+    expect(
+      Array.from(viewsOrderedBars).map((el) => Number(el.getAttribute("data-views")))
+    ).toEqual([1_500_000_000, 6_400_000, 3_200_000, 2_100_000]);
+  });
+
+  it("renders billed-as nickname prefix and purple tournament vs gold finals-win accents in Battles list", () => {
+    const customBattles: EmceeBattleItem[] = [
+      battles[0], // Tournament Finals win as "GL"
+      {
+        ...battles[0],
+        id: "b-semis",
+        slug: "gl-vs-sur-henyo",
+        matchupLabel: "Train of Thought vs Sur Henyo",
+        opponentsLabel: "Sur Henyo",
+        billedAs: "Train of Thought",
+        outcome: "win",
+        eventDate: "2024-09-10T00:00:00Z",
+        effectiveDate: "2024-09-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2024-09-10T00:00:00Z"),
+        tournament: {
+          ...battles[0].tournament!,
+          stage: "Semifinals",
+        },
+      },
+      battles[1], // Standard battle
+    ];
+
+    render(<EmceeContent data={makePayload({ battles: customBattles })} />);
+    fireEvent.click(screen.getAllByRole("tab", { name: /battles/i })[0]);
+
+    const list = screen.getAllByTestId("emcee-battles-list")[0];
+    const finalsRow = list.querySelector('a[href="/battle/gl-vs-vitrum"]')!;
+    const semisRow = list.querySelector('a[href="/battle/gl-vs-sur-henyo"]')!;
+    const stdRow = list.querySelector('a[href="/battle/gl-partner-vs-duo"]')!;
+
+    expect(finalsRow).toHaveAttribute("data-row-accent", "finals-win");
+    expect(semisRow).toHaveAttribute("data-row-accent", "tournament");
+    expect(stdRow).toHaveAttribute("data-row-accent", "default");
+
+    expect(semisRow.textContent).toContain("as Train of Thought vs Sur Henyo");
+    expect(finalsRow.textContent).not.toContain("as GL");
   });
 
   it("hides empty conditional tabs when an emcee has no battles, tournaments, judging, or hosting", () => {

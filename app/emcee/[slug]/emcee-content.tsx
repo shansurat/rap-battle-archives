@@ -358,12 +358,16 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
         {activeTab === "battles" && (
           <BattlesTab
             battles={battles}
+            stageName={profile.stageName}
             initialYear={selectedBattlesYear}
             onYearChange={setSelectedBattlesYear}
           />
         )}
         {activeTab === "tournaments" && (
-          <TournamentsTab runs={stats.tournamentRuns} />
+          <TournamentsTab
+            runs={stats.tournamentRuns}
+            stageName={profile.stageName}
+          />
         )}
         {activeTab === "judging" && (
           <JudgingTab

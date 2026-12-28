@@ -415,6 +415,33 @@ describe("emcee stats pure helpers", () => {
       splitWins: 1,
     });
     expect(stats.streak).toEqual({ type: "win", count: 2 });
+    expect(stats.recentForm.map((b) => b.id)).toEqual([
+      "b-2v2",
+      "b-semis",
+      "b-finals",
+    ]);
+    expect(stats.judgeVotes).toEqual({
+      votesFor: 15,
+      votesAgainst: 6,
+      voteSharePct: 71,
+      scoredBattlesCount: 3,
+    });
+    expect(stats.formatSplits.solo1v1.count).toBe(3);
+    expect(stats.formatSplits.multiFormat.count).toBe(1);
+    expect(stats.formatSplits.tournament.count).toBe(2);
+    expect(stats.formatSplits.standard.count).toBe(1);
+    expect(stats.viewsTrend.map((b) => b.id)).toEqual([
+      "b-2v2",
+      "b-semis",
+      "b-finals",
+      "b-promo",
+    ]);
+    expect(stats.medianViews).toBe(3_500_000);
+    expect(stats.judgingCoverage).toEqual({
+      eligibleJudgedCount: 3,
+      recordedCount: 3,
+      missingResultCount: 0,
+    });
     expect(formatActiveSpan(stats.activeYearStart, stats.activeYearEnd)).toBe(
       "2020–2025"
     );

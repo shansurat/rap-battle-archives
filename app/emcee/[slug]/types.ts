@@ -285,14 +285,48 @@ export interface EmceeYearActivity {
   count: number;
 }
 
+export interface EmceeJudgeVoteSummary {
+  votesFor: number;
+  votesAgainst: number;
+  voteSharePct: number | null;
+  scoredBattlesCount: number;
+}
+
+export interface EmceeSplitBucket {
+  key: string;
+  label: string;
+  count: number;
+  record: EmceeRecordSummary;
+}
+
+export interface EmceeFormatSplits {
+  solo1v1: EmceeSplitBucket;
+  multiFormat: EmceeSplitBucket;
+  tournament: EmceeSplitBucket;
+  standard: EmceeSplitBucket;
+  vocalStyles: EmceeSplitBucket[];
+}
+
+export interface EmceeJudgingCoverage {
+  eligibleJudgedCount: number;
+  recordedCount: number;
+  missingResultCount: number;
+}
+
 export interface EmceeCareerStats {
   totalBattles: number;
   totalViews: number;
   avgViews: number;
+  medianViews: number;
   totalDurationSeconds: number;
   overallRecord: EmceeRecordSummary;
   solo1v1Record: EmceeRecordSummary;
   streak: EmceeStreak | null;
+  recentForm: EmceeBattleItem[];
+  judgeVotes: EmceeJudgeVoteSummary;
+  formatSplits: EmceeFormatSplits;
+  viewsTrend: EmceeBattleItem[];
+  judgingCoverage: EmceeJudgingCoverage;
   activeYearStart: number | null;
   activeYearEnd: number | null;
   activityByYear: EmceeYearActivity[];

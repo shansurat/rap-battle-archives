@@ -2,58 +2,86 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { Calendar, Trophy } from "@/components/ui/icons";
+import { Trophy } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { formatViews } from "@/app/battles/cards/battle-card-shared";
-import type { EmceeTournamentRun } from "../types";
+import type { EmceeBattleItem, EmceeTournamentRun } from "../types";
 import { OutcomeBadge } from "./OverviewTab";
 import { OpponentMatchupText } from "./MatchupText";
+import {
+  BattleSquareTooltip,
+  BattleTooltipProvider,
+} from "./BattleSquareTooltip";
 
 interface TournamentsTabProps {
   runs: EmceeTournamentRun[];
+  stageName?: string;
 }
 
-function getRunStatusBadge(run: EmceeTournamentRun) {
+function isTournamentFinalsBattle(battle: EmceeBattleItem): boolean {
+  const stage = battle.tournament?.stage?.trim();
+  if (!stage) return false;
+  return /^finals?$|^championship$/i.test(stage);
+}
+
+function getRunStatusMeta(run: EmceeTournamentRun): {
+  label: string;
+  className: string;
+  showTrophy: boolean;
+} | null {
   if (run.isChampion) {
     return {
       label: "Champion",
-      className:
-        "bg-amber-500/15 text-amber-400 border-amber-500/40 font-black",
+      className: "text-amber-400/95 font-bold",
       showTrophy: true,
     };
   }
   if (run.isRunnerUp) {
     return {
       label: "Runner-Up",
-      className: "bg-neutral-200/10 text-neutral-200 border-neutral-500/40",
+      className: "text-neutral-300 font-semibold",
       showTrophy: false,
     };
   }
   if (run.placement === 3) {
     return {
       label: "3rd Place",
-      className: "bg-orange-500/10 text-orange-300 border-orange-500/30",
+      className: "text-neutral-300 font-semibold",
       showTrophy: false,
     };
   }
   if (run.isOngoing) {
     return {
       label: run.furthestStage ? `Ongoing · ${run.furthestStage}` : "Ongoing",
-      className: "bg-amber-500/10 text-amber-300 border-amber-500/30",
+      className: "text-amber-400/85 font-mono",
       showTrophy: false,
     };
   }
   if (run.furthestStage) {
     return {
       label: run.furthestStage,
-      className: "bg-card text-muted-foreground border-border",
+      className: "text-muted-foreground font-mono",
       showTrophy: false,
     };
   }
   return null;
 }
 
-export function TournamentsTab({ runs }: TournamentsTabProps) {
+function getRunSquareColor(battle: EmceeBattleItem): string {
+  if (battle.outcome === "win") {
+    return isTournamentFinalsBattle(battle)
+      ? "bg-amber-400"
+      : "bg-emerald-500";
+  }
+  if (battle.outcome === "loss") return "bg-red-500/85";
+  if (battle.outcome === "draw") return "bg-sky-400/85";
+  if (battle.outcome === "upcoming") {
+    return "bg-amber-500/25 border border-amber-400/80";
+  }
+  return "bg-neutral-600/80";
+}
+
+export function TournamentsTab({ runs, stageName }: TournamentsTabProps) {
   if (runs.length === 0) {
     return (
       <div className="px-4 sm:px-8 md:px-0 pt-6 md:pt-0">
@@ -71,126 +99,175 @@ export function TournamentsTab({ runs }: TournamentsTabProps) {
   }
 
   return (
-    <div className="flex flex-col gap-5 px-4 sm:px-8 md:px-0 pt-6 md:pt-0">
-      {runs.map((run) => {
-        const badge = getRunStatusBadge(run);
-        return (
-          <article
-            key={run.tournamentId}
-            className={cn(
-              "border bg-card/40 rounded-none overflow-hidden",
-              run.isChampion ? "border-amber-500/40" : "border-border/50"
-            )}
-          >
-            {/* Tournament Header */}
-            <div className="flex items-center justify-between gap-4 p-4 bg-neutral-950/80 border-b border-border/40">
-              <Link
-                href={`/tournament/${run.slug}`}
-                className="group flex items-center gap-3.5 min-w-0 flex-1"
-              >
-                <div className="relative w-12 h-12 shrink-0 overflow-hidden bg-neutral-900 border border-border/60 rounded-none flex items-center justify-center">
-                  {run.logoUrl || run.posterUrl ? (
-                    <Image
-                      src={run.logoUrl || run.posterUrl!}
-                      alt={run.name}
-                      fill
-                      sizes="48px"
-                      className="object-cover"
-                    />
-                  ) : (
-                    <Trophy
-                      solid={run.isChampion}
-                      className={cn(
-                        "w-5 h-5",
-                        run.isChampion ? "text-amber-400" : "text-neutral-600"
-                      )}
-                    />
-                  )}
-                </div>
-
-                <div className="min-w-0">
-                  <h3 className="text-sm sm:text-base font-extrabold text-foreground group-hover:text-neutral-300 transition-colors truncate">
-                    {run.name}
-                  </h3>
-                  <div className="flex items-center gap-2 text-[11px] text-muted-foreground mt-0.5">
-                    {run.organizationName && (
-                      <span className="truncate">{run.organizationName}</span>
-                    )}
-                    {run.organizationName && run.year && (
-                      <span
-                        aria-hidden="true"
-                        className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
+    <BattleTooltipProvider delayDuration={60} skipDelayDuration={150}>
+      <div
+        data-testid="emcee-tournaments-tab"
+        className="flex flex-col gap-8 px-4 sm:px-8 md:px-0 pt-6 md:pt-0"
+      >
+        {runs.map((run) => {
+          const status = getRunStatusMeta(run);
+          return (
+            <article
+              key={run.tournamentId}
+              data-testid="tournament-run-section"
+              className="flex flex-col"
+            >
+              {/* Minimalist Borderless Header */}
+              <div className="flex flex-wrap items-center justify-between gap-4 pb-3 border-b border-border/40">
+                <Link
+                  href={`/tournament/${run.slug}`}
+                  className="group flex items-center gap-3 min-w-0 flex-1"
+                >
+                  <div className="relative w-10 h-10 shrink-0 overflow-hidden bg-neutral-950 border border-border/50 rounded-none flex items-center justify-center">
+                    {run.logoUrl || run.posterUrl ? (
+                      <Image
+                        src={run.logoUrl || run.posterUrl!}
+                        alt={run.name}
+                        fill
+                        sizes="40px"
+                        className="object-cover"
+                      />
+                    ) : (
+                      <Trophy
+                        solid={run.isChampion}
+                        className={cn(
+                          "w-4 h-4",
+                          run.isChampion
+                            ? "text-amber-400/90"
+                            : "text-neutral-600"
+                        )}
                       />
                     )}
-                    {run.year && (
-                      <span className="inline-flex items-center gap-1 tabular-nums shrink-0">
-                        <Calendar aria-hidden="true" className="w-3 h-3 opacity-65" />
-                        <span>{run.year}</span>
+                  </div>
+
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-extrabold text-foreground group-hover:text-neutral-300 transition-colors truncate">
+                      {run.name}
+                    </h3>
+                    {(run.organizationName || run.year) && (
+                      <p className="text-[11px] text-muted-foreground mt-0.5 truncate tabular-nums">
+                        {[
+                          run.organizationName,
+                          run.year ? String(run.year) : null,
+                        ]
+                          .filter(Boolean)
+                          .join(" · ")}
+                      </p>
+                    )}
+                  </div>
+                </Link>
+
+                {/* Plain Right-Aligned Status + Mini Run-Depth Squares (No Chips) */}
+                {(run.battles.length > 0 || status) && (
+                  <div className="flex items-center gap-3 shrink-0">
+                    {run.battles.length > 0 && (
+                      <div
+                        data-testid="tournament-run-squares"
+                        className="flex items-center gap-1"
+                      >
+                        {run.battles.map((battle) => (
+                          <BattleSquareTooltip key={battle.id} battle={battle}>
+                            <Link
+                              href={`/battle/${battle.slug}`}
+                              aria-label={`${battle.tournament?.stage || "Match"}: ${battle.matchupLabel}`}
+                              className={cn(
+                                "block w-2.5 h-2.5 rounded-none transition-transform duration-150 hover:scale-125 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white",
+                                getRunSquareColor(battle)
+                              )}
+                            />
+                          </BattleSquareTooltip>
+                        ))}
+                      </div>
+                    )}
+
+                    {status && (
+                      <span
+                        data-testid="tournament-run-status"
+                        className={cn(
+                          "inline-flex items-center gap-1.5 text-[11px] tracking-wide shrink-0",
+                          status.className
+                        )}
+                      >
+                        {status.showTrophy && (
+                          <Trophy
+                            solid
+                            aria-hidden="true"
+                            className="w-3 h-3 shrink-0"
+                          />
+                        )}
+                        <span>{status.label}</span>
                       </span>
                     )}
                   </div>
-                </div>
-              </Link>
-
-              {badge && (
-                <span
-                  className={cn(
-                    "inline-flex items-center gap-1 px-2.5 py-1 text-[10px] font-bold uppercase tracking-wider border rounded-none shrink-0",
-                    badge.className
-                  )}
-                >
-                  {badge.showTrophy && (
-                    <Trophy solid aria-hidden="true" className="w-3 h-3" />
-                  )}
-                  <span>{badge.label}</span>
-                </span>
-              )}
-            </div>
-
-            {/* Stage-by-Stage Bracket Path */}
-            {run.battles.length > 0 && (
-              <div className="divide-y divide-border/30">
-                {run.battles.map((battle) => (
-                  <Link
-                    key={battle.id}
-                    href={`/battle/${battle.slug}`}
-                    className="group flex items-center justify-between gap-3 px-4 py-2.5 hover:bg-card/70 transition-colors"
-                  >
-                    <div className="flex items-center gap-3 min-w-0 flex-1">
-                      <span className="w-24 sm:w-28 shrink-0 text-[10px] font-bold uppercase tracking-wider text-muted-foreground truncate">
-                        {battle.tournament?.stage || "Match"}
-                      </span>
-                      <OutcomeBadge
-                        outcome={battle.outcome}
-                        scoreLabel={battle.scoreLabel}
-                      />
-                      <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-neutral-200 truncate">
-                        <OpponentMatchupText
-                          opponentsLabel={battle.opponentsLabel}
-                          teammatesLabel={battle.teammatesLabel}
-                        />
-                      </span>
-                    </div>
-
-                    <div className="flex items-center gap-3 shrink-0 text-[11px] text-muted-foreground">
-                      {battle.eventName && (
-                        <span className="hidden md:inline truncate max-w-[160px]">
-                          {battle.eventName}
-                        </span>
-                      )}
-                      {battle.viewCount > 0 && (
-                        <span className="font-mono text-neutral-400 tabular-nums">
-                          {formatViews(battle.viewCount)}
-                        </span>
-                      )}
-                    </div>
-                  </Link>
-                ))}
+                )}
               </div>
-            )}
-          </article>
-        );
-      })}
-    </div>
+
+              {/* Stage-by-Stage Bracket Path */}
+              {run.battles.length > 0 && (
+                <div className="divide-y divide-border/30 border-b border-border/30">
+                  {run.battles.map((battle) => {
+                    const isFinalsWin =
+                      isTournamentFinalsBattle(battle) &&
+                      battle.outcome === "win";
+
+                    return (
+                      <Link
+                        key={battle.id}
+                        href={`/battle/${battle.slug}`}
+                        data-row-accent={isFinalsWin ? "finals-win" : "default"}
+                        className={cn(
+                          "group flex items-center justify-between gap-3 px-3 py-2.5 border-l-2 transition-colors",
+                          isFinalsWin
+                            ? "border-l-amber-400/80 bg-amber-500/[0.045] hover:bg-amber-500/[0.08]"
+                            : "border-l-transparent hover:bg-card/50"
+                        )}
+                      >
+                        <div className="flex items-center gap-3 min-w-0 flex-1">
+                          <span
+                            className={cn(
+                              "w-24 sm:w-28 shrink-0 text-[10px] font-bold uppercase tracking-wider truncate",
+                              isFinalsWin
+                                ? "text-amber-400/90"
+                                : "text-muted-foreground"
+                            )}
+                          >
+                            {battle.tournament?.stage || "Match"}
+                          </span>
+                          <OutcomeBadge
+                            outcome={battle.outcome}
+                            scoreLabel={battle.scoreLabel}
+                          />
+                          <span className="text-xs sm:text-sm font-bold text-foreground group-hover:text-neutral-200 truncate">
+                            <OpponentMatchupText
+                              opponentsLabel={battle.opponentsLabel}
+                              teammatesLabel={battle.teammatesLabel}
+                              billedAs={battle.billedAs}
+                              primaryStageName={stageName}
+                            />
+                          </span>
+                        </div>
+
+                        <div className="flex items-center gap-3 shrink-0 text-[11px] text-muted-foreground">
+                          {battle.eventName && (
+                            <span className="hidden md:inline truncate max-w-[160px]">
+                              {battle.eventName}
+                            </span>
+                          )}
+                          {battle.viewCount > 0 && (
+                            <span className="font-mono text-neutral-400 tabular-nums">
+                              {formatViews(battle.viewCount)}
+                            </span>
+                          )}
+                        </div>
+                      </Link>
+                    );
+                  })}
+                </div>
+              )}
+            </article>
+          );
+        })}
+      </div>
+    </BattleTooltipProvider>
   );
 }

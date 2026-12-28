@@ -3,8 +3,11 @@ import type {
   EmceeBattleItem,
   EmceeBattleOutcome,
   EmceeCareerStats,
+  EmceeFormatSplits,
   EmceeHostedBattle,
+  EmceeJudgeVoteSummary,
   EmceeJudgedBattle,
+  EmceeJudgingCoverage,
   EmceeJudgingStats,
   EmceeLeagueAffiliation,
   EmceeLeagueSummary,
@@ -12,6 +15,7 @@ import type {
   EmceePartnerStat,
   EmceeProfileData,
   EmceeRecordSummary,
+  EmceeSplitBucket,
   EmceeStreak,
   EmceeTournamentPlacementInput,
   EmceeTournamentRun,
@@ -414,6 +418,153 @@ export function buildJudgingStats(
   };
 }
 
+function formatVocalStyleLabel(raw: string): string {
+  const normalized = raw.trim().toLowerCase();
+  if (normalized === "a_cappella" || normalized === "acappella") {
+    return "A Cappella";
+  }
+  if (normalized === "beat" || normalized === "with_beat") {
+    return "With Beat";
+  }
+  if (normalized === "freestyle") {
+    return "Freestyle";
+  }
+  return normalized
+    .split(/[_\s-]+/)
+    .filter(Boolean)
+    .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+    .join(" ");
+}
+
+function buildJudgeVoteSummary(
+  battles: EmceeBattleItem[]
+): EmceeJudgeVoteSummary {
+  let votesFor = 0;
+  let votesAgainst = 0;
+  let scoredBattlesCount = 0;
+
+  for (const b of battles) {
+    if (b.outcome !== "win" && b.outcome !== "loss" && b.outcome !== "draw") {
+      continue;
+    }
+    const total = (b.votesForMe || 0) + (b.votesAgainstMe || 0);
+    if (total <= 0) continue;
+    votesFor += b.votesForMe || 0;
+    votesAgainst += b.votesAgainstMe || 0;
+    scoredBattlesCount += 1;
+  }
+
+  const totalVotes = votesFor + votesAgainst;
+  const voteSharePct =
+    totalVotes > 0 ? Math.round((votesFor / totalVotes) * 100) : null;
+
+  return {
+    votesFor,
+    votesAgainst,
+    voteSharePct,
+    scoredBattlesCount,
+  };
+}
+
+function buildFormatSplits(battles: EmceeBattleItem[]): EmceeFormatSplits {
+  const pastBattles = battles.filter((b) => b.outcome !== "upcoming");
+
+  const solo1v1Battles = pastBattles.filter(
+    (b) => (b.matchFormat || "").toLowerCase() === "1v1"
+  );
+  const multiFormatBattles = pastBattles.filter((b) => {
+    const fmt = (b.matchFormat || "").trim().toLowerCase();
+    return Boolean(fmt) && fmt !== "1v1";
+  });
+
+  const tournamentBattles = pastBattles.filter((b) => Boolean(b.tournament));
+  const standardBattles = pastBattles.filter(
+    (b) =>
+      !b.tournament && !b.isPromo && !b.isTryout && !b.isUnofficial
+  );
+
+  const vocalMap = new Map<string, EmceeBattleItem[]>();
+  for (const b of pastBattles) {
+    const raw = (b.vocalFormat || "").trim().toLowerCase();
+    if (!raw) continue;
+    const list = vocalMap.get(raw) ?? [];
+    list.push(b);
+    vocalMap.set(raw, list);
+  }
+
+  const vocalStyles: EmceeSplitBucket[] = Array.from(vocalMap.entries())
+    .map(([key, list]) => ({
+      key,
+      label: formatVocalStyleLabel(key),
+      count: list.length,
+      record: buildRecordSummary(list),
+    }))
+    .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label));
+
+  return {
+    solo1v1: {
+      key: "1v1",
+      label: "1v1 Solo",
+      count: solo1v1Battles.length,
+      record: buildRecordSummary(solo1v1Battles),
+    },
+    multiFormat: {
+      key: "multi",
+      label: "2v2 / Multi",
+      count: multiFormatBattles.length,
+      record: buildRecordSummary(multiFormatBattles),
+    },
+    tournament: {
+      key: "tournament",
+      label: "Tournament",
+      count: tournamentBattles.length,
+      record: buildRecordSummary(tournamentBattles),
+    },
+    standard: {
+      key: "standard",
+      label: "Standard",
+      count: standardBattles.length,
+      record: buildRecordSummary(standardBattles),
+    },
+    vocalStyles,
+  };
+}
+
+function buildJudgingCoverage(
+  battles: EmceeBattleItem[]
+): EmceeJudgingCoverage {
+  let recordedCount = 0;
+  let missingResultCount = 0;
+
+  for (const b of battles) {
+    if (b.outcome === "win" || b.outcome === "loss" || b.outcome === "draw") {
+      recordedCount += 1;
+    } else if (
+      b.outcome === "unjudged" &&
+      b.isJudged &&
+      !b.isPromo &&
+      !b.isTryout &&
+      !b.isUnofficial
+    ) {
+      missingResultCount += 1;
+    }
+  }
+
+  return {
+    eligibleJudgedCount: recordedCount + missingResultCount,
+    recordedCount,
+    missingResultCount,
+  };
+}
+
+function computeMedian(values: number[]): number {
+  if (values.length === 0) return 0;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  if (sorted.length % 2 === 1) return sorted[mid];
+  return Math.round((sorted[mid - 1] + sorted[mid]) / 2);
+}
+
 export function buildEmceeCareerStats({
   affiliations,
   battles,
@@ -442,9 +593,13 @@ export function buildEmceeCareerStats({
 
   const totalBattles = battles.length;
   const totalViews = battles.reduce((sum, b) => sum + (b.viewCount || 0), 0);
-  const uploadedBattlesCount = battles.filter((b) => b.viewCount > 0).length;
+  const viewedBattlesAsc = [...battles]
+    .filter((b) => (b.viewCount || 0) > 0)
+    .sort((a, b) => a.effectiveDateMs - b.effectiveDateMs);
+  const uploadedBattlesCount = viewedBattlesAsc.length;
   const avgViews =
     uploadedBattlesCount > 0 ? Math.round(totalViews / uploadedBattlesCount) : 0;
+  const medianViews = computeMedian(viewedBattlesAsc.map((b) => b.viewCount));
   const totalDurationSeconds = battles.reduce(
     (sum, b) => sum + (b.durationSeconds || 0),
     0
@@ -456,6 +611,15 @@ export function buildEmceeCareerStats({
   );
   const solo1v1Record = buildRecordSummary(solo1v1Battles);
   const streak = computeCurrentStreak(nonUpcomingDesc);
+  const recentForm = nonUpcomingDesc
+    .filter(
+      (b) => b.outcome === "win" || b.outcome === "loss" || b.outcome === "draw"
+    )
+    .slice(0, 5)
+    .reverse();
+  const judgeVotes = buildJudgeVoteSummary(battles);
+  const formatSplits = buildFormatSplits(battles);
+  const judgingCoverage = buildJudgingCoverage(battles);
 
   const years = battles
     .map((b) => b.yearInt)
@@ -591,10 +755,16 @@ export function buildEmceeCareerStats({
     totalBattles,
     totalViews,
     avgViews,
+    medianViews,
     totalDurationSeconds,
     overallRecord,
     solo1v1Record,
     streak,
+    recentForm,
+    judgeVotes,
+    formatSplits,
+    viewsTrend: viewedBattlesAsc,
+    judgingCoverage,
     activeYearStart,
     activeYearEnd,
     activityByYear,

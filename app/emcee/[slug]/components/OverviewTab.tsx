@@ -18,6 +18,7 @@ import type {
   EmceeProfileData,
 } from "../types";
 import { BattleContribGrid } from "./BattleContribGrid";
+import { CareerAnalyticsSections } from "./CareerAnalyticsSections";
 import { MatchupText, OpponentMatchupText } from "./MatchupText";
 
 interface OverviewTabProps {
@@ -210,6 +211,9 @@ export function OverviewTab({
         onSelectYear={onSelectYear}
       />
 
+      {/* Prioritized Career Analytics (Judging Profile · Splits · Views Trend) */}
+      <CareerAnalyticsSections stats={stats} />
+
       {/* Career Milestones (Debut · Most Viewed · Latest) */}
       {milestones.length >= 2 && (
         <section
@@ -256,10 +260,13 @@ export function OverviewTab({
 
       {/* Championship Honors Strip */}
       {stats.championships.length > 0 && (
-        <section className="flex flex-col gap-3">
+        <section
+          data-testid="emcee-championships"
+          className="flex flex-col gap-3"
+        >
           <div className="flex items-center justify-between">
             <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-              Championships
+              Titles
             </h2>
             {stats.tournamentRuns.length > stats.championships.length && (
               <button
@@ -272,30 +279,33 @@ export function OverviewTab({
               </button>
             )}
           </div>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div className="flex flex-col divide-y divide-border/30 border-y border-border/30">
             {stats.championships.map((champ) => (
               <Link
                 key={champ.tournamentId}
                 href={`/tournament/${champ.slug}`}
-                className="group flex items-center gap-3.5 p-3.5 bg-amber-500/[0.06] border border-amber-500/30 hover:border-amber-400/70 rounded-none transition-colors"
+                className="group flex items-center justify-between gap-4 py-2.5 -mx-2 px-2 hover:bg-card/40 transition-colors"
               >
-                <div className="w-10 h-10 shrink-0 bg-amber-500/15 border border-amber-500/30 flex items-center justify-center text-amber-400 rounded-none">
-                  <Trophy solid className="w-4 h-4" />
-                </div>
-                <div className="min-w-0 flex-1">
-                  <p className="text-sm font-extrabold text-foreground truncate group-hover:text-amber-300 transition-colors">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <Trophy
+                    solid
+                    aria-hidden="true"
+                    className="w-3.5 h-3.5 text-amber-400/85 shrink-0"
+                  />
+                  <span className="text-sm font-bold text-foreground group-hover:text-white truncate transition-colors">
                     {champ.name}
-                  </p>
-                  <p className="text-[10px] font-bold uppercase tracking-wider text-amber-400/80 mt-0.5 truncate">
+                  </span>
+                </div>
+                {(champ.organizationName || champ.year) && (
+                  <span className="text-[11px] font-mono text-muted-foreground tabular-nums shrink-0">
                     {[
-                      "Champion",
                       champ.organizationName,
                       champ.year ? String(champ.year) : null,
                     ]
                       .filter(Boolean)
                       .join(" · ")}
-                  </p>
-                </div>
+                  </span>
+                )}
               </Link>
             ))}
           </div>

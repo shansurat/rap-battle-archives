@@ -54,18 +54,38 @@ export function MatchupText({ text }: { text: string }) {
 }
 
 /**
- * Renders an emcee-perspective opponent line ("vs Vitrum" or "w/ Plaridhel vs Duo A / Duo B")
- * using the exact /battle/[slug] typography for "vs" and "/".
+ * Renders an emcee-perspective opponent line ("vs Vitrum", "as Alias vs Vitrum",
+ * or "as Alias w/ Plaridhel vs Duo A / Duo B") using the exact /battle/[slug]
+ * typography for "vs" and "/".
  */
 export function OpponentMatchupText({
   opponentsLabel,
   teammatesLabel,
+  billedAs,
+  primaryStageName,
 }: {
   opponentsLabel: string;
   teammatesLabel?: string | null;
+  billedAs?: string | null;
+  primaryStageName?: string | null;
 }) {
+  const trimmedBilled = billedAs?.trim() || "";
+  const trimmedPrimary = primaryStageName?.trim() || "";
+  const showBilledAs =
+    Boolean(trimmedBilled) &&
+    Boolean(trimmedPrimary) &&
+    trimmedBilled.toLowerCase() !== trimmedPrimary.toLowerCase();
+
   return (
     <>
+      {showBilledAs && (
+        <>
+          <span className="text-muted-foreground/60 font-normal">as</span>{" "}
+          <span className="text-foreground/80 font-semibold">
+            {trimmedBilled}
+          </span>{" "}
+        </>
+      )}
       {teammatesLabel && (
         <>
           <span className="text-muted-foreground/70 font-normal">w/</span>{" "}

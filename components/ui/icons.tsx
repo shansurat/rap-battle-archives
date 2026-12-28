@@ -205,6 +205,36 @@ export const ListSolid: LucideIcon = ({ size, className, ...props }) => (
     <rect x="0" y="8" width="14" height="2" />
   </svg>
 );
+export const ChartBarsSolid: LucideIcon = ({ size, className, ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size ?? 13}
+    height={size ?? 12}
+    viewBox="0 0 13 12"
+    fill="currentColor"
+    className={className}
+    {...props}
+  >
+    <rect x="0" y="6" width="3" height="6" />
+    <rect x="5" y="1" width="3" height="11" />
+    <rect x="10" y="4" width="3" height="8" />
+  </svg>
+);
+export const ChartBarsDescSolid: LucideIcon = ({ size, className, ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size ?? 13}
+    height={size ?? 12}
+    viewBox="0 0 13 12"
+    fill="currentColor"
+    className={className}
+    {...props}
+  >
+    <rect x="0" y="1" width="3" height="11" />
+    <rect x="5" y="4" width="3" height="8" />
+    <rect x="10" y="8" width="3" height="4" />
+  </svg>
+);
 export const RefreshCw = createIcon(ReloadIcon);
 export const RotateCcw = createIcon(ResetIcon);
 export const RotateCw = createIcon(ReloadIcon);

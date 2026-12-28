@@ -1,84 +1,22 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
+import { ChartBarsSolid, LayoutGridSolid } from "@/components/ui/icons";
+import { cn } from "@/lib/utils";
+import type { EmceeBattleItem, EmceeYearActivity } from "../types";
 import {
-  ArchivePosterTooltip,
-  ArchivePosterTooltipProvider,
-} from "@/components/archive";
-import { cn, formatDate } from "@/lib/utils";
-import type {
-  EmceeBattleItem,
-  EmceeBattleOutcome,
-  EmceeYearActivity,
-} from "../types";
-import { MatchupText } from "./MatchupText";
+  BattleSquareTooltip,
+  BattleTooltipProvider,
+  OUTCOME_STYLES,
+  toContribBucket,
+  type ContribBucket,
+} from "./BattleSquareTooltip";
 
-type ContribBucket =
-  | "win"
-  | "loss"
-  | "draw"
-  | "promo"
-  | "tryout"
-  | "upcoming"
-  | "unjudged";
+type ActivityViewMode = "year" | "grid";
 
-interface OutcomeStyleConfig {
-  bucket: ContribBucket;
-  label: string;
-  squareClass: string;
-  tooltipMetaClass: string;
-  alwaysInLegend?: boolean;
-}
-
-const OUTCOME_STYLES: Record<ContribBucket, OutcomeStyleConfig> = {
-  win: {
-    bucket: "win",
-    label: "Win",
-    squareClass: "bg-emerald-500 border border-emerald-400/30",
-    tooltipMetaClass: "text-emerald-400",
-    alwaysInLegend: true,
-  },
-  loss: {
-    bucket: "loss",
-    label: "Loss",
-    squareClass: "bg-red-500/85 border border-red-400/25",
-    tooltipMetaClass: "text-red-400",
-    alwaysInLegend: true,
-  },
-  draw: {
-    bucket: "draw",
-    label: "Draw",
-    squareClass: "bg-sky-400/80 border border-sky-300/30",
-    tooltipMetaClass: "text-sky-300",
-  },
-  promo: {
-    bucket: "promo",
-    label: "Promo",
-    squareClass: "bg-violet-500/85 border border-violet-400/30",
-    tooltipMetaClass: "text-violet-300",
-    alwaysInLegend: true,
-  },
-  tryout: {
-    bucket: "tryout",
-    label: "Tryout",
-    squareClass: "bg-amber-500/80 border border-amber-400/30",
-    tooltipMetaClass: "text-amber-300",
-  },
-  upcoming: {
-    bucket: "upcoming",
-    label: "Upcoming",
-    squareClass: "bg-amber-500/20 border border-amber-400/80",
-    tooltipMetaClass: "text-amber-400",
-  },
-  unjudged: {
-    bucket: "unjudged",
-    label: "Unjudged",
-    squareClass: "bg-neutral-600/85 border border-neutral-500/25",
-    tooltipMetaClass: "text-neutral-300",
-    alwaysInLegend: true,
-  },
-};
+const ACTIVITY_VIEW_STORAGE_KEY = "emcee.activityViewMode";
 
 const LEGEND_ORDER: ContribBucket[] = [
   "win",
@@ -89,11 +27,6 @@ const LEGEND_ORDER: ContribBucket[] = [
   "upcoming",
   "unjudged",
 ];
-
-function toContribBucket(outcome: EmceeBattleOutcome): ContribBucket {
-  if (outcome === "unofficial") return "unjudged";
-  return outcome;
-}
 
 function chunkIntoColumns<T>(items: T[], maxRows: number): T[][] {
   if (items.length === 0) return [];
@@ -123,223 +56,323 @@ export function BattleContribGrid({
   activityByYear,
   onSelectYear,
 }: BattleContribGridProps) {
+  const prefersReducedMotion = useReducedMotion();
+  const [viewMode, setViewMode] = useState<ActivityViewMode>("year");
   const [highlightedBucket, setHighlightedBucket] =
     useState<ContribBucket | null>(null);
 
-  const { yearGroups, presentBuckets, peakYearEntry } = useMemo(() => {
-    const byYear = new Map<number, EmceeBattleItem[]>();
-    const undated: EmceeBattleItem[] = [];
-    const buckets = new Set<ContribBucket>();
-
-    const chronologicalAsc = [...battles].sort(
-      (a, b) => a.effectiveDateMs - b.effectiveDateMs
-    );
-
-    for (const battle of chronologicalAsc) {
-      buckets.add(toContribBucket(battle.outcome));
-      if (typeof battle.yearInt === "number" && battle.yearInt > 0) {
-        const list = byYear.get(battle.yearInt) || [];
-        list.push(battle);
-        byYear.set(battle.yearInt, list);
-      } else {
-        undated.push(battle);
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(ACTIVITY_VIEW_STORAGE_KEY);
+      if (saved === "year" || saved === "grid") {
+        setViewMode(saved);
       }
+    } catch {
+      // Ignore storage failures
     }
+  }, []);
 
-    const yearsList =
-      activityByYear.length > 0
-        ? activityByYear.map((a) => a.year)
-        : Array.from(byYear.keys()).sort((a, b) => a - b);
+  const handleViewModeChange = (next: ActivityViewMode) => {
+    setViewMode(next);
+    try {
+      window.localStorage.setItem(ACTIVITY_VIEW_STORAGE_KEY, next);
+    } catch {
+      // Ignore storage failures
+    }
+  };
 
-    const groups: YearColumnGroup[] = yearsList.map((y) => {
-      const yearBattles = byYear.get(y) || [];
-      return {
-        key: String(y),
-        year: y,
-        shortLabel: String(y).slice(-2),
-        battles: yearBattles,
-        subColumns: chunkIntoColumns(yearBattles, 5),
-      };
-    });
+  const { chronologicalBattles, yearGroups, presentBuckets, peakYearEntry, yearSpanLabel } =
+    useMemo(() => {
+      const byYear = new Map<number, EmceeBattleItem[]>();
+      const undated: EmceeBattleItem[] = [];
+      const buckets = new Set<ContribBucket>();
 
-    if (undated.length > 0) {
-      groups.push({
-        key: "undated",
-        year: null,
-        shortLabel: "—",
-        battles: undated,
-        subColumns: chunkIntoColumns(undated, 5),
+      const chronologicalAsc = [...battles].sort(
+        (a, b) => a.effectiveDateMs - b.effectiveDateMs
+      );
+
+      for (const battle of chronologicalAsc) {
+        buckets.add(toContribBucket(battle.outcome));
+        if (typeof battle.yearInt === "number" && battle.yearInt > 0) {
+          const list = byYear.get(battle.yearInt) || [];
+          list.push(battle);
+          byYear.set(battle.yearInt, list);
+        } else {
+          undated.push(battle);
+        }
+      }
+
+      const yearsList =
+        activityByYear.length > 0
+          ? activityByYear.map((a) => a.year)
+          : Array.from(byYear.keys()).sort((a, b) => a - b);
+
+      const groups: YearColumnGroup[] = yearsList.map((y) => {
+        const yearBattles = byYear.get(y) || [];
+        return {
+          key: String(y),
+          year: y,
+          shortLabel: String(y).slice(-2),
+          battles: yearBattles,
+          subColumns: chunkIntoColumns(yearBattles, 5),
+        };
       });
-    }
 
-    const peak = groups.reduce<{ year: number; count: number } | null>(
-      (best, g) => {
-        if (g.year === null || g.battles.length === 0) return best;
-        if (!best || g.battles.length > best.count) {
-          return { year: g.year, count: g.battles.length };
-        }
-        if (g.battles.length === best.count && g.year > best.year) {
-          return { year: g.year, count: g.battles.length };
-        }
-        return best;
-      },
-      null
-    );
+      if (undated.length > 0) {
+        groups.push({
+          key: "undated",
+          year: null,
+          shortLabel: "—",
+          battles: undated,
+          subColumns: chunkIntoColumns(undated, 5),
+        });
+      }
 
-    return {
-      yearGroups: groups,
-      presentBuckets: buckets,
-      peakYearEntry: peak,
-    };
-  }, [battles, activityByYear]);
+      const peak = groups.reduce<{ year: number; count: number } | null>(
+        (best, g) => {
+          if (g.year === null || g.battles.length === 0) return best;
+          if (!best || g.battles.length > best.count) {
+            return { year: g.year, count: g.battles.length };
+          }
+          if (g.battles.length === best.count && g.year > best.year) {
+            return { year: g.year, count: g.battles.length };
+          }
+          return best;
+        },
+        null
+      );
+
+      const spanLabel =
+        yearsList.length >= 2
+          ? `${yearsList[0]}–${yearsList[yearsList.length - 1]}`
+          : yearsList.length === 1
+            ? String(yearsList[0])
+            : null;
+
+      return {
+        chronologicalBattles: chronologicalAsc,
+        yearGroups: groups,
+        presentBuckets: buckets,
+        peakYearEntry: peak,
+        yearSpanLabel: spanLabel,
+      };
+    }, [battles, activityByYear]);
 
   if (battles.length === 0) return null;
 
-  const visibleLegend = LEGEND_ORDER.filter(
-    (bucket) =>
-      OUTCOME_STYLES[bucket].alwaysInLegend || presentBuckets.has(bucket)
+  const visibleLegend = LEGEND_ORDER.filter((bucket) =>
+    presentBuckets.has(bucket)
   );
+
+  const squareTransition = prefersReducedMotion
+    ? { duration: 0 }
+    : {
+        layout: {
+          type: "spring" as const,
+          stiffness: 520,
+          damping: 40,
+          mass: 0.7,
+        },
+      };
+
+  const renderBattleSquare = (battle: EmceeBattleItem) => {
+    const bucket = toContribBucket(battle.outcome);
+    const style = OUTCOME_STYLES[bucket];
+    const isDimmed =
+      highlightedBucket !== null && highlightedBucket !== bucket;
+
+    const outcomeLabel =
+      battle.outcome === "unofficial"
+        ? "Unofficial"
+        : battle.scoreLabel &&
+            (battle.outcome === "win" ||
+              battle.outcome === "loss" ||
+              battle.outcome === "draw")
+          ? `${style.label} ${battle.scoreLabel}`
+          : style.label;
+
+    return (
+      <motion.div
+        key={battle.id}
+        layout="position"
+        layoutId={`contrib-sq-${battle.id}`}
+        transition={squareTransition}
+        className="w-[18px] h-[18px] shrink-0"
+      >
+        <BattleSquareTooltip battle={battle}>
+          <Link
+            href={`/battle/${battle.slug}`}
+            data-testid="contrib-battle-square"
+            data-outcome={battle.outcome}
+            aria-label={`${battle.matchupLabel} — ${outcomeLabel}`}
+            className={cn(
+              "block w-[18px] h-[18px] rounded-none transition-[opacity,transform,box-shadow] duration-150 hover:ring-1 hover:ring-white/85 hover:scale-110 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white",
+              style.squareClass,
+              isDimmed && "opacity-20"
+            )}
+          />
+        </BattleSquareTooltip>
+      </motion.div>
+    );
+  };
 
   return (
     <section
       data-testid="emcee-battle-contrib-grid"
-      className="flex flex-col gap-4 bg-card/50 border border-border/40 p-5 rounded-none"
+      data-layout-mode={viewMode}
+      className="flex flex-col gap-3.5"
     >
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-          Battle Activity
-        </h2>
-        {peakYearEntry && yearGroups.length >= 2 && (
-          <span className="text-[10px] font-mono text-muted-foreground/75 tabular-nums">
-            Peak: {peakYearEntry.year} · {peakYearEntry.count}{" "}
-            {peakYearEntry.count === 1 ? "battle" : "battles"}
-          </span>
-        )}
+      {/* Minimal Header + By Year / Grid Toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-baseline gap-3">
+          <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+            Battle Activity
+          </h2>
+          {viewMode === "year" && peakYearEntry && yearGroups.length >= 2 && (
+            <span className="text-[10px] font-mono text-muted-foreground/70 tabular-nums">
+              Peak {peakYearEntry.year} · {peakYearEntry.count}{" "}
+              {peakYearEntry.count === 1 ? "battle" : "battles"}
+            </span>
+          )}
+          {viewMode === "grid" && (
+            <span className="text-[10px] font-mono text-muted-foreground/70 tabular-nums">
+              {battles.length} {battles.length === 1 ? "battle" : "battles"}
+              {yearSpanLabel ? ` · ${yearSpanLabel}` : ""}
+            </span>
+          )}
+        </div>
+
+        {/* Sharp View Switcher: By Year vs Flat Grid */}
+        <div
+          role="group"
+          aria-label="Battle activity layout"
+          className="flex items-center gap-1.5"
+        >
+          <button
+            type="button"
+            onClick={() => handleViewModeChange("year")}
+            aria-pressed={viewMode === "year"}
+            aria-label="Group battles by year"
+            title="Group by year"
+            className={cn(
+              "p-1 transition-colors rounded-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              viewMode === "year"
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <ChartBarsSolid aria-hidden="true" />
+          </button>
+          <button
+            type="button"
+            onClick={() => handleViewModeChange("grid")}
+            aria-pressed={viewMode === "grid"}
+            aria-label="Arrange battles in grid"
+            title="Compact grid"
+            className={cn(
+              "p-1 transition-colors rounded-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+              viewMode === "grid"
+                ? "text-foreground"
+                : "text-muted-foreground hover:text-foreground"
+            )}
+          >
+            <LayoutGridSolid aria-hidden="true" />
+          </button>
+        </div>
       </div>
 
-      {/* GitHub-Style Year-Grouped Square Matrix */}
-      <ArchivePosterTooltipProvider delayDuration={60} skipDelayDuration={150}>
-        <div className="overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-          <div className="inline-flex items-end gap-2.5 sm:gap-3 min-w-full pt-1">
-            {yearGroups.map((group) => {
-              const isEmptyYear = group.battles.length === 0;
+      {/* Animated Pixel-Perfect Square Matrix */}
+      <BattleTooltipProvider delayDuration={60} skipDelayDuration={150}>
+        <LayoutGroup id="emcee-battle-contrib">
+          <motion.div
+            layout="size"
+            transition={
+              prefersReducedMotion
+                ? { duration: 0 }
+                : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
+            }
+            className="overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
+          >
+            {viewMode === "year" ? (
+              <div
+                data-testid="contrib-year-columns"
+                className="inline-flex items-end gap-[14px] min-w-full pt-1"
+              >
+                {yearGroups.map((group) => {
+                  const isEmptyYear = group.battles.length === 0;
 
-              return (
-                <div
-                  key={group.key}
-                  className="flex flex-col items-center gap-2 shrink-0"
-                >
-                  {isEmptyYear ? (
+                  return (
                     <div
-                      data-testid={`contrib-gap-year-${group.key}`}
-                      title={`${group.year}: 0 battles`}
-                      aria-label={`${group.year}: 0 battles`}
-                      className="w-[13px] h-[13px] sm:w-[14px] sm:h-[14px] bg-neutral-900/90 border border-neutral-800/70 rounded-none"
-                    />
-                  ) : (
-                    <div className="flex items-end gap-[3px]">
-                      {group.subColumns.map((col, colIdx) => (
-                        <div
-                          key={`${group.key}-c-${colIdx}`}
-                          className="flex flex-col-reverse gap-[3px]"
-                        >
-                          {col.map((battle) => {
-                            const bucket = toContribBucket(battle.outcome);
-                            const style = OUTCOME_STYLES[bucket];
-                            const isDimmed =
-                              highlightedBucket !== null &&
-                              highlightedBucket !== bucket;
-
-                            const outcomeDetail =
-                              battle.outcome === "unofficial"
-                                ? "Unofficial"
-                                : battle.scoreLabel &&
-                                    (battle.outcome === "win" ||
-                                      battle.outcome === "loss" ||
-                                      battle.outcome === "draw")
-                                  ? `${style.label} ${battle.scoreLabel}`
-                                  : style.label;
-
-                            const contextSuffix = [
-                              battle.eventName,
-                              battle.effectiveDate
-                                ? formatDate(battle.effectiveDate)
-                                : battle.yearInt
-                                  ? String(battle.yearInt)
-                                  : null,
-                            ]
-                              .filter(Boolean)
-                              .join(" · ");
-
-                            return (
-                              <ArchivePosterTooltip
-                                key={battle.id}
-                                label={<MatchupText text={battle.matchupLabel} />}
-                                meta={
-                                  <span className="inline-flex items-center gap-1.5">
-                                    <span
-                                      className={cn(
-                                        "font-semibold",
-                                        style.tooltipMetaClass
-                                      )}
-                                    >
-                                      {outcomeDetail}
-                                    </span>
-                                    {contextSuffix && (
-                                      <span className="text-neutral-400">
-                                        · {contextSuffix}
-                                      </span>
-                                    )}
-                                  </span>
-                                }
-                              >
-                                <Link
-                                  href={`/battle/${battle.slug}`}
-                                  data-testid="contrib-battle-square"
-                                  data-outcome={battle.outcome}
-                                  aria-label={`${battle.matchupLabel} — ${outcomeDetail}`}
-                                  className={cn(
-                                    "block w-[13px] h-[13px] sm:w-[14px] sm:h-[14px] rounded-none transition-all duration-150 hover:ring-1 hover:ring-white/80 hover:scale-110 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white",
-                                    style.squareClass,
-                                    isDimmed && "opacity-20"
-                                  )}
-                                />
-                              </ArchivePosterTooltip>
-                            );
-                          })}
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {/* Year Axis Label */}
-                  {group.year !== null && !isEmptyYear ? (
-                    <button
-                      type="button"
-                      onClick={() => onSelectYear(String(group.year))}
-                      aria-label={`Filter battles in ${group.year} (${group.battles.length} ${group.battles.length === 1 ? "battle" : "battles"})`}
-                      title={`Filter Battles to ${group.year}`}
-                      className="text-[10px] font-mono tabular-nums text-muted-foreground hover:text-foreground transition-colors leading-none"
+                      key={group.key}
+                      className="flex flex-col items-center gap-2 shrink-0"
                     >
-                      {group.shortLabel}
-                    </button>
-                  ) : (
-                    <span className="text-[10px] font-mono tabular-nums text-neutral-600 leading-none select-none">
-                      {group.shortLabel}
-                    </span>
-                  )}
-                </div>
-              );
-            })}
-          </div>
-        </div>
-      </ArchivePosterTooltipProvider>
+                      {isEmptyYear ? (
+                        <div
+                          data-testid={`contrib-gap-year-${group.key}`}
+                          title={`${group.year}: 0 battles`}
+                          aria-label={`${group.year}: 0 battles`}
+                          className="w-[18px] h-[18px]"
+                        />
+                      ) : (
+                        <div className="flex items-end gap-[4px]">
+                          {group.subColumns.map((col, colIdx) => (
+                            <div
+                              key={`${group.key}-c-${colIdx}`}
+                              className="flex flex-col-reverse gap-[4px]"
+                            >
+                              {col.map(renderBattleSquare)}
+                            </div>
+                          ))}
+                        </div>
+                      )}
 
-      {/* Interactive GitHub-Style Outcome Legend */}
-      <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-border/30">
-        <span className="text-[10px] text-muted-foreground/65">
-          Each square represents a battle · Click to open
+                      {/* Year Axis Label */}
+                      {group.year !== null && !isEmptyYear ? (
+                        <motion.button
+                          type="button"
+                          initial={prefersReducedMotion ? false : { opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ duration: 0.14 }}
+                          onClick={() => onSelectYear(String(group.year))}
+                          aria-label={`Filter battles in ${group.year} (${group.battles.length} ${group.battles.length === 1 ? "battle" : "battles"})`}
+                          title={`Filter Battles to ${group.year}`}
+                          className="text-[10px] font-mono tabular-nums text-muted-foreground hover:text-foreground transition-colors leading-none"
+                        >
+                          {group.shortLabel}
+                        </motion.button>
+                      ) : (
+                        <motion.span
+                          initial={prefersReducedMotion ? false : { opacity: 0 }}
+                          animate={{ opacity: 1 }}
+                          transition={{ duration: 0.14 }}
+                          className="text-[10px] font-mono tabular-nums text-neutral-600 leading-none select-none"
+                        >
+                          {group.shortLabel}
+                        </motion.span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <div
+                data-testid="contrib-flat-grid"
+                className="grid gap-[4px] pt-1"
+                style={{ gridTemplateColumns: "repeat(auto-fill, 18px)" }}
+              >
+                {chronologicalBattles.map(renderBattleSquare)}
+              </div>
+            )}
+          </motion.div>
+        </LayoutGroup>
+      </BattleTooltipProvider>
+
+      {/* Minimal Interactive Legend */}
+      <div className="flex flex-wrap items-center justify-between gap-3 pt-2.5 border-t border-border/25">
+        <span className="text-[10px] text-muted-foreground/60">
+          {viewMode === "year"
+            ? "Each square is a battle · Click year to filter"
+            : "Chronological · Oldest to newest"}
         </span>
 
         <div

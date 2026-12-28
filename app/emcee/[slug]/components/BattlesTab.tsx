@@ -177,14 +177,22 @@ function parseSavedViewMode(raw: string | null): EmceeBattleViewMode | null {
   return null;
 }
 
+function isTournamentFinalsBattle(battle: EmceeBattleItem): boolean {
+  const stage = battle.tournament?.stage?.trim();
+  if (!stage) return false;
+  return /^finals?$|^championship$/i.test(stage);
+}
+
 interface BattlesTabProps {
   battles: EmceeBattleItem[];
+  stageName?: string;
   initialYear?: string;
   onYearChange?: (year: string) => void;
 }
 
 export function BattlesTab({
   battles,
+  stageName,
   initialYear = "any",
   onYearChange,
 }: BattlesTabProps) {
@@ -496,13 +504,29 @@ export function BattlesTab({
                 fadeUnreleased && isUnreleased
                   ? "opacity-35 grayscale-[0.5] hover:opacity-100 transition-opacity duration-300"
                   : "";
+              const isFinalsWin =
+                Boolean(battle.tournament) &&
+                isTournamentFinalsBattle(battle) &&
+                battle.outcome === "win";
+              const isTournamentRow = Boolean(battle.tournament) && !isFinalsWin;
+              const rowAccent = isFinalsWin
+                ? "finals-win"
+                : isTournamentRow
+                  ? "tournament"
+                  : "default";
 
               return (
                 <Link
                   key={battle.id}
                   href={`/battle/${battle.slug}`}
+                  data-row-accent={rowAccent}
                   className={cn(
-                    "group flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 px-3.5 py-3 hover:bg-card/80 transition-colors",
+                    "group flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4 px-3.5 py-3 border-l-2 transition-colors",
+                    isFinalsWin
+                      ? "border-l-amber-400/80 bg-amber-500/[0.045] hover:bg-amber-500/[0.08]"
+                      : isTournamentRow
+                        ? "border-l-purple-400/60 bg-purple-500/[0.03] hover:bg-purple-500/[0.06]"
+                        : "border-l-transparent hover:bg-card/80",
                     fadeClass
                   )}
                 >
@@ -519,10 +543,19 @@ export function BattlesTab({
                           <OpponentMatchupText
                             opponentsLabel={battle.opponentsLabel}
                             teammatesLabel={battle.teammatesLabel}
+                            billedAs={battle.billedAs}
+                            primaryStageName={stageName}
                           />
                         </span>
                         {battle.tournament && (
-                          <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-400 shrink-0">
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1 text-[10px] font-semibold shrink-0",
+                              isFinalsWin
+                                ? "text-amber-400/90"
+                                : "text-purple-400/85"
+                            )}
+                          >
                             <Trophy
                               solid
                               aria-hidden="true"
