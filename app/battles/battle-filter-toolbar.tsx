@@ -614,7 +614,7 @@ export function BattleFilterToolbar({
 
             {/* Sort Dropdown */}
             <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
-              <span className="hidden sm:inline-block text-[11px] text-muted-foreground capitalize shrink-0 sm:-mr-1">
+              <span className="hidden sm:inline-block text-[11px] text-muted-foreground capitalize shrink-0 sm:mr-0.5">
                 Sort By
               </span>
               <DropdownMenu modal={false}>
@@ -646,15 +646,15 @@ export function BattleFilterToolbar({
                 <DropdownMenuContent
                   align="start"
                   sideOffset={0}
-                  className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none py-1 px-0 z-50 shadow-md"
+                  className="w-[var(--radix-dropdown-menu-trigger-width)] sm:w-auto min-w-[var(--radix-dropdown-menu-trigger-width)] whitespace-nowrap max-h-[300px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none py-1 px-0 z-50 shadow-md"
                 >
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Battle Date
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     asChild
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "date" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -678,7 +678,7 @@ export function BattleFilterToolbar({
                   <DropdownMenuItem
                     asChild
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "date" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -702,13 +702,13 @@ export function BattleFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     YouTube Upload
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     asChild
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "published" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -732,7 +732,7 @@ export function BattleFilterToolbar({
                   <DropdownMenuItem
                     asChild
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "published" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -756,13 +756,13 @@ export function BattleFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Battle Views
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     asChild
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "views" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -786,7 +786,7 @@ export function BattleFilterToolbar({
                   <DropdownMenuItem
                     asChild
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "views" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -835,6 +835,7 @@ export function BattleFilterToolbar({
                   <div className="flex items-center justify-between px-3 py-2.5 border-b border-border">
                     <span className="text-xs font-semibold text-foreground">Fade not yet uploaded</span>
                     <Switch
+                      size="sm"
                       checked={fadeUnreleased}
                       onCheckedChange={(checked) => {
                         startTransition(() => {
@@ -844,7 +845,6 @@ export function BattleFilterToolbar({
                           );
                         });
                       }}
-                      className="data-[state=checked]:bg-primary"
                     />
                   </div>
 
@@ -853,6 +853,7 @@ export function BattleFilterToolbar({
                       Use cover image if existing
                     </span>
                     <Switch
+                      size="sm"
                       checked={useCoverImage}
                       onCheckedChange={(checked) => {
                         startTransition(() => {
@@ -862,12 +863,11 @@ export function BattleFilterToolbar({
                           );
                         });
                       }}
-                      className="data-[state=checked]:bg-primary"
                     />
                   </div>
 
                   <div className="flex flex-col bg-muted/40 pb-1 pt-1">
-                    <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                    <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                       Content Filters
                     </DropdownMenuLabel>
 

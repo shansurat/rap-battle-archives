@@ -382,7 +382,7 @@ export function EmceeFilterToolbar({
 
             {/* Sort Dropdown */}
             <div className="flex flex-col sm:flex-row sm:items-center w-full sm:w-auto">
-              <span className="hidden sm:inline-block text-[11px] text-muted-foreground capitalize shrink-0 sm:-mr-1">
+              <span className="hidden sm:inline-block text-[11px] text-muted-foreground capitalize shrink-0 sm:mr-0.5">
                 Sort By
               </span>
               <DropdownMenu modal={false}>
@@ -444,14 +444,14 @@ export function EmceeFilterToolbar({
                 <DropdownMenuContent
                   align="start"
                   sideOffset={0}
-                  className="w-full sm:w-auto min-w-[130px] whitespace-nowrap max-h-[450px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none py-1 px-0 z-50 shadow-md"
+                  className="w-[var(--radix-dropdown-menu-trigger-width)] sm:w-auto min-w-[var(--radix-dropdown-menu-trigger-width)] whitespace-nowrap max-h-[450px] overflow-y-auto [&::-webkit-scrollbar]:hidden [-ms-overflow-style:none] [scrollbar-width:none] bg-popover text-popover-foreground border border-border rounded-none py-1 px-0 z-50 shadow-md"
                 >
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Name
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "name" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -474,7 +474,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "name" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -498,12 +498,12 @@ export function EmceeFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Battles
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "battles" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -526,7 +526,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "battles" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -550,12 +550,12 @@ export function EmceeFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Tournaments Joined
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "tournaments" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -578,7 +578,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "tournaments" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -602,12 +602,12 @@ export function EmceeFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Tournaments Won
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "tournaments-won" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -630,7 +630,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "tournaments-won" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -654,12 +654,12 @@ export function EmceeFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Win Rate
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "win-rate" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -682,7 +682,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "win-rate" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -706,12 +706,12 @@ export function EmceeFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Win-Loss Record
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "win-loss" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -734,7 +734,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "win-loss" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -758,12 +758,12 @@ export function EmceeFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Total Wins
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "wins" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -786,7 +786,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "wins" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -810,12 +810,12 @@ export function EmceeFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Total Losses
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "losses" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -838,7 +838,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "losses" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -862,12 +862,12 @@ export function EmceeFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Total Views
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "views" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -890,7 +890,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "views" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -914,12 +914,12 @@ export function EmceeFilterToolbar({
 
                   <DropdownMenuSeparator className="bg-border my-1" />
 
-                  <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                  <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                     Recently Published
                   </DropdownMenuLabel>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "published" && sortOrder === "desc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -942,7 +942,7 @@ export function EmceeFilterToolbar({
                   </DropdownMenuItem>
                   <DropdownMenuItem
                     className={cn(
-                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-3 relative transition-colors text-xs",
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
                       sortBy === "published" && sortOrder === "asc"
                         ? "text-foreground font-bold bg-accent"
                         : "text-muted-foreground"
@@ -991,6 +991,7 @@ export function EmceeFilterToolbar({
                   <div className="flex items-center justify-between px-3 py-2.5 border-b border-border">
                     <span className="text-xs font-semibold text-foreground">Show win/loss record</span>
                     <Switch
+                      size="sm"
                       checked={showWinLoss}
                       onCheckedChange={(checked) => {
                         startTransition(() => {
@@ -1000,7 +1001,6 @@ export function EmceeFilterToolbar({
                           );
                         });
                       }}
-                      className="data-[state=checked]:bg-primary"
                     />
                   </div>
 
@@ -1008,6 +1008,7 @@ export function EmceeFilterToolbar({
                     <div className="flex items-center justify-between px-3 py-2.5 border-b border-border">
                       <span className="text-xs font-semibold text-foreground">1v1 battles only</span>
                       <Switch
+                        size="sm"
                         checked={soloWinLoss}
                         onCheckedChange={(checked) => {
                           startTransition(() => {
@@ -1017,13 +1018,12 @@ export function EmceeFilterToolbar({
                             );
                           });
                         }}
-                        className="data-[state=checked]:bg-primary"
                       />
                     </div>
                   )}
 
                   <div className="flex flex-col bg-muted/40 pb-1 pt-1">
-                    <DropdownMenuLabel className="px-3 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
+                    <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                       Content Filters
                     </DropdownMenuLabel>
 
