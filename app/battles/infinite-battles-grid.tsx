@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArchiveEmptyState,
+  ArchivePosterTooltipProvider,
   ArchiveResultsRegion,
   ArchiveScrollFooter,
 } from "@/components/archive";
@@ -363,19 +364,23 @@ export function InfiniteBattlesGrid({
           </h3>
         )}
         {viewMode === "poster" ? (
-          <div
-            data-testid="battles-grid-container"
-            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start"
-          >
-            {cards}
-          </div>
+          <ArchivePosterTooltipProvider>
+            <div
+              data-testid="battles-grid-container"
+              className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start"
+            >
+              {cards}
+            </div>
+          </ArchivePosterTooltipProvider>
         ) : viewMode === "poster-grid" ? (
-          <div
-            data-testid="battles-grid-container"
-            className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2 sm:gap-3 items-start"
-          >
-            {cards}
-          </div>
+          <ArchivePosterTooltipProvider>
+            <div
+              data-testid="battles-grid-container"
+              className="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 xl:grid-cols-8 gap-2 sm:gap-3 items-start"
+            >
+              {cards}
+            </div>
+          </ArchivePosterTooltipProvider>
         ) : viewMode === "grid" ? (
           <div
             data-testid="battles-grid-container"

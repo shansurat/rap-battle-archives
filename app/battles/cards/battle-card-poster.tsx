@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { ArchivePosterTooltip } from "@/components/archive";
 import { cn } from "@/lib/utils";
 import { groupParticipantsByTeam } from "./battle-card-shared";
 
@@ -60,11 +61,15 @@ export function BattleCardPoster({
   })();
 
   return (
-    <Link
-      href={`/battle/${battle.slug}`}
-      title={battle.title}
-      className="block group h-full"
+    <ArchivePosterTooltip
+      label={battle.title}
+      meta={battle.yearInt ? String(battle.yearInt) : null}
     >
+      <Link
+        href={`/battle/${battle.slug}`}
+        aria-label={battle.title}
+        className="block group h-full"
+      >
       <article
         className={cn(
           "group relative w-full aspect-[4/5] flex flex-col bg-neutral-900 border rounded-none overflow-hidden transition-all duration-300 transform-gpu",
@@ -120,6 +125,7 @@ export function BattleCardPoster({
           )}
         />
       </article>
-    </Link>
+      </Link>
+    </ArchivePosterTooltip>
   );
 }

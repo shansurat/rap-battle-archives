@@ -442,4 +442,30 @@ describe("EventCardPoster", () => {
     expect(screen.getByText("Ahon 15")).toBeInTheDocument();
     expect(screen.getByText("2024")).toBeInTheDocument();
   });
+
+  it("shows the Pulso tooltip with event name and smart date label on focus without native title attribute", async () => {
+    render(
+      <EventCardPoster
+        event={{
+          ...baseEvent,
+          eventName: "Himakasan 2",
+          date: "2026-10-25",
+          endDate: "2026-10-31",
+          eventDates: ["2026-10-25", "2026-10-31"],
+          yearInt: 2026,
+        }}
+        nowMs={NOW}
+      />
+    );
+
+    const link = screen.getByRole("link", { name: "Himakasan 2" });
+    expect(link).not.toHaveAttribute("title");
+    expect(link).toHaveAttribute("data-testid", "event-poster-frame");
+
+    fireEvent.focus(link);
+    const tooltip = await screen.findByTestId("poster-pulso-tooltip");
+    expect(tooltip.textContent).toContain("Himakasan 2");
+    expect(tooltip.textContent).toContain("Oct 25 & 31, 2026");
+    expect(screen.getByTestId("poster-tooltip-caret")).toBeInTheDocument();
+  });
 });

@@ -3,9 +3,11 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { ArchivePosterTooltip } from "@/components/archive";
 import { cn } from "@/lib/utils";
 import { formatOrganizersLabel } from "@/lib/utils/event-organizers";
 import type { MappedEvent } from "./data";
+import { formatEventDates } from "./event-card-compact";
 
 type PosterFitMode = "wide" | "tall" | "cover";
 
@@ -58,47 +60,52 @@ export function EventCardPoster({
       ? "ring-purple-500/15 group-hover:ring-purple-400/30"
       : "ring-white/5 group-hover:ring-white/20";
 
-  return (
-    <Link
-      href={`/event/${event.slug}`}
-      title={event.eventName}
-      className="block group h-full"
-    >
-      <article className="relative w-full aspect-[4/5] flex flex-col bg-background rounded-none overflow-hidden transform-gpu">
-        {hasPoster && event.posterUrl ? (
-          <>
-            {/* Ambient saturated poster backdrop + edge vignette (hidden once near-4:5 snaps to full cover) */}
-            {fitMode !== "cover" && (
-              <>
-                <Image
-                  src={event.posterUrl}
-                  alt=""
-                  aria-hidden="true"
-                  data-testid="event-poster-backdrop"
-                  fill
-                  sizes={posterSizes}
-                  className="object-cover scale-125 blur-2xl saturate-150 brightness-[0.3] pointer-events-none select-none"
-                />
-                <div
-                  aria-hidden="true"
-                  data-testid="event-poster-vignette"
-                  className={cn(
-                    "absolute inset-0 pointer-events-none",
-                    fitMode === "tall"
-                      ? "bg-gradient-to-r from-background via-background/15 to-background"
-                      : "bg-gradient-to-b from-background via-background/15 to-background"
-                  )}
-                />
-              </>
-            )}
+  const dateLabel = formatEventDates(
+    event.eventDates,
+    event.date,
+    event.endDate,
+    event.yearInt
+  );
 
-            {/* Main poster frame: holds border, hover border, inner ring, and hover brightness strictly on the poster itself */}
-            {fitMode === "cover" ? (
+  return (
+    <article className="relative w-full aspect-[4/5] flex flex-col bg-background rounded-none overflow-hidden transform-gpu">
+      {hasPoster && event.posterUrl ? (
+        <>
+          {/* Ambient saturated poster backdrop + edge vignette (hidden once near-4:5 snaps to full cover) */}
+          {fitMode !== "cover" && (
+            <>
+              <Image
+                src={event.posterUrl}
+                alt=""
+                aria-hidden="true"
+                data-testid="event-poster-backdrop"
+                fill
+                sizes={posterSizes}
+                className="object-cover scale-125 blur-2xl saturate-150 brightness-[0.3] pointer-events-none select-none"
+              />
               <div
+                aria-hidden="true"
+                data-testid="event-poster-vignette"
+                className={cn(
+                  "absolute inset-0 pointer-events-none",
+                  fitMode === "tall"
+                    ? "bg-gradient-to-r from-background via-background/15 to-background"
+                    : "bg-gradient-to-b from-background via-background/15 to-background"
+                )}
+              />
+            </>
+          )}
+
+          {/* Main poster link + Pulso tooltip anchored strictly to the actual poster bounds */}
+          {fitMode === "cover" ? (
+            <ArchivePosterTooltip label={event.eventName} meta={dateLabel}>
+              <Link
+                href={`/event/${event.slug}`}
+                aria-label={event.eventName}
                 data-testid="event-poster-frame"
                 data-fit-mode="cover"
                 className={cn(
-                  "relative z-10 w-full h-full border rounded-none overflow-hidden transition-colors duration-300",
+                  "group relative z-10 block w-full h-full border rounded-none overflow-hidden transition-colors duration-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70",
                   posterBorderClass
                 )}
               >
@@ -117,14 +124,18 @@ export function EventCardPoster({
                     posterRingClass
                   )}
                 />
-              </div>
-            ) : (
-              <div className="absolute inset-0 z-10 flex items-center justify-center">
-                <div
+              </Link>
+            </ArchivePosterTooltip>
+          ) : (
+            <div className="absolute inset-0 z-10 flex items-center justify-center">
+              <ArchivePosterTooltip label={event.eventName} meta={dateLabel}>
+                <Link
+                  href={`/event/${event.slug}`}
+                  aria-label={event.eventName}
                   data-testid="event-poster-frame"
                   data-fit-mode={fitMode}
                   className={cn(
-                    "relative border rounded-none overflow-hidden transition-colors duration-300 shadow-[0_10px_24px_rgba(0,0,0,0.85)]",
+                    "group relative block border rounded-none overflow-hidden transition-colors duration-300 shadow-[0_10px_24px_rgba(0,0,0,0.85)] focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70",
                     fitMode === "tall" ? "h-full" : "w-full",
                     posterBorderClass
                   )}
@@ -148,15 +159,19 @@ export function EventCardPoster({
                       posterRingClass
                     )}
                   />
-                </div>
-              </div>
-            )}
-          </>
-        ) : (
-          <div
+                </Link>
+              </ArchivePosterTooltip>
+            </div>
+          )}
+        </>
+      ) : (
+        <ArchivePosterTooltip label={event.eventName} meta={dateLabel}>
+          <Link
+            href={`/event/${event.slug}`}
+            aria-label={event.eventName}
             data-testid="event-poster-fallback"
             className={cn(
-              "relative w-full h-full flex flex-col items-center justify-center text-center bg-black border rounded-none transition-colors duration-300",
+              "group relative w-full h-full flex flex-col items-center justify-center text-center bg-black border rounded-none transition-colors duration-300 focus-visible:outline focus-visible:outline-1 focus-visible:outline-white/70",
               posterBorderClass,
               dense ? "p-2" : "p-3"
             )}
@@ -207,9 +222,9 @@ export function EventCardPoster({
                 posterRingClass
               )}
             />
-          </div>
-        )}
-      </article>
-    </Link>
+          </Link>
+        </ArchivePosterTooltip>
+      )}
+    </article>
   );
 }

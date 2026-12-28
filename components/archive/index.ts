@@ -36,6 +36,11 @@ export {
   type ArchiveEmptyStateProps,
 } from "./archive-grid-chrome";
 export {
+  ArchivePosterTooltip,
+  ArchivePosterTooltipProvider,
+  type ArchivePosterTooltipProps,
+} from "./archive-poster-tooltip";
+export {
   ArchiveBrowserSkeleton,
   BattlesFeaturedCardsSkeleton,
   EmceesFeaturedCardsSkeleton,

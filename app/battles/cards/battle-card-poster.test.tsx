@@ -1,5 +1,15 @@
-import { render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+
+beforeAll(() => {
+  if (typeof globalThis.ResizeObserver === "undefined") {
+    globalThis.ResizeObserver = class ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+});
 
 vi.mock("next/image", () => ({
   default: ({
@@ -42,7 +52,7 @@ const baseParticipants = [
 ];
 
 describe("BattleCardPoster", () => {
-  it("renders standard poster image with 5-column responsive sizes, link title, and tournament purple border", () => {
+  it("renders standard poster image with 5-column responsive sizes, aria-label (no native title), Pulso tooltip on focus, and tournament purple border", async () => {
     const { container } = render(
       <BattleCardPoster
         battle={{
@@ -59,7 +69,14 @@ describe("BattleCardPoster", () => {
 
     const link = screen.getByRole("link");
     expect(link).toHaveAttribute("href", "/battle/gl-vs-vitrum");
-    expect(link).toHaveAttribute("title", "GL vs Vitrum");
+    expect(link).toHaveAttribute("aria-label", "GL vs Vitrum");
+    expect(link).not.toHaveAttribute("title");
+
+    fireEvent.focus(link);
+    const tooltip = await screen.findByTestId("poster-pulso-tooltip");
+    expect(tooltip.textContent).toContain("GL vs Vitrum");
+    expect(tooltip.textContent).toContain("2024");
+    expect(screen.getByTestId("poster-tooltip-caret")).toBeInTheDocument();
 
     const img = screen.getByAltText("GL vs Vitrum");
     expect(img).toHaveAttribute("src", "https://cdn.test/poster.jpg");
