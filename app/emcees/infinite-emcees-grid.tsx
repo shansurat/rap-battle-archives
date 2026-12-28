@@ -377,12 +377,14 @@ export function InfiniteEmceesGrid({
                   key={emcee.id}
                   emcee={emcee}
                   showWinLoss={localShowWinLoss}
+                  sortBy={sortBy}
                 />
               ) : (
                 <EmceeCardCompact
                   key={emcee.id}
                   emcee={emcee}
                   showWinLoss={localShowWinLoss}
+                  sortBy={sortBy}
                 />
               );
             })}

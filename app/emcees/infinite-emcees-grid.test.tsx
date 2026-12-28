@@ -156,9 +156,13 @@ describe("InfiniteEmceesGrid", () => {
       />
     );
 
-    // Default shows battle count (15), not wins (12)
-    expect(screen.getByTitle("Battles")).toHaveTextContent("15");
-    expect(screen.queryByTitle("Wins")).not.toBeInTheDocument();
+    // Default shows battle count (15 battles), not win/loss record (12W–3L)
+    expect(screen.getByTestId("emcee-metadata-row").textContent).toContain(
+      "15 battles"
+    );
+    expect(screen.getByTestId("emcee-metadata-row").textContent).not.toContain(
+      "12W–3L"
+    );
 
     const filtersTrigger = screen.getByText("Filters").closest('[role="button"]')!;
     fireEvent.pointerDown(filtersTrigger, { button: 0, ctrlKey: false });
@@ -169,24 +173,27 @@ describe("InfiniteEmceesGrid", () => {
     });
     fireEvent.click(winLossSwitch);
 
-    expect(screen.getByTitle("Wins")).toHaveTextContent("12");
-    expect(screen.getByTitle("Losses")).toHaveTextContent("3");
+    expect(screen.getByTestId("emcee-metadata-row").textContent).toContain(
+      "12W–3L"
+    );
     expect(window.localStorage.getItem("emcees.showWinLoss")).toBe("true");
     expect(pushMock).not.toHaveBeenCalled();
 
-    // Turning on 1v1 battles only switches wins/losses to 10/2 instantaneously without router.push
+    // Turning on 1v1 battles only switches record to 10W–2L instantaneously without router.push
     const soloSwitch = await screen.findByRole("switch", {
       name: /1v1 battles only/i,
     });
     fireEvent.click(soloSwitch);
-    expect(screen.getByTitle("Wins")).toHaveTextContent("10");
-    expect(screen.getByTitle("Losses")).toHaveTextContent("2");
+    expect(screen.getByTestId("emcee-metadata-row").textContent).toContain(
+      "10W–2L"
+    );
     expect(pushMock).not.toHaveBeenCalled();
 
-    // Turning off 1v1 battles only restores overall 12/3 cleanly
+    // Turning off 1v1 battles only restores overall 12W–3L cleanly
     fireEvent.click(soloSwitch);
-    expect(screen.getByTitle("Wins")).toHaveTextContent("12");
-    expect(screen.getByTitle("Losses")).toHaveTextContent("3");
+    expect(screen.getByTestId("emcee-metadata-row").textContent).toContain(
+      "12W–3L"
+    );
   });
 
   it("forwards all content filters and soloWinLoss to loadMoreEmcees and renders text-only infinite scroll footer", async () => {

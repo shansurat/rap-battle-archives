@@ -58,17 +58,13 @@ function PortraitCardSkeleton({ testId }: { testId: string }) {
   return (
     <div
       data-testid={testId}
-      className="relative aspect-[4/5] w-full bg-neutral-950 border border-border rounded-none overflow-hidden"
+      className="relative aspect-[4/5] w-full bg-neutral-950 border border-neutral-900 rounded-none overflow-hidden"
     >
       <div className="absolute inset-0 bg-neutral-900/40 animate-pulse" />
-      <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/90 via-black/55 to-transparent pointer-events-none" />
-      <div className="absolute inset-x-0 bottom-0 p-4 sm:p-5 flex flex-col gap-2">
-        <Skeleton className="h-5 w-3/4 bg-neutral-800/90" />
-        <Skeleton className="h-2.5 w-1/2 bg-neutral-800/60" />
-        <div className="flex items-center gap-2 mt-0.5">
-          <Skeleton className="h-3 w-8 bg-neutral-800/70" />
-          <Skeleton className="h-3 w-10 bg-neutral-800/70" />
-        </div>
+      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none" />
+      <div className="absolute bottom-2.5 left-2.5 right-2.5 sm:bottom-3 sm:left-3 sm:right-3 flex flex-col gap-1.5">
+        <Skeleton className="h-4 w-3/5 bg-neutral-800/90" />
+        <Skeleton className="h-2.5 w-2/5 bg-neutral-800/60" />
       </div>
     </div>
   );
@@ -78,12 +74,13 @@ function SquareCardSkeleton({ testId }: { testId: string }) {
   return (
     <div
       data-testid={testId}
-      className="relative aspect-square w-full bg-neutral-950 border border-border rounded-none overflow-hidden"
+      className="relative aspect-square w-full bg-neutral-950 border border-neutral-900 rounded-none overflow-hidden"
     >
       <div className="absolute inset-0 bg-neutral-900/40 animate-pulse" />
-      <div className="absolute inset-x-0 bottom-0 p-2.5 flex flex-col gap-1.5">
-        <Skeleton className="h-3.5 w-3/4 bg-neutral-800/90" />
-        <Skeleton className="h-2.5 w-1/2 bg-neutral-800/60" />
+      <div className="absolute inset-x-0 bottom-0 h-1/2 bg-gradient-to-t from-black/90 via-black/45 to-transparent pointer-events-none" />
+      <div className="absolute bottom-2 left-2 right-2 flex flex-col gap-1.5">
+        <Skeleton className="h-3.5 w-3/5 bg-neutral-800/90" />
+        <Skeleton className="h-2.5 w-2/5 bg-neutral-800/60" />
       </div>
     </div>
   );
