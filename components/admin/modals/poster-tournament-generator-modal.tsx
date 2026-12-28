@@ -248,7 +248,7 @@ export function PosterTournamentGeneratorModal(
                   setTournamentStatus={g.setTournamentStatus}
                   placements={g.placements}
                   setPlacements={g.setPlacements}
-                  setPlacementsModified={g.setPlacementsModified}
+                  onMarkPlacementsManuallyEdited={g.onMarkPlacementsManuallyEdited}
                   onSyncPlacementsFromFinals={g.handleSyncPlacementsFromFinals}
                   posterPreviewUrl={g.posterPreviewUrl}
                   onPosterSelect={g.handleFileSelect}

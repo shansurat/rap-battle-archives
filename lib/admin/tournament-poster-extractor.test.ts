@@ -4,10 +4,30 @@ import {
   normalizeBracketStage,
   normalizeTournamentExtraction,
 } from "./tournament-poster-extractor";
+import {
+  derivePlacementsFromResolvedMatchups,
+  deriveWinnerSideFromDbBattle,
+  type ResolvedTournamentMatchupItem,
+} from "./tournament-poster-service";
 
 describe("normalizeBracketStage", () => {
   it("normalizes common battle rap bracket labels to canonical stages", () => {
     expect(normalizeBracketStage("ELIMINATION", { bracketSize: 16 })).toBe(
+      "Round of 16"
+    );
+    expect(normalizeBracketStage("ROUND1", { bracketSize: 16 })).toBe(
+      "Round of 16"
+    );
+    expect(normalizeBracketStage("ROUND2", { bracketSize: 16 })).toBe(
+      "Quarterfinals"
+    );
+    expect(normalizeBracketStage("ROUND3", { bracketSize: 16 })).toBe(
+      "Semifinals"
+    );
+    expect(normalizeBracketStage("CHAMPIONSHIP", { bracketSize: 16 })).toBe(
+      "Finals"
+    );
+    expect(normalizeBracketStage("ROUND2", { bracketSize: 32 })).toBe(
       "Round of 16"
     );
     expect(normalizeBracketStage("Eliminations", { bracketSize: 32 })).toBe(
@@ -209,5 +229,173 @@ describe("normalizeTournamentExtraction", () => {
     expect(finals.winner_side).toBe("a");
     expect(result.champion_emcees).toEqual(["Loonie", "Abra"]);
     expect(result.runner_up_emcees).toEqual(["Shehyee", "Smugglaz"]);
+  });
+});
+
+describe("tournament placement derivation from DB battle winners", () => {
+  it("maps DB battle winners onto the correct staged side even when Side A/B order is swapped", () => {
+    const sides = [
+      {
+        team_side: "a",
+        label: "Side A",
+        participants: [
+          {
+            raw_name: "Keelan",
+            matched_emcee_id: "em-keelan",
+            matched_stage_name: "Keelan",
+            matched_slug: "keelan",
+            confidence: "high" as const,
+            score: 0,
+            suggestions: [],
+          },
+        ],
+      },
+      {
+        team_side: "b",
+        label: "Side B",
+        participants: [
+          {
+            raw_name: "Poison13",
+            matched_emcee_id: "em-poison13",
+            matched_stage_name: "Poison13",
+            matched_slug: "poison13",
+            confidence: "high" as const,
+            score: 0,
+            suggestions: [],
+          },
+        ],
+      },
+    ];
+
+    // In DB, Poison13 was Side A and won -> should map to staged Side B!
+    expect(
+      deriveWinnerSideFromDbBattle(
+        sides,
+        [
+          { emcee_id: "em-poison13", team_side: "a" },
+          { emcee_id: "em-keelan", team_side: "b" },
+        ],
+        ["a"]
+      )
+    ).toBe("b");
+
+    // Draw / Unjudged returns null
+    expect(
+      deriveWinnerSideFromDbBattle(
+        sides,
+        [
+          { emcee_id: "em-poison13", team_side: "a" },
+          { emcee_id: "em-keelan", team_side: "b" },
+        ],
+        ["Draw"]
+      )
+    ).toBeNull();
+  });
+
+  it("derives 1st (Champion), 2nd (Runner-Up), and 3rd Place placements from decided Finals and 3rd Place matchups", () => {
+    const matchups: ResolvedTournamentMatchupItem[] = [
+      {
+        temp_id: "tm-finals",
+        slot_key: "finals-1",
+        stage: "Finals",
+        round_index: 3,
+        match_number: 1,
+        bracket_side: "center",
+        feeds_into_slot_key: null,
+        name: "Keelan vs Poison13",
+        candidate_slug: "keelan-vs-poison13",
+        match_format: "1v1",
+        vocal_format: "a_cappella",
+        winner_side: "b",
+        is_tbd: false,
+        sides: [
+          {
+            team_side: "a",
+            label: "Side A",
+            participants: [
+              {
+                raw_name: "Keelan",
+                matched_emcee_id: "em-keelan",
+                matched_stage_name: "Keelan",
+                matched_slug: "keelan",
+                confidence: "high",
+                score: 0,
+                suggestions: [],
+              },
+            ],
+          },
+          {
+            team_side: "b",
+            label: "Side B",
+            participants: [
+              {
+                raw_name: "Poison13",
+                matched_emcee_id: "em-poison13",
+                matched_stage_name: "Poison13",
+                matched_slug: "poison13",
+                confidence: "high",
+                score: 0,
+                suggestions: [],
+              },
+            ],
+          },
+        ],
+        existing_candidates: [],
+      },
+      {
+        temp_id: "tm-3rd",
+        slot_key: "third-1",
+        stage: "3rd Place",
+        round_index: 3,
+        match_number: 2,
+        bracket_side: "center",
+        feeds_into_slot_key: null,
+        name: "Shehyee vs Manda Baliw",
+        candidate_slug: "shehyee-vs-manda-baliw",
+        match_format: "1v1",
+        vocal_format: "a_cappella",
+        winner_side: "a",
+        is_tbd: false,
+        sides: [
+          {
+            team_side: "a",
+            label: "Side A",
+            participants: [
+              {
+                raw_name: "Shehyee",
+                matched_emcee_id: "em-shehyee",
+                matched_stage_name: "Shehyee",
+                matched_slug: "shehyee",
+                confidence: "high",
+                score: 0,
+                suggestions: [],
+              },
+            ],
+          },
+          {
+            team_side: "b",
+            label: "Side B",
+            participants: [
+              {
+                raw_name: "Manda Baliw",
+                matched_emcee_id: "em-manda",
+                matched_stage_name: "Manda Baliw",
+                matched_slug: "manda-baliw",
+                confidence: "high",
+                score: 0,
+                suggestions: [],
+              },
+            ],
+          },
+        ],
+        existing_candidates: [],
+      },
+    ];
+
+    const placements = derivePlacementsFromResolvedMatchups(matchups);
+    expect(placements.map((p) => p.placement)).toEqual([1, 2, 3]);
+    expect(placements[0].participants[0].matched_emcee_id).toBe("em-poison13");
+    expect(placements[1].participants[0].matched_emcee_id).toBe("em-keelan");
+    expect(placements[2].participants[0].matched_emcee_id).toBe("em-shehyee");
   });
 });

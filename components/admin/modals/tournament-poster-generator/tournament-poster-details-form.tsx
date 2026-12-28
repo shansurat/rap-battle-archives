@@ -44,7 +44,7 @@ interface TournamentPosterDetailsFormProps {
   setTournamentStatus: (val: "published" | "draft" | "unlisted") => void;
   placements: StagedTournamentPlacement[];
   setPlacements: React.Dispatch<React.SetStateAction<StagedTournamentPlacement[]>>;
-  setPlacementsModified: (val: boolean) => void;
+  onMarkPlacementsManuallyEdited: () => void;
   onSyncPlacementsFromFinals: () => void;
   posterPreviewUrl: string | null;
   onPosterSelect: (file: File) => void;
@@ -101,7 +101,7 @@ export function TournamentPosterDetailsForm({
   setTournamentStatus,
   placements,
   setPlacements,
-  setPlacementsModified,
+  onMarkPlacementsManuallyEdited,
   onSyncPlacementsFromFinals,
   posterPreviewUrl,
   onPosterSelect,
@@ -136,7 +136,7 @@ export function TournamentPosterDetailsForm({
     let nextRank = 1;
     while (used.has(nextRank)) nextRank++;
     setPlacements((prev) => [...prev, { placement: nextRank, emcee_ids: [] }]);
-    setPlacementsModified(true);
+    onMarkPlacementsManuallyEdited();
   };
 
   return (
@@ -459,7 +459,7 @@ export function TournamentPosterDetailsForm({
                           ri === idx ? { ...row, placement: nextRank } : row
                         )
                       );
-                      setPlacementsModified(true);
+                      onMarkPlacementsManuallyEdited();
                     }}
                     className="w-16 h-8 rounded-none bg-neutral-950 border-neutral-800 text-xs font-mono text-center"
                   />
@@ -478,7 +478,7 @@ export function TournamentPosterDetailsForm({
                           ri === idx ? { ...row, emcee_ids: ids } : row
                         )
                       );
-                      setPlacementsModified(true);
+                      onMarkPlacementsManuallyEdited();
                     }}
                     placeholder="Select emcee(s)..."
                   />
@@ -488,7 +488,7 @@ export function TournamentPosterDetailsForm({
                   type="button"
                   onClick={() => {
                     setPlacements((prev) => prev.filter((_, ri) => ri !== idx));
-                    setPlacementsModified(true);
+                    onMarkPlacementsManuallyEdited();
                   }}
                   className="h-8 w-8 shrink-0 flex items-center justify-center border border-neutral-800 bg-neutral-950 text-neutral-400 hover:text-red-400 hover:border-red-800 transition-colors"
                   title="Remove placement"

@@ -119,19 +119,20 @@ export function useTournamentPosterGenerator({
   // Placements (1st Champion, 2nd Runner-Up, etc.)
   const [placements, setPlacements] = useState<StagedTournamentPlacement[]>([]);
   const [placementsModified, setPlacementsModified] = useState(false);
+  const [placementsManuallyEdited, setPlacementsManuallyEdited] = useState(false);
 
-  // Poster & Logo metadata
+  // Poster & Logo metadata (never pre-fill alt/caption; match Event from Poster)
   const [posterAlt, setPosterAlt] = useState("");
   const [posterCaption, setPosterCaption] = useState("");
-  const [posterCredit, setPosterCredit] = useState("Official League Promotion");
-  const [posterSourceUrl, setPosterSourceUrl] = useState("https://facebook.com");
+  const [posterCredit, setPosterCredit] = useState("");
+  const [posterSourceUrl, setPosterSourceUrl] = useState("");
 
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreviewUrl, setLogoPreviewUrl] = useState<string | null>(null);
   const [logoAlt, setLogoAlt] = useState("");
   const [logoCaption, setLogoCaption] = useState("");
-  const [logoCredit, setLogoCredit] = useState("Official League Promotion");
-  const [logoSourceUrl, setLogoSourceUrl] = useState("https://facebook.com");
+  const [logoCredit, setLogoCredit] = useState("");
+  const [logoSourceUrl, setLogoSourceUrl] = useState("");
 
   // ================= Matchups State =================
   const [matchups, setMatchups] = useState<StagedTournamentMatchup[]>([]);
@@ -142,6 +143,72 @@ export function useTournamentPosterGenerator({
       setSlug(slugify(tournamentName));
     }
   }, [tournamentName, isCustomSlug]);
+
+  // Auto-sync placements from decided Finals / 3rd Place battles unless manually edited
+  useEffect(() => {
+    if (placementsManuallyEdited || matchups.length === 0) return;
+
+    const derived: StagedTournamentPlacement[] = [];
+    const finals = matchups.find(
+      (m) =>
+        (m.tournament_stage || "").toLowerCase() === "finals" &&
+        m.action_mode !== "skip"
+    );
+    if (finals) {
+      const winners = Array.isArray(finals.winner) ? finals.winner : [];
+      const winSideKey = winners.find((w) => w === "a" || w === "b");
+      if (winSideKey) {
+        const winSide = finals.sides.find((s) => s.team_side === winSideKey);
+        const loseSide = finals.sides.find((s) => s.team_side !== winSideKey);
+        const champIds = (winSide?.participants || [])
+          .map((p) => p.emcee_id)
+          .filter(Boolean);
+        const runnerUpIds = (loseSide?.participants || [])
+          .map((p) => p.emcee_id)
+          .filter(Boolean);
+        if (champIds.length > 0) {
+          derived.push({ placement: 1, emcee_ids: champIds });
+        }
+        if (runnerUpIds.length > 0) {
+          derived.push({ placement: 2, emcee_ids: runnerUpIds });
+        }
+      }
+    }
+
+    const thirdPlace = matchups.find(
+      (m) =>
+        ((m.tournament_stage || "").toLowerCase().includes("3rd") ||
+          (m.tournament_stage || "").toLowerCase().includes("third")) &&
+        m.action_mode !== "skip"
+    );
+    if (thirdPlace) {
+      const winners = Array.isArray(thirdPlace.winner) ? thirdPlace.winner : [];
+      const winSideKey = winners.find((w) => w === "a" || w === "b");
+      if (winSideKey) {
+        const winSide = thirdPlace.sides.find((s) => s.team_side === winSideKey);
+        const thirdIds = (winSide?.participants || [])
+          .map((p) => p.emcee_id)
+          .filter(Boolean);
+        if (thirdIds.length > 0) {
+          derived.push({ placement: 3, emcee_ids: thirdIds });
+        }
+      }
+    }
+
+    if (derived.length === 0) return;
+
+    setPlacements((prev) => {
+      const prevSig = JSON.stringify(
+        prev.map((p) => [p.placement, p.emcee_ids])
+      );
+      const nextSig = JSON.stringify(
+        derived.map((p) => [p.placement, p.emcee_ids])
+      );
+      if (prevSig === nextSig) return prev;
+      return derived;
+    });
+    setPlacementsModified(true);
+  }, [matchups, placementsManuallyEdited]);
 
   // Cleanup temp files on unmount/tab close
   const flushTempPaths = useCallback((keepalive = false) => {
@@ -193,16 +260,17 @@ export function useTournamentPosterGenerator({
     setTournamentStatus("published");
     setPlacements([]);
     setPlacementsModified(false);
+    setPlacementsManuallyEdited(false);
     setPosterAlt("");
     setPosterCaption("");
-    setPosterCredit("Official League Promotion");
-    setPosterSourceUrl("https://facebook.com");
+    setPosterCredit("");
+    setPosterSourceUrl("");
     setLogoFile(null);
     setLogoPreviewUrl(null);
     setLogoAlt("");
     setLogoCaption("");
-    setLogoCredit("Official League Promotion");
-    setLogoSourceUrl("https://facebook.com");
+    setLogoCredit("");
+    setLogoSourceUrl("");
     setMatchups([]);
   }, [flushTempPaths, posterPreviewUrl, logoPreviewUrl]);
 
@@ -314,23 +382,23 @@ export function useTournamentPosterGenerator({
         setTournamentStatus("published");
       }
 
-      setPosterAlt(`${ext.tournament_name} Bracket Poster`);
-      setPosterCaption(ext.tournament_name);
-
       // Hydrate placements from extracted champion/runner-up (or existing tournament placements if none extracted)
+      setPlacementsManuallyEdited(false);
       if (data.resolvedPlacements.length > 0) {
         const mappedPlacements: StagedTournamentPlacement[] =
-          data.resolvedPlacements.map((rp) => ({
-            placement: rp.placement,
-            emcee_ids: rp.participants
-              .map((p) => p.matched_emcee_id || "")
-              .filter(Boolean),
-            raw_names: rp.participants.map(
-              (p) => p.matched_stage_name || p.raw_name
-            ),
-          }));
+          data.resolvedPlacements
+            .map((rp) => ({
+              placement: rp.placement,
+              emcee_ids: rp.participants
+                .map((p) => p.matched_emcee_id || "")
+                .filter(Boolean),
+              raw_names: rp.participants.map(
+                (p) => p.matched_stage_name || p.raw_name
+              ),
+            }))
+            .filter((p) => p.emcee_ids.length > 0);
         setPlacements(mappedPlacements);
-        setPlacementsModified(true);
+        setPlacementsModified(mappedPlacements.length > 0);
       } else if (autoLinkExisting && topExisting?.placements.length) {
         setPlacements(
           topExisting.placements.map((p) => ({
@@ -384,19 +452,22 @@ export function useTournamentPosterGenerator({
           sides: rm.sides.map((s) => ({
             team_side: s.team_side,
             label: s.label || `Side ${s.team_side.toUpperCase()}`,
-            participants: s.participants.map((p) => ({
-              raw_name: p.raw_name,
-              emcee_id: p.matched_emcee_id || "",
-              emcee_name: p.matched_stage_name || "",
-              is_guest: false,
-              guest_name: "",
-              billed_as: "",
-              representing_organization_id: null,
-              is_unofficial: false,
-              confidence: p.confidence,
-              score: p.score,
-              suggestions: p.suggestions || [],
-            })),
+            participants: s.participants.map((p) => {
+              const stageName = p.matched_stage_name || p.raw_name;
+              return {
+                raw_name: p.raw_name,
+                emcee_id: p.matched_emcee_id || "",
+                emcee_name: stageName,
+                is_guest: false,
+                guest_name: "",
+                billed_as: stageName,
+                representing_organization_id: null,
+                is_unofficial: false,
+                confidence: p.confidence,
+                score: p.score,
+                suggestions: p.suggestions || [],
+              };
+            }),
           })),
           action_mode: actionMode,
           existing_battle_id: shouldAutoLink && topCandidate ? topCandidate.id : null,
@@ -517,6 +588,7 @@ export function useTournamentPosterGenerator({
     }
     setPlacements(next);
     setPlacementsModified(true);
+    setPlacementsManuallyEdited(false);
     toast.success("Standings synced from Finals winner & runner-up.");
   };
 
@@ -729,6 +801,7 @@ export function useTournamentPosterGenerator({
                       ...p,
                       emcee_id: created.id,
                       emcee_name: created.stage_name,
+                      billed_as: created.stage_name,
                       confidence: "high" as const,
                       score: 0,
                     }
@@ -1133,17 +1206,17 @@ export function useTournamentPosterGenerator({
           ),
         })),
         poster_metadata: {
-          credit: posterCredit.trim() || "Official League Promotion",
-          source_url: posterSourceUrl.trim() || "https://facebook.com",
-          alt_text: posterAlt.trim() || `${tournamentName} Bracket Poster`,
-          caption: posterCaption.trim() || tournamentName.trim(),
+          credit: posterCredit.trim() || undefined,
+          source_url: posterSourceUrl.trim() || undefined,
+          alt_text: posterAlt.trim() || undefined,
+          caption: posterCaption.trim() || undefined,
         },
         logo_metadata: logoFile
           ? {
-              credit: logoCredit.trim() || "Official League Promotion",
-              source_url: logoSourceUrl.trim() || "https://facebook.com",
-              alt_text: logoAlt.trim() || `${tournamentName} Logo`,
-              caption: logoCaption.trim() || tournamentName.trim(),
+              credit: logoCredit.trim() || undefined,
+              source_url: logoSourceUrl.trim() || undefined,
+              alt_text: logoAlt.trim() || undefined,
+              caption: logoCaption.trim() || undefined,
             }
           : undefined,
       };
@@ -1221,6 +1294,10 @@ export function useTournamentPosterGenerator({
     placements,
     setPlacements,
     setPlacementsModified,
+    onMarkPlacementsManuallyEdited: () => {
+      setPlacementsModified(true);
+      setPlacementsManuallyEdited(true);
+    },
     handleSyncPlacementsFromFinals,
     // Media metadata
     posterAlt,

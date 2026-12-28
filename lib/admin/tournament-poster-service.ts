@@ -174,6 +174,85 @@ function slugify(text: string): string {
     .replace(/^-+|-+$/g, "");
 }
 
+export function deriveWinnerSideFromDbBattle(
+  sides: ResolvedMatchupSide[],
+  dbParticipants: Array<{ emcee_id?: string | null; team_side?: string | null }>,
+  dbWinners: string[]
+): "a" | "b" | null {
+  if (!Array.isArray(dbWinners) || dbWinners.length === 0) return null;
+  const normalizedWinners = new Set(
+    dbWinners
+      .map((w) => String(w || "").toLowerCase().trim())
+      .filter((w) => w && w !== "draw" && w !== "unjudged")
+  );
+  if (normalizedWinners.size === 0) return null;
+
+  const winningEmceeIds = new Set<string>();
+  for (const p of dbParticipants) {
+    const side = String(p.team_side || "").toLowerCase().trim();
+    if (p.emcee_id && normalizedWinners.has(side)) {
+      winningEmceeIds.add(p.emcee_id);
+    }
+  }
+  if (winningEmceeIds.size === 0) return null;
+
+  const sideA = sides.find((s) => s.team_side === "a") || sides[0];
+  const sideB = sides.find((s) => s.team_side === "b") || sides[1];
+  const sideAIds = (sideA?.participants || [])
+    .map((p) => p.matched_emcee_id)
+    .filter((id): id is string => Boolean(id));
+  const sideBIds = (sideB?.participants || [])
+    .map((p) => p.matched_emcee_id)
+    .filter((id): id is string => Boolean(id));
+
+  const aMatches =
+    sideAIds.length > 0 && sideAIds.every((id) => winningEmceeIds.has(id));
+  const bMatches =
+    sideBIds.length > 0 && sideBIds.every((id) => winningEmceeIds.has(id));
+
+  if (aMatches && !bMatches) return "a";
+  if (bMatches && !aMatches) return "b";
+  return null;
+}
+
+export function derivePlacementsFromResolvedMatchups(
+  matchups: ResolvedTournamentMatchupItem[]
+): ResolvedTournamentPlacementMatch[] {
+  const derived: ResolvedTournamentPlacementMatch[] = [];
+
+  const finals = matchups.find(
+    (m) => m.stage.toLowerCase() === "finals" && !m.is_tbd && m.winner_side
+  );
+  if (finals && finals.winner_side) {
+    const winSide = finals.sides.find((s) => s.team_side === finals.winner_side);
+    const loseSide = finals.sides.find((s) => s.team_side !== finals.winner_side);
+    if (winSide && winSide.participants.length > 0) {
+      derived.push({ placement: 1, participants: winSide.participants });
+    }
+    if (loseSide && loseSide.participants.length > 0) {
+      derived.push({ placement: 2, participants: loseSide.participants });
+    }
+  }
+
+  const thirdPlace = matchups.find(
+    (m) =>
+      (m.stage.toLowerCase().includes("3rd") ||
+        m.stage.toLowerCase().includes("third")) &&
+      !m.is_tbd &&
+      m.winner_side
+  );
+  if (thirdPlace && thirdPlace.winner_side) {
+    const winSide = thirdPlace.sides.find(
+      (s) => s.team_side === thirdPlace.winner_side
+    );
+    if (winSide && winSide.participants.length > 0) {
+      derived.push({ placement: 3, participants: winSide.participants });
+    }
+  }
+
+  return derived;
+}
+
 function groupPlacementRows(
   rows: Array<{ placement?: number | null; emcee_id?: string | null }> | null | undefined
 ): ExistingTournamentPlacementRef[] {
@@ -549,7 +628,7 @@ export async function analyzeTournamentPosterBuffer(params: {
   );
 
   let existingBattleMatches = 0;
-  const resolvedMatchups: ResolvedTournamentMatchupItem[] = draftMatchups.map((m) => {
+  const candidateResolvedMatchups: ResolvedTournamentMatchupItem[] = draftMatchups.map((m) => {
     const rawCandidates = existingMatchesMap.get(m.temp_id) || [];
     // Elevate candidates already linked to the matched existing tournament to the top
     const candidates = rawCandidates
@@ -590,10 +669,70 @@ export async function analyzeTournamentPosterBuffer(params: {
     };
   });
 
-  // Resolve extracted champion & runner-up placements
-  const resolvedPlacements: ResolvedTournamentPlacementMatch[] = [];
+  // Backfill undecided poster matchups (especially Finals!) from matched existing DB battles' winners
+  const undecidedMatchedBattleIds = Array.from(
+    new Set(
+      candidateResolvedMatchups
+        .filter((m) => !m.is_tbd && !m.winner_side)
+        .map((m) => {
+          const top = m.existing_candidates[0];
+          return top && top.confidence === "high" ? top.id : null;
+        })
+        .filter((id): id is string => Boolean(id))
+    )
+  );
+
+  const dbBattleWinnersMap = new Map<
+    string,
+    {
+      winner: string[];
+      participants: Array<{ emcee_id?: string | null; team_side?: string | null }>;
+    }
+  >();
+
+  if (undecidedMatchedBattleIds.length > 0) {
+    const { data: dbWinnerRows } = await supabase
+      .from("battles")
+      .select("id, winner, battle_participants(emcee_id, team_side)")
+      .in("id", undecidedMatchedBattleIds);
+
+    for (const row of (dbWinnerRows || []) as Array<{
+      id: string;
+      winner?: string[] | null;
+      battle_participants?: Array<{ emcee_id?: string | null; team_side?: string | null }> | null;
+    }>) {
+      const winnerArr = Array.isArray(row.winner) ? row.winner.filter(Boolean) : [];
+      if (winnerArr.length > 0) {
+        dbBattleWinnersMap.set(row.id, {
+          winner: winnerArr,
+          participants: Array.isArray(row.battle_participants)
+            ? row.battle_participants
+            : [],
+        });
+      }
+    }
+  }
+
+  const resolvedMatchups: ResolvedTournamentMatchupItem[] =
+    candidateResolvedMatchups.map((m) => {
+      if (m.winner_side || m.is_tbd) return m;
+      const top = m.existing_candidates[0];
+      if (!top || top.confidence !== "high") return m;
+      const dbInfo = dbBattleWinnersMap.get(top.id);
+      if (!dbInfo) return m;
+      const inferredSide = deriveWinnerSideFromDbBattle(
+        m.sides,
+        dbInfo.participants,
+        dbInfo.winner
+      );
+      return inferredSide ? { ...m, winner_side: inferredSide } : m;
+    });
+
+  // Resolve placements from explicit poster champion/runner-up AND decided Finals / 3rd Place matchups (including DB-backfilled winners)
+  const resolvedPlacementsByRank = new Map<number, ResolvedTournamentPlacementMatch>();
+
   if (extraction.champion_emcees.length > 0) {
-    resolvedPlacements.push({
+    resolvedPlacementsByRank.set(1, {
       placement: 1,
       participants: extraction.champion_emcees.map((name) =>
         matchEmcee(normalizeStageName(name), emceeMatcher)
@@ -601,13 +740,23 @@ export async function analyzeTournamentPosterBuffer(params: {
     });
   }
   if (extraction.runner_up_emcees.length > 0) {
-    resolvedPlacements.push({
+    resolvedPlacementsByRank.set(2, {
       placement: 2,
       participants: extraction.runner_up_emcees.map((name) =>
         matchEmcee(normalizeStageName(name), emceeMatcher)
       ),
     });
   }
+
+  for (const derived of derivePlacementsFromResolvedMatchups(resolvedMatchups)) {
+    if (!resolvedPlacementsByRank.has(derived.placement)) {
+      resolvedPlacementsByRank.set(derived.placement, derived);
+    }
+  }
+
+  const resolvedPlacements = Array.from(resolvedPlacementsByRank.values()).sort(
+    (a, b) => a.placement - b.placement
+  );
 
   return {
     extraction,
@@ -746,12 +895,10 @@ export async function saveBulkTournamentFromPoster(params: {
       storage_path: destPath,
       public_url: pubData.publicUrl,
       file_size_bytes: options.tempFile.sizeBytes || null,
-      alt_text:
-        options.metadata?.alt_text?.trim() ||
-        `${tournamentName} ${options.kind === "poster" ? "Bracket Poster" : "Logo"}`,
+      alt_text: options.metadata?.alt_text?.trim() || null,
       caption: options.metadata?.caption?.trim() || null,
-      credit: options.metadata?.credit?.trim() || "Official League Promotion",
-      source_url: options.metadata?.source_url?.trim() || "https://facebook.com",
+      credit: options.metadata?.credit?.trim() || null,
+      source_url: options.metadata?.source_url?.trim() || null,
     };
 
     if (options.existingImageId) {
@@ -1185,12 +1332,63 @@ export async function saveBulkTournamentFromPoster(params: {
     }
   }
 
-  // STEP 4: Save Tournament Placements (only when explicitly requested or non-empty)
+  // STEP 4: Save Tournament Placements (from explicit payload OR auto-derived from decided Finals / 3rd Place)
   let savedPlacementsCount = 0;
-  const incomingPlacements = Array.isArray(payload.placements) ? payload.placements : [];
+  let effectivePlacements = Array.isArray(payload.placements)
+    ? payload.placements.filter(
+        (p) => typeof p.placement === "number" && Array.isArray(p.emcee_ids) && p.emcee_ids.length > 0
+      )
+    : [];
+
+  if (effectivePlacements.length === 0 && !payload.update_placements) {
+    const derivedFromFinals: Array<{ placement: number; emcee_ids: string[] }> = [];
+    const finalsBattle = battles.find(
+      (b) =>
+        b.action_mode !== "skip" &&
+        b.stage.toLowerCase() === "finals" &&
+        Array.isArray(b.winner) &&
+        b.winner.some((w) => w === "a" || w === "b")
+    );
+    if (finalsBattle && finalsBattle.winner) {
+      const winSide = finalsBattle.winner.find((w) => w === "a" || w === "b");
+      if (winSide) {
+        const champIds = finalsBattle.participants
+          .filter((p) => p.team_side === winSide && p.emcee_id)
+          .map((p) => p.emcee_id as string);
+        const runnerUpIds = finalsBattle.participants
+          .filter((p) => p.team_side !== winSide && p.emcee_id)
+          .map((p) => p.emcee_id as string);
+        if (champIds.length > 0) {
+          derivedFromFinals.push({ placement: 1, emcee_ids: champIds });
+        }
+        if (runnerUpIds.length > 0) {
+          derivedFromFinals.push({ placement: 2, emcee_ids: runnerUpIds });
+        }
+      }
+    }
+    const thirdBattle = battles.find(
+      (b) =>
+        b.action_mode !== "skip" &&
+        (b.stage.toLowerCase().includes("3rd") || b.stage.toLowerCase().includes("third")) &&
+        Array.isArray(b.winner) &&
+        b.winner.some((w) => w === "a" || w === "b")
+    );
+    if (thirdBattle && thirdBattle.winner) {
+      const winSide = thirdBattle.winner.find((w) => w === "a" || w === "b");
+      if (winSide) {
+        const thirdIds = thirdBattle.participants
+          .filter((p) => p.team_side === winSide && p.emcee_id)
+          .map((p) => p.emcee_id as string);
+        if (thirdIds.length > 0) {
+          derivedFromFinals.push({ placement: 3, emcee_ids: thirdIds });
+        }
+      }
+    }
+    effectivePlacements = derivedFromFinals;
+  }
+
   const shouldWritePlacements =
-    Boolean(payload.update_placements) ||
-    (tournamentAction === "created" && incomingPlacements.length > 0);
+    Boolean(payload.update_placements) || effectivePlacements.length > 0;
 
   if (shouldWritePlacements) {
     await supabase
@@ -1204,7 +1402,7 @@ export async function saveBulkTournamentFromPoster(params: {
       placement: number;
     }> = [];
 
-    for (const p of incomingPlacements) {
+    for (const p of effectivePlacements) {
       if (typeof p.placement !== "number" || !Array.isArray(p.emcee_ids)) continue;
       for (const emceeId of p.emcee_ids) {
         if (emceeId) {
@@ -1241,7 +1439,7 @@ export async function saveBulkTournamentFromPoster(params: {
     }
   }
   if ((tournament.status || "published") === "published") {
-    for (const p of incomingPlacements) {
+    for (const p of effectivePlacements) {
       for (const emceeId of p.emcee_ids || []) {
         if (emceeId) publishedEmceeIds.push(emceeId);
       }

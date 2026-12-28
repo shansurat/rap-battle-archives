@@ -112,8 +112,22 @@ export function normalizeBracketStage(
     if (count > 8) return `Round of ${count}`;
   }
 
-  // Generic early-round labels like "Elimination", "Eliminations", "Elims", "Round 1", "R1"
-  if (/^elims?$|^eliminations?$|^round\s*1$|^first\s*round$|^r1$/i.test(lower)) {
+  // Generic numbered or early-round labels like "Elimination", "ROUND1", "ROUND2", "Round 3", "R2"
+  const numberedRoundMatch = lower.match(/^(?:round|r)\s*(\d+)$/i);
+  if (numberedRoundMatch) {
+    const roundNum = parseInt(numberedRoundMatch[1], 10);
+    const effectiveSize =
+      options.bracketSize && options.bracketSize >= 4 ? options.bracketSize : 16;
+    if (roundNum >= 1) {
+      const remainingEntrants = Math.round(effectiveSize / Math.pow(2, roundNum - 1));
+      if (remainingEntrants === 2) return "Finals";
+      if (remainingEntrants === 4) return "Semifinals";
+      if (remainingEntrants === 8) return "Quarterfinals";
+      if (remainingEntrants > 8) return `Round of ${remainingEntrants}`;
+    }
+  }
+
+  if (/^elims?$|^eliminations?$|^first\s*round$/i.test(lower)) {
     if (options.bracketSize && options.bracketSize >= 16) {
       return `Round of ${options.bracketSize}`;
     }
