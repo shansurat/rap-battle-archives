@@ -1,6 +1,14 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
+
+function invalidateLeagueCaches() {
+  updateTag("leagues");
+  updateTag("events");
+  updateTag("tournaments");
+  updateTag("battles");
+}
 
 type LeagueActionResult =
   | { ok: true }
@@ -194,6 +202,7 @@ export async function createLeagueAction(formData: FormData): Promise<LeagueActi
     }
   }
 
+  invalidateLeagueCaches();
   return { ok: true };
 }
 
@@ -415,5 +424,6 @@ export async function updateLeagueAction(formData: FormData): Promise<LeagueActi
     return { ok: false, error: leagueUpdateError.message || "Unable to update organization." };
   }
 
+  invalidateLeagueCaches();
   return { ok: true };
 }

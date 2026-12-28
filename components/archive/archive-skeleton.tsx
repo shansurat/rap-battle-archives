@@ -22,6 +22,8 @@ export type ArchiveBrowserSkeletonMode =
   | "event-poster-grid"
   | "tournament-compact"
   | "tournament-grid"
+  | "league-compact"
+  | "league-grid"
   | "emcee-standard"
   | "emcee-compact";
 
@@ -79,6 +81,33 @@ function RealToolbarViewIcons({
           className={cn(
             "flex items-center justify-center py-1",
             mode === "tournament-compact"
+              ? "text-foreground"
+              : "text-muted-foreground"
+          )}
+        >
+          <RectangleHorizontal className="w-[14px] h-[10px]" />
+        </span>
+      </div>
+    );
+  }
+
+  if (mode === "league-compact" || mode === "league-grid") {
+    return (
+      <div className="flex items-center gap-1.5" aria-hidden="true">
+        <span
+          className={cn(
+            "flex items-center justify-center py-1",
+            mode === "league-grid"
+              ? "text-foreground"
+              : "text-muted-foreground"
+          )}
+        >
+          <LayoutGridSolid className="w-[12px] h-[12px]" />
+        </span>
+        <span
+          className={cn(
+            "flex items-center justify-center py-1",
+            mode === "league-compact"
               ? "text-foreground"
               : "text-muted-foreground"
           )}
@@ -274,6 +303,37 @@ function TournamentGridCardSkeleton({ testId }: { testId: string }) {
   );
 }
 
+function LeagueCompactCardSkeleton({ testId }: { testId: string }) {
+  return (
+    <div
+      data-testid={testId}
+      className="flex flex-row items-stretch bg-neutral-950 border border-neutral-900 rounded-none overflow-hidden"
+    >
+      <div className="w-[76px] sm:w-[88px] shrink-0 pl-2.5 py-2.5 sm:pl-3 sm:py-3 flex items-center justify-center">
+        <div className="w-full aspect-square bg-neutral-900/60 animate-pulse" />
+      </div>
+      <div className="min-w-0 flex-1 py-2.5 px-3 sm:py-3 sm:px-3.5 flex flex-col justify-between gap-2">
+        <div className="flex flex-col gap-2">
+          <Skeleton className="h-3.5 w-3/4 bg-neutral-800/90" />
+          <Skeleton className="h-2.5 w-1/2 bg-neutral-800/60" />
+        </div>
+        <Skeleton className="h-2.5 w-2/3 bg-neutral-800/50" />
+      </div>
+    </div>
+  );
+}
+
+function LeagueGridCardSkeleton({ testId }: { testId: string }) {
+  return (
+    <div
+      data-testid={testId}
+      className="relative aspect-square w-full bg-neutral-950 border border-neutral-900 rounded-none overflow-hidden"
+    >
+      <div className="absolute inset-0 bg-neutral-900/45 animate-pulse" />
+    </div>
+  );
+}
+
 function EmceePortraitCardSkeleton({ testId }: { testId: string }) {
   return (
     <div
@@ -363,6 +423,18 @@ const MODE_CONFIG: Record<
     cardCount: 12,
     defaultFilters: ["League", "Series", "Year"],
     defaultSearch: "Search tournaments...",
+  },
+  "league-compact": {
+    gridClass: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-5 items-stretch",
+    cardCount: 9,
+    defaultFilters: ["Country", "Status", "Type", "Era"],
+    defaultSearch: "Search leagues...",
+  },
+  "league-grid": {
+    gridClass: "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 items-start",
+    cardCount: 12,
+    defaultFilters: ["Country", "Status", "Type", "Era"],
+    defaultSearch: "Search leagues...",
   },
   "emcee-standard": {
     gridClass: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start",
@@ -488,6 +560,12 @@ export function ArchiveBrowserSkeleton({
                 <TournamentGridCardSkeleton key={idx} testId={cardTestId} />
               );
             }
+            if (mode === "league-compact") {
+              return <LeagueCompactCardSkeleton key={idx} testId={cardTestId} />;
+            }
+            if (mode === "league-grid") {
+              return <LeagueGridCardSkeleton key={idx} testId={cardTestId} />;
+            }
             if (
               mode === "battle-poster" ||
               mode === "battle-poster-grid" ||
@@ -565,6 +643,20 @@ export function TournamentsFeaturedCardsSkeleton({ count = 6 }: { count?: number
     >
       {Array.from({ length: count }).map((_, idx) => (
         <TournamentCompactCardSkeleton key={idx} testId="landing-skeleton-card" />
+      ))}
+    </div>
+  );
+}
+
+export function LeaguesFeaturedCardsSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading featured leagues"
+      className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-5 items-stretch"
+    >
+      {Array.from({ length: count }).map((_, idx) => (
+        <LeagueCompactCardSkeleton key={idx} testId="landing-skeleton-card" />
       ))}
     </div>
   );

@@ -108,6 +108,7 @@ export function formatDate(dateString: string, options?: { timeZone?: string; mo
 }
 
 export function formatViews(count: number) {
+  if (count >= 1_000_000_000) return (count / 1_000_000_000).toFixed(1).replace(/\.0$/, "") + "B";
   if (count >= 1000000) return (count / 1000000).toFixed(1).replace(/\.0$/, "") + "M";
   if (count >= 1000) return (count / 1000).toFixed(0) + "K";
   return count.toLocaleString();

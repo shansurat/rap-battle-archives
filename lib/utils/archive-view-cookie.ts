@@ -2,11 +2,13 @@ export const BATTLES_VIEW_COOKIE = "battles.viewMode";
 export const EMCEES_VIEW_COOKIE = "emcees.viewMode";
 export const EVENTS_VIEW_COOKIE = "events.viewMode";
 export const TOURNAMENTS_VIEW_COOKIE = "tournaments.viewMode";
+export const LEAGUES_VIEW_COOKIE = "leagues.viewMode";
 
 export type BattleViewModeValue = "poster" | "poster-grid" | "compact" | "grid";
 export type EmceeViewModeValue = "compact" | "standard";
 export type EventViewModeValue = "poster" | "poster-grid" | "compact";
 export type TournamentViewModeValue = "grid" | "compact";
+export type LeagueViewModeValue = "grid" | "compact";
 
 export function parseBattleViewMode(
   raw: string | null | undefined
@@ -53,6 +55,18 @@ export function parseTournamentViewMode(
     return raw;
   }
   if (raw === "poster" || raw === "poster-grid") {
+    return "grid";
+  }
+  return undefined;
+}
+
+export function parseLeagueViewMode(
+  raw: string | null | undefined
+): LeagueViewModeValue | undefined {
+  if (raw === "grid" || raw === "compact") {
+    return raw;
+  }
+  if (raw === "standard" || raw === "poster" || raw === "poster-grid") {
     return "grid";
   }
   return undefined;

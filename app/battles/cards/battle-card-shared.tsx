@@ -26,6 +26,9 @@ export function FallbackAvatar({ name, className = "w-12 h-12 text-base" }: { na
 }
 
 export function formatViews(count: number) {
+  if (count >= 1_000_000_000) {
+    return (count / 1_000_000_000).toFixed(1) + 'B';
+  }
   if (count >= 1000000) {
     return (count / 1000000).toFixed(1) + 'M';
   }

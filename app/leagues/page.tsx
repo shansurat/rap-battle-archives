@@ -1,123 +1,103 @@
-import { LoadingState } from "@/components/ui/loading-state";
 import { Suspense } from "react";
-import { createClient } from "@/lib/supabase/server";
-import Image from "next/image";
+import type { Metadata } from "next";
 
-import { Metadata } from "next";
-import Link from "next/link";
+import {
+  ArchiveBrowseBar,
+  ArchiveBrowseDropdown,
+  ArchiveFeaturedSection,
+  LeaguesFeaturedCardsSkeleton,
+} from "@/components/archive";
+import {
+  getFeaturedLeagues,
+  getLeaguesMetadata,
+  type MappedLeague,
+} from "./data";
+import { BrowseDropdowns } from "./browse-dropdowns";
+import { LeagueCardCompact } from "./league-card-compact";
 
 export const metadata: Metadata = {
   title: "Rap Battle Leagues & Organizations",
-  description: "Explore the leagues and organizations shaping the global battle rap ecosystem on Bersus.",
+  description:
+    "Explore the leagues and organizations shaping the global battle rap ecosystem on Bersus.",
   openGraph: {
     title: "Leagues · Bersus",
-    description: "Explore the leagues and organizations shaping the global battle rap ecosystem on Bersus.",
+    description:
+      "Explore the leagues and organizations shaping the global battle rap ecosystem on Bersus.",
   },
   twitter: {
     title: "Leagues · Bersus",
-    description: "Explore the leagues and organizations shaping the global battle rap ecosystem on Bersus.",
+    description:
+      "Explore the leagues and organizations shaping the global battle rap ecosystem on Bersus.",
   },
 };
 
-async function LeaguesGrid() {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("organizations")
-    .select(`
-      id,
-      name,
-      slug,
-      country,
-      founder,
-      year_established,
-      logo_image:logo_id(public_url, alt_text),
-      status
-    `)
-    .eq("status", "published")
-    .order("name", { ascending: true });
+function LeaguesBrowseBarShell() {
+  return (
+    <ArchiveBrowseBar
+      searchLabel="Find a league"
+      search={
+        <input
+          type="text"
+          readOnly
+          tabIndex={-1}
+          placeholder=""
+          className="w-full border border-transparent bg-muted/50 pl-3 pr-8 py-[9px] text-xs rounded-none text-foreground focus:outline-none pointer-events-none"
+        />
+      }
+    >
+      <ArchiveBrowseDropdown
+        label="Country"
+        emptyText="Loading countries..."
+      />
+      <ArchiveBrowseDropdown label="Status" emptyText="Loading statuses..." />
+      <ArchiveBrowseDropdown label="Type" emptyText="Loading types..." />
+      <ArchiveBrowseDropdown label="Era" emptyText="Loading eras..." />
+    </ArchiveBrowseBar>
+  );
+}
 
-  if (error) {
+async function LeaguesBrowseSection() {
+  try {
+    const metadataObj = await getLeaguesMetadata();
     return (
-      <div className="flex h-64 items-center justify-center rounded-none border border-neutral-800 bg-neutral-900 text-neutral-300">
-        <p>Database Error: {error.message}</p>
+      <BrowseDropdowns
+        availableCountries={metadataObj.availableCountries}
+        availableStatuses={metadataObj.availableStatuses}
+        availableTypes={metadataObj.availableTypes}
+        availableEras={metadataObj.availableEras}
+      />
+    );
+  } catch {
+    return <LeaguesBrowseBarShell />;
+  }
+}
+
+async function FeaturedLeaguesCards() {
+  let featured: MappedLeague[] = [];
+  try {
+    featured = await getFeaturedLeagues(6);
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Failed to load leagues.";
+    return (
+      <div className="flex h-64 items-center justify-center rounded-none border border-border bg-card text-muted-foreground">
+        <p>Database Error: {message}</p>
       </div>
     );
   }
 
-  const leagues = (data || []).map((row: any) => {
-    const logo = Array.isArray(row.logo_image) ? row.logo_image[0] : row.logo_image;
-    return {
-      id: row.id,
-      name: row.name || "Unnamed league",
-      slug: row.slug || null,
-      country: row.country || null,
-      founder: row.founder || null,
-      yearEstablished: row.year_established || null,
-      logoUrl: logo?.public_url || null,
-      logoAlt: logo?.alt_text || row.name || "League logo",
-    };
-  });
-
-  if (leagues.length === 0) {
+  if (featured.length === 0) {
     return (
-      <div className="flex h-64 w-full flex-col items-center justify-center rounded-none border border-border bg-card text-muted-foreground">
-        <p className="text-xl font-bold uppercase tracking-wider text-foreground">No leagues yet</p>
-        <p className="mt-2 text-sm text-muted-foreground">No leagues have been published yet.</p>
+      <div className="flex h-64 items-center justify-center rounded-none border border-border bg-card/40 text-muted-foreground">
+        <p>No leagues found.</p>
       </div>
     );
   }
 
   return (
-    <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
-      {leagues.map((league) => (
-        <Link key={league.id} href={`/league/${league.slug}`}>
-          <article
-            className="group flex h-full flex-col overflow-hidden rounded-none border border-border bg-card transition-all duration-300 hover:border-foreground/30"
-          >
-            <figure className="relative aspect-square w-full overflow-hidden bg-muted m-0">
-              {league.logoUrl ? (
-                <Image
-                  src={league.logoUrl}
-                  alt={league.logoAlt}
-                  fill
-                  className="object-cover transition-all duration-300 ease-in-out group-hover:opacity-90 grayscale group-hover:grayscale-0"
-                  sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, (max-width: 1280px) 33vw, 25vw"
-                />
-              ) : (
-                <div className="absolute inset-0 flex items-center justify-center bg-muted">
-                  <span className="font-mono text-xs uppercase tracking-widest text-muted-foreground">No Logo</span>
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-card via-card/40 to-transparent" />
-            </figure>
-
-            <div className="relative z-10 -mt-20 flex flex-1 flex-col p-6 pt-0">
-              <h2 className="mb-1 line-clamp-2 text-3xl font-black tracking-tighter text-foreground transition-colors group-hover:text-muted-foreground">
-                {league.name}
-              </h2>
-
-              <p className="mb-5 text-xs font-bold uppercase tracking-widest text-muted-foreground line-clamp-1">
-                {league.country || "Unknown country"}
-                {league.yearEstablished ? ` • est. ${league.yearEstablished}` : ""}
-              </p>
-
-              <div className="mt-auto flex flex-col gap-1.5 opacity-80 transition-opacity group-hover:opacity-100">
-                {league.founder ? (
-                  <p className="text-sm text-foreground/80">
-                    <span className="mr-2 text-xs font-bold tracking-wider text-muted-foreground">FOUNDER</span>
-                    {league.founder}
-                  </p>
-                ) : null}
-                {league.slug ? (
-                  <p className="line-clamp-1 text-sm text-muted-foreground font-mono">
-                    <span className="mr-2 text-xs font-bold tracking-wider text-muted-foreground/70">PATH</span>
-                    /league/{league.slug}
-                  </p>
-                ) : null}
-              </div>
-            </div>
-          </article>
-        </Link>
+    <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5 sm:gap-5 items-stretch">
+      {featured.map((league) => (
+        <LeagueCardCompact key={league.id} league={league} sortBy="battles" />
       ))}
     </div>
   );
@@ -127,15 +107,21 @@ export default function LeaguesPage() {
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full max-w-7xl mx-auto px-4 sm:px-8 py-6 md:py-8">
-        <div className="mb-10 md:mb-14 text-center mt-2 md:mt-4">
-          <h1 className="text-xl md:text-[26px] font-normal text-foreground tracking-wide font-sans">
-            Leagues
-          </h1>
-        </div>
+        <div className="flex flex-col gap-10">
+          <Suspense fallback={<LeaguesBrowseBarShell />}>
+            <LeaguesBrowseSection />
+          </Suspense>
 
-        <Suspense fallback={<LoadingState message="Loading..." />}>
-          <LeaguesGrid />
-        </Suspense>
+          <ArchiveFeaturedSection
+            title="Top Leagues"
+            actionHref="/leagues/all"
+            actionLabel="More"
+          >
+            <Suspense fallback={<LeaguesFeaturedCardsSkeleton count={6} />}>
+              <FeaturedLeaguesCards />
+            </Suspense>
+          </ArchiveFeaturedSection>
+        </div>
       </main>
     </div>
   );

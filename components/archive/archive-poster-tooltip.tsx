@@ -54,7 +54,7 @@ export function ArchivePosterTooltip({
           collisionPadding={{ top: 140, left: 12, right: 12, bottom: 16 }}
           data-testid="poster-pulso-tooltip"
           className={cn(
-            "z-[60] pointer-events-none select-none bg-neutral-800 border border-neutral-700 rounded-none px-2.5 py-1.5 font-sans text-[12px] font-semibold leading-none tracking-[0.01em] text-white whitespace-nowrap max-w-[280px] flex items-center gap-1.5",
+            "z-[60] pointer-events-none select-none bg-neutral-800 border border-neutral-700 rounded-none px-2.5 py-1.5 font-sans text-[12px] font-semibold leading-none tracking-[0.01em] text-white whitespace-nowrap max-w-[min(360px,calc(100vw-24px))] flex items-center gap-1.5",
             "animate-in fade-in-0 duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
           )}
           style={{

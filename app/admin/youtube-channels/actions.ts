@@ -836,6 +836,7 @@ export async function finalizeChannelImportAction(
     if (options?.revalidate !== false) {
       try {
         revalidateTag("battles", "max");
+        revalidateTag("leagues", "max");
         revalidatePath("/admin/battles");
         revalidatePath("/admin/youtube-videos");
         revalidatePath("/admin/youtube-channels");
