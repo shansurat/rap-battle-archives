@@ -241,13 +241,12 @@ export function SiteHeader({
     }
   };
 
-  const navItems = [
-    { name: "Roster", href: "/emcees" },
-    { name: "Crews", href: "/crews" },
-    { name: "Leagues", href: "/leagues" },
-    { name: "Battles", href: "/battles" },
-    { name: "Tournaments", href: "/tournaments" },
-    { name: "Events", href: "/events" },
+  const navItems: Array<{ name: string; href: string; matchPrefixes?: string[] }> = [
+    { name: "Battles", href: "/battles", matchPrefixes: ["/battle/"] },
+    { name: "Emcees", href: "/emcees", matchPrefixes: ["/emcee/"] },
+    { name: "Events", href: "/events", matchPrefixes: ["/event/"] },
+    { name: "Tournaments", href: "/tournaments", matchPrefixes: ["/tournament/"] },
+    { name: "Leagues", href: "/leagues", matchPrefixes: ["/league/"] },
   ];
 
   return (
@@ -280,7 +279,9 @@ export function SiteHeader({
 
             <nav className="hidden lg:flex items-center gap-1">
               {navItems.map((item) => {
-                const isActive = pathname.startsWith(item.href);
+                const isActive =
+                  pathname.startsWith(item.href) ||
+                  Boolean(item.matchPrefixes?.some((prefix) => pathname.startsWith(prefix)));
                 return (
                   <Link
                     key={item.href}

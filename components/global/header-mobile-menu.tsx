@@ -11,7 +11,7 @@ import type { HeaderUserProfile } from "@/lib/auth/events";
 interface HeaderMobileMenuProps {
   isOpen: boolean;
   onClose: () => void;
-  navItems: { name: string; href: string }[];
+  navItems: { name: string; href: string; matchPrefixes?: string[] }[];
   pathname: string;
   authLoaded: boolean;
   userEmail: string | null;
@@ -45,7 +45,9 @@ export function HeaderMobileMenu({
             {/* Mobile Navigation Links */}
             <nav className="flex flex-col gap-2 mt-4">
               {navItems.map((item) => {
-                const isActive = pathname.startsWith(item.href);
+                const isActive =
+                  pathname.startsWith(item.href) ||
+                  Boolean(item.matchPrefixes?.some((prefix) => pathname.startsWith(prefix)));
                 return (
                   <Link
                     key={item.href}
