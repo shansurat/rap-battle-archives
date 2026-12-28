@@ -423,7 +423,7 @@ describe("EmceeContent", () => {
     expect(screen.queryByText(/^Champion$/i)).not.toBeInTheDocument();
     expect(screen.getAllByText("Technical").length).toBeGreaterThan(0);
 
-    // Overview owns borderless BattleContribGrid + Career Milestones
+    // Overview owns borderless BattleContribGrid, Judging Profile, Titles, and Career Milestones (deep analytics live on Stats tab)
     const contribGrid = screen.getAllByTestId("emcee-battle-contrib-grid")[0];
     expect(contribGrid).toBeInTheDocument();
     expect(contribGrid.className).not.toContain("border");
@@ -432,9 +432,14 @@ describe("EmceeContent", () => {
       screen.queryByTestId("emcee-activity-by-year")
     ).not.toBeInTheDocument();
     expect(screen.getAllByTestId("emcee-career-milestones")[0]).toBeInTheDocument();
-    expect(screen.getAllByTestId("emcee-career-firsts")[0]).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("emcee-career-firsts")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("emcee-competitive-splits")
+    ).not.toBeInTheDocument();
 
-    // Small-sample (<3 judged) shows compact Judging Profile (no proportion bar), Competitive Splits, and hides Views Trend (<3 uploaded)
+    // Small-sample (<3 judged) shows compact Judging Profile (no proportion bar) and exposes Stats tab
     expect(
       screen.getAllByTestId("emcee-judging-profile")[0]
     ).toBeInTheDocument();
@@ -442,11 +447,8 @@ describe("EmceeContent", () => {
       screen.queryByTestId("judging-proportion-bar")
     ).not.toBeInTheDocument();
     expect(
-      screen.getAllByTestId("emcee-competitive-splits")[0]
-    ).toBeInTheDocument();
-    expect(
-      screen.queryByTestId("emcee-views-trend")
-    ).not.toBeInTheDocument();
+      screen.getAllByRole("tab", { name: /^stats$/i }).length
+    ).toBeGreaterThan(0);
 
     // Toggle BattleContribGrid from By Year -> Grid and persist in localStorage
     const gridToggleBtn = screen.getAllByRole("button", {
@@ -724,6 +726,15 @@ describe("EmceeContent", () => {
       screen.getAllByTestId("emcee-judging-profile")[0].textContent
     ).toContain("1 judged battle does not have recorded results yet.");
 
+    // Navigate to Stats tab via Full Stats link in Judging Profile
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /full stats/i })[0]
+    );
+    expect(screen.getAllByTestId("emcee-stats-tab")[0]).toBeInTheDocument();
+    expect(
+      screen.getAllByTestId("emcee-competitive-splits")[0]
+    ).toBeInTheDocument();
+
     const viewsTrendSection = screen.getAllByTestId("emcee-views-trend")[0];
     expect(viewsTrendSection).toHaveAttribute("data-sort-mode", "date");
     expect(viewsTrendSection.textContent).toContain("Median 4.8M");
@@ -806,6 +817,9 @@ describe("EmceeContent", () => {
       screen.queryByRole("tab", { name: /battles/i })
     ).not.toBeInTheDocument();
     expect(
+      screen.queryByRole("tab", { name: /^stats$/i })
+    ).not.toBeInTheDocument();
+    expect(
       screen.queryByRole("tab", { name: /tournaments/i })
     ).not.toBeInTheDocument();
     expect(
@@ -819,8 +833,10 @@ describe("EmceeContent", () => {
     ).not.toBeInTheDocument();
   });
 
-  it("renders chronological Career Firsts with grouped labels, battle sequence, age, and links", () => {
+  it("renders chronological Career Firsts on the Stats tab with grouped labels, battle sequence, age, and links", () => {
     render(<EmceeContent data={makePayload()} />);
+
+    fireEvent.click(screen.getAllByRole("tab", { name: /^stats$/i })[0]);
 
     const firstsSection = screen.getAllByTestId("emcee-career-firsts")[0];
     expect(firstsSection).toBeInTheDocument();
@@ -956,6 +972,8 @@ describe("EmceeContent", () => {
         })}
       />
     );
+
+    fireEvent.click(screen.getAllByRole("tab", { name: /^stats$/i })[0]);
 
     const firstsSection = screen.getAllByTestId("emcee-career-firsts")[0];
     expect(
@@ -1265,6 +1283,8 @@ describe("EmceeContent", () => {
       />
     );
 
+    fireEvent.click(screen.getAllByRole("tab", { name: /^stats$/i })[0]);
+
     const extremesSection = screen.getAllByTestId("emcee-career-extremes")[0];
     expect(extremesSection).toBeInTheDocument();
 
@@ -1353,7 +1373,8 @@ describe("EmceeContent", () => {
       />
     );
 
-    // Decision Margins
+    // Decision Margins lives on Stats tab
+    fireEvent.click(screen.getAllByRole("tab", { name: /^stats$/i })[0]);
     const marginsSection = screen.getAllByTestId("emcee-decision-margins")[0];
     expect(marginsSection).toBeInTheDocument();
     expect(marginsSection.textContent).toContain("4 scored");
@@ -1371,8 +1392,13 @@ describe("EmceeContent", () => {
     expect(
       screen.getAllByTestId("decision-margins-info")[0]
     ).toHaveAttribute("aria-label", "About Decision Margins");
+    expect(
+      screen.queryByTestId("emcee-tournament-stages")
+    ).not.toBeInTheDocument();
 
-    // Tournament Stages
+    // Tournament Stages lives at the top of the Tournaments tab
+    fireEvent.click(screen.getAllByRole("tab", { name: /tournaments/i })[0]);
+    expect(screen.getAllByTestId("emcee-tournaments-tab")[0]).toBeInTheDocument();
     const stagesSection = screen.getAllByTestId("emcee-tournament-stages")[0];
     expect(stagesSection).toBeInTheDocument();
     expect(stagesSection.textContent).toContain("4W–0L · 100%");
@@ -1386,11 +1412,5 @@ describe("EmceeContent", () => {
     expect(
       stageRows[3].querySelector('a[href="/battle/fin-win"]')
     ).toBeInTheDocument();
-
-    // Clicking All Runs navigates to Tournaments tab
-    fireEvent.click(
-      screen.getAllByRole("button", { name: /all runs \(1\)/i })[0]
-    );
-    expect(screen.getAllByTestId("emcee-tournaments-tab")[0]).toBeInTheDocument();
   });
 });

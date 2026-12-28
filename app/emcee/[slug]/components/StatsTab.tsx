@@ -4,20 +4,26 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
-import { ChartBarsDescSolid, ChartBarsSolid, Info } from "@/components/ui/icons";
+import {
+  Activity,
+  ChartBarsDescSolid,
+  ChartBarsSolid,
+  Info,
+} from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { formatViews } from "@/app/battles/cards/battle-card-shared";
-import type { EmceeCareerStats, EmceeSplitBucket } from "../types";
+import { groupCareerFirsts } from "../stats";
+import type {
+  EmceeCareerStats,
+  EmceeProfileData,
+  EmceeSplitBucket,
+} from "../types";
 import {
   BattleSquareTooltip,
   BattleTooltipProvider,
-  OUTCOME_STYLES,
-  toContribBucket,
 } from "./BattleSquareTooltip";
-import {
-  DecisionMarginBreakdown,
-  TournamentStageBreakdown,
-} from "./DecisionAndStageBreakdowns";
+import { CareerFirstsSection } from "./CareerFirstsSection";
+import { DecisionMarginBreakdown } from "./DecisionAndStageBreakdowns";
 
 type ViewsTrendSort = "date" | "views";
 
@@ -137,15 +143,13 @@ function SplitRow({
   );
 }
 
-export function CareerAnalyticsSections({
-  stats,
-  onSelectYear,
-  onViewAllTournaments,
-}: {
+interface StatsTabProps {
+  profile: EmceeProfileData;
   stats: EmceeCareerStats;
-  onSelectYear?: (year: string) => void;
-  onViewAllTournaments?: () => void;
-}) {
+  onSelectYear: (year: string) => void;
+}
+
+export function StatsTab({ profile, stats, onSelectYear }: StatsTabProps) {
   const prefersReducedMotion = useReducedMotion();
   const [viewsSort, setViewsSort] = useState<ViewsTrendSort>("date");
 
@@ -170,16 +174,11 @@ export function CareerAnalyticsSections({
   };
 
   const {
-    overallRecord,
-    streak,
-    recentForm,
-    judgeVotes,
     formatSplits,
     viewsTrend,
-    judgingCoverage,
     decisionMargins,
-    tournamentStageBreakdown,
     careerExtremes,
+    careerFirsts,
     avgViews,
     medianViews,
   } = stats;
@@ -204,9 +203,6 @@ export function CareerAnalyticsSections({
           mass: 0.7,
         },
       };
-
-  const hasJudged = overallRecord.judgedCount > 0;
-  const showFullJudging = overallRecord.judgedCount >= 3;
 
   // Build only meaningful contrast splits (no 100%/0% noise)
   const splitRows: EmceeSplitBucket[] = [];
@@ -235,9 +231,6 @@ export function CareerAnalyticsSections({
 
   const firstTrendYear = viewsTrend[0]?.yearInt ?? null;
   const lastTrendYear = viewsTrend[viewsTrend.length - 1]?.yearInt ?? null;
-
-  const hasScoredWins =
-    overallRecord.unanimousWins > 0 || overallRecord.splitWins > 0;
 
   // Build qualifying tiles for Records & Pace (2-4 column adaptive strip)
   const {
@@ -319,9 +312,7 @@ export function CareerAnalyticsSections({
       sublabel: [`in ${busiestYear.year}`, yearRecord]
         .filter(Boolean)
         .join(" · "),
-      onClick: onSelectYear
-        ? () => onSelectYear(String(busiestYear.year))
-        : undefined,
+      onClick: () => onSelectYear(String(busiestYear.year)),
       ariaLabel: `Filter battles in ${busiestYear.year} (${busiestYear.count} battles)`,
     });
   }
@@ -356,400 +347,38 @@ export function CareerAnalyticsSections({
   const showExtremes = extremeTiles.length >= 2;
   const showDecisionMargins =
     decisionMargins.scoredCount >= 3 && decisionMargins.buckets.length > 0;
-  const showTournamentStages =
-    tournamentStageBreakdown.totalStagedBattles >= 2 &&
-    tournamentStageBreakdown.stages.length > 0;
+  const showFirsts = groupCareerFirsts(careerFirsts).length >= 2;
 
   if (
-    !hasJudged &&
+    !showExtremes &&
+    !showViewsTrend &&
     splitRows.length === 0 &&
     !showDecisionMargins &&
-    !showTournamentStages &&
-    !showViewsTrend &&
-    !showExtremes
+    !showFirsts
   ) {
-    return null;
+    return (
+      <div className="px-4 sm:px-8 md:px-0 pt-6 md:pt-0">
+        <div className="flex flex-col items-center justify-center p-12 border border-border/50 bg-card/40 rounded-none text-center">
+          <Activity className="w-7 h-7 text-muted-foreground/30 mb-3" />
+          <p className="text-sm font-bold uppercase tracking-wider text-foreground">
+            Not Enough Data Yet
+          </p>
+          <p className="text-xs text-muted-foreground mt-1 max-w-sm">
+            Detailed stats and splits unlock as more battles are archived for{" "}
+            {profile.stageName}.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   return (
     <BattleTooltipProvider delayDuration={60} skipDelayDuration={150}>
-      <div className="flex flex-col gap-10">
-        {/* 1. Judging & Form Profile */}
-        {hasJudged && (
-          <section
-            data-testid="emcee-judging-profile"
-            className="flex flex-col gap-3.5"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2.5">
-                <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-                  Judging Profile
-                </h2>
-                {showFullJudging && streak && streak.count >= 2 && (
-                  <span
-                    className={cn(
-                      "px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider rounded-none border",
-                      streak.type === "win"
-                        ? "bg-emerald-500/15 text-emerald-400 border-emerald-500/35"
-                        : "bg-red-500/15 text-red-400 border-red-500/35"
-                    )}
-                  >
-                    {streak.type === "win" ? "W" : "L"}
-                    {streak.count} Streak
-                  </span>
-                )}
-              </div>
-
-              {/* Last 5 Form Squares */}
-              {recentForm.length > 0 && (
-                <div
-                  data-testid="emcee-recent-form"
-                  className="flex items-center gap-2"
-                >
-                  <span className="text-[10px] font-mono uppercase tracking-wider text-muted-foreground/70">
-                    Form
-                  </span>
-                  <div className="flex items-center gap-1">
-                    {recentForm.map((battle) => {
-                      const bucket = toContribBucket(battle.outcome);
-                      const style = OUTCOME_STYLES[bucket];
-                      return (
-                        <BattleSquareTooltip key={battle.id} battle={battle}>
-                          <Link
-                            href={`/battle/${battle.slug}`}
-                            data-testid="recent-form-square"
-                            aria-label={`${battle.matchupLabel} — ${style.label}`}
-                            className={cn(
-                              "w-[18px] h-[18px] rounded-none flex items-center justify-center text-[9px] font-black text-white/95 transition-transform duration-150 hover:scale-110 hover:ring-1 hover:ring-white/80 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white",
-                              style.squareClass
-                            )}
-                          >
-                            {style.shortCode}
-                          </Link>
-                        </BattleSquareTooltip>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-
-            {showFullJudging ? (
-              <>
-                {/* Segmented W / D / L Proportion Bar */}
-                <div
-                  data-testid="judging-proportion-bar"
-                  className="w-full h-2 bg-neutral-900 rounded-none overflow-hidden flex gap-px"
-                  role="img"
-                  aria-label={`Judged record: ${overallRecord.wins} wins, ${overallRecord.losses} losses${overallRecord.draws > 0 ? `, ${overallRecord.draws} draws` : ""}`}
-                >
-                  {overallRecord.wins > 0 && (
-                    <div
-                      className="h-full bg-emerald-500"
-                      style={{
-                        width: `${(overallRecord.wins / overallRecord.judgedCount) * 100}%`,
-                      }}
-                    />
-                  )}
-                  {overallRecord.draws > 0 && (
-                    <div
-                      className="h-full bg-sky-400/85"
-                      style={{
-                        width: `${(overallRecord.draws / overallRecord.judgedCount) * 100}%`,
-                      }}
-                    />
-                  )}
-                  {overallRecord.losses > 0 && (
-                    <div
-                      className="h-full bg-red-500/85"
-                      style={{
-                        width: `${(overallRecord.losses / overallRecord.judgedCount) * 100}%`,
-                      }}
-                    />
-                  )}
-                </div>
-
-                {/* Clean 4-column typographic strip */}
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-x-6 gap-y-4 pt-1">
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xl font-black text-foreground tracking-tight tabular-nums leading-tight">
-                      {formatRecordShort(
-                        overallRecord.wins,
-                        overallRecord.losses,
-                        overallRecord.draws
-                      )}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                      {overallRecord.judgedCount} Judged
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xl font-black text-foreground tracking-tight tabular-nums leading-tight">
-                      {overallRecord.winRate !== null
-                        ? `${overallRecord.winRate}%`
-                        : "—"}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                      Win Rate
-                    </span>
-                  </div>
-
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xl font-black text-foreground tracking-tight tabular-nums leading-tight">
-                      {hasScoredWins ? overallRecord.unanimousWins : "—"}
-                    </span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                      {hasScoredWins
-                        ? `Unanimous · ${overallRecord.splitWins} Split`
-                        : "Clean Wins"}
-                    </span>
-                  </div>
-
-                  {judgeVotes.voteSharePct !== null ? (
-                    <div className="flex flex-col gap-0.5">
-                      <span
-                        data-testid="judge-vote-share"
-                        className="text-xl font-black text-foreground tracking-tight tabular-nums leading-tight"
-                      >
-                        {judgeVotes.voteSharePct}%
-                      </span>
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold tabular-nums">
-                        Judge Votes ({judgeVotes.votesFor}–
-                        {judgeVotes.votesAgainst})
-                      </span>
-                    </div>
-                  ) : avgViews > 0 ? (
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-xl font-black text-foreground tracking-tight tabular-nums leading-tight">
-                        {formatViews(avgViews)}
-                      </span>
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                        Avg Views
-                      </span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col gap-0.5">
-                      <span className="text-xl font-black text-foreground tracking-tight tabular-nums leading-tight">
-                        —
-                      </span>
-                      <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-semibold">
-                        Judge Votes
-                      </span>
-                    </div>
-                  )}
-                </div>
-              </>
-            ) : (
-              /* Compact rookie / small-sample fallback (< 3 judged battles) */
-              <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-muted-foreground">
-                <span className="font-bold text-foreground tabular-nums">
-                  {formatRecordShort(
-                    overallRecord.wins,
-                    overallRecord.losses,
-                    overallRecord.draws
-                  )}
-                </span>
-                <span>
-                  across {overallRecord.judgedCount} judged{" "}
-                  {overallRecord.judgedCount === 1 ? "battle" : "battles"}
-                </span>
-                {judgeVotes.voteSharePct !== null && (
-                  <span className="font-mono text-[11px] tabular-nums">
-                    · {judgeVotes.votesFor}–{judgeVotes.votesAgainst} judge
-                    votes
-                  </span>
-                )}
-              </div>
-            )}
-
-            {judgingCoverage.missingResultCount > 0 && (
-              <p className="text-[11px] text-muted-foreground/65 leading-relaxed">
-                {judgingCoverage.missingResultCount} judged{" "}
-                {judgingCoverage.missingResultCount === 1
-                  ? "battle does"
-                  : "battles do"}{" "}
-                not have recorded results yet.
-              </p>
-            )}
-          </section>
-        )}
-
-        {/* 2. Competitive Splits (1v1 vs Multi, Tournament vs Standard, Vocal Style) */}
-        {splitRows.length > 0 && (
-          <section
-            data-testid="emcee-competitive-splits"
-            className="flex flex-col gap-3.5"
-          >
-            <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-              Competitive Splits
-            </h2>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
-              {splitRows.map((row) => (
-                <SplitRow key={row.key} bucket={row} maxCount={maxSplitCount} />
-              ))}
-            </div>
-          </section>
-        )}
-
-        {/* 2b. Decision Margins & Tournament Stages */}
-        {(showDecisionMargins || showTournamentStages) && (
-          <div
-            className={cn(
-              "grid grid-cols-1 gap-8",
-              showDecisionMargins && showTournamentStages && "lg:grid-cols-2"
-            )}
-          >
-            {showDecisionMargins && (
-              <DecisionMarginBreakdown summary={decisionMargins} />
-            )}
-            {showTournamentStages && (
-              <TournamentStageBreakdown
-                breakdown={tournamentStageBreakdown}
-                onViewAllTournaments={onViewAllTournaments}
-              />
-            )}
-          </div>
-        )}
-
-        {/* 3. Views Per Battle Trend Sparkline */}
-        {showViewsTrend && (
-          <section
-            data-testid="emcee-views-trend"
-            data-sort-mode={viewsSort}
-            className="flex flex-col gap-3"
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-baseline gap-3">
-                <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-                  Views Per Battle
-                </h2>
-                <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground/75 tabular-nums">
-                  <span>Avg {formatViews(avgViews)}</span>
-                  {medianViews > 0 && (
-                    <>
-                      <span className="text-muted-foreground/40">·</span>
-                      <span>Median {formatViews(medianViews)}</span>
-                    </>
-                  )}
-                  <span className="text-muted-foreground/40">·</span>
-                  <span>Peak {formatViews(maxViewsInTrend)}</span>
-                </div>
-              </div>
-
-              <div
-                role="group"
-                aria-label="Views per battle ordering"
-                className="flex items-center gap-1.5 -mr-1"
-              >
-                <button
-                  type="button"
-                  onClick={() => handleViewsSortChange("date")}
-                  aria-pressed={viewsSort === "date"}
-                  aria-label="Arrange views chronologically"
-                  title="Chronological order"
-                  className={cn(
-                    "p-1 transition-colors rounded-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                    viewsSort === "date"
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <ChartBarsSolid aria-hidden="true" />
-                </button>
-                <button
-                  type="button"
-                  onClick={() => handleViewsSortChange("views")}
-                  aria-pressed={viewsSort === "views"}
-                  aria-label="Arrange battles by views"
-                  title="Sort by views"
-                  className={cn(
-                    "p-1 transition-colors rounded-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
-                    viewsSort === "views"
-                      ? "text-foreground"
-                      : "text-muted-foreground hover:text-foreground"
-                  )}
-                >
-                  <ChartBarsDescSolid aria-hidden="true" />
-                </button>
-              </div>
-            </div>
-
-            <div className="pt-2">
-              <LayoutGroup id="emcee-views-trend">
-                <div className="relative flex items-end gap-[3px] h-16">
-                  {/* Subtle Average Reference Line */}
-                  {avgLinePct !== null && (
-                    <div
-                      aria-hidden="true"
-                      className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-neutral-700/75"
-                      style={{ bottom: `${avgLinePct}%` }}
-                    />
-                  )}
-                  {orderedViewsTrend.map((battle) => {
-                    const rawPct =
-                      maxViewsInTrend > 0
-                        ? (battle.viewCount / maxViewsInTrend) * 100
-                        : 0;
-                    const heightPct = Math.max(6, Math.round(rawPct));
-                    const isAboveAvg =
-                      avgViews > 0 && battle.viewCount >= avgViews;
-
-                    return (
-                      <motion.div
-                        key={battle.id}
-                        layout="position"
-                        layoutId={`views-bar-${battle.id}`}
-                        transition={barTransition}
-                        className="flex-1 min-w-[4px] max-w-[22px] h-full flex items-end"
-                      >
-                        <BattleSquareTooltip battle={battle} emphasizeViews>
-                          <Link
-                            href={`/battle/${battle.slug}`}
-                            data-testid="views-trend-bar"
-                            data-views={battle.viewCount}
-                            aria-label={`${battle.matchupLabel} — ${formatViews(battle.viewCount)} views`}
-                            className="group relative w-full h-full flex items-end focus-visible:outline-none"
-                          >
-                            <span
-                              style={{ height: `${heightPct}%` }}
-                              className={cn(
-                                "block w-full rounded-none transition-colors duration-150",
-                                isAboveAvg
-                                  ? "bg-neutral-400/80 group-hover:bg-white group-focus-visible:bg-white"
-                                  : "bg-neutral-700/85 group-hover:bg-neutral-300 group-focus-visible:bg-neutral-300"
-                              )}
-                            />
-                          </Link>
-                        </BattleSquareTooltip>
-                      </motion.div>
-                    );
-                  })}
-                </div>
-              </LayoutGroup>
-
-              {viewsSort === "views" ? (
-                <div className="flex items-center justify-between mt-1.5 text-[10px] font-mono text-muted-foreground/60">
-                  <span>Highest</span>
-                  <span>Lowest</span>
-                </div>
-              ) : (
-                (firstTrendYear || lastTrendYear) && (
-                  <div className="flex items-center justify-between mt-1.5 text-[10px] font-mono text-muted-foreground/60 tabular-nums">
-                    <span>{firstTrendYear ?? ""}</span>
-                    <span>
-                      {lastTrendYear && lastTrendYear !== firstTrendYear
-                        ? lastTrendYear
-                        : `${viewsTrend.length} uploaded`}
-                    </span>
-                  </div>
-                )
-              )}
-            </div>
-          </section>
-        )}
-
-        {/* 4. Records & Pace (Career Extremes & Clutch) */}
+      <div
+        data-testid="emcee-stats-tab"
+        className="flex flex-col gap-10 px-4 sm:px-8 md:px-0 pt-6 md:pt-0"
+      >
+        {/* 1. Records & Pace (Career Extremes & Close Decisions) */}
         {showExtremes && (
           <section
             data-testid="emcee-career-extremes"
@@ -930,6 +559,168 @@ export function CareerAnalyticsSections({
             )}
           </section>
         )}
+
+        {/* 2. Views Per Battle Trend Sparkline */}
+        {showViewsTrend && (
+          <section
+            data-testid="emcee-views-trend"
+            data-sort-mode={viewsSort}
+            className="flex flex-col gap-3"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-baseline gap-3">
+                <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+                  Views Per Battle
+                </h2>
+                <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground/75 tabular-nums">
+                  <span>Avg {formatViews(avgViews)}</span>
+                  {medianViews > 0 && (
+                    <>
+                      <span className="text-muted-foreground/40">·</span>
+                      <span>Median {formatViews(medianViews)}</span>
+                    </>
+                  )}
+                  <span className="text-muted-foreground/40">·</span>
+                  <span>Peak {formatViews(maxViewsInTrend)}</span>
+                </div>
+              </div>
+
+              <div
+                role="group"
+                aria-label="Views per battle ordering"
+                className="flex items-center gap-1.5 -mr-1"
+              >
+                <button
+                  type="button"
+                  onClick={() => handleViewsSortChange("date")}
+                  aria-pressed={viewsSort === "date"}
+                  aria-label="Arrange views chronologically"
+                  title="Chronological order"
+                  className={cn(
+                    "p-1 transition-colors rounded-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                    viewsSort === "date"
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <ChartBarsSolid aria-hidden="true" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() => handleViewsSortChange("views")}
+                  aria-pressed={viewsSort === "views"}
+                  aria-label="Arrange battles by views"
+                  title="Sort by views"
+                  className={cn(
+                    "p-1 transition-colors rounded-none focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring",
+                    viewsSort === "views"
+                      ? "text-foreground"
+                      : "text-muted-foreground hover:text-foreground"
+                  )}
+                >
+                  <ChartBarsDescSolid aria-hidden="true" />
+                </button>
+              </div>
+            </div>
+
+            <div className="pt-2">
+              <LayoutGroup id="emcee-views-trend">
+                <div className="relative flex items-end gap-[3px] h-16">
+                  {/* Subtle Average Reference Line */}
+                  {avgLinePct !== null && (
+                    <div
+                      aria-hidden="true"
+                      className="pointer-events-none absolute left-0 right-0 border-t border-dashed border-neutral-700/75"
+                      style={{ bottom: `${avgLinePct}%` }}
+                    />
+                  )}
+                  {orderedViewsTrend.map((battle) => {
+                    const rawPct =
+                      maxViewsInTrend > 0
+                        ? (battle.viewCount / maxViewsInTrend) * 100
+                        : 0;
+                    const heightPct = Math.max(6, Math.round(rawPct));
+                    const isAboveAvg =
+                      avgViews > 0 && battle.viewCount >= avgViews;
+
+                    return (
+                      <motion.div
+                        key={battle.id}
+                        layout="position"
+                        layoutId={`views-bar-${battle.id}`}
+                        transition={barTransition}
+                        className="flex-1 min-w-[4px] max-w-[22px] h-full flex items-end"
+                      >
+                        <BattleSquareTooltip battle={battle} emphasizeViews>
+                          <Link
+                            href={`/battle/${battle.slug}`}
+                            data-testid="views-trend-bar"
+                            data-views={battle.viewCount}
+                            aria-label={`${battle.matchupLabel} — ${formatViews(battle.viewCount)} views`}
+                            className="group relative w-full h-full flex items-end focus-visible:outline-none"
+                          >
+                            <span
+                              style={{ height: `${heightPct}%` }}
+                              className={cn(
+                                "block w-full rounded-none transition-colors duration-150",
+                                isAboveAvg
+                                  ? "bg-neutral-400/80 group-hover:bg-white group-focus-visible:bg-white"
+                                  : "bg-neutral-700/85 group-hover:bg-neutral-300 group-focus-visible:bg-neutral-300"
+                              )}
+                            />
+                          </Link>
+                        </BattleSquareTooltip>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </LayoutGroup>
+
+              {viewsSort === "views" ? (
+                <div className="flex items-center justify-between mt-1.5 text-[10px] font-mono text-muted-foreground/60">
+                  <span>Highest</span>
+                  <span>Lowest</span>
+                </div>
+              ) : (
+                (firstTrendYear || lastTrendYear) && (
+                  <div className="flex items-center justify-between mt-1.5 text-[10px] font-mono text-muted-foreground/60 tabular-nums">
+                    <span>{firstTrendYear ?? ""}</span>
+                    <span>
+                      {lastTrendYear && lastTrendYear !== firstTrendYear
+                        ? lastTrendYear
+                        : `${viewsTrend.length} uploaded`}
+                    </span>
+                  </div>
+                )
+              )}
+            </div>
+          </section>
+        )}
+
+        {/* 3. Competitive Splits (1v1 vs Multi, Tournament vs Standard, Vocal Style) */}
+        {splitRows.length > 0 && (
+          <section
+            data-testid="emcee-competitive-splits"
+            className="flex flex-col gap-3.5"
+          >
+            <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+              Competitive Splits
+            </h2>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-8 gap-y-4">
+              {splitRows.map((row) => (
+                <SplitRow key={row.key} bucket={row} maxCount={maxSplitCount} />
+              ))}
+            </div>
+          </section>
+        )}
+
+        {/* 4. Decision Margins */}
+        {showDecisionMargins && (
+          <DecisionMarginBreakdown summary={decisionMargins} />
+        )}
+
+        {/* 5. Career Firsts */}
+        <CareerFirstsSection profile={profile} firsts={careerFirsts} />
       </div>
     </BattleTooltipProvider>
   );

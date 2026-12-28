@@ -14,11 +14,16 @@ import { EmceeBackdrop } from "./components/EmceeBackdrop";
 import { EmceeTabs, type EmceeTabItem } from "./components/EmceeTabs";
 import { OverviewTab } from "./components/OverviewTab";
 import { BattlesTab } from "./components/BattlesTab";
+import { StatsTab } from "./components/StatsTab";
 import { TournamentsTab } from "./components/TournamentsTab";
 import { JudgingTab } from "./components/JudgingTab";
 import { HostingTab } from "./components/HostingTab";
 import { IntelTab } from "./components/IntelTab";
-import { buildNaturalCareerSynopsis, formatActiveSpan } from "./stats";
+import {
+  buildNaturalCareerSynopsis,
+  formatActiveSpan,
+  hasEmceeStatsTabContent,
+} from "./stats";
 import type { EmceePagePayload } from "./types";
 
 export function EmceeContent({ data }: { data: EmceePagePayload }) {
@@ -45,12 +50,15 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
   );
   const initial = (profile.stageName || "?").charAt(0).toUpperCase();
 
+  const hasStatsTab = useMemo(() => hasEmceeStatsTabContent(stats), [stats]);
+
   const tabs: EmceeTabItem[] = useMemo(() => {
     return [
       { id: "overview", label: "Overview" },
       ...(battles.length > 0
         ? [{ id: "battles", label: "Battles", count: battles.length }]
         : []),
+      ...(hasStatsTab ? [{ id: "stats", label: "Stats" }] : []),
       ...(stats.tournamentRuns.length > 0
         ? [
             {
@@ -70,6 +78,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
     ];
   }, [
     battles.length,
+    hasStatsTab,
     stats.tournamentRuns.length,
     judgedBattles.length,
     hostedBattles.length,
@@ -353,6 +362,9 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
             stats={stats}
             onSelectYear={handleSelectYearFromOverview}
             onViewAllTournaments={() => setActiveTab("tournaments")}
+            onViewFullStats={
+              hasStatsTab ? () => setActiveTab("stats") : undefined
+            }
           />
         )}
         {activeTab === "battles" && (
@@ -363,10 +375,18 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
             onYearChange={setSelectedBattlesYear}
           />
         )}
+        {activeTab === "stats" && (
+          <StatsTab
+            profile={profile}
+            stats={stats}
+            onSelectYear={handleSelectYearFromOverview}
+          />
+        )}
         {activeTab === "tournaments" && (
           <TournamentsTab
             runs={stats.tournamentRuns}
             stageName={profile.stageName}
+            stageBreakdown={stats.tournamentStageBreakdown}
           />
         )}
         {activeTab === "judging" && (

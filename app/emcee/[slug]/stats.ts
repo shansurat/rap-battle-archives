@@ -2023,6 +2023,43 @@ export function buildEmceeCareerStats({
   };
 }
 
+export function hasEmceeStatsTabContent(stats: EmceeCareerStats): boolean {
+  const {
+    formatSplits,
+    viewsTrend,
+    decisionMargins,
+    careerExtremes,
+    careerFirsts,
+  } = stats;
+
+  const hasSplits =
+    (formatSplits.solo1v1.count > 0 && formatSplits.multiFormat.count > 0) ||
+    (formatSplits.tournament.count > 0 && formatSplits.standard.count > 0) ||
+    formatSplits.vocalStyles.length >= 2;
+
+  const hasViewsTrend = viewsTrend.length >= 3;
+
+  const hasDecisionMargins =
+    decisionMargins.scoredCount >= 3 && decisionMargins.buckets.length > 0;
+
+  let extremeTilesCount = 0;
+  if (careerExtremes.longestWinStreak) extremeTilesCount += 1;
+  if (careerExtremes.clutchRecord.count >= 1) extremeTilesCount += 1;
+  if (careerExtremes.busiestYear) extremeTilesCount += 1;
+  if (careerExtremes.viewTiers.over1MCount >= 1) extremeTilesCount += 1;
+  const hasExtremes = extremeTilesCount >= 2;
+
+  const hasCareerFirsts = groupCareerFirsts(careerFirsts).length >= 2;
+
+  return (
+    hasExtremes ||
+    hasViewsTrend ||
+    hasSplits ||
+    hasDecisionMargins ||
+    hasCareerFirsts
+  );
+}
+
 export function formatActiveSpan(
   start: number | null,
   end: number | null

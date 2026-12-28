@@ -16,8 +16,7 @@ import type {
   EmceeProfileData,
 } from "../types";
 import { BattleContribGrid } from "./BattleContribGrid";
-import { CareerAnalyticsSections } from "./CareerAnalyticsSections";
-import { CareerFirstsSection } from "./CareerFirstsSection";
+import { JudgingProfileSection } from "./JudgingProfileSection";
 import { MatchupText, OpponentMatchupText } from "./MatchupText";
 import { OutcomeBadge } from "./OutcomeBadge";
 import {
@@ -33,6 +32,7 @@ interface OverviewTabProps {
   stats: EmceeCareerStats;
   onSelectYear: (year: string) => void;
   onViewAllTournaments: () => void;
+  onViewFullStats?: () => void;
 }
 
 interface CareerMilestoneEntry {
@@ -48,6 +48,7 @@ export function OverviewTab({
   stats,
   onSelectYear,
   onViewAllTournaments,
+  onViewFullStats,
 }: OverviewTabProps) {
   // Deduplicated Career Milestones (Debut, Most Viewed, Latest)
   const milestones: CareerMilestoneEntry[] = [];
@@ -147,59 +148,11 @@ export function OverviewTab({
         onSelectYear={onSelectYear}
       />
 
-      {/* Prioritized Career Analytics (Judging Profile · Splits · Margins/Stages · Views Trend · Records & Pace) */}
-      <CareerAnalyticsSections
+      {/* Judging & Form Profile */}
+      <JudgingProfileSection
         stats={stats}
-        onSelectYear={onSelectYear}
-        onViewAllTournaments={onViewAllTournaments}
+        onViewFullStats={onViewFullStats}
       />
-
-      {/* Career Milestones (Debut · Most Viewed · Latest) */}
-      {milestones.length >= 2 && (
-        <section
-          data-testid="emcee-career-milestones"
-          className="flex flex-col gap-3"
-        >
-          <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-            Milestones
-          </h2>
-          <div
-            className={cn(
-              "grid grid-cols-1 bg-card/50 border border-border/40 divide-y sm:divide-y-0 sm:divide-x divide-border/40 rounded-none",
-              milestones.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"
-            )}
-          >
-            {milestones.map((m) => (
-              <Link
-                key={m.key}
-                href={`/battle/${m.battle.slug}`}
-                className="group p-4 flex flex-col gap-1.5 hover:bg-card/80 transition-colors min-w-0"
-              >
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
-                    {m.label}
-                  </span>
-                  <OutcomeBadge outcome={m.battle.outcome} />
-                </div>
-                <p className="text-sm font-extrabold text-foreground group-hover:text-neutral-200 truncate">
-                  <OpponentMatchupText
-                    opponentsLabel={m.battle.opponentsLabel}
-                    teammatesLabel={m.battle.teammatesLabel}
-                  />
-                </p>
-                {m.sublabel && (
-                  <p className="text-[11px] text-muted-foreground truncate">
-                    {m.sublabel}
-                  </p>
-                )}
-              </Link>
-            ))}
-          </div>
-        </section>
-      )}
-
-      {/* Career Firsts */}
-      <CareerFirstsSection profile={profile} firsts={stats.careerFirsts} />
 
       {/* Championship Honors Strip */}
       {stats.championships.length > 0 && (
@@ -248,6 +201,50 @@ export function OverviewTab({
                       .filter(Boolean)
                       .join(" · ")}
                   </span>
+                )}
+              </Link>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Career Milestones (Debut · Most Viewed · Latest) */}
+      {milestones.length >= 2 && (
+        <section
+          data-testid="emcee-career-milestones"
+          className="flex flex-col gap-3"
+        >
+          <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
+            Milestones
+          </h2>
+          <div
+            className={cn(
+              "grid grid-cols-1 bg-card/50 border border-border/40 divide-y sm:divide-y-0 sm:divide-x divide-border/40 rounded-none",
+              milestones.length === 2 ? "sm:grid-cols-2" : "sm:grid-cols-3"
+            )}
+          >
+            {milestones.map((m) => (
+              <Link
+                key={m.key}
+                href={`/battle/${m.battle.slug}`}
+                className="group p-4 flex flex-col gap-1.5 hover:bg-card/80 transition-colors min-w-0"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[9px] font-bold uppercase tracking-[0.2em] text-muted-foreground">
+                    {m.label}
+                  </span>
+                  <OutcomeBadge outcome={m.battle.outcome} />
+                </div>
+                <p className="text-sm font-extrabold text-foreground group-hover:text-neutral-200 truncate">
+                  <OpponentMatchupText
+                    opponentsLabel={m.battle.opponentsLabel}
+                    teammatesLabel={m.battle.teammatesLabel}
+                  />
+                </p>
+                {m.sublabel && (
+                  <p className="text-[11px] text-muted-foreground truncate">
+                    {m.sublabel}
+                  </p>
                 )}
               </Link>
             ))}

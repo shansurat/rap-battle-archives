@@ -12,6 +12,7 @@ import {
   formatActiveSpan,
   formatAgeFromDates,
   groupCareerFirsts,
+  hasEmceeStatsTabContent,
   resolveBattleOutcome,
 } from "./stats";
 import type {
@@ -1654,5 +1655,41 @@ describe("emcee stats pure helpers", () => {
       count: 1,
       upcomingCount: 1,
     });
+  });
+
+  it("reports Stats tab availability via hasEmceeStatsTabContent for empty vs populated emcees", () => {
+    const emptyStats = buildEmceeCareerStats({
+      affiliations: [],
+      battles: [],
+      placements: [],
+      judgedBattles: [],
+      hostedBattles: [],
+      currentYear: 2026,
+    });
+    expect(hasEmceeStatsTabContent(emptyStats)).toBe(false);
+
+    const populatedStats = buildEmceeCareerStats({
+      affiliations: [],
+      battles: [
+        makeBattle({
+          id: "st-1",
+          effectiveDate: "2023-01-01T00:00:00Z",
+          effectiveDateMs: Date.parse("2023-01-01T00:00:00Z"),
+          yearInt: 2023,
+        }),
+        makeBattle({
+          id: "st-2",
+          matchFormat: "2v2",
+          effectiveDate: "2024-01-01T00:00:00Z",
+          effectiveDateMs: Date.parse("2024-01-01T00:00:00Z"),
+          yearInt: 2024,
+        }),
+      ],
+      placements: [],
+      judgedBattles: [],
+      hostedBattles: [],
+      currentYear: 2026,
+    });
+    expect(hasEmceeStatsTabContent(populatedStats)).toBe(true);
   });
 });

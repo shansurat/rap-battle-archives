@@ -5,17 +5,23 @@ import Image from "next/image";
 import { Trophy } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import { formatViews } from "@/app/battles/cards/battle-card-shared";
-import type { EmceeBattleItem, EmceeTournamentRun } from "../types";
-import { OutcomeBadge } from "./OverviewTab";
+import type {
+  EmceeBattleItem,
+  EmceeTournamentRun,
+  EmceeTournamentStageBreakdown,
+} from "../types";
+import { OutcomeBadge } from "./OutcomeBadge";
 import { OpponentMatchupText } from "./MatchupText";
 import {
   BattleSquareTooltip,
   BattleTooltipProvider,
 } from "./BattleSquareTooltip";
+import { TournamentStageBreakdown } from "./DecisionAndStageBreakdowns";
 
 interface TournamentsTabProps {
   runs: EmceeTournamentRun[];
   stageName?: string;
+  stageBreakdown?: EmceeTournamentStageBreakdown;
 }
 
 function isTournamentFinalsBattle(battle: EmceeBattleItem): boolean {
@@ -81,7 +87,11 @@ function getRunSquareColor(battle: EmceeBattleItem): string {
   return "bg-neutral-600/80";
 }
 
-export function TournamentsTab({ runs, stageName }: TournamentsTabProps) {
+export function TournamentsTab({
+  runs,
+  stageName,
+  stageBreakdown,
+}: TournamentsTabProps) {
   if (runs.length === 0) {
     return (
       <div className="px-4 sm:px-8 md:px-0 pt-6 md:pt-0">
@@ -98,12 +108,22 @@ export function TournamentsTab({ runs, stageName }: TournamentsTabProps) {
     );
   }
 
+  const showStageBreakdown =
+    Boolean(stageBreakdown) &&
+    stageBreakdown!.totalStagedBattles >= 2 &&
+    stageBreakdown!.stages.length > 0;
+
   return (
     <BattleTooltipProvider delayDuration={60} skipDelayDuration={150}>
       <div
         data-testid="emcee-tournaments-tab"
         className="flex flex-col gap-8 px-4 sm:px-8 md:px-0 pt-6 md:pt-0"
       >
+        {showStageBreakdown && stageBreakdown && (
+          <div className="pb-6 border-b border-border/40">
+            <TournamentStageBreakdown breakdown={stageBreakdown} />
+          </div>
+        )}
         {runs.map((run) => {
           const status = getRunStatusMeta(run);
           return (
