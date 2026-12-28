@@ -57,6 +57,7 @@ export async function createYoutubeChannelAction(formData: FormData): Promise<Ch
   const subscriber_count = Number(formData.get("subscriber_count")) || 0;
   const video_count = Number(formData.get("video_count")) || 0;
   const published_at = String(formData.get("published_at") || "").trim() || null;
+  const status = String(formData.get("status") || "active").trim() === "inactive" ? "inactive" : "active";
   const organization_id = String(formData.get("organization_id") || "").trim() || null;
   const auto_discover = formData.get("auto_discover") === "true";
   const auto_create_battles = formData.get("auto_create_battles") === "true";
@@ -83,6 +84,7 @@ export async function createYoutubeChannelAction(formData: FormData): Promise<Ch
     video_count,
     published_at,
     battle_video_count,
+    status,
     organization_id,
     auto_discover,
     auto_create_battles,
@@ -97,7 +99,7 @@ export async function createYoutubeChannelAction(formData: FormData): Promise<Ch
 
   if (error) return { ok: false, error: error.message };
 
-  if (auto_discover) {
+  if (auto_discover && status === "active") {
     try {
       await syncChannelWebSubSubscription(channel_id, "subscribe", channel_title);
     } catch (err) {
@@ -112,37 +114,16 @@ export async function updateYoutubeChannelAction(formData: FormData): Promise<Ch
   const supabase = createAdminClient();
 
   const id = String(formData.get("id") || "").trim();
-  const channel_id = String(formData.get("channel_id") || "").trim();
-  const channel_title = String(formData.get("channel_title") || "").trim();
-  const channel_handle = String(formData.get("channel_handle") || "").trim() || null;
-  const description = String(formData.get("description") || "").trim() || null;
-  const thumbnail_url = String(formData.get("thumbnail_url") || "").trim() || null;
-  const view_count = Number(formData.get("view_count")) || 0;
-  const subscriber_count = Number(formData.get("subscriber_count")) || 0;
-  const video_count = Number(formData.get("video_count")) || 0;
-  const published_at = String(formData.get("published_at") || "").trim() || null;
-  const status = String(formData.get("status") || "active").trim();
+  const status = String(formData.get("status") || "active").trim() === "inactive" ? "inactive" : "active";
   const organization_id = String(formData.get("organization_id") || "").trim() || null;
   const auto_discover = formData.get("auto_discover") === "true";
   const auto_create_battles = formData.get("auto_create_battles") === "true";
   const auto_transcribe_battles = formData.get("auto_transcribe_battles") === "true";
 
   if (!id) return { ok: false, error: "ID is required." };
-  if (!channel_id) return { ok: false, error: "Channel ID is required." };
-  if (!channel_title) return { ok: false, error: "Channel Title is required." };
 
-  const battle_video_count = formData.get("battle_video_count") !== null ? Number(formData.get("battle_video_count")) : undefined;
-
-  const payload: any = {
-    channel_id,
-    channel_title,
-    channel_handle,
-    description,
-    thumbnail_url,
-    view_count,
-    subscriber_count,
-    video_count,
-    published_at,
+  // Only update admin-owned configuration fields; YouTube-synced metadata is updated via refreshYoutubeChannelDetailsAction.
+  const payload = {
     status,
     organization_id,
     auto_discover,
@@ -150,22 +131,22 @@ export async function updateYoutubeChannelAction(formData: FormData): Promise<Ch
     auto_transcribe_battles,
   };
 
-  if (battle_video_count !== undefined) {
-    payload.battle_video_count = battle_video_count;
-  }
-
-  const { error } = await supabase
+  const { data: updated, error } = await supabase
     .from("youtube_channels")
     .update(payload)
-    .eq("id", id);
+    .eq("id", id)
+    .select("id, channel_id, channel_title")
+    .single();
 
   if (error) return { ok: false, error: error.message };
 
-  try {
-    const mode = auto_discover && status === "active" ? "subscribe" : "unsubscribe";
-    await syncChannelWebSubSubscription(channel_id, mode, channel_title);
-  } catch (err) {
-    console.warn("[WebSub] Sync on update failed:", err);
+  if (updated?.channel_id) {
+    try {
+      const mode = auto_discover && status === "active" ? "subscribe" : "unsubscribe";
+      await syncChannelWebSubSubscription(updated.channel_id, mode, updated.channel_title);
+    } catch (err) {
+      console.warn("[WebSub] Sync on update failed:", err);
+    }
   }
 
   return { ok: true, id };

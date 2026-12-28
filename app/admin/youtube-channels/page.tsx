@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/client";
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import useSWR from "swr";
+import { toast } from "sonner";
 import {
   createYoutubeChannelAction,
   updateYoutubeChannelAction,
@@ -11,7 +12,9 @@ import {
   refreshYoutubeChannelDetailsAction,
   toggleChannelAutomationAction,
 } from "./actions";
-import YoutubeChannelForm from "@/components/admin/forms/youtube-channel-form";
+import YoutubeChannelForm, {
+  type LoadedYoutubeChannelPreview,
+} from "@/components/admin/forms/youtube-channel-form";
 import YoutubeChannelMissingBattlesTab from "@/components/admin/sections/youtube-channel-missing-battles-tab";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import {
@@ -79,7 +82,8 @@ export default function YoutubeChannelsAdminPage() {
   const [headerActionsRoot, setHeaderActionsRoot] = useState<HTMLElement | null>(null);
   const [isAddOpen, setIsAddOpen] = useState(false);
   const [editingChannel, setEditingChannel] = useState<ChannelRow | null>(null);
-  const [loadedChannelDetails, setLoadedChannelDetails] = useState<{ title: string; channel_id: string } | null>(null);
+  const [loadedChannelDetails, setLoadedChannelDetails] =
+    useState<LoadedYoutubeChannelPreview | null>(null);
 
   const [sheetTab, setSheetTab] = useState<"details" | "missing">("details");
 
@@ -190,9 +194,10 @@ export default function YoutubeChannelsAdminPage() {
     if (!confirm("Are you sure you want to delete this channel?")) return;
     const result = await deleteYoutubeChannelAction(id);
     if (result.ok) {
+      toast.success("Channel deleted");
       mutate();
     } else {
-      alert(result.error);
+      toast.error(result.error);
     }
   };
 
@@ -201,9 +206,17 @@ export default function YoutubeChannelsAdminPage() {
     const result = await refreshYoutubeChannelDetailsAction(id, channelId);
     setIsRefreshing(null);
     if (result.ok) {
+      if (result.data) {
+        setEditingChannel((prev) =>
+          prev && prev.id === id
+            ? { ...prev, ...result.data, organization: prev.organization }
+            : prev
+        );
+      }
+      toast.success("Synced latest details from YouTube");
       mutate();
     } else {
-      alert(result.error);
+      toast.error(result.error);
     }
   };
 
@@ -216,7 +229,7 @@ export default function YoutubeChannelsAdminPage() {
     if (result.ok) {
       mutate();
     } else {
-      alert(result.error);
+      toast.error(result.error);
     }
   };
 
@@ -641,20 +654,35 @@ export default function YoutubeChannelsAdminPage() {
         <Sheet open={isAddOpen} onOpenChange={setIsAddOpen}>
           <SheetContent side="right" className="h-dvh !w-[min(96vw,520px)] !max-w-none gap-0 border-l border-neutral-800 bg-black p-0 text-neutral-100">
             <div className="flex h-full flex-col overflow-hidden">
-              <SheetHeader className="bg-neutral-950 border-b border-neutral-950 px-6 py-5 shrink-0">
-                <div className="flex items-center gap-4 min-w-0">
-                  <div className="h-10 w-10 relative overflow-hidden bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">
-                    <Video className="h-5 w-5 text-neutral-700" />
+              <SheetHeader className="bg-neutral-950 border-b border-neutral-900 px-6 py-4 items-center shrink-0">
+                <div className="flex items-center gap-3.5 min-w-0">
+                  <div className="h-11 w-11 relative overflow-hidden rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">
+                    {loadedChannelDetails?.thumbnail_url ? (
+                      <Image
+                        src={loadedChannelDetails.thumbnail_url}
+                        alt={loadedChannelDetails.title}
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    ) : (
+                      <Video className="h-5 w-5 text-neutral-600" />
+                    )}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <SheetTitle className="text-neutral-100 mt-0 text-xl font-bold tracking-tight truncate">
-                      {loadedChannelDetails ? loadedChannelDetails.title : "Add New Channel"}
+                    <SheetTitle className="text-neutral-100 mt-0 text-lg font-bold tracking-tight truncate">
+                      {loadedChannelDetails ? loadedChannelDetails.title : "Add YouTube Channel"}
                     </SheetTitle>
-                    <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest mt-0.5">
+                    <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-wider mt-0.5">
                       {loadedChannelDetails ? (
-                        <span>{loadedChannelDetails.channel_id}</span>
+                        <span>
+                          {loadedChannelDetails.handle ? `${loadedChannelDetails.handle} · ` : ""}
+                          {loadedChannelDetails.channel_id}
+                        </span>
                       ) : (
-                        <span className="font-sans tracking-normal text-neutral-500">Track a new YouTube channel in the archive</span>
+                        <span className="font-sans tracking-normal text-neutral-500">
+                          Track a new YouTube channel in the archive
+                        </span>
                       )}
                     </SheetDescription>
                   </div>
@@ -667,10 +695,11 @@ export default function YoutubeChannelsAdminPage() {
                   action={async (fd) => {
                     const res = await createYoutubeChannelAction(fd);
                     if (res.ok) {
+                      toast.success("Channel added");
                       mutate();
                       setIsAddOpen(false);
                     } else {
-                      alert(res.error);
+                      toast.error(res.error);
                     }
                   }}
                   onClose={() => setIsAddOpen(false)}
@@ -690,26 +719,65 @@ export default function YoutubeChannelsAdminPage() {
           >
             {editingChannel && (
               <div className="flex h-full flex-col overflow-hidden">
-                <SheetHeader className="bg-neutral-950 border-b border-neutral-950 px-6 py-5 shrink-0">
-                  <div className="flex items-center gap-4 min-w-0">
-                    <div className="h-10 w-10 relative overflow-hidden rounded-full border border-neutral-800 flex items-center justify-center shrink-0">
+                <SheetHeader
+                  className="bg-neutral-950 border-b border-neutral-900 px-6 py-4 items-center shrink-0"
+                  right={
+                    <div className="flex items-center gap-1">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleRefresh(editingChannel.id, editingChannel.channel_id)
+                        }
+                        disabled={isRefreshing === editingChannel.id}
+                        title="Sync from YouTube"
+                        aria-label="Sync from YouTube"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white disabled:opacity-50"
+                      >
+                        <RefreshCw
+                          size={16}
+                          className={cn(
+                            isRefreshing === editingChannel.id && "animate-spin"
+                          )}
+                        />
+                      </button>
+                      <a
+                        href={`https://www.youtube.com/${
+                          editingChannel.channel_handle ||
+                          `channel/${editingChannel.channel_id}`
+                        }`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        title="Open on YouTube"
+                        aria-label="Open on YouTube"
+                        className="flex h-9 w-9 shrink-0 items-center justify-center rounded-none text-neutral-400 transition-colors hover:bg-neutral-800 hover:text-white"
+                      >
+                        <ExternalLink size={16} />
+                      </a>
+                    </div>
+                  }
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="h-11 w-11 relative overflow-hidden rounded-none bg-neutral-900 border border-neutral-800 flex items-center justify-center shrink-0">
                       {editingChannel.thumbnail_url ? (
                         <Image
                           src={editingChannel.thumbnail_url}
-                          alt=""
+                          alt={editingChannel.channel_title}
                           fill
                           className="object-cover"
                           unoptimized
                         />
                       ) : (
-                        <Video className="h-5 w-5 text-neutral-700" />
+                        <Video className="h-5 w-5 text-neutral-600" />
                       )}
                     </div>
                     <div className="min-w-0 flex-1">
-                      <SheetTitle className="text-neutral-100 mt-0 text-xl font-bold tracking-tight truncate">
-                        Edit: {editingChannel.channel_title}
+                      <SheetTitle className="text-neutral-100 mt-0 text-lg font-bold tracking-tight truncate">
+                        {editingChannel.channel_title}
                       </SheetTitle>
-                      <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-widest mt-0.5">
+                      <SheetDescription className="text-neutral-400 truncate text-[10px] font-mono tracking-wider mt-0.5">
+                        {editingChannel.channel_handle
+                          ? `${editingChannel.channel_handle} · `
+                          : ""}
                         {editingChannel.channel_id}
                       </SheetDescription>
                     </div>
@@ -744,6 +812,7 @@ export default function YoutubeChannelsAdminPage() {
                 <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
                   {sheetTab === "details" ? (
                     <YoutubeChannelForm
+                      key={editingChannel.id}
                       mode="edit"
                       initialValues={{
                         id: editingChannel.id,
@@ -757,19 +826,25 @@ export default function YoutubeChannelsAdminPage() {
                         video_count: editingChannel.video_count,
                         battle_video_count: editingChannel.battle_video_count,
                         published_at: editingChannel.published_at,
+                        updated_at: editingChannel.updated_at,
                         status: editingChannel.status,
                         organization_id: editingChannel.organization_id,
                         auto_discover: Boolean(editingChannel.auto_discover),
                         auto_create_battles: Boolean(editingChannel.auto_create_battles),
                         auto_transcribe_battles: Boolean(editingChannel.auto_transcribe_battles),
                       }}
+                      onSync={() =>
+                        handleRefresh(editingChannel.id, editingChannel.channel_id)
+                      }
+                      isSyncing={isRefreshing === editingChannel.id}
                       action={async (fd) => {
                         const res = await updateYoutubeChannelAction(fd);
                         if (res.ok) {
+                          toast.success("Channel settings saved");
                           mutate();
                           setEditingChannel(null);
                         } else {
-                          alert(res.error);
+                          toast.error(res.error);
                         }
                       }}
                       onClose={() => setEditingChannel(null)}
