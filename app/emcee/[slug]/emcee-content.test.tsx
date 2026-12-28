@@ -1305,4 +1305,92 @@ describe("EmceeContent", () => {
     expect(screen.getAllByTestId("emcee-battles-list")[0]).toBeInTheDocument();
     expect(screen.getAllByText(/2 OF 3 BATTLES/i).length).toBeGreaterThan(0);
   });
+
+  it("renders Decision Margins and Tournament Stages breakdowns with scorelines, stage records, clickable squares, and All Runs navigation", () => {
+    const mkStageBattle = (
+      id: string,
+      slug: string,
+      stage: string,
+      outcome: EmceeBattleItem["outcome"],
+      votesForMe: number,
+      votesAgainstMe: number,
+      scoreLabel: string,
+      date: string
+    ): EmceeBattleItem => ({
+      ...battles[0],
+      id,
+      slug,
+      outcome,
+      votesForMe,
+      votesAgainstMe,
+      judgmentsCount: votesForMe + votesAgainstMe,
+      scoreLabel,
+      isUnanimous: outcome === "win" && votesAgainstMe === 0,
+      isSplit: outcome === "win" && votesAgainstMe > 0,
+      effectiveDate: date,
+      effectiveDateMs: Date.parse(date),
+      yearInt: new Date(date).getUTCFullYear(),
+      tournament: {
+        ...battles[0].tournament!,
+        stage,
+      },
+    });
+
+    const analyticsBattles: EmceeBattleItem[] = [
+      mkStageBattle("a-1", "r1-win", "Round 1", "win", 5, 0, "5-0", "2024-03-01T00:00:00Z"),
+      mkStageBattle("a-2", "qf-win", "Quarterfinals", "win", 4, 1, "4-1", "2024-06-01T00:00:00Z"),
+      mkStageBattle("a-3", "sf-win", "Semifinals", "win", 4, 3, "4-3", "2024-09-01T00:00:00Z"),
+      mkStageBattle("a-4", "fin-win", "Finals", "win", 5, 0, "5-0", "2024-12-01T00:00:00Z"),
+    ];
+
+    render(
+      <EmceeContent
+        data={makePayload({
+          battles: analyticsBattles,
+          judgedBattles: [],
+          hostedBattles: [],
+        })}
+      />
+    );
+
+    // Decision Margins
+    const marginsSection = screen.getAllByTestId("emcee-decision-margins")[0];
+    expect(marginsSection).toBeInTheDocument();
+    expect(marginsSection.textContent).toContain("4 scored");
+    const marginRows = marginsSection.querySelectorAll(
+      '[data-testid="decision-margin-row"]'
+    );
+    expect(marginRows).toHaveLength(3);
+    expect(marginRows[0]).toHaveAttribute("data-margin-key", "unanimous_win");
+    expect(marginRows[0].textContent).toContain("5-0 ×2");
+    expect(marginRows[0].textContent).toContain("50%");
+    expect(marginRows[1]).toHaveAttribute("data-margin-key", "clear_split_win");
+    expect(marginRows[1].textContent).toContain("4-1");
+    expect(marginRows[2]).toHaveAttribute("data-margin-key", "close_win");
+    expect(marginRows[2].textContent).toContain("4-3");
+    expect(
+      screen.getAllByTestId("decision-margins-info")[0]
+    ).toHaveAttribute("aria-label", "About Decision Margins");
+
+    // Tournament Stages
+    const stagesSection = screen.getAllByTestId("emcee-tournament-stages")[0];
+    expect(stagesSection).toBeInTheDocument();
+    expect(stagesSection.textContent).toContain("4W–0L · 100%");
+    const stageRows = stagesSection.querySelectorAll(
+      '[data-testid="tournament-stage-row"]'
+    );
+    expect(stageRows).toHaveLength(4);
+    expect(
+      Array.from(stageRows).map((r) => r.getAttribute("data-stage-key"))
+    ).toEqual(["round_1", "quarterfinals", "semifinals", "finals"]);
+    expect(
+      stageRows[3].querySelector('a[href="/battle/fin-win"]')
+    ).toBeInTheDocument();
+
+    // Clicking All Runs navigates to Tournaments tab
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /all runs \(1\)/i })[0]
+    );
+    expect(screen.getAllByTestId("emcee-tournaments-tab")[0]).toBeInTheDocument();
+  });
 });

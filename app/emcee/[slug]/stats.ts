@@ -8,6 +8,9 @@ import type {
   EmceeCareerFirstGroup,
   EmceeCareerFirstKind,
   EmceeCareerStats,
+  EmceeDecisionMarginBucket,
+  EmceeDecisionMarginBucketKey,
+  EmceeDecisionMarginSummary,
   EmceeFormatSplits,
   EmceeHostedBattle,
   EmceeJudgeVoteSummary,
@@ -27,6 +30,8 @@ import type {
   EmceeStreakRecord,
   EmceeTournamentPlacementInput,
   EmceeTournamentRun,
+  EmceeTournamentStageBreakdown,
+  EmceeTournamentStageBucket,
 } from "./types";
 
 export function normalizeWinnerArray(
@@ -1550,6 +1555,311 @@ export function buildCareerExtremes(
   };
 }
 
+const DECISION_MARGIN_META: Array<{
+  key: EmceeDecisionMarginBucketKey;
+  label: string;
+  tone: "win" | "draw" | "loss";
+  intensity: "high" | "medium" | "low";
+}> = [
+  {
+    key: "unanimous_win",
+    label: "Unanimous Win",
+    tone: "win",
+    intensity: "high",
+  },
+  {
+    key: "clear_split_win",
+    label: "Clear Split Win",
+    tone: "win",
+    intensity: "medium",
+  },
+  { key: "close_win", label: "1-Vote Win", tone: "win", intensity: "low" },
+  { key: "draw", label: "Draw", tone: "draw", intensity: "medium" },
+  { key: "close_loss", label: "1-Vote Loss", tone: "loss", intensity: "low" },
+  {
+    key: "clear_split_loss",
+    label: "Clear Split Loss",
+    tone: "loss",
+    intensity: "medium",
+  },
+  {
+    key: "unanimous_loss",
+    label: "Unanimous Loss",
+    tone: "loss",
+    intensity: "high",
+  },
+];
+
+export function buildDecisionMargins(
+  battles: EmceeBattleItem[]
+): EmceeDecisionMarginSummary {
+  const pastDecidedAsc = orderBattlesChronologicalAscWithUndatedLast(
+    battles.filter(
+      (b) =>
+        b.outcome === "win" || b.outcome === "loss" || b.outcome === "draw"
+    )
+  );
+
+  const bucketMap = new Map<
+    EmceeDecisionMarginBucketKey,
+    { battles: EmceeBattleItem[]; scorelineCounts: Map<string, number> }
+  >();
+  for (const meta of DECISION_MARGIN_META) {
+    bucketMap.set(meta.key, { battles: [], scorelineCounts: new Map() });
+  }
+
+  let unscoredDecidedCount = 0;
+
+  for (const battle of pastDecidedAsc) {
+    if (battle.outcome === "draw") {
+      const entry = bucketMap.get("draw")!;
+      entry.battles.push(battle);
+      if (battle.scoreLabel) {
+        entry.scorelineCounts.set(
+          battle.scoreLabel,
+          (entry.scorelineCounts.get(battle.scoreLabel) ?? 0) + 1
+        );
+      }
+      continue;
+    }
+
+    const forMe = battle.votesForMe || 0;
+    const againstMe = battle.votesAgainstMe || 0;
+    const totalVotes = forMe + againstMe;
+    if (totalVotes < 2) {
+      unscoredDecidedCount += 1;
+      continue;
+    }
+
+    let key: EmceeDecisionMarginBucketKey;
+    if (battle.outcome === "win") {
+      if (againstMe === 0) {
+        key = "unanimous_win";
+      } else if (forMe - againstMe === 1 && totalVotes >= 3) {
+        key = "close_win";
+      } else {
+        key = "clear_split_win";
+      }
+    } else {
+      if (forMe === 0) {
+        key = "unanimous_loss";
+      } else if (againstMe - forMe === 1 && totalVotes >= 3) {
+        key = "close_loss";
+      } else {
+        key = "clear_split_loss";
+      }
+    }
+
+    const entry = bucketMap.get(key)!;
+    entry.battles.push(battle);
+    const score =
+      battle.scoreLabel ||
+      `${Math.max(forMe, againstMe)}-${Math.min(forMe, againstMe)}`;
+    entry.scorelineCounts.set(score, (entry.scorelineCounts.get(score) ?? 0) + 1);
+  }
+
+  let scoredCount = 0;
+  for (const entry of bucketMap.values()) {
+    scoredCount += entry.battles.length;
+  }
+
+  const buckets: EmceeDecisionMarginBucket[] = [];
+  for (const meta of DECISION_MARGIN_META) {
+    const entry = bucketMap.get(meta.key)!;
+    const count = entry.battles.length;
+    if (count === 0) continue;
+
+    const scorelines = Array.from(entry.scorelineCounts.entries())
+      .map(([label, c]) => ({ label, count: c }))
+      .sort((a, b) => {
+        if (b.count !== a.count) return b.count - a.count;
+        const aHigh = Number(a.label.split("-")[0]) || 0;
+        const bHigh = Number(b.label.split("-")[0]) || 0;
+        if (bHigh !== aHigh) return bHigh - aHigh;
+        return a.label.localeCompare(b.label);
+      });
+
+    buckets.push({
+      key: meta.key,
+      label: meta.label,
+      tone: meta.tone,
+      intensity: meta.intensity,
+      count,
+      pct: scoredCount > 0 ? Math.round((count / scoredCount) * 100) : 0,
+      scorelines,
+      battles: entry.battles,
+    });
+  }
+
+  return {
+    scoredCount,
+    unscoredDecidedCount,
+    buckets,
+  };
+}
+
+function normalizeTournamentStage(rawStage: string): {
+  key: string;
+  label: string;
+  rank: number;
+  isElimsLabel: boolean;
+} {
+  const trimmed = rawStage.trim();
+  if (/^finals?$|^grand\s*finals?$|^championship$/i.test(trimmed)) {
+    return { key: "finals", label: "Finals", rank: 6, isElimsLabel: false };
+  }
+  if (/^3rd|^third|^battle\s*for\s*3rd/i.test(trimmed)) {
+    return {
+      key: "third_place",
+      label: "3rd Place",
+      rank: 5,
+      isElimsLabel: false,
+    };
+  }
+  if (/^semi|^sf$|^top\s*4$/i.test(trimmed)) {
+    return {
+      key: "semifinals",
+      label: "Semifinals",
+      rank: 4,
+      isElimsLabel: false,
+    };
+  }
+  if (/^quarter|^qf$|^round\s*of\s*8$|^top\s*8$|^round\s*3$/i.test(trimmed)) {
+    return {
+      key: "quarterfinals",
+      label: "Quarterfinals",
+      rank: 3,
+      isElimsLabel: false,
+    };
+  }
+  if (/^round\s*2$/i.test(trimmed)) {
+    return { key: "round_2", label: "Round 2", rank: 2, isElimsLabel: false };
+  }
+  if (
+    /^elims?$|^elimination|^round\s*1$|^round\s*of\s*16$|^top\s*16$|^first\s*round$|^group/i.test(
+      trimmed
+    )
+  ) {
+    return {
+      key: "round_1",
+      label: "Round 1",
+      rank: 1,
+      isElimsLabel: /elim/i.test(trimmed),
+    };
+  }
+  return {
+    key: `custom:${trimmed.toLowerCase()}`,
+    label: trimmed,
+    rank: 2,
+    isElimsLabel: false,
+  };
+}
+
+export function buildTournamentStageBreakdown(
+  battles: EmceeBattleItem[],
+  tournamentRuns: EmceeTournamentRun[]
+): EmceeTournamentStageBreakdown {
+  const tournamentBattlesAsc = orderBattlesChronologicalAscWithUndatedLast(
+    battles.filter((b) => Boolean(b.tournament))
+  );
+  const pastTournamentBattles = tournamentBattlesAsc.filter(
+    (b) => b.outcome !== "upcoming"
+  );
+
+  const stageMap = new Map<
+    string,
+    {
+      key: string;
+      label: string;
+      rank: number;
+      pastBattles: EmceeBattleItem[];
+      allBattles: EmceeBattleItem[];
+      upcomingCount: number;
+      elimsCount: number;
+      nonElimsCount: number;
+    }
+  >();
+
+  let unstagedBattlesCount = 0;
+
+  for (const battle of tournamentBattlesAsc) {
+    const rawStage = battle.tournament?.stage?.trim() || "";
+    if (!rawStage) {
+      if (battle.outcome !== "upcoming") {
+        unstagedBattlesCount += 1;
+      }
+      continue;
+    }
+
+    const normalized = normalizeTournamentStage(rawStage);
+    let bucket = stageMap.get(normalized.key);
+    if (!bucket) {
+      bucket = {
+        key: normalized.key,
+        label: normalized.label,
+        rank: normalized.rank,
+        pastBattles: [],
+        allBattles: [],
+        upcomingCount: 0,
+        elimsCount: 0,
+        nonElimsCount: 0,
+      };
+      stageMap.set(normalized.key, bucket);
+    }
+
+    bucket.allBattles.push(battle);
+    if (normalized.isElimsLabel) bucket.elimsCount += 1;
+    else bucket.nonElimsCount += 1;
+
+    if (battle.outcome === "upcoming") {
+      bucket.upcomingCount += 1;
+    } else {
+      bucket.pastBattles.push(battle);
+    }
+  }
+
+  const stages: EmceeTournamentStageBucket[] = Array.from(stageMap.values())
+    .filter((b) => b.pastBattles.length > 0 || b.upcomingCount > 0)
+    .map((b) => {
+      let label = b.label;
+      if (b.key === "round_1") {
+        if (b.elimsCount > 0 && b.nonElimsCount === 0) {
+          label = "Eliminations";
+        } else if (b.elimsCount > 0 && b.nonElimsCount > 0) {
+          label = "Round 1 / Elims";
+        } else {
+          label = "Round 1";
+        }
+      }
+      return {
+        key: b.key,
+        label,
+        rank: b.rank,
+        count: b.pastBattles.length,
+        upcomingCount: b.upcomingCount,
+        record: buildRecordSummary(b.pastBattles),
+        battles: b.allBattles,
+      };
+    })
+    .sort((a, b) => a.rank - b.rank || a.label.localeCompare(b.label));
+
+  const totalStagedBattles = stages.reduce((sum, s) => sum + s.count, 0);
+  const finalsBucket = stages.find((s) => s.key === "finals");
+  const finalsCount = finalsBucket
+    ? finalsBucket.count + finalsBucket.upcomingCount
+    : 0;
+
+  return {
+    totalStagedBattles,
+    unstagedBattlesCount,
+    runsCount: tournamentRuns.length,
+    finalsCount,
+    championshipsCount: tournamentRuns.filter((r) => r.isChampion).length,
+    overallRecord: buildRecordSummary(pastTournamentBattles),
+    stages,
+  };
+}
+
 export function buildEmceeCareerStats({
   affiliations,
   battles,
@@ -1605,6 +1915,7 @@ export function buildEmceeCareerStats({
   const judgeVotes = buildJudgeVoteSummary(battles);
   const formatSplits = buildFormatSplits(battles);
   const judgingCoverage = buildJudgingCoverage(battles);
+  const decisionMargins = buildDecisionMargins(battles);
   const careerExtremes = buildCareerExtremes(battles);
 
   const years = battles
@@ -1658,6 +1969,10 @@ export function buildEmceeCareerStats({
     })[0] ?? null;
 
   const tournamentRuns = buildTournamentRuns(battles, placements, currentYear);
+  const tournamentStageBreakdown = buildTournamentStageBreakdown(
+    battles,
+    tournamentRuns
+  );
   const championships = tournamentRuns.filter((r) => r.isChampion);
   const careerFirsts = buildCareerFirsts({
     battles,
@@ -1687,6 +2002,8 @@ export function buildEmceeCareerStats({
     formatSplits,
     viewsTrend: viewedBattlesAsc,
     judgingCoverage,
+    decisionMargins,
+    tournamentStageBreakdown,
     careerExtremes,
     activeYearStart,
     activeYearEnd,

@@ -398,6 +398,52 @@ export interface EmceeCareerExtremes {
   viewTiers: EmceeViewTiers;
 }
 
+export type EmceeDecisionMarginBucketKey =
+  | "unanimous_win"
+  | "clear_split_win"
+  | "close_win"
+  | "draw"
+  | "close_loss"
+  | "clear_split_loss"
+  | "unanimous_loss";
+
+export interface EmceeDecisionMarginBucket {
+  key: EmceeDecisionMarginBucketKey;
+  label: string;
+  tone: "win" | "draw" | "loss";
+  intensity: "high" | "medium" | "low";
+  count: number;
+  pct: number;
+  scorelines: Array<{ label: string; count: number }>;
+  battles: EmceeBattleItem[];
+}
+
+export interface EmceeDecisionMarginSummary {
+  scoredCount: number;
+  unscoredDecidedCount: number;
+  buckets: EmceeDecisionMarginBucket[];
+}
+
+export interface EmceeTournamentStageBucket {
+  key: string;
+  label: string;
+  rank: number;
+  count: number;
+  upcomingCount: number;
+  record: EmceeRecordSummary;
+  battles: EmceeBattleItem[];
+}
+
+export interface EmceeTournamentStageBreakdown {
+  totalStagedBattles: number;
+  unstagedBattlesCount: number;
+  runsCount: number;
+  finalsCount: number;
+  championshipsCount: number;
+  overallRecord: EmceeRecordSummary;
+  stages: EmceeTournamentStageBucket[];
+}
+
 export type EmceeCareerFirstKind =
   | "first_battle"
   | "first_official"
@@ -470,6 +516,8 @@ export interface EmceeCareerStats {
   formatSplits: EmceeFormatSplits;
   viewsTrend: EmceeBattleItem[];
   judgingCoverage: EmceeJudgingCoverage;
+  decisionMargins: EmceeDecisionMarginSummary;
+  tournamentStageBreakdown: EmceeTournamentStageBreakdown;
   careerExtremes: EmceeCareerExtremes;
   activeYearStart: number | null;
   activeYearEnd: number | null;

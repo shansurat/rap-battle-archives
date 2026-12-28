@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import {
   buildCareerExtremes,
   buildCareerFirsts,
+  buildDecisionMargins,
   buildEmceeCareerStats,
   buildFrequentOpponents,
   buildNaturalCareerSynopsis,
   buildTagTeamPartners,
+  buildTournamentStageBreakdown,
   computeBattleVoteBreakdown,
   formatActiveSpan,
   formatAgeFromDates,
@@ -1480,6 +1482,177 @@ describe("emcee stats pure helpers", () => {
       over5MCount: 2,
       over10MCount: 1,
       over1MPct: 57,
+    });
+  });
+
+  it("buckets decision margins in spectrum order with exact scorelines and tracks unscored decided battles", () => {
+    const marginBattles: EmceeBattleItem[] = [
+      makeBattle({
+        id: "m-uwin-1",
+        outcome: "win",
+        votesForMe: 5,
+        votesAgainstMe: 0,
+        scoreLabel: "5-0",
+      }),
+      makeBattle({
+        id: "m-uwin-2",
+        outcome: "win",
+        votesForMe: 7,
+        votesAgainstMe: 0,
+        scoreLabel: "7-0",
+      }),
+      makeBattle({
+        id: "m-uwin-3",
+        outcome: "win",
+        votesForMe: 5,
+        votesAgainstMe: 0,
+        scoreLabel: "5-0",
+      }),
+      makeBattle({
+        id: "m-clear-win",
+        outcome: "win",
+        votesForMe: 4,
+        votesAgainstMe: 1,
+        scoreLabel: "4-1",
+      }),
+      makeBattle({
+        id: "m-close-win",
+        outcome: "win",
+        votesForMe: 4,
+        votesAgainstMe: 3,
+        scoreLabel: "4-3",
+      }),
+      makeBattle({
+        id: "m-draw",
+        outcome: "draw",
+        votesForMe: 0,
+        votesAgainstMe: 0,
+        scoreLabel: null,
+      }),
+      makeBattle({
+        id: "m-close-loss",
+        outcome: "loss",
+        votesForMe: 2,
+        votesAgainstMe: 3,
+        scoreLabel: "3-2",
+      }),
+      makeBattle({
+        id: "m-uloss",
+        outcome: "loss",
+        votesForMe: 0,
+        votesAgainstMe: 5,
+        scoreLabel: "5-0",
+      }),
+      // Decided battle without judge scorecard -> unscoredDecidedCount
+      makeBattle({
+        id: "m-unscored",
+        outcome: "win",
+        votesForMe: 0,
+        votesAgainstMe: 0,
+        scoreLabel: null,
+      }),
+    ];
+
+    const margins = buildDecisionMargins(marginBattles);
+    expect(margins.scoredCount).toBe(8);
+    expect(margins.unscoredDecidedCount).toBe(1);
+    expect(margins.buckets.map((b) => b.key)).toEqual([
+      "unanimous_win",
+      "clear_split_win",
+      "close_win",
+      "draw",
+      "close_loss",
+      "unanimous_loss",
+    ]);
+    expect(margins.buckets[0]).toMatchObject({
+      key: "unanimous_win",
+      count: 3,
+      pct: 38,
+      scorelines: [
+        { label: "5-0", count: 2 },
+        { label: "7-0", count: 1 },
+      ],
+    });
+  });
+
+  it("normalizes tournament stages in bracket order, tracks upcoming/unstaged counts, and computes stage records", () => {
+    const mkT = (
+      id: string,
+      stage: string | null,
+      outcome: EmceeBattleItem["outcome"],
+      year = 2024
+    ) =>
+      makeBattle({
+        id,
+        slug: id,
+        outcome,
+        yearInt: year,
+        effectiveDate: `${year}-06-01T00:00:00Z`,
+        effectiveDateMs: Date.parse(`${year}-06-01T00:00:00Z`),
+        tournament: {
+          id: `t-${year}`,
+          name: `Isabuhay ${year}`,
+          slug: `isabuhay-${year}`,
+          year,
+          stage,
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+        },
+      });
+
+    const tBattles: EmceeBattleItem[] = [
+      mkT("tb-r1", "Round of 16", "win", 2023),
+      mkT("tb-elims", "Eliminations", "win", 2024),
+      mkT("tb-qf-1", "Quarterfinals", "loss", 2023),
+      mkT("tb-qf-2", "Round of 8", "win", 2024),
+      mkT("tb-sf", "Semifinals", "win", 2024),
+      mkT("tb-fin", "Finals", "win", 2024),
+      mkT("tb-fin-up", "Finals", "upcoming", 2026),
+      mkT("tb-unstaged", null, "win", 2022),
+    ];
+
+    const stats = buildEmceeCareerStats({
+      affiliations: [],
+      battles: tBattles,
+      placements: [],
+      judgedBattles: [],
+      hostedBattles: [],
+      currentYear: 2026,
+    });
+
+    const breakdown = buildTournamentStageBreakdown(
+      tBattles,
+      stats.tournamentRuns
+    );
+
+    expect(breakdown.totalStagedBattles).toBe(6);
+    expect(breakdown.unstagedBattlesCount).toBe(1);
+    expect(breakdown.finalsCount).toBe(2);
+    expect(breakdown.championshipsCount).toBe(1);
+    expect(breakdown.stages.map((s) => ({ key: s.key, label: s.label }))).toEqual(
+      [
+        { key: "round_1", label: "Round 1 / Elims" },
+        { key: "quarterfinals", label: "Quarterfinals" },
+        { key: "semifinals", label: "Semifinals" },
+        { key: "finals", label: "Finals" },
+      ]
+    );
+    expect(breakdown.stages[0].record).toMatchObject({
+      wins: 2,
+      losses: 0,
+      winRate: 100,
+    });
+    expect(breakdown.stages[1].record).toMatchObject({
+      wins: 1,
+      losses: 1,
+      winRate: 50,
+    });
+    expect(breakdown.stages[3]).toMatchObject({
+      count: 1,
+      upcomingCount: 1,
     });
   });
 });

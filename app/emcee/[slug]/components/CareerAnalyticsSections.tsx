@@ -14,6 +14,10 @@ import {
   OUTCOME_STYLES,
   toContribBucket,
 } from "./BattleSquareTooltip";
+import {
+  DecisionMarginBreakdown,
+  TournamentStageBreakdown,
+} from "./DecisionAndStageBreakdowns";
 
 type ViewsTrendSort = "date" | "views";
 
@@ -136,9 +140,11 @@ function SplitRow({
 export function CareerAnalyticsSections({
   stats,
   onSelectYear,
+  onViewAllTournaments,
 }: {
   stats: EmceeCareerStats;
   onSelectYear?: (year: string) => void;
+  onViewAllTournaments?: () => void;
 }) {
   const prefersReducedMotion = useReducedMotion();
   const [viewsSort, setViewsSort] = useState<ViewsTrendSort>("date");
@@ -171,6 +177,8 @@ export function CareerAnalyticsSections({
     formatSplits,
     viewsTrend,
     judgingCoverage,
+    decisionMargins,
+    tournamentStageBreakdown,
     careerExtremes,
     avgViews,
     medianViews,
@@ -346,8 +354,20 @@ export function CareerAnalyticsSections({
   }
 
   const showExtremes = extremeTiles.length >= 2;
+  const showDecisionMargins =
+    decisionMargins.scoredCount >= 3 && decisionMargins.buckets.length > 0;
+  const showTournamentStages =
+    tournamentStageBreakdown.totalStagedBattles >= 2 &&
+    tournamentStageBreakdown.stages.length > 0;
 
-  if (!hasJudged && splitRows.length === 0 && !showViewsTrend && !showExtremes) {
+  if (
+    !hasJudged &&
+    splitRows.length === 0 &&
+    !showDecisionMargins &&
+    !showTournamentStages &&
+    !showViewsTrend &&
+    !showExtremes
+  ) {
     return null;
   }
 
@@ -570,6 +590,26 @@ export function CareerAnalyticsSections({
               ))}
             </div>
           </section>
+        )}
+
+        {/* 2b. Decision Margins & Tournament Stages */}
+        {(showDecisionMargins || showTournamentStages) && (
+          <div
+            className={cn(
+              "grid grid-cols-1 gap-8",
+              showDecisionMargins && showTournamentStages && "lg:grid-cols-2"
+            )}
+          >
+            {showDecisionMargins && (
+              <DecisionMarginBreakdown summary={decisionMargins} />
+            )}
+            {showTournamentStages && (
+              <TournamentStageBreakdown
+                breakdown={tournamentStageBreakdown}
+                onViewAllTournaments={onViewAllTournaments}
+              />
+            )}
+          </div>
         )}
 
         {/* 3. Views Per Battle Trend Sparkline */}

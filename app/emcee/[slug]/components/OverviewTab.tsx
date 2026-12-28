@@ -147,8 +147,12 @@ export function OverviewTab({
         onSelectYear={onSelectYear}
       />
 
-      {/* Prioritized Career Analytics (Judging Profile · Splits · Views Trend · Records & Pace) */}
-      <CareerAnalyticsSections stats={stats} onSelectYear={onSelectYear} />
+      {/* Prioritized Career Analytics (Judging Profile · Splits · Margins/Stages · Views Trend · Records & Pace) */}
+      <CareerAnalyticsSections
+        stats={stats}
+        onSelectYear={onSelectYear}
+        onViewAllTournaments={onViewAllTournaments}
+      />
 
       {/* Career Milestones (Debut · Most Viewed · Latest) */}
       {milestones.length >= 2 && (
