@@ -1413,4 +1413,44 @@ describe("EmceeContent", () => {
       stageRows[3].querySelector('a[href="/battle/fin-win"]')
     ).toBeInTheDocument();
   });
+
+  it("renders unified dossier panel without Watch Top Battle clutter, flush socials, and interactive sidebar tab shortcuts", () => {
+    render(<EmceeContent data={makePayload()} />);
+
+    const desktopSidebar = screen.getByTestId("emcee-desktop-sidebar");
+    const dossier = desktopSidebar.querySelector(
+      '[data-testid="emcee-quick-stats"]'
+    )!;
+    const socials = desktopSidebar.querySelector(
+      '[data-testid="emcee-sidebar-socials"]'
+    )!;
+
+    expect(
+      screen.queryByTestId("sidebar-watch-top-battle")
+    ).not.toBeInTheDocument();
+    expect(dossier).toBeInTheDocument();
+    expect(socials).toBeInTheDocument();
+
+    // Clicking Battles KPI switches to Battles tab
+    fireEvent.click(
+      desktopSidebar.querySelector('button[aria-label="View all 2 battles"]')!
+    );
+    expect(screen.getAllByTestId("emcee-battles-list")[0]).toBeInTheDocument();
+
+    // Clicking Total Views switches to Stats tab
+    fireEvent.click(
+      desktopSidebar.querySelector(
+        'button[aria-label^="View viewership stats"]'
+      )!
+    );
+    expect(screen.getAllByTestId("emcee-stats-tab")[0]).toBeInTheDocument();
+
+    // Clicking Tournaments Joined switches to Tournaments tab
+    fireEvent.click(
+      desktopSidebar.querySelector('[data-testid="sidebar-tournaments-joined"]')!
+    );
+    expect(
+      screen.getAllByTestId("emcee-tournaments-tab")[0]
+    ).toBeInTheDocument();
+  });
 });
