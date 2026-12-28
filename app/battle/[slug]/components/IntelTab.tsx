@@ -217,7 +217,7 @@ export function IntelTab({
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <span className="text-[11px] text-muted-foreground/60 cursor-help select-none">
-                                      ▪ {formatOrdinal(stats)} battle in the league
+                                      · {formatOrdinal(stats)} battle in the league
                                       {overallStats !== undefined && overallStats !== null && overallStats > 0 && (
                                         <>, {formatOrdinal(overallStats)} battle recorded</>
                                       )}

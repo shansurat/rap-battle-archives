@@ -399,14 +399,14 @@ export async function generateMetadata(
       canonical: `/emcee/${slug}`,
     },
     openGraph: {
-      title: `${data.stage_name} ▪ Bersus`,
+      title: `${data.stage_name} · Bersus`,
       description,
       type: "profile",
       images: avatarImg ? [avatarImg] : []
     },
     twitter: {
       card: "summary_large_image",
-      title: `${data.stage_name} ▪ Bersus`,
+      title: `${data.stage_name} · Bersus`,
       description,
       images: avatarImg ? [avatarImg] : []
     }

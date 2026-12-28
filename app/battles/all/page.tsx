@@ -9,11 +9,11 @@ export const metadata: Metadata = {
   title: "All Battles",
   description: "Explore all battle rap matchups and recordings on Bersus.",
   openGraph: {
-    title: "All Battles ▪ Bersus",
+    title: "All Battles · Bersus",
     description: "Explore all battle rap matchups and recordings on Bersus.",
   },
   twitter: {
-    title: "All Battles ▪ Bersus",
+    title: "All Battles · Bersus",
     description: "Explore all battle rap matchups and recordings on Bersus.",
   }
 };

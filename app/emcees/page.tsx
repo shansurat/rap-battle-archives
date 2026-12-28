@@ -10,11 +10,11 @@ export const metadata: Metadata = {
   title: "Roster",
   description: "The official battle rap roster and emcee profiles on Bersus.",
   openGraph: {
-    title: "Roster ▪ Bersus",
+    title: "Roster · Bersus",
     description: "The official battle rap roster and emcee profiles on Bersus.",
   },
   twitter: {
-    title: "Roster ▪ Bersus",
+    title: "Roster · Bersus",
     description: "The official battle rap roster and emcee profiles on Bersus.",
   },
 };

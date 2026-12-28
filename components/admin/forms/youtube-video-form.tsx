@@ -6,7 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { Loader2, Search, SquarePlay, Play, Clock, Eye, Calendar, ExternalLink } from "@/components/ui/icons";
+import { AlertTriangle, Loader2, Search, SquarePlay, Play, Clock, Eye, Calendar, ExternalLink } from "@/components/ui/icons";
 import { fetchYoutubeVideoDetailsAction } from "@/app/admin/youtube-videos/actions";
 import { NativeYoutubePlayer } from "@/components/global/native-youtube-player";
 import { Textarea } from "@/components/ui/textarea";
@@ -233,8 +233,9 @@ export default function YoutubeVideoForm({
             <p className="text-xs text-neutral-300 mt-1">{errors.youtube_id.message}</p>
           )}
           {detailsError && (
-            <div className="text-xs text-neutral-400 font-medium flex items-center gap-1 mt-1 bg-neutral-900 border border-neutral-800 rounded-none p-2">
-              <span>⚠</span> {detailsError}
+            <div className="text-xs text-neutral-400 font-medium flex items-center gap-1.5 mt-1 bg-neutral-900 border border-neutral-800 rounded-none p-2">
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
+              <span>{detailsError}</span>
             </div>
           )}
         </div>
@@ -403,7 +404,7 @@ export default function YoutubeVideoForm({
         <div className="flex items-center justify-between gap-4 text-xs">
           {mode === "add" && loadedData?.exists_in_db ? (
             <div className="flex items-center gap-1.5 text-neutral-400 font-semibold min-w-0 flex-1 truncate pr-2">
-              <span className="shrink-0 text-xs">⚠️</span>
+              <AlertTriangle className="h-3.5 w-3.5 shrink-0 text-amber-400" />
               <span className="truncate">Already exists in the archive</span>
             </div>
           ) : (

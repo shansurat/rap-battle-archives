@@ -612,13 +612,13 @@ export async function generateMetadata({
 
   if (!archive) {
     return {
-      title: "League Not Found ▪ Bersus",
+      title: "League Not Found · Bersus",
       description: "The requested rap battle league could not be found.",
     };
   }
 
   const { league, stats } = archive;
-  const title = `${league.name} ▪ Bersus`;
+  const title = `${league.name} · Bersus`;
   const description =
     league.description?.substring(0, 160) ||
     `Explore ${league.name} on Bersus. Featuring ${stats.totalBattles} battles, ${stats.totalEvents} events, and ${stats.totalEmcees} emcees.`;

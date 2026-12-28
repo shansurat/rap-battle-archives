@@ -9,11 +9,11 @@ export const metadata: Metadata = {
   title: "Rap Battle Crews, Camps, & Collectives",
   description: "Explore the legendary teams, camps, and collectives that built their names in the rap battle ecosystem on Bersus.",
   openGraph: {
-    title: "Crews ▪ Bersus",
+    title: "Crews · Bersus",
     description: "Explore the legendary teams, camps, and collectives that built their names in the rap battle ecosystem on Bersus.",
   },
   twitter: {
-    title: "Crews ▪ Bersus",
+    title: "Crews · Bersus",
     description: "Explore the legendary teams, camps, and collectives that built their names in the rap battle ecosystem on Bersus.",
   },
 };

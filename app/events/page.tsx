@@ -9,11 +9,11 @@ export const metadata: Metadata = {
   title: "Events",
   description: "Explore the live events, regional cards, and landmark battle nights.",
   openGraph: {
-    title: "Events ▪ Bersus",
+    title: "Events · Bersus",
     description: "Explore the live events, regional cards, and landmark battle nights.",
   },
   twitter: {
-    title: "Events ▪ Bersus",
+    title: "Events · Bersus",
     description: "Explore the live events, regional cards, and landmark battle nights.",
   }
 };

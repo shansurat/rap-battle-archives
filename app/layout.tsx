@@ -15,8 +15,8 @@ const defaultUrl = getBaseUrl();
 export const metadata: Metadata = {
   metadataBase: new URL(defaultUrl),
   title: {
-    default: "Home ▪ Bersus",
-    template: "%s ▪ Bersus",
+    default: "Home · Bersus",
+    template: "%s · Bersus",
   },
   description: "Bersus — The archive and database of battle rap matches, emcees, and events.",
   keywords: [

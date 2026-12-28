@@ -302,7 +302,7 @@ async function BattlePageFetcher({
   const videoObjectJsonLd = {
     "@context": "https://schema.org",
     "@type": "VideoObject",
-    name: `${matchupText} ▪ ${orgName} ${eventName}`,
+    name: `${matchupText} · ${orgName} ${eventName}`,
     description: `Watch the full video, official judge decision, and synced lyrics for ${matchupText}.`,
     thumbnailUrl: [heroThumbnail, heroThumbnailFallback].filter(Boolean) as string[],
     uploadDate: battle.youtube_published_at || battle.effective_date || battle.created_at,
@@ -424,9 +424,9 @@ export async function generateMetadata(
   const organizers = resolveEventOrganizers(battle.event as any);
   const orgName = organizers.length > 0 ? formatOrganizersLabel(organizers) : (battle.event as any)?.organization?.name;
   const eventName = (battle.event as any)?.event_name;
-  const contextSuffix = orgName && eventName ? ` ▪ ${orgName} ${eventName}` : "";
+  const contextSuffix = orgName && eventName ? ` · ${orgName} ${eventName}` : "";
   const title = `${matchupText}${contextSuffix}`;
-  const absoluteTitle = `${title} ▪ Bersus`;
+  const absoluteTitle = `${title} · Bersus`;
 
   const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
   let winnerDisplay: string | null = null;
