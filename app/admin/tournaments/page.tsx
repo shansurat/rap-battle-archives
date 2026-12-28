@@ -9,6 +9,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams, usePathname } from "next/navigation";
 import AdminTableFooter from "@/components/admin/admin-table-footer";
 import { LoadingState } from "@/components/ui/loading-state";
+import { PosterTournamentGeneratorModal } from "@/components/admin/modals/poster-tournament-generator-modal";
 import {
   ArrowDown,
   ArrowUp,
@@ -161,6 +162,7 @@ export default function AdminTournamentsPage() {
   const [sortBy, setSortBy] = useState<SortKey>("year");
   const [sortAsc, setSortAsc] = useState(false);
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
+  const [isPosterModalOpen, setIsPosterModalOpen] = useState(false);
 
   const sortDropdownRef = useRef<HTMLDivElement | null>(null);
   const [pageSize, setPageSize] = useState(50);
@@ -648,6 +650,13 @@ export default function AdminTournamentsPage() {
       />
       <button
         type="button"
+        onClick={() => setIsPosterModalOpen(true)}
+        className="flex items-center gap-1.5 rounded-none border border-neutral-700 bg-neutral-900 px-3 py-1.5 text-sm font-medium text-neutral-200 hover:bg-neutral-800 hover:border-neutral-500 transition-colors"
+      >
+        Generate from Poster
+      </button>
+      <button
+        type="button"
         onClick={openAddSheet}
         className="rounded-none bg-white text-black px-3 py-1.5 text-sm font-semibold  hover:bg-neutral-200"
       >
@@ -912,6 +921,14 @@ export default function AdminTournamentsPage() {
       />
         </>
       )}
+
+      <PosterTournamentGeneratorModal
+        isOpen={isPosterModalOpen}
+        onClose={() => setIsPosterModalOpen(false)}
+        onSuccess={() => {
+          mutate();
+        }}
+      />
     </div>
   );
 }

@@ -11,6 +11,11 @@ import type {
   BulkCreateEventPosterPayload,
   BulkCreateEventPosterResult,
 } from "@/lib/admin/poster-parser-service";
+import type {
+  AnalyzeTournamentPosterResult,
+  BulkCreateTournamentPosterPayload,
+  BulkCreateTournamentPosterResult,
+} from "@/lib/admin/tournament-poster-service";
 
 interface SignedUploadUrlItem {
   key: string;
@@ -192,6 +197,46 @@ export async function saveBulkPosterPayload(params: {
   });
 
   const parsed = await parseApiResponse<{ ok: true; data: BulkCreateEventPosterResult }>(res);
+  if (!parsed.ok) {
+    throw new Error(parsed.error);
+  }
+  return parsed.body.data;
+}
+
+export async function analyzeUploadedTournamentPoster(params: {
+  storagePath: string;
+  mimeType: string;
+}): Promise<AnalyzeTournamentPosterResult> {
+  const res = await fetch("/api/admin/poster/tournament/analyze", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+
+  const parsed = await parseApiResponse<{
+    ok: true;
+    data: AnalyzeTournamentPosterResult;
+  }>(res);
+  if (!parsed.ok) {
+    throw new Error(parsed.error);
+  }
+  return parsed.body.data;
+}
+
+export async function saveBulkTournamentPosterPayload(params: {
+  payload: BulkCreateTournamentPosterPayload;
+  uploadedFiles: StagedUploadedFilesMap;
+}): Promise<BulkCreateTournamentPosterResult> {
+  const res = await fetch("/api/admin/poster/tournament/save", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(params),
+  });
+
+  const parsed = await parseApiResponse<{
+    ok: true;
+    data: BulkCreateTournamentPosterResult;
+  }>(res);
   if (!parsed.ok) {
     throw new Error(parsed.error);
   }

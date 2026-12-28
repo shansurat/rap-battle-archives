@@ -22,6 +22,9 @@ interface PosterUploadStepProps {
   onCancel?: () => void;
   canReturnToReview?: boolean;
   onReturnToReview?: () => void;
+  emptyTitle?: string;
+  analyzingLabel?: string;
+  analyzeButtonLabel?: string;
 }
 
 const isFileDragEvent = (e: React.DragEvent<HTMLDivElement>) =>
@@ -36,6 +39,9 @@ export function PosterUploadStep({
   onCancel,
   canReturnToReview,
   onReturnToReview,
+  emptyTitle = "Drop Poster or Flyer Here",
+  analyzingLabel = "Extracting Card & Battles...",
+  analyzeButtonLabel = "Analyze Poster with AI",
 }: PosterUploadStepProps) {
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -174,7 +180,7 @@ export function PosterUploadStep({
               <div className="absolute inset-0 bg-black/80 backdrop-blur-xs flex flex-col items-center justify-center text-neutral-300 p-4 z-20">
                 <Loader2 className="w-7 h-7 animate-spin text-purple-400 mb-2.5" />
                 <span className="text-[10px] font-mono uppercase tracking-widest text-neutral-200 font-semibold">
-                  Extracting Card & Battles...
+                  {analyzingLabel}
                 </span>
                 <span className="text-[9px] font-mono text-neutral-500 mt-1">
                   Analyzing layout with AI
@@ -255,7 +261,7 @@ export function PosterUploadStep({
             </div>
             <div className="flex flex-col items-center space-y-1.5">
               <span className="text-xs font-mono uppercase tracking-widest text-neutral-300 group-hover:text-white transition-colors">
-                Drop Poster or Flyer Here
+                {emptyTitle}
               </span>
               <span className="text-[10px] font-mono uppercase tracking-wider text-neutral-500">
                 Portrait • Square • Landscape • Up to 20MB
@@ -295,7 +301,7 @@ export function PosterUploadStep({
               ) : (
                 <>
                   <Sparkles className="w-3.5 h-3.5 mr-2 text-amber-300" />
-                  Analyze Poster with AI
+                  {analyzeButtonLabel}
                 </>
               )}
             </Button>
