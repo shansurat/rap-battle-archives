@@ -46,9 +46,90 @@ vi.mock("next/link", () => ({
 
 import {
   BattleCardCompact,
+  resolveCompactDates,
   resolveCompactEntityBadges,
   resolveCompactMetadataTags,
 } from "./battle-card-compact";
+
+describe("resolveCompactDates", () => {
+  it("uses eventDate by default (dateContext='event') and emits Uploaded secondary hover label", () => {
+    const info = resolveCompactDates(
+      {
+        eventDate: "2024-12-14T00:00:00",
+        youtubePublishedAt: "2025-02-08T10:00:00",
+      },
+      "event",
+      false,
+      false
+    );
+
+    expect(info.primary?.kind).toBe("event");
+    expect(info.primary?.label).toContain("Dec");
+    expect(info.primary?.label).toContain("2024");
+    expect(info.secondaryHoverLabel).toMatch(/^Uploaded .*2025/);
+  });
+
+  it("uses youtubePublishedAt when dateContext='published' and emits Held secondary hover label", () => {
+    const info = resolveCompactDates(
+      {
+        eventDate: "2024-12-14T00:00:00",
+        youtubePublishedAt: "2025-02-08T10:00:00",
+      },
+      "published",
+      false,
+      false
+    );
+
+    expect(info.primary?.kind).toBe("published");
+    expect(info.primary?.label).toContain("Feb");
+    expect(info.primary?.label).toContain("2025");
+    expect(info.secondaryHoverLabel).toMatch(/^Held .*2024/);
+  });
+
+  it("suppresses redundant secondary hover date when event and published fall on the same day", () => {
+    const info = resolveCompactDates(
+      {
+        eventDate: "2025-02-08T00:00:00Z",
+        youtubePublishedAt: "2025-02-08T18:00:00Z",
+      },
+      "event",
+      false,
+      false
+    );
+
+    expect(info.primary?.kind).toBe("event");
+    expect(info.secondaryHoverLabel).toBeNull();
+  });
+
+  it("falls back to yearInt then youtubePublishedAt when eventDate is missing, and omits Uploaded for unreleased battles", () => {
+    const yearFallback = resolveCompactDates(
+      { yearInt: 2023, youtubePublishedAt: "2024-01-05T00:00:00" },
+      "event",
+      false,
+      false
+    );
+    expect(yearFallback.primary).toEqual({ kind: "event", label: "2023" });
+    expect(yearFallback.secondaryHoverLabel).toMatch(/^Uploaded .*2024/);
+
+    const pubFallback = resolveCompactDates(
+      { youtubePublishedAt: "2024-01-05T00:00:00" },
+      "event",
+      false,
+      false
+    );
+    expect(pubFallback.primary?.kind).toBe("published");
+    expect(pubFallback.secondaryHoverLabel).toBeNull();
+
+    const unreleased = resolveCompactDates(
+      { eventDate: "2024-12-14T00:00:00", youtubePublishedAt: "2025-02-08T00:00:00" },
+      "published",
+      false,
+      true
+    );
+    expect(unreleased.primary?.kind).toBe("event");
+    expect(unreleased.secondaryHoverLabel).toBeNull();
+  });
+});
 
 describe("resolveCompactMetadataTags", () => {
   it("omits 1v1 format and judged class for clean default battles", () => {
@@ -167,7 +248,8 @@ describe("BattleCardCompact", () => {
           youtubeId: "abc123",
           thumbnailUrl: "https://img.youtube.com/vi/abc123/hqdefault.jpg",
           viewCount: 250000,
-          youtubePublishedAt: "2025-01-01T10:00:00",
+          eventDate: "2024-12-14T00:00:00",
+          youtubePublishedAt: "2025-02-08T10:00:00",
           battleClass: "tournament",
           organizations: [
             {
@@ -211,22 +293,21 @@ describe("BattleCardCompact", () => {
       "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw"
     );
 
-    // Inline metadata tokens appear in order: 2v2 -> Finals -> 250.0K views -> Jan 1, 2025
+    // Inline metadata tokens appear in order: 2v2 -> Finals -> 250.0K views -> Event Date (default context)
     const metadataRow = screen.getByTestId("compact-metadata-row");
-    const spans = Array.from(metadataRow.querySelectorAll("span")).map((el) => ({
-      text: el.textContent,
-      className: el.className,
-    }));
-    expect(spans[0].text).toBe("2v2");
-    expect(spans[1].text).toBe("Finals");
-    expect(spans[1].className).toContain("text-purple-400");
-    expect(spans[2].text).toBe("250.0K views");
-    expect(spans[3].text).toBeTruthy();
+    expect(within(metadataRow).getByText("2v2")).toBeInTheDocument();
+    const stageEl = within(metadataRow).getByText("Finals");
+    expect(stageEl.className).toContain("text-purple-400");
+    expect(within(metadataRow).getByText("250.0K views")).toBeInTheDocument();
 
-    // Hover event cross-fade layer
-    expect(screen.getByTestId("compact-hover-event")).toHaveTextContent(
-      "Ahon 15 • Manila"
-    );
+    const primaryDate = screen.getByTestId("compact-primary-date");
+    expect(primaryDate).toHaveAttribute("data-date-kind", "event");
+    expect(primaryDate.textContent).toContain("2024");
+
+    // Hover line shows Event + Uploaded secondary date
+    const hoverRow = screen.getByTestId("compact-hover-event");
+    expect(hoverRow.textContent).toContain("Ahon 15");
+    expect(hoverRow.textContent).toMatch(/Uploaded .*2025/);
 
     // Entity icons order, links, underneath Pulso tooltips, and no borders/zoom
     const iconGroup = screen.getByTestId("compact-entity-icons");
@@ -316,7 +397,8 @@ describe("BattleCardCompact", () => {
           youtubeId: "abc123",
           thumbnailUrl: "https://img.youtube.com/vi/abc123/hqdefault.jpg",
           viewCount: 250000,
-          youtubePublishedAt: "2025-01-01T10:00:00",
+          eventDate: "2024-12-14T00:00:00",
+          youtubePublishedAt: "2025-02-08T10:00:00",
           battleClass: "tournament",
           organizations: [
             {
@@ -365,6 +447,38 @@ describe("BattleCardCompact", () => {
     expect(
       screen.queryByTestId("compact-tournament-icon")
     ).not.toBeInTheDocument();
+  });
+
+  it("shows published date at rest and Held event date on hover when dateContext='published'", () => {
+    render(
+      <BattleCardCompact
+        dateContext="published"
+        battle={{
+          id: "b-pub",
+          slug: "published-sort-battle",
+          title: "GL vs Vitrum",
+          battleFormat: "1v1",
+          battleClass: "judged",
+          youtubeId: "abc123",
+          thumbnailUrl: "https://img.youtube.com/vi/abc123/hqdefault.jpg",
+          viewCount: 150000,
+          eventName: "Ahon 15",
+          eventCity: "Manila",
+          eventDate: "2024-12-14T00:00:00",
+          youtubePublishedAt: "2025-02-08T10:00:00",
+          participants: baseParticipants,
+        }}
+        participantsWithLabels={baseParticipants}
+      />
+    );
+
+    const primaryDate = screen.getByTestId("compact-primary-date");
+    expect(primaryDate).toHaveAttribute("data-date-kind", "published");
+    expect(primaryDate.textContent).toContain("2025");
+
+    const hoverRow = screen.getByTestId("compact-hover-event");
+    expect(hoverRow.textContent).toContain("Ahon 15");
+    expect(hoverRow.textContent).toMatch(/Held .*2024/);
   });
 
   it("renders clean unreleased metadata without judged prefix and non-link fallback when slug is missing", () => {

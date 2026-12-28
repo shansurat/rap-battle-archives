@@ -4,6 +4,7 @@ import { Fragment } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn, formatDate, formatMatchFormat } from "@/lib/utils";
+import { Calendar, SquarePlay } from "@/components/ui/icons";
 import { MarqueeText } from "@/components/ui/marquee-text";
 import { formatOrganizersLabel } from "@/lib/utils/event-organizers";
 import {
@@ -42,6 +43,70 @@ export interface CompactMetadataTag {
 export interface CompactMetadataTagsResult {
   isTournament: boolean;
   tags: CompactMetadataTag[];
+}
+
+export type CompactDateContext = "event" | "published";
+
+export interface CompactDateInfo {
+  primary: { kind: "event" | "published"; label: string } | null;
+  secondaryHoverLabel: string | null;
+}
+
+export function resolveCompactDates(
+  battle: any,
+  dateContext: CompactDateContext = "event",
+  isUpcoming = false,
+  isUnreleased = false
+): CompactDateInfo {
+  const eventDateLabel = battle.eventDate
+    ? formatDate(battle.eventDate)
+    : battle.yearInt
+      ? String(battle.yearInt)
+      : null;
+  const publishedDateLabel =
+    !isUpcoming && !isUnreleased && battle.youtubePublishedAt
+      ? formatDate(battle.youtubePublishedAt)
+      : null;
+
+  if (isUpcoming || isUnreleased) {
+    return {
+      primary: eventDateLabel ? { kind: "event", label: eventDateLabel } : null,
+      secondaryHoverLabel: null,
+    };
+  }
+
+  if (dateContext === "published") {
+    if (publishedDateLabel) {
+      return {
+        primary: { kind: "published", label: publishedDateLabel },
+        secondaryHoverLabel:
+          eventDateLabel && eventDateLabel !== publishedDateLabel
+            ? `Held ${eventDateLabel}`
+            : null,
+      };
+    }
+    return {
+      primary: eventDateLabel ? { kind: "event", label: eventDateLabel } : null,
+      secondaryHoverLabel: null,
+    };
+  }
+
+  if (eventDateLabel) {
+    return {
+      primary: { kind: "event", label: eventDateLabel },
+      secondaryHoverLabel:
+        publishedDateLabel && publishedDateLabel !== eventDateLabel
+          ? `Uploaded ${publishedDateLabel}`
+          : null,
+    };
+  }
+
+  return {
+    primary: publishedDateLabel
+      ? { kind: "published", label: publishedDateLabel }
+      : null,
+    secondaryHoverLabel: null,
+  };
 }
 
 export function resolveCompactMetadataTags(
@@ -213,11 +278,13 @@ export function BattleCardCompact({
   participantsWithLabels,
   useCoverImage = false,
   dense = false,
+  dateContext = "event",
 }: {
   battle: any;
   participantsWithLabels: any;
   useCoverImage?: boolean;
   dense?: boolean;
+  dateContext?: CompactDateContext;
 }) {
   const effectiveParticipants =
     participantsWithLabels && participantsWithLabels.length > 0
@@ -265,20 +332,55 @@ export function BattleCardCompact({
     dense ? "w-7 h-7" : "w-8 h-8 sm:w-9 sm:h-9"
   );
 
-  const hoverEventLabel =
-    !dense && battle.eventName
-      ? [battle.eventName, battle.eventCity].filter(Boolean).join(" • ")
-      : null;
-
   const isUpcoming = Boolean(
     battle.eventDate && new Date(battle.eventDate).getTime() > Date.now()
   );
   const isUnreleased = !battle.youtubeId;
 
+  const dateInfo = resolveCompactDates(
+    battle,
+    dateContext,
+    isUpcoming,
+    isUnreleased
+  );
+
+  const hoverItems: Array<{ key: string; label: string; className: string }> = [];
+  if (!dense) {
+    if (dateInfo.secondaryHoverLabel) {
+      if (battle.eventName) {
+        hoverItems.push({
+          key: "event",
+          label: battle.eventName,
+          className: "truncate text-neutral-300",
+        });
+      }
+      hoverItems.push({
+        key: "secondary-date",
+        label: dateInfo.secondaryHoverLabel,
+        className: "shrink-0 text-neutral-400",
+      });
+    } else if (battle.eventName) {
+      hoverItems.push({
+        key: "event",
+        label: battle.eventName,
+        className: "truncate text-neutral-300",
+      });
+      if (battle.eventCity) {
+        hoverItems.push({
+          key: "city",
+          label: battle.eventCity,
+          className: "shrink-0 text-neutral-400",
+        });
+      }
+    }
+  }
+  const hasHoverLine = hoverItems.length > 0;
+
   const metadataItems: Array<{
     key: string;
     label: string;
     className: string;
+    dateKind?: "event" | "published";
   }> = [];
 
   if (isUpcoming) {
@@ -313,30 +415,13 @@ export function BattleCardCompact({
     });
   }
 
-  const dateLabel = isUpcoming
-    ? battle.eventDate
-      ? formatDate(battle.eventDate)
-      : null
-    : isUnreleased
-      ? battle.eventDate
-        ? formatDate(battle.eventDate)
-        : battle.yearInt
-          ? String(battle.yearInt)
-          : null
-      : battle.youtubePublishedAt
-        ? formatDate(battle.youtubePublishedAt)
-        : battle.eventDate
-          ? formatDate(battle.eventDate)
-          : battle.yearInt
-            ? String(battle.yearInt)
-            : null;
-
-  if (dateLabel) {
+  if (dateInfo.primary) {
     metadataItems.push({
       key: "date",
-      label: dateLabel,
+      label: dateInfo.primary.label,
+      dateKind: dateInfo.primary.kind,
       className: cn(
-        "truncate",
+        "inline-flex items-center gap-1 min-w-0",
         isUpcoming
           ? "text-amber-400/80"
           : isUnreleased
@@ -447,13 +532,13 @@ export function BattleCardCompact({
             </MarqueeText>
           </h2>
 
-          {/* Inline Exception Tags + Metadata with Optional Desktop Hover Event Cross-Fade */}
+          {/* Inline Exception Tags + Metadata with Optional Desktop Hover Event/Secondary Date Cross-Fade */}
           <div className="relative h-[11px] flex items-center overflow-hidden">
             <div
               data-testid="compact-metadata-row"
               className={cn(
                 "flex items-center gap-1.5 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider w-full",
-                hoverEventLabel &&
+                hasHoverLine &&
                   "transition-opacity duration-200 sm:group-hover:opacity-0"
               )}
             >
@@ -462,17 +547,45 @@ export function BattleCardCompact({
                   {idx > 0 && (
                     <div className="w-1 h-1 rounded-none bg-neutral-600 shrink-0" />
                   )}
-                  <span className={item.className}>{item.label}</span>
+                  {item.dateKind ? (
+                    <span
+                      data-testid="compact-primary-date"
+                      data-date-kind={item.dateKind}
+                      className={item.className}
+                    >
+                      {item.dateKind === "published" ? (
+                        <SquarePlay
+                          aria-hidden="true"
+                          className="w-2.5 h-2.5 shrink-0 opacity-75"
+                        />
+                      ) : (
+                        <Calendar
+                          aria-hidden="true"
+                          className="w-2.5 h-2.5 shrink-0 opacity-75"
+                        />
+                      )}
+                      <span className="truncate">{item.label}</span>
+                    </span>
+                  ) : (
+                    <span className={item.className}>{item.label}</span>
+                  )}
                 </Fragment>
               ))}
             </div>
 
-            {hoverEventLabel && (
+            {hasHoverLine && (
               <div
                 data-testid="compact-hover-event"
-                className="hidden sm:flex items-center absolute inset-0 opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider text-neutral-300"
+                className="hidden sm:flex items-center gap-1.5 absolute inset-0 opacity-0 sm:group-hover:opacity-100 transition-opacity duration-200 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider"
               >
-                <span className="truncate">{hoverEventLabel}</span>
+                {hoverItems.map((item, idx) => (
+                  <Fragment key={item.key}>
+                    {idx > 0 && (
+                      <div className="w-1 h-1 rounded-none bg-neutral-600 shrink-0" />
+                    )}
+                    <span className={item.className}>{item.label}</span>
+                  </Fragment>
+                ))}
               </div>
             )}
           </div>

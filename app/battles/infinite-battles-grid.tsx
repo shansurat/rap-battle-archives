@@ -265,6 +265,7 @@ export function InfiniteBattlesGrid({
             battle={battle}
             participantsWithLabels={participantsWithLabels}
             useCoverImage={useCoverImage}
+            dateContext={sortBy === "published" ? "published" : "event"}
           />
         </div>
       );
