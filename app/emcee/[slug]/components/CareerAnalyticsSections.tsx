@@ -448,7 +448,7 @@ export function CareerAnalyticsSections({
               <div
                 role="group"
                 aria-label="Views per battle ordering"
-                className="flex items-center gap-1.5"
+                className="flex items-center gap-1.5 -mr-1"
               >
                 <button
                   type="button"

@@ -3,7 +3,11 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { LayoutGroup, motion, useReducedMotion } from "framer-motion";
-import { ChartBarsSolid, LayoutGridSolid } from "@/components/ui/icons";
+import {
+  ChartBarsSolid,
+  LayoutGridSolid,
+  Trophy,
+} from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
 import type { EmceeBattleItem, EmceeYearActivity } from "../types";
 import {
@@ -35,6 +39,13 @@ function chunkIntoColumns<T>(items: T[], maxRows: number): T[][] {
     cols.push(items.slice(i, i + maxRows));
   }
   return cols;
+}
+
+function isTournamentFinalsWin(battle: EmceeBattleItem): boolean {
+  if (battle.outcome !== "win") return false;
+  const stage = battle.tournament?.stage?.trim();
+  if (!stage) return false;
+  return /^finals?$|^championship$/i.test(stage);
 }
 
 interface YearColumnGroup {
@@ -178,6 +189,7 @@ export function BattleContribGrid({
   const renderBattleSquare = (battle: EmceeBattleItem) => {
     const bucket = toContribBucket(battle.outcome);
     const style = OUTCOME_STYLES[bucket];
+    const isFinalsWin = isTournamentFinalsWin(battle);
     const isDimmed =
       highlightedBucket !== null && highlightedBucket !== bucket;
 
@@ -204,13 +216,23 @@ export function BattleContribGrid({
             href={`/battle/${battle.slug}`}
             data-testid="contrib-battle-square"
             data-outcome={battle.outcome}
+            data-finals-win={isFinalsWin ? "true" : undefined}
             aria-label={`${battle.matchupLabel} — ${outcomeLabel}`}
             className={cn(
-              "block w-[18px] h-[18px] rounded-none transition-[opacity,transform,box-shadow] duration-150 hover:ring-1 hover:ring-white/85 hover:scale-110 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white",
+              "flex items-center justify-center w-[18px] h-[18px] rounded-none transition-[opacity,transform,box-shadow] duration-150 hover:ring-1 hover:ring-white/85 hover:scale-110 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white",
               style.squareClass,
               isDimmed && "opacity-20"
             )}
-          />
+          >
+            {isFinalsWin && (
+              <Trophy
+                solid
+                aria-hidden="true"
+                data-testid="contrib-finals-trophy"
+                className="w-[10px] h-[10px] text-emerald-950 shrink-0"
+              />
+            )}
+          </Link>
         </BattleSquareTooltip>
       </motion.div>
     );
@@ -246,7 +268,7 @@ export function BattleContribGrid({
         <div
           role="group"
           aria-label="Battle activity layout"
-          className="flex items-center gap-1.5"
+          className="flex items-center gap-1.5 -mr-1"
         >
           <button
             type="button"
@@ -284,19 +306,11 @@ export function BattleContribGrid({
       {/* Animated Pixel-Perfect Square Matrix */}
       <BattleTooltipProvider delayDuration={60} skipDelayDuration={150}>
         <LayoutGroup id="emcee-battle-contrib">
-          <motion.div
-            layout="size"
-            transition={
-              prefersReducedMotion
-                ? { duration: 0 }
-                : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }
-            }
-            className="overflow-x-auto pb-1 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden"
-          >
+          <div className="overflow-x-auto px-0.5 py-1 -mx-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {viewMode === "year" ? (
               <div
                 data-testid="contrib-year-columns"
-                className="inline-flex items-end gap-[14px] min-w-full pt-1"
+                className="inline-flex items-end gap-[14px] min-w-full"
               >
                 {yearGroups.map((group) => {
                   const isEmptyYear = group.battles.length === 0;
@@ -304,7 +318,7 @@ export function BattleContribGrid({
                   return (
                     <div
                       key={group.key}
-                      className="flex flex-col items-center gap-2 shrink-0"
+                      className="flex flex-col items-center gap-1.5 shrink-0"
                     >
                       {isEmptyYear ? (
                         <div
@@ -326,7 +340,7 @@ export function BattleContribGrid({
                         </div>
                       )}
 
-                      {/* Year Axis Label */}
+                      {/* Year Axis Label (identical fixed h-4 box across buttons & spans) */}
                       {group.year !== null && !isEmptyYear ? (
                         <motion.button
                           type="button"
@@ -336,7 +350,7 @@ export function BattleContribGrid({
                           onClick={() => onSelectYear(String(group.year))}
                           aria-label={`Filter battles in ${group.year} (${group.battles.length} ${group.battles.length === 1 ? "battle" : "battles"})`}
                           title={`Filter Battles to ${group.year}`}
-                          className="text-[10px] font-mono tabular-nums text-muted-foreground hover:text-foreground transition-colors leading-none"
+                          className="h-4 flex items-center justify-center p-0 m-0 text-[10px] font-mono tabular-nums text-muted-foreground hover:text-foreground transition-colors leading-none"
                         >
                           {group.shortLabel}
                         </motion.button>
@@ -345,7 +359,7 @@ export function BattleContribGrid({
                           initial={prefersReducedMotion ? false : { opacity: 0 }}
                           animate={{ opacity: 1 }}
                           transition={{ duration: 0.14 }}
-                          className="text-[10px] font-mono tabular-nums text-neutral-600 leading-none select-none"
+                          className="h-4 flex items-center justify-center p-0 m-0 text-[10px] font-mono tabular-nums text-neutral-600 leading-none select-none"
                         >
                           {group.shortLabel}
                         </motion.span>
@@ -357,13 +371,13 @@ export function BattleContribGrid({
             ) : (
               <div
                 data-testid="contrib-flat-grid"
-                className="grid gap-[4px] pt-1"
+                className="grid gap-[4px]"
                 style={{ gridTemplateColumns: "repeat(auto-fill, 18px)" }}
               >
                 {chronologicalBattles.map(renderBattleSquare)}
               </div>
             )}
-          </motion.div>
+          </div>
         </LayoutGroup>
       </BattleTooltipProvider>
 

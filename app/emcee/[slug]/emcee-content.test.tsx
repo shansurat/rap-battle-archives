@@ -474,8 +474,15 @@ describe("EmceeContent", () => {
     expect(squares).toHaveLength(2);
     expect(squares[0]).toHaveAttribute("href", "/battle/gl-partner-vs-duo");
     expect(squares[0]).toHaveAttribute("data-outcome", "loss");
+    expect(
+      squares[0].querySelector('[data-testid="contrib-finals-trophy"]')
+    ).not.toBeInTheDocument();
     expect(squares[1]).toHaveAttribute("href", "/battle/gl-vs-vitrum");
     expect(squares[1]).toHaveAttribute("data-outcome", "win");
+    expect(squares[1]).toHaveAttribute("data-finals-win", "true");
+    expect(
+      squares[1].querySelector('[data-testid="contrib-finals-trophy"]')
+    ).toBeInTheDocument();
 
     const legend = screen.getAllByTestId("contrib-legend")[0];
     // Present-only legends: this fixture only has Win and Loss (no Promo or Unjudged)
