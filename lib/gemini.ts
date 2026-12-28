@@ -1,18 +1,14 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-
-/**
- * Standardizes Gemini model to 2.5 Flash for high-quota batch processing.
- */
-const MODEL_NAME = "gemini-2.5-flash";
+import {
+  GeminiServiceError,
+  generateGeminiContentWithRetry,
+} from "@/lib/ai/gemini-client";
 
 function parseGeminiResponse(text: string) {
   try {
     // Clean up potential markdown formatting
     const cleaned = text.replace(/```json/g, "").replace(/```/g, "").trim();
     return JSON.parse(cleaned);
-  } catch (err) {
+  } catch {
     console.error("Failed to parse Gemini response:", text);
     throw new Error("AI returned invalid JSON formatting.");
   }
@@ -22,9 +18,11 @@ function parseGeminiResponse(text: string) {
  * Generates video chapters based on transcription data.
  * Supports raw full_text or structured AssemblyAI utterances.
  */
-export async function generateChaptersWithGemini(data: string | any[], emcees?: string[], judges?: string[]) {
-  const model = genAI.getGenerativeModel({ model: MODEL_NAME });
-
+export async function generateChaptersWithGemini(
+  data: string | Array<{ start: number; end: number; text: string; speaker: string }>,
+  emcees?: string[],
+  judges?: string[]
+) {
   let inputContent = "";
   if (Array.isArray(data)) {
     // Format AssemblyAI utterances for the AI
@@ -90,12 +88,18 @@ export async function generateChaptersWithGemini(data: string | any[], emcees?: 
   `;
 
   try {
-    const result = await model.generateContent(prompt);
-    const response = await result.response;
-    return parseGeminiResponse(response.text());
-  } catch (err: any) {
+    const { text } = await generateGeminiContentWithRetry({
+      kind: "text",
+      contents: prompt,
+    });
+    return parseGeminiResponse(text);
+  } catch (err: unknown) {
+    if (err instanceof GeminiServiceError) {
+      throw err;
+    }
     console.error("Gemini Generation Error:", err);
-    throw new Error(`AI Analysis failed: ${err.message}`);
+    const message = err instanceof Error ? err.message : String(err);
+    throw new Error(`AI Analysis failed: ${message}`);
   }
 }
 
@@ -103,8 +107,6 @@ export async function generateChaptersWithGemini(data: string | any[], emcees?: 
  * Analyzes a YouTube link directly to identify chapters.
  */
 export async function getChaptersFromYoutubeLink(youtubeUrl: string) {
-  const model = genAI.getGenerativeModel({ model: MODEL_NAME });
-
   const prompt = `
     You are an expert at rap battle history. Analyze the following YouTube video link:
     ${youtubeUrl}
@@ -128,12 +130,18 @@ export async function getChaptersFromYoutubeLink(youtubeUrl: string) {
   `;
 
   try {
-    const result = await model.generateContent(prompt);
-    const response = await result.response;
-    return parseGeminiResponse(response.text());
-  } catch (err: any) {
+    const { text } = await generateGeminiContentWithRetry({
+      kind: "text",
+      contents: prompt,
+    });
+    return parseGeminiResponse(text);
+  } catch (err: unknown) {
+    if (err instanceof GeminiServiceError) {
+      throw err;
+    }
     console.error("Gemini Link Analysis Error:", err);
-    throw new Error(`AI Link Analysis failed: ${err.message}`);
+    const message = err instanceof Error ? err.message : String(err);
+    throw new Error(`AI Link Analysis failed: ${message}`);
   }
 }
 

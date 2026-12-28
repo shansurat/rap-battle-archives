@@ -25,6 +25,7 @@ import { POST as analyzePost } from "@/app/api/admin/poster/analyze/route";
 import { POST as savePost } from "@/app/api/admin/poster/save/route";
 import { POST as cleanupPost } from "@/app/api/admin/poster/cleanup/route";
 import { PosterServiceValidationError } from "./poster-parser-service";
+import { GeminiServiceError } from "@/lib/ai/gemini-client";
 
 function makeJsonRequest(url: string, body: unknown) {
   return new NextRequest(url, {
@@ -183,6 +184,44 @@ describe("/api/admin/poster/* route handlers", () => {
         supabase,
         buffer: expect.any(Buffer),
         mimeType: "image/webp",
+      });
+    });
+
+    it("maps GeminiServiceError(429/503) to matching HTTP status with retryable flag", async () => {
+      const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/webp" });
+      const download = vi.fn().mockResolvedValue({ data: blob, error: null });
+
+      mockRequireAdminUser.mockResolvedValue({
+        ok: true,
+        user: { id: "admin-1" },
+        role: "admin",
+        supabase: {},
+        adminClient: { storage: { from: () => ({ download }) } },
+      });
+      mockAnalyzePosterBuffer.mockRejectedValue(
+        new GeminiServiceError({
+          message: "429 quota",
+          userMessage: "Gemini AI rate limit reached (429).",
+          status: 429,
+          code: "rate_limited",
+          retryable: true,
+          attempts: 4,
+        })
+      );
+
+      const res = await analyzePost(
+        makeJsonRequest("https://example.com/api/admin/poster/analyze", {
+          storagePath: "temp/poster-parser/admin-1/sess-1/poster-ahon.webp",
+          mimeType: "image/webp",
+        })
+      );
+
+      expect(res.status).toBe(429);
+      const json = await res.json();
+      expect(json).toEqual({
+        ok: false,
+        error: "Gemini AI rate limit reached (429).",
+        retryable: true,
       });
     });
   });

@@ -1,7 +1,7 @@
-import { GoogleGenerativeAI } from "@google/generative-ai";
-
-const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY || "");
-const MODEL_NAME = "gemini-2.5-flash";
+import {
+  GeminiServiceError,
+  generateGeminiContentWithRetry,
+} from "@/lib/ai/gemini-client";
 
 export interface TournamentPosterSide {
   team_side: string; // "a" | "b"
@@ -530,14 +530,6 @@ export async function extractTournamentFromPosterImage(
   imageBase64: string,
   mimeType: string = "image/jpeg"
 ): Promise<TournamentPosterExtractionResult> {
-  const model = genAI.getGenerativeModel({
-    model: MODEL_NAME,
-    generationConfig: {
-      responseMimeType: "application/json",
-      temperature: 0.1,
-    },
-  });
-
   const prompt = `
 You are an expert archivist and historian for battle rap leagues, specializing in Filipino rap battle tournaments (such as FlipTop Isabuhay, FlipTop Dos Por Dos, Motus Pedestal, PSP Matira Mayaman, Sunugan, Bahay Katay, Pulo, etc.).
 
@@ -618,20 +610,29 @@ Return a JSON object conforming strictly to this structure:
 `;
 
   try {
-    const result = await model.generateContent([
-      prompt,
-      {
-        inlineData: {
-          mimeType,
-          data: imageBase64,
-        },
+    const { text } = await generateGeminiContentWithRetry({
+      kind: "vision",
+      generationConfig: {
+        responseMimeType: "application/json",
+        temperature: 0.1,
       },
-    ]);
+      contents: [
+        prompt,
+        {
+          inlineData: {
+            mimeType,
+            data: imageBase64,
+          },
+        },
+      ],
+    });
 
-    const response = await result.response;
-    const parsed = parseGeminiJson(response.text());
+    const parsed = parseGeminiJson(text);
     return normalizeTournamentExtraction(parsed);
   } catch (err: unknown) {
+    if (err instanceof GeminiServiceError) {
+      throw err;
+    }
     const message = err instanceof Error ? err.message : String(err);
     console.error("Gemini Tournament Poster Extraction Error:", err);
     throw new Error(`Failed to extract tournament bracket from poster: ${message}`);

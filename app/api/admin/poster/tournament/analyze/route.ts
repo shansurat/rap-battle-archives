@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { requireAdminUser } from "@/lib/admin/auth";
+import { GeminiServiceError } from "@/lib/ai/gemini-client";
 import { analyzeTournamentPosterBuffer } from "@/lib/admin/tournament-poster-service";
 import {
   MAX_POSTER_UPLOAD_BYTES,
@@ -71,6 +72,16 @@ export async function POST(req: NextRequest) {
 
     return NextResponse.json({ ok: true, data });
   } catch (err: unknown) {
+    if (err instanceof GeminiServiceError) {
+      console.error(
+        `POST /api/admin/poster/tournament/analyze Gemini error (${err.status} ${err.code}, attempts=${err.attempts}):`,
+        err.message
+      );
+      return NextResponse.json(
+        { ok: false, error: err.userMessage, retryable: err.retryable },
+        { status: err.status }
+      );
+    }
     const message =
       err instanceof Error ? err.message : "Failed to analyze tournament poster.";
     console.error("POST /api/admin/poster/tournament/analyze failed:", err);

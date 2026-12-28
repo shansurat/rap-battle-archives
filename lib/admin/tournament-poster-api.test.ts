@@ -25,6 +25,7 @@ vi.mock("@/lib/admin/tournament-poster-service", async () => {
 import { POST as analyzePost } from "@/app/api/admin/poster/tournament/analyze/route";
 import { POST as savePost } from "@/app/api/admin/poster/tournament/save/route";
 import { PosterServiceValidationError } from "./poster-parser-service";
+import { GeminiServiceError } from "@/lib/ai/gemini-client";
 
 function makeJsonRequest(url: string, body: unknown) {
   return new NextRequest(url, {
@@ -110,6 +111,42 @@ describe("/api/admin/poster/tournament/* route handlers", () => {
       expect(json.ok).toBe(true);
       expect(json.data.extraction.tournament_name).toBe("Isabuhay 2026");
       expect(mockAnalyzeTournamentPosterBuffer).toHaveBeenCalledOnce();
+    });
+
+    it("maps GeminiServiceError(503) to HTTP 503 with clean retryable message", async () => {
+      const blob = new Blob([new Uint8Array([1, 2, 3])], { type: "image/webp" });
+      const download = vi.fn().mockResolvedValue({ data: blob, error: null });
+
+      mockRequireAdminUser.mockResolvedValue({
+        ok: true,
+        user: { id: "admin-1" },
+        supabase: {},
+        adminClient: { storage: { from: () => ({ download }) } },
+      });
+      mockAnalyzeTournamentPosterBuffer.mockRejectedValue(
+        new GeminiServiceError({
+          message: "503 high demand",
+          userMessage:
+            "Gemini AI is temporarily overloaded (503) even after automatic retries and model fallback. Please wait a few seconds and click Analyze again.",
+          status: 503,
+          code: "overloaded",
+          retryable: true,
+          attempts: 6,
+        })
+      );
+
+      const res = await analyzePost(
+        makeJsonRequest("https://example.com/api/admin/poster/tournament/analyze", {
+          storagePath: "temp/poster-parser/admin-1/sess-1/poster-isabuhay.webp",
+          mimeType: "image/webp",
+        })
+      );
+
+      expect(res.status).toBe(503);
+      const json = await res.json();
+      expect(json.ok).toBe(false);
+      expect(json.retryable).toBe(true);
+      expect(json.error).toContain("overloaded");
     });
   });
 
