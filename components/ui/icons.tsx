@@ -190,6 +190,21 @@ export const RectangleHorizontal: LucideIcon = ({ size, className, ...props }) =
     <rect x="0" y="0" width="14" height="10" />
   </svg>
 );
+export const ListSolid: LucideIcon = ({ size, className, ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size ?? 14}
+    height={size ?? 10}
+    viewBox="0 0 14 10"
+    fill="currentColor"
+    className={className}
+    {...props}
+  >
+    <rect x="0" y="0" width="14" height="2" />
+    <rect x="0" y="4" width="14" height="2" />
+    <rect x="0" y="8" width="14" height="2" />
+  </svg>
+);
 export const RefreshCw = createIcon(ReloadIcon);
 export const RotateCcw = createIcon(ResetIcon);
 export const RotateCw = createIcon(ReloadIcon);

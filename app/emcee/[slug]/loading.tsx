@@ -1,0 +1,72 @@
+import { Skeleton } from "@/components/ui/skeleton";
+
+export default function EmceeLoading() {
+  return (
+    <div
+      data-testid="emcee-detail-skeleton"
+      aria-busy="true"
+      aria-label="Loading emcee profile"
+      className="flex flex-col min-h-[100dvh] bg-background"
+    >
+      {/* Backdrop Placeholder */}
+      <div className="relative md:absolute inset-x-0 top-0 z-0 w-full bg-neutral-950 h-[220px] md:h-[520px] overflow-hidden">
+        <div className="w-full h-full bg-neutral-900/35 animate-pulse" />
+        <div className="absolute inset-x-0 bottom-0 h-[120px] md:h-[220px] bg-gradient-to-t from-background to-transparent" />
+      </div>
+
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-16 -mt-[40px] md:mt-0 md:pt-[340px]">
+        {/* Mobile Skeleton */}
+        <div className="flex flex-col md:hidden gap-6">
+          <div className="flex items-start justify-between gap-4">
+            <div className="flex-1 flex flex-col gap-2.5">
+              <Skeleton className="h-7 w-40 bg-neutral-800/90" />
+              <Skeleton className="h-3.5 w-28 bg-neutral-800/60" />
+              <Skeleton className="h-3 w-36 bg-neutral-800/50" />
+            </div>
+            <Skeleton className="w-[100px] aspect-[4/5] shrink-0 bg-neutral-900" />
+          </div>
+          <Skeleton className="h-12 w-full bg-neutral-900/70" />
+          <div className="grid grid-cols-1 gap-4">
+            <Skeleton className="aspect-video w-full bg-neutral-900/70" />
+            <Skeleton className="aspect-video w-full bg-neutral-900/70" />
+          </div>
+        </div>
+
+        {/* Desktop 2-Column Skeleton */}
+        <div className="hidden md:flex flex-row gap-6 lg:gap-8">
+          <div className="w-[230px] shrink-0 flex flex-col gap-4">
+            <Skeleton className="w-full aspect-[4/5] bg-neutral-900" />
+            <div className="grid grid-cols-2 gap-2.5">
+              <Skeleton className="h-16 bg-neutral-900/70" />
+              <Skeleton className="h-16 bg-neutral-900/70" />
+              <Skeleton className="h-16 bg-neutral-900/70" />
+              <Skeleton className="h-16 bg-neutral-900/70" />
+            </div>
+          </div>
+
+          <div className="flex-1 flex flex-col gap-6">
+            <div className="flex flex-col gap-3">
+              <Skeleton className="h-10 w-64 bg-neutral-800/90" />
+              <Skeleton className="h-4 w-48 bg-neutral-800/60" />
+              <Skeleton className="h-12 w-full max-w-2xl bg-neutral-900/60 mt-2" />
+            </div>
+
+            <div className="flex items-center gap-6 border-b border-border/60 pb-2.5">
+              <Skeleton className="h-3 w-16 bg-neutral-800/80" />
+              <Skeleton className="h-3 w-16 bg-neutral-800/60" />
+              <Skeleton className="h-3 w-20 bg-neutral-800/60" />
+              <Skeleton className="h-3 w-20 bg-neutral-800/60 ml-auto" />
+            </div>
+
+            <div className="grid grid-cols-2 gap-4">
+              <Skeleton className="aspect-video w-full bg-neutral-900/70" />
+              <Skeleton className="aspect-video w-full bg-neutral-900/70" />
+              <Skeleton className="aspect-video w-full bg-neutral-900/70" />
+              <Skeleton className="aspect-video w-full bg-neutral-900/70" />
+            </div>
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

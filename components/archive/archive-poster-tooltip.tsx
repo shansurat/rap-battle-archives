@@ -28,7 +28,7 @@ export function ArchivePosterTooltipProvider({
 }
 
 export interface ArchivePosterTooltipProps {
-  label: string;
+  label: ReactNode;
   meta?: ReactNode;
   side?: "top" | "bottom";
   children: ReactElement;

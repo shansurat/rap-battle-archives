@@ -1,0 +1,617 @@
+import { fireEvent, render, screen } from "@testing-library/react";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { buildEmceeCareerStats } from "./stats";
+import type {
+  EmceeBattleItem,
+  EmceeHostedBattle,
+  EmceeJudgedBattle,
+  EmceePagePayload,
+  EmceeProfileData,
+  EmceeTournamentPlacementInput,
+} from "./types";
+
+beforeAll(() => {
+  if (typeof globalThis.ResizeObserver === "undefined") {
+    globalThis.ResizeObserver = class ResizeObserver {
+      observe() {}
+      unobserve() {}
+      disconnect() {}
+    };
+  }
+});
+
+vi.mock("next/image", () => ({
+  default: ({
+    src,
+    alt,
+    fill: _fill,
+    priority: _priority,
+    unoptimized: _unoptimized,
+    ...rest
+  }: {
+    src: string;
+    alt: string;
+    fill?: boolean;
+    priority?: boolean;
+    unoptimized?: boolean;
+    [key: string]: unknown;
+  }) => (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={src} alt={alt} {...rest} />
+  ),
+}));
+
+vi.mock("next/link", () => ({
+  default: ({
+    href,
+    children,
+    scroll: _scroll,
+    ...rest
+  }: {
+    href: string;
+    children: React.ReactNode;
+    scroll?: boolean;
+    [key: string]: unknown;
+  }) => (
+    <a href={href} {...rest}>
+      {children}
+    </a>
+  ),
+}));
+
+import { EmceeContent } from "./emcee-content";
+
+const profile: EmceeProfileData = {
+  id: "em-gl",
+  slug: "gl",
+  stageName: "GL",
+  realName: "Gabriel Lucero",
+  aliases: ["Train of Thought"],
+  hometown: "Cebu City",
+  birthdate: "1996-01-15",
+  deathDate: null,
+  genderIdentity: "male",
+  bioMarkdown:
+    "One of the sharpest conceptual writers in modern battle rap.\n\nRose through FlipTop's Bisaya division before claiming the Isabuhay crown.",
+  updatedAt: "2026-01-01T00:00:00Z",
+  avatar: {
+    url: "https://cdn.test/gl.jpg",
+    alt: "GL Portrait",
+    caption: "GL on stage",
+    credit: "FlipTop Media",
+    sourceUrl: "https://fliptop.com.ph",
+  },
+  crews: [
+    {
+      id: "crew-1",
+      name: "Uprising",
+      slug: "uprising",
+      logoUrl: null,
+      isActiveMember: true,
+    },
+  ],
+  leagueAffiliations: [
+    {
+      organizationId: "org-ft",
+      name: "FlipTop",
+      slug: "fliptop",
+      logoUrl: "https://cdn.test/ft.png",
+      divisionName: "Bisaya",
+      debutYear: 2020,
+      isActive: true,
+    },
+  ],
+  tags: [{ id: "tag-1", name: "Technical" }],
+  socials: [{ platform: "YouTube", url: "https://youtube.com/@gl" }],
+};
+
+const battles: EmceeBattleItem[] = [
+  {
+    id: "b-1",
+    slug: "gl-vs-vitrum",
+    name: null,
+    matchupLabel: "GL vs Vitrum",
+    opponentsLabel: "Vitrum",
+    teammatesLabel: null,
+    myTeamSide: "1",
+    billedAs: "GL",
+    isUnofficial: false,
+    matchFormat: "1v1",
+    vocalFormat: "a_cappella",
+    primaryLanguage: "Tagalog",
+    battleClass: "tournament",
+    isPromo: false,
+    isTryout: false,
+    isJudged: true,
+    winner: ["1"],
+    outcome: "win",
+    scoreLabel: "5-2",
+    isUnanimous: false,
+    isSplit: true,
+    votesForMe: 5,
+    votesAgainstMe: 2,
+    judgmentsCount: 7,
+    viewCount: 1_500_000_000,
+    durationSeconds: 2100,
+    isUploaded: true,
+    eventDate: "2024-12-20T00:00:00Z",
+    effectiveDate: "2024-12-20T00:00:00Z",
+    effectiveDateMs: Date.parse("2024-12-20T00:00:00Z"),
+    yearInt: 2024,
+    youtubePublishedAt: "2025-01-10T00:00:00Z",
+    primaryYoutubeId: "yt1",
+    customCoverUrl: "https://cdn.test/b1-cover.jpg",
+    coverUrl: "https://cdn.test/b1.jpg",
+    coverFallbackUrl: null,
+    posterUrl: "https://cdn.test/p1.jpg",
+    eventId: "ev-1",
+    eventName: "Ahon 15",
+    eventSlug: "ahon-15",
+    eventLogoUrl: "https://cdn.test/ahon15.png",
+    venueName: "Metrotent",
+    city: "Pasig",
+    organizers: [
+      {
+        id: "org-ft",
+        name: "FlipTop",
+        slug: "fliptop",
+        logoUrl: "https://cdn.test/ft.png",
+      },
+    ],
+    primaryLeagueName: "FlipTop",
+    primaryLeagueSlug: "fliptop",
+    primaryLeagueLogoUrl: "https://cdn.test/ft.png",
+    tournament: {
+      id: "t-1",
+      name: "Isabuhay 2024",
+      slug: "isabuhay-2024",
+      year: 2024,
+      stage: "Finals",
+      logoUrl: "https://cdn.test/isabuhay.png",
+      posterUrl: null,
+      organizationName: "FlipTop",
+      organizationSlug: "fliptop",
+      organizationLogoUrl: "https://cdn.test/ft.png",
+    },
+    participants: [
+      {
+        id: "p-1",
+        emceeId: "em-gl",
+        stageName: "GL",
+        billedAs: "GL",
+        slug: "gl",
+        teamSide: "1",
+        avatarUrl: "https://cdn.test/gl.jpg",
+        isUnofficial: false,
+      },
+      {
+        id: "p-o1",
+        emceeId: "em-vitrum",
+        stageName: "Vitrum",
+        billedAs: "Vitrum",
+        slug: "vitrum",
+        teamSide: "2",
+        avatarUrl: null,
+        isUnofficial: false,
+      },
+    ],
+    opponents: [
+      {
+        id: "p-o1",
+        emceeId: "em-vitrum",
+        stageName: "Vitrum",
+        billedAs: "Vitrum",
+        slug: "vitrum",
+        teamSide: "2",
+        avatarUrl: null,
+        isUnofficial: false,
+      },
+    ],
+    teammates: [],
+  },
+  {
+    id: "b-2",
+    slug: "gl-partner-vs-duo",
+    name: null,
+    matchupLabel: "GL / Plaridhel vs Duo A / Duo B",
+    opponentsLabel: "Duo A / Duo B",
+    teammatesLabel: "Plaridhel",
+    myTeamSide: "1",
+    billedAs: "GL",
+    isUnofficial: false,
+    matchFormat: "2v2",
+    vocalFormat: "a_cappella",
+    primaryLanguage: "Tagalog",
+    battleClass: "standard",
+    isPromo: false,
+    isTryout: false,
+    isJudged: true,
+    winner: ["2"],
+    outcome: "loss",
+    scoreLabel: "4-1",
+    isUnanimous: false,
+    isSplit: false,
+    votesForMe: 1,
+    votesAgainstMe: 4,
+    judgmentsCount: 5,
+    viewCount: 3_200_000,
+    durationSeconds: 1900,
+    isUploaded: true,
+    eventDate: "2023-06-15T00:00:00Z",
+    effectiveDate: "2023-06-15T00:00:00Z",
+    effectiveDateMs: Date.parse("2023-06-15T00:00:00Z"),
+    yearInt: 2023,
+    youtubePublishedAt: "2023-07-01T00:00:00Z",
+    primaryYoutubeId: "yt2",
+    customCoverUrl: null,
+    coverUrl: "https://cdn.test/b2.jpg",
+    coverFallbackUrl: null,
+    posterUrl: null,
+    eventId: "ev-2",
+    eventName: "Zoning",
+    eventSlug: "zoning",
+    eventLogoUrl: null,
+    venueName: "TIU Theater",
+    city: "Makati",
+    organizers: [
+      {
+        id: "org-ft",
+        name: "FlipTop",
+        slug: "fliptop",
+        logoUrl: "https://cdn.test/ft.png",
+      },
+    ],
+    primaryLeagueName: "FlipTop",
+    primaryLeagueSlug: "fliptop",
+    primaryLeagueLogoUrl: "https://cdn.test/ft.png",
+    tournament: null,
+    participants: [
+      {
+        id: "p-2a",
+        emceeId: "em-gl",
+        stageName: "GL",
+        billedAs: "GL",
+        slug: "gl",
+        teamSide: "1",
+        avatarUrl: "https://cdn.test/gl.jpg",
+        isUnofficial: false,
+      },
+      {
+        id: "p-2b",
+        emceeId: "em-duo",
+        stageName: "Duo",
+        billedAs: "Duo",
+        slug: "duo",
+        teamSide: "2",
+        avatarUrl: null,
+        isUnofficial: false,
+      },
+    ],
+    opponents: [],
+    teammates: [],
+  },
+];
+
+const placements: EmceeTournamentPlacementInput[] = [
+  {
+    tournamentId: "t-1",
+    name: "Isabuhay 2024",
+    slug: "isabuhay-2024",
+    year: 2024,
+    logoUrl: "https://cdn.test/isabuhay.png",
+    posterUrl: null,
+    organizationName: "FlipTop",
+    organizationSlug: "fliptop",
+    organizationLogoUrl: "https://cdn.test/ft.png",
+    placement: 1,
+  },
+];
+
+const judgedBattles: EmceeJudgedBattle[] = [
+  {
+    battleId: "jb-1",
+    slug: "lhipkram-vs-ban",
+    matchupLabel: "Lhipkram vs Ban",
+    eventName: "Bwelta Balentong",
+    eventSlug: "bwelta",
+    leagueName: "FlipTop",
+    leagueSlug: "fliptop",
+    leagueLogoUrl: "https://cdn.test/ft.png",
+    effectiveDate: "2025-03-01T00:00:00Z",
+    effectiveDateMs: Date.parse("2025-03-01T00:00:00Z"),
+    votedForTeam: "1",
+    votedForLabel: "Lhipkram",
+    finalWinnerLabel: "Lhipkram",
+    scoreLabel: "5-0",
+    alignment: "majority",
+    viewCount: 900_000,
+  },
+];
+
+const hostedBattles: EmceeHostedBattle[] = [
+  {
+    battleId: "hb-1",
+    slug: "gubat-opener",
+    matchupLabel: "Opener A vs Opener B",
+    eventName: "Gubat 15",
+    eventSlug: "gubat-15",
+    leagueName: "FlipTop",
+    leagueSlug: "fliptop",
+    leagueLogoUrl: "https://cdn.test/ft.png",
+    effectiveDate: "2025-04-01T00:00:00Z",
+    effectiveDateMs: Date.parse("2025-04-01T00:00:00Z"),
+    matchFormat: "1v1",
+    viewCount: 250_000,
+  },
+];
+
+function makePayload(overrides?: Partial<EmceePagePayload>): EmceePagePayload {
+  const p = overrides?.profile ?? profile;
+  const b = overrides?.battles ?? battles;
+  const jb = overrides?.judgedBattles ?? judgedBattles;
+  const hb = overrides?.hostedBattles ?? hostedBattles;
+  const stats = buildEmceeCareerStats({
+    affiliations: p.leagueAffiliations,
+    battles: b,
+    placements: overrides?.battles ? [] : placements,
+    judgedBattles: jb,
+    hostedBattles: hb,
+    currentYear: 2026,
+  });
+
+  return {
+    profile: p,
+    battles: b,
+    judgedBattles: jb,
+    hostedBattles: hb,
+    stats,
+    heroBackdropUrl: "https://cdn.test/b1.jpg",
+    heroBackdropFallbackUrl: null,
+    heroBackdropIsPortrait: false,
+    ...overrides,
+  };
+}
+
+describe("EmceeContent", () => {
+  beforeEach(() => {
+    window.localStorage.clear();
+  });
+
+  it("assigns single responsibilities across Hero, Left Sidebar, and Overview, renders GitHub-style BattleContribGrid + Milestones, applies battle-page vs/slash styling, and drives BattlesTab views", () => {
+    const { container } = render(<EmceeContent data={makePayload()} />);
+
+    // Posters tab & duplicate Overview Career Snapshot are absent
+    expect(screen.queryByRole("tab", { name: /posters/i })).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("emcee-career-snapshot")
+    ).not.toBeInTheDocument();
+
+    // Hero owns Bio (with Read more / Show less toggle) and omits redundant "Repping" line
+    expect(container.textContent).not.toContain("Repping ");
+    const heroBio = screen.getAllByTestId("emcee-hero-bio")[0];
+    expect(heroBio.textContent).not.toContain("Rose through FlipTop");
+    expect(heroBio.querySelector(".line-clamp-3")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Read more" })[0]);
+    expect(screen.getAllByTestId("emcee-hero-bio")[0].textContent).toContain(
+      "Rose through FlipTop"
+    );
+    fireEvent.click(screen.getAllByRole("button", { name: "Show less" })[0]);
+    expect(screen.getAllByTestId("emcee-hero-bio")[0].textContent).not.toContain(
+      "Rose through FlipTop"
+    );
+
+    // Left Sticky Sidebar: 4 KPI squares (Battles, Wins without W–L tally, Leagues, Titles won) + Total Views + Tournaments Joined + Hometown; no Champion chip
+    const quickStats = screen.getAllByTestId("emcee-quick-stats")[0];
+    expect(screen.getAllByTestId("sidebar-battles-count")[0].textContent).toBe("2");
+    expect(screen.getAllByTestId("sidebar-wins-count")[0].textContent).toBe("1");
+    expect(screen.getAllByTestId("sidebar-leagues-count")[0].textContent).toBe("1");
+    expect(screen.getAllByTestId("sidebar-titles-count")[0].textContent).toBe("1");
+    expect(
+      screen.getAllByTestId("sidebar-tournaments-joined")[0].textContent
+    ).toContain("Tournaments Joined");
+    expect(
+      screen.getAllByTestId("sidebar-tournaments-joined")[0].textContent
+    ).toContain("1");
+    expect(quickStats.textContent).not.toContain("1W–1L");
+    expect(quickStats.textContent).toContain("1.5B");
+    expect(quickStats.textContent).toContain("Cebu City");
+    expect(quickStats.textContent).not.toContain("Active");
+    expect(quickStats.textContent).not.toContain("Judged");
+    expect(quickStats.textContent).not.toContain("Hosted");
+    expect(screen.queryByText(/^Champion$/i)).not.toBeInTheDocument();
+    expect(screen.getAllByText("Technical").length).toBeGreaterThan(0);
+
+    // Overview owns GitHub-style BattleContribGrid + Career Milestones
+    expect(
+      screen.getAllByTestId("emcee-battle-contrib-grid")[0]
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("emcee-activity-by-year")
+    ).not.toBeInTheDocument();
+    expect(screen.getAllByTestId("emcee-career-milestones")[0]).toBeInTheDocument();
+
+    // Verify BattleContribGrid squares, links, and interactive outcome legend
+    const contribGrid = screen.getAllByTestId("emcee-battle-contrib-grid")[0];
+    const squares = contribGrid.querySelectorAll(
+      '[data-testid="contrib-battle-square"]'
+    );
+    expect(squares).toHaveLength(2);
+    expect(squares[0]).toHaveAttribute("href", "/battle/gl-partner-vs-duo");
+    expect(squares[0]).toHaveAttribute("data-outcome", "loss");
+    expect(squares[1]).toHaveAttribute("href", "/battle/gl-vs-vitrum");
+    expect(squares[1]).toHaveAttribute("data-outcome", "win");
+
+    const legend = screen.getAllByTestId("contrib-legend")[0];
+    const winLegendBtn = legend.querySelector("button")!;
+    fireEvent.click(winLegendBtn);
+    expect(squares[0].className).toContain("opacity-20");
+    expect(squares[1].className).not.toContain("opacity-20");
+    fireEvent.click(winLegendBtn);
+
+    // Zero raw debug strings or emojis
+    expect(container.textContent).not.toContain("League slug:");
+    expect(container.textContent).not.toContain("Division slug:");
+    expect(container.textContent).not.toMatch(/[\p{Emoji_Presentation}]/u);
+
+    // Clicking a year label in BattleContribGrid switches to Battles tab filtered to that year
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /filter battles in 2024/i })[0]
+    );
+    expect(screen.getAllByTestId("emcee-battles-list")[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/1 OF 2 BATTLES/i).length).toBeGreaterThan(0);
+
+    // Clear year filter & verify battle-page "vs" / "/" styling in Battles list
+    fireEvent.click(screen.getAllByRole("button", { name: /clear year/i })[0]);
+    expect(screen.getAllByText(/2 OF 2 BATTLES/i).length).toBeGreaterThan(0);
+    const battlesList = screen.getAllByTestId("emcee-battles-list")[0];
+    const vsTokens = Array.from(battlesList.querySelectorAll("span")).filter(
+      (el) => el.textContent === "vs" && el.className.includes("italic")
+    );
+    expect(vsTokens.length).toBeGreaterThan(0);
+    expect(vsTokens[0].className).toContain("lowercase");
+    const slashTokens = Array.from(battlesList.querySelectorAll("span")).filter(
+      (el) => el.textContent === "/" && el.className.includes("font-light")
+    );
+    expect(slashTokens.length).toBeGreaterThan(0);
+
+    // Switch to Compact view (/battles/all BattleCardCompact)
+    fireEvent.click(screen.getAllByRole("button", { name: "Compact view" })[0]);
+    expect(screen.getAllByTestId("emcee-battles-grid")[0]).toHaveAttribute(
+      "data-view-mode",
+      "compact"
+    );
+    expect(window.localStorage.getItem("emcee.battlesViewMode")).toBe("compact");
+
+    // Switch to Grid view
+    fireEvent.click(screen.getAllByRole("button", { name: "Grid view" })[0]);
+    expect(screen.getAllByTestId("emcee-battles-grid")[0]).toHaveAttribute(
+      "data-view-mode",
+      "grid"
+    );
+
+    // Switch to Poster view (/battles/all BattleCardPoster)
+    fireEvent.click(screen.getAllByRole("button", { name: "Poster view" })[0]);
+    expect(screen.getAllByTestId("emcee-battles-grid")[0]).toHaveAttribute(
+      "data-view-mode",
+      "poster"
+    );
+
+    // Switch to Poster Grid view
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Poster grid view" })[0]
+    );
+    expect(screen.getAllByTestId("emcee-battles-grid")[0]).toHaveAttribute(
+      "data-view-mode",
+      "poster-grid"
+    );
+
+    // Switch back to List view
+    fireEvent.click(screen.getAllByRole("button", { name: "List view" })[0]);
+    expect(screen.getAllByTestId("emcee-battles-list")[0]).toBeInTheDocument();
+    expect(window.localStorage.getItem("emcee.battlesViewMode")).toBe("list");
+
+    // Verify Tournaments, Judged, Hosted, Full Details tabs still work (including styled "vs" tokens)
+    fireEvent.click(screen.getAllByRole("tab", { name: /tournaments/i })[0]);
+    expect(screen.getAllByText("Isabuhay 2024").length).toBeGreaterThan(0);
+
+    fireEvent.click(screen.getAllByRole("tab", { name: /judged/i })[0]);
+    const judgedLinks = Array.from(container.querySelectorAll("a")).filter(
+      (a) => a.getAttribute("href") === "/battle/lhipkram-vs-ban"
+    );
+    expect(judgedLinks.length).toBeGreaterThan(0);
+    expect(judgedLinks[0].textContent).toContain("Lhipkram vs Ban");
+    expect(
+      Array.from(judgedLinks[0].querySelectorAll("span")).some(
+        (el) => el.textContent === "vs" && el.className.includes("italic")
+      )
+    ).toBe(true);
+
+    fireEvent.click(screen.getAllByRole("tab", { name: /hosted/i })[0]);
+    const hostedLinks = Array.from(container.querySelectorAll("a")).filter(
+      (a) => a.getAttribute("href") === "/battle/gubat-opener"
+    );
+    expect(hostedLinks.length).toBeGreaterThan(0);
+    expect(hostedLinks[0].textContent).toContain("Opener A vs Opener B");
+    expect(
+      Array.from(hostedLinks[0].querySelectorAll("span")).some(
+        (el) => el.textContent === "vs" && el.className.includes("italic")
+      )
+    ).toBe(true);
+
+    fireEvent.click(screen.getAllByRole("tab", { name: /full details/i })[0]);
+    expect(screen.getAllByText("Gabriel Lucero").length).toBeGreaterThan(0);
+    expect(screen.getAllByText("FlipTop Media").length).toBeGreaterThan(0);
+  });
+
+  it("clamps single-paragraph long bios with Read more and renders empty gap-year squares in BattleContribGrid", () => {
+    const longSingleParagraph =
+      "MastaFeat was one of the most well-known names in Bahay Katay before entering the 2018 Process of Illumination tryouts in Calabarzon. Despite losing at the finals, his performance earned him a FlipTop roster spot and a standout debut against Numerhus.";
+
+    const gappedBattles: EmceeBattleItem[] = [
+      battles[0], // 2024
+      {
+        ...battles[1],
+        id: "b-gap",
+        eventDate: "2022-05-10T00:00:00Z",
+        effectiveDate: "2022-05-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2022-05-10T00:00:00Z"),
+        yearInt: 2022,
+      },
+    ];
+
+    render(
+      <EmceeContent
+        data={makePayload({
+          profile: { ...profile, bioMarkdown: longSingleParagraph },
+          battles: gappedBattles,
+        })}
+      />
+    );
+
+    const heroBio = screen.getAllByTestId("emcee-hero-bio")[0];
+    expect(heroBio.querySelector(".line-clamp-3")).toBeInTheDocument();
+    fireEvent.click(screen.getAllByRole("button", { name: "Read more" })[0]);
+    expect(
+      screen.getAllByTestId("emcee-hero-bio")[0].querySelector(".line-clamp-3")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button", { name: "Show less" }).length
+    ).toBeGreaterThan(0);
+
+    // 2023 gap year renders an empty dark square
+    expect(
+      screen.getAllByTestId("contrib-gap-year-2023")[0]
+    ).toBeInTheDocument();
+  });
+
+  it("hides empty conditional tabs when an emcee has no battles, tournaments, judging, or hosting", () => {
+    render(
+      <EmceeContent
+        data={makePayload({
+          battles: [],
+          judgedBattles: [],
+          hostedBattles: [],
+        })}
+      />
+    );
+
+    expect(
+      screen.getAllByRole("tab", { name: /overview/i }).length
+    ).toBeGreaterThan(0);
+    expect(
+      screen.getAllByRole("tab", { name: /full details/i }).length
+    ).toBeGreaterThan(0);
+    expect(
+      screen.queryByRole("tab", { name: /battles/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: /tournaments/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: /judged/i })
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("tab", { name: /hosted/i })
+    ).not.toBeInTheDocument();
+  });
+});

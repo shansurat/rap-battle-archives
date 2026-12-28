@@ -1,0 +1,321 @@
+export type EmceeBattleOutcome =
+  | "win"
+  | "loss"
+  | "draw"
+  | "promo"
+  | "tryout"
+  | "upcoming"
+  | "unjudged"
+  | "unofficial";
+
+export interface EmceeAvatarData {
+  url: string | null;
+  alt: string;
+  caption: string | null;
+  credit: string | null;
+  sourceUrl: string | null;
+}
+
+export interface EmceeCrewItem {
+  id: string;
+  name: string;
+  slug: string | null;
+  logoUrl: string | null;
+  isActiveMember: boolean;
+}
+
+export interface EmceeLeagueAffiliation {
+  organizationId: string;
+  name: string;
+  slug: string | null;
+  logoUrl: string | null;
+  divisionName: string | null;
+  debutYear: number | null;
+  isActive: boolean;
+}
+
+export interface EmceeLeagueSummary {
+  organizationId: string;
+  name: string;
+  slug: string | null;
+  logoUrl: string | null;
+  divisionName: string | null;
+  debutYear: number | null;
+  isActive: boolean | null;
+  battlesCount: number;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface EmceeSocialLink {
+  platform: string;
+  url: string;
+}
+
+export interface EmceeTagItem {
+  id: string;
+  name: string;
+}
+
+export interface EmceeProfileData {
+  id: string;
+  slug: string;
+  stageName: string;
+  realName: string | null;
+  aliases: string[];
+  hometown: string | null;
+  birthdate: string | null;
+  deathDate: string | null;
+  genderIdentity: string | null;
+  bioMarkdown: string | null;
+  updatedAt: string | null;
+  avatar: EmceeAvatarData;
+  crews: EmceeCrewItem[];
+  leagueAffiliations: EmceeLeagueAffiliation[];
+  tags: EmceeTagItem[];
+  socials: EmceeSocialLink[];
+}
+
+export interface EmceeBattleParticipantRef {
+  id: string;
+  emceeId: string | null;
+  stageName: string;
+  billedAs: string | null;
+  slug: string | null;
+  teamSide: string;
+  avatarUrl: string | null;
+  isUnofficial: boolean;
+}
+
+export interface EmceeOrganizerRef {
+  id: string;
+  name: string;
+  slug: string | null;
+  logoUrl: string | null;
+}
+
+export type EmceeBattleClass =
+  | "tournament"
+  | "promo_tryout"
+  | "promo"
+  | "tryout"
+  | "standard";
+
+export interface EmceeBattleTournamentRef {
+  id: string;
+  name: string;
+  slug: string;
+  year: number | null;
+  stage: string | null;
+  logoUrl: string | null;
+  posterUrl: string | null;
+  organizationName: string | null;
+  organizationSlug: string | null;
+  organizationLogoUrl: string | null;
+}
+
+export interface EmceeBattleItem {
+  id: string;
+  slug: string;
+  name: string | null;
+  matchupLabel: string;
+  opponentsLabel: string;
+  teammatesLabel: string | null;
+  myTeamSide: string;
+  billedAs: string | null;
+  isUnofficial: boolean;
+  matchFormat: string | null;
+  vocalFormat: string | null;
+  primaryLanguage: string | null;
+  battleClass: EmceeBattleClass;
+  isPromo: boolean;
+  isTryout: boolean;
+  isJudged: boolean;
+  winner: string[];
+  outcome: EmceeBattleOutcome;
+  scoreLabel: string | null;
+  isUnanimous: boolean;
+  isSplit: boolean;
+  votesForMe: number;
+  votesAgainstMe: number;
+  judgmentsCount: number;
+  viewCount: number;
+  durationSeconds: number;
+  isUploaded: boolean;
+  eventDate: string | null;
+  effectiveDate: string | null;
+  effectiveDateMs: number;
+  yearInt: number | null;
+  youtubePublishedAt: string | null;
+  primaryYoutubeId: string | null;
+  customCoverUrl: string | null;
+  coverUrl: string | null;
+  coverFallbackUrl: string | null;
+  posterUrl: string | null;
+  eventId: string | null;
+  eventName: string | null;
+  eventSlug: string | null;
+  eventLogoUrl: string | null;
+  venueName: string | null;
+  city: string | null;
+  organizers: EmceeOrganizerRef[];
+  primaryLeagueName: string | null;
+  primaryLeagueSlug: string | null;
+  primaryLeagueLogoUrl: string | null;
+  tournament: EmceeBattleTournamentRef | null;
+  participants: EmceeBattleParticipantRef[];
+  opponents: EmceeBattleParticipantRef[];
+  teammates: EmceeBattleParticipantRef[];
+}
+
+export interface EmceeTournamentPlacementInput {
+  tournamentId: string;
+  name: string;
+  slug: string;
+  year: number | null;
+  logoUrl: string | null;
+  posterUrl: string | null;
+  organizationName: string | null;
+  organizationSlug: string | null;
+  organizationLogoUrl: string | null;
+  placement: number;
+}
+
+export interface EmceeTournamentRun {
+  tournamentId: string;
+  name: string;
+  slug: string;
+  year: number | null;
+  logoUrl: string | null;
+  posterUrl: string | null;
+  organizationName: string | null;
+  organizationSlug: string | null;
+  organizationLogoUrl: string | null;
+  placement: number | null;
+  furthestStage: string | null;
+  isChampion: boolean;
+  isRunnerUp: boolean;
+  isOngoing: boolean;
+  battles: EmceeBattleItem[];
+}
+
+export interface EmceeJudgedBattle {
+  battleId: string;
+  slug: string;
+  matchupLabel: string;
+  eventName: string | null;
+  eventSlug: string | null;
+  leagueName: string | null;
+  leagueSlug: string | null;
+  leagueLogoUrl: string | null;
+  effectiveDate: string | null;
+  effectiveDateMs: number;
+  votedForTeam: string;
+  votedForLabel: string;
+  finalWinnerLabel: string | null;
+  scoreLabel: string | null;
+  alignment: "majority" | "dissent" | "tie" | "unjudged";
+  viewCount: number;
+}
+
+export interface EmceeHostedBattle {
+  battleId: string;
+  slug: string;
+  matchupLabel: string;
+  eventName: string | null;
+  eventSlug: string | null;
+  leagueName: string | null;
+  leagueSlug: string | null;
+  leagueLogoUrl: string | null;
+  effectiveDate: string | null;
+  effectiveDateMs: number;
+  matchFormat: string | null;
+  viewCount: number;
+}
+
+export interface EmceeRecordSummary {
+  wins: number;
+  losses: number;
+  draws: number;
+  judgedCount: number;
+  winRate: number | null;
+  unanimousWins: number;
+  splitWins: number;
+}
+
+export interface EmceeStreak {
+  type: "win" | "loss";
+  count: number;
+}
+
+export interface EmceeOpponentStat {
+  emceeId: string | null;
+  stageName: string;
+  slug: string | null;
+  avatarUrl: string | null;
+  battlesCount: number;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface EmceePartnerStat {
+  emceeId: string | null;
+  stageName: string;
+  slug: string | null;
+  avatarUrl: string | null;
+  battlesCount: number;
+  wins: number;
+  losses: number;
+  draws: number;
+}
+
+export interface EmceeJudgingStats {
+  totalJudged: number;
+  decidedJudged: number;
+  majorityCount: number;
+  dissentCount: number;
+  majorityRate: number | null;
+  leaguesJudged: string[];
+}
+
+export interface EmceeYearActivity {
+  year: number;
+  count: number;
+}
+
+export interface EmceeCareerStats {
+  totalBattles: number;
+  totalViews: number;
+  avgViews: number;
+  totalDurationSeconds: number;
+  overallRecord: EmceeRecordSummary;
+  solo1v1Record: EmceeRecordSummary;
+  streak: EmceeStreak | null;
+  activeYearStart: number | null;
+  activeYearEnd: number | null;
+  activityByYear: EmceeYearActivity[];
+  debutBattle: EmceeBattleItem | null;
+  latestBattle: EmceeBattleItem | null;
+  topBattle: EmceeBattleItem | null;
+  upcomingBattle: EmceeBattleItem | null;
+  championships: EmceeTournamentRun[];
+  tournamentRuns: EmceeTournamentRun[];
+  leagueBreakdown: EmceeLeagueSummary[];
+  frequentOpponents: EmceeOpponentStat[];
+  tagTeamPartners: EmceePartnerStat[];
+  judgingStats: EmceeJudgingStats;
+  hostedCount: number;
+}
+
+export interface EmceePagePayload {
+  profile: EmceeProfileData;
+  battles: EmceeBattleItem[];
+  judgedBattles: EmceeJudgedBattle[];
+  hostedBattles: EmceeHostedBattle[];
+  stats: EmceeCareerStats;
+  heroBackdropUrl: string | null;
+  heroBackdropFallbackUrl: string | null;
+  heroBackdropIsPortrait: boolean;
+}

@@ -158,7 +158,7 @@ export function ArchiveToolbarShell({
 export interface ArchiveFilterOption {
   value: string;
   label: string;
-  href: string;
+  href?: string;
   onSelect: () => void;
 }
 
@@ -232,27 +232,42 @@ export function ArchiveFilterDropdown({
       >
         <div className="flex flex-col">
           {options.length > 0 ? (
-            options.map((opt) => (
-              <DropdownMenuItem
-                key={opt.value}
-                asChild
-                className={cn(
-                  "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs",
-                  value === opt.value
-                    ? "text-foreground font-bold bg-accent"
-                    : "text-muted-foreground"
-                )}
-              >
-                <Link
-                  href={opt.href}
-                  onClick={(e) => handleArchiveLinkClick(e, opt.onSelect)}
-                  scroll={false}
-                  className="w-full"
+            options.map((opt) =>
+              opt.href ? (
+                <DropdownMenuItem
+                  key={opt.value}
+                  asChild
+                  className={cn(
+                    "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs",
+                    value === opt.value
+                      ? "text-foreground font-bold bg-accent"
+                      : "text-muted-foreground"
+                  )}
+                >
+                  <Link
+                    href={opt.href}
+                    onClick={(e) => handleArchiveLinkClick(e, opt.onSelect)}
+                    scroll={false}
+                    className="w-full"
+                  >
+                    {opt.label}
+                  </Link>
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem
+                  key={opt.value}
+                  onSelect={opt.onSelect}
+                  className={cn(
+                    "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs",
+                    value === opt.value
+                      ? "text-foreground font-bold bg-accent"
+                      : "text-muted-foreground"
+                  )}
                 >
                   {opt.label}
-                </Link>
-              </DropdownMenuItem>
-            ))
+                </DropdownMenuItem>
+              )
+            )
           ) : (
             <div className="px-3 py-3 text-xs text-muted-foreground">{emptyText}</div>
           )}
@@ -264,7 +279,7 @@ export function ArchiveFilterDropdown({
 
 export interface ArchiveSortOption {
   label: string;
-  href: string;
+  href?: string;
   active: boolean;
   onSelect: () => void;
 }
@@ -322,24 +337,37 @@ export function ArchiveSortDropdown({
               <DropdownMenuLabel className="px-2 py-1.5 text-[10px] font-black uppercase tracking-widest text-muted-foreground">
                 {section.label}
               </DropdownMenuLabel>
-              {section.options.map((opt) => (
-                <DropdownMenuItem
-                  key={`${section.label}-${opt.label}`}
-                  asChild
-                  className={cn(
-                    "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
-                    opt.active ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
-                  )}
-                >
-                  <Link
-                    href={opt.href}
-                    onClick={(e) => handleArchiveLinkClick(e, opt.onSelect)}
-                    scroll={false}
+              {section.options.map((opt) =>
+                opt.href ? (
+                  <DropdownMenuItem
+                    key={`${section.label}-${opt.label}`}
+                    asChild
+                    className={cn(
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
+                      opt.active ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
+                    )}
+                  >
+                    <Link
+                      href={opt.href}
+                      onClick={(e) => handleArchiveLinkClick(e, opt.onSelect)}
+                      scroll={false}
+                    >
+                      {opt.label}
+                    </Link>
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    key={`${section.label}-${opt.label}`}
+                    onSelect={opt.onSelect}
+                    className={cn(
+                      "cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-none py-2 px-2 relative transition-colors text-xs",
+                      opt.active ? "text-foreground font-bold bg-accent" : "text-muted-foreground"
+                    )}
                   >
                     {opt.label}
-                  </Link>
-                </DropdownMenuItem>
-              ))}
+                  </DropdownMenuItem>
+                )
+              )}
             </Fragment>
           ))}
         </DropdownMenuContent>
@@ -359,7 +387,7 @@ export interface ArchiveDisplaySwitch {
 export interface ArchiveContentFilter {
   id: string;
   label: string;
-  href: string;
+  href?: string;
   onSelect: () => void;
 }
 
@@ -420,22 +448,32 @@ export function ArchiveDisplayMenu({
                 {contentFiltersLabel}
               </DropdownMenuLabel>
 
-              {contentFilters.map((filter) => (
-                <DropdownMenuItem
-                  key={filter.id}
-                  asChild
-                  className="cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground hover:text-foreground"
-                >
-                  <Link
-                    href={filter.href}
-                    onClick={(e) => handleArchiveLinkClick(e, filter.onSelect)}
-                    scroll={false}
-                    className="w-full"
+              {contentFilters.map((filter) =>
+                filter.href ? (
+                  <DropdownMenuItem
+                    key={filter.id}
+                    asChild
+                    className="cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground hover:text-foreground"
+                  >
+                    <Link
+                      href={filter.href}
+                      onClick={(e) => handleArchiveLinkClick(e, filter.onSelect)}
+                      scroll={false}
+                      className="w-full"
+                    >
+                      {filter.label}
+                    </Link>
+                  </DropdownMenuItem>
+                ) : (
+                  <DropdownMenuItem
+                    key={filter.id}
+                    onSelect={filter.onSelect}
+                    className="cursor-pointer focus:bg-accent focus:text-accent-foreground data-[highlighted]:bg-accent data-[highlighted]:text-accent-foreground rounded-none outline-none focus:outline-none border-b border-border last:border-none py-2 px-3 flex items-center justify-start relative transition-colors text-xs text-muted-foreground hover:text-foreground"
                   >
                     {filter.label}
-                  </Link>
-                </DropdownMenuItem>
-              ))}
+                  </DropdownMenuItem>
+                )
+              )}
             </div>
           )}
         </DropdownMenuContent>
