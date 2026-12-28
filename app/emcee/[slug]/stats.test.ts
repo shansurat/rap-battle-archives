@@ -2,7 +2,9 @@ import { describe, expect, it } from "vitest";
 import {
   buildCareerFirsts,
   buildEmceeCareerStats,
+  buildFrequentOpponents,
   buildNaturalCareerSynopsis,
+  buildTagTeamPartners,
   computeBattleVoteBreakdown,
   formatActiveSpan,
   formatAgeFromDates,
@@ -982,5 +984,346 @@ describe("emcee stats pure helpers", () => {
     const firstBattle = firsts.find((f) => f.kind === "first_battle")!;
     expect(firstBattle.targetId).toBe("b-semis");
     expect(firstBattle.careerBattleNumber).toBe(1);
+  });
+
+  it("enriches rematches with 1v1 splits, judge votes, formats, year span, views, upcoming flag, and chronological battles", () => {
+    const rematchBattles: EmceeBattleItem[] = [
+      // Later 2v2 loss vs Rival (2024)
+      makeBattle({
+        id: "rm-2",
+        slug: "gl-mate-vs-rival-other",
+        matchFormat: "2v2",
+        outcome: "loss",
+        votesForMe: 2,
+        votesAgainstMe: 3,
+        judgmentsCount: 5,
+        scoreLabel: "3-2",
+        viewCount: 4_000_000,
+        effectiveDate: "2024-08-10T00:00:00Z",
+        effectiveDateMs: Date.parse("2024-08-10T00:00:00Z"),
+        yearInt: 2024,
+        primaryLeagueName: "Motus",
+        opponents: [
+          {
+            id: "o-r2",
+            emceeId: "em-rival",
+            stageName: "Rival",
+            billedAs: "Rival",
+            slug: "rival",
+            teamSide: "2",
+            avatarUrl: "https://cdn.test/rival.jpg",
+            isUnofficial: false,
+          },
+        ],
+      }),
+      // Earlier 1v1 win vs Rival (2021)
+      makeBattle({
+        id: "rm-1",
+        slug: "gl-vs-rival-1",
+        matchFormat: "1v1",
+        outcome: "win",
+        votesForMe: 5,
+        votesAgainstMe: 0,
+        judgmentsCount: 5,
+        scoreLabel: "5-0",
+        viewCount: 6_000_000,
+        effectiveDate: "2021-05-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2021-05-01T00:00:00Z"),
+        yearInt: 2021,
+        primaryLeagueName: "FlipTop",
+        opponents: [
+          {
+            id: "o-r1",
+            emceeId: "em-rival",
+            stageName: "Rival",
+            billedAs: "Rival",
+            slug: "rival",
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+      // Upcoming 1v1 trilogy vs Rival (2026)
+      makeBattle({
+        id: "rm-3",
+        slug: "gl-vs-rival-3",
+        matchFormat: "1v1",
+        outcome: "upcoming",
+        votesForMe: 0,
+        votesAgainstMe: 0,
+        judgmentsCount: 0,
+        scoreLabel: null,
+        viewCount: 0,
+        effectiveDate: "2026-12-30T00:00:00Z",
+        effectiveDateMs: Date.parse("2026-12-30T00:00:00Z"),
+        yearInt: 2026,
+        primaryLeagueName: "FlipTop",
+        opponents: [
+          {
+            id: "o-r3",
+            emceeId: "em-rival",
+            stageName: "Rival",
+            billedAs: "Rival",
+            slug: "rival",
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+      // Second rematch opponent with same 2 battles? Give 2 battles with higher views than a 3rd opponent
+      makeBattle({
+        id: "rm-b1",
+        slug: "gl-vs-guest-1",
+        outcome: "draw",
+        votesForMe: 0,
+        votesAgainstMe: 0,
+        viewCount: 500_000,
+        effectiveDate: "2022-01-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2022-01-01T00:00:00Z"),
+        yearInt: 2022,
+        opponents: [
+          {
+            id: "o-g1",
+            emceeId: null,
+            stageName: "Guest MC",
+            billedAs: "Guest MC",
+            slug: null,
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+      makeBattle({
+        id: "rm-b2",
+        slug: "gl-vs-guest-2",
+        outcome: "win",
+        votesForMe: 4,
+        votesAgainstMe: 1,
+        viewCount: 500_000,
+        effectiveDate: "2023-01-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2023-01-01T00:00:00Z"),
+        yearInt: 2023,
+        opponents: [
+          {
+            id: "o-g2",
+            emceeId: null,
+            stageName: "Guest MC",
+            billedAs: "Guest MC",
+            slug: null,
+            teamSide: "2",
+            avatarUrl: null,
+            isUnofficial: false,
+          },
+        ],
+      }),
+    ];
+
+    const opponents = buildFrequentOpponents(rematchBattles);
+    expect(opponents).toHaveLength(2);
+
+    expect(opponents[0]).toMatchObject({
+      stageName: "Rival",
+      avatarUrl: "https://cdn.test/rival.jpg",
+      battlesCount: 3,
+      wins: 1,
+      losses: 1,
+      draws: 0,
+      unjudgedCount: 1,
+      hasUpcoming: true,
+      solo1v1Count: 2,
+      solo1v1Wins: 1,
+      solo1v1Losses: 0,
+      solo1v1Draws: 0,
+      votesFor: 7,
+      votesAgainst: 3,
+      formats: ["1v1", "2v2"],
+      leagues: ["FlipTop", "Motus"],
+      totalViews: 10_000_000,
+      firstYear: 2021,
+      lastYear: 2026,
+    });
+    expect(opponents[0].battles.map((b) => b.id)).toEqual([
+      "rm-1",
+      "rm-2",
+      "rm-3",
+    ]);
+
+    expect(opponents[1]).toMatchObject({
+      emceeId: null,
+      stageName: "Guest MC",
+      battlesCount: 2,
+      wins: 1,
+      losses: 0,
+      draws: 1,
+      totalViews: 1_000_000,
+      firstYear: 2022,
+      lastYear: 2023,
+    });
+  });
+
+  it("enriches tag-team partners with win rate, tournament runs, championships won together, judge votes, and chronological battles", () => {
+    const partnerRef = {
+      id: "p-abra",
+      emceeId: "em-abra",
+      stageName: "Abra",
+      billedAs: "Abra",
+      slug: "abra",
+      teamSide: "1",
+      avatarUrl: "https://cdn.test/abra.jpg",
+      isUnofficial: false,
+    };
+
+    const dpdFinals = makeBattle({
+      id: "dpd-finals",
+      slug: "loonie-abra-vs-ss-tipsy",
+      matchFormat: "2v2",
+      outcome: "win",
+      votesForMe: 5,
+      votesAgainstMe: 0,
+      judgmentsCount: 5,
+      scoreLabel: "5-0",
+      viewCount: 18_000_000,
+      effectiveDate: "2012-12-15T00:00:00Z",
+      effectiveDateMs: Date.parse("2012-12-15T00:00:00Z"),
+      yearInt: 2012,
+      teammatesLabel: "Abra",
+      teammates: [partnerRef],
+      tournament: {
+        id: "t-dpd-2012",
+        name: "Dos Por Dos 2012",
+        slug: "dos-por-dos-2012",
+        year: 2012,
+        stage: "Finals",
+        logoUrl: null,
+        posterUrl: null,
+        organizationName: "FlipTop",
+        organizationSlug: "fliptop",
+        organizationLogoUrl: null,
+      },
+    });
+
+    const dpdSemis = makeBattle({
+      id: "dpd-semis",
+      slug: "loonie-abra-vs-semis",
+      matchFormat: "2v2",
+      outcome: "win",
+      votesForMe: 4,
+      votesAgainstMe: 1,
+      judgmentsCount: 5,
+      scoreLabel: "4-1",
+      viewCount: 9_000_000,
+      effectiveDate: "2012-09-10T00:00:00Z",
+      effectiveDateMs: Date.parse("2012-09-10T00:00:00Z"),
+      yearInt: 2012,
+      teammatesLabel: "Abra",
+      teammates: [partnerRef],
+      tournament: {
+        id: "t-dpd-2012",
+        name: "Dos Por Dos 2012",
+        slug: "dos-por-dos-2012",
+        year: 2012,
+        stage: "Semifinals",
+        logoUrl: null,
+        posterUrl: null,
+        organizationName: "FlipTop",
+        organizationSlug: "fliptop",
+        organizationLogoUrl: null,
+      },
+    });
+
+    const soloChampBattle = makeBattle({
+      id: "isa-finals",
+      slug: "loonie-vs-tipsy",
+      matchFormat: "1v1",
+      outcome: "win",
+      teammates: [],
+      effectiveDate: "2016-12-16T00:00:00Z",
+      effectiveDateMs: Date.parse("2016-12-16T00:00:00Z"),
+      yearInt: 2016,
+      tournament: {
+        id: "t-isa-2016",
+        name: "Isabuhay 2016",
+        slug: "isabuhay-2016",
+        year: 2016,
+        stage: "Finals",
+        logoUrl: null,
+        posterUrl: null,
+        organizationName: "FlipTop",
+        organizationSlug: "fliptop",
+        organizationLogoUrl: null,
+      },
+    });
+
+    const partners = buildTagTeamPartners(
+      [dpdFinals, dpdSemis, soloChampBattle],
+      [
+        {
+          tournamentId: "t-dpd-2012",
+          name: "Dos Por Dos 2012",
+          slug: "dos-por-dos-2012",
+          year: 2012,
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+          placement: 1,
+          furthestStage: "Champion",
+          isChampion: true,
+          isRunnerUp: false,
+          isOngoing: false,
+          battles: [dpdSemis, dpdFinals],
+        },
+        {
+          tournamentId: "t-isa-2016",
+          name: "Isabuhay 2016",
+          slug: "isabuhay-2016",
+          year: 2016,
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+          placement: 1,
+          furthestStage: "Champion",
+          isChampion: true,
+          isRunnerUp: false,
+          isOngoing: false,
+          battles: [soloChampBattle],
+        },
+      ]
+    );
+
+    expect(partners).toHaveLength(1);
+    expect(partners[0]).toMatchObject({
+      stageName: "Abra",
+      battlesCount: 2,
+      wins: 2,
+      losses: 0,
+      draws: 0,
+      winRate: 100,
+      votesFor: 9,
+      votesAgainst: 1,
+      formats: ["2v2"],
+      tournamentRunsCount: 1,
+      totalViews: 27_000_000,
+      firstYear: 2012,
+      lastYear: 2012,
+      championshipsTogether: [
+        {
+          tournamentId: "t-dpd-2012",
+          name: "Dos Por Dos 2012",
+          slug: "dos-por-dos-2012",
+          year: 2012,
+        },
+      ],
+    });
+    expect(partners[0].battles.map((b) => b.id)).toEqual([
+      "dpd-semis",
+      "dpd-finals",
+    ]);
   });
 });

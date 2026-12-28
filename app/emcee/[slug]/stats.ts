@@ -15,6 +15,7 @@ import type {
   EmceeLeagueAffiliation,
   EmceeLeagueSummary,
   EmceeOpponentStat,
+  EmceePartnerChampionshipRef,
   EmceePartnerStat,
   EmceeProfileData,
   EmceeRecordSummary,
@@ -1074,6 +1075,302 @@ export function groupCareerFirsts(
   return ordered;
 }
 
+function orderBattlesChronologicalAscWithUndatedLast(
+  battles: EmceeBattleItem[]
+): EmceeBattleItem[] {
+  const datedAsc = battles
+    .filter((b) => b.effectiveDateMs > 0)
+    .sort(compareBattlesChronologicalAsc);
+  const undatedAsc = battles
+    .filter((b) => b.effectiveDateMs <= 0)
+    .sort((a, b) => a.id.localeCompare(b.id));
+  return [...datedAsc, ...undatedAsc];
+}
+
+function getParticipantKey(p: {
+  emceeId: string | null;
+  stageName: string;
+}): string {
+  return p.emceeId || `guest:${p.stageName.toLowerCase()}`;
+}
+
+export function buildFrequentOpponents(
+  battles: EmceeBattleItem[]
+): EmceeOpponentStat[] {
+  const chronologicalAsc = orderBattlesChronologicalAscWithUndatedLast(battles);
+  const opponentMap = new Map<
+    string,
+    EmceeOpponentStat & { formatSet: Set<string>; leagueSet: Set<string> }
+  >();
+
+  for (const battle of chronologicalAsc) {
+    const is1v1 = (battle.matchFormat || "").trim().toLowerCase() === "1v1";
+    const isScored =
+      (battle.outcome === "win" ||
+        battle.outcome === "loss" ||
+        battle.outcome === "draw") &&
+      (battle.votesForMe || 0) + (battle.votesAgainstMe || 0) > 0;
+    const fmt = (battle.matchFormat || "").trim();
+    const league = (battle.primaryLeagueName || "").trim();
+
+    const seenOpponents = new Set<string>();
+    for (const opp of battle.opponents) {
+      const key = getParticipantKey(opp);
+      if (seenOpponents.has(key)) continue;
+      seenOpponents.add(key);
+
+      let entry = opponentMap.get(key);
+      if (!entry) {
+        entry = {
+          emceeId: opp.emceeId,
+          stageName: opp.stageName,
+          slug: opp.slug,
+          avatarUrl: opp.avatarUrl,
+          battlesCount: 0,
+          wins: 0,
+          losses: 0,
+          draws: 0,
+          unjudgedCount: 0,
+          hasUpcoming: false,
+          solo1v1Count: 0,
+          solo1v1Wins: 0,
+          solo1v1Losses: 0,
+          solo1v1Draws: 0,
+          votesFor: 0,
+          votesAgainst: 0,
+          formats: [],
+          leagues: [],
+          totalViews: 0,
+          firstYear: null,
+          lastYear: null,
+          battles: [],
+          formatSet: new Set<string>(),
+          leagueSet: new Set<string>(),
+        };
+        opponentMap.set(key, entry);
+      } else {
+        if (!entry.avatarUrl && opp.avatarUrl) entry.avatarUrl = opp.avatarUrl;
+        if (!entry.slug && opp.slug) entry.slug = opp.slug;
+      }
+
+      entry.battlesCount += 1;
+      entry.battles.push(battle);
+      entry.totalViews += battle.viewCount || 0;
+
+      if (battle.outcome === "win") entry.wins += 1;
+      else if (battle.outcome === "loss") entry.losses += 1;
+      else if (battle.outcome === "draw") entry.draws += 1;
+      else entry.unjudgedCount += 1;
+
+      if (battle.outcome === "upcoming") {
+        entry.hasUpcoming = true;
+      }
+
+      if (is1v1) {
+        entry.solo1v1Count += 1;
+        if (battle.outcome === "win") entry.solo1v1Wins += 1;
+        else if (battle.outcome === "loss") entry.solo1v1Losses += 1;
+        else if (battle.outcome === "draw") entry.solo1v1Draws += 1;
+      }
+
+      if (isScored) {
+        entry.votesFor += battle.votesForMe || 0;
+        entry.votesAgainst += battle.votesAgainstMe || 0;
+      }
+
+      if (fmt && !entry.formatSet.has(fmt.toLowerCase())) {
+        entry.formatSet.add(fmt.toLowerCase());
+        entry.formats.push(fmt);
+      }
+      if (league && !entry.leagueSet.has(league.toLowerCase())) {
+        entry.leagueSet.add(league.toLowerCase());
+        entry.leagues.push(league);
+      }
+
+      if (typeof battle.yearInt === "number" && battle.yearInt > 0) {
+        if (entry.firstYear === null || battle.yearInt < entry.firstYear) {
+          entry.firstYear = battle.yearInt;
+        }
+        if (entry.lastYear === null || battle.yearInt > entry.lastYear) {
+          entry.lastYear = battle.yearInt;
+        }
+      }
+    }
+  }
+
+  return Array.from(opponentMap.values())
+    .filter((o) => o.battlesCount >= 2)
+    .map(({ formatSet: _fs, leagueSet: _ls, ...rest }) => rest)
+    .sort((a, b) => {
+      if (b.battlesCount !== a.battlesCount) {
+        return b.battlesCount - a.battlesCount;
+      }
+      if (b.totalViews !== a.totalViews) {
+        return b.totalViews - a.totalViews;
+      }
+      return a.stageName.localeCompare(b.stageName);
+    });
+}
+
+export function buildTagTeamPartners(
+  battles: EmceeBattleItem[],
+  championships: EmceeTournamentRun[]
+): EmceePartnerStat[] {
+  const chronologicalAsc = orderBattlesChronologicalAscWithUndatedLast(battles);
+
+  // Map partner keys to championships won together
+  const champsByPartner = new Map<string, EmceePartnerChampionshipRef[]>();
+  for (const champ of championships) {
+    const finalsBattles = champ.battles.filter((b) =>
+      Boolean(b.tournament?.stage?.match(/^finals?$|^championship$/i))
+    );
+    const sourceBattles =
+      finalsBattles.length > 0 ? finalsBattles : champ.battles;
+    const seenForChamp = new Set<string>();
+
+    for (const b of sourceBattles) {
+      for (const mate of b.teammates) {
+        const key = getParticipantKey(mate);
+        if (seenForChamp.has(key)) continue;
+        seenForChamp.add(key);
+
+        const list = champsByPartner.get(key) ?? [];
+        list.push({
+          tournamentId: champ.tournamentId,
+          name: champ.name,
+          slug: champ.slug,
+          year: champ.year,
+        });
+        champsByPartner.set(key, list);
+      }
+    }
+  }
+
+  const partnerMap = new Map<
+    string,
+    EmceePartnerStat & {
+      formatSet: Set<string>;
+      leagueSet: Set<string>;
+      tournamentIdSet: Set<string>;
+    }
+  >();
+
+  for (const battle of chronologicalAsc) {
+    const isScored =
+      (battle.outcome === "win" ||
+        battle.outcome === "loss" ||
+        battle.outcome === "draw") &&
+      (battle.votesForMe || 0) + (battle.votesAgainstMe || 0) > 0;
+    const fmt = (battle.matchFormat || "").trim();
+    const league = (battle.primaryLeagueName || "").trim();
+
+    const seenPartners = new Set<string>();
+    for (const mate of battle.teammates) {
+      const key = getParticipantKey(mate);
+      if (seenPartners.has(key)) continue;
+      seenPartners.add(key);
+
+      let entry = partnerMap.get(key);
+      if (!entry) {
+        const champs = [...(champsByPartner.get(key) ?? [])].sort(
+          (a, b) => (a.year ?? 0) - (b.year ?? 0) || a.name.localeCompare(b.name)
+        );
+        entry = {
+          emceeId: mate.emceeId,
+          stageName: mate.stageName,
+          slug: mate.slug,
+          avatarUrl: mate.avatarUrl,
+          battlesCount: 0,
+          wins: 0,
+          losses: 0,
+          draws: 0,
+          unjudgedCount: 0,
+          hasUpcoming: false,
+          winRate: null,
+          votesFor: 0,
+          votesAgainst: 0,
+          formats: [],
+          leagues: [],
+          totalViews: 0,
+          firstYear: null,
+          lastYear: null,
+          championshipsTogether: champs,
+          tournamentRunsCount: 0,
+          battles: [],
+          formatSet: new Set<string>(),
+          leagueSet: new Set<string>(),
+          tournamentIdSet: new Set<string>(),
+        };
+        partnerMap.set(key, entry);
+      } else {
+        if (!entry.avatarUrl && mate.avatarUrl) entry.avatarUrl = mate.avatarUrl;
+        if (!entry.slug && mate.slug) entry.slug = mate.slug;
+      }
+
+      entry.battlesCount += 1;
+      entry.battles.push(battle);
+      entry.totalViews += battle.viewCount || 0;
+
+      if (battle.outcome === "win") entry.wins += 1;
+      else if (battle.outcome === "loss") entry.losses += 1;
+      else if (battle.outcome === "draw") entry.draws += 1;
+      else entry.unjudgedCount += 1;
+
+      if (battle.outcome === "upcoming") {
+        entry.hasUpcoming = true;
+      }
+
+      if (isScored) {
+        entry.votesFor += battle.votesForMe || 0;
+        entry.votesAgainst += battle.votesAgainstMe || 0;
+      }
+
+      if (fmt && !entry.formatSet.has(fmt.toLowerCase())) {
+        entry.formatSet.add(fmt.toLowerCase());
+        entry.formats.push(fmt);
+      }
+      if (league && !entry.leagueSet.has(league.toLowerCase())) {
+        entry.leagueSet.add(league.toLowerCase());
+        entry.leagues.push(league);
+      }
+      if (battle.tournament?.id) {
+        entry.tournamentIdSet.add(battle.tournament.id);
+      }
+
+      if (typeof battle.yearInt === "number" && battle.yearInt > 0) {
+        if (entry.firstYear === null || battle.yearInt < entry.firstYear) {
+          entry.firstYear = battle.yearInt;
+        }
+        if (entry.lastYear === null || battle.yearInt > entry.lastYear) {
+          entry.lastYear = battle.yearInt;
+        }
+      }
+    }
+  }
+
+  return Array.from(partnerMap.values())
+    .map(({ formatSet: _fs, leagueSet: _ls, tournamentIdSet, ...rest }) => {
+      const decided = rest.wins + rest.losses;
+      return {
+        ...rest,
+        winRate: decided > 0 ? Math.round((rest.wins / decided) * 100) : null,
+        tournamentRunsCount: tournamentIdSet.size,
+      };
+    })
+    .sort((a, b) => {
+      if (b.battlesCount !== a.battlesCount) {
+        return b.battlesCount - a.battlesCount;
+      }
+      if (b.championshipsTogether.length !== a.championshipsTogether.length) {
+        return b.championshipsTogether.length - a.championshipsTogether.length;
+      }
+      if (b.totalViews !== a.totalViews) {
+        return b.totalViews - a.totalViews;
+      }
+      return a.stageName.localeCompare(b.stageName);
+    });
+}
+
 export function buildEmceeCareerStats({
   affiliations,
   battles,
@@ -1191,78 +1488,8 @@ export function buildEmceeCareerStats({
   const leagueBreakdown = buildLeagueBreakdown(affiliations, battles);
 
   // Frequent opponents & tag-team partners
-  const opponentMap = new Map<string, EmceeOpponentStat>();
-  const partnerMap = new Map<string, EmceePartnerStat>();
-
-  for (const battle of battles) {
-    const seenOpponents = new Set<string>();
-    for (const opp of battle.opponents) {
-      const key = opp.emceeId || `guest:${opp.stageName.toLowerCase()}`;
-      if (seenOpponents.has(key)) continue;
-      seenOpponents.add(key);
-
-      let entry = opponentMap.get(key);
-      if (!entry) {
-        entry = {
-          emceeId: opp.emceeId,
-          stageName: opp.stageName,
-          slug: opp.slug,
-          avatarUrl: opp.avatarUrl,
-          battlesCount: 0,
-          wins: 0,
-          losses: 0,
-          draws: 0,
-        };
-        opponentMap.set(key, entry);
-      }
-      entry.battlesCount += 1;
-      if (battle.outcome === "win") entry.wins += 1;
-      else if (battle.outcome === "loss") entry.losses += 1;
-      else if (battle.outcome === "draw") entry.draws += 1;
-    }
-
-    const seenPartners = new Set<string>();
-    for (const mate of battle.teammates) {
-      const key = mate.emceeId || `guest:${mate.stageName.toLowerCase()}`;
-      if (seenPartners.has(key)) continue;
-      seenPartners.add(key);
-
-      let entry = partnerMap.get(key);
-      if (!entry) {
-        entry = {
-          emceeId: mate.emceeId,
-          stageName: mate.stageName,
-          slug: mate.slug,
-          avatarUrl: mate.avatarUrl,
-          battlesCount: 0,
-          wins: 0,
-          losses: 0,
-          draws: 0,
-        };
-        partnerMap.set(key, entry);
-      }
-      entry.battlesCount += 1;
-      if (battle.outcome === "win") entry.wins += 1;
-      else if (battle.outcome === "loss") entry.losses += 1;
-      else if (battle.outcome === "draw") entry.draws += 1;
-    }
-  }
-
-  const frequentOpponents = Array.from(opponentMap.values())
-    .filter((o) => o.battlesCount >= 2)
-    .sort((a, b) => {
-      if (b.battlesCount !== a.battlesCount) {
-        return b.battlesCount - a.battlesCount;
-      }
-      return a.stageName.localeCompare(b.stageName);
-    });
-
-  const tagTeamPartners = Array.from(partnerMap.values()).sort((a, b) => {
-    if (b.battlesCount !== a.battlesCount) {
-      return b.battlesCount - a.battlesCount;
-    }
-    return a.stageName.localeCompare(b.stageName);
-  });
+  const frequentOpponents = buildFrequentOpponents(battles);
+  const tagTeamPartners = buildTagTeamPartners(battles, championships);
 
   const judgingStats = buildJudgingStats(judgedBattles);
 

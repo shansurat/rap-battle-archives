@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Clock,
   Play,
-  SquareUser,
   Trophy,
 } from "@/components/ui/icons";
 import { cn, formatDate } from "@/lib/utils";
@@ -21,6 +20,10 @@ import { CareerAnalyticsSections } from "./CareerAnalyticsSections";
 import { CareerFirstsSection } from "./CareerFirstsSection";
 import { MatchupText, OpponentMatchupText } from "./MatchupText";
 import { OutcomeBadge } from "./OutcomeBadge";
+import {
+  PartnersSection,
+  RematchesSection,
+} from "./RematchesAndPartnersSections";
 
 export { OutcomeBadge };
 
@@ -351,131 +354,14 @@ export function OverviewTab({
       )}
 
       {/* Rematches & Tag-Team Partners */}
-      {(stats.frequentOpponents.length > 0 ||
-        stats.tagTeamPartners.length > 0) && (
-        <section className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-          {stats.frequentOpponents.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-                Rematches
-              </h2>
-              <div className="flex flex-col gap-2">
-                {stats.frequentOpponents.slice(0, 4).map((opp) => {
-                  const rowInner = (
-                    <>
-                      <div className="relative w-9 h-9 shrink-0 overflow-hidden rounded-none border border-border bg-neutral-950 flex items-center justify-center">
-                        {opp.avatarUrl ? (
-                          <Image
-                            src={opp.avatarUrl}
-                            alt={opp.stageName}
-                            fill
-                            sizes="36px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <SquareUser
-                            size={14}
-                            className="text-muted-foreground"
-                          />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-foreground group-hover:text-neutral-300 truncate">
-                          {opp.stageName}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                          {opp.battlesCount} battles
-                          {opp.wins + opp.losses > 0
-                            ? ` · ${opp.wins}W–${opp.losses}L`
-                            : ""}
-                        </p>
-                      </div>
-                    </>
-                  );
-
-                  return opp.slug ? (
-                    <Link
-                      key={opp.emceeId || opp.stageName}
-                      href={`/emcee/${opp.slug}`}
-                      className="group flex items-center gap-3 p-2.5 bg-card/40 border border-border/40 hover:border-border rounded-none transition-colors"
-                    >
-                      {rowInner}
-                    </Link>
-                  ) : (
-                    <div
-                      key={opp.emceeId || opp.stageName}
-                      className="flex items-center gap-3 p-2.5 bg-card/40 border border-border/40 rounded-none"
-                    >
-                      {rowInner}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-
-          {stats.tagTeamPartners.length > 0 && (
-            <div className="flex flex-col gap-3">
-              <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-                Tag-Team Partners
-              </h2>
-              <div className="flex flex-col gap-2">
-                {stats.tagTeamPartners.slice(0, 4).map((partner) => {
-                  const rowInner = (
-                    <>
-                      <div className="relative w-9 h-9 shrink-0 overflow-hidden rounded-none border border-border bg-neutral-950 flex items-center justify-center">
-                        {partner.avatarUrl ? (
-                          <Image
-                            src={partner.avatarUrl}
-                            alt={partner.stageName}
-                            fill
-                            sizes="36px"
-                            className="object-cover"
-                          />
-                        ) : (
-                          <SquareUser
-                            size={14}
-                            className="text-muted-foreground"
-                          />
-                        )}
-                      </div>
-                      <div className="min-w-0 flex-1">
-                        <p className="text-xs font-bold text-foreground group-hover:text-neutral-300 truncate">
-                          {partner.stageName}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground">
-                          {partner.battlesCount}{" "}
-                          {partner.battlesCount === 1 ? "battle" : "battles"}
-                          {partner.wins + partner.losses > 0
-                            ? ` · ${partner.wins}W–${partner.losses}L`
-                            : ""}
-                        </p>
-                      </div>
-                    </>
-                  );
-
-                  return partner.slug ? (
-                    <Link
-                      key={partner.emceeId || partner.stageName}
-                      href={`/emcee/${partner.slug}`}
-                      className="group flex items-center gap-3 p-2.5 bg-card/40 border border-border/40 hover:border-border rounded-none transition-colors"
-                    >
-                      {rowInner}
-                    </Link>
-                  ) : (
-                    <div
-                      key={partner.emceeId || partner.stageName}
-                      className="flex items-center gap-3 p-2.5 bg-card/40 border border-border/40 rounded-none"
-                    >
-                      {rowInner}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          )}
-        </section>
-      )}
+      <RematchesSection
+        stageName={profile.stageName}
+        opponents={stats.frequentOpponents}
+      />
+      <PartnersSection
+        stageName={profile.stageName}
+        partners={stats.tagTeamPartners}
+      />
 
       {/* Crews */}
       {profile.crews.length > 0 && (

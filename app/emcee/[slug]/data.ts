@@ -1095,7 +1095,7 @@ async function fetchEmceePageDataUncached(
 
 const getCachedEmceePageData = unstable_cache(
   async (slug: string) => fetchEmceePageDataUncached(slug),
-  ["emcee-detail-page-v2"],
+  ["emcee-detail-page-v3"],
   {
     revalidate: 3600,
     tags: ["emcees", "battles", "events", "tournaments", "judges"],

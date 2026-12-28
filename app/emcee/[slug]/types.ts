@@ -250,6 +250,13 @@ export interface EmceeStreak {
   count: number;
 }
 
+export interface EmceePartnerChampionshipRef {
+  tournamentId: string;
+  name: string;
+  slug: string;
+  year: number | null;
+}
+
 export interface EmceeOpponentStat {
   emceeId: string | null;
   stageName: string;
@@ -259,6 +266,20 @@ export interface EmceeOpponentStat {
   wins: number;
   losses: number;
   draws: number;
+  unjudgedCount: number;
+  hasUpcoming: boolean;
+  solo1v1Count: number;
+  solo1v1Wins: number;
+  solo1v1Losses: number;
+  solo1v1Draws: number;
+  votesFor: number;
+  votesAgainst: number;
+  formats: string[];
+  leagues: string[];
+  totalViews: number;
+  firstYear: number | null;
+  lastYear: number | null;
+  battles: EmceeBattleItem[];
 }
 
 export interface EmceePartnerStat {
@@ -270,6 +291,19 @@ export interface EmceePartnerStat {
   wins: number;
   losses: number;
   draws: number;
+  unjudgedCount: number;
+  hasUpcoming: boolean;
+  winRate: number | null;
+  votesFor: number;
+  votesAgainst: number;
+  formats: string[];
+  leagues: string[];
+  totalViews: number;
+  firstYear: number | null;
+  lastYear: number | null;
+  championshipsTogether: EmceePartnerChampionshipRef[];
+  tournamentRunsCount: number;
+  battles: EmceeBattleItem[];
 }
 
 export interface EmceeJudgingStats {

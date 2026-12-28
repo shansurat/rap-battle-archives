@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { ExternalLink, SquareUser } from "@/components/ui/icons";
+import { ExternalLink, SquareUser, Trophy } from "@/components/ui/icons";
 import { IntelRow } from "@/components/ui/intel-row";
 import { formatDate } from "@/lib/utils";
 import { formatViews } from "@/app/battles/cards/battle-card-shared";
@@ -292,46 +292,60 @@ export function IntelTab({ profile, stats }: IntelTabProps) {
         {stats.frequentOpponents.length > 0 && (
           <IntelRow label="Rematches">
             <div className="flex flex-col gap-2.5 mt-0.5">
-              {stats.frequentOpponents.slice(0, 8).map((opp) => (
-                <div
-                  key={opp.emceeId || opp.stageName}
-                  className="flex items-center gap-3 min-w-0"
-                >
-                  <div className="relative w-8 h-8 rounded-none overflow-hidden shrink-0 bg-card border border-border flex items-center justify-center">
-                    {opp.avatarUrl ? (
-                      <Image
-                        src={opp.avatarUrl}
-                        alt={opp.stageName}
-                        fill
-                        sizes="32px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <SquareUser size={13} className="text-muted-foreground" />
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                    {opp.slug ? (
-                      <Link
-                        href={`/emcee/${opp.slug}`}
-                        className="text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
-                      >
-                        {opp.stageName}
-                      </Link>
-                    ) : (
-                      <span className="text-sm font-medium text-foreground">
-                        {opp.stageName}
+              {stats.frequentOpponents.slice(0, 8).map((opp) => {
+                const span = formatActiveSpan(opp.firstYear, opp.lastYear);
+                const record =
+                  opp.wins + opp.losses + opp.draws > 0
+                    ? `${opp.wins}W–${opp.losses}L${opp.draws > 0 ? `–${opp.draws}D` : ""}`
+                    : null;
+                const detailParts = [
+                  `${opp.battlesCount} battles`,
+                  record,
+                  span,
+                  opp.formats.length > 0 ? opp.formats.join(", ") : null,
+                ].filter(Boolean);
+
+                return (
+                  <div
+                    key={opp.emceeId || opp.stageName}
+                    className="flex items-center gap-3 min-w-0"
+                  >
+                    <div className="relative w-8 h-8 rounded-none overflow-hidden shrink-0 bg-card border border-border flex items-center justify-center">
+                      {opp.avatarUrl ? (
+                        <Image
+                          src={opp.avatarUrl}
+                          alt={opp.stageName}
+                          fill
+                          sizes="32px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <SquareUser
+                          size={13}
+                          className="text-muted-foreground"
+                        />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                      {opp.slug ? (
+                        <Link
+                          href={`/emcee/${opp.slug}`}
+                          className="text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
+                        >
+                          {opp.stageName}
+                        </Link>
+                      ) : (
+                        <span className="text-sm font-medium text-foreground">
+                          {opp.stageName}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-muted-foreground">
+                        {detailParts.join(" · ")}
                       </span>
-                    )}
-                    <span className="text-[11px] text-muted-foreground">
-                      {opp.battlesCount} battles
-                      {opp.wins + opp.losses > 0
-                        ? ` · ${opp.wins}W–${opp.losses}L`
-                        : ""}
-                    </span>
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </IntelRow>
         )}
@@ -340,47 +354,79 @@ export function IntelTab({ profile, stats }: IntelTabProps) {
         {stats.tagTeamPartners.length > 0 && (
           <IntelRow label="Partners">
             <div className="flex flex-col gap-2.5 mt-0.5">
-              {stats.tagTeamPartners.slice(0, 8).map((partner) => (
-                <div
-                  key={partner.emceeId || partner.stageName}
-                  className="flex items-center gap-3 min-w-0"
-                >
-                  <div className="relative w-8 h-8 rounded-none overflow-hidden shrink-0 bg-card border border-border flex items-center justify-center">
-                    {partner.avatarUrl ? (
-                      <Image
-                        src={partner.avatarUrl}
-                        alt={partner.stageName}
-                        fill
-                        sizes="32px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <SquareUser size={13} className="text-muted-foreground" />
-                    )}
-                  </div>
-                  <div className="flex items-center gap-2 min-w-0 flex-wrap">
-                    {partner.slug ? (
-                      <Link
-                        href={`/emcee/${partner.slug}`}
-                        className="text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
-                      >
-                        {partner.stageName}
-                      </Link>
-                    ) : (
-                      <span className="text-sm font-medium text-foreground">
-                        {partner.stageName}
+              {stats.tagTeamPartners.slice(0, 8).map((partner) => {
+                const span = formatActiveSpan(
+                  partner.firstYear,
+                  partner.lastYear
+                );
+                const record =
+                  partner.wins + partner.losses + partner.draws > 0
+                    ? `${partner.wins}W–${partner.losses}L${partner.draws > 0 ? `–${partner.draws}D` : ""}`
+                    : null;
+                const detailParts = [
+                  `${partner.battlesCount} ${partner.battlesCount === 1 ? "battle" : "battles"}`,
+                  record,
+                  span,
+                  partner.formats.length > 0
+                    ? partner.formats.join(", ")
+                    : null,
+                ].filter(Boolean);
+
+                return (
+                  <div
+                    key={partner.emceeId || partner.stageName}
+                    className="flex items-center gap-3 min-w-0"
+                  >
+                    <div className="relative w-8 h-8 rounded-none overflow-hidden shrink-0 bg-card border border-border flex items-center justify-center">
+                      {partner.avatarUrl ? (
+                        <Image
+                          src={partner.avatarUrl}
+                          alt={partner.stageName}
+                          fill
+                          sizes="32px"
+                          className="object-cover"
+                        />
+                      ) : (
+                        <SquareUser
+                          size={13}
+                          className="text-muted-foreground"
+                        />
+                      )}
+                    </div>
+                    <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                      {partner.slug ? (
+                        <Link
+                          href={`/emcee/${partner.slug}`}
+                          className="text-sm font-medium text-foreground hover:text-muted-foreground transition-colors"
+                        >
+                          {partner.stageName}
+                        </Link>
+                      ) : (
+                        <span className="text-sm font-medium text-foreground">
+                          {partner.stageName}
+                        </span>
+                      )}
+                      <span className="text-[11px] text-muted-foreground">
+                        {detailParts.join(" · ")}
                       </span>
-                    )}
-                    <span className="text-[11px] text-muted-foreground">
-                      {partner.battlesCount}{" "}
-                      {partner.battlesCount === 1 ? "battle" : "battles"}
-                      {partner.wins + partner.losses > 0
-                        ? ` · ${partner.wins}W–${partner.losses}L`
-                        : ""}
-                    </span>
+                      {partner.championshipsTogether.map((champ) => (
+                        <Link
+                          key={champ.tournamentId}
+                          href={`/tournament/${champ.slug}`}
+                          className="inline-flex items-center gap-1 text-[10px] font-semibold text-amber-400/90 hover:text-amber-300 transition-colors"
+                        >
+                          <Trophy
+                            solid
+                            aria-hidden="true"
+                            className="w-3 h-3 shrink-0"
+                          />
+                          <span>{champ.name}</span>
+                        </Link>
+                      ))}
+                    </div>
                   </div>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </IntelRow>
         )}

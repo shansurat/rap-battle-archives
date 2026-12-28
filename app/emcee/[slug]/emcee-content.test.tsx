@@ -979,4 +979,223 @@ describe("EmceeContent", () => {
         .querySelectorAll('[data-testid="career-first-row"]')
     ).toHaveLength(6);
   });
+
+  it("renders enriched Rematches and Tag-Team Partners with series stats, duo titles, battle squares, expandable meeting drawers, and Show all toggles", () => {
+    const rivalOpp = {
+      id: "opp-rival",
+      emceeId: "em-rival",
+      stageName: "Vitrum",
+      billedAs: "Vitrum",
+      slug: "vitrum",
+      teamSide: "2",
+      avatarUrl: null,
+      isUnofficial: false,
+    };
+    const partnerRef = {
+      id: "mate-p",
+      emceeId: "em-plaridhel",
+      stageName: "Plaridhel",
+      billedAs: "Plaridhel",
+      slug: "plaridhel",
+      teamSide: "1",
+      avatarUrl: null,
+      isUnofficial: false,
+    };
+
+    const makeExtraRematchPair = (idx: number): EmceeBattleItem[] => {
+      const opp = {
+        id: `opp-x-${idx}`,
+        emceeId: `em-x-${idx}`,
+        stageName: `Opponent ${idx}`,
+        billedAs: `Opponent ${idx}`,
+        slug: `opponent-${idx}`,
+        teamSide: "2",
+        avatarUrl: null,
+        isUnofficial: false,
+      };
+      return [
+        {
+          ...battles[0],
+          id: `rx-${idx}-1`,
+          slug: `gl-vs-opp-${idx}-1`,
+          opponentsLabel: opp.stageName,
+          matchupLabel: `GL vs ${opp.stageName}`,
+          tournament: null,
+          opponents: [opp],
+          teammates: [],
+          effectiveDate: `2021-0${idx}-01T00:00:00Z`,
+          effectiveDateMs: Date.parse(`2021-0${idx}-01T00:00:00Z`),
+          yearInt: 2021,
+          viewCount: 100_000,
+        },
+        {
+          ...battles[0],
+          id: `rx-${idx}-2`,
+          slug: `gl-vs-opp-${idx}-2`,
+          opponentsLabel: opp.stageName,
+          matchupLabel: `GL vs ${opp.stageName}`,
+          tournament: null,
+          opponents: [opp],
+          teammates: [],
+          effectiveDate: `2022-0${idx}-01T00:00:00Z`,
+          effectiveDateMs: Date.parse(`2022-0${idx}-01T00:00:00Z`),
+          yearInt: 2022,
+          viewCount: 100_000,
+        },
+      ];
+    };
+
+    const richRelationshipBattles: EmceeBattleItem[] = [
+      // Rematch #1 vs Vitrum (1v1 win)
+      {
+        ...battles[0],
+        id: "rel-1",
+        slug: "gl-vs-vitrum-1",
+        matchFormat: "1v1",
+        outcome: "win",
+        votesForMe: 5,
+        votesAgainstMe: 2,
+        scoreLabel: "5-2",
+        viewCount: 4_000_000,
+        effectiveDate: "2023-05-01T00:00:00Z",
+        effectiveDateMs: Date.parse("2023-05-01T00:00:00Z"),
+        yearInt: 2023,
+        tournament: null,
+        opponents: [rivalOpp],
+        teammates: [],
+      },
+      // Rematch #2 vs Vitrum + Partner Plaridhel (2v2 Finals Championship win!)
+      {
+        ...battles[0],
+        id: "rel-2",
+        slug: "gl-plaridhel-vs-vitrum-duo",
+        matchFormat: "2v2",
+        matchupLabel: "GL / Plaridhel vs Vitrum / Partner B",
+        opponentsLabel: "Vitrum / Partner B",
+        teammatesLabel: "Plaridhel",
+        outcome: "win",
+        votesForMe: 5,
+        votesAgainstMe: 0,
+        scoreLabel: "5-0",
+        viewCount: 6_000_000,
+        effectiveDate: "2024-12-20T00:00:00Z",
+        effectiveDateMs: Date.parse("2024-12-20T00:00:00Z"),
+        yearInt: 2024,
+        tournament: {
+          id: "t-dpd-24",
+          name: "Dos Por Dos 2024",
+          slug: "dos-por-dos-2024",
+          year: 2024,
+          stage: "Finals",
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+        },
+        opponents: [rivalOpp],
+        teammates: [partnerRef],
+      },
+      // 4 additional repeat opponents to verify Show all 5 toggle
+      ...makeExtraRematchPair(1),
+      ...makeExtraRematchPair(2),
+      ...makeExtraRematchPair(3),
+      ...makeExtraRematchPair(4),
+    ];
+
+    render(
+      <EmceeContent
+        data={makePayload({
+          battles: richRelationshipBattles,
+          judgedBattles: [],
+          hostedBattles: [],
+        })}
+      />
+    );
+
+    // Rematches section shows top 4 initially + Show all 5 toggle
+    const rematchesSection = screen.getAllByTestId("emcee-rematches")[0];
+    const initialRematchRows = rematchesSection.querySelectorAll(
+      '[data-testid="rematch-row"]'
+    );
+    expect(initialRematchRows).toHaveLength(4);
+    expect(initialRematchRows[0].textContent).toContain("Vitrum");
+    expect(initialRematchRows[0].textContent).toContain("Leads 2–0");
+    expect(initialRematchRows[0].textContent).toContain("(1v1: 1–0)");
+    expect(initialRematchRows[0].textContent).toContain("10–2 votes");
+    expect(initialRematchRows[0].textContent).toContain("2023–2024");
+    expect(initialRematchRows[0].textContent).toContain("1v1, 2v2");
+    expect(initialRematchRows[0].textContent).toContain("10.0M views");
+
+    // Chronological battle squares render inside the row
+    const rematchSquares = initialRematchRows[0].querySelectorAll(
+      '[data-testid="relationship-battle-squares"] a'
+    );
+    expect(rematchSquares).toHaveLength(2);
+    expect(rematchSquares[0]).toHaveAttribute("href", "/battle/gl-vs-vitrum-1");
+    expect(rematchSquares[1]).toHaveAttribute(
+      "href",
+      "/battle/gl-plaridhel-vs-vitrum-duo"
+    );
+
+    // Expand Vitrum's inline meetings drawer
+    expect(
+      initialRematchRows[0].querySelector('[data-testid="rematch-battles-list"]')
+    ).not.toBeInTheDocument();
+    const toggleVitrumBtn = screen.getAllByRole("button", {
+      name: "Toggle meetings with Vitrum",
+    })[0];
+    fireEvent.click(toggleVitrumBtn);
+    const vitrumDrawer = screen
+      .getAllByTestId("emcee-rematches")[0]
+      .querySelector('[data-testid="rematch-battles-list"]')!;
+    expect(vitrumDrawer).toBeInTheDocument();
+    const meetingLinks = vitrumDrawer.querySelectorAll(
+      '[data-testid="relationship-battle-item"]'
+    );
+    expect(meetingLinks).toHaveLength(2);
+    expect(meetingLinks[0]).toHaveAttribute("href", "/battle/gl-vs-vitrum-1");
+    expect(meetingLinks[0].textContent).toContain("#1");
+    expect(meetingLinks[1]).toHaveAttribute(
+      "href",
+      "/battle/gl-plaridhel-vs-vitrum-duo"
+    );
+    expect(meetingLinks[1].textContent).toContain("#2");
+
+    // Expand Show all 5 rematches
+    fireEvent.click(
+      screen.getAllByRole("button", { name: "Show all 5" })[0]
+    );
+    expect(
+      screen
+        .getAllByTestId("emcee-rematches")[0]
+        .querySelectorAll('[data-testid="rematch-row"]')
+    ).toHaveLength(5);
+
+    // Tag-Team Partners section renders Plaridhel with record, win rate, championship title link, and expandable battles
+    const partnersSection = screen.getAllByTestId("emcee-partners")[0];
+    const partnerRows = partnersSection.querySelectorAll(
+      '[data-testid="partner-row"]'
+    );
+    expect(partnerRows).toHaveLength(1);
+    expect(partnerRows[0].textContent).toContain("Plaridhel");
+    expect(partnerRows[0].textContent).toContain("1W–0L");
+    expect(partnerRows[0].textContent).toContain("(100%)");
+    expect(partnerRows[0].textContent).toContain("Dos Por Dos 2024");
+    expect(
+      partnerRows[0].querySelector('a[href="/tournament/dos-por-dos-2024"]')
+    ).toBeInTheDocument();
+
+    const togglePartnerBtn = screen.getAllByRole("button", {
+      name: "Toggle battles with Plaridhel",
+    })[0];
+    fireEvent.click(togglePartnerBtn);
+    const partnerDrawer = screen
+      .getAllByTestId("emcee-partners")[0]
+      .querySelector('[data-testid="partner-battles-list"]')!;
+    expect(partnerDrawer).toBeInTheDocument();
+    expect(
+      partnerDrawer.querySelector('a[href="/battle/gl-plaridhel-vs-vitrum-duo"]')
+    ).toBeInTheDocument();
+  });
 });
