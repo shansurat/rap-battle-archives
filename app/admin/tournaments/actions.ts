@@ -1,5 +1,6 @@
 "use server";
 
+import { updateTag } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 
 type TournamentActionResult =
@@ -316,6 +317,9 @@ export async function createTournamentAction(
       await supabase.from("tournament_placements").insert(recordsToInsert);
     }
   }
+
+  updateTag("battles");
+  updateTag("tournaments");
 
   return { ok: true };
 }
@@ -680,6 +684,9 @@ export async function updateTournamentAction(
       await supabase.from("tournament_placements").insert(recordsToInsert);
     }
   }
+
+  updateTag("battles");
+  updateTag("tournaments");
 
   return { ok: true };
 }
@@ -1064,6 +1071,9 @@ export async function generateBracketAction(
       }
     }
   }
+
+  updateTag("battles");
+  updateTag("tournaments");
 
   return {
     ok: true,

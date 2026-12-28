@@ -20,6 +20,8 @@ export type ArchiveBrowserSkeletonMode =
   | "event-compact"
   | "event-poster"
   | "event-poster-grid"
+  | "tournament-compact"
+  | "tournament-grid"
   | "emcee-standard"
   | "emcee-compact";
 
@@ -60,6 +62,33 @@ function RealToolbarViewIcons({
     );
   }
 
+  if (mode === "tournament-compact" || mode === "tournament-grid") {
+    return (
+      <div className="flex items-center gap-1.5" aria-hidden="true">
+        <span
+          className={cn(
+            "flex items-center justify-center py-1",
+            mode === "tournament-grid"
+              ? "text-foreground"
+              : "text-muted-foreground"
+          )}
+        >
+          <LayoutGridHorizontal className="w-[14px] h-[10px]" />
+        </span>
+        <span
+          className={cn(
+            "flex items-center justify-center py-1",
+            mode === "tournament-compact"
+              ? "text-foreground"
+              : "text-muted-foreground"
+          )}
+        >
+          <RectangleHorizontal className="w-[14px] h-[10px]" />
+        </span>
+      </div>
+    );
+  }
+
   if (
     mode === "event-compact" ||
     mode === "event-poster" ||
@@ -70,7 +99,9 @@ function RealToolbarViewIcons({
         <span
           className={cn(
             "flex items-center justify-center py-1",
-            mode === "event-poster-grid" ? "text-foreground" : "text-muted-foreground"
+            mode === "event-poster-grid"
+              ? "text-foreground"
+              : "text-muted-foreground"
           )}
         >
           <LayoutGridVertical className="w-[12px] h-[14px]" />
@@ -78,7 +109,9 @@ function RealToolbarViewIcons({
         <span
           className={cn(
             "flex items-center justify-center py-1",
-            mode === "event-poster" ? "text-foreground" : "text-muted-foreground"
+            mode === "event-poster"
+              ? "text-foreground"
+              : "text-muted-foreground"
           )}
         >
           <RectangleVertical className="w-[11px] h-[14px]" />
@@ -86,7 +119,9 @@ function RealToolbarViewIcons({
         <span
           className={cn(
             "flex items-center justify-center py-1",
-            mode === "event-compact" ? "text-foreground" : "text-muted-foreground"
+            mode === "event-compact"
+              ? "text-foreground"
+              : "text-muted-foreground"
           )}
         >
           <RectangleHorizontal className="w-[14px] h-[10px]" />
@@ -210,6 +245,35 @@ function EventCompactCardSkeleton({ testId }: { testId: string }) {
   );
 }
 
+function TournamentCompactCardSkeleton({ testId }: { testId: string }) {
+  return (
+    <div
+      data-testid={testId}
+      className="flex flex-col bg-neutral-950 border border-neutral-900 rounded-none overflow-hidden"
+    >
+      <div className="relative aspect-[2/1] w-full bg-neutral-900/55 animate-pulse border-b border-neutral-900" />
+      <div className="py-2.5 px-3 sm:py-3 sm:px-3.5 flex items-center justify-between gap-3">
+        <div className="min-w-0 flex-1 flex flex-col gap-1.5">
+          <Skeleton className="h-3.5 w-3/5 bg-neutral-800/90" />
+          <Skeleton className="h-2.5 w-2/5 bg-neutral-800/60" />
+        </div>
+        <Skeleton className="w-7 h-7 sm:w-8 sm:h-8 shrink-0 bg-neutral-800/70" />
+      </div>
+    </div>
+  );
+}
+
+function TournamentGridCardSkeleton({ testId }: { testId: string }) {
+  return (
+    <div
+      data-testid={testId}
+      className="relative aspect-[2/1] w-full bg-neutral-950 border border-neutral-900 rounded-none overflow-hidden"
+    >
+      <div className="absolute inset-0 bg-neutral-900/45 animate-pulse" />
+    </div>
+  );
+}
+
 function EmceePortraitCardSkeleton({ testId }: { testId: string }) {
   return (
     <div
@@ -287,6 +351,18 @@ const MODE_CONFIG: Record<
     cardCount: 16,
     defaultFilters: ["League", "Series", "City", "Year"],
     defaultSearch: "Search events...",
+  },
+  "tournament-compact": {
+    gridClass: "grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 items-stretch",
+    cardCount: 9,
+    defaultFilters: ["League", "Series", "Year"],
+    defaultSearch: "Search tournaments...",
+  },
+  "tournament-grid": {
+    gridClass: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-3.5 items-start",
+    cardCount: 12,
+    defaultFilters: ["League", "Series", "Year"],
+    defaultSearch: "Search tournaments...",
   },
   "emcee-standard": {
     gridClass: "grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start",
@@ -402,6 +478,16 @@ export function ArchiveBrowserSkeleton({
             if (mode === "event-compact") {
               return <EventCompactCardSkeleton key={idx} testId={cardTestId} />;
             }
+            if (mode === "tournament-compact") {
+              return (
+                <TournamentCompactCardSkeleton key={idx} testId={cardTestId} />
+              );
+            }
+            if (mode === "tournament-grid") {
+              return (
+                <TournamentGridCardSkeleton key={idx} testId={cardTestId} />
+              );
+            }
             if (
               mode === "battle-poster" ||
               mode === "battle-poster-grid" ||
@@ -465,6 +551,20 @@ export function EventsFeaturedCardsSkeleton({ count = 6 }: { count?: number }) {
     >
       {Array.from({ length: count }).map((_, idx) => (
         <EventCompactCardSkeleton key={idx} testId="landing-skeleton-card" />
+      ))}
+    </div>
+  );
+}
+
+export function TournamentsFeaturedCardsSkeleton({ count = 6 }: { count?: number }) {
+  return (
+    <div
+      aria-busy="true"
+      aria-label="Loading featured tournaments"
+      className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 items-stretch"
+    >
+      {Array.from({ length: count }).map((_, idx) => (
+        <TournamentCompactCardSkeleton key={idx} testId="landing-skeleton-card" />
       ))}
     </div>
   );
