@@ -20,8 +20,11 @@ vi.mock("@supabase/supabase-js", async (importOriginal) => {
 });
 
 import {
+  decodeBattlesCache,
+  encodeBattlesCache,
   extractEdgeFunctionError,
   fetchBattlesSingleFlight,
+  getCachedBattles,
 } from "./data";
 import { shouldRevalidateBattleEvent } from "./realtime-battles";
 
@@ -232,6 +235,74 @@ describe("fetchBattlesSingleFlight", () => {
 
     warnSpy.mockRestore();
     errorSpy.mockRestore();
+  });
+});
+
+describe("battles gzipped cache helpers & getCachedBattles", () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("round-trips battles accurately and compresses a 2,000-battle archive far below 2MB", () => {
+    const sample = Array.from({ length: 2000 }, (_, i) => ({
+      id: `battle-${i}`,
+      slug: `emcee-a-${i}-vs-emcee-b-${i}`,
+      title: `Emcee A ${i} vs Emcee B ${i}`,
+      battleFormat: "1v1",
+      battleClass: "tournament",
+      eventName: "Ahon 15",
+      eventSlug: "ahon-15",
+      organizationName: "FlipTop",
+      organizationSlug: "fliptop",
+      organizationLogo:
+        "https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/fliptop-logo.png",
+      organizationNames: ["FlipTop"],
+      organizations: [
+        {
+          id: "org-fliptop",
+          name: "FlipTop",
+          slug: "fliptop",
+          logo: "https://aylxknwqjoxkmqmysocb.supabase.co/storage/v1/object/public/images/fliptop-logo.png",
+          isPrimary: true,
+        },
+      ],
+      youtubeId: `vid${String(i).padStart(8, "0")}`,
+      thumbnailUrl: `https://img.youtube.com/vi/vid${String(i).padStart(8, "0")}/hqdefault.jpg`,
+      participants: [
+        { teamSide: "A", emceeName: `Emcee A ${i}`, emceeSlug: `emcee-a-${i}` },
+        { teamSide: "B", emceeName: `Emcee B ${i}`, emceeSlug: `emcee-b-${i}` },
+      ],
+      searchIndex: `emcee a ${i} vs emcee b ${i} ahon 15 fliptop`,
+      dateMs: 1734134400000,
+      publishedMs: 1735689600000,
+      yearInt: 2024,
+    }));
+
+    const rawBytes = Buffer.byteLength(JSON.stringify(sample), "utf8");
+    const encoded = encodeBattlesCache(sample);
+    const decoded = decodeBattlesCache(encoded);
+
+    expect(encoded.length).toBeLessThan(rawBytes / 4);
+    expect(encoded.length).toBeLessThan(2 * 1024 * 1024);
+    expect(decoded).toHaveLength(2000);
+    expect(decoded[0]).toEqual(sample[0]);
+    expect(decoded[1999]).toEqual(sample[1999]);
+  });
+
+  it("returns a shallow copy from getCachedBattles so caller .sort() cannot mutate the memoized array", async () => {
+    mockInvoke.mockResolvedValue({
+      data: [
+        { id: "b-1", title: "First", organizations: [], organizationNames: [], participants: [] },
+        { id: "b-2", title: "Second", organizations: [], organizationNames: [], participants: [] },
+      ],
+      error: null,
+    });
+
+    const firstCall = await getCachedBattles();
+    firstCall.reverse(); // simulate in-place sort mutation by caller
+
+    const secondCall = await getCachedBattles();
+    expect(secondCall.map((b) => b.id)).toEqual(["b-1", "b-2"]);
   });
 });
 

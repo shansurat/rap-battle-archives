@@ -62,7 +62,7 @@ async function AllBattlesGrid({ searchParams }: { searchParams: Promise<{ page?:
   });
   const availableYears = Array.from({ length: maxYear - minYear + 1 }, (_, i) => String(maxYear - i));
 
-  let filtered = mappedBattles;
+  let filtered = [...mappedBattles];
   if (searchQuery) {
     const q = searchQuery.toLowerCase().trim();
     filtered = mappedBattles.filter(b => b.searchIndex?.includes(q));

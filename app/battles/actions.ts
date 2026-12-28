@@ -49,7 +49,7 @@ export async function loadMoreBattles({
     throw new Error(error.message || "Failed to load battles.");
   }
 
-  let filtered = mappedBattles;
+  let filtered = [...mappedBattles];
   if (searchQuery) {
     const q = searchQuery.toLowerCase().trim();
     filtered = mappedBattles.filter(b => b.searchIndex?.includes(q));

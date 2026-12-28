@@ -1,3 +1,4 @@
+import { gunzipSync, gzipSync } from "node:zlib";
 import { unstable_cache } from "next/cache";
 import {
   FunctionRegion,
@@ -161,11 +162,51 @@ export function fetchBattlesSingleFlight(): Promise<MappedBattle[]> {
   return inFlightBattlesFetch;
 }
 
-export const getCachedBattles = unstable_cache(
-  async () => fetchBattlesSingleFlight(),
-  ["battles-archive-list-v17"],
+const CACHE_SIZE_WARN_BYTES = 1_850_000;
+
+export function encodeBattlesCache(battles: MappedBattle[]): string {
+  const compressed = gzipSync(Buffer.from(JSON.stringify(battles), "utf8"), {
+    level: 6,
+  }).toString("base64");
+
+  if (compressed.length > CACHE_SIZE_WARN_BYTES) {
+    console.warn(
+      `battles-archive-gz approaching Next.js 2MB unstable_cache limit (${compressed.length} bytes for ${battles.length} battles)`
+    );
+  }
+
+  return compressed;
+}
+
+export function decodeBattlesCache(encoded: string): MappedBattle[] {
+  if (!encoded) return [];
+  const json = gunzipSync(Buffer.from(encoded, "base64")).toString("utf8");
+  return JSON.parse(json) as MappedBattle[];
+}
+
+const getCachedBattlesEncoded = unstable_cache(
+  async () => {
+    const battles = await fetchBattlesSingleFlight();
+    return encodeBattlesCache(battles);
+  },
+  ["battles-archive-gz-v1"],
   { revalidate: 3600, tags: ["battles"] }
 );
+
+let lastDecodedCache: { encoded: string; battles: MappedBattle[] } | null = null;
+
+export async function getCachedBattles(): Promise<MappedBattle[]> {
+  const encoded = await getCachedBattlesEncoded();
+  if (!encoded) return [];
+
+  if (lastDecodedCache && lastDecodedCache.encoded === encoded) {
+    return lastDecodedCache.battles.slice();
+  }
+
+  const battles = decodeBattlesCache(encoded);
+  lastDecodedCache = { encoded, battles };
+  return battles.slice();
+}
 
 export const getWinLossAccuracy = unstable_cache(
   async () => {
