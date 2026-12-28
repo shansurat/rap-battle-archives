@@ -95,7 +95,7 @@ describe("InfiniteBattlesGrid view switcher", () => {
     window.localStorage.clear();
   });
 
-  it("defaults to compact view and removes the Grid View button while rendering both mobile and desktop Compact/Poster toggles", () => {
+  it("defaults to compact view and switches cleanly between Poster, Compact, and dense 5-column Grid views on mobile and desktop", () => {
     render(
       <InfiniteBattlesGrid
         initialBattles={sampleBattles}
@@ -107,28 +107,45 @@ describe("InfiniteBattlesGrid view switcher", () => {
       />
     );
 
-    // Compact view is rendered by default
+    // Compact view (3-col) is rendered by default
     expect(screen.getByTestId("compact-bottom-bar")).toBeInTheDocument();
+    expect(screen.getByTestId("battles-grid-container").className).toContain(
+      "lg:grid-cols-3"
+    );
 
-    // Grid View button is gone; both mobile & desktop Poster/Compact toggles exist
-    expect(screen.queryByRole("button", { name: /grid view/i })).not.toBeInTheDocument();
+    // All 3 toggles render on both mobile and desktop
     const posterButtons = screen.getAllByRole("button", { name: /poster view/i });
     const compactButtons = screen.getAllByRole("button", { name: /compact view/i });
+    const gridButtons = screen.getAllByRole("button", { name: /grid view/i });
     expect(posterButtons).toHaveLength(2);
     expect(compactButtons).toHaveLength(2);
+    expect(gridButtons).toHaveLength(2);
+
+    // Switching to Grid View switches to 2/3/4/5 dense compact cards
+    fireEvent.click(gridButtons[0]);
+    expect(window.localStorage.getItem("battles.viewMode")).toBe("grid");
+    expect(screen.getByTestId("battles-grid-container").className).toContain(
+      "xl:grid-cols-5"
+    );
+    expect(screen.getByTestId("compact-bottom-bar").className).toContain(
+      "bottom-2 left-2 right-2"
+    );
 
     // Switching to Poster View updates view and localStorage
     fireEvent.click(posterButtons[0]);
     expect(screen.queryByTestId("compact-bottom-bar")).not.toBeInTheDocument();
     expect(window.localStorage.getItem("battles.viewMode")).toBe("poster");
 
-    // Switching back to Compact View restores compact cards
+    // Switching back to Compact View restores 3-col compact cards
     fireEvent.click(compactButtons[0]);
     expect(screen.getByTestId("compact-bottom-bar")).toBeInTheDocument();
+    expect(screen.getByTestId("battles-grid-container").className).toContain(
+      "lg:grid-cols-3"
+    );
     expect(window.localStorage.getItem("battles.viewMode")).toBe("compact");
   });
 
-  it("migrates legacy localStorage battles.viewMode='standard' cleanly to 'compact'", async () => {
+  it("migrates legacy localStorage battles.viewMode='standard' cleanly to 'grid'", async () => {
     window.localStorage.setItem("battles.viewMode", "standard");
 
     render(
@@ -143,9 +160,11 @@ describe("InfiniteBattlesGrid view switcher", () => {
     );
 
     await waitFor(() => {
-      expect(window.localStorage.getItem("battles.viewMode")).toBe("compact");
+      expect(window.localStorage.getItem("battles.viewMode")).toBe("grid");
     });
-    expect(screen.getByTestId("compact-bottom-bar")).toBeInTheDocument();
+    expect(screen.getByTestId("battles-grid-container").className).toContain(
+      "xl:grid-cols-5"
+    );
   });
 
   it("restores saved 'poster' view mode from localStorage", async () => {
@@ -169,5 +188,31 @@ describe("InfiniteBattlesGrid view switcher", () => {
       "src",
       "https://cdn.test/poster.jpg"
     );
+  });
+
+  it("passes views denseMetric to Grid View cards when sortBy='views'", async () => {
+    window.localStorage.setItem("battles.viewMode", "grid");
+
+    render(
+      <InfiniteBattlesGrid
+        initialBattles={sampleBattles}
+        totalCount={1}
+        sortBy="views"
+        availableYears={["2024"]}
+        availableFormats={["1v1"]}
+        availableTypes={["tournament"]}
+        availableLeagues={["FlipTop"]}
+      />
+    );
+
+    await waitFor(() => {
+      expect(screen.getByTestId("battles-grid-container").className).toContain(
+        "xl:grid-cols-5"
+      );
+    });
+
+    const metadataRow = screen.getByTestId("compact-metadata-row");
+    expect(metadataRow.textContent).toContain("250.0K views");
+    expect(metadataRow.textContent).not.toContain("Finals");
   });
 });

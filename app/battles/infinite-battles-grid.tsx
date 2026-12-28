@@ -59,25 +59,25 @@ export function InfiniteBattlesGrid({
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(false);
   const [hasMore, setHasMore] = useState(initialBattles.length < totalCount);
-  const [viewMode, setViewMode] = useState<"compact" | "poster">("compact");
+  const [viewMode, setViewMode] = useState<"compact" | "grid" | "poster">("compact");
   const [isPending, startTransition] = useTransition();
 
-  // Restore user's preferred view mode from localStorage (migrating legacy "standard" -> "compact")
+  // Restore user's preferred view mode from localStorage (migrating legacy "standard" -> "grid")
   useEffect(() => {
     try {
       const saved = window.localStorage.getItem("battles.viewMode");
-      if (saved === "compact" || saved === "poster") {
+      if (saved === "compact" || saved === "grid" || saved === "poster") {
         setViewMode(saved);
       } else if (saved === "standard") {
-        setViewMode("compact");
-        window.localStorage.setItem("battles.viewMode", "compact");
+        setViewMode("grid");
+        window.localStorage.setItem("battles.viewMode", "grid");
       }
     } catch {
       // Ignore storage access errors
     }
   }, []);
 
-  const handleViewModeChange = (mode: "compact" | "poster") => {
+  const handleViewModeChange = (mode: "compact" | "grid" | "poster") => {
     setViewMode(mode);
     try {
       window.localStorage.setItem("battles.viewMode", mode);
@@ -265,7 +265,15 @@ export function InfiniteBattlesGrid({
             battle={battle}
             participantsWithLabels={participantsWithLabels}
             useCoverImage={useCoverImage}
+            dense={viewMode === "grid"}
             dateContext={sortBy === "published" ? "published" : "event"}
+            denseMetric={
+              sortBy === "views"
+                ? "views"
+                : sortBy === "published"
+                  ? "published"
+                  : "event"
+            }
           />
         </div>
       );
@@ -279,11 +287,24 @@ export function InfiniteBattlesGrid({
           </h3>
         )}
         {viewMode === "poster" ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start">
+          <div
+            data-testid="battles-grid-container"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-4 sm:gap-6 items-start"
+          >
+            {cards}
+          </div>
+        ) : viewMode === "grid" ? (
+          <div
+            data-testid="battles-grid-container"
+            className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-3 sm:gap-4 items-start"
+          >
             {cards}
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start">
+          <div
+            data-testid="battles-grid-container"
+            className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 items-start"
+          >
             {cards}
           </div>
         )}

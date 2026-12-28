@@ -91,6 +91,26 @@ export const LayoutDashboard = createIcon(DashboardIcon);
 export const LayoutGrid: LucideIcon = ({ size = 24, className, ...props }) => (
   <LucideLayoutGrid size={size} className={className} {...props} />
 );
+export const LayoutGridHorizontal: LucideIcon = ({ size = 24, className, ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size}
+    height={size}
+    viewBox="0 0 24 24"
+    fill="none"
+    stroke="currentColor"
+    strokeWidth={2}
+    strokeLinecap="round"
+    strokeLinejoin="round"
+    className={className}
+    {...props}
+  >
+    <rect width="8" height="5" x="2" y="5" rx="1" />
+    <rect width="8" height="5" x="14" y="5" rx="1" />
+    <rect width="8" height="5" x="2" y="14" rx="1" />
+    <rect width="8" height="5" x="14" y="14" rx="1" />
+  </svg>
+);
 export const Link = createIcon(Link1Icon);
 export const Link2Off = createIcon(LinkBreak2Icon);
 export const List = createIcon(ListBulletIcon);

@@ -49,6 +49,7 @@ import {
   resolveCompactDates,
   resolveCompactEntityBadges,
   resolveCompactMetadataTags,
+  resolveDenseMetadata,
 } from "./battle-card-compact";
 
 describe("resolveCompactDates", () => {
@@ -231,6 +232,131 @@ describe("resolveCompactEntityBadges", () => {
   });
 });
 
+describe("resolveDenseMetadata", () => {
+  it("shows only event date in event mode and event-name-only hover", () => {
+    const battle = {
+      eventName: "Ahon 15",
+      eventCity: "Manila",
+      eventDate: "2024-12-14T00:00:00Z",
+      youtubePublishedAt: "2025-02-08T10:00:00Z",
+      viewCount: 250000,
+    };
+    const dateInfo = resolveCompactDates(battle, "event", false, false);
+    const result = resolveDenseMetadata(battle, {
+      metric: "event",
+      isUpcoming: false,
+      isUnreleased: false,
+      dateInfo,
+    });
+
+    expect(result.metadataItems).toHaveLength(1);
+    expect(result.metadataItems[0]).toMatchObject({
+      key: "date",
+      dateKind: "event",
+    });
+    expect(result.hoverItems).toEqual([
+      {
+        key: "event",
+        label: "Ahon 15",
+        className: "truncate text-neutral-300",
+      },
+    ]);
+  });
+
+  it("shows only published date in published mode", () => {
+    const battle = {
+      eventDate: "2024-12-14T00:00:00Z",
+      youtubePublishedAt: "2025-02-08T10:00:00Z",
+      viewCount: 250000,
+    };
+    const dateInfo = resolveCompactDates(battle, "published", false, false);
+    const result = resolveDenseMetadata(battle, {
+      metric: "published",
+      isUpcoming: false,
+      isUnreleased: false,
+      dateInfo,
+    });
+
+    expect(result.metadataItems).toHaveLength(1);
+    expect(result.metadataItems[0]).toMatchObject({
+      key: "date",
+      dateKind: "published",
+    });
+    expect(result.hoverItems).toEqual([]);
+  });
+
+  it("shows views + sm+ year in views mode and falls back to date when views are 0", () => {
+    const withViews = {
+      eventName: "Ahon 15",
+      eventDate: "2024-12-14T00:00:00Z",
+      viewCount: 5300000,
+    };
+    const viewsResult = resolveDenseMetadata(withViews, {
+      metric: "views",
+      isUpcoming: false,
+      isUnreleased: false,
+      dateInfo: resolveCompactDates(withViews, "event", false, false),
+    });
+
+    expect(viewsResult.metadataItems).toEqual([
+      {
+        key: "views",
+        label: "5.3M views",
+        className: "shrink-0 text-neutral-400",
+      },
+      {
+        key: "year",
+        label: "2024",
+        desktopOnly: true,
+        className: "hidden sm:inline shrink-0 text-neutral-500",
+      },
+    ]);
+
+    const zeroViews = {
+      eventDate: "2024-12-14T00:00:00Z",
+      viewCount: 0,
+    };
+    const fallbackResult = resolveDenseMetadata(zeroViews, {
+      metric: "views",
+      isUpcoming: false,
+      isUnreleased: false,
+      dateInfo: resolveCompactDates(zeroViews, "event", false, false),
+    });
+    expect(fallbackResult.metadataItems).toHaveLength(1);
+    expect(fallbackResult.metadataItems[0]).toMatchObject({
+      key: "date",
+      dateKind: "event",
+    });
+  });
+
+  it("shows status + sm+-only date for upcoming and unreleased battles", () => {
+    const upcomingBattle = { eventDate: "2099-12-24T00:00:00Z" };
+    const upcoming = resolveDenseMetadata(upcomingBattle, {
+      metric: "event",
+      isUpcoming: true,
+      isUnreleased: true,
+      dateInfo: resolveCompactDates(upcomingBattle, "event", true, true),
+    });
+    expect(upcoming.metadataItems.map((i) => i.key)).toEqual(["status", "date"]);
+    expect(upcoming.metadataItems[0].label).toBe("Upcoming");
+    expect(upcoming.metadataItems[1].desktopOnly).toBe(true);
+
+    const unreleasedBattle = { eventDate: "2024-05-01T00:00:00Z" };
+    const unreleased = resolveDenseMetadata(unreleasedBattle, {
+      metric: "views",
+      isUpcoming: false,
+      isUnreleased: true,
+      dateInfo: resolveCompactDates(unreleasedBattle, "event", false, true),
+    });
+    expect(unreleased.metadataItems.map((i) => i.key)).toEqual([
+      "status",
+      "date",
+    ]);
+    expect(unreleased.metadataItems[0].label).toBe("Unreleased");
+    expect(unreleased.metadataItems[1].desktopOnly).toBe(true);
+  });
+});
+
 describe("BattleCardCompact", () => {
   const baseParticipants = [
     { teamSide: "A", emceeName: "GL", label: "a" },
@@ -385,8 +511,8 @@ describe("BattleCardCompact", () => {
     expect(screen.queryByTestId("compact-hover-event")).not.toBeInTheDocument();
   });
 
-  it("omits inline exception prefixes, hover event, and secondary icons in dense mode", () => {
-    render(
+  it("uses smart minimal metadata, lighter gradient, event-only hover, and primary league icon only in dense mode", () => {
+    const { container } = render(
       <BattleCardCompact
         dense
         battle={{
@@ -397,8 +523,8 @@ describe("BattleCardCompact", () => {
           youtubeId: "abc123",
           thumbnailUrl: "https://img.youtube.com/vi/abc123/hqdefault.jpg",
           viewCount: 250000,
-          eventDate: "2024-12-14T00:00:00",
-          youtubePublishedAt: "2025-02-08T10:00:00",
+          eventDate: "2024-12-14T00:00:00Z",
+          youtubePublishedAt: "2025-02-08T10:00:00Z",
           battleClass: "tournament",
           organizations: [
             {
@@ -428,18 +554,44 @@ describe("BattleCardCompact", () => {
       />
     );
 
-    expect(screen.getByAltText("GL vs Vitrum")).toHaveAttribute("sizes", "50vw");
+    expect(screen.getByAltText("GL vs Vitrum")).toHaveAttribute(
+      "sizes",
+      "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
+    );
+
+    // Tournament purple border stays, bottom gradient is lighter/shorter in dense mode
+    const article = container.querySelector("article")!;
+    expect(article.className).toContain("border-purple-500/40");
+    expect(screen.getByTestId("compact-bottom-gradient").className).toContain(
+      "h-1/2"
+    );
+
+    const bottomBar = screen.getByTestId("compact-bottom-bar");
+    expect(bottomBar.className).toContain("bottom-2 left-2 right-2");
+
+    // Dense mode drops inline exception tags and shows only primary event date at rest
     const metadataRow = screen.getByTestId("compact-metadata-row");
     expect(within(metadataRow).queryByText("2v2")).not.toBeInTheDocument();
     expect(within(metadataRow).queryByText("Finals")).not.toBeInTheDocument();
-    expect(within(metadataRow).getByText("250.0K views")).toBeInTheDocument();
-    expect(screen.queryByTestId("compact-hover-event")).not.toBeInTheDocument();
+    expect(
+      within(metadataRow).queryByText("250.0K views")
+    ).not.toBeInTheDocument();
+    const primaryDate = screen.getByTestId("compact-primary-date");
+    expect(primaryDate).toHaveAttribute("data-date-kind", "event");
+    expect(primaryDate.textContent).toContain("2024");
+
+    // Hover row shows event name only (no Uploaded secondary date or city)
+    const hoverRow = screen.getByTestId("compact-hover-event");
+    expect(hoverRow.textContent).toBe("Ahon 15");
 
     const leagueGroup = screen.getByTestId("compact-league-icon");
     const denseLeagueLink = within(leagueGroup).getByRole("link", {
       name: "FlipTop",
     });
-    expect(denseLeagueLink.className).toContain("w-7 h-7");
+    expect(denseLeagueLink.className).toContain("w-6 h-6 sm:w-7 sm:h-7");
+    expect(
+      within(denseLeagueLink).getByTestId("compact-tooltip-caret").className
+    ).toContain("right-[7px] sm:right-[9px]");
     expect(
       within(leagueGroup).queryByRole("link", { name: "PSP" })
     ).not.toBeInTheDocument();
@@ -447,6 +599,65 @@ describe("BattleCardCompact", () => {
     expect(
       screen.queryByTestId("compact-tournament-icon")
     ).not.toBeInTheDocument();
+  });
+
+  it("renders views + sm+ year in dense mode when denseMetric='views'", () => {
+    render(
+      <BattleCardCompact
+        dense
+        denseMetric="views"
+        battle={{
+          id: "b-dense-views",
+          slug: "dense-views-battle",
+          title: "GL vs Vitrum",
+          youtubeId: "abc123",
+          thumbnailUrl: "https://img.youtube.com/vi/abc123/hqdefault.jpg",
+          viewCount: 5300000,
+          eventDate: "2024-12-14T00:00:00Z",
+          eventName: "Ahon 15",
+          participants: baseParticipants,
+        }}
+        participantsWithLabels={baseParticipants}
+      />
+    );
+
+    const metadataRow = screen.getByTestId("compact-metadata-row");
+    expect(within(metadataRow).getByText("5.3M views")).toBeInTheDocument();
+    expect(within(metadataRow).getByText("2024").className).toContain(
+      "hidden sm:inline"
+    );
+    expect(
+      screen.queryByTestId("compact-primary-date")
+    ).not.toBeInTheDocument();
+    expect(screen.getByTestId("compact-hover-event").textContent).toBe(
+      "Ahon 15"
+    );
+  });
+
+  it("defaults denseMetric to dateContext='published' when denseMetric is omitted", () => {
+    render(
+      <BattleCardCompact
+        dense
+        dateContext="published"
+        battle={{
+          id: "b-dense-pub",
+          slug: "dense-pub-battle",
+          title: "GL vs Vitrum",
+          youtubeId: "abc123",
+          thumbnailUrl: "https://img.youtube.com/vi/abc123/hqdefault.jpg",
+          viewCount: 150000,
+          eventDate: "2024-12-14T00:00:00Z",
+          youtubePublishedAt: "2025-02-08T10:00:00Z",
+          participants: baseParticipants,
+        }}
+        participantsWithLabels={baseParticipants}
+      />
+    );
+
+    const primaryDate = screen.getByTestId("compact-primary-date");
+    expect(primaryDate).toHaveAttribute("data-date-kind", "published");
+    expect(primaryDate.textContent).toContain("2025");
+    expect(screen.queryByTestId("compact-hover-event")).not.toBeInTheDocument();
   });
 
   it("shows published date at rest and Held event date on hover when dateContext='published'", () => {

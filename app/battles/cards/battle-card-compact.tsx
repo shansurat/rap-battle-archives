@@ -47,9 +47,139 @@ export interface CompactMetadataTagsResult {
 
 export type CompactDateContext = "event" | "published";
 
+export type CompactDenseMetric = "event" | "published" | "views";
+
+export interface CompactMetadataItem {
+  key: string;
+  label: string;
+  className: string;
+  dateKind?: "event" | "published";
+  desktopOnly?: boolean;
+}
+
+export interface CompactHoverItem {
+  key: string;
+  label: string;
+  className: string;
+}
+
 export interface CompactDateInfo {
   primary: { kind: "event" | "published"; label: string } | null;
   secondaryHoverLabel: string | null;
+}
+
+function extractYearLabel(dateString?: string | null): string | null {
+  if (!dateString) return null;
+  const safeDateString =
+    typeof dateString === "string" ? dateString.replace(" ", "T") : dateString;
+  const parsed = new Date(safeDateString);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return String(parsed.getUTCFullYear());
+}
+
+export function resolveDenseMetadata(
+  battle: any,
+  {
+    metric,
+    isUpcoming,
+    isUnreleased,
+    dateInfo,
+  }: {
+    metric: CompactDenseMetric;
+    isUpcoming: boolean;
+    isUnreleased: boolean;
+    dateInfo: CompactDateInfo;
+  }
+): {
+  metadataItems: CompactMetadataItem[];
+  hoverItems: CompactHoverItem[];
+} {
+  const metadataItems: CompactMetadataItem[] = [];
+  const hoverItems: CompactHoverItem[] = [];
+
+  if (battle.eventName) {
+    hoverItems.push({
+      key: "event",
+      label: battle.eventName,
+      className: "truncate text-neutral-300",
+    });
+  }
+
+  if (isUpcoming) {
+    metadataItems.push({
+      key: "status",
+      label: "Upcoming",
+      className: "shrink-0 font-bold text-amber-400",
+    });
+    if (dateInfo.primary) {
+      metadataItems.push({
+        key: "date",
+        label: dateInfo.primary.label,
+        dateKind: dateInfo.primary.kind,
+        desktopOnly: true,
+        className: "hidden sm:inline-flex items-center gap-1 min-w-0 text-amber-400/80",
+      });
+    }
+    return { metadataItems, hoverItems };
+  }
+
+  if (isUnreleased) {
+    metadataItems.push({
+      key: "status",
+      label: "Unreleased",
+      className: "shrink-0 font-bold text-neutral-500",
+    });
+    if (dateInfo.primary) {
+      metadataItems.push({
+        key: "date",
+        label: dateInfo.primary.label,
+        dateKind: dateInfo.primary.kind,
+        desktopOnly: true,
+        className: "hidden sm:inline-flex items-center gap-1 min-w-0 text-neutral-500",
+      });
+    }
+    return { metadataItems, hoverItems };
+  }
+
+  if (metric === "views" && battle.viewCount > 0) {
+    metadataItems.push({
+      key: "views",
+      label: `${formatViews(battle.viewCount)} views`,
+      className: "shrink-0 text-neutral-400",
+    });
+
+    const yearLabel =
+      (battle.yearInt ? String(battle.yearInt) : null) ||
+      extractYearLabel(battle.eventDate) ||
+      extractYearLabel(battle.youtubePublishedAt);
+
+    if (yearLabel) {
+      metadataItems.push({
+        key: "year",
+        label: yearLabel,
+        desktopOnly: true,
+        className: "hidden sm:inline shrink-0 text-neutral-500",
+      });
+    }
+    return { metadataItems, hoverItems };
+  }
+
+  if (dateInfo.primary) {
+    metadataItems.push({
+      key: "date",
+      label: dateInfo.primary.label,
+      dateKind: dateInfo.primary.kind,
+      className: "inline-flex items-center gap-1 min-w-0 text-neutral-400",
+    });
+  } else if (battle.viewCount > 0) {
+    metadataItems.push({
+      key: "views",
+      label: `${formatViews(battle.viewCount)} views`,
+      className: "shrink-0 text-neutral-400",
+    });
+  }
+
+  return { metadataItems, hoverItems };
 }
 
 export function resolveCompactDates(
@@ -257,7 +387,9 @@ function CompactEntityTooltip({
           data-testid="compact-tooltip-caret"
           className={cn(
             "absolute w-2.5 h-2.5 bg-neutral-800 border-solid border-neutral-700",
-            dense ? "right-[9px]" : "right-[11px] sm:right-[13px]"
+            dense
+              ? "right-[7px] sm:right-[9px]"
+              : "right-[11px] sm:right-[13px]"
           )}
           style={{
             top: "-5.5px",
@@ -279,12 +411,14 @@ export function BattleCardCompact({
   useCoverImage = false,
   dense = false,
   dateContext = "event",
+  denseMetric,
 }: {
   battle: any;
   participantsWithLabels: any;
   useCoverImage?: boolean;
   dense?: boolean;
   dateContext?: CompactDateContext;
+  denseMetric?: CompactDenseMetric;
 }) {
   const effectiveParticipants =
     participantsWithLabels && participantsWithLabels.length > 0
@@ -310,7 +444,7 @@ export function BattleCardCompact({
     typeof displayThumbnail === "string" &&
     displayThumbnail.includes("/hqdefault.jpg");
   const thumbnailSizes = dense
-    ? "50vw"
+    ? "(max-width: 640px) 50vw, (max-width: 1024px) 33vw, (max-width: 1280px) 25vw, 20vw"
     : "(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 33vw";
 
   const { isTournament, tags: exceptionTags } =
@@ -329,7 +463,7 @@ export function BattleCardCompact({
     Boolean(visibleTournament);
   const iconWrapperClass = cn(
     ICON_WRAPPER_BASE_CLASS,
-    dense ? "w-7 h-7" : "w-8 h-8 sm:w-9 sm:h-9"
+    dense ? "w-6 h-6 sm:w-7 sm:h-7" : "w-8 h-8 sm:w-9 sm:h-9"
   );
 
   const isUpcoming = Boolean(
@@ -344,8 +478,19 @@ export function BattleCardCompact({
     isUnreleased
   );
 
-  const hoverItems: Array<{ key: string; label: string; className: string }> = [];
-  if (!dense) {
+  let hoverItems: CompactHoverItem[] = [];
+  let metadataItems: CompactMetadataItem[] = [];
+
+  if (dense) {
+    const resolvedDense = resolveDenseMetadata(battle, {
+      metric: denseMetric ?? dateContext,
+      isUpcoming,
+      isUnreleased,
+      dateInfo,
+    });
+    metadataItems = resolvedDense.metadataItems;
+    hoverItems = resolvedDense.hoverItems;
+  } else {
     if (dateInfo.secondaryHoverLabel) {
       if (battle.eventName) {
         hoverItems.push({
@@ -373,31 +518,21 @@ export function BattleCardCompact({
         });
       }
     }
-  }
-  const hasHoverLine = hoverItems.length > 0;
 
-  const metadataItems: Array<{
-    key: string;
-    label: string;
-    className: string;
-    dateKind?: "event" | "published";
-  }> = [];
+    if (isUpcoming) {
+      metadataItems.push({
+        key: "status",
+        label: "Upcoming",
+        className: "shrink-0 font-bold text-amber-400",
+      });
+    } else if (isUnreleased) {
+      metadataItems.push({
+        key: "status",
+        label: "Unreleased",
+        className: "shrink-0 font-bold text-neutral-500",
+      });
+    }
 
-  if (isUpcoming) {
-    metadataItems.push({
-      key: "status",
-      label: "Upcoming",
-      className: "shrink-0 font-bold text-amber-400",
-    });
-  } else if (isUnreleased) {
-    metadataItems.push({
-      key: "status",
-      label: "Unreleased",
-      className: "shrink-0 font-bold text-neutral-500",
-    });
-  }
-
-  if (!dense) {
     for (const tag of exceptionTags) {
       metadataItems.push({
         key: tag.key,
@@ -405,31 +540,32 @@ export function BattleCardCompact({
         className: cn("shrink-0 font-bold", tag.colorClass),
       });
     }
-  }
 
-  if (!isUpcoming && !isUnreleased && battle.viewCount > 0) {
-    metadataItems.push({
-      key: "views",
-      label: `${formatViews(battle.viewCount)} views`,
-      className: "shrink-0 text-neutral-400",
-    });
-  }
+    if (!isUpcoming && !isUnreleased && battle.viewCount > 0) {
+      metadataItems.push({
+        key: "views",
+        label: `${formatViews(battle.viewCount)} views`,
+        className: "shrink-0 text-neutral-400",
+      });
+    }
 
-  if (dateInfo.primary) {
-    metadataItems.push({
-      key: "date",
-      label: dateInfo.primary.label,
-      dateKind: dateInfo.primary.kind,
-      className: cn(
-        "inline-flex items-center gap-1 min-w-0",
-        isUpcoming
-          ? "text-amber-400/80"
-          : isUnreleased
-            ? "text-neutral-500"
-            : "text-neutral-400"
-      ),
-    });
+    if (dateInfo.primary) {
+      metadataItems.push({
+        key: "date",
+        label: dateInfo.primary.label,
+        dateKind: dateInfo.primary.kind,
+        className: cn(
+          "inline-flex items-center gap-1 min-w-0",
+          isUpcoming
+            ? "text-amber-400/80"
+            : isUnreleased
+              ? "text-neutral-500"
+              : "text-neutral-400"
+        ),
+      });
+    }
   }
+  const hasHoverLine = hoverItems.length > 0;
 
   const titleContent = (() => {
     const teamMap = groupParticipantsByTeam(effectiveParticipants);
@@ -509,16 +645,32 @@ export function BattleCardCompact({
         )}
 
         {/* Compact Subtle Dark Gradient Overlay */}
-        <div className="absolute inset-x-0 bottom-0 h-3/5 bg-gradient-to-t from-black/95 via-black/60 to-transparent pointer-events-none z-10" />
+        <div
+          data-testid="compact-bottom-gradient"
+          className={cn(
+            "absolute inset-x-0 bottom-0 bg-gradient-to-t pointer-events-none z-10",
+            dense
+              ? "h-1/2 from-black/90 via-black/45 to-transparent"
+              : "h-3/5 from-black/95 via-black/60 to-transparent"
+          )}
+        />
       </figure>
 
       {/* Bottom Overlay: sibling of <figure> so underneath tooltips are never clipped by figure overflow-hidden */}
       <div
         data-testid="compact-bottom-bar"
-        className="absolute bottom-2.5 left-2.5 right-2.5 z-20 flex items-center justify-between gap-2 pointer-events-none"
+        className={cn(
+          "absolute z-20 flex items-center justify-between gap-2 pointer-events-none",
+          dense ? "bottom-2 left-2 right-2" : "bottom-2.5 left-2.5 right-2.5"
+        )}
       >
         <div className="min-w-0 flex-1 flex flex-col justify-center gap-[1px] sm:gap-0.5">
-          <h2 className="text-xs sm:text-sm font-extrabold leading-[1.1] text-white group-hover:text-neutral-200 transition-colors w-full overflow-hidden">
+          <h2
+            className={cn(
+              "font-extrabold leading-[1.1] text-white group-hover:text-neutral-200 transition-colors w-full overflow-hidden",
+              dense ? "text-xs" : "text-xs sm:text-sm"
+            )}
+          >
             <MarqueeText
               playOnGroupHover
               className="w-full"
@@ -537,7 +689,8 @@ export function BattleCardCompact({
             <div
               data-testid="compact-metadata-row"
               className={cn(
-                "flex items-center gap-1.5 text-[10px] leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider w-full",
+                "flex items-center gap-1.5 leading-none whitespace-nowrap overflow-hidden font-semibold uppercase tracking-wider w-full",
+                dense ? "text-[9px] sm:text-[10px]" : "text-[10px]",
                 hasHoverLine &&
                   "transition-opacity duration-200 sm:group-hover:opacity-0"
               )}
@@ -545,7 +698,13 @@ export function BattleCardCompact({
               {metadataItems.map((item, idx) => (
                 <Fragment key={item.key}>
                   {idx > 0 && (
-                    <div className="w-1 h-1 rounded-none bg-neutral-600 shrink-0" />
+                    <div
+                      className={cn(
+                        "w-1 h-1 rounded-none bg-neutral-600 shrink-0",
+                        (item.desktopOnly || metadataItems[idx - 1]?.desktopOnly) &&
+                          "hidden sm:block"
+                      )}
+                    />
                   )}
                   {item.dateKind ? (
                     <span

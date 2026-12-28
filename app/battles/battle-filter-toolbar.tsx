@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
+  LayoutGridHorizontal,
   RectangleVertical,
   RectangleHorizontal,
   ChevronDown,
@@ -45,8 +46,8 @@ interface BattleFilterToolbarProps {
   upcoming?: string;
   fadeUnreleased?: boolean;
   useCoverImage?: boolean;
-  viewMode: "compact" | "poster";
-  onViewModeChange: (mode: "compact" | "poster") => void;
+  viewMode: "compact" | "grid" | "poster";
+  onViewModeChange: (mode: "compact" | "grid" | "poster") => void;
   buildQuery: (params: Record<string, any>) => string;
   startTransition: (callback: () => void) => void;
 }
@@ -155,6 +156,25 @@ export function BattleFilterToolbar({
           className={cn(
             "w-4 h-4 transition-colors",
             viewMode === "compact" ? "fill-current" : ""
+          )}
+        />
+      </button>
+      <button
+        type="button"
+        className={cn(
+          "flex items-center justify-center transition-colors outline-none",
+          viewMode === "grid"
+            ? "text-foreground"
+            : "text-muted-foreground hover:text-foreground"
+        )}
+        onClick={() => onViewModeChange("grid")}
+        title="Grid View"
+        aria-label="Grid view"
+      >
+        <LayoutGridHorizontal
+          className={cn(
+            "w-4 h-4 transition-colors",
+            viewMode === "grid" ? "fill-current" : ""
           )}
         />
       </button>
