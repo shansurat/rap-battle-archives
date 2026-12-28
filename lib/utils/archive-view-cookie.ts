@@ -1,8 +1,10 @@
 export const BATTLES_VIEW_COOKIE = "battles.viewMode";
 export const EMCEES_VIEW_COOKIE = "emcees.viewMode";
+export const EVENTS_VIEW_COOKIE = "events.viewMode";
 
 export type BattleViewModeValue = "poster" | "poster-grid" | "compact" | "grid";
 export type EmceeViewModeValue = "compact" | "standard";
+export type EventViewModeValue = "poster" | "poster-grid" | "compact" | "grid";
 
 export function parseBattleViewMode(
   raw: string | null | undefined
@@ -25,6 +27,20 @@ export function parseEmceeViewMode(
   raw: string | null | undefined
 ): EmceeViewModeValue | undefined {
   if (raw === "compact" || raw === "standard") {
+    return raw;
+  }
+  return undefined;
+}
+
+export function parseEventViewMode(
+  raw: string | null | undefined
+): EventViewModeValue | undefined {
+  if (
+    raw === "poster" ||
+    raw === "poster-grid" ||
+    raw === "compact" ||
+    raw === "grid"
+  ) {
     return raw;
   }
   return undefined;

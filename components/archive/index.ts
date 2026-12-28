@@ -39,6 +39,7 @@ export {
   ArchiveBrowserSkeleton,
   BattlesFeaturedCardsSkeleton,
   EmceesFeaturedCardsSkeleton,
+  EventsFeaturedCardsSkeleton,
   type ArchiveBrowserSkeletonProps,
   type ArchiveBrowserSkeletonMode,
 } from "./archive-skeleton";

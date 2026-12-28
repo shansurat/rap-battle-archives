@@ -109,7 +109,9 @@ export function SiteHeader({
     setIsAuthModalOpen(true);
   }, []);
 
-  const isTransparentRoute = pathname.startsWith("/battle/") || pathname.startsWith("/events/");
+  const isTransparentRoute =
+    pathname.startsWith("/battle/") ||
+    (pathname.startsWith("/events/") && pathname !== "/events/all");
 
   useEffect(() => {
     const handleScroll = () => {
