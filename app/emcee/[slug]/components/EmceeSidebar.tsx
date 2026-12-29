@@ -101,6 +101,7 @@ interface EmceeDossierPanelProps {
   stats: EmceeCareerStats;
   hasStatsTab: boolean;
   onNavigateTab: (tab: string) => void;
+  onSelectBattlesFormat?: (format: string) => void;
   className?: string;
 }
 
@@ -109,11 +110,15 @@ export function EmceeDossierPanel({
   stats,
   hasStatsTab,
   onNavigateTab,
+  onSelectBattlesFormat,
   className,
 }: EmceeDossierPanelProps) {
   const isChampion = stats.championships.length > 0;
   const hasBattles = stats.totalBattles > 0;
   const hasTournaments = stats.tournamentRuns.length > 0;
+  const totalJudged = stats.judgingStats.totalJudged;
+  const twoVsTwoCount = stats.twoVsTwoCount;
+  const hostedCount = stats.hostedCount;
 
   const hasDetailRows =
     stats.totalViews > 0 || hasTournaments || Boolean(profile.hometown);
@@ -207,53 +212,129 @@ export function EmceeDossierPanel({
           </span>
         </div>
 
-        {hasTournaments ? (
-          <button
-            type="button"
-            onClick={() => onNavigateTab("tournaments")}
-            aria-label={`View tournaments (${stats.championships.length} titles)`}
-            className={cn(kpiCellBase, interactiveCell)}
-          >
-            <span
-              data-testid="sidebar-titles-count"
-              className={cn(
-                "text-lg font-black tracking-tight tabular-nums inline-flex items-center gap-1 leading-tight",
-                isChampion ? "text-amber-400" : "text-foreground"
-              )}
+        {isChampion ? (
+          hasTournaments ? (
+            <button
+              type="button"
+              onClick={() => onNavigateTab("tournaments")}
+              aria-label={`View tournaments (${stats.championships.length} ${stats.championships.length === 1 ? "title" : "titles"})`}
+              className={cn(kpiCellBase, interactiveCell)}
             >
-              {isChampion && (
+              <span
+                data-testid="sidebar-titles-count"
+                className="text-lg font-black tracking-tight tabular-nums inline-flex items-center gap-1 leading-tight text-amber-400"
+              >
                 <Trophy
                   solid
                   aria-hidden="true"
                   className="w-3.5 h-3.5 shrink-0"
                 />
-              )}
-              <span>{stats.championships.length}</span>
+                <span>{stats.championships.length}</span>
+              </span>
+              <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+                {stats.championships.length === 1 ? "Title" : "Titles"}
+              </span>
+            </button>
+          ) : (
+            <div className={kpiCellBase}>
+              <span
+                data-testid="sidebar-titles-count"
+                className="text-lg font-black tracking-tight tabular-nums inline-flex items-center gap-1 leading-tight text-amber-400"
+              >
+                <Trophy
+                  solid
+                  aria-hidden="true"
+                  className="w-3.5 h-3.5 shrink-0"
+                />
+                <span>{stats.championships.length}</span>
+              </span>
+              <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+                {stats.championships.length === 1 ? "Title" : "Titles"}
+              </span>
+            </div>
+          )
+        ) : totalJudged > 0 ? (
+          <button
+            type="button"
+            onClick={() => onNavigateTab("judging")}
+            aria-label={`View ${totalJudged} judged ${totalJudged === 1 ? "battle" : "battles"}`}
+            className={cn(kpiCellBase, interactiveCell)}
+          >
+            <span
+              data-testid="sidebar-judged-count"
+              className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+            >
+              {totalJudged}
             </span>
             <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
-              {stats.championships.length === 1 ? "Title" : "Titles"}
+              Judged
+            </span>
+          </button>
+        ) : twoVsTwoCount > 0 ? (
+          <button
+            type="button"
+            onClick={() =>
+              onSelectBattlesFormat
+                ? onSelectBattlesFormat("2v2")
+                : onNavigateTab("battles")
+            }
+            aria-label={`View ${twoVsTwoCount} 2v2 ${twoVsTwoCount === 1 ? "battle" : "battles"}`}
+            className={cn(kpiCellBase, interactiveCell)}
+          >
+            <span
+              data-testid="sidebar-2v2-count"
+              className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+            >
+              {twoVsTwoCount}
+            </span>
+            <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+              {twoVsTwoCount === 1 ? "2v2 Battle" : "2v2 Battles"}
+            </span>
+          </button>
+        ) : hostedCount > 0 ? (
+          <button
+            type="button"
+            onClick={() => onNavigateTab("hosting")}
+            aria-label={`View ${hostedCount} hosted ${hostedCount === 1 ? "battle" : "battles"}`}
+            className={cn(kpiCellBase, interactiveCell)}
+          >
+            <span
+              data-testid="sidebar-hosted-count"
+              className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+            >
+              {hostedCount}
+            </span>
+            <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+              Hosted
+            </span>
+          </button>
+        ) : hasTournaments ? (
+          <button
+            type="button"
+            onClick={() => onNavigateTab("tournaments")}
+            aria-label="View tournaments (0 titles)"
+            className={cn(kpiCellBase, interactiveCell)}
+          >
+            <span
+              data-testid="sidebar-titles-count"
+              className="text-lg font-black tracking-tight tabular-nums leading-tight text-foreground"
+            >
+              0
+            </span>
+            <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+              Titles
             </span>
           </button>
         ) : (
           <div className={kpiCellBase}>
             <span
               data-testid="sidebar-titles-count"
-              className={cn(
-                "text-lg font-black tracking-tight tabular-nums inline-flex items-center gap-1 leading-tight",
-                isChampion ? "text-amber-400" : "text-foreground"
-              )}
+              className="text-lg font-black tracking-tight tabular-nums leading-tight text-foreground"
             >
-              {isChampion && (
-                <Trophy
-                  solid
-                  aria-hidden="true"
-                  className="w-3.5 h-3.5 shrink-0"
-                />
-              )}
-              <span>{stats.championships.length}</span>
+              0
             </span>
             <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
-              {stats.championships.length === 1 ? "Title" : "Titles"}
+              Titles
             </span>
           </div>
         )}

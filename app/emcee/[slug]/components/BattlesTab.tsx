@@ -188,6 +188,8 @@ interface BattlesTabProps {
   stageName?: string;
   initialYear?: string;
   onYearChange?: (year: string) => void;
+  initialFormat?: string;
+  onFormatChange?: (format: string) => void;
 }
 
 export function BattlesTab({
@@ -195,10 +197,12 @@ export function BattlesTab({
   stageName,
   initialYear = "any",
   onYearChange,
+  initialFormat = "any",
+  onFormatChange,
 }: BattlesTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [league, setLeague] = useState("any");
-  const [format, setFormat] = useState("any");
+  const [format, setFormat] = useState(initialFormat);
   const [type, setType] = useState("any");
   const [outcome, setOutcome] = useState<OutcomeFilter>("any");
   const [year, setYear] = useState(initialYear);
@@ -217,6 +221,10 @@ export function BattlesTab({
   useEffect(() => {
     setYear(initialYear);
   }, [initialYear]);
+
+  useEffect(() => {
+    setFormat(initialFormat);
+  }, [initialFormat]);
 
   useEffect(() => {
     try {
@@ -267,6 +275,11 @@ export function BattlesTab({
     onYearChange?.(nextYear);
   };
 
+  const updateFormat = (nextFormat: string) => {
+    setFormat(nextFormat);
+    onFormatChange?.(nextFormat);
+  };
+
   const facets = useMemo(() => {
     const leagues = new Set<string>();
     const formats = new Set<string>();
@@ -315,7 +328,10 @@ export function BattlesTab({
         return false;
       }
 
-      if (format !== "any" && b.matchFormat !== format) {
+      if (
+        format !== "any" &&
+        (b.matchFormat || "").trim().toLowerCase() !== format.toLowerCase()
+      ) {
         return false;
       }
 
@@ -415,7 +431,7 @@ export function BattlesTab({
   const clearAllFilters = () => {
     setSearchQuery("");
     setLeague("any");
-    setFormat("any");
+    updateFormat("any");
     setType("any");
     setOutcome("any");
     updateYear("any");
@@ -805,11 +821,11 @@ export function BattlesTab({
               }
               widthClass="sm:w-44"
               emptyText="No formats found"
-              onClear={() => setFormat("any")}
+              onClear={() => updateFormat("any")}
               options={facets.formats.map((f) => ({
                 value: f,
                 label: formatMatchFormat(f),
-                onSelect: () => setFormat(f),
+                onSelect: () => updateFormat(f),
               }))}
             />
           )}

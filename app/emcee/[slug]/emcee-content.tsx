@@ -44,6 +44,8 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
 
   const [activeTab, setActiveTab] = useState("overview");
   const [selectedBattlesYear, setSelectedBattlesYear] = useState<string>("any");
+  const [selectedBattlesFormat, setSelectedBattlesFormat] =
+    useState<string>("any");
   const [isBioExpanded, setIsBioExpanded] = useState(false);
 
   const isChampion = stats.championships.length > 0;
@@ -110,14 +112,22 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
 
   const handleSelectYearFromOverview = (year: string) => {
     setSelectedBattlesYear(year);
+    setSelectedBattlesFormat("any");
     setActiveTab("battles");
   };
 
   const handleNavigateFromSidebar = (nextTab: string) => {
     if (nextTab === "battles") {
       setSelectedBattlesYear("any");
+      setSelectedBattlesFormat("any");
     }
     setActiveTab(nextTab);
+  };
+
+  const handleSelectFormatFromSidebar = (nextFormat: string) => {
+    setSelectedBattlesYear("any");
+    setSelectedBattlesFormat(nextFormat);
+    setActiveTab("battles");
   };
 
   const bioBlockChunk = (className: string) => (
@@ -152,6 +162,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
         onChangeTab={(nextTab) => {
           if (nextTab === "battles" && activeTab !== "battles") {
             setSelectedBattlesYear("any");
+            setSelectedBattlesFormat("any");
           }
           setActiveTab(nextTab);
         }}
@@ -175,6 +186,8 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
             stageName={profile.stageName}
             initialYear={selectedBattlesYear}
             onYearChange={setSelectedBattlesYear}
+            initialFormat={selectedBattlesFormat}
+            onFormatChange={setSelectedBattlesFormat}
           />
         )}
         {activeTab === "stats" && (
@@ -306,6 +319,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
               stats={stats}
               hasStatsTab={hasStatsTab}
               onNavigateTab={handleNavigateFromSidebar}
+              onSelectBattlesFormat={handleSelectFormatFromSidebar}
             />
             <EmceeTagsStrip tags={profile.tags} />
             <EmceeSocialLinks socials={profile.socials} />
@@ -324,6 +338,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
               stats={stats}
               hasStatsTab={hasStatsTab}
               onNavigateTab={handleNavigateFromSidebar}
+              onSelectBattlesFormat={handleSelectFormatFromSidebar}
               className="mt-3"
             />
             <EmceeTagsStrip tags={profile.tags} className="mt-3" />

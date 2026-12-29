@@ -504,6 +504,7 @@ export interface EmceeCareerFirstGroup {
 
 export interface EmceeCareerStats {
   totalBattles: number;
+  twoVsTwoCount: number;
   totalViews: number;
   avgViews: number;
   medianViews: number;

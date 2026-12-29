@@ -1887,6 +1887,9 @@ export function buildEmceeCareerStats({
     .sort((a, b) => a.effectiveDateMs - b.effectiveDateMs);
 
   const totalBattles = battles.length;
+  const twoVsTwoCount = battles.filter(
+    (b) => (b.matchFormat || "").trim().toLowerCase() === "2v2"
+  ).length;
   const totalViews = battles.reduce((sum, b) => sum + (b.viewCount || 0), 0);
   const viewedBattlesAsc = [...battles]
     .filter((b) => (b.viewCount || 0) > 0)
@@ -1990,6 +1993,7 @@ export function buildEmceeCareerStats({
 
   return {
     totalBattles,
+    twoVsTwoCount,
     totalViews,
     avgViews,
     medianViews,

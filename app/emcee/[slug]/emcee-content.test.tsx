@@ -1453,4 +1453,91 @@ describe("EmceeContent", () => {
       screen.getAllByTestId("emcee-tournaments-tab")[0]
     ).toBeInTheDocument();
   });
+
+  it("falls back 4th sidebar KPI when 0 titles: Judged -> 2v2 Battles (pre-filtered) -> Hosted -> 0 Titles", () => {
+    const nonTitleBattles: EmceeBattleItem[] = [
+      { ...battles[0], tournament: null }, // 1v1
+      battles[1], // 2v2
+    ];
+
+    // 1. 0 titles + judged > 0 -> Judged KPI navigates to Judged tab
+    const { unmount: unmountJudged } = render(
+      <EmceeContent
+        data={makePayload({
+          battles: nonTitleBattles,
+          judgedBattles,
+          hostedBattles: [],
+        })}
+      />
+    );
+    const judgedSidebar = screen.getByTestId("emcee-desktop-sidebar");
+    expect(
+      judgedSidebar.querySelector('[data-testid="sidebar-titles-count"]')
+    ).not.toBeInTheDocument();
+    const judgedKpi = judgedSidebar.querySelector(
+      '[data-testid="sidebar-judged-count"]'
+    )!;
+    expect(judgedKpi.textContent).toBe("1");
+    fireEvent.click(judgedKpi.closest("button")!);
+    expect(
+      screen.getAllByRole("tab", { name: /judged/i })[0]
+    ).toHaveAttribute("aria-selected", "true");
+    unmountJudged();
+
+    // 2. 0 titles + 0 judged + 2v2 > 0 -> 2v2 Battle KPI filters Battles tab to 2v2
+    const { unmount: unmount2v2 } = render(
+      <EmceeContent
+        data={makePayload({
+          battles: nonTitleBattles,
+          judgedBattles: [],
+          hostedBattles: [],
+        })}
+      />
+    );
+    const twoVsTwoSidebar = screen.getByTestId("emcee-desktop-sidebar");
+    const twoVsTwoKpi = twoVsTwoSidebar.querySelector(
+      '[data-testid="sidebar-2v2-count"]'
+    )!;
+    expect(twoVsTwoKpi.textContent).toBe("1");
+    fireEvent.click(twoVsTwoKpi.closest("button")!);
+    expect(screen.getAllByTestId("emcee-battles-list")[0]).toBeInTheDocument();
+    expect(screen.getAllByText(/1 OF 2 BATTLES/i).length).toBeGreaterThan(0);
+    unmount2v2();
+
+    // 3. 0 titles + 0 judged + 0 2v2 + hosted > 0 -> Hosted KPI
+    const soloOnlyBattles: EmceeBattleItem[] = [
+      { ...battles[0], tournament: null },
+    ];
+    const { unmount: unmountHosted } = render(
+      <EmceeContent
+        data={makePayload({
+          battles: soloOnlyBattles,
+          judgedBattles: [],
+          hostedBattles,
+        })}
+      />
+    );
+    const hostedSidebar = screen.getByTestId("emcee-desktop-sidebar");
+    expect(
+      hostedSidebar.querySelector('[data-testid="sidebar-hosted-count"]')!
+        .textContent
+    ).toBe("1");
+    unmountHosted();
+
+    // 4. 0 titles + 0 judged + 0 2v2 + 0 hosted -> 0 Titles fallback
+    render(
+      <EmceeContent
+        data={makePayload({
+          battles: soloOnlyBattles,
+          judgedBattles: [],
+          hostedBattles: [],
+        })}
+      />
+    );
+    const fallbackSidebar = screen.getByTestId("emcee-desktop-sidebar");
+    expect(
+      fallbackSidebar.querySelector('[data-testid="sidebar-titles-count"]')!
+        .textContent
+    ).toBe("0");
+  });
 });
