@@ -30,6 +30,8 @@ const TAGALOG_JUDGE_STOPWORDS = new Set<string>([
   "league",
   "fliptop",
   "pedestal",
+  "kuwagagohan",
+  "nokturna",
   "boboto",
   "binoto",
   "iboboto",
@@ -389,6 +391,11 @@ export function selectTranscriptWindow(
   };
 }
 
+export interface ExtractionPromptOptions {
+  leagueName?: string;
+  tournamentLabel?: string;
+}
+
 /**
  * Builds the strict structured extraction prompt shared across Layer 1 (transcript)
  * and Layer 2 (Gemini direct YouTube video/audio).
@@ -397,8 +404,15 @@ export function buildMotusExtractionPrompt(
   battle: MotusBattleTarget,
   knownJudgeNames: string[],
   mode: "transcript_text" | "youtube_video",
-  transcriptContext?: { introText: string; endingText: string }
+  transcriptContext?: { introText: string; endingText: string },
+  promptOptions?: ExtractionPromptOptions
 ): string {
+  const leagueName = promptOptions?.leagueName || "Motus Battle League";
+  const tournamentLabel = promptOptions?.tournamentLabel || "Pedestal";
+  const hostHint = /motus/i.test(leagueName)
+    ? "typically M Zhayt or event emcee"
+    : "the event host";
+
   const sidesDesc = battle.sides
     .map((s) => `- Side "${s.side}": ${s.label}`)
     .join("\n");
@@ -408,7 +422,7 @@ export function buildMotusExtractionPrompt(
     .join(", ");
 
   const tournamentContext = battle.inTournament
-    ? `Tournament Context: ${battle.tournamentName || "Pedestal"}${battle.tournamentStage ? ` (${battle.tournamentStage})` : ""}. (Tournament matches are NEVER promo battles.)`
+    ? `Tournament Context: ${battle.tournamentName || tournamentLabel}${battle.tournamentStage ? ` (${battle.tournamentStage})` : ""}. (Tournament matches are NEVER promo battles.)`
     : "Tournament Context: Non-tournament / regular card match (could be judged, promo, tryout, draw, or unjudged).";
 
   const sourceInstructions =
@@ -421,7 +435,7 @@ export function buildMotusExtractionPrompt(
       ? `\n\n=== INTRO TRANSCRIPT (first ~2 min) ===\n${transcriptContext.introText || "(empty)"}\n\n=== ENDING / JUDGING TRANSCRIPT ===\n${transcriptContext.endingText || "(empty)"}`
       : "";
 
-  return `You are a meticulous Filipino battle rap archivist analyzing a Motus Battle League match.
+  return `You are a meticulous Filipino battle rap archivist analyzing a ${leagueName} match.
 Battle: ${battle.slug}${battle.eventName ? ` | Event: ${battle.eventName}` : ""}${battle.eventYear ? ` (${battle.eventYear})` : ""} | Format: ${battle.matchFormat || "1v1"}
 ${tournamentContext}
 
@@ -434,7 +448,7 @@ ${knownJudgeNames.slice(0, 260).join(", ")}
 ${sourceInstructions}
 
 CRITICAL RULES:
-1. If the provided clip/transcript does NOT contain the end of the battle or any host verdict/closing announcement (for example, it starts mid-judging after the host already announced the result, cuts off mid-round, or ends right after the last rapper's verse with outro music and NO host verdict), return "status": "announcement_not_found" with "confidence": "low". NEVER guess "promo" and NEVER treat a rapper's own battle verse, bragging bars, or post-round trash talk as a host verdict! Only the HOST (typically M Zhayt or event emcee after all rounds finish) announces the official verdict ("ang boto ng hurado", "mag-ingay para kay...", "promo battle", etc.).
+1. If the provided clip/transcript does NOT contain the end of the battle or any host verdict/closing announcement (for example, it starts mid-judging after the host already announced the result, cuts off mid-round, or ends right after the last rapper's verse with outro music and NO host verdict), return "status": "announcement_not_found" with "confidence": "low". NEVER guess "promo" and NEVER treat a rapper's own battle verse, bragging bars, or post-round trash talk as a host verdict! Only the HOST (${hostHint} after all rounds finish) announces the official verdict ("ang boto ng hurado", "mag-ingay para kay...", "promo battle", etc.).
 2. Classify "battle_type":
    - "judged": Host explicitly announces a winner and/or vote tally (e.g. "3-0", "2-1", "5-0", "4-1", "3-2", "7-0", "5-2", "4-3", "all 3 votes", "split decision") or judges cast deciding votes. Note: in YouTube Tagalog auto-captions, spoken tallies are often concatenated without a hyphen ("21" = 2-1, "30" = 3-0, "32" = 3-2, "41" = 4-1, "43" = 4-3, "50" = 5-0, "52" = 5-2, "61" = 6-1, "70" = 7-0); pay close attention to split decisions like 2-1, 3-2, 4-1, 4-3, 5-2 and NEVER default a split decision to unanimous!
    - "promo": ONLY when the host explicitly announces it is a promo/exhibition battle with no judging ("promo battle lang 'to", "walang hurado", "exhibition", "di judged") OR explicitly closes the battle right after Round 3 thanking the crowd/emcees with zero judging segment. You MUST provide a verbatim "host_quote" proving promo status!
@@ -448,6 +462,7 @@ CRITICAL RULES:
    - Each entry represents ONE judge's vote with "voted_for_side": ${validSideCodes} | "draw".
    - If the host announces an exact tally (e.g., "5-0" -> 5 judges), output exactly that many judge entries so the counts match the tally.
    - ONLY set a judge's "name" to a real stage name if they explicitly introduce themselves ("Yo, [Name] 'to", "Ako si [Name]"), or the host calls them by name, with "name_confidence": "high".
+   - Write the judge's EXACT spoken stage name (fixing only obvious 1-letter spelling typos). NEVER force-match an unclear spoken word to a loosely similar name from the reference list — if unsure, set "name": "Unknown" and "name_confidence": "unknown".
    - NEVER use Tagalog filler words ("Boboto", "Yamado", "Llamado", "Kuya", "Last", "Boss", "Pare") or the battle's own competitors (${competitorNamesList}) as judge names!
    - If a judge's name is not explicitly and clearly stated, set "name": "Unknown" and "name_confidence": "unknown".
 
@@ -851,11 +866,13 @@ export interface ValidateOptions {
   pedestalExpected?: PedestalExpectedWinner | null;
   tallyOnly?: boolean;
   overwrite?: boolean;
+  fillMissingJudgments?: boolean;
+  unjudgedAsPromo?: boolean;
 }
 
 /**
- * Validates an extracted Motus battle result against all deterministic guards
- * (exact DB team_side, winner name alignment, tally math, promo evidence, Pedestal bracket)
+ * Validates an extracted battle result against all deterministic guards
+ * (exact DB team_side, winner name alignment, tally math, promo evidence, tournament bracket)
  * and produces a safe dry-run / apply write decision.
  */
 export function validateAndPlanBattleResult(
@@ -863,8 +880,14 @@ export function validateAndPlanBattleResult(
   record: MotusExtractionRecord | null,
   options: ValidateOptions
 ): ValidatedMotusDecision {
-  const { judgeIndex, pedestalExpected = null, tallyOnly = false, overwrite = false } =
-    options;
+  const {
+    judgeIndex,
+    pedestalExpected = null,
+    tallyOnly = false,
+    overwrite = false,
+    fillMissingJudgments = false,
+    unjudgedAsPromo = false,
+  } = options;
 
   const base: ValidatedMotusDecision = {
     battleId: battle.id,
@@ -886,16 +909,99 @@ export function validateAndPlanBattleResult(
     confidence: record?.raw.confidence ?? null,
   };
 
-  if (
+  const hasExistingWinner = battle.existingWinner.length > 0;
+  const hasExistingJudgments = battle.existingJudgmentsCount > 0;
+  const isFillMissingJudgmentsTarget =
     !overwrite &&
-    (battle.existingWinner.length > 0 || battle.existingJudgmentsCount > 0)
-  ) {
-    return {
-      ...base,
-      action: "skip_already_filled",
-      reasons: ["already_has_result"],
-    };
+    fillMissingJudgments &&
+    hasExistingWinner &&
+    !hasExistingJudgments;
+
+  if (!overwrite) {
+    if (fillMissingJudgments) {
+      if (hasExistingJudgments) {
+        return {
+          ...base,
+          action: "skip_already_filled",
+          reasons: ["already_has_judgments"],
+        };
+      }
+      if (
+        !hasExistingWinner &&
+        (battle.existingIsPromo || battle.existingIsTryout)
+      ) {
+        return {
+          ...base,
+          action: "skip_already_filled",
+          reasons: ["already_flagged_promo_or_tryout"],
+        };
+      }
+      if (
+        hasExistingWinner &&
+        (battle.matchFormat || "").toLowerCase() === "1v1_noshow"
+      ) {
+        return {
+          ...base,
+          action: "skip_already_filled",
+          reasons: ["existing_noshow_no_tally"],
+        };
+      }
+    } else if (hasExistingWinner || hasExistingJudgments) {
+      return {
+        ...base,
+        action: "skip_already_filled",
+        reasons: ["already_has_result"],
+      };
+    }
   }
+
+  const finalizeDecision = (
+    decision: ValidatedMotusDecision
+  ): ValidatedMotusDecision => {
+    if (!isFillMissingJudgmentsTarget || decision.action !== "apply") {
+      return decision;
+    }
+
+    const dbPrimary = battle.existingWinner[0]?.trim().toLowerCase() || "";
+    const extractedPrimary = decision.nextWinner?.[0]?.trim().toLowerCase() || "";
+
+    if (!extractedPrimary || extractedPrimary !== dbPrimary) {
+      return {
+        ...decision,
+        action: "needs_review",
+        nextWinner: null,
+        nextIsPromo: null,
+        nextIsTryout: null,
+        judgments: [],
+        namedJudgesCount: 0,
+        unknownJudgesCount: 0,
+        tallyLabel: null,
+        reasons: [
+          `existing_winner_conflict(db=${battle.existingWinner.join(",")},extracted=${decision.nextWinner?.join(",") || decision.battleType || "none"})`,
+        ],
+      };
+    }
+
+    if (decision.judgments.length === 0) {
+      return {
+        ...decision,
+        action: "needs_review",
+        nextWinner: null,
+        nextIsPromo: null,
+        nextIsTryout: null,
+        reasons: ["missing_tally_for_existing_winner"],
+      };
+    }
+
+    return {
+      ...decision,
+      action: "apply",
+      nextWinner: null,
+      nextIsPromo: null,
+      nextIsTryout: null,
+      reasons: ["fill_missing_judgments_only"],
+    };
+  };
 
   if (!battle.youtubeId && !record) {
     return {
@@ -961,7 +1067,7 @@ export function validateAndPlanBattleResult(
       };
     }
 
-    return {
+    return finalizeDecision({
       ...base,
       action: "apply",
       nextWinner: [],
@@ -969,7 +1075,7 @@ export function validateAndPlanBattleResult(
       nextIsTryout:
         raw.battle_type === "tryout" ? true : battle.existingIsTryout,
       judgments: [],
-    };
+    });
   }
 
   // Case 2: Unjudged
@@ -988,14 +1094,14 @@ export function validateAndPlanBattleResult(
         reasons: ["unjudged_requires_review"],
       };
     }
-    return {
+    return finalizeDecision({
       ...base,
       action: "apply",
-      nextWinner: ["unjudged"],
-      nextIsPromo: false,
+      nextWinner: unjudgedAsPromo ? [] : ["unjudged"],
+      nextIsPromo: unjudgedAsPromo ? true : false,
       nextIsTryout: false,
       judgments: [],
-    };
+    });
   }
 
   // Helper to construct validated judgment rows from tally_by_side + extracted judges
@@ -1128,7 +1234,7 @@ export function validateAndPlanBattleResult(
       }
     }
 
-    return {
+    return finalizeDecision({
       ...base,
       action: "apply",
       nextWinner: ["draw"],
@@ -1138,7 +1244,7 @@ export function validateAndPlanBattleResult(
       namedJudgesCount: namedCount,
       unknownJudgesCount: unknownCount,
       tallyLabel,
-    };
+    });
   }
 
   // Case 4: Judged or No-Show (requires valid winner_side)
@@ -1399,7 +1505,7 @@ export function validateAndPlanBattleResult(
       };
     }
 
-    return {
+    return finalizeDecision({
       ...base,
       action: "apply",
       nextWinner:
@@ -1413,7 +1519,7 @@ export function validateAndPlanBattleResult(
       unknownJudgesCount: unknownCount,
       tallyLabel,
       pedestalVerified,
-    };
+    });
   }
 
   return {

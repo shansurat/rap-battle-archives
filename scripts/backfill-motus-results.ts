@@ -18,6 +18,7 @@ import {
   validateAndPlanBattleResult,
   type DbEmceeLookup,
   type DbJudgeLookup,
+  type ExtractionPromptOptions,
   type GeminiExtractionOutput,
   type JudgeEntityIndex,
   type MotusBattleSide,
@@ -31,11 +32,15 @@ import {
 dotenv.config({ path: path.join(__dirname, "../.env.local") });
 
 interface CliArgs {
+  orgSlug: string;
   pilot: boolean;
   apply: boolean;
   overwrite: boolean;
+  fillMissingJudgments: boolean;
+  unjudgedAsPromo: boolean;
   tallyOnly: boolean;
   skipExtract: boolean;
+  videoOnly: boolean;
   limit: number | null;
   year: number | null;
   concurrency: number;
@@ -76,19 +81,25 @@ function parseArgs(argv: string[]): CliArgs {
       )
     : null;
 
+  const orgSlug = (getVal("--org") || "motus").trim().toLowerCase();
+
   return {
+    orgSlug,
     pilot: hasFlag("--pilot"),
     apply: hasFlag("--apply"),
     overwrite: hasFlag("--overwrite"),
+    fillMissingJudgments: hasFlag("--fill-missing-judgments"),
+    unjudgedAsPromo: hasFlag("--unjudged-as-promo"),
     tallyOnly: hasFlag("--tally-only"),
     skipExtract: hasFlag("--skip-extract"),
+    videoOnly: hasFlag("--video-only"),
     limit: parsePosInt(getVal("--limit"), "--limit"),
     year: parsePosInt(getVal("--year"), "--year"),
     concurrency: parsePosInt(getVal("--concurrency"), "--concurrency") ?? 3,
     onlySlugs,
     checkpointPath:
       getVal("--checkpoint") ||
-      path.join(__dirname, "../.tmp/motus-results-checkpoint.jsonl"),
+      path.join(__dirname, `../.tmp/${orgSlug}-results-checkpoint.jsonl`),
     reportOut: getVal("--report-out"),
     overridesPath: getVal("--overrides"),
   };
@@ -184,16 +195,49 @@ function isDailyQuotaMessage(msg: string): boolean {
   return /requests per day|free_tier_requests|PerDay|retry in \d+h/i.test(msg);
 }
 
+function toVertexParts(
+  parts: Array<Record<string, unknown>>
+): Array<Record<string, unknown>> {
+  return parts.map((p) => {
+    const fd = p.file_data as { file_uri?: string } | undefined;
+    if (fd?.file_uri) {
+      const vm = p.video_metadata as
+        | { start_offset?: string; end_offset?: string; fps?: number }
+        | undefined;
+      return {
+        fileData: { mimeType: "video/mp4", fileUri: fd.file_uri },
+        ...(vm
+          ? {
+              videoMetadata: {
+                ...(vm.start_offset ? { startOffset: vm.start_offset } : {}),
+                ...(vm.end_offset ? { endOffset: vm.end_offset } : {}),
+                ...(typeof vm.fps === "number" ? { fps: vm.fps } : {}),
+              },
+            }
+          : {}),
+      };
+    }
+    return p;
+  });
+}
+
 async function callGeminiApi(
   apiKey: string,
   parts: Array<Record<string, unknown>>,
-  models: string[] = ["gemini-2.5-flash"]
+  models?: string[]
 ): Promise<GeminiCallResult> {
+  const isVertex = apiKey.startsWith("AQ.");
+  const vertexProject = process.env.VERTEX_PROJECT_ID || "1041105390709";
+  const modelList =
+    models || (isVertex ? ["gemini-3.5-flash", "gemini-3.8-flash"] : ["gemini-2.5-flash"]);
   let lastError: Error | null = null;
 
-  for (const model of models) {
-    const url = `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${apiKey}`;
-    const maxAttempts = 6;
+  for (const model of modelList) {
+    const url = isVertex
+      ? `https://aiplatform.googleapis.com/v1/projects/${vertexProject}/locations/global/publishers/google/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`
+      : `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const maxAttempts = isVertex ? 4 : 6;
+    const reqParts = isVertex ? toVertexParts(parts) : parts;
 
     for (let attempt = 1; attempt <= maxAttempts; attempt++) {
       try {
@@ -201,7 +245,7 @@ async function callGeminiApi(
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            contents: [{ parts }],
+            contents: [{ ...(isVertex ? { role: "user" } : {}), parts: reqParts }],
             generationConfig: {
               responseMimeType: "application/json",
               temperature: 0,
@@ -286,7 +330,10 @@ async function extractMotusBattle(
   knownJudgeNames: string[],
   judgeIndex: JudgeEntityIndex,
   pedestalExpected: PedestalExpectedWinner | null,
-  tallyOnly: boolean
+  tallyOnly: boolean,
+  videoOnly = false,
+  promptOptions?: ExtractionPromptOptions,
+  validateFlags?: { fillMissingJudgments?: boolean; unjudgedAsPromo?: boolean }
 ): Promise<MotusExtractionRecord> {
   if (!battle.youtubeId) {
     throw new Error(`Battle ${battle.slug} has no YouTube video.`);
@@ -301,6 +348,7 @@ async function extractMotusBattle(
       pedestalExpected,
       tallyOnly,
       overwrite: true,
+      unjudgedAsPromo: validateFlags?.unjudgedAsPromo,
     });
     if (check.action !== "apply") return false;
     if (rec.raw.confidence !== "high") return false;
@@ -329,8 +377,8 @@ async function extractMotusBattle(
   let bestRecord: MotusExtractionRecord | null = null;
   let transcriptEndingCue: boolean | null = null;
 
-  // Layer 1: Free YouTube transcript + Gemini 2.5 Flash TEXT
-  try {
+  // Layer 1: Free YouTube transcript + Gemini TEXT (skipped when --video-only is set)
+  if (!videoOnly) try {
     const segments = await YoutubeTranscript.fetchTranscript(battle.youtubeId);
     if (Array.isArray(segments) && segments.length >= 20) {
       transcriptEndingCue = transcriptHasEndingVerdictCue(segments, durationSec);
@@ -339,7 +387,8 @@ async function extractMotusBattle(
         battle,
         knownJudgeNames,
         "transcript_text",
-        win
+        win,
+        promptOptions
       );
       const res = await callGeminiApi(apiKey, [{ text: prompt }]);
       const rec: MotusExtractionRecord = {
@@ -370,7 +419,9 @@ async function extractMotusBattle(
   const videoPrompt = buildMotusExtractionPrompt(
     battle,
     knownJudgeNames,
-    "youtube_video"
+    "youtube_video",
+    undefined,
+    promptOptions
   );
 
   const pass1Res = await callGeminiApi(apiKey, [
@@ -536,25 +587,43 @@ async function runPool<T, R>(
   return results;
 }
 
-async function loadMotusDataset(supabase: SupabaseClient) {
-  const { data: motusOrgs, error: orgErr } = await supabase
+async function loadOrgDataset(supabase: SupabaseClient, orgSlug: string) {
+  let orgs: Array<{ id: string; name: string; slug: string }> = [];
+  const { data: exactOrgs, error: exactErr } = await supabase
     .from("organizations")
     .select("id, name, slug")
-    .ilike("name", "%motus%");
-  if (orgErr || !motusOrgs || motusOrgs.length === 0) {
-    throw new Error(`Could not locate Motus organization: ${orgErr?.message || "not found"}`);
+    .eq("slug", orgSlug);
+  if (exactErr) {
+    throw new Error(`Could not query organization "${orgSlug}": ${exactErr.message}`);
   }
-  const motusOrgIds = motusOrgs.map((o) => o.id as string);
+  orgs = (exactOrgs || []) as Array<{ id: string; name: string; slug: string }>;
+
+  if (orgs.length === 0 && orgSlug === "motus") {
+    const { data: motusOrgs, error: orgErr } = await supabase
+      .from("organizations")
+      .select("id, name, slug")
+      .ilike("name", "%motus%");
+    if (orgErr) {
+      throw new Error(`Could not locate Motus organization: ${orgErr.message}`);
+    }
+    orgs = (motusOrgs || []) as Array<{ id: string; name: string; slug: string }>;
+  }
+
+  if (orgs.length === 0) {
+    throw new Error(`Could not locate organization for slug "${orgSlug}".`);
+  }
+  const orgIds = orgs.map((o) => o.id);
+  const orgName = orgs[0].name;
 
   const [{ data: directEvents }, { data: coEvents }] = await Promise.all([
     supabase
       .from("events")
       .select("id, event_name, date, year")
-      .in("organization_id", motusOrgIds),
+      .in("organization_id", orgIds),
     supabase
       .from("event_organizations")
       .select("event_id")
-      .in("organization_id", motusOrgIds),
+      .in("organization_id", orgIds),
   ]);
 
   const eventIds = Array.from(
@@ -750,7 +819,7 @@ async function loadMotusDataset(supabase: SupabaseClient) {
       placement: p.placement!,
     }));
 
-  return { battles, placements, emcees, judges };
+  return { orgName, battles, placements, emcees, judges };
 }
 
 async function ensureJudgesExist(
@@ -813,7 +882,7 @@ async function main() {
 
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const supabaseKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const geminiKey = process.env.GEMINI_API_KEY;
+  const geminiKey = process.env.VERTEX_API_KEY || process.env.GEMINI_API_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
     throw new Error("Missing NEXT_PUBLIC_SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY in .env.local");
@@ -824,8 +893,15 @@ async function main() {
 
   const supabase = createClient(supabaseUrl, supabaseKey);
 
-  console.log("Loading Motus battles, Pedestal brackets, emcees, and judges...");
-  const { battles, placements, emcees, judges } = await loadMotusDataset(supabase);
+  console.log(`Loading "${args.orgSlug}" battles, tournament brackets, emcees, and judges...`);
+  const { orgName, battles, placements, emcees, judges } = await loadOrgDataset(
+    supabase,
+    args.orgSlug
+  );
+  const promptOptions: ExtractionPromptOptions = {
+    leagueName: orgName,
+    tournamentLabel: args.orgSlug === "kuwagagohan" ? "Nokturna" : "Pedestal",
+  };
   const expectedWinners = derivePedestalExpectedWinners(battles, placements);
   const judgeIndex = buildJudgeEntityIndex(emcees, judges);
 
@@ -844,7 +920,7 @@ async function main() {
   ).slice(0, 260);
 
   console.log(
-    `Loaded ${battles.length} Motus battles (${battles.filter((b) => b.youtubeId).length} with YouTube, ${expectedWinners.size} Pedestal ground-truth winners), ${emcees.length} emcees, ${judges.length} judges.`
+    `Loaded ${battles.length} ${orgName} battles (${battles.filter((b) => b.youtubeId).length} with YouTube, ${expectedWinners.size} bracket ground-truth winners), ${emcees.length} emcees, ${judges.length} judges.`
   );
 
   // Select target cohort
@@ -906,13 +982,18 @@ async function main() {
   // Extract missing battles from YouTube via Layer 1 + Layer 2
   const toExtract = args.skipExtract
     ? []
-    : cohort.filter(
-        (b) =>
-          Boolean(b.youtubeId) &&
-          !checkpoint.has(b.id) &&
-          (args.overwrite ||
-            (b.existingWinner.length === 0 && b.existingJudgmentsCount === 0))
-      );
+    : cohort.filter((b) => {
+        if (!b.youtubeId || checkpoint.has(b.id)) return false;
+        if (args.overwrite) return true;
+        if (args.fillMissingJudgments) {
+          if (b.existingJudgmentsCount > 0) return false;
+          if (b.existingWinner.length === 0) {
+            return !b.existingIsPromo && !b.existingIsTryout;
+          }
+          return (b.matchFormat || "").toLowerCase() !== "1v1_noshow";
+        }
+        return b.existingWinner.length === 0 && b.existingJudgmentsCount === 0;
+      });
 
   let totalTokensUsed = 0;
   let completedExtractCount = 0;
@@ -931,7 +1012,13 @@ async function main() {
           knownJudgeNames,
           judgeIndex,
           expectedWinners.get(battle.id) || null,
-          args.tallyOnly
+          args.tallyOnly,
+          args.videoOnly,
+          promptOptions,
+          {
+            fillMissingJudgments: args.fillMissingJudgments,
+            unjudgedAsPromo: args.unjudgedAsPromo,
+          }
         );
         checkpoint.set(battle.id, rec);
         appendCheckpoint(args.checkpointPath, rec);
@@ -943,6 +1030,8 @@ async function main() {
           pedestalExpected: expectedWinners.get(battle.id) || null,
           tallyOnly: args.tallyOnly,
           overwrite: args.overwrite,
+          fillMissingJudgments: args.fillMissingJudgments,
+          unjudgedAsPromo: args.unjudgedAsPromo,
         });
         const winnerDisplay =
           preview.battleType === "promo"
@@ -955,8 +1044,10 @@ async function main() {
         const tag =
           preview.action === "apply"
             ? preview.pedestalVerified
-              ? "OK+PEDESTAL"
-              : "OK"
+              ? "OK+BRACKET"
+              : preview.reasons.includes("fill_missing_judgments_only")
+                ? "OK+JUDGMENTS"
+                : "OK"
             : `REVIEW[${preview.reasons.join(",")}]`;
         console.log(
           `  [${completedExtractCount}/${toExtract.length}] ${battle.slug} (${battle.eventYear || "?"}) | ${rec.method} | ${tag} | ${winnerDisplay} | named=${preview.namedJudgesCount} unk=${preview.unknownJudgesCount} | tok=${rec.totalTokens}`
@@ -986,6 +1077,8 @@ async function main() {
       pedestalExpected: expectedWinners.get(b.id) || null,
       tallyOnly: args.tallyOnly,
       overwrite: args.overwrite,
+      fillMissingJudgments: args.fillMissingJudgments,
+      unjudgedAsPromo: args.unjudgedAsPromo,
     })
   );
 
@@ -1016,7 +1109,7 @@ async function main() {
     totalTokensThisRun: totalTokensUsed,
   };
 
-  console.log("\n=== MOTUS BACKFILL SUMMARY ===");
+  console.log(`\n=== ${args.orgSlug.toUpperCase()} BACKFILL SUMMARY ===`);
   console.log(JSON.stringify(summary, null, 2));
 
   if (args.pilot || cohort.length <= 30) {
@@ -1034,7 +1127,7 @@ async function main() {
         `• ${d.slug} (${b.eventYear || "?"}, ${b.matchFormat || "1v1"}${b.inTournament ? `, ${b.tournamentName} ${b.tournamentStage || ""}` : ""})`
       );
       console.log(
-        `    action=${d.action} | method=${d.method || "-"} | result=${winnerLabel}${d.tallyLabel ? ` [${d.tallyLabel}]` : ""} | judges=${d.judgments.length} (named=${d.namedJudgesCount}, unk=${d.unknownJudgesCount})${namedList.length ? ` [${namedList.join(", ")}]` : ""}${d.pedestalVerified ? " | PEDESTAL_OK" : ""}`
+        `    action=${d.action} | method=${d.method || "-"} | result=${winnerLabel}${d.tallyLabel ? ` [${d.tallyLabel}]` : ""} | judges=${d.judgments.length} (named=${d.namedJudgesCount}, unk=${d.unknownJudgesCount})${namedList.length ? ` [${namedList.join(", ")}]` : ""}${d.pedestalVerified ? " | BRACKET_OK" : ""}${d.reasons.includes("fill_missing_judgments_only") ? " | JUDGMENTS_ONLY" : ""}`
       );
       if (d.hostQuote) {
         console.log(`    quote: "${d.hostQuote.slice(0, 180)}"`);
@@ -1066,7 +1159,7 @@ async function main() {
   }
 
   // Apply to Supabase
-  console.log(`\nApplying ${applyQueue.length} validated Motus battle updates to Supabase...`);
+  console.log(`\nApplying ${applyQueue.length} validated ${orgName} battle updates to Supabase...`);
   const judgeMap = await ensureJudgesExist(supabase, applyQueue, judges);
 
   let battlesUpdated = 0;
@@ -1134,7 +1227,7 @@ async function main() {
   }
 
   console.log(
-    `\n[APPLIED] Updated ${battlesUpdated} Motus battles and inserted ${judgmentsInserted} battle_judgments rows.`
+    `\n[APPLIED] Updated ${battlesUpdated} ${orgName} battles and inserted ${judgmentsInserted} battle_judgments rows.`
   );
 }
 

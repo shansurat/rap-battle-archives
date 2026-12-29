@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import {
   DEFAULT_GEMINI_VISION_MODELS,
   GeminiServiceError,
+  buildVertexGenerateContentUrl,
+  buildVertexRequestBody,
   classifyGeminiError,
   generateGeminiContentWithRetry,
   resolveGeminiModels,
@@ -200,5 +202,124 @@ describe("generateGeminiContentWithRetry", () => {
       expect(gErr.attempts).toBe(6);
       expect(invokeModel).toHaveBeenCalledTimes(6);
     }
+  });
+
+  it("falls back to Vertex AI backup immediately on daily quota 429 or missing/invalid GEMINI_API_KEY", async () => {
+    const sleep = vi.fn(async () => {});
+    const invokeModel = vi
+      .fn()
+      .mockRejectedValue(
+        new Error(
+          "[429 Too Many Requests] Quota exceeded for metric: generate_content_free_tier_requests, requests per day"
+        )
+      );
+    const invokeVertexModel = vi.fn().mockResolvedValue('{"from":"vertex"}');
+
+    const res = await generateGeminiContentWithRetry({
+      contents: ["analyze poster", { inlineData: { mimeType: "image/jpeg", data: "abc" } }],
+      models: ["gemini-2.5-flash", "gemini-2.5-flash-lite"],
+      vertexModels: ["gemini-3.5-flash", "gemini-3.8-flash"],
+      vertexConfig: { apiKey: "AQ.test-key", projectId: "12345", location: "global" },
+      sleep,
+      invokeModel,
+      invokeVertexModel,
+    });
+
+    expect(res).toEqual({
+      text: '{"from":"vertex"}',
+      modelUsed: "gemini-3.5-flash",
+      attempts: 2,
+      fellBack: true,
+      provider: "vertex",
+    });
+    expect(invokeModel).toHaveBeenCalledTimes(1);
+    expect(invokeVertexModel).toHaveBeenCalledTimes(1);
+    expect(sleep).not.toHaveBeenCalled();
+
+    // Missing/invalid GEMINI_API_KEY also jumps immediately to Vertex backup
+    invokeModel.mockClear();
+    invokeModel.mockRejectedValue(new Error("GEMINI_API_KEY is not configured."));
+    const resNoKey = await generateGeminiContentWithRetry({
+      contents: "hello",
+      models: ["gemini-2.5-flash"],
+      vertexModels: ["gemini-3.5-flash"],
+      vertexConfig: { apiKey: "AQ.test-key", location: "global" },
+      sleep,
+      invokeModel,
+      invokeVertexModel,
+    });
+    expect(resNoKey.provider).toBe("vertex");
+    expect(invokeModel).toHaveBeenCalledTimes(1);
+  });
+
+  it("falls back to Vertex AI after primary Gemini chain exhausts 503 retries, and formats Vertex URL/payload cleanly", async () => {
+    const sleep = vi.fn(async () => {});
+    const invokeModel = vi
+      .fn()
+      .mockRejectedValue(new Error("[503 Service Unavailable] overloaded"));
+    const invokeVertexModel = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("[404 Not Found] model unavailable"))
+      .mockResolvedValueOnce('{"ok":true}');
+
+    const res = await generateGeminiContentWithRetry({
+      contents: "chapter prompt",
+      models: ["gemini-2.5-flash"],
+      primaryMaxAttempts: 2,
+      vertexModels: ["gemini-3.5-flash", "gemini-3.8-flash"],
+      vertexConfig: { apiKey: "AQ.test-key", projectId: "999", location: "global" },
+      sleep,
+      invokeModel,
+      invokeVertexModel,
+    });
+
+    expect(res).toEqual({
+      text: '{"ok":true}',
+      modelUsed: "gemini-3.8-flash",
+      attempts: 4,
+      fellBack: true,
+      provider: "vertex",
+    });
+
+    expect(
+      buildVertexGenerateContentUrl("gemini-3.5-flash", {
+        apiKey: "AQ.secret",
+        projectId: "999",
+        location: "global",
+      })
+    ).toBe(
+      "https://aiplatform.googleapis.com/v1/projects/999/locations/global/publishers/google/models/gemini-3.5-flash:generateContent?key=AQ.secret"
+    );
+
+    expect(
+      buildVertexRequestBody(["hi", { text: "there" }], { temperature: 0 })
+    ).toEqual({
+      contents: [{ role: "user", parts: [{ text: "hi" }, { text: "there" }] }],
+      generationConfig: { temperature: 0 },
+    });
+  });
+
+  it("does not fall back to Vertex AI on non-retryable 400 bad_request errors", async () => {
+    const sleep = vi.fn(async () => {});
+    const invokeModel = vi
+      .fn()
+      .mockRejectedValue(new Error("[400 Bad Request] INVALID_ARGUMENT"));
+    const invokeVertexModel = vi.fn().mockResolvedValue('{"should":"not run"}');
+
+    await expect(
+      generateGeminiContentWithRetry({
+        contents: "bad",
+        models: ["gemini-2.5-flash"],
+        vertexConfig: { apiKey: "AQ.test-key", location: "global" },
+        sleep,
+        invokeModel,
+        invokeVertexModel,
+      })
+    ).rejects.toMatchObject({
+      code: "bad_request",
+      status: 400,
+    });
+
+    expect(invokeVertexModel).not.toHaveBeenCalled();
   });
 });

@@ -493,4 +493,79 @@ describe("Motus results backfill core logic", () => {
     const pilot = selectPilotBattles([makeBattle(), rumble], new Map(), 2);
     expect(pilot).toHaveLength(2);
   });
+
+  it("supports league prompt customization, fillMissingJudgments reconciliation, and unjudgedAsPromo", () => {
+    const prompt = buildMotusExtractionPrompt(
+      makeBattle({ inTournament: true, tournamentName: "Nokturna 2026" }),
+      ["BLZR"],
+      "youtube_video",
+      undefined,
+      { leagueName: "Kuwagagohan Battle League", tournamentLabel: "Nokturna" }
+    );
+    expect(prompt).toContain("Kuwagagohan Battle League");
+    expect(prompt).toContain("Nokturna 2026");
+    expect(prompt).toContain("the event host");
+
+    // Kuwagagohan stopword check
+    expect(matchJudgeNameStrict("Kuwagagohan", new Set(), judgeIndex)).toBeNull();
+    expect(matchJudgeNameStrict("Nokturna", new Set(), judgeIndex)).toBeNull();
+
+    // fillMissingJudgments: matching existing winner -> inserts judgments ONLY without overwriting winner/flags
+    const prefilled = makeBattle({ existingWinner: ["b"], existingJudgmentsCount: 0 });
+    const matchPlan = validateAndPlanBattleResult(prefilled, makeRecord({}), {
+      judgeIndex,
+      fillMissingJudgments: true,
+    });
+    expect(matchPlan.action).toBe("apply");
+    expect(matchPlan.nextWinner).toBeNull();
+    expect(matchPlan.nextIsPromo).toBeNull();
+    expect(matchPlan.nextIsTryout).toBeNull();
+    expect(matchPlan.judgments).toHaveLength(5);
+    expect(matchPlan.reasons).toContain("fill_missing_judgments_only");
+
+    // fillMissingJudgments: conflict with existing DB winner -> quarantined!
+    const conflicting = makeBattle({ existingWinner: ["a"], existingJudgmentsCount: 0 });
+    const conflictPlan = validateAndPlanBattleResult(conflicting, makeRecord({}), {
+      judgeIndex,
+      fillMissingJudgments: true,
+    });
+    expect(conflictPlan.action).toBe("needs_review");
+    expect(conflictPlan.reasons[0]).toContain("existing_winner_conflict");
+
+    // fillMissingJudgments: skips already-flagged promo without winner and 1v1_noshow with winner
+    expect(
+      validateAndPlanBattleResult(
+        makeBattle({ existingIsPromo: true, existingWinner: [] }),
+        makeRecord({}),
+        { judgeIndex, fillMissingJudgments: true }
+      ).action
+    ).toBe("skip_already_filled");
+    expect(
+      validateAndPlanBattleResult(
+        makeBattle({ matchFormat: "1v1_noshow", existingWinner: ["a"] }),
+        makeRecord({}),
+        { judgeIndex, fillMissingJudgments: true }
+      ).action
+    ).toBe("skip_already_filled");
+
+    // unjudgedAsPromo: manual_override unjudged maps to is_promo=true, winner=[]
+    const unjudgedPromo = validateAndPlanBattleResult(
+      makeBattle(),
+      makeRecord(
+        {
+          battle_type: "unjudged",
+          winner_side: null,
+          winner_name: null,
+          announced_tally: null,
+          tally_by_side: null,
+          host_quote: "No judge announcement",
+        },
+        "manual_override"
+      ),
+      { judgeIndex, unjudgedAsPromo: true }
+    );
+    expect(unjudgedPromo.action).toBe("apply");
+    expect(unjudgedPromo.nextWinner).toEqual([]);
+    expect(unjudgedPromo.nextIsPromo).toBe(true);
+  });
 });
