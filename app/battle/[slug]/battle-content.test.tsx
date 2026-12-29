@@ -231,8 +231,13 @@ const sampleJudges: BattleJudgeVoteItem[] = [
     votedForTeam: "1",
     sortOrder: 0,
     isEmcee: true,
+    isAnonymous: false,
     foughtCount: 15,
     judgedCount: 40,
+    judgedOrdinal: 24,
+    decidedJudgedCount: 38,
+    majorityRate: 84,
+    foughtCompetitors: ["GL"],
   },
   {
     id: "j-2",
@@ -244,8 +249,13 @@ const sampleJudges: BattleJudgeVoteItem[] = [
     votedForTeam: "1",
     sortOrder: 1,
     isEmcee: true,
+    isAnonymous: false,
     foughtCount: 14,
     judgedCount: 35,
+    judgedOrdinal: 1,
+    decidedJudgedCount: 32,
+    majorityRate: 81,
+    foughtCompetitors: [],
   },
   {
     id: "j-3",
@@ -257,8 +267,13 @@ const sampleJudges: BattleJudgeVoteItem[] = [
     votedForTeam: "2",
     sortOrder: 2,
     isEmcee: true,
+    isAnonymous: false,
     foughtCount: 18,
     judgedCount: 25,
+    judgedOrdinal: 12,
+    decidedJudgedCount: 22,
+    majorityRate: 77,
+    foughtCompetitors: [],
   },
 ];
 
@@ -956,5 +971,100 @@ describe("BattleContent", () => {
     expect(
       within(overview).queryByTestId("emcee-winner-badge")
     ).not.toBeInTheDocument();
+
+    // Verdict winner name applies MatchupText muted thin "/" styling for 2v2 teams
+    const verdict = within(overview).getByTestId("battle-verdict-section");
+    const winnerName = within(verdict).getByTestId("verdict-winner-name");
+    const slashSpan = Array.from(winnerName.querySelectorAll("span")).find(
+      (el) => el.textContent === "/"
+    );
+    expect(slashSpan).toBeTruthy();
+    expect(slashSpan!.className).toContain("font-light");
+  });
+
+  it("renders flattened Verdict judge rows with slash headers, Nth Judged superscripts, Dissent cue, static avatars, and Pulso HoverCard", () => {
+    vi.useFakeTimers();
+    try {
+      const duoTeamA: BattleParticipantItem[] = [
+        teamA[0],
+        {
+          ...teamA[0],
+          id: "p-1b",
+          emceeId: "em-p2",
+          stageName: "Plaridhel",
+          displayName: "Plaridhel",
+          slug: "plaridhel",
+        },
+      ];
+
+      render(
+        <BattleContent
+          data={makePayload({
+            matchFormat: "2v2",
+            teams: [duoTeamA, teamB],
+            winner: ["1"],
+          })}
+        />
+      );
+
+      const overview = screen.getAllByTestId("battle-overview-tab")[0];
+      const verdict = within(overview).getByTestId("battle-verdict-section");
+
+      // Scoreline is clean (no redundant decision label or ambiguous combined-judged stat)
+      expect(
+        within(verdict).getByTestId("verdict-scoreline")
+      ).toHaveTextContent(/^2-1$/);
+      expect(
+        within(verdict).queryByTestId("verdict-panel-experience")
+      ).not.toBeInTheDocument();
+
+      // Team vote header applies muted thin "/" styling
+      const teamHeaders = within(verdict).getAllByTestId("verdict-team-header");
+      const headerSlash = Array.from(
+        teamHeaders[0].querySelectorAll("span")
+      ).find((el) => el.textContent === "/");
+      expect(headerSlash).toBeTruthy();
+      expect(headerSlash!.className).toContain("font-light");
+
+      // Flush judge rows show superscript Nth Judged, Judging Debut, stage connection, and Dissent on minority vote
+      const judgeRows = within(verdict).getAllByTestId("verdict-judge-row");
+      expect(judgeRows).toHaveLength(3);
+      expect(judgeRows[0]).toHaveTextContent("24th Judged");
+      expect(judgeRows[0].querySelector("sup")).toHaveTextContent("th");
+      expect(judgeRows[0]).toHaveTextContent("Fought GL");
+      expect(judgeRows[0]).toHaveTextContent("84% maj");
+      expect(judgeRows[1]).toHaveTextContent("Judging Debut");
+      expect(
+        within(judgeRows[2]).getByTestId("verdict-judge-dissent")
+      ).toHaveTextContent("Dissent");
+
+      // Judge avatar is calm and static (no hover border)
+      const judgeAvatars = within(verdict).getAllByTestId(
+        "verdict-judge-avatar"
+      );
+      expect(judgeAvatars[0].className).not.toContain("hover:border");
+
+      // Hovering a judge row opens the centered Pulso HoverCard
+      fireEvent.pointerEnter(judgeRows[0], { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      const judgeHover = screen.getByTestId("verdict-judge-hover-card");
+      expect(
+        within(judgeHover).getByTestId("verdict-judge-hover-caret")
+      ).toBeInTheDocument();
+      expect(judgeHover).toHaveTextContent("24th Judged");
+      expect(judgeHover).toHaveTextContent("40 career judged");
+      expect(judgeHover).toHaveTextContent("84%");
+      expect(
+        within(judgeHover).getByTestId("hover-judge-connection")
+      ).toHaveTextContent("Battled GL");
+      expect(
+        within(judgeHover).getByTestId("hover-judge-profile-link")
+      ).toHaveAttribute("href", "/emcee/loonie");
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

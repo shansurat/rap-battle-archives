@@ -762,15 +762,39 @@ async function fetchBattlePageDataUncached(
     judgeEmceeIds.length > 0
       ? supabase
           .from("battle_participants")
-          .select("emcee_id")
+          .select("emcee_id, battle:battle_id(id, status, is_tryout)")
           .in("emcee_id", judgeEmceeIds)
-      : Promise.resolve({ data: [] as Array<{ emcee_id?: string | null }> }),
+      : Promise.resolve({ data: [] as unknown[] }),
     judgeIds.length > 0
-      ? supabase
-          .from("battle_judgments")
-          .select("judge_id")
-          .in("judge_id", judgeIds)
-      : Promise.resolve({ data: [] as Array<{ judge_id?: string | null }> }),
+      ? Promise.all(
+          judgeIds.map((jid) =>
+            supabase
+              .from("battle_judgments")
+              .select(
+                `
+                judge_id,
+                voted_for_team,
+                battle:battle_id(
+                  id,
+                  status,
+                  winner,
+                  is_promo,
+                  is_tryout,
+                  created_at,
+                  event:event_id(
+                    date,
+                    year,
+                    parent_event:parent_event_id(date, year)
+                  )
+                )
+                `
+              )
+              .eq("judge_id", jid)
+          )
+        ).then((results) => ({
+          data: results.flatMap((r) => r.data || []) as unknown[],
+        }))
+      : Promise.resolve({ data: [] as unknown[] }),
     rawEvent?.id
       ? supabase
           .from("battles")
@@ -1458,26 +1482,190 @@ async function fetchBattlePageDataUncached(
     }
   }
 
-  // 6. Judges & server-computed judge stats
-  const judgeFoughtCounts = new Map<string, number>();
+  // 6. Judges & server-computed judge stats (ordinal as of this battle, consensus, & competitor connections)
+  const judgeFoughtBattleSets = new Map<string, Set<string>>();
   for (const row of (judgeFoughtRes.data || []) as Array<{
     emcee_id?: string | null;
+    battle?:
+      | { id?: string | null; status?: string | null; is_tryout?: boolean | null }
+      | Array<{
+          id?: string | null;
+          status?: string | null;
+          is_tryout?: boolean | null;
+        }>
+      | null;
   }>) {
     if (!row.emcee_id) continue;
-    judgeFoughtCounts.set(
-      row.emcee_id,
-      (judgeFoughtCounts.get(row.emcee_id) || 0) + 1
-    );
+    const b = unwrapSingle(row.battle);
+    if (!b?.id || b.status !== "published" || b.is_tryout) continue;
+    let set = judgeFoughtBattleSets.get(row.emcee_id);
+    if (!set) {
+      set = new Set<string>();
+      judgeFoughtBattleSets.set(row.emcee_id, set);
+    }
+    set.add(b.id);
   }
-  const judgeJudgedCounts = new Map<string, number>();
+
+  interface JudgeAggStats {
+    seenBattles: Set<string>;
+    judgedCount: number;
+    judgedOrdinal: number;
+    decidedJudgedCount: number;
+    majorityCount: number;
+  }
+  const judgeStatsById = new Map<string, JudgeAggStats>();
   for (const row of (judgeJudgedRes.data || []) as Array<{
     judge_id?: string | null;
+    voted_for_team?: string | null;
+    battle?:
+      | {
+          id?: string | null;
+          status?: string | null;
+          winner?: string[] | string | null;
+          is_promo?: boolean | null;
+          is_tryout?: boolean | null;
+          created_at?: string | null;
+          event?:
+            | {
+                date?: string | null;
+                year?: number | null;
+                parent_event?:
+                  | { date?: string | null; year?: number | null }
+                  | Array<{ date?: string | null; year?: number | null }>
+                  | null;
+              }
+            | Array<{
+                date?: string | null;
+                year?: number | null;
+                parent_event?:
+                  | { date?: string | null; year?: number | null }
+                  | Array<{ date?: string | null; year?: number | null }>
+                  | null;
+              }>
+            | null;
+        }
+      | Array<{
+          id?: string | null;
+          status?: string | null;
+          winner?: string[] | string | null;
+          is_promo?: boolean | null;
+          is_tryout?: boolean | null;
+          created_at?: string | null;
+          event?:
+            | {
+                date?: string | null;
+                year?: number | null;
+                parent_event?:
+                  | { date?: string | null; year?: number | null }
+                  | Array<{ date?: string | null; year?: number | null }>
+                  | null;
+              }
+            | Array<{
+                date?: string | null;
+                year?: number | null;
+                parent_event?:
+                  | { date?: string | null; year?: number | null }
+                  | Array<{ date?: string | null; year?: number | null }>
+                  | null;
+              }>
+            | null;
+        }>
+      | null;
   }>) {
     if (!row.judge_id) continue;
-    judgeJudgedCounts.set(
-      row.judge_id,
-      (judgeJudgedCounts.get(row.judge_id) || 0) + 1
-    );
+    const b = unwrapSingle(row.battle);
+    if (!b?.id || b.status !== "published" || b.is_tryout) continue;
+
+    let agg = judgeStatsById.get(row.judge_id);
+    if (!agg) {
+      agg = {
+        seenBattles: new Set<string>(),
+        judgedCount: 0,
+        judgedOrdinal: 0,
+        decidedJudgedCount: 0,
+        majorityCount: 0,
+      };
+      judgeStatsById.set(row.judge_id, agg);
+    }
+    if (agg.seenBattles.has(b.id)) continue;
+    agg.seenBattles.add(b.id);
+    agg.judgedCount += 1;
+
+    const bEv = unwrapSingle(b.event);
+    const bParent = unwrapSingle(bEv?.parent_event);
+    const bDateRaw = bEv?.date || bParent?.date || null;
+    const bYear = bEv?.year ?? bParent?.year ?? null;
+    const bMs =
+      parseUtcDateMs(bDateRaw) ||
+      (bYear ? Date.UTC(bYear, 0, 1) : 0) ||
+      parseUtcDateMs(b.created_at);
+
+    const isCurrentBattle = b.id === raw.id;
+    const isOnOrBefore =
+      isCurrentBattle || (currentSortMs > 0 && bMs > 0 && bMs <= currentSortMs);
+    if (isOnOrBefore) {
+      agg.judgedOrdinal += 1;
+    }
+
+    // Majority consensus calculation (decided non-promo battles with an explicit team vote)
+    const vote = (row.voted_for_team || "").trim();
+    const voteLower = vote.toLowerCase();
+    if (
+      !b.is_promo &&
+      vote &&
+      voteLower !== "unjudged" &&
+      voteLower !== "draw" &&
+      voteLower !== "tie"
+    ) {
+      const wTokens = normalizeWinnerArray(b.winner);
+      const wLower = wTokens.map((w) => w.toLowerCase());
+      const hasValidWinner =
+        wTokens.length > 0 &&
+        !wLower.includes("unjudged") &&
+        !wLower.some(
+          (w) => w === "draw" || w === "tie" || w === "no show" || w === "no-show"
+        );
+      if (hasValidWinner) {
+        agg.decidedJudgedCount += 1;
+        if (wTokens.includes(vote)) {
+          agg.majorityCount += 1;
+        }
+      }
+    }
+  }
+
+  // Detect in-memory if any judge previously battled one of the emcees on stage
+  const participantDisplayByEmceeId = new Map<string, string>();
+  const participantOrder: string[] = [];
+  for (const p of participants) {
+    if (p.emceeId && !p.isUnofficial && !participantDisplayByEmceeId.has(p.emceeId)) {
+      participantDisplayByEmceeId.set(p.emceeId, p.displayName);
+      participantOrder.push(p.emceeId);
+    }
+  }
+  const judgeEmceeIdSet = new Set(judgeEmceeIds);
+  const foughtCompetitorsByJudgeEmcee = new Map<string, Set<string>>();
+  for (const row of historyRows) {
+    if (!row.emcee_id || !participantDisplayByEmceeId.has(row.emcee_id)) continue;
+    const b = unwrapSingle(row.battle) as Exclude<
+      RawHistoryParticipantRow["battle"],
+      Array<unknown> | null | undefined
+    > | null;
+    if (!b?.id || b.status !== "published" || b.is_tryout) continue;
+    for (const bp of unwrapArray(b.battle_participants)) {
+      if (bp.is_unofficial || !bp.emcee_id) continue;
+      if (!judgeEmceeIdSet.has(bp.emcee_id)) continue;
+      if (bp.emcee_id === row.emcee_id) continue;
+      if (row.team_side && bp.team_side && bp.team_side === row.team_side) {
+        continue;
+      }
+      let set = foughtCompetitorsByJudgeEmcee.get(bp.emcee_id);
+      if (!set) {
+        set = new Set<string>();
+        foughtCompetitorsByJudgeEmcee.set(bp.emcee_id, set);
+      }
+      set.add(row.emcee_id);
+    }
   }
 
   const judges: BattleJudgeVoteItem[] = rawJudgments
@@ -1490,11 +1678,28 @@ async function fetchBattlePageDataUncached(
         emcee?.stage_name?.trim() ||
         judge.guest_name?.trim() ||
         "Official Judge";
+      const isAnonymous =
+        !emceeId && /^(unknown|crowd|tba|n\/a|official judge)$/i.test(name);
       const avatarUrl =
         resolveImageUrl(unwrapSingle(emcee?.avatar)) ||
         judge.guest_image_url?.trim() ||
         null;
       const judgeId = judge.id || `judge-${idx}`;
+      const agg = judgeStatsById.get(judgeId);
+      const decidedJudgedCount = !isAnonymous && agg ? agg.decidedJudgedCount : 0;
+      const majorityRate =
+        !isAnonymous && agg && decidedJudgedCount >= 5
+          ? Math.round((agg.majorityCount / decidedJudgedCount) * 100)
+          : null;
+      const foughtSet =
+        !isAnonymous && emceeId
+          ? foughtCompetitorsByJudgeEmcee.get(emceeId)
+          : undefined;
+      const foughtCompetitors = foughtSet
+        ? participantOrder
+            .filter((pid) => foughtSet.has(pid))
+            .map((pid) => participantDisplayByEmceeId.get(pid)!)
+        : [];
 
       return {
         id: j.id || `jdg-${idx}`,
@@ -1506,8 +1711,19 @@ async function fetchBattlePageDataUncached(
         votedForTeam: j.voted_for_team?.trim() || null,
         sortOrder: typeof j.sort_order === "number" ? j.sort_order : idx,
         isEmcee: Boolean(emceeId),
-        foughtCount: emceeId ? judgeFoughtCounts.get(emceeId) || 0 : 0,
-        judgedCount: judgeJudgedCounts.get(judgeId) || 0,
+        isAnonymous,
+        foughtCount:
+          !isAnonymous && emceeId
+            ? judgeFoughtBattleSets.get(emceeId)?.size || 0
+            : 0,
+        judgedCount: !isAnonymous && agg ? agg.judgedCount : 0,
+        judgedOrdinal:
+          !isAnonymous && agg && agg.judgedOrdinal > 0
+            ? agg.judgedOrdinal
+            : null,
+        decidedJudgedCount,
+        majorityRate,
+        foughtCompetitors,
       };
     })
     .filter((j): j is BattleJudgeVoteItem => j !== null)
@@ -1952,7 +2168,7 @@ async function fetchBattlePageDataUncached(
 
 const getCachedBattlePageData = unstable_cache(
   async (slug: string) => fetchBattlePageDataUncached(slug),
-  ["battle-detail-page-v2"],
+  ["battle-detail-page-v3"],
   {
     revalidate: 3600,
     tags: ["battles", "events", "emcees", "tournaments", "judges"],

@@ -77,8 +77,13 @@ function makeJudge(
     votedForTeam: "1",
     sortOrder: 0,
     isEmcee: true,
+    isAnonymous: false,
     foughtCount: 15,
     judgedCount: 40,
+    judgedOrdinal: 24,
+    decidedJudgedCount: 38,
+    majorityRate: 84,
+    foughtCompetitors: [],
     ...overrides,
   };
 }

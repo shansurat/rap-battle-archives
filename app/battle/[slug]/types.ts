@@ -169,8 +169,13 @@ export interface BattleJudgeVoteItem {
   votedForTeam: string | null;
   sortOrder: number;
   isEmcee: boolean;
+  isAnonymous: boolean;
   foughtCount: number;
   judgedCount: number;
+  judgedOrdinal: number | null;
+  decidedJudgedCount: number;
+  majorityRate: number | null;
+  foughtCompetitors: string[];
 }
 
 export interface BattleChapterItem {

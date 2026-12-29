@@ -11,13 +11,11 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
-  Gavel,
   History,
   MapPin,
   Mic2,
   Play,
   Shield,
-  SquareUser,
   Swords,
   Trophy,
 } from "@/components/ui/icons";
@@ -25,8 +23,9 @@ import { FallbackAvatar, formatViews } from "@/app/battles/cards/battle-card-sha
 import { MatchupText } from "@/app/emcee/[slug]/components/MatchupText";
 import { cn, formatDate, formatMatchFormat } from "@/lib/utils";
 import { isTournamentFinalsStage } from "../stats";
-import type { BattleDetailModel, BattleJudgeVoteItem } from "../types";
+import type { BattleDetailModel } from "../types";
 import { MatchupEmceeCard } from "./MatchupEmceeCard";
+import { VerdictJudgeRow } from "./VerdictJudgeRow";
 
 interface OverviewTabProps {
   battle: BattleDetailModel;
@@ -48,73 +47,6 @@ function getChapterTypeBadge(type: string | null): string {
     default:
       return "CH";
   }
-}
-
-function JudgeCard({ judge }: { judge: BattleJudgeVoteItem }) {
-  const inner = (
-    <>
-      <div className="relative w-10 h-10 rounded-none overflow-hidden shrink-0 bg-neutral-950 border border-border/60 group-hover:border-foreground/40 transition-colors flex items-center justify-center">
-        {judge.avatarUrl ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={judge.avatarUrl}
-            alt={judge.name}
-            className="w-full h-full object-cover grayscale-[0.25] group-hover:grayscale-0 transition-all duration-200"
-          />
-        ) : (
-          <SquareUser
-            aria-hidden="true"
-            className="w-4 h-4 text-muted-foreground/70"
-          />
-        )}
-      </div>
-
-      <div className="min-w-0 flex-1">
-        <span className="block text-xs font-bold text-foreground group-hover:text-white truncate">
-          {judge.name}
-        </span>
-        {(judge.foughtCount > 0 || judge.judgedCount > 0) && (
-          <div className="flex items-center gap-2 text-[10px] font-mono text-muted-foreground/75 mt-0.5 tabular-nums">
-            {judge.isEmcee && judge.foughtCount > 0 && (
-              <span
-                className="inline-flex items-center gap-1"
-                title={`${judge.foughtCount} battles fought`}
-              >
-                <Swords aria-hidden="true" className="w-2.5 h-2.5" />
-                {judge.foughtCount}
-              </span>
-            )}
-            {judge.judgedCount > 0 && (
-              <span
-                className="inline-flex items-center gap-1"
-                title={`${judge.judgedCount} battles judged`}
-              >
-                <Gavel aria-hidden="true" className="w-2.5 h-2.5" />
-                {judge.judgedCount}
-              </span>
-            )}
-          </div>
-        )}
-      </div>
-    </>
-  );
-
-  if (judge.slug) {
-    return (
-      <Link
-        href={`/emcee/${judge.slug}`}
-        className="group bg-card/50 hover:bg-card px-3 py-2 flex items-center gap-2.5 transition-colors min-w-0"
-      >
-        {inner}
-      </Link>
-    );
-  }
-
-  return (
-    <div className="bg-card/50 px-3 py-2 flex items-center gap-2.5 min-w-0">
-      {inner}
-    </div>
-  );
 }
 
 export function OverviewTab({
@@ -783,8 +715,14 @@ export function OverviewTab({
 
                 <div className="flex items-center gap-3 shrink-0 text-[11px] font-mono tabular-nums">
                   {showResults && meeting.winnerLabel && (
-                    <span className="text-emerald-400/90 font-semibold truncate max-w-[130px]">
-                      {meeting.isDraw ? "Draw" : `${meeting.winnerLabel} won`}
+                    <span className="text-emerald-400/90 font-semibold truncate max-w-[160px]">
+                      {meeting.isDraw ? (
+                        "Draw"
+                      ) : (
+                        <>
+                          <MatchupText text={meeting.winnerLabel} /> won
+                        </>
+                      )}
                     </span>
                   )}
                   <span className="text-muted-foreground">
@@ -865,26 +803,26 @@ export function OverviewTab({
             </button>
           </div>
         ) : decision.isDecided ? (
-          <div className="border border-border/50 bg-card/40 rounded-none overflow-hidden">
+          <div className="border border-border/50 bg-card/30 rounded-none overflow-hidden">
             <div
               className={cn(
                 "grid grid-cols-1 divide-y md:divide-y-0 md:divide-x divide-border/40",
                 battle.judges.length > 0 ? "md:grid-cols-12" : "md:grid-cols-1"
               )}
             >
-              {/* Left: Winner / Verdict Summary Card */}
+              {/* Left: Winner / Verdict Summary */}
               <div
                 className={cn(
-                  "p-6 flex flex-col justify-center items-center text-center bg-card/50",
+                  "p-6 flex flex-col justify-center items-center text-center bg-card/40",
                   battle.judges.length > 0 ? "md:col-span-5" : "md:col-span-1"
                 )}
               >
                 {winningMembers.length > 0 ? (
-                  <div className="flex justify-center -space-x-2.5 mb-4 relative">
+                  <div className="flex justify-center -space-x-2 mb-4">
                     {winningMembers.map((p, idx) => (
                       <div
                         key={p.id}
-                        className="relative w-16 h-16 rounded-none overflow-hidden bg-neutral-950 border border-border shrink-0"
+                        className="relative w-16 h-16 rounded-none overflow-hidden bg-neutral-950 border border-border/60 shrink-0"
                         style={{ zIndex: winningMembers.length - idx }}
                       >
                         {p.avatarUrl ? (
@@ -903,13 +841,6 @@ export function OverviewTab({
                         )}
                       </div>
                     ))}
-                    <div className="absolute -bottom-1.5 -right-1.5 bg-background border border-amber-500/40 p-1 rounded-none z-20">
-                      <Trophy
-                        solid
-                        aria-hidden="true"
-                        className="w-3.5 h-3.5 text-amber-400"
-                      />
-                    </div>
                   </div>
                 ) : (
                   <Trophy
@@ -930,18 +861,24 @@ export function OverviewTab({
                   data-testid="verdict-winner-name"
                   className="text-2xl sm:text-3xl font-black tracking-tighter text-foreground leading-tight"
                 >
-                  {decision.winnerLabel || decision.badgeLabel}
+                  <MatchupText
+                    text={decision.winnerLabel || decision.badgeLabel}
+                  />
                 </div>
 
                 {decision.scoreLabel && (
                   <div
                     data-testid="verdict-scoreline"
-                    className="mt-2 inline-flex items-center gap-2 font-mono text-sm font-bold text-emerald-400 tabular-nums"
+                    className={cn(
+                      "mt-2 font-mono text-base font-black tabular-nums",
+                      decision.kind === "close-1-vote"
+                        ? "text-amber-400"
+                        : decision.kind === "draw"
+                          ? "text-sky-300"
+                          : "text-emerald-400"
+                    )}
                   >
-                    <span>{decision.scoreLabel}</span>
-                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground font-sans font-bold">
-                      · {decision.badgeLabel}
-                    </span>
+                    {decision.scoreLabel}
                   </div>
                 )}
 
@@ -962,9 +899,9 @@ export function OverviewTab({
                 )}
               </div>
 
-              {/* Right: Vote Margin Bar + Judges Panel Breakdown */}
+              {/* Right: Vote Margin Bar + Flattened Flush Judge Rows */}
               {battle.judges.length > 0 && (
-                <div className="md:col-span-7 p-5 flex flex-col gap-5 bg-card/20 min-w-0">
+                <div className="md:col-span-7 p-5 flex flex-col gap-5 bg-card/15 min-w-0">
                   {/* Horizontal Vote Margin Split Bar */}
                   {decision.totalVotes > 0 && (
                     <div
@@ -982,7 +919,7 @@ export function OverviewTab({
                           </span>
                         )}
                       </div>
-                      <div className="w-full h-2 bg-neutral-900 border border-border/40 rounded-none overflow-hidden flex">
+                      <div className="w-full h-1.5 bg-neutral-900 rounded-none overflow-hidden flex">
                         {decision.teamBreakdowns.map((tb) =>
                           tb.votes > 0 ? (
                             <div
@@ -1013,44 +950,65 @@ export function OverviewTab({
                     </div>
                   )}
 
-                  {/* Grouped Judges List */}
+                  {/* Flush Grouped Judges List (zero nested boxes, zero orphan cells) */}
                   <div className="flex flex-col gap-4">
-                    {decision.teamBreakdowns.map((tb) => (
-                      <div key={tb.teamSide} className="flex flex-col gap-2">
-                        <div className="flex items-baseline justify-between gap-2 text-xs">
-                          <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                            <span className="text-foreground font-mono text-xs mr-1">
-                              {tb.votes}
+                    {decision.teamBreakdowns.map((tb) => {
+                      const isDissentGroup =
+                        !tb.isWinningSide &&
+                        decision.winnerTeamSides.length > 0 &&
+                        tb.votes > 0;
+
+                      return (
+                        <div
+                          key={tb.teamSide}
+                          className={cn(
+                            "flex flex-col",
+                            tb.judges.length === 0 &&
+                              "border-t border-border/30 pt-3"
+                          )}
+                        >
+                          <div
+                            data-testid="verdict-team-header"
+                            className="flex items-baseline justify-between gap-2 pb-2"
+                          >
+                            <span className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground min-w-0 truncate">
+                              <span className="text-foreground font-mono text-xs mr-1 tabular-nums">
+                                {tb.votes}
+                              </span>
+                              voted for{" "}
+                              <span className="text-foreground normal-case font-bold tracking-tight ml-0.5">
+                                <MatchupText text={tb.teamLabel} />
+                              </span>
                             </span>
-                            voted for{" "}
-                            <span className="text-foreground normal-case font-bold tracking-tight ml-0.5">
-                              {tb.teamLabel}
-                            </span>
-                          </span>
-                          {tb.votes > 0 && (
-                            <span className="text-[10px] font-mono text-muted-foreground/70 tabular-nums">
-                              {tb.pct}%
-                            </span>
+                            {tb.votes > 0 && (
+                              <span className="text-[10px] font-mono text-muted-foreground/70 tabular-nums shrink-0">
+                                {tb.pct}%
+                              </span>
+                            )}
+                          </div>
+
+                          {tb.judges.length > 0 && (
+                            <div className="border-t border-border/35 divide-y divide-border/30">
+                              {tb.judges.map((j) => (
+                                <VerdictJudgeRow
+                                  key={j.id}
+                                  judge={j}
+                                  isDissent={isDissentGroup}
+                                />
+                              ))}
+                            </div>
                           )}
                         </div>
-
-                        {tb.judges.length > 0 && (
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-border/40 border border-border/40 rounded-none overflow-hidden">
-                            {tb.judges.map((j) => (
-                              <JudgeCard key={j.id} judge={j} />
-                            ))}
-                          </div>
-                        )}
-                      </div>
-                    ))}
+                      );
+                    })}
 
                     {decision.drawJudges.length > 0 && (
                       <div
                         data-testid="verdict-draw-judges"
-                        className="flex flex-col gap-2"
+                        className="flex flex-col"
                       >
-                        <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
-                          <span className="text-sky-300 font-mono text-xs mr-1">
+                        <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground pb-2">
+                          <span className="text-sky-300 font-mono text-xs mr-1 tabular-nums">
                             {decision.drawJudges.length}
                           </span>
                           voted{" "}
@@ -1058,9 +1016,9 @@ export function OverviewTab({
                             Draw / Tie
                           </span>
                         </div>
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-px bg-border/40 border border-border/40 rounded-none overflow-hidden">
+                        <div className="border-t border-border/35 divide-y divide-border/30">
                           {decision.drawJudges.map((j) => (
-                            <JudgeCard key={j.id} judge={j} />
+                            <VerdictJudgeRow key={j.id} judge={j} />
                           ))}
                         </div>
                       </div>
