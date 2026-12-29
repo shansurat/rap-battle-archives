@@ -1,6 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
+import {
+  DETAIL_MAIN_NO_BACKDROP_CLASS,
+  DETAIL_MAIN_OFFSET_CLASS,
+  DetailEyebrowOrganizers,
+  DetailHeroHeader,
+} from "@/components/detail";
 import { cn } from "@/lib/utils";
 import { EmceeBackdrop } from "./components/EmceeBackdrop";
 import {
@@ -199,6 +205,47 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
     </>
   );
 
+  const primaryLeague = useMemo(() => {
+    const topLeague = stats.leagueBreakdown[0];
+    if (topLeague) {
+      return {
+        id: topLeague.organizationId,
+        name: topLeague.name,
+        slug: topLeague.slug,
+        logoUrl: topLeague.logoUrl,
+      };
+    }
+    const firstAffil = profile.leagueAffiliations[0];
+    if (firstAffil) {
+      return {
+        id: firstAffil.organizationId,
+        name: firstAffil.name,
+        slug: firstAffil.slug,
+        logoUrl: firstAffil.logoUrl,
+      };
+    }
+    return null;
+  }, [stats.leagueBreakdown, profile.leagueAffiliations]);
+
+  const emceeEyebrow = (
+    <DetailEyebrowOrganizers
+      organizers={primaryLeague ? [primaryLeague] : []}
+      suffix={profile.hometown}
+    />
+  );
+
+  const emceeIdentityLine =
+    profile.realName || profile.aliases.length > 0
+      ? [
+          profile.realName,
+          profile.aliases.length > 0
+            ? `AKA ${profile.aliases.join(", ")}`
+            : null,
+        ]
+          .filter(Boolean)
+          .join(" · ")
+      : null;
+
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background">
       <EmceeBackdrop
@@ -210,13 +257,16 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
       <main
         className={cn(
           "w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-16 transition-all duration-300",
-          heroBackdropUrl ? "-mt-[40px] md:mt-0 md:pt-[340px]" : "pt-6 md:pt-28"
+          heroBackdropUrl
+            ? DETAIL_MAIN_OFFSET_CLASS
+            : DETAIL_MAIN_NO_BACKDROP_CLASS
         )}
       >
         {/* Mobile Layout */}
         <div className="flex flex-col md:hidden relative z-20">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+            <div className="flex-1 min-w-0 flex flex-col gap-2">
+              {emceeEyebrow}
               <div>
                 <h1 className="text-2xl font-black text-foreground tracking-tighter drop-shadow-md leading-[1.1]">
                   {profile.stageName}
@@ -233,9 +283,9 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
                       .join(" · ")}
                   </p>
                 )}
-                {(activeSpan || profile.hometown) && (
-                  <div className="mt-1.5 text-muted-foreground/80 text-[10px] font-bold tracking-[0.14em] uppercase">
-                    {[activeSpan, profile.hometown].filter(Boolean).join(" · ")}
+                {activeSpan && (
+                  <div className="mt-1 text-muted-foreground/80 text-xs font-medium tabular-nums">
+                    {activeSpan}
                   </div>
                 )}
               </div>
@@ -281,35 +331,17 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
           </aside>
 
           <div className="flex-1 min-w-0 flex flex-col z-10">
-            <header className="mb-5">
-              <div className="leading-[1.4]">
-                <h1 className="inline text-3xl lg:text-4xl font-black text-foreground tracking-tighter drop-shadow-md mr-3">
-                  {profile.stageName}
-                </h1>
-
-                {activeSpan && (
-                  <span className="inline-block text-sm lg:text-base font-normal text-muted-foreground border-b border-border align-baseline tabular-nums">
-                    {activeSpan}
-                  </span>
-                )}
-              </div>
-
-              {(profile.realName || profile.aliases.length > 0) && (
-                <p className="mt-2 text-xs sm:text-sm text-muted-foreground">
-                  {[
-                    profile.realName,
-                    profile.aliases.length > 0
-                      ? `AKA ${profile.aliases.join(", ")}`
-                      : null,
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </p>
-              )}
-            </header>
+            <DetailHeroHeader
+              eyebrow={emceeEyebrow}
+              title={profile.stageName}
+              temporal={activeSpan}
+              temporalTestId="emcee-hero-span"
+              context={emceeIdentityLine ? <span>{emceeIdentityLine}</span> : null}
+              className="mb-4"
+            />
 
             {bioBlockChunk(
-              "text-sm lg:text-[15px] text-muted-foreground leading-relaxed max-w-3xl mb-8"
+              "text-sm lg:text-[15px] text-muted-foreground leading-relaxed max-w-3xl mb-7"
             )}
 
             {tabsAreaChunk}

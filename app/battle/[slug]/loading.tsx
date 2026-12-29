@@ -11,7 +11,7 @@ export default function BattleLoading() {
       {/* Backdrop Placeholder */}
       <div className="relative md:absolute inset-x-0 top-0 z-0 w-full bg-neutral-950 h-[220px] md:h-[490px] overflow-hidden">
         <div className="w-full h-full bg-neutral-900/35 animate-pulse" />
-        <div className="absolute inset-x-0 bottom-0 h-[145px] md:h-[280px] bg-gradient-to-t from-background to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-[125px] md:h-[225px] bg-gradient-to-t from-background to-transparent" />
       </div>
 
       <main className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-16 -mt-[40px] md:mt-0 md:pt-[355px]">

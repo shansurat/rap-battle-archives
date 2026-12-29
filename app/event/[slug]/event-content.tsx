@@ -1,7 +1,6 @@
 "use client";
 
-import { Fragment, useMemo, useState } from "react";
-import Image from "next/image";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import {
   ArrowLeft,
@@ -9,6 +8,12 @@ import {
   Calendar,
   MapPin,
 } from "@/components/ui/icons";
+import {
+  DETAIL_MAIN_NO_BACKDROP_CLASS,
+  DETAIL_MAIN_OFFSET_CLASS,
+  DetailEyebrowOrganizers,
+  DetailHeroHeader,
+} from "@/components/detail";
 import { cn } from "@/lib/utils";
 import { EventBackdrop } from "./components/EventBackdrop";
 import { EventDossierPanel, EventPosterFrame } from "./components/EventSidebar";
@@ -115,63 +120,23 @@ export function EventContent({ data }: { data: EventPagePayload }) {
     .filter(Boolean)
     .join(", ");
 
-  const organizerChipsChunk = (className?: string) =>
-    event.organizers.length > 0 || event.division ? (
-      <div className={cn("flex flex-wrap items-center gap-1.5", className)}>
-        {event.organizers.map((org, idx) => (
-          <Fragment key={org.id}>
-            {idx > 0 && (
-              <span
-                aria-hidden="true"
-                className="text-[11px] font-black text-muted-foreground/60 px-0.5"
-              >
-                ×
-              </span>
-            )}
-            {org.slug ? (
-              <Link
-                href={`/league/${org.slug}`}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-border/60 bg-card/60 hover:bg-card hover:border-foreground/40 text-[10px] font-bold uppercase tracking-widest text-foreground transition-colors rounded-none"
-              >
-                {org.logoUrl && (
-                  <span className="relative w-3.5 h-3.5 shrink-0 overflow-hidden">
-                    <Image
-                      src={org.logoUrl}
-                      alt={org.name}
-                      fill
-                      sizes="14px"
-                      className="object-contain"
-                    />
-                  </span>
-                )}
-                <span>{org.name}</span>
-              </Link>
-            ) : (
-              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 border border-border/60 bg-card/60 text-[10px] font-bold uppercase tracking-widest text-foreground rounded-none">
-                <span>{org.name}</span>
-              </span>
-            )}
-          </Fragment>
-        ))}
-
-        {event.division && (
-          <span className="px-2 py-1 border border-border/40 bg-muted/35 text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground rounded-none">
-            {event.division.name}
-          </span>
-        )}
-      </div>
-    ) : null;
+  const eventEyebrow = (
+    <DetailEyebrowOrganizers
+      organizers={event.organizers}
+      suffix={event.division?.name}
+    />
+  );
 
   const seriesNavChunk =
-    hasSeriesTab && (
+    hasSeriesTab ? (
       <div
         data-testid="event-series-nav"
-        className="mt-2.5 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[11px] text-muted-foreground"
+        className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[11px] text-muted-foreground"
       >
         <button
           type="button"
           onClick={() => setActiveTab("series")}
-          className="font-mono uppercase tracking-wider text-[10px] text-foreground/85 hover:text-white border-b border-border hover:border-foreground transition-colors"
+          className="font-mono uppercase tracking-wider text-[10px] text-foreground/80 hover:text-white transition-colors cursor-pointer"
         >
           {currentEditionNumber
             ? `Edition ${currentEditionNumber} of ${seriesEditions.length}`
@@ -180,34 +145,39 @@ export function EventContent({ data }: { data: EventPagePayload }) {
         </button>
 
         {(prevEdition || nextEdition) && (
-          <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-wider">
-            {prevEdition && (
-              <Link
-                href={`/event/${prevEdition.slug}`}
-                className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <ArrowLeft aria-hidden="true" className="w-3 h-3" />
-                <span>{prevEdition.eventName}</span>
-              </Link>
-            )}
-            {prevEdition && nextEdition && (
-              <span aria-hidden="true" className="text-border">
-                |
-              </span>
-            )}
-            {nextEdition && (
-              <Link
-                href={`/event/${nextEdition.slug}`}
-                className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <span>{nextEdition.eventName}</span>
-                <ArrowRight aria-hidden="true" className="w-3 h-3" />
-              </Link>
-            )}
-          </div>
+          <>
+            <span aria-hidden="true" className="text-muted-foreground/40">
+              ·
+            </span>
+            <div className="flex items-center gap-2.5 text-[10px] font-bold uppercase tracking-wider">
+              {prevEdition && (
+                <Link
+                  href={`/event/${prevEdition.slug}`}
+                  className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <ArrowLeft aria-hidden="true" className="w-3 h-3" />
+                  <span>{prevEdition.eventName}</span>
+                </Link>
+              )}
+              {prevEdition && nextEdition && (
+                <span aria-hidden="true" className="text-border">
+                  |
+                </span>
+              )}
+              {nextEdition && (
+                <Link
+                  href={`/event/${nextEdition.slug}`}
+                  className="inline-flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <span>{nextEdition.eventName}</span>
+                  <ArrowRight aria-hidden="true" className="w-3 h-3" />
+                </Link>
+              )}
+            </div>
+          </>
         )}
       </div>
-    );
+    ) : null;
 
   const childDaySwitcherChunk =
     event.isChildDay && event.parentEvent ? (
@@ -376,20 +346,22 @@ export function EventContent({ data }: { data: EventPagePayload }) {
       <main
         className={cn(
           "w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-16 transition-all duration-300",
-          heroBackdropUrl ? "-mt-[40px] md:mt-0 md:pt-[340px]" : "pt-6 md:pt-28"
+          heroBackdropUrl
+            ? DETAIL_MAIN_OFFSET_CLASS
+            : DETAIL_MAIN_NO_BACKDROP_CLASS
         )}
       >
         {/* Mobile Layout */}
         <div className="flex flex-col md:hidden relative z-20">
           <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0 flex flex-col gap-2">
-              {organizerChipsChunk()}
+              {eventEyebrow}
               <div>
                 <h1 className="text-2xl font-black text-foreground tracking-tighter drop-shadow-md leading-[1.1]">
                   {event.eventName}
                 </h1>
                 {(event.formattedDate || locationSummary) && (
-                  <div className="mt-1.5 text-muted-foreground/85 text-[10px] font-bold tracking-[0.14em] uppercase">
+                  <div className="mt-1.5 text-muted-foreground/85 text-xs">
                     {[event.formattedDate, locationSummary]
                       .filter(Boolean)
                       .join(" · ")}
@@ -450,38 +422,34 @@ export function EventContent({ data }: { data: EventPagePayload }) {
           </aside>
 
           <div className="flex-1 min-w-0 flex flex-col z-10">
-            <header className="mb-5">
-              {organizerChipsChunk("mb-3")}
-
-              <div className="leading-[1.35]">
-                <h1 className="inline text-3xl lg:text-4xl font-black text-foreground tracking-tighter drop-shadow-md mr-3">
-                  {event.eventName}
-                </h1>
-
-                {event.formattedDate && (
-                  <span className="inline-block text-sm lg:text-base font-normal text-muted-foreground border-b border-border align-baseline tabular-nums">
-                    {event.formattedDate}
+            <DetailHeroHeader
+              eyebrow={eventEyebrow}
+              title={event.eventName}
+              temporal={event.formattedDate}
+              temporalTestId="event-hero-date"
+              context={
+                locationSummary ? (
+                  <span className="inline-flex items-center gap-1.5">
+                    <MapPin
+                      aria-hidden="true"
+                      className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0"
+                    />
+                    <span>{locationSummary}</span>
                   </span>
-                )}
-              </div>
-
-              {locationSummary && (
-                <p className="mt-2 text-xs sm:text-sm text-muted-foreground inline-flex items-center gap-1.5">
-                  <MapPin
-                    aria-hidden="true"
-                    className="w-3.5 h-3.5 text-muted-foreground/70 shrink-0"
-                  />
-                  <span>{locationSummary}</span>
-                </p>
-              )}
-
-              {seriesNavChunk}
-              {childDaySwitcherChunk}
-              {upcomingBannerChunk}
-            </header>
+                ) : null
+              }
+              extra={
+                <>
+                  {seriesNavChunk}
+                  {childDaySwitcherChunk}
+                  {upcomingBannerChunk}
+                </>
+              }
+              className="mb-4"
+            />
 
             {descriptionBlockChunk(
-              "text-sm lg:text-[15px] text-muted-foreground leading-relaxed max-w-3xl mb-8"
+              "text-sm lg:text-[15px] text-muted-foreground leading-relaxed max-w-3xl mb-7"
             )}
 
             {tabsAreaChunk}

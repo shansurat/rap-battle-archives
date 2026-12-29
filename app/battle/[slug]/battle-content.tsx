@@ -2,7 +2,13 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { Clock, Eye, EyeOff } from "@/components/ui/icons";
+import { Clock, Eye, EyeOff, Trophy } from "@/components/ui/icons";
+import {
+  DETAIL_MAIN_NO_BACKDROP_CLASS,
+  DETAIL_MAIN_OFFSET_CLASS,
+  DetailEyebrowOrganizers,
+  DetailHeroHeader,
+} from "@/components/detail";
 import { cn, formatDate } from "@/lib/utils";
 import {
   processTranscriptionWords,
@@ -21,7 +27,7 @@ import { WatchTab } from "./components/WatchTab";
 import { PostersTab } from "./components/PostersTab";
 import { IntelTab } from "./components/IntelTab";
 import type { PlayerState } from "./components/types";
-import { buildBattleSynopsis } from "./stats";
+import { buildBattleSynopsis, isTournamentFinalsStage } from "./stats";
 import type { BattlePagePayload } from "./types";
 
 function CountdownTimer({
@@ -386,6 +392,50 @@ export function BattleContent({ data }: { data: BattlePagePayload }) {
 
   const isWatchMode = activeTab === "watch";
 
+  const battleEyebrow = (
+    <DetailEyebrowOrganizers
+      organizers={battle.organizers}
+      suffix={battle.division?.name}
+      fallbackText="Independent"
+    />
+  );
+
+  const battleContextLine =
+    battle.event || battle.tournament ? (
+      <>
+        {battle.event && (
+          <Link
+            href={`/event/${battle.event.slug}`}
+            className="text-foreground/85 hover:text-white transition-colors"
+          >
+            {battle.event.eventName}
+          </Link>
+        )}
+        {battle.event && battle.tournament && (
+          <span aria-hidden="true" className="text-muted-foreground/45">
+            ·
+          </span>
+        )}
+        {battle.tournament && (
+          <Link
+            href={`/tournament/${battle.tournament.slug}`}
+            className={cn(
+              "inline-flex items-center gap-1 font-medium transition-colors",
+              isTournamentFinalsStage(battle.tournament.stage)
+                ? "text-amber-400/90 hover:text-amber-300"
+                : "text-purple-300/90 hover:text-purple-200"
+            )}
+          >
+            <Trophy solid aria-hidden="true" className="w-3 h-3 shrink-0" />
+            <span>
+              {battle.tournament.name}
+              {battle.tournament.stage ? ` · ${battle.tournament.stage}` : ""}
+            </span>
+          </Link>
+        )}
+      </>
+    ) : null;
+
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background">
       <BattleBackdrop
@@ -398,31 +448,45 @@ export function BattleContent({ data }: { data: BattlePagePayload }) {
         className={cn(
           "w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-16 transition-all duration-300",
           battle.heroThumbnail
-            ? "-mt-[40px] md:mt-0 md:pt-[355px]"
-            : "pt-6 md:pt-28"
+            ? DETAIL_MAIN_OFFSET_CLASS
+            : DETAIL_MAIN_NO_BACKDROP_CLASS
         )}
       >
         {/* Mobile Layout */}
         <div className="flex flex-col md:hidden relative z-20">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0 flex flex-col gap-2.5">
+            <div className="flex-1 min-w-0 flex flex-col gap-2">
+              {battleEyebrow}
+
               <div>
                 <h1 className="text-[22px] font-black text-foreground tracking-tighter drop-shadow-md leading-[1.15]">
                   {matchupTitle}
                 </h1>
-                <div className="mt-1.5 text-muted-foreground/85 text-[10px] font-bold tracking-[0.14em] uppercase">
-                  {[
-                    battle.year ? String(battle.year) : null,
-                    battle.organizers.length > 0
-                      ? battle.organizers.map((o) => o.name).join(" × ")
-                      : "Independent",
-                  ]
-                    .filter(Boolean)
-                    .join(" · ")}
-                </div>
+                {(battle.year || battle.event) && (
+                  <div className="mt-1 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-xs text-muted-foreground">
+                    {battle.year && (
+                      <span className="tabular-nums font-medium">
+                        {battle.year}
+                      </span>
+                    )}
+                    {battle.year && battle.event && (
+                      <span aria-hidden="true" className="text-muted-foreground/45">
+                        ·
+                      </span>
+                    )}
+                    {battle.event && (
+                      <Link
+                        href={`/event/${battle.event.slug}`}
+                        className="text-foreground/85 hover:text-white truncate transition-colors"
+                      >
+                        {battle.event.eventName}
+                      </Link>
+                    )}
+                  </div>
+                )}
               </div>
 
-              <div className="flex flex-wrap items-center gap-3">
+              <div className="flex flex-wrap items-center gap-3 pt-0.5">
                 <BattlePrimaryActions
                   battle={battle}
                   onWatch={() => setActiveTab("watch")}
@@ -487,61 +551,26 @@ export function BattleContent({ data }: { data: BattlePagePayload }) {
           )}
 
           <div className="flex-1 min-w-0 flex flex-col z-10">
-            <header className="mb-5">
-              <div className="leading-[1.35]">
-                <h1 className="inline text-3xl lg:text-4xl font-black text-foreground tracking-tighter drop-shadow-md mr-3">
-                  {matchupTitle}
-                </h1>
+            <DetailHeroHeader
+              eyebrow={battleEyebrow}
+              title={matchupTitle}
+              temporal={battle.year}
+              temporalTestId="battle-hero-year"
+              context={battleContextLine}
+              className={isWatchMode ? "mb-5" : "mb-4"}
+            />
 
-                {battle.year && (
-                  <span
-                    data-testid="battle-hero-year"
-                    className="inline-block text-sm lg:text-base font-normal text-muted-foreground border-b border-border mr-3 align-baseline tabular-nums"
-                  >
-                    {battle.year}
-                  </span>
-                )}
-
-                <span className="inline-block text-sm lg:text-base font-normal text-muted-foreground align-baseline">
-                  Produced by{" "}
-                  <span className="text-foreground">
-                    {battle.organizers.length > 0
-                      ? battle.organizers.map((org, idx) => (
-                          <Fragment key={org.id}>
-                            {idx > 0 && (
-                              <span className="text-muted-foreground mx-1.5">
-                                ×
-                              </span>
-                            )}
-                            {org.slug ? (
-                              <Link
-                                href={`/league/${org.slug}`}
-                                className="hover:text-muted-foreground transition-colors border-b border-muted-foreground/30 hover:border-foreground"
-                              >
-                                {org.name}
-                              </Link>
-                            ) : (
-                              <span>{org.name}</span>
-                            )}
-                          </Fragment>
-                        ))
-                      : "Independent"}
-                  </span>
-                </span>
+            {!isWatchMode && (
+              <div className="mb-7 flex flex-wrap items-baseline justify-between gap-3 max-w-3xl">
+                <p
+                  data-testid="battle-hero-synopsis"
+                  className="text-sm lg:text-[15px] text-muted-foreground leading-relaxed flex-1 min-w-[260px]"
+                >
+                  {synopsisText}
+                </p>
+                {spoilerToggleChunk}
               </div>
-
-              {!isWatchMode && (
-                <div className="mt-3 flex flex-wrap items-center justify-between gap-3 max-w-3xl">
-                  <p
-                    data-testid="battle-hero-synopsis"
-                    className="text-sm lg:text-[15px] text-muted-foreground leading-relaxed flex-1 min-w-[260px]"
-                  >
-                    {synopsisText}
-                  </p>
-                  {spoilerToggleChunk}
-                </div>
-              )}
-            </header>
+            )}
 
             {!isWatchMode && upcomingBannerChunk}
 

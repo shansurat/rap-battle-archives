@@ -455,6 +455,17 @@ describe("BattleContent", () => {
       within(sidebar).getByTestId("sidebar-battle-held")
     ).toHaveTextContent("Dec 20, 2024");
 
+    // Standardized borderless hero eyebrow + plain static year (no fake underline)
+    const eyebrow = screen.getAllByTestId("detail-hero-eyebrow")[0];
+    const leagueEyebrowLink = within(eyebrow).getByRole("link", {
+      name: /FlipTop/i,
+    });
+    expect(leagueEyebrowLink).toHaveAttribute("href", "/league/fliptop");
+    expect(leagueEyebrowLink.className).not.toContain("border");
+    expect(screen.getByTestId("battle-hero-year").className).not.toContain(
+      "border-b"
+    );
+
     // Sidebar places Dossier (Views) BEFORE Watch/YouTube actions
     const dossier = within(sidebar).getByTestId("battle-quick-stats");
     const watchBtn = within(sidebar).getByTestId("sidebar-watch-btn");
@@ -613,5 +624,37 @@ describe("BattleContent", () => {
     expect(
       within(overview).getByText("Iloilo City · League Debut")
     ).toBeInTheDocument();
+  });
+
+  it("hides sidebar Views and Duration cells and displays Unreleased when battle is not uploaded", () => {
+    render(
+      <BattleContent
+        data={makePayload({
+          isUploaded: false,
+          isUpcoming: false,
+          videoParts: [],
+          viewCount: 0,
+          totalDurationSeconds: 0,
+          youtubePublishedAt: null,
+        })}
+      />
+    );
+
+    const sidebar = screen.getByTestId("battle-desktop-sidebar");
+    expect(
+      within(sidebar).queryByTestId("sidebar-battle-views")
+    ).not.toBeInTheDocument();
+    expect(
+      within(sidebar).queryByTestId("sidebar-battle-duration")
+    ).not.toBeInTheDocument();
+    expect(
+      within(sidebar).getByTestId("sidebar-battle-verdict")
+    ).toBeInTheDocument();
+    expect(
+      within(sidebar).getByTestId("sidebar-battle-judges")
+    ).toBeInTheDocument();
+    expect(
+      within(sidebar).getByTestId("sidebar-watch-pending")
+    ).toHaveTextContent("Unreleased");
   });
 });

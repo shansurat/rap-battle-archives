@@ -191,7 +191,7 @@ export function BattlePrimaryActions({
         ) : (
           <span className="inline-flex items-center gap-1.5 bg-muted/25 border border-border/40 text-muted-foreground/70 py-1.5 px-3 rounded-none text-[10px] font-bold uppercase tracking-widest">
             <Play aria-hidden="true" className="w-3 h-3" />
-            <span>{battle.isUpcoming ? "Upcoming" : "Video Pending"}</span>
+            <span>{battle.isUpcoming ? "Upcoming" : "Unreleased"}</span>
           </span>
         )}
       </div>
@@ -221,9 +221,7 @@ export function BattlePrimaryActions({
           className="w-full flex items-center justify-center gap-2 bg-card/40 border border-border/40 text-muted-foreground/70 py-2.5 px-4 rounded-none text-[10px] font-bold uppercase tracking-[0.18em] select-none"
         >
           <Play aria-hidden="true" className="w-3 h-3" />
-          <span>
-            {battle.isUpcoming ? "Video Unreleased" : "Video Pending"}
-          </span>
+          <span>{battle.isUpcoming ? "Upcoming" : "Unreleased"}</span>
         </div>
       )}
 
@@ -340,45 +338,47 @@ export function BattleDossierPanel({
           className
         )}
       >
-        {/* Unified 2x2 KPI Hairline Grid */}
+        {/* Unified KPI Hairline Grid (2x2 when uploaded, 1x2 when unreleased) */}
         <div className="grid grid-cols-2 gap-px bg-border/40">
-          {battle.viewsUpdatedAt && battle.viewCount > 0 ? (
-            <TooltipPrimitive.Root>
-              <TooltipPrimitive.Trigger asChild>
-                <div className={cn(kpiCellBase, "cursor-default")}>
-                  {viewsCellInner}
-                </div>
-              </TooltipPrimitive.Trigger>
-              <TooltipPrimitive.Portal>
-                <TooltipPrimitive.Content
-                  side="bottom"
-                  sideOffset={6}
-                  className="z-[60] bg-neutral-900 border border-neutral-700/90 text-neutral-200 rounded-none text-[10px] font-medium px-2.5 py-1.5 shadow-xl"
-                >
-                  Updated{" "}
-                  {formatDistanceToNow(new Date(battle.viewsUpdatedAt))} ago
-                </TooltipPrimitive.Content>
-              </TooltipPrimitive.Portal>
-            </TooltipPrimitive.Root>
-          ) : (
-            <div className={kpiCellBase}>{viewsCellInner}</div>
-          )}
+          {battle.isUploaded && (
+            <>
+              {battle.viewsUpdatedAt && battle.viewCount > 0 ? (
+                <TooltipPrimitive.Root>
+                  <TooltipPrimitive.Trigger asChild>
+                    <div className={cn(kpiCellBase, "cursor-default")}>
+                      {viewsCellInner}
+                    </div>
+                  </TooltipPrimitive.Trigger>
+                  <TooltipPrimitive.Portal>
+                    <TooltipPrimitive.Content
+                      side="bottom"
+                      sideOffset={6}
+                      className="z-[60] bg-neutral-900 border border-neutral-700/90 text-neutral-200 rounded-none text-[10px] font-medium px-2.5 py-1.5 shadow-xl"
+                    >
+                      Updated{" "}
+                      {formatDistanceToNow(new Date(battle.viewsUpdatedAt))} ago
+                    </TooltipPrimitive.Content>
+                  </TooltipPrimitive.Portal>
+                </TooltipPrimitive.Root>
+              ) : (
+                <div className={kpiCellBase}>{viewsCellInner}</div>
+              )}
 
-          <div className={kpiCellBase}>
-            <span
-              data-testid="sidebar-battle-duration"
-              className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
-            >
-              {battle.totalDurationSeconds > 0
-                ? formatSecondsClock(battle.totalDurationSeconds)
-                : battle.isUpcoming
-                  ? "TBA"
-                  : "—"}
-            </span>
-            <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
-              Duration
-            </span>
-          </div>
+              <div className={kpiCellBase}>
+                <span
+                  data-testid="sidebar-battle-duration"
+                  className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+                >
+                  {battle.totalDurationSeconds > 0
+                    ? formatSecondsClock(battle.totalDurationSeconds)
+                    : "—"}
+                </span>
+                <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+                  Duration
+                </span>
+              </div>
+            </>
+          )}
 
           <button
             type="button"

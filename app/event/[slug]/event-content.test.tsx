@@ -510,6 +510,16 @@ describe("EventContent", () => {
       within(desktopSidebar).getByTestId("sidebar-event-date")
     ).toHaveTextContent("Dec 13–14, 2025");
 
+    // Standardized borderless eyebrow + plain static date (no fake underline)
+    const eyebrow = screen.getAllByTestId("detail-hero-eyebrow")[0];
+    const leagueEyebrowLink = within(eyebrow).getByRole("link", {
+      name: /FlipTop/i,
+    });
+    expect(leagueEyebrowLink.className).not.toContain("border");
+    expect(screen.getByTestId("event-hero-date").className).not.toContain(
+      "border-b"
+    );
+
     // Multi-day filter pills filter battles cleanly
     const dayFilterGroup = screen.getAllByTestId("event-day-filter-pills")[0];
     const day2Btn = within(dayFilterGroup).getByRole("button", {
