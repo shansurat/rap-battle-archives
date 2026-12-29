@@ -615,10 +615,21 @@ describe("BattleContent", () => {
 
     const subtitles = within(overview).getAllByTestId("matchup-emcee-subtitle");
     expect(subtitles[0]).toHaveTextContent("10th League Battle");
+    expect(subtitles[0].querySelector("sup")).toHaveTextContent("th");
     expect(subtitles[0]).toHaveTextContent("3W Streak");
     expect(subtitles[0].textContent).not.toContain("Cebu City");
     expect(subtitles[1]).toHaveTextContent("9th League Battle");
+    expect(subtitles[1].querySelector("sup")).toHaveTextContent("th");
     expect(subtitles[1]).toHaveTextContent("75% Win Rate");
+
+    // Minimalist emerald left accent bar signals the winning team (no visible Winner chip text)
+    const teamCards = within(overview).getAllByTestId("matchup-team-card");
+    expect(teamCards[0]).toHaveAttribute("data-winner", "true");
+    expect(teamCards[0].className).toContain("border-l-emerald-500");
+    expect(teamCards[1]).not.toHaveAttribute("data-winner");
+    expect(
+      within(overview).queryByTestId("emcee-winner-badge")
+    ).not.toBeInTheDocument();
 
     const avatars = within(overview).getAllByTestId("matchup-emcee-avatar");
     expect(avatars[0].className).not.toContain("hover:border");
@@ -649,7 +660,11 @@ describe("BattleContent", () => {
     expect(
       screen.getAllByTestId("verdict-spoiler-shield").length
     ).toBeGreaterThan(0);
-    expect(screen.queryAllByTestId("emcee-winner-badge")).toHaveLength(0);
+    expect(
+      screen
+        .getAllByTestId("matchup-team-card")
+        .every((el) => !el.hasAttribute("data-winner"))
+    ).toBe(true);
   });
 
   it("renders decided battle without individual judge scorecards as Official Decision (not Unjudged)", () => {
@@ -768,6 +783,10 @@ describe("BattleContent", () => {
 
       const hoverCard = screen.getByTestId("matchup-emcee-hover-card");
       expect(
+        within(hoverCard).getByTestId("matchup-hover-card-caret")
+      ).toBeInTheDocument();
+      expect(hoverCard.querySelector("sup")).toHaveTextContent("th");
+      expect(
         within(hoverCard).getByTestId("hover-emcee-hometown")
       ).toHaveTextContent("Tondo, Manila / Dasmarinas, Cavite");
       expect(
@@ -837,5 +856,105 @@ describe("BattleContent", () => {
     expect(
       within(sidebar).getByTestId("sidebar-watch-pending")
     ).toHaveTextContent("Unreleased");
+  });
+
+  it("adapts sidebar KPI cells when there is no judge tally (5v5 Promo, 5v5 Unjudged, Decided unscored) and shows a single Winning Team bar on multi-emcee teams", () => {
+    // 1. 5v5 Promo without judges -> Promo / Type + 5v5 / Format
+    const { unmount: unmountPromo } = render(
+      <BattleContent
+        data={makePayload({
+          isPromo: true,
+          matchFormat: "5v5",
+          winner: [],
+          judges: [],
+        })}
+      />
+    );
+    const promoSidebar = screen.getByTestId("battle-desktop-sidebar");
+    expect(
+      within(promoSidebar).getByTestId("sidebar-battle-verdict")
+    ).toHaveTextContent("Promo");
+    expect(
+      within(promoSidebar).getByTestId("sidebar-battle-verdict-label")
+    ).toHaveTextContent("Type");
+    expect(
+      within(promoSidebar).getByTestId("sidebar-battle-judges")
+    ).toHaveTextContent("5v5");
+    expect(
+      within(promoSidebar).getByTestId("sidebar-battle-secondary-label")
+    ).toHaveTextContent("Format");
+    unmountPromo();
+
+    // 2. 5v5 Unjudged without judges -> 5v5 / Format + On Card
+    const { unmount: unmountUnjudged } = render(
+      <BattleContent
+        data={makePayload({
+          isPromo: false,
+          matchFormat: "5v5",
+          winner: [],
+          judges: [],
+        })}
+      />
+    );
+    const unjudgedSidebar = screen.getByTestId("battle-desktop-sidebar");
+    expect(
+      within(unjudgedSidebar).getByTestId("sidebar-battle-verdict")
+    ).toHaveTextContent("5v5");
+    expect(
+      within(unjudgedSidebar).getByTestId("sidebar-battle-verdict-label")
+    ).toHaveTextContent("Format");
+    expect(
+      within(unjudgedSidebar).getByTestId("sidebar-battle-judges")
+    ).toHaveTextContent("16");
+    expect(
+      within(unjudgedSidebar).getByTestId("sidebar-battle-secondary-label")
+    ).toHaveTextContent("On Card");
+    unmountUnjudged();
+
+    // 3. Decided without judge tally + 2v2 squad -> single Winning Team bar + Winner/Result KPI respecting spoilers
+    const duoTeamA: BattleParticipantItem[] = [
+      teamA[0],
+      {
+        ...teamA[0],
+        id: "p-1b",
+        emceeId: "em-p2",
+        stageName: "Plaridhel",
+        displayName: "Plaridhel",
+        slug: "plaridhel",
+      },
+    ];
+    render(
+      <BattleContent
+        data={makePayload({
+          matchFormat: "2v2",
+          teams: [duoTeamA, teamB],
+          winner: ["1"],
+          judges: [],
+        })}
+      />
+    );
+
+    const duoSidebar = screen.getByTestId("battle-desktop-sidebar");
+    expect(
+      within(duoSidebar).getByTestId("sidebar-battle-verdict")
+    ).toHaveTextContent("Decided");
+    expect(
+      within(duoSidebar).getByTestId("sidebar-battle-verdict-label")
+    ).toHaveTextContent("Result");
+    expect(
+      within(duoSidebar).getByTestId("sidebar-battle-judges")
+    ).toHaveTextContent("2v2");
+    expect(
+      within(duoSidebar).getByTestId("sidebar-battle-secondary-label")
+    ).toHaveTextContent("Format");
+
+    // Winning multi-emcee team relies solely on the 2px emerald left accent bar (no repeated Winner text)
+    const overview = screen.getAllByTestId("battle-overview-tab")[0];
+    const teamCards = within(overview).getAllByTestId("matchup-team-card");
+    expect(teamCards[0]).toHaveAttribute("data-winner", "true");
+    expect(teamCards[1]).not.toHaveAttribute("data-winner");
+    expect(
+      within(overview).queryByTestId("emcee-winner-badge")
+    ).not.toBeInTheDocument();
   });
 });

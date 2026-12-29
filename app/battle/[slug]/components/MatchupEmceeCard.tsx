@@ -1,21 +1,22 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight, MapPin, Trophy } from "@/components/ui/icons";
 import {
   HoverCard,
+  HoverCardArrow,
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
 import { FallbackAvatar } from "@/app/battles/cards/battle-card-shared";
 import { cn } from "@/lib/utils";
-import { formatOrdinalText } from "../stats";
 import type { BattleParticipantItem, BattlePriorBattleRef } from "../types";
+import { OrdinalText } from "./OrdinalText";
 
 interface MatchupEmceeCardProps {
   participant: BattleParticipantItem;
-  isWinningTeam: boolean;
   showResults: boolean;
   primaryLeagueName?: string | null;
   currentTournamentId?: string | null;
@@ -65,13 +66,11 @@ function getFormTileClass(outcome: BattlePriorBattleRef["outcome"]): string {
 
 export function MatchupEmceeCard({
   participant: p,
-  isWinningTeam,
   showResults,
   primaryLeagueName,
   currentTournamentId,
   isCurrentBattleFinals = false,
 }: MatchupEmceeCardProps) {
-  const isParticipantWinner = isWinningTeam && !p.isUnofficial;
   const showBilledDiff =
     Boolean(p.billedAs) &&
     p.billedAs!.toLowerCase() !== p.stageName.toLowerCase();
@@ -101,16 +100,20 @@ export function MatchupEmceeCard({
         }`
       : null;
 
-  const appearanceLabel =
-    snap.leagueBattleOrdinal === 1
-      ? "League Debut"
-      : snap.leagueBattleOrdinal && snap.leagueBattleOrdinal > 1
-        ? `${formatOrdinalText(snap.leagueBattleOrdinal)} League Battle`
-        : snap.overallBattleOrdinal && snap.overallBattleOrdinal > 1
-          ? `${formatOrdinalText(snap.overallBattleOrdinal)} Battle`
-          : p.isGuest
-            ? "Guest Appearance"
-            : null;
+  const appearanceNode: ReactNode =
+    snap.leagueBattleOrdinal === 1 ? (
+      "League Debut"
+    ) : snap.leagueBattleOrdinal && snap.leagueBattleOrdinal > 1 ? (
+      <>
+        <OrdinalText value={snap.leagueBattleOrdinal} /> League Battle
+      </>
+    ) : snap.overallBattleOrdinal && snap.overallBattleOrdinal > 1 ? (
+      <>
+        <OrdinalText value={snap.overallBattleOrdinal} /> Battle
+      </>
+    ) : p.isGuest ? (
+      "Guest Appearance"
+    ) : null;
 
   const streakLabel =
     snap.enteringStreak && snap.enteringStreak.count >= 2
@@ -119,20 +122,22 @@ export function MatchupEmceeCard({
         : `${snap.enteringStreak.count}L Skid`
       : null;
 
-  const secondaryBattleContext =
+  const secondaryBattleContext: ReactNode =
     !streakLabel &&
     snap.priorDecidedCount >= 3 &&
-    snap.priorWinRate !== null
-      ? `${snap.priorWinRate}% Win Rate`
-      : !streakLabel &&
-          snap.overallBattleOrdinal &&
-          snap.leagueBattleOrdinal &&
-          snap.overallBattleOrdinal > snap.leagueBattleOrdinal
-        ? `${formatOrdinalText(snap.overallBattleOrdinal)} Career`
-        : null;
+    snap.priorWinRate !== null ? (
+      `${snap.priorWinRate}% Win Rate`
+    ) : !streakLabel &&
+      snap.overallBattleOrdinal &&
+      snap.leagueBattleOrdinal &&
+      snap.overallBattleOrdinal > snap.leagueBattleOrdinal ? (
+      <>
+        <OrdinalText value={snap.overallBattleOrdinal} /> Career
+      </>
+    ) : null;
 
   const hasBattleSubtitle = Boolean(
-    appearanceLabel || streakLabel || secondaryBattleContext
+    appearanceNode || streakLabel || secondaryBattleContext
   );
 
   // Career record (only revealed in Hover Card when spoilers are visible)
@@ -161,21 +166,29 @@ export function MatchupEmceeCard({
   const visibleInlineCrews = p.crews.slice(0, 2);
   const extraCrewsCount = Math.max(0, p.crews.length - visibleInlineCrews.length);
 
-  const experienceHeadline =
-    snap.leagueBattleOrdinal === 1
-      ? "League Debut"
-      : snap.leagueBattleOrdinal && snap.leagueBattleOrdinal > 1
-        ? `${formatOrdinalText(snap.leagueBattleOrdinal)} League Battle`
-        : snap.overallBattleOrdinal && snap.overallBattleOrdinal > 0
-          ? `${formatOrdinalText(snap.overallBattleOrdinal)} Career Battle`
-          : null;
+  const experienceHeadline: ReactNode =
+    snap.leagueBattleOrdinal === 1 ? (
+      "League Debut"
+    ) : snap.leagueBattleOrdinal && snap.leagueBattleOrdinal > 1 ? (
+      <>
+        <OrdinalText value={snap.leagueBattleOrdinal} /> League Battle
+      </>
+    ) : snap.overallBattleOrdinal && snap.overallBattleOrdinal > 0 ? (
+      <>
+        <OrdinalText value={snap.overallBattleOrdinal} /> Career Battle
+      </>
+    ) : null;
 
-  const experienceSubline =
+  const experienceSubline: ReactNode =
     snap.overallBattleOrdinal &&
     snap.leagueBattleOrdinal &&
-    snap.overallBattleOrdinal > snap.leagueBattleOrdinal
-      ? `${formatOrdinalText(snap.overallBattleOrdinal)} overall`
-      : primaryLeagueName || null;
+    snap.overallBattleOrdinal > snap.leagueBattleOrdinal ? (
+      <>
+        <OrdinalText value={snap.overallBattleOrdinal} /> overall
+      </>
+    ) : (
+      primaryLeagueName || null
+    );
 
   const restingCard = (
     <div
@@ -232,16 +245,6 @@ export function MatchupEmceeCard({
               </span>
             )}
 
-            {isParticipantWinner && (
-              <span
-                data-testid="emcee-winner-badge"
-                className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-none shrink-0"
-              >
-                <Trophy solid aria-hidden="true" className="w-2.5 h-2.5" />
-                <span>Winner</span>
-              </span>
-            )}
-
             {visibleChampionshipsCount > 0 && (
               <span
                 title={`${visibleChampionshipsCount} tournament ${
@@ -285,10 +288,10 @@ export function MatchupEmceeCard({
               data-testid="matchup-emcee-subtitle"
               className="text-xs text-muted-foreground truncate flex items-center gap-1.5"
             >
-              {appearanceLabel && (
-                <span className="truncate">{appearanceLabel}</span>
+              {appearanceNode && (
+                <span className="truncate">{appearanceNode}</span>
               )}
-              {appearanceLabel && (streakLabel || secondaryBattleContext) && (
+              {appearanceNode && (streakLabel || secondaryBattleContext) && (
                 <span
                   aria-hidden="true"
                   className="text-muted-foreground/40 shrink-0"
@@ -436,10 +439,15 @@ export function MatchupEmceeCard({
       <HoverCardContent
         data-testid="matchup-emcee-hover-card"
         side="top"
-        align="start"
+        align="center"
         sideOffset={8}
-        collisionPadding={16}
-        className="z-[60] w-80 p-0 bg-neutral-950 border border-neutral-700/90 rounded-none shadow-[0_16px_48px_rgba(0,0,0,0.9)]"
+        avoidCollisions
+        collisionPadding={{ top: 100, left: 12, right: 12, bottom: 16 }}
+        className="z-[60] w-80 p-0 bg-neutral-950 border border-neutral-700/90 rounded-none shadow-none"
+        style={{
+          filter:
+            "drop-shadow(0 12px 28px rgba(0, 0, 0, 0.9)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.75))",
+        }}
       >
         {/* 1. Header: Portrait, Name, Full Hometown & Debut Year */}
         <div className="px-3.5 py-3 border-b border-border/40 flex items-start gap-3">
@@ -731,12 +739,29 @@ export function MatchupEmceeCard({
           <Link
             href={`/emcee/${p.slug}`}
             data-testid="hover-view-profile-link"
-            className="px-3.5 py-2 bg-neutral-900/50 hover:bg-neutral-900 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground transition-colors"
+            className="px-3.5 py-2 bg-neutral-950 hover:bg-neutral-900 flex items-center justify-between text-[10px] font-bold uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground transition-colors"
           >
             <span>View Emcee Profile</span>
             <ArrowUpRight aria-hidden="true" className="w-3 h-3" />
           </Link>
         )}
+
+        <HoverCardArrow asChild width={12} height={7}>
+          <svg
+            aria-hidden="true"
+            data-testid="matchup-hover-card-caret"
+            viewBox="0 0 12 7"
+            className="block overflow-visible -mt-px"
+          >
+            <path d="M0 0 L12 0 L6 6.5 Z" className="fill-neutral-950" />
+            <path
+              d="M0.5 0.5 L6 6 L11.5 0.5"
+              fill="none"
+              className="stroke-neutral-700/90"
+              strokeWidth="1"
+            />
+          </svg>
+        </HoverCardArrow>
       </HoverCardContent>
     </HoverCard>
   );

@@ -272,29 +272,186 @@ interface BattleDossierPanelProps {
   className?: string;
 }
 
+interface SidebarOutcomeKpi {
+  value: string;
+  label: string;
+  tone: string;
+  sizeClass: string;
+  interactive: boolean;
+  ariaLabel: string | null;
+  isFormat: boolean;
+}
+
+function resolveSidebarOutcomeKpi(
+  battle: BattleDetailModel,
+  showResults: boolean
+): SidebarOutcomeKpi {
+  const { decision } = battle;
+  const matchFmtNorm = (battle.matchFormat || "").trim().toLowerCase();
+  const hasSpecialtyFormat = Boolean(matchFmtNorm && matchFmtNorm !== "1v1");
+  const vocalFmtNorm = (battle.vocalFormat || "").trim().toLowerCase();
+  const hasSpecialtyVocal = Boolean(
+    vocalFmtNorm && vocalFmtNorm !== "a_cappella"
+  );
+
+  if (!showResults && decision.isDecided) {
+    return {
+      value: "Hidden",
+      label: "Decision",
+      tone: "text-muted-foreground",
+      sizeClass: "text-sm",
+      interactive: true,
+      ariaLabel: "Jump to official verdict (Hidden)",
+      isFormat: false,
+    };
+  }
+
+  if (decision.scoreLabel) {
+    const tone =
+      decision.kind === "unanimous" || decision.kind === "clear-split"
+        ? "text-emerald-400"
+        : decision.kind === "close-1-vote"
+          ? "text-amber-400"
+          : decision.kind === "draw"
+            ? "text-sky-300"
+            : "text-foreground";
+    return {
+      value: decision.scoreLabel,
+      label: decision.kind === "draw" ? "Draw" : "Decision",
+      tone,
+      sizeClass: "text-lg",
+      interactive: true,
+      ariaLabel: `Jump to official verdict (${decision.scoreLabel})`,
+      isFormat: false,
+    };
+  }
+
+  if (decision.kind === "promo") {
+    return {
+      value: "Promo",
+      label: "Type",
+      tone: "text-foreground",
+      sizeClass: "text-sm",
+      interactive: true,
+      ariaLabel: "Jump to promotional match details",
+      isFormat: false,
+    };
+  }
+
+  if (decision.kind === "tryout") {
+    return {
+      value: "Tryout",
+      label: "Type",
+      tone: "text-blue-300",
+      sizeClass: "text-sm",
+      interactive: true,
+      ariaLabel: "Jump to tryout match details",
+      isFormat: false,
+    };
+  }
+
+  if (decision.kind === "upcoming") {
+    return {
+      value: "Upcoming",
+      label: "Status",
+      tone: "text-amber-400",
+      sizeClass: "text-sm",
+      interactive: false,
+      ariaLabel: null,
+      isFormat: false,
+    };
+  }
+
+  if (decision.kind === "decided-unscored") {
+    const shortWinner =
+      decision.winnerLabel && decision.winnerLabel.length <= 11
+        ? decision.winnerLabel
+        : null;
+    return {
+      value: shortWinner || "Decided",
+      label: shortWinner ? "Winner" : "Result",
+      tone: "text-emerald-400",
+      sizeClass: "text-sm",
+      interactive: true,
+      ariaLabel: shortWinner
+        ? `Jump to official verdict (${shortWinner} won)`
+        : "Jump to official verdict (Decided)",
+      isFormat: false,
+    };
+  }
+
+  if (decision.kind === "draw") {
+    return {
+      value: "Draw",
+      label: "Result",
+      tone: "text-sky-300",
+      sizeClass: "text-lg",
+      interactive: true,
+      ariaLabel: "Jump to official verdict (Draw)",
+      isFormat: false,
+    };
+  }
+
+  if (decision.kind === "no-show") {
+    return {
+      value: "Default",
+      label: "Result",
+      tone: "text-foreground",
+      sizeClass: "text-sm",
+      interactive: true,
+      ariaLabel: "Jump to official verdict (Won by Default)",
+      isFormat: false,
+    };
+  }
+
+  if (hasSpecialtyFormat) {
+    const fmtLabel = formatMatchFormat(battle.matchFormat);
+    return {
+      value: fmtLabel,
+      label: "Format",
+      tone: "text-foreground",
+      sizeClass: fmtLabel.length <= 5 ? "text-lg" : "text-sm",
+      interactive: false,
+      ariaLabel: null,
+      isFormat: true,
+    };
+  }
+
+  if (hasSpecialtyVocal) {
+    return {
+      value: formatMatchFormat(battle.vocalFormat),
+      label: "Style",
+      tone: "text-foreground",
+      sizeClass: "text-sm",
+      interactive: false,
+      ariaLabel: null,
+      isFormat: false,
+    };
+  }
+
+  return {
+    value: "Unjudged",
+    label: "Status",
+    tone: "text-muted-foreground",
+    sizeClass: "text-sm",
+    interactive: true,
+    ariaLabel: "Jump to battle status (Unjudged)",
+    isFormat: false,
+  };
+}
+
 export function BattleDossierPanel({
   battle,
   showResults,
   onJumpToVerdict,
   className,
 }: BattleDossierPanelProps) {
-  const { decision } = battle;
-
-  const verdictKpiValue =
-    !showResults && decision.isDecided
-      ? "Hidden"
-      : decision.scoreLabel || decision.badgeLabel;
-
-  const verdictKpiTone =
-    !showResults && decision.isDecided
-      ? "text-muted-foreground"
-      : decision.kind === "unanimous" || decision.kind === "clear-split"
-        ? "text-emerald-400"
-        : decision.kind === "close-1-vote" || decision.kind === "upcoming"
-          ? "text-amber-400"
-          : decision.kind === "draw"
-            ? "text-sky-300"
-            : "text-foreground";
+  const outcomeKpi = resolveSidebarOutcomeKpi(battle, showResults);
+  const matchFmtNorm = (battle.matchFormat || "").trim().toLowerCase();
+  const hasSpecialtyFormat = Boolean(matchFmtNorm && matchFmtNorm !== "1v1");
+  const specialtyFormatLabel = hasSpecialtyFormat
+    ? formatMatchFormat(battle.matchFormat)
+    : null;
 
   const locationLabel =
     battle.event?.city ||
@@ -380,25 +537,50 @@ export function BattleDossierPanel({
             </>
           )}
 
-          <button
-            type="button"
-            onClick={onJumpToVerdict}
-            aria-label={`Jump to official verdict (${verdictKpiValue})`}
-            className={cn(kpiCellBase, interactiveCell)}
-          >
-            <span
-              data-testid="sidebar-battle-verdict"
-              className={cn(
-                "text-sm font-black tracking-tight tabular-nums leading-tight truncate max-w-full",
-                verdictKpiTone
-              )}
+          {outcomeKpi.interactive ? (
+            <button
+              type="button"
+              onClick={onJumpToVerdict}
+              aria-label={outcomeKpi.ariaLabel || `View ${outcomeKpi.label}`}
+              className={cn(kpiCellBase, interactiveCell)}
             >
-              {verdictKpiValue}
-            </span>
-            <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
-              Decision
-            </span>
-          </button>
+              <span
+                data-testid="sidebar-battle-verdict"
+                className={cn(
+                  "font-black tracking-tight tabular-nums leading-tight truncate max-w-full",
+                  outcomeKpi.sizeClass,
+                  outcomeKpi.tone
+                )}
+              >
+                {outcomeKpi.value}
+              </span>
+              <span
+                data-testid="sidebar-battle-verdict-label"
+                className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold"
+              >
+                {outcomeKpi.label}
+              </span>
+            </button>
+          ) : (
+            <div className={kpiCellBase}>
+              <span
+                data-testid="sidebar-battle-verdict"
+                className={cn(
+                  "font-black tracking-tight tabular-nums leading-tight truncate max-w-full",
+                  outcomeKpi.sizeClass,
+                  outcomeKpi.tone
+                )}
+              >
+                {outcomeKpi.value}
+              </span>
+              <span
+                data-testid="sidebar-battle-verdict-label"
+                className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold"
+              >
+                {outcomeKpi.label}
+              </span>
+            </div>
+          )}
 
           {battle.judges.length > 0 ? (
             <button
@@ -413,10 +595,31 @@ export function BattleDossierPanel({
               >
                 {battle.judges.length}
               </span>
-              <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+              <span
+                data-testid="sidebar-battle-secondary-label"
+                className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold"
+              >
                 {battle.judges.length === 1 ? "Judge" : "Judges"}
               </span>
             </button>
+          ) : specialtyFormatLabel && !outcomeKpi.isFormat ? (
+            <div className={kpiCellBase}>
+              <span
+                data-testid="sidebar-battle-judges"
+                className={cn(
+                  "font-black text-foreground tracking-tight tabular-nums leading-tight truncate max-w-full",
+                  specialtyFormatLabel.length <= 5 ? "text-lg" : "text-sm"
+                )}
+              >
+                {specialtyFormatLabel}
+              </span>
+              <span
+                data-testid="sidebar-battle-secondary-label"
+                className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold"
+              >
+                Format
+              </span>
+            </div>
           ) : battle.event && battle.orgStats.eventBattles > 0 ? (
             <Link
               href={`/event/${battle.event.slug}`}
@@ -429,7 +632,10 @@ export function BattleDossierPanel({
               >
                 {battle.orgStats.eventBattles}
               </span>
-              <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+              <span
+                data-testid="sidebar-battle-secondary-label"
+                className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold"
+              >
                 On Card
               </span>
             </Link>
@@ -441,7 +647,10 @@ export function BattleDossierPanel({
               >
                 {battle.participants.length}
               </span>
-              <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+              <span
+                data-testid="sidebar-battle-secondary-label"
+                className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold"
+              >
                 Emcees
               </span>
             </div>
@@ -557,8 +766,8 @@ export function BattleMetaTags({
         ? "Finals"
         : "Tournament",
       className: isTournamentFinalsStage(battle.tournament.stage)
-        ? "bg-amber-500/12 text-amber-400 border-amber-500/30"
-        : "bg-purple-500/12 text-purple-300 border-purple-500/30",
+        ? "bg-amber-500/15 text-amber-400 border-amber-500/30"
+        : "bg-purple-500/15 text-purple-300 border-purple-500/30",
     });
   }
   if (battle.isPromo) {

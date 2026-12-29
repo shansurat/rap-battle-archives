@@ -8,6 +8,7 @@ import {
   parseTimestampToSeconds,
   resolveBattleTiming,
   resolveBattleViewCount,
+  splitOrdinalParts,
 } from "./stats";
 import type {
   BattleJudgeVoteItem,
@@ -281,5 +282,7 @@ describe("buildBattleSynopsis & formatting helpers", () => {
     expect(formatOrdinalText(3)).toBe("3rd");
     expect(formatOrdinalText(11)).toBe("11th");
     expect(formatOrdinalText(21)).toBe("21st");
+    expect(splitOrdinalParts(10)).toEqual({ num: 10, suffix: "th" });
+    expect(splitOrdinalParts(22)).toEqual({ num: 22, suffix: "nd" });
   });
 });

@@ -490,22 +490,25 @@ export function OverviewTab({
               return (
                 <div
                   key={teamSide}
+                  data-testid="matchup-team-card"
+                  data-winner={isWinningTeam ? "true" : undefined}
                   onMouseEnter={() => setHoveredTeam(tIdx)}
                   onMouseLeave={() => setHoveredTeam(null)}
                   className={cn(
                     "flex flex-col border divide-y divide-border/40 rounded-none transition-colors",
                     isWinningTeam
-                      ? "border-emerald-500/40 bg-emerald-500/[0.035]"
+                      ? "border-border/60 border-l-2 border-l-emerald-500/75 bg-card/55"
                       : isTeamHovered
                         ? "border-foreground/35 bg-card/75"
                         : "border-border/60 bg-card/50"
                   )}
                 >
+                  {isWinningTeam && <span className="sr-only">Winner</span>}
+
                   {team.map((p) => (
                     <MatchupEmceeCard
                       key={p.id}
                       participant={p}
-                      isWinningTeam={isWinningTeam}
                       showResults={showResults}
                       primaryLeagueName={organizers[0]?.name || null}
                       currentTournamentId={battle.tournament?.id || null}

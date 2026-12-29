@@ -11,8 +11,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { formatDate, formatMatchFormat } from "@/lib/utils";
-import { formatOrdinalText, formatSecondsClock } from "../stats";
+import { formatSecondsClock } from "../stats";
 import type { BattleDetailModel } from "../types";
+import { OrdinalText } from "./OrdinalText";
 
 interface IntelTabProps {
   battle: BattleDetailModel;
@@ -284,11 +285,14 @@ export function IntelTab({ battle, showResults }: IntelTabProps) {
                                 <Tooltip>
                                   <TooltipTrigger asChild>
                                     <span className="text-[11px] text-muted-foreground/75 cursor-help select-none">
-                                      · {formatOrdinalText(leagueOrd)} league
+                                      · <OrdinalText value={leagueOrd} /> league
                                       battle
-                                      {overallOrd && overallOrd > 0
-                                        ? `, ${formatOrdinalText(overallOrd)} recorded`
-                                        : ""}
+                                      {overallOrd && overallOrd > 0 ? (
+                                        <>
+                                          , <OrdinalText value={overallOrd} />{" "}
+                                          recorded
+                                        </>
+                                      ) : null}
                                     </span>
                                   </TooltipTrigger>
                                   <TooltipContent

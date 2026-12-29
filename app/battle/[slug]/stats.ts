@@ -62,10 +62,19 @@ export function formatDurationCompact(seconds: number): string {
   return `${Math.max(1, mins)}m`;
 }
 
-export function formatOrdinalText(n: number): string {
-  const s = ["th", "st", "nd", "rd"];
+export function splitOrdinalParts(n: number): {
+  num: number;
+  suffix: "st" | "nd" | "rd" | "th";
+} {
+  const s = ["th", "st", "nd", "rd"] as const;
   const v = n % 100;
-  return `${n}${s[(v - 20) % 10] || s[v] || s[0]}`;
+  const suffix = s[(v - 20) % 10] || s[v] || s[0];
+  return { num: n, suffix };
+}
+
+export function formatOrdinalText(n: number): string {
+  const { num, suffix } = splitOrdinalParts(n);
+  return `${num}${suffix}`;
 }
 
 export function parseUtcDateMs(raw: string | null | undefined): number {
