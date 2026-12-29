@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { OUTCOME_STYLES } from "@/lib/utils/outcome-styles";
 import type { EmceeBattleOutcome } from "../types";
 
 interface OutcomePresentation {
@@ -12,40 +13,40 @@ const OUTCOME_PRESENTATION: Partial<
   Record<EmceeBattleOutcome, OutcomePresentation>
 > = {
   win: {
-    dotClass: "bg-emerald-500",
-    label: "W",
-    labelClass: "text-emerald-400",
+    dotClass: OUTCOME_STYLES.win.dotClass,
+    label: OUTCOME_STYLES.win.shortCode,
+    labelClass: OUTCOME_STYLES.win.tooltipMetaClass,
     isShortCode: true,
   },
   loss: {
-    dotClass: "bg-red-500",
-    label: "L",
-    labelClass: "text-red-400",
+    dotClass: OUTCOME_STYLES.loss.dotClass,
+    label: OUTCOME_STYLES.loss.shortCode,
+    labelClass: OUTCOME_STYLES.loss.tooltipMetaClass,
     isShortCode: true,
   },
   draw: {
-    dotClass: "bg-sky-400",
-    label: "D",
-    labelClass: "text-sky-300",
+    dotClass: OUTCOME_STYLES.draw.dotClass,
+    label: OUTCOME_STYLES.draw.shortCode,
+    labelClass: OUTCOME_STYLES.draw.tooltipMetaClass,
     isShortCode: true,
   },
   upcoming: {
-    dotClass: "border border-amber-400/85 bg-transparent",
-    label: "Upcoming",
-    labelClass: "text-amber-400",
+    dotClass: OUTCOME_STYLES.upcoming.dotClass,
+    label: OUTCOME_STYLES.upcoming.label,
+    labelClass: OUTCOME_STYLES.upcoming.tooltipMetaClass,
   },
   promo: {
-    dotClass: "bg-violet-400/85",
-    label: "Promo",
+    dotClass: OUTCOME_STYLES.promo.dotClass,
+    label: OUTCOME_STYLES.promo.label,
     labelClass: "text-neutral-400",
   },
   tryout: {
-    dotClass: "bg-amber-500/85",
-    label: "Tryout",
+    dotClass: OUTCOME_STYLES.tryout.dotClass,
+    label: OUTCOME_STYLES.tryout.label,
     labelClass: "text-neutral-400",
   },
   unofficial: {
-    dotClass: "bg-neutral-500",
+    dotClass: OUTCOME_STYLES.unjudged.dotClass,
     label: "Unofficial",
     labelClass: "text-neutral-500",
   },

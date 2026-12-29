@@ -115,18 +115,132 @@ export function EmceeDossierPanel({
 }: EmceeDossierPanelProps) {
   const isChampion = stats.championships.length > 0;
   const hasBattles = stats.totalBattles > 0;
+  const hasWins = stats.overallRecord.wins > 0;
+  const hasViews = stats.totalViews > 0;
+  const hasLeagues = stats.leagueBreakdown.length > 0;
   const hasTournaments = stats.tournamentRuns.length > 0;
   const totalJudged = stats.judgingStats.totalJudged;
   const twoVsTwoCount = stats.twoVsTwoCount;
   const hostedCount = stats.hostedCount;
 
+  // When an emcee has 0 wins, Battles replaces Wins in Box 1 and Leagues moves into Box 3,
+  // so only render Leagues in the spec rows below when Wins occupies Box 1.
+  const showLeaguesSpecRow = hasWins && hasLeagues;
   const hasDetailRows =
-    stats.totalViews > 0 || hasTournaments || Boolean(profile.hometown);
+    showLeaguesSpecRow || hasTournaments || Boolean(profile.hometown);
 
   const kpiCellBase =
     "bg-card/60 px-3.5 py-2.5 flex flex-col items-start justify-center gap-0.5 text-left transition-colors min-w-0";
   const interactiveCell =
     "hover:bg-card cursor-pointer focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-inset focus-visible:ring-foreground";
+
+  const winsCell = hasStatsTab ? (
+    <button
+      type="button"
+      onClick={() => onNavigateTab("stats")}
+      aria-label={`View stats (${stats.overallRecord.wins} ${stats.overallRecord.wins === 1 ? "win" : "wins"})`}
+      className={cn(kpiCellBase, interactiveCell)}
+    >
+      <span
+        data-testid="sidebar-wins-count"
+        className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+      >
+        {stats.overallRecord.wins}
+      </span>
+      <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+        {stats.overallRecord.wins === 1 ? "Win" : "Wins"}
+      </span>
+    </button>
+  ) : (
+    <div className={kpiCellBase}>
+      <span
+        data-testid="sidebar-wins-count"
+        className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+      >
+        {stats.overallRecord.wins}
+      </span>
+      <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+        {stats.overallRecord.wins === 1 ? "Win" : "Wins"}
+      </span>
+    </div>
+  );
+
+  const viewsCell =
+    hasStatsTab && hasViews ? (
+      <button
+        type="button"
+        onClick={() => onNavigateTab("stats")}
+        aria-label={`View viewership stats (${formatViews(stats.totalViews)} total views)`}
+        className={cn(kpiCellBase, interactiveCell)}
+      >
+        <span
+          data-testid="sidebar-views-count"
+          className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+        >
+          {formatViews(stats.totalViews)}
+        </span>
+        <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+          Views
+        </span>
+      </button>
+    ) : (
+      <div className={kpiCellBase}>
+        <span
+          data-testid="sidebar-views-count"
+          className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+        >
+          {hasViews ? formatViews(stats.totalViews) : "—"}
+        </span>
+        <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+          Views
+        </span>
+      </div>
+    );
+
+  const battlesCell = hasBattles ? (
+    <button
+      type="button"
+      onClick={() => onNavigateTab("battles")}
+      aria-label={`View all ${stats.totalBattles} ${stats.totalBattles === 1 ? "battle" : "battles"}`}
+      className={cn(kpiCellBase, interactiveCell)}
+    >
+      <span
+        data-testid="sidebar-battles-count"
+        className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+      >
+        {stats.totalBattles}
+      </span>
+      <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+        {stats.totalBattles === 1 ? "Battle" : "Battles"}
+      </span>
+    </button>
+  ) : (
+    <div className={kpiCellBase}>
+      <span
+        data-testid="sidebar-battles-count"
+        className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+      >
+        {stats.totalBattles}
+      </span>
+      <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+        Battles
+      </span>
+    </div>
+  );
+
+  const leaguesCell = (
+    <div className={kpiCellBase}>
+      <span
+        data-testid="sidebar-leagues-count"
+        className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
+      >
+        {stats.leagueBreakdown.length}
+      </span>
+      <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
+        {stats.leagueBreakdown.length === 1 ? "League" : "Leagues"}
+      </span>
+    </div>
+  );
 
   return (
     <div
@@ -136,81 +250,16 @@ export function EmceeDossierPanel({
         className
       )}
     >
-      {/* Unified 2x2 KPI Hairline Grid */}
-      <div className="grid grid-cols-2 gap-px bg-border/40">
-        {hasBattles ? (
-          <button
-            type="button"
-            onClick={() => onNavigateTab("battles")}
-            aria-label={`View all ${stats.totalBattles} battles`}
-            className={cn(kpiCellBase, interactiveCell)}
-          >
-            <span
-              data-testid="sidebar-battles-count"
-              className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
-            >
-              {stats.totalBattles}
-            </span>
-            <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
-              {stats.totalBattles === 1 ? "Battle" : "Battles"}
-            </span>
-          </button>
-        ) : (
-          <div className={kpiCellBase}>
-            <span
-              data-testid="sidebar-battles-count"
-              className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
-            >
-              {stats.totalBattles}
-            </span>
-            <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
-              Battles
-            </span>
-          </div>
-        )}
+      {/* Unified 2x2 KPI Hairline Grid: Wins | Views | Battles | Titles (0 wins -> Battles | Views | Leagues | Titles) */}
+      <div
+        data-testid="sidebar-kpi-grid"
+        className="grid grid-cols-2 gap-px bg-border/40"
+      >
+        {hasWins ? winsCell : battlesCell}
 
-        {hasStatsTab ? (
-          <button
-            type="button"
-            onClick={() => onNavigateTab("stats")}
-            aria-label={`View stats (${stats.overallRecord.wins} wins)`}
-            className={cn(kpiCellBase, interactiveCell)}
-          >
-            <span
-              data-testid="sidebar-wins-count"
-              className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
-            >
-              {stats.overallRecord.wins}
-            </span>
-            <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
-              {stats.overallRecord.wins === 1 ? "Win" : "Wins"}
-            </span>
-          </button>
-        ) : (
-          <div className={kpiCellBase}>
-            <span
-              data-testid="sidebar-wins-count"
-              className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
-            >
-              {stats.overallRecord.wins}
-            </span>
-            <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
-              {stats.overallRecord.wins === 1 ? "Win" : "Wins"}
-            </span>
-          </div>
-        )}
+        {viewsCell}
 
-        <div className={kpiCellBase}>
-          <span
-            data-testid="sidebar-leagues-count"
-            className="text-lg font-black text-foreground tracking-tight tabular-nums leading-tight"
-          >
-            {stats.leagueBreakdown.length}
-          </span>
-          <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold">
-            {stats.leagueBreakdown.length === 1 ? "League" : "Leagues"}
-          </span>
-        </div>
+        {hasWins ? battlesCell : leaguesCell}
 
         {isChampion ? (
           hasTournaments ? (
@@ -342,35 +391,23 @@ export function EmceeDossierPanel({
 
       {/* Integrated Key-Value Spec Rows */}
       {hasDetailRows && (
-        <div className="border-t border-border/40 divide-y divide-border/35 bg-card/30">
-          {stats.totalViews > 0 &&
-            (hasStatsTab ? (
-              <button
-                type="button"
-                onClick={() => onNavigateTab("stats")}
-                aria-label={`View viewership stats (${formatViews(stats.totalViews)} total views)`}
-                className={cn(
-                  "w-full px-3.5 py-2 flex items-center justify-between gap-3 text-left transition-colors",
-                  interactiveCell
-                )}
+        <div
+          data-testid="sidebar-spec-rows"
+          className="border-t border-border/40 divide-y divide-border/35 bg-card/30"
+        >
+          {showLeaguesSpecRow && (
+            <div className="px-3.5 py-2 flex items-center justify-between gap-3">
+              <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold shrink-0">
+                Leagues
+              </span>
+              <span
+                data-testid="sidebar-leagues-count"
+                className="text-xs font-black text-foreground tracking-tight tabular-nums"
               >
-                <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold shrink-0">
-                  Total Views
-                </span>
-                <span className="text-xs font-black text-foreground tracking-tight tabular-nums">
-                  {formatViews(stats.totalViews)}
-                </span>
-              </button>
-            ) : (
-              <div className="px-3.5 py-2 flex items-center justify-between gap-3">
-                <span className="text-[9px] uppercase tracking-[0.16em] text-muted-foreground font-bold shrink-0">
-                  Total Views
-                </span>
-                <span className="text-xs font-black text-foreground tracking-tight tabular-nums">
-                  {formatViews(stats.totalViews)}
-                </span>
-              </div>
-            ))}
+                {stats.leagueBreakdown.length}
+              </span>
+            </div>
+          )}
 
           {hasTournaments && (
             <button

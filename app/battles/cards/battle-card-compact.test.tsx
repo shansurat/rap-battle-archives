@@ -167,15 +167,15 @@ describe("resolveCompactMetadataTags", () => {
 
   it("emits colored tags for promo, tryout, and promo_tryout", () => {
     expect(resolveCompactMetadataTags({ battleClass: "promo" }).tags).toEqual([
-      { key: "type", label: "Promo", colorClass: "text-violet-400" },
+      { key: "type", label: "Promo", colorClass: "text-indigo-400" },
     ]);
     expect(resolveCompactMetadataTags({ battleClass: "tryout" }).tags).toEqual([
-      { key: "type", label: "Tryout", colorClass: "text-amber-400" },
+      { key: "type", label: "Tryout", colorClass: "text-slate-400" },
     ]);
     expect(
       resolveCompactMetadataTags({ battleClass: "promo_tryout" }).tags
     ).toEqual([
-      { key: "type", label: "Promo Tryout", colorClass: "text-amber-300" },
+      { key: "type", label: "Promo Tryout", colorClass: "text-indigo-300" },
     ]);
   });
 });
@@ -506,7 +506,7 @@ describe("BattleCardCompact", () => {
 
     const metadataRow = screen.getByTestId("compact-metadata-row");
     expect(within(metadataRow).getByText("Promo Tryout").className).toContain(
-      "text-amber-300"
+      "text-indigo-300"
     );
     expect(screen.queryByTestId("compact-hover-event")).not.toBeInTheDocument();
   });

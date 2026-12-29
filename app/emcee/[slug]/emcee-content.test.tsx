@@ -402,12 +402,29 @@ describe("EmceeContent", () => {
       "Rose through FlipTop"
     );
 
-    // Left Sticky Sidebar: 4 KPI squares (Battles, Wins without W–L tally, Leagues, Titles won) + Total Views + Tournaments Joined + Hometown; no Champion chip
+    // Left Sticky Sidebar: 4 KPI squares in priority order (Wins, Views, Battles, Titles) + Leagues + Tournaments Joined + Hometown; no Champion chip
     const quickStats = screen.getAllByTestId("emcee-quick-stats")[0];
-    expect(screen.getAllByTestId("sidebar-battles-count")[0].textContent).toBe("2");
+    const kpiGrid = screen.getAllByTestId("sidebar-kpi-grid")[0];
+    const specRows = screen.getAllByTestId("sidebar-spec-rows")[0];
+    const kpiOrder = Array.from(
+      kpiGrid.querySelectorAll("[data-testid]")
+    ).map((el) => el.getAttribute("data-testid"));
+    expect(kpiOrder).toEqual([
+      "sidebar-wins-count",
+      "sidebar-views-count",
+      "sidebar-battles-count",
+      "sidebar-titles-count",
+    ]);
     expect(screen.getAllByTestId("sidebar-wins-count")[0].textContent).toBe("1");
-    expect(screen.getAllByTestId("sidebar-leagues-count")[0].textContent).toBe("1");
+    expect(screen.getAllByTestId("sidebar-views-count")[0].textContent).toBe(
+      "1.5B"
+    );
+    expect(screen.getAllByTestId("sidebar-battles-count")[0].textContent).toBe("2");
     expect(screen.getAllByTestId("sidebar-titles-count")[0].textContent).toBe("1");
+    expect(
+      specRows.querySelector('[data-testid="sidebar-leagues-count"]')!
+        .textContent
+    ).toBe("1");
     expect(
       screen.getAllByTestId("sidebar-tournaments-joined")[0].textContent
     ).toContain("Tournaments Joined");
@@ -415,7 +432,7 @@ describe("EmceeContent", () => {
       screen.getAllByTestId("sidebar-tournaments-joined")[0].textContent
     ).toContain("1");
     expect(quickStats.textContent).not.toContain("1W–1L");
-    expect(quickStats.textContent).toContain("1.5B");
+    expect(quickStats.textContent).not.toContain("Total Views");
     expect(quickStats.textContent).toContain("Cebu City");
     expect(quickStats.textContent).not.toContain("Active");
     expect(quickStats.textContent).not.toContain("Judged");
@@ -1551,7 +1568,7 @@ describe("EmceeContent", () => {
     unmountHosted();
 
     // 4. 0 titles + 0 judged + 0 2v2 + 0 hosted -> 0 Titles fallback
-    render(
+    const { unmount: unmountZeroTitles } = render(
       <EmceeContent
         data={makePayload({
           battles: soloOnlyBattles,
@@ -1565,6 +1582,63 @@ describe("EmceeContent", () => {
       fallbackSidebar.querySelector('[data-testid="sidebar-titles-count"]')!
         .textContent
     ).toBe("0");
+    unmountZeroTitles();
+
+    // 5. 0 wins -> replaces Box 1 (Wins) with Battles, keeps Views in Box 2, moves Leagues into Box 3 (no duplicate Leagues spec row)
+    const zeroWinBattles: EmceeBattleItem[] = [
+      {
+        ...battles[1],
+        id: "b-loss-only",
+        matchFormat: "1v1",
+        teammatesLabel: null,
+        tournament: null,
+      },
+    ];
+    render(
+      <EmceeContent
+        data={makePayload({
+          battles: zeroWinBattles,
+          judgedBattles: [],
+          hostedBattles: [],
+        })}
+      />
+    );
+    const zeroWinSidebar = screen.getByTestId("emcee-desktop-sidebar");
+    const zeroWinKpiGrid = zeroWinSidebar.querySelector(
+      '[data-testid="sidebar-kpi-grid"]'
+    )!;
+    const zeroWinOrder = Array.from(
+      zeroWinKpiGrid.querySelectorAll("[data-testid]")
+    ).map((el) => el.getAttribute("data-testid"));
+    expect(zeroWinOrder).toEqual([
+      "sidebar-battles-count",
+      "sidebar-views-count",
+      "sidebar-leagues-count",
+      "sidebar-titles-count",
+    ]);
+    expect(
+      zeroWinSidebar.querySelector('[data-testid="sidebar-wins-count"]')
+    ).not.toBeInTheDocument();
+    expect(
+      zeroWinKpiGrid.querySelector('[data-testid="sidebar-battles-count"]')!
+        .textContent
+    ).toBe("1");
+    expect(
+      zeroWinKpiGrid.querySelector('[data-testid="sidebar-views-count"]')!
+        .textContent
+    ).toBe("3.2M");
+    expect(
+      zeroWinKpiGrid.querySelector('[data-testid="sidebar-leagues-count"]')!
+        .textContent
+    ).toBe("1");
+    const zeroWinSpecRows = zeroWinSidebar.querySelector(
+      '[data-testid="sidebar-spec-rows"]'
+    )!;
+    expect(
+      zeroWinSpecRows.querySelector('[data-testid="sidebar-leagues-count"]')
+    ).not.toBeInTheDocument();
+    expect(zeroWinSpecRows.textContent).not.toContain("Leagues");
+    expect(zeroWinSpecRows.textContent).toContain("Cebu City");
   });
 
   it("renders hairline Leagues grid with record/form squares, Pulso HoverCard dossier, and 1-click league battle filtering", () => {

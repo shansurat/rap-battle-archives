@@ -317,10 +317,13 @@ export function TournamentStageBreakdown({
                     {stage.label}
                   </span>
                   {stage.upcomingCount > 0 && (
-                    <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.12em] text-amber-400 leading-none shrink-0">
+                    <span className="inline-flex items-center gap-1 text-[9px] font-black uppercase tracking-[0.12em] text-neutral-200 leading-none shrink-0">
                       <span
                         aria-hidden="true"
-                        className="inline-block w-1.5 h-1.5 rounded-none border border-amber-400/85 bg-transparent shrink-0"
+                        className={cn(
+                          "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+                          OUTCOME_STYLES.upcoming.dotClass
+                        )}
                       />
                       <span>Upcoming</span>
                     </span>

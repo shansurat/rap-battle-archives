@@ -19,6 +19,7 @@ import {
   type LightboxItem,
 } from "@/components/ui/image-lightbox";
 import { cn, formatDate, formatMatchFormat } from "@/lib/utils";
+import { OUTCOME_STYLES } from "@/lib/utils/outcome-styles";
 import {
   formatDurationCompact,
   formatSecondsClock,
@@ -342,7 +343,7 @@ function resolveSidebarOutcomeKpi(
     return {
       value: "Tryout",
       label: "Type",
-      tone: "text-blue-300",
+      tone: OUTCOME_STYLES.tryout.tooltipMetaClass,
       sizeClass: "text-sm",
       interactive: true,
       ariaLabel: "Jump to tryout match details",
@@ -354,7 +355,7 @@ function resolveSidebarOutcomeKpi(
     return {
       value: "Upcoming",
       label: "Status",
-      tone: "text-amber-400",
+      tone: OUTCOME_STYLES.upcoming.tooltipMetaClass,
       sizeClass: "text-sm",
       interactive: false,
       ariaLabel: null,
@@ -772,14 +773,14 @@ export function BattleMetaTags({
   if (battle.isPromo) {
     tags.push({
       label: "Promo",
-      dotClass: "bg-violet-400/85",
+      dotClass: OUTCOME_STYLES.promo.dotClass,
       textClass: "text-neutral-300",
     });
   }
   if (battle.isTryout) {
     tags.push({
       label: "Tryout",
-      dotClass: "bg-amber-400/85",
+      dotClass: OUTCOME_STYLES.tryout.dotClass,
       textClass: "text-neutral-300",
     });
   }

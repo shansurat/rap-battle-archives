@@ -272,19 +272,19 @@ export function resolveCompactMetadataTags(
     tags.push({
       key: "type",
       label: "Promo Tryout",
-      colorClass: "text-amber-300",
+      colorClass: "text-indigo-300",
     });
   } else if (rawClass === "promo") {
     tags.push({
       key: "type",
       label: "Promo",
-      colorClass: "text-violet-400",
+      colorClass: "text-indigo-400",
     });
   } else if (rawClass === "tryout") {
     tags.push({
       key: "type",
       label: "Tryout",
-      colorClass: "text-amber-400",
+      colorClass: "text-slate-400",
     });
   }
 

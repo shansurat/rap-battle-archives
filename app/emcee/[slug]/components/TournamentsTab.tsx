@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Trophy } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
+import { OUTCOME_STYLES } from "@/lib/utils/outcome-styles";
 import { formatViews } from "@/app/battles/cards/battle-card-shared";
 import type {
   EmceeBattleItem,
@@ -77,12 +78,12 @@ function getRunSquareColor(battle: EmceeBattleItem): string {
   if (battle.outcome === "win") {
     return isTournamentFinalsBattle(battle)
       ? "bg-amber-400"
-      : "bg-emerald-500";
+      : OUTCOME_STYLES.win.dotClass;
   }
-  if (battle.outcome === "loss") return "bg-red-500/85";
-  if (battle.outcome === "draw") return "bg-sky-400/85";
+  if (battle.outcome === "loss") return OUTCOME_STYLES.loss.dotClass;
+  if (battle.outcome === "draw") return OUTCOME_STYLES.draw.dotClass;
   if (battle.outcome === "upcoming") {
-    return "bg-amber-500/25 border border-amber-400/80";
+    return OUTCOME_STYLES.upcoming.squareClass;
   }
   return "bg-neutral-600/80";
 }

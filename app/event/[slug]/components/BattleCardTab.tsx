@@ -32,6 +32,7 @@ import { BattleCardPoster } from "@/app/battles/cards/battle-card-poster";
 import { formatViews } from "@/app/battles/cards/battle-card-shared";
 import { MatchupText } from "@/app/emcee/[slug]/components/MatchupText";
 import { cn, formatDate, formatMatchFormat } from "@/lib/utils";
+import { OUTCOME_STYLES } from "@/lib/utils/outcome-styles";
 import { formatDurationShort, isTournamentFinalsStage } from "../stats";
 import type {
   EventBattleItem,
@@ -268,10 +269,13 @@ function BattleDecisionPill({
 }) {
   if (battle.isUpcoming) {
     return (
-      <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-amber-400 leading-none shrink-0 select-none">
+      <span className="inline-flex items-center gap-1.5 text-[10px] font-black uppercase tracking-[0.12em] text-neutral-200 leading-none shrink-0 select-none">
         <span
           aria-hidden="true"
-          className="inline-block w-1.5 h-1.5 rounded-none border border-amber-400/85 bg-transparent shrink-0"
+          className={cn(
+            "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+            OUTCOME_STYLES.upcoming.dotClass
+          )}
         />
         <span>Upcoming</span>
       </span>
@@ -283,7 +287,10 @@ function BattleDecisionPill({
       <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400 leading-none shrink-0 select-none">
         <span
           aria-hidden="true"
-          className="inline-block w-1.5 h-1.5 rounded-none bg-amber-400/85 shrink-0"
+          className={cn(
+            "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+            OUTCOME_STYLES.tryout.dotClass
+          )}
         />
         <span>Tryout</span>
       </span>
@@ -295,7 +302,10 @@ function BattleDecisionPill({
       <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-[0.12em] text-neutral-400 leading-none shrink-0 select-none">
         <span
           aria-hidden="true"
-          className="inline-block w-1.5 h-1.5 rounded-none bg-violet-400/85 shrink-0"
+          className={cn(
+            "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+            OUTCOME_STYLES.promo.dotClass
+          )}
         />
         <span>Promo</span>
       </span>
@@ -345,9 +355,17 @@ function BattleDecisionPill({
       <span className="inline-flex items-center gap-1.5 leading-none shrink-0 select-none">
         <span
           aria-hidden="true"
-          className="inline-block w-1.5 h-1.5 rounded-none bg-sky-400 shrink-0"
+          className={cn(
+            "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+            OUTCOME_STYLES.draw.dotClass
+          )}
         />
-        <span className="text-[10px] font-black uppercase tracking-[0.12em] text-sky-300">
+        <span
+          className={cn(
+            "text-[10px] font-black uppercase tracking-[0.12em]",
+            OUTCOME_STYLES.draw.tooltipMetaClass
+          )}
+        >
           Draw
         </span>
         {battle.scoreLabel && (
