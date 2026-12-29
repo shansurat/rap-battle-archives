@@ -20,6 +20,7 @@ export function ArchivePosterTooltipProvider({
       <TooltipPrimitive.Provider
         delayDuration={delayDuration}
         skipDelayDuration={skipDelayDuration}
+        disableHoverableContent
       >
         {children}
       </TooltipPrimitive.Provider>
@@ -43,7 +44,7 @@ export function ArchivePosterTooltip({
   const hasProvider = useContext(HasPosterTooltipProviderContext);
 
   const tooltip = (
-    <TooltipPrimitive.Root>
+    <TooltipPrimitive.Root disableHoverableContent>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
@@ -94,7 +95,7 @@ export function ArchivePosterTooltip({
   }
 
   return (
-    <TooltipPrimitive.Provider delayDuration={0}>
+    <TooltipPrimitive.Provider delayDuration={0} disableHoverableContent>
       {tooltip}
     </TooltipPrimitive.Provider>
   );

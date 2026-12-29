@@ -13,6 +13,8 @@ export interface DetailBackdropProps {
   isPortraitFallback?: boolean;
   portraitObjectPosition?: "top" | "center";
   compact?: boolean;
+  heightClass?: string;
+  scrimHeightClass?: string;
 }
 
 export function DetailBackdrop({
@@ -21,6 +23,8 @@ export function DetailBackdrop({
   isPortraitFallback = false,
   portraitObjectPosition = "center",
   compact = false,
+  heightClass,
+  scrimHeightClass,
 }: DetailBackdropProps) {
   const [imgSrc, setImgSrc] = useState<string | null>(src);
 
@@ -32,7 +36,7 @@ export function DetailBackdrop({
     <div
       className={cn(
         "relative md:absolute inset-x-0 top-0 z-0 w-full bg-black pointer-events-none flex justify-center transition-all duration-700",
-        compact ? "h-[180px] md:h-[400px]" : "h-[220px] md:h-[490px]"
+        heightClass ?? (compact ? "h-[180px] md:h-[400px]" : "h-[220px] md:h-[490px]")
       )}
     >
       <div className="relative w-full max-w-[1300px] h-full overflow-hidden">
@@ -97,9 +101,10 @@ export function DetailBackdrop({
             <div
               className={cn(
                 "absolute inset-x-0 bottom-0 transition-all duration-700",
-                compact
-                  ? "h-[140px] md:h-[300px]"
-                  : "h-[125px] md:h-[225px]"
+                scrimHeightClass ??
+                  (compact
+                    ? "h-[140px] md:h-[300px]"
+                    : "h-[125px] md:h-[225px]")
               )}
               style={{
                 background:

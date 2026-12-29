@@ -6,6 +6,7 @@ import {
   type ReactElement,
   type ReactNode,
 } from "react";
+import Image from "next/image";
 import { Tooltip as TooltipPrimitive } from "radix-ui";
 import { Trophy } from "@/components/ui/icons";
 import { cn, formatDate } from "@/lib/utils";
@@ -99,7 +100,7 @@ const HasBattleTooltipProviderContext = createContext(false);
 
 export function BattleTooltipProvider({
   delayDuration = 60,
-  skipDelayDuration = 150,
+  skipDelayDuration = 300,
   children,
 }: {
   delayDuration?: number;
@@ -111,6 +112,7 @@ export function BattleTooltipProvider({
       <TooltipPrimitive.Provider
         delayDuration={delayDuration}
         skipDelayDuration={skipDelayDuration}
+        disableHoverableContent
       >
         {children}
       </TooltipPrimitive.Provider>
@@ -171,6 +173,15 @@ export function BattleSquareTooltip({
   const viewsStr =
     battle.viewCount > 0 ? `${formatViews(battle.viewCount)} views` : null;
 
+  const leagueLogoUrl =
+    battle.primaryLeagueLogoUrl ||
+    battle.tournament?.organizationLogoUrl ||
+    null;
+  const leagueName =
+    battle.primaryLeagueName ||
+    battle.tournament?.organizationName ||
+    "League";
+
   const contextParts = [
     battle.eventName || battle.primaryLeagueName,
     dateStr,
@@ -178,7 +189,7 @@ export function BattleSquareTooltip({
   ].filter(Boolean);
 
   const tooltip = (
-    <TooltipPrimitive.Root>
+    <TooltipPrimitive.Root disableHoverableContent>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
@@ -189,7 +200,7 @@ export function BattleSquareTooltip({
           collisionPadding={{ top: 140, left: 12, right: 12, bottom: 16 }}
           data-testid="battle-activity-tooltip"
           className={cn(
-            "z-[60] pointer-events-none select-none w-max max-w-[min(280px,calc(100vw-24px))] bg-neutral-900 border border-neutral-700/90 rounded-none px-3 py-2 font-sans text-left flex flex-col gap-1",
+            "z-[60] pointer-events-none select-none w-max max-w-[min(300px,calc(100vw-24px))] bg-neutral-900 border border-neutral-700/90 rounded-none px-3 py-2 font-sans text-left flex flex-col gap-1",
             "animate-in fade-in-0 duration-100 data-[state=closed]:animate-out data-[state=closed]:fade-out-0"
           )}
           style={{
@@ -197,35 +208,55 @@ export function BattleSquareTooltip({
               "drop-shadow(0 8px 18px rgba(0, 0, 0, 0.85)) drop-shadow(0 1px 2px rgba(0, 0, 0, 0.75))",
           }}
         >
-          {/* Row 1: Full Matchup (wraps cleanly for 2v2/3v3) */}
-          <div className="text-[12px] font-bold text-white leading-snug whitespace-normal break-words">
-            <MatchupText text={battle.matchupLabel} />
-          </div>
+          {/* Top Header: Matchup + Outcome on Left, League Logo on Right */}
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0 flex-1 flex flex-col gap-1">
+              {/* Row 1: Full Matchup (wraps cleanly for 2v2/3v3) */}
+              <div className="text-[12px] font-bold text-white leading-snug whitespace-normal break-words">
+                <MatchupText text={battle.matchupLabel} />
+              </div>
 
-          {/* Row 2: Outcome + Score / Decision Qualifier (or Views highlight) */}
-          <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-tight">
-            {emphasizeViews && viewsStr && (
-              <span className="font-bold text-white tabular-nums">
-                {viewsStr}
-              </span>
-            )}
-            <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden="true"
-                className={cn(
-                  "inline-block w-1.5 h-1.5 rounded-none shrink-0",
-                  style.dotClass
+              {/* Row 2: Outcome + Score / Decision Qualifier (or Views highlight) */}
+              <div className="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] leading-tight">
+                {emphasizeViews && viewsStr && (
+                  <span className="font-bold text-white tabular-nums">
+                    {viewsStr}
+                  </span>
                 )}
-              />
-              <span className={cn("font-semibold", style.tooltipMetaClass)}>
-                {outcomeLabel}
-              </span>
-              {decisionQualifier && (
-                <span className="text-neutral-400 font-normal">
-                  ({decisionQualifier})
+                <span className="inline-flex items-center gap-1.5">
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      "inline-block w-1.5 h-1.5 rounded-none shrink-0",
+                      style.dotClass
+                    )}
+                  />
+                  <span className={cn("font-semibold", style.tooltipMetaClass)}>
+                    {outcomeLabel}
+                  </span>
+                  {decisionQualifier && (
+                    <span className="text-neutral-400 font-normal">
+                      ({decisionQualifier})
+                    </span>
+                  )}
                 </span>
-              )}
-            </span>
+              </div>
+            </div>
+
+            {leagueLogoUrl && (
+              <div
+                data-testid="battle-tooltip-league-logo"
+                className="relative w-8 h-8 shrink-0 overflow-hidden rounded-none border border-neutral-800 bg-neutral-950"
+              >
+                <Image
+                  src={leagueLogoUrl}
+                  alt={leagueName}
+                  fill
+                  sizes="32px"
+                  className="object-cover"
+                />
+              </div>
+            )}
           </div>
 
           {/* Optional Tournament Stage Row */}
@@ -269,7 +300,11 @@ export function BattleSquareTooltip({
   }
 
   return (
-    <TooltipPrimitive.Provider delayDuration={60}>
+    <TooltipPrimitive.Provider
+      delayDuration={60}
+      skipDelayDuration={300}
+      disableHoverableContent
+    >
       {tooltip}
     </TooltipPrimitive.Provider>
   );

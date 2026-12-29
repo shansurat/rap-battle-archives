@@ -3,10 +3,11 @@
 import { useMemo, useState } from "react";
 import {
   DETAIL_MAIN_NO_BACKDROP_CLASS,
-  DETAIL_MAIN_OFFSET_CLASS,
   DetailEyebrowOrganizers,
   DetailHeroHeader,
 } from "@/components/detail";
+
+const EMCEE_MAIN_OFFSET_CLASS = "-mt-[36px] md:mt-0 md:pt-[220px]";
 import { cn } from "@/lib/utils";
 import { EmceeBackdrop } from "./components/EmceeBackdrop";
 import {
@@ -287,7 +288,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
         className={cn(
           "w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-16 transition-all duration-300",
           heroBackdropUrl
-            ? DETAIL_MAIN_OFFSET_CLASS
+            ? EMCEE_MAIN_OFFSET_CLASS
             : DETAIL_MAIN_NO_BACKDROP_CLASS
         )}
       >
@@ -372,7 +373,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
             />
 
             {bioBlockChunk(
-              "text-sm lg:text-[15px] text-muted-foreground leading-relaxed max-w-3xl mb-7"
+              "text-sm lg:text-[15px] text-muted-foreground leading-relaxed max-w-3xl mb-5"
             )}
 
             {tabsAreaChunk}

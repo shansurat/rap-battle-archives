@@ -304,7 +304,7 @@ export function BattleContribGrid({
       </div>
 
       {/* Animated Pixel-Perfect Square Matrix */}
-      <BattleTooltipProvider delayDuration={60} skipDelayDuration={150}>
+      <BattleTooltipProvider>
         <LayoutGroup id="emcee-battle-contrib">
           <div className="overflow-x-auto px-0.5 py-1 -mx-0.5 [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
             {viewMode === "year" ? (

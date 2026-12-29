@@ -114,7 +114,7 @@ export function TournamentsTab({
     stageBreakdown!.stages.length > 0;
 
   return (
-    <BattleTooltipProvider delayDuration={60} skipDelayDuration={150}>
+    <BattleTooltipProvider>
       <div
         data-testid="emcee-tournaments-tab"
         className="flex flex-col gap-8 px-4 sm:px-8 md:px-0 pt-6 md:pt-0"

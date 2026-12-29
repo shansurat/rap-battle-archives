@@ -1197,7 +1197,7 @@ describe("EmceeContent", () => {
         .querySelectorAll('[data-testid="rematch-row"]')
     ).toHaveLength(5);
 
-    // Tag-Team Partners section renders Plaridhel with record, win rate, championship title link, and expandable battles
+    // Tag-Team Partners section renders Plaridhel with record, win rate, championship title link, and decluttered battles
     const partnersSection = screen.getAllByTestId("emcee-partners")[0];
     const partnerRows = partnersSection.querySelectorAll(
       '[data-testid="partner-row"]'
@@ -1207,6 +1207,7 @@ describe("EmceeContent", () => {
     expect(partnerRows[0].textContent).toContain("1W–0L");
     expect(partnerRows[0].textContent).toContain("(100%)");
     expect(partnerRows[0].textContent).toContain("Dos Por Dos 2024");
+    expect(partnerRows[0].textContent).not.toContain("2v2");
     expect(
       partnerRows[0].querySelector('a[href="/tournament/dos-por-dos-2024"]')
     ).toBeInTheDocument();
@@ -1219,9 +1220,16 @@ describe("EmceeContent", () => {
       .getAllByTestId("emcee-partners")[0]
       .querySelector('[data-testid="partner-battles-list"]')!;
     expect(partnerDrawer).toBeInTheDocument();
-    expect(
-      partnerDrawer.querySelector('a[href="/battle/gl-plaridhel-vs-vitrum-duo"]')
-    ).toBeInTheDocument();
+    const partnerBattleItem = partnerDrawer.querySelector(
+      'a[href="/battle/gl-plaridhel-vs-vitrum-duo"]'
+    )!;
+    expect(partnerBattleItem).toBeInTheDocument();
+    // Omits repeated "w/ Plaridhel", redundant "2v2", and duplicate event name when tournament is shown
+    expect(partnerBattleItem.textContent).not.toContain("w/ Plaridhel");
+    expect(partnerBattleItem.textContent).not.toContain("2v2");
+    expect(partnerBattleItem.textContent).toContain("vs Vitrum / Partner B");
+    expect(partnerBattleItem.textContent).toContain("Dos Por Dos 2024 · Finals");
+    expect(partnerBattleItem.textContent).not.toContain("Ahon 15");
   });
 
   it("renders Records & Pace extremes strip with win streak, 1-vote clutch record, interactive busiest year, 1M+ tiers, and layoff comeback link", () => {
@@ -1628,7 +1636,7 @@ describe("EmceeContent", () => {
         within(leagueCards[1]).getByTestId("emcee-league-right-stat")
       ).toHaveTextContent("1Battle");
 
-      // Hovering FlipTop opens centered Pulso HoverCard with debut, top battle, votes, titles, and Filter Battles action
+      // Hovering FlipTop opens compact Pulso HoverCard with net-new stats, 1-line debut/top links, and Filter Battles action
       fireEvent.pointerEnter(leagueCards[0], { pointerType: "mouse" });
       act(() => {
         vi.advanceTimersByTime(300);
@@ -1639,6 +1647,15 @@ describe("EmceeContent", () => {
         within(hoverCard).getByTestId("emcee-league-hover-caret")
       ).toBeInTheDocument();
       expect(hoverCard).toHaveTextContent("67% of career");
+      expect(
+        within(hoverCard).getByTestId("hover-league-win-rate")
+      ).toHaveTextContent("50%");
+      expect(
+        within(hoverCard).getByTestId("hover-league-avg-views")
+      ).toBeInTheDocument();
+      // Does not duplicate Recent Form squares or total views already printed on the resting card
+      expect(hoverCard).not.toHaveTextContent(/Recent Form/i);
+      expect(hoverCard).not.toHaveTextContent("total");
       expect(
         within(hoverCard).getByTestId("hover-league-debut-battle")
       ).toHaveAttribute("href", "/battle/gl-partner-vs-duo");
@@ -1661,6 +1678,51 @@ describe("EmceeContent", () => {
       );
       expect(screen.getAllByTestId("emcee-battles-list")[0]).toBeInTheDocument();
       expect(screen.getAllByText(/2 OF 3 BATTLES/i).length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it("uses compact hero offset, renders league logo in battle tooltip, and switches tooltips seamlessly across adjacent battle squares", () => {
+    vi.useFakeTimers();
+    try {
+      const { container } = render(<EmceeContent data={makePayload()} />);
+
+      // Compact hero offset on desktop
+      const main = container.querySelector("main")!;
+      expect(main.className).toContain("md:pt-[220px]");
+
+      const contribGrid = screen.getAllByTestId("emcee-battle-contrib-grid")[0];
+      const squares = contribGrid.querySelectorAll(
+        '[data-testid="contrib-battle-square"]'
+      );
+      expect(squares).toHaveLength(2);
+
+      // Hover first battle square -> opens tooltip with matchup + top-right league logo
+      fireEvent.pointerMove(squares[0], { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(100);
+      });
+
+      const firstTooltip = screen.getByTestId("battle-activity-tooltip");
+      expect(firstTooltip.textContent).toContain("GL / Plaridhel vs Duo A / Duo B");
+      const firstLogo = within(firstTooltip).getAllByTestId(
+        "battle-tooltip-league-logo"
+      )[0];
+      expect(firstLogo.querySelector("img")).toHaveAttribute(
+        "src",
+        "https://cdn.test/ft.png"
+      );
+
+      // Leave first square and immediately move onto adjacent second square -> second tooltip loads instantaneously
+      fireEvent.pointerLeave(squares[0], { pointerType: "mouse" });
+      fireEvent.pointerMove(squares[1], { pointerType: "mouse" });
+
+      const secondTooltip = screen.getByTestId("battle-activity-tooltip");
+      expect(secondTooltip.textContent).toContain("GL vs Vitrum");
+      expect(
+        within(secondTooltip).getAllByTestId("battle-tooltip-league-logo")[0]
+      ).toBeInTheDocument();
     } finally {
       vi.useRealTimers();
     }

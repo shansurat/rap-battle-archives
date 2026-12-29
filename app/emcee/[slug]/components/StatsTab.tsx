@@ -373,7 +373,7 @@ export function StatsTab({ profile, stats, onSelectYear }: StatsTabProps) {
   }
 
   return (
-    <BattleTooltipProvider delayDuration={60} skipDelayDuration={150}>
+    <BattleTooltipProvider>
       <div
         data-testid="emcee-stats-tab"
         className="flex flex-col gap-10 px-4 sm:px-8 md:px-0 pt-6 md:pt-0"

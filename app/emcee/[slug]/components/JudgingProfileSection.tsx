@@ -43,7 +43,7 @@ export function JudgingProfileSection({
     overallRecord.unanimousWins > 0 || overallRecord.splitWins > 0;
 
   return (
-    <BattleTooltipProvider delayDuration={60} skipDelayDuration={150}>
+    <BattleTooltipProvider>
       <section
         data-testid="emcee-judging-profile"
         className="flex flex-col gap-3.5"

@@ -113,17 +113,40 @@ function MeetingSquares({ battles }: { battles: EmceeBattleItem[] }) {
   );
 }
 
+function formatPartnerFormats(formats: string[]): string | null {
+  const hasNon2v2 = formats.some((f) => f.trim().toLowerCase() !== "2v2");
+  return hasNon2v2 ? formats.join(", ") : null;
+}
+
+function stripPartnerFromTeammates(
+  teammatesLabel: string | null,
+  partnerName?: string | null
+): string | null {
+  if (!teammatesLabel) return null;
+  if (!partnerName) return teammatesLabel;
+  const target = partnerName.trim().toLowerCase();
+  const remaining = teammatesLabel
+    .split(/\s*\/\s*/)
+    .map((m) => m.trim())
+    .filter((m) => Boolean(m) && m.toLowerCase() !== target);
+  return remaining.length > 0 ? remaining.join(" / ") : null;
+}
+
 function MeetingsDrawer({
   battles,
   stageName,
   showMeetingNumber,
+  excludePartnerName,
   testId,
 }: {
   battles: EmceeBattleItem[];
   stageName: string;
   showMeetingNumber: boolean;
+  excludePartnerName?: string;
   testId: string;
 }) {
+  const isPartnerDrawer = Boolean(excludePartnerName);
+
   return (
     <div
       data-testid={testId}
@@ -136,12 +159,27 @@ function MeetingsDrawer({
               .filter(Boolean)
               .join(" · ")
           : null;
+        const formatPart = isPartnerDrawer
+          ? battle.matchFormat &&
+            battle.matchFormat.trim().toLowerCase() !== "2v2"
+            ? battle.matchFormat
+            : null
+          : battle.matchFormat;
+        const eventOrTournamentParts = isPartnerDrawer
+          ? [tournamentPart || battle.eventName || battle.primaryLeagueName]
+          : [battle.eventName || battle.primaryLeagueName, tournamentPart];
         const metaParts = [
-          battle.matchFormat,
-          battle.eventName || battle.primaryLeagueName,
-          tournamentPart,
+          formatPart,
+          ...eventOrTournamentParts,
           battle.viewCount > 0 ? `${formatViews(battle.viewCount)} views` : null,
         ].filter(Boolean);
+
+        const displayedTeammates = isPartnerDrawer
+          ? stripPartnerFromTeammates(
+              battle.teammatesLabel,
+              excludePartnerName
+            )
+          : battle.teammatesLabel;
 
         return (
           <Link
@@ -160,8 +198,8 @@ function MeetingsDrawer({
                 <p className="text-xs font-bold text-foreground group-hover:text-white truncate transition-colors">
                   <OpponentMatchupText
                     opponentsLabel={battle.opponentsLabel}
-                    teammatesLabel={battle.teammatesLabel}
-                    billedAs={battle.billedAs}
+                    teammatesLabel={displayedTeammates}
+                    billedAs={isPartnerDrawer ? null : battle.billedAs}
                     primaryStageName={stageName}
                   />
                 </p>
@@ -480,13 +518,11 @@ export function PartnersSection({
               partner.lastYear
             );
 
+            const partnerFormatLabel = formatPartnerFormats(partner.formats);
             const metaParts = [
               `${partner.battlesCount} ${partner.battlesCount === 1 ? "battle" : "battles"}`,
               yearSpan,
-              partner.formats.length > 0 ? partner.formats.join(", ") : null,
-              partner.tournamentRunsCount > 0
-                ? `${partner.tournamentRunsCount} ${partner.tournamentRunsCount === 1 ? "tournament" : "tournaments"}`
-                : null,
+              partnerFormatLabel,
               partner.totalViews > 0
                 ? `${formatViews(partner.totalViews)} views`
                 : null,
@@ -652,6 +688,7 @@ export function PartnersSection({
                     battles={partner.battles}
                     stageName={stageName}
                     showMeetingNumber={false}
+                    excludePartnerName={partner.stageName}
                     testId="partner-battles-list"
                   />
                 )}

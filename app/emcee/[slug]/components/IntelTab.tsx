@@ -367,7 +367,7 @@ export function IntelTab({ profile, stats }: IntelTabProps) {
                   `${partner.battlesCount} ${partner.battlesCount === 1 ? "battle" : "battles"}`,
                   record,
                   span,
-                  partner.formats.length > 0
+                  partner.formats.some((f) => f.trim().toLowerCase() !== "2v2")
                     ? partner.formats.join(", ")
                     : null,
                 ].filter(Boolean);

@@ -19,6 +19,8 @@ export function EmceeBackdrop({
       fallbackSrc={heroBackdropFallbackUrl}
       isPortraitFallback={isPortraitFallback}
       portraitObjectPosition="top"
+      heightClass="h-[160px] md:h-[340px]"
+      scrimHeightClass="h-[110px] md:h-[200px]"
     />
   );
 }
