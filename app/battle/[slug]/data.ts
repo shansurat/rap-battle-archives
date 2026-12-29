@@ -28,6 +28,7 @@ import type {
   BattleDetailModel,
   BattleDivisionRef,
   BattleEmceeSnapshot,
+  BattleEmceeTitleRef,
   BattleEventRef,
   BattleHostRef,
   BattleImageAsset,
@@ -37,6 +38,8 @@ import type {
   BattlePagePayload,
   BattleParticipantItem,
   BattlePosterAsset,
+  BattlePriorBattleRef,
+  BattlePriorFormItem,
   BattleRematchItem,
   BattleSiblingItem,
   BattleTournamentRef,
@@ -744,10 +747,12 @@ async function fetchBattlePageDataUncached(
     participantEmceeIds.length > 0
       ? supabase
           .from("tournament_placements")
-          .select("emcee_id, placement")
+          .select(
+            "emcee_id, placement, tournament:tournament_id(id, name, slug, year, status)"
+          )
           .in("emcee_id", participantEmceeIds)
           .eq("placement", 1)
-      : Promise.resolve({ data: [] as Array<{ emcee_id?: string | null }> }),
+      : Promise.resolve({ data: [] as unknown[] }),
     representingOrgIds.length > 0
       ? supabase
           .from("organizations")
@@ -951,14 +956,47 @@ async function fetchBattlePageDataUncached(
     });
   }
 
-  const champsCountByEmcee = new Map<string, number>();
+  const champsByEmcee = new Map<string, BattleEmceeTitleRef[]>();
+  const seenChampKeys = new Set<string>();
   for (const row of (champsRes.data || []) as Array<{
     emcee_id?: string | null;
+    tournament?:
+      | {
+          id?: string | null;
+          name?: string | null;
+          slug?: string | null;
+          year?: number | null;
+          status?: string | null;
+        }
+      | Array<{
+          id?: string | null;
+          name?: string | null;
+          slug?: string | null;
+          year?: number | null;
+          status?: string | null;
+        }>
+      | null;
   }>) {
     if (!row.emcee_id) continue;
-    champsCountByEmcee.set(
-      row.emcee_id,
-      (champsCountByEmcee.get(row.emcee_id) || 0) + 1
+    const t = unwrapSingle(row.tournament);
+    if (t?.status && t.status !== "published") continue;
+    const tournamentId = t?.id || `title-${seenChampKeys.size}`;
+    const dedupeKey = `${row.emcee_id}::${tournamentId}`;
+    if (seenChampKeys.has(dedupeKey)) continue;
+    seenChampKeys.add(dedupeKey);
+
+    const list = champsByEmcee.get(row.emcee_id) || [];
+    list.push({
+      tournamentId,
+      name: t?.name?.trim() || "Tournament Champion",
+      slug: t?.slug?.trim() || null,
+      year: t?.year ?? null,
+    });
+    champsByEmcee.set(row.emcee_id, list);
+  }
+  for (const list of champsByEmcee.values()) {
+    list.sort(
+      (a, b) => (b.year ?? 0) - (a.year ?? 0) || a.name.localeCompare(b.name)
     );
   }
 
@@ -972,13 +1010,77 @@ async function fetchBattlePageDataUncached(
     []) as unknown as RawHistoryParticipantRow[];
   const snapshotsByEmcee = new Map<string, BattleEmceeSnapshot>();
 
+  const resolveHistoryOutcome = (
+    b: Exclude<
+      RawHistoryParticipantRow["battle"],
+      Array<unknown> | null | undefined
+    >,
+    teamSide: string | null | undefined,
+    isUnofficial: boolean | null | undefined
+  ): BattlePriorBattleRef["outcome"] => {
+    if (b.is_promo) return "promo";
+    if (isUnofficial) return "unjudged";
+    const wTokens = normalizeWinnerArray(b.winner);
+    const wLower = wTokens.map((w) => w.toLowerCase());
+    if (wTokens.length === 0 || wLower.includes("unjudged")) return "unjudged";
+    if (wLower.some((w) => w === "draw" || w === "tie")) return "draw";
+    if (wLower.some((w) => w === "no show" || w === "no-show")) {
+      return "unjudged";
+    }
+    if (teamSide && wTokens.includes(teamSide)) return "win";
+    return "loss";
+  };
+
+  const buildOpponentLabelForEmcee = (
+    b: Exclude<
+      RawHistoryParticipantRow["battle"],
+      Array<unknown> | null | undefined
+    >,
+    emId: string,
+    myTeamSide: string | null | undefined
+  ): string => {
+    const bps = unwrapArray(b.battle_participants);
+    const opponentsBySide = new Map<string, string[]>();
+    for (const bp of bps) {
+      if (bp.is_unofficial) continue;
+      if (bp.emcee_id === emId) continue;
+      if (myTeamSide && bp.team_side === myTeamSide) continue;
+      const side = bp.team_side || "opp";
+      const em = unwrapSingle(bp.emcee);
+      const name =
+        bp.billed_as?.trim() ||
+        em?.stage_name?.trim() ||
+        bp.guest_name?.trim() ||
+        "Unknown";
+      const list = opponentsBySide.get(side) || [];
+      list.push(name);
+      opponentsBySide.set(side, list);
+    }
+    if (opponentsBySide.size > 0) {
+      return Array.from(opponentsBySide.keys())
+        .sort()
+        .map((side) => (opponentsBySide.get(side) || []).join(" / "))
+        .join(" vs ");
+    }
+    return b.name?.trim() || b.slug || "Opponent";
+  };
+
   for (const emId of participantEmceeIds) {
     const seenBattleIds = new Set<string>();
-    let priorWins = 0;
-    let priorLosses = 0;
-    let priorDraws = 0;
     let overallOrdinal = 0;
     let leagueOrdinal = 0;
+    let careerBattlesCount = 0;
+    let careerWins = 0;
+    let careerLosses = 0;
+    let careerDraws = 0;
+    let debutYear: number | null = null;
+
+    interface ParsedPriorEntry extends BattlePriorBattleRef {
+      sortMs: number;
+      isPromo: boolean;
+      isUnofficial: boolean;
+    }
+    const priorEntries: ParsedPriorEntry[] = [];
 
     for (const row of historyRows) {
       if (row.emcee_id !== emId) continue;
@@ -999,6 +1101,26 @@ async function fetchBattlePageDataUncached(
         parseUtcDateMs(bDateRaw) ||
         (bYear ? Date.UTC(bYear, 0, 1) : 0) ||
         parseUtcDateMs(b.created_at);
+
+      const resolvedYear =
+        bYear ?? (bMs > 0 ? new Date(bMs).getUTCFullYear() : null);
+      if (
+        resolvedYear &&
+        resolvedYear > 1990 &&
+        (debutYear === null || resolvedYear < debutYear)
+      ) {
+        debutYear = resolvedYear;
+      }
+
+      const outcome = resolveHistoryOutcome(b, row.team_side, row.is_unofficial);
+
+      // Career totals across all published non-tryout battles
+      careerBattlesCount += 1;
+      if (!b.is_promo && !row.is_unofficial) {
+        if (outcome === "win") careerWins += 1;
+        else if (outcome === "loss") careerLosses += 1;
+        else if (outcome === "draw") careerDraws += 1;
+      }
 
       const isCurrentBattle = b.id === raw.id;
       const isOnOrBefore =
@@ -1023,28 +1145,122 @@ async function fetchBattlePageDataUncached(
         leagueOrdinal += 1;
       }
 
-      // Entering record excludes the current battle itself, promos, and unofficial appearances
-      if (isCurrentBattle || b.is_promo || row.is_unofficial) continue;
-      const wTokens = normalizeWinnerArray(b.winner);
-      const wLower = wTokens.map((w) => w.toLowerCase());
-      if (wTokens.length === 0 || wLower.includes("unjudged")) continue;
-      if (wLower.some((w) => w === "draw" || w === "tie")) {
-        priorDraws += 1;
-      } else if (row.team_side && wTokens.includes(row.team_side)) {
-        priorWins += 1;
-      } else if (!wLower.some((w) => w === "no show" || w === "no-show")) {
-        priorLosses += 1;
+      if (!isCurrentBattle) {
+        priorEntries.push({
+          battleId: b.id,
+          slug: b.slug || b.id,
+          outcome,
+          opponentLabel: buildOpponentLabelForEmcee(b, emId, row.team_side),
+          eventName: bEv?.event_name?.trim() || null,
+          year: resolvedYear,
+          sortMs: bMs,
+          isPromo: Boolean(b.is_promo),
+          isUnofficial: Boolean(row.is_unofficial),
+        });
       }
     }
+
+    // Sort prior battles chronologically ascending for streak, recent form, and last prior battle
+    priorEntries.sort(
+      (a, b) => a.sortMs - b.sortMs || a.battleId.localeCompare(b.battleId)
+    );
+
+    const priorDecidedEntries = priorEntries.filter(
+      (
+        entry
+      ): entry is ParsedPriorEntry & { outcome: "win" | "loss" | "draw" } =>
+        !entry.isPromo &&
+        !entry.isUnofficial &&
+        (entry.outcome === "win" ||
+          entry.outcome === "loss" ||
+          entry.outcome === "draw")
+    );
+
+    let priorWins = 0;
+    let priorLosses = 0;
+    let priorDraws = 0;
+    for (const entry of priorDecidedEntries) {
+      if (entry.outcome === "win") priorWins += 1;
+      else if (entry.outcome === "loss") priorLosses += 1;
+      else if (entry.outcome === "draw") priorDraws += 1;
+    }
+
+    const priorWinLossTotal = priorWins + priorLosses;
+    const priorWinRate =
+      priorWinLossTotal > 0
+        ? Math.round((priorWins / priorWinLossTotal) * 100)
+        : null;
+
+    const recentPriorForm: BattlePriorFormItem[] = priorDecidedEntries
+      .slice(-5)
+      .map(({ battleId, slug, outcome, opponentLabel, eventName, year }) => ({
+        battleId,
+        slug,
+        outcome,
+        opponentLabel,
+        eventName,
+        year,
+      }));
+
+    let enteringStreak: { type: "win" | "loss"; count: number } | null = null;
+    if (priorDecidedEntries.length > 0) {
+      const latestOutcome =
+        priorDecidedEntries[priorDecidedEntries.length - 1].outcome;
+      if (latestOutcome === "win" || latestOutcome === "loss") {
+        let count = 0;
+        for (let i = priorDecidedEntries.length - 1; i >= 0; i -= 1) {
+          if (priorDecidedEntries[i].outcome === latestOutcome) {
+            count += 1;
+          } else {
+            break;
+          }
+        }
+        if (count >= 2) {
+          enteringStreak = { type: latestOutcome, count };
+        }
+      }
+    }
+
+    const lastPriorRaw =
+      priorEntries.length > 0 ? priorEntries[priorEntries.length - 1] : null;
+    const lastPriorBattle: BattlePriorBattleRef | null = lastPriorRaw
+      ? {
+          battleId: lastPriorRaw.battleId,
+          slug: lastPriorRaw.slug,
+          outcome: lastPriorRaw.outcome,
+          opponentLabel: lastPriorRaw.opponentLabel,
+          eventName: lastPriorRaw.eventName,
+          year: lastPriorRaw.year,
+        }
+      : null;
+
+    const careerWinLossTotal = careerWins + careerLosses;
+    const careerWinRate =
+      careerWinLossTotal > 0
+        ? Math.round((careerWins / careerWinLossTotal) * 100)
+        : null;
+
+    const championships = champsByEmcee.get(emId) || [];
 
     snapshotsByEmcee.set(emId, {
       priorWins,
       priorLosses,
       priorDraws,
       priorDecidedCount: priorWins + priorLosses + priorDraws,
+      priorWinRate,
+      enteringStreak,
+      recentPriorForm,
+      lastPriorBattle,
       leagueBattleOrdinal: leagueOrdinal > 0 ? leagueOrdinal : null,
       overallBattleOrdinal: overallOrdinal > 0 ? overallOrdinal : null,
-      championshipsCount: champsCountByEmcee.get(emId) || 0,
+      careerBattlesCount,
+      careerWins,
+      careerLosses,
+      careerDraws,
+      careerWinRate,
+      debutYear,
+      championshipsCount: championships.length,
+      championships,
     });
   }
 
@@ -1092,9 +1308,20 @@ async function fetchBattlePageDataUncached(
         priorLosses: 0,
         priorDraws: 0,
         priorDecidedCount: 0,
+        priorWinRate: null,
+        enteringStreak: null,
+        recentPriorForm: [],
+        lastPriorBattle: null,
         leagueBattleOrdinal: null,
         overallBattleOrdinal: null,
+        careerBattlesCount: 0,
+        careerWins: 0,
+        careerLosses: 0,
+        careerDraws: 0,
+        careerWinRate: null,
+        debutYear: null,
         championshipsCount: 0,
+        championships: [],
       },
     };
   });
@@ -1725,7 +1952,7 @@ async function fetchBattlePageDataUncached(
 
 const getCachedBattlePageData = unstable_cache(
   async (slug: string) => fetchBattlePageDataUncached(slug),
-  ["battle-detail-page-v1"],
+  ["battle-detail-page-v2"],
   {
     revalidate: 3600,
     tags: ["battles", "events", "emcees", "tournaments", "judges"],

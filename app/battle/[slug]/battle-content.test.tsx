@@ -1,4 +1,10 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 import { analyzeBattleVerdict } from "./stats";
 import type {
@@ -86,9 +92,75 @@ const teamA: BattleParticipantItem[] = [
       priorLosses: 1,
       priorDraws: 0,
       priorDecidedCount: 9,
+      priorWinRate: 89,
+      enteringStreak: { type: "win", count: 3 },
+      recentPriorForm: [
+        {
+          battleId: "b-p1",
+          slug: "gl-vs-lhipkram",
+          outcome: "win",
+          opponentLabel: "Lhipkram",
+          eventName: "Zoning",
+          year: 2023,
+        },
+        {
+          battleId: "b-p2",
+          slug: "gl-vs-mzhayt",
+          outcome: "loss",
+          opponentLabel: "M Zhayt",
+          eventName: "Ahon 14",
+          year: 2023,
+        },
+        {
+          battleId: "b-p3",
+          slug: "gl-vs-jdowk",
+          outcome: "win",
+          opponentLabel: "JDowk",
+          eventName: "Second Sight 13",
+          year: 2024,
+        },
+        {
+          battleId: "b-p4",
+          slug: "gl-vs-sur-henyo",
+          outcome: "win",
+          opponentLabel: "Sur Henyo",
+          eventName: "Bwelta Balentong 11",
+          year: 2024,
+        },
+        {
+          battleId: "b-p5",
+          slug: "gl-vs-ej-power",
+          outcome: "win",
+          opponentLabel: "EJ Power",
+          eventName: "Unibersikulo 12",
+          year: 2024,
+        },
+      ],
+      lastPriorBattle: {
+        battleId: "b-p5",
+        slug: "gl-vs-ej-power",
+        outcome: "win",
+        opponentLabel: "EJ Power",
+        eventName: "Unibersikulo 12",
+        year: 2024,
+      },
       leagueBattleOrdinal: 10,
       overallBattleOrdinal: 12,
+      careerBattlesCount: 14,
+      careerWins: 11,
+      careerLosses: 2,
+      careerDraws: 0,
+      careerWinRate: 85,
+      debutYear: 2020,
       championshipsCount: 1,
+      championships: [
+        {
+          tournamentId: "trn-isa-24",
+          name: "Isabuhay 2024",
+          slug: "isabuhay-2024",
+          year: 2024,
+        },
+      ],
     },
   },
 ];
@@ -114,9 +186,36 @@ const teamB: BattleParticipantItem[] = [
       priorLosses: 2,
       priorDraws: 0,
       priorDecidedCount: 8,
+      priorWinRate: 75,
+      enteringStreak: null,
+      recentPriorForm: [
+        {
+          battleId: "b-v1",
+          slug: "vitrum-vs-slockone",
+          outcome: "win",
+          opponentLabel: "SlockOne",
+          eventName: "Unibersikulo 12",
+          year: 2024,
+        },
+      ],
+      lastPriorBattle: {
+        battleId: "b-v1",
+        slug: "vitrum-vs-slockone",
+        outcome: "win",
+        opponentLabel: "SlockOne",
+        eventName: "Unibersikulo 12",
+        year: 2024,
+      },
       leagueBattleOrdinal: 9,
       overallBattleOrdinal: 10,
+      careerBattlesCount: 12,
+      careerWins: 8,
+      careerLosses: 4,
+      careerDraws: 0,
+      careerWinRate: 67,
+      debutYear: 2021,
       championshipsCount: 0,
+      championships: [],
     },
   },
 ];
@@ -503,15 +602,26 @@ describe("BattleContent", () => {
       within(overview).getByTestId("battle-more-from-event")
     ).toBeInTheDocument();
 
-    // Two-zone Matchup cards show right-aligned entering record + concise subtitle without league repetition
+    // Two-zone Matchup cards prioritize battle context (not hometown), calm static avatar, entering record + form squares
     const recordBlocks = within(overview).getAllByTestId(
       "matchup-entering-record"
     );
     expect(recordBlocks[0]).toHaveTextContent("8W–1L");
     expect(recordBlocks[0]).toHaveTextContent("Entering");
     expect(
-      within(overview).getByText("Cebu City · 10th League Battle")
-    ).toBeInTheDocument();
+      within(recordBlocks[0]).getByTestId("matchup-entering-form")
+        .querySelectorAll("span[data-outcome]")
+    ).toHaveLength(5);
+
+    const subtitles = within(overview).getAllByTestId("matchup-emcee-subtitle");
+    expect(subtitles[0]).toHaveTextContent("10th League Battle");
+    expect(subtitles[0]).toHaveTextContent("3W Streak");
+    expect(subtitles[0].textContent).not.toContain("Cebu City");
+    expect(subtitles[1]).toHaveTextContent("9th League Battle");
+    expect(subtitles[1]).toHaveTextContent("75% Win Rate");
+
+    const avatars = within(overview).getAllByTestId("matchup-emcee-avatar");
+    expect(avatars[0].className).not.toContain("hover:border");
 
     // Verdict section has NO stray duplicate "Overview" heading
     const verdict = within(overview).getByTestId("battle-verdict-section");
@@ -621,9 +731,80 @@ describe("BattleContent", () => {
     const overview = screen.getAllByTestId("battle-overview-tab")[0];
     const contextStrip = within(overview).getByTestId("battle-context-strip");
     expect(contextStrip).toHaveAttribute("data-cell-count", "3");
-    expect(
-      within(overview).getByText("Iloilo City · League Debut")
-    ).toBeInTheDocument();
+    const subtitles = within(overview).getAllByTestId("matchup-emcee-subtitle");
+    expect(subtitles[0]).toHaveTextContent("League Debut");
+    expect(subtitles[0].textContent).not.toContain("Iloilo City");
+  });
+
+  it("reveals full hometown, last prior battle, career record, and titles in HoverCard while respecting Hide Spoilers", () => {
+    vi.useFakeTimers();
+    try {
+      const longHometownTeamA: BattleParticipantItem[] = [
+        {
+          ...teamA[0],
+          hometown: "Tondo, Manila / Dasmarinas, Cavite",
+        },
+      ];
+
+      render(
+        <BattleContent
+          data={makePayload({
+            teams: [longHometownTeamA, teamB],
+          })}
+        />
+      );
+
+      const overview = screen.getAllByTestId("battle-overview-tab")[0];
+      const firstCard = within(overview).getAllByTestId("matchup-emcee-card")[0];
+
+      // Multi-city hometown does not clutter the resting card
+      expect(firstCard.textContent).not.toContain("Dasmarinas");
+
+      // Hovering opens the scouting dossier HoverCard
+      fireEvent.pointerEnter(firstCard, { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      const hoverCard = screen.getByTestId("matchup-emcee-hover-card");
+      expect(
+        within(hoverCard).getByTestId("hover-emcee-hometown")
+      ).toHaveTextContent("Tondo, Manila / Dasmarinas, Cavite");
+      expect(
+        within(hoverCard).getByTestId("hover-last-prior-battle")
+      ).toHaveAttribute("href", "/battle/gl-vs-ej-power");
+      expect(
+        within(hoverCard).getByTestId("hover-last-prior-battle")
+      ).toHaveTextContent("vs EJ Power");
+      expect(
+        within(hoverCard).getByTestId("hover-career-record")
+      ).toHaveTextContent("14 battles · 11W–2L (85%)");
+      expect(
+        within(hoverCard).getByTestId("hover-titles-list")
+      ).toHaveTextContent("Isabuhay 2024");
+      expect(
+        within(hoverCard).getByTestId("hover-view-profile-link")
+      ).toHaveAttribute("href", "/emcee/gl");
+
+      // Enabling Hide Spoilers hides post-battle career record & current Finals title in HoverCard
+      fireEvent.click(screen.getAllByTestId("hero-toggle-spoilers-btn")[0]);
+      const updatedHoverCard = screen.getByTestId("matchup-emcee-hover-card");
+      expect(
+        within(updatedHoverCard).queryByTestId("hover-career-record")
+      ).not.toBeInTheDocument();
+      expect(
+        within(updatedHoverCard).queryByTestId("hover-titles-list")
+      ).not.toBeInTheDocument();
+      // Spoiler-free entering details remain visible
+      expect(
+        within(updatedHoverCard).getByTestId("hover-emcee-hometown")
+      ).toHaveTextContent("Tondo, Manila / Dasmarinas, Cavite");
+      expect(
+        within(updatedHoverCard).getByTestId("hover-last-prior-battle")
+      ).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("hides sidebar Views and Duration cells and displays Unreleased when battle is not uploaded", () => {

@@ -24,8 +24,9 @@ import {
 import { FallbackAvatar, formatViews } from "@/app/battles/cards/battle-card-shared";
 import { MatchupText } from "@/app/emcee/[slug]/components/MatchupText";
 import { cn, formatDate, formatMatchFormat } from "@/lib/utils";
-import { formatOrdinalText } from "../stats";
+import { isTournamentFinalsStage } from "../stats";
 import type { BattleDetailModel, BattleJudgeVoteItem } from "../types";
+import { MatchupEmceeCard } from "./MatchupEmceeCard";
 
 interface OverviewTabProps {
   battle: BattleDetailModel;
@@ -500,218 +501,19 @@ export function OverviewTab({
                         : "border-border/60 bg-card/50"
                   )}
                 >
-                  {team.map((p) => {
-                    const isParticipantWinner =
-                      isWinningTeam && !p.isUnofficial;
-                    const showBilledDiff =
-                      Boolean(p.billedAs) &&
-                      p.billedAs!.toLowerCase() !== p.stageName.toLowerCase();
-
-                    const snap = p.snapshot;
-                    const enteringRecord =
-                      snap.priorDecidedCount > 0
-                        ? `${snap.priorWins}W–${snap.priorLosses}L${
-                            snap.priorDraws > 0 ? `–${snap.priorDraws}D` : ""
-                          }`
-                        : null;
-
-                    const appearanceLabel =
-                      snap.leagueBattleOrdinal === 1
-                        ? "League Debut"
-                        : snap.leagueBattleOrdinal &&
-                            snap.leagueBattleOrdinal > 1
-                          ? `${formatOrdinalText(snap.leagueBattleOrdinal)} League Battle`
-                          : snap.overallBattleOrdinal &&
-                              snap.overallBattleOrdinal > 1
-                            ? `${formatOrdinalText(snap.overallBattleOrdinal)} Battle`
-                            : null;
-
-                    const subtitleParts = [
-                      p.hometown,
-                      appearanceLabel,
-                    ].filter(Boolean);
-
-                    return (
-                      <div
-                        key={p.id}
-                        data-testid="matchup-emcee-card"
-                        className="p-3.5 flex items-center justify-between gap-3 min-w-0"
-                      >
-                        {/* Left Zone: Portrait + Name + Clean Non-Truncating Origin/Experience */}
-                        <div className="flex items-center gap-3.5 min-w-0 flex-1">
-                          {p.slug ? (
-                            <Link
-                              href={`/emcee/${p.slug}`}
-                              className="relative w-14 h-14 rounded-none overflow-hidden shrink-0 bg-neutral-950 border border-border/60 hover:border-foreground/50 transition-colors"
-                            >
-                              {p.avatarUrl ? (
-                                <Image
-                                  src={p.avatarUrl}
-                                  alt={p.displayName}
-                                  fill
-                                  sizes="56px"
-                                  className="object-cover"
-                                />
-                              ) : (
-                                <FallbackAvatar
-                                  name={p.displayName}
-                                  className="w-full h-full border-none text-base"
-                                />
-                              )}
-                            </Link>
-                          ) : (
-                            <div className="relative w-14 h-14 rounded-none overflow-hidden shrink-0 bg-neutral-950 border border-border/60">
-                              <FallbackAvatar
-                                name={p.displayName}
-                                className="w-full h-full border-none text-base"
-                              />
-                            </div>
-                          )}
-
-                          <div className="flex flex-col min-w-0 flex-1 gap-0.5">
-                            <div className="flex items-center gap-1.5 flex-wrap">
-                              {p.slug ? (
-                                <Link
-                                  href={`/emcee/${p.slug}`}
-                                  className="text-base font-black text-foreground hover:text-neutral-300 tracking-tight truncate transition-colors"
-                                >
-                                  {p.displayName}
-                                </Link>
-                              ) : (
-                                <span className="text-base font-black text-foreground tracking-tight truncate">
-                                  {p.displayName}
-                                </span>
-                              )}
-
-                              {isParticipantWinner && (
-                                <span
-                                  data-testid="emcee-winner-badge"
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[9px] font-black uppercase tracking-wider bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 rounded-none shrink-0"
-                                >
-                                  <Trophy
-                                    solid
-                                    aria-hidden="true"
-                                    className="w-2.5 h-2.5"
-                                  />
-                                  <span>Winner</span>
-                                </span>
-                              )}
-
-                              {snap.championshipsCount > 0 && (
-                                <span
-                                  title={`${snap.championshipsCount} tournament ${
-                                    snap.championshipsCount === 1
-                                      ? "title"
-                                      : "titles"
-                                  }`}
-                                  aria-label={`${snap.championshipsCount} tournament ${
-                                    snap.championshipsCount === 1
-                                      ? "title"
-                                      : "titles"
-                                  }`}
-                                  className="inline-flex items-center text-amber-400/90 shrink-0"
-                                >
-                                  <Trophy
-                                    solid
-                                    aria-hidden="true"
-                                    className="w-3 h-3"
-                                  />
-                                </span>
-                              )}
-
-                              {p.isGuest && (
-                                <span className="px-1.5 py-0.5 text-[8px] font-bold font-mono uppercase tracking-widest text-muted-foreground bg-background border border-border/50 rounded-none shrink-0">
-                                  Guest
-                                </span>
-                              )}
-
-                              {p.isUnofficial && (
-                                <span className="px-1.5 py-0.5 text-[8px] font-bold font-mono uppercase tracking-widest text-muted-foreground bg-background border border-border/50 rounded-none shrink-0">
-                                  Unofficial
-                                </span>
-                              )}
-                            </div>
-
-                            {showBilledDiff && (
-                              <p className="text-[11px] text-muted-foreground truncate">
-                                AKA {p.stageName}
-                              </p>
-                            )}
-
-                            {subtitleParts.length > 0 && (
-                              <p className="text-xs text-muted-foreground truncate">
-                                {subtitleParts.join(" · ")}
-                              </p>
-                            )}
-
-                            {(p.crews.length > 0 || p.representingOrg) && (
-                              <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                                {p.representingOrg &&
-                                  (p.representingOrg.slug ? (
-                                    <Link
-                                      href={`/league/${p.representingOrg.slug}`}
-                                      className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-muted/50 text-foreground/85 hover:text-white border border-border/60 rounded-none transition-colors"
-                                    >
-                                      Rep: {p.representingOrg.name}
-                                    </Link>
-                                  ) : (
-                                    <span className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-muted/50 text-foreground/85 border border-border/60 rounded-none">
-                                      Rep: {p.representingOrg.name}
-                                    </span>
-                                  ))}
-
-                                {p.crews.map((crew) =>
-                                  crew.slug ? (
-                                    <Link
-                                      key={crew.id}
-                                      href={`/crew/${crew.slug}`}
-                                      className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-background hover:bg-card text-muted-foreground hover:text-foreground border border-border/50 rounded-none transition-colors"
-                                    >
-                                      {crew.name}
-                                    </Link>
-                                  ) : (
-                                    <span
-                                      key={crew.id}
-                                      className="px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-background text-muted-foreground border border-border/50 rounded-none"
-                                    >
-                                      {crew.name}
-                                    </span>
-                                  )
-                                )}
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {/* Right Zone: Dedicated Tabular Record Block */}
-                        {enteringRecord ? (
-                          <div
-                            data-testid="matchup-entering-record"
-                            className="shrink-0 pl-3 border-l border-border/40 flex flex-col items-end justify-center text-right"
-                          >
-                            <span className="text-sm font-black font-mono text-foreground tracking-tight tabular-nums leading-tight">
-                              {enteringRecord}
-                            </span>
-                            <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground/80 mt-0.5">
-                              Entering
-                            </span>
-                          </div>
-                        ) : snap.leagueBattleOrdinal === 1 ? (
-                          <div
-                            data-testid="matchup-entering-record"
-                            className="shrink-0 pl-3 border-l border-border/40 flex flex-col items-end justify-center text-right"
-                          >
-                            <span className="text-[11px] font-black font-mono uppercase tracking-wider text-foreground/85 leading-tight">
-                              Debut
-                            </span>
-                            <span className="text-[9px] font-bold uppercase tracking-[0.16em] text-muted-foreground/75 mt-0.5">
-                              League
-                            </span>
-                          </div>
-                        ) : null}
-                      </div>
-                    );
-                  })}
+                  {team.map((p) => (
+                    <MatchupEmceeCard
+                      key={p.id}
+                      participant={p}
+                      isWinningTeam={isWinningTeam}
+                      showResults={showResults}
+                      primaryLeagueName={organizers[0]?.name || null}
+                      currentTournamentId={battle.tournament?.id || null}
+                      isCurrentBattleFinals={isTournamentFinalsStage(
+                        battle.tournament?.stage
+                      )}
+                    />
+                  ))}
                 </div>
               );
             })}

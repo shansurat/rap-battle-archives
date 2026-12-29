@@ -90,14 +90,50 @@ export interface BattleHostRef {
   avatarUrl: string | null;
 }
 
+export interface BattlePriorFormItem {
+  battleId: string;
+  slug: string;
+  outcome: "win" | "loss" | "draw";
+  opponentLabel: string;
+  eventName: string | null;
+  year: number | null;
+}
+
+export interface BattlePriorBattleRef {
+  battleId: string;
+  slug: string;
+  outcome: "win" | "loss" | "draw" | "promo" | "unjudged";
+  opponentLabel: string;
+  eventName: string | null;
+  year: number | null;
+}
+
+export interface BattleEmceeTitleRef {
+  tournamentId: string;
+  name: string;
+  slug: string | null;
+  year: number | null;
+}
+
 export interface BattleEmceeSnapshot {
   priorWins: number;
   priorLosses: number;
   priorDraws: number;
   priorDecidedCount: number;
+  priorWinRate: number | null;
+  enteringStreak: { type: "win" | "loss"; count: number } | null;
+  recentPriorForm: BattlePriorFormItem[];
+  lastPriorBattle: BattlePriorBattleRef | null;
   leagueBattleOrdinal: number | null;
   overallBattleOrdinal: number | null;
+  careerBattlesCount: number;
+  careerWins: number;
+  careerLosses: number;
+  careerDraws: number;
+  careerWinRate: number | null;
+  debutYear: number | null;
   championshipsCount: number;
+  championships: BattleEmceeTitleRef[];
 }
 
 export interface BattleParticipantItem {
