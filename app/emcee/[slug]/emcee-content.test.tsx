@@ -1695,14 +1695,19 @@ describe("EmceeContent", () => {
     }
   });
 
-  it("uses compact hero offset, renders league logo in battle tooltip, and switches tooltips seamlessly across adjacent battle squares", () => {
+  it("uses immediate dossier layout without backdrop or eyebrow, renders league logo in battle tooltip, and switches tooltips seamlessly across adjacent battle squares", () => {
     vi.useFakeTimers();
     try {
       const { container } = render(<EmceeContent data={makePayload()} />);
 
-      // Compact hero offset on desktop
+      // Immediate 2-column dossier spacing (no backdrop offset or league/hometown eyebrow above name)
       const main = container.querySelector("main")!;
-      expect(main.className).toContain("md:pt-[220px]");
+      expect(main.className).toContain("pt-6 md:pt-8");
+      expect(main.className).not.toContain("md:pt-[220px]");
+      expect(main.className).not.toContain("md:pt-[355px]");
+      expect(
+        screen.queryByTestId("detail-hero-eyebrow")
+      ).not.toBeInTheDocument();
 
       const contribGrid = screen.getAllByTestId("emcee-battle-contrib-grid")[0];
       const squares = contribGrid.querySelectorAll(

@@ -8,13 +8,7 @@ export default function EmceeLoading() {
       aria-label="Loading emcee profile"
       className="flex flex-col min-h-[100dvh] bg-background"
     >
-      {/* Backdrop Placeholder */}
-      <div className="relative md:absolute inset-x-0 top-0 z-0 w-full bg-neutral-950 h-[160px] md:h-[340px] overflow-hidden">
-        <div className="w-full h-full bg-neutral-900/35 animate-pulse" />
-        <div className="absolute inset-x-0 bottom-0 h-[110px] md:h-[200px] bg-gradient-to-t from-background to-transparent" />
-      </div>
-
-      <main className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-16 -mt-[36px] md:mt-0 md:pt-[220px]">
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pt-6 md:pt-8 pb-16">
         {/* Mobile Skeleton */}
         <div className="flex flex-col md:hidden gap-6">
           <div className="flex items-start justify-between gap-4">

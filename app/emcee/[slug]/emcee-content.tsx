@@ -1,15 +1,8 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import {
-  DETAIL_MAIN_NO_BACKDROP_CLASS,
-  DetailEyebrowOrganizers,
-  DetailHeroHeader,
-} from "@/components/detail";
-
-const EMCEE_MAIN_OFFSET_CLASS = "-mt-[36px] md:mt-0 md:pt-[220px]";
+import { DetailHeroHeader } from "@/components/detail";
 import { cn } from "@/lib/utils";
-import { EmceeBackdrop } from "./components/EmceeBackdrop";
 import {
   EmceeDossierPanel,
   EmceePortrait,
@@ -38,9 +31,6 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
     judgedBattles,
     hostedBattles,
     stats,
-    heroBackdropUrl,
-    heroBackdropFallbackUrl,
-    heroBackdropIsPortrait,
   } = data;
 
   const [activeTab, setActiveTab] = useState("overview");
@@ -235,35 +225,6 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
     </>
   );
 
-  const primaryLeague = useMemo(() => {
-    const topLeague = stats.leagueBreakdown[0];
-    if (topLeague) {
-      return {
-        id: topLeague.organizationId,
-        name: topLeague.name,
-        slug: topLeague.slug,
-        logoUrl: topLeague.logoUrl,
-      };
-    }
-    const firstAffil = profile.leagueAffiliations[0];
-    if (firstAffil) {
-      return {
-        id: firstAffil.organizationId,
-        name: firstAffil.name,
-        slug: firstAffil.slug,
-        logoUrl: firstAffil.logoUrl,
-      };
-    }
-    return null;
-  }, [stats.leagueBreakdown, profile.leagueAffiliations]);
-
-  const emceeEyebrow = (
-    <DetailEyebrowOrganizers
-      organizers={primaryLeague ? [primaryLeague] : []}
-      suffix={profile.hometown}
-    />
-  );
-
   const emceeIdentityLine =
     profile.realName || profile.aliases.length > 0
       ? [
@@ -276,49 +237,37 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
           .join(" · ")
       : null;
 
+  const mobileSubMeta = [activeSpan, profile.hometown]
+    .filter(Boolean)
+    .join(" · ");
+
   return (
     <div className="flex flex-col min-h-[100dvh] bg-background">
-      <EmceeBackdrop
-        heroBackdropUrl={heroBackdropUrl}
-        heroBackdropFallbackUrl={heroBackdropFallbackUrl}
-        isPortraitFallback={heroBackdropIsPortrait}
-      />
-
-      <main
-        className={cn(
-          "w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pb-16 transition-all duration-300",
-          heroBackdropUrl
-            ? EMCEE_MAIN_OFFSET_CLASS
-            : DETAIL_MAIN_NO_BACKDROP_CLASS
-        )}
-      >
+      <main className="w-full max-w-7xl mx-auto px-4 sm:px-8 relative z-10 pt-6 md:pt-8 pb-16 transition-all duration-300">
         {/* Mobile Layout */}
         <div className="flex flex-col md:hidden relative z-20">
           <div className="flex items-start justify-between gap-4">
-            <div className="flex-1 min-w-0 flex flex-col gap-2">
-              {emceeEyebrow}
-              <div>
-                <h1 className="text-2xl font-black text-foreground tracking-tighter drop-shadow-md leading-[1.1]">
-                  {profile.stageName}
-                </h1>
-                {(profile.realName || profile.aliases.length > 0) && (
-                  <p className="text-xs text-muted-foreground mt-1 truncate">
-                    {[
-                      profile.realName,
-                      profile.aliases.length > 0
-                        ? `AKA ${profile.aliases.slice(0, 2).join(", ")}`
-                        : null,
-                    ]
-                      .filter(Boolean)
-                      .join(" · ")}
-                  </p>
-                )}
-                {activeSpan && (
-                  <div className="mt-1 text-muted-foreground/80 text-xs font-medium tabular-nums">
-                    {activeSpan}
-                  </div>
-                )}
-              </div>
+            <div className="flex-1 min-w-0 flex flex-col gap-1">
+              <h1 className="text-2xl font-black text-foreground tracking-tighter leading-[1.1]">
+                {profile.stageName}
+              </h1>
+              {(profile.realName || profile.aliases.length > 0) && (
+                <p className="text-xs text-muted-foreground mt-0.5 truncate">
+                  {[
+                    profile.realName,
+                    profile.aliases.length > 0
+                      ? `AKA ${profile.aliases.slice(0, 2).join(", ")}`
+                      : null,
+                  ]
+                    .filter(Boolean)
+                    .join(" · ")}
+                </p>
+              )}
+              {mobileSubMeta && (
+                <div className="mt-0.5 text-muted-foreground/80 text-xs font-medium tabular-nums truncate">
+                  {mobileSubMeta}
+                </div>
+              )}
             </div>
 
             <div className="w-[100px] shrink-0 z-20">
@@ -364,7 +313,6 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
 
           <div className="flex-1 min-w-0 flex flex-col z-10">
             <DetailHeroHeader
-              eyebrow={emceeEyebrow}
               title={profile.stageName}
               temporal={activeSpan}
               temporalTestId="emcee-hero-span"
