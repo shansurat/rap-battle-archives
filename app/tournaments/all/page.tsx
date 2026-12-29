@@ -5,7 +5,6 @@ import type { Metadata } from "next";
 import {
   TOURNAMENTS_VIEW_COOKIE,
   parseTournamentViewMode,
-  type TournamentViewModeValue,
 } from "@/lib/utils/archive-view-cookie";
 import {
   extractTournamentFacets,
@@ -16,8 +15,8 @@ import {
   filterAndSortTournaments,
   normalizeTournamentSortBy,
 } from "../filter-tournaments";
+import { ArchiveBrowserSkeletonVariants } from "@/components/archive";
 import { InfiniteTournamentsGrid } from "../infinite-tournaments-grid";
-import { TournamentsArchiveSkeleton } from "../tournaments-archive-skeleton";
 
 export const metadata: Metadata = {
   title: "All Tournaments",
@@ -53,11 +52,16 @@ interface AllTournamentsSearchParams {
 
 async function AllTournamentsGrid({
   searchParams,
-  initialViewMode,
 }: {
   searchParams: Promise<AllTournamentsSearchParams>;
-  initialViewMode?: TournamentViewModeValue;
 }) {
+  const [resolvedParams, cookieStore] = await Promise.all([
+    searchParams,
+    cookies(),
+  ]);
+  const initialViewMode = parseTournamentViewMode(
+    cookieStore.get(TOURNAMENTS_VIEW_COOKIE)?.value
+  );
   const {
     page: pageParam,
     q,
@@ -72,7 +76,7 @@ async function AllTournamentsGrid({
     posterless: posterlessParam,
     fadeOngoing: fadeOngoingParam,
     useTournamentLogo: useTournamentLogoParam,
-  } = await searchParams;
+  } = resolvedParams;
 
   const page = Number(pageParam) || 1;
   const searchQuery = q || "";
@@ -157,30 +161,25 @@ async function AllTournamentsGrid({
   );
 }
 
-export default async function AllTournamentsPage({
+export default function AllTournamentsPage({
   searchParams,
 }: {
   searchParams: Promise<AllTournamentsSearchParams>;
 }) {
-  const cookieStore = await cookies();
-  const initialViewMode = parseTournamentViewMode(
-    cookieStore.get(TOURNAMENTS_VIEW_COOKIE)?.value
-  );
-
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full">
         <Suspense
           fallback={
-            <TournamentsArchiveSkeleton
-              viewMode={initialViewMode ?? "compact"}
+            <ArchiveBrowserSkeletonVariants
+              modes={["tournament-compact", "tournament-grid"]}
+              loadingLabel="Loading tournaments..."
+              testId="tournaments-archive-skeleton"
+              cardTestId="tournament-skeleton-card"
             />
           }
         >
-          <AllTournamentsGrid
-            searchParams={searchParams}
-            initialViewMode={initialViewMode}
-          />
+          <AllTournamentsGrid searchParams={searchParams} />
         </Suspense>
       </main>
     </div>

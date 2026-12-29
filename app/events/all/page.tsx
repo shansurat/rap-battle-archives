@@ -5,12 +5,11 @@ import type { Metadata } from "next";
 import {
   EVENTS_VIEW_COOKIE,
   parseEventViewMode,
-  type EventViewModeValue,
 } from "@/lib/utils/archive-view-cookie";
+import { ArchiveBrowserSkeletonVariants } from "@/components/archive";
 import { extractEventFacets, getCachedEvents, type MappedEvent } from "../data";
 import { filterAndSortEvents, normalizeEventSortBy } from "../filter-events";
 import { InfiniteEventsGrid } from "../infinite-events-grid";
-import { EventsArchiveSkeleton } from "../events-archive-skeleton";
 
 export const metadata: Metadata = {
   title: "All Events",
@@ -47,11 +46,16 @@ interface AllEventsSearchParams {
 
 async function AllEventsGrid({
   searchParams,
-  initialViewMode,
 }: {
   searchParams: Promise<AllEventsSearchParams>;
-  initialViewMode?: EventViewModeValue;
 }) {
+  const [resolvedParams, cookieStore] = await Promise.all([
+    searchParams,
+    cookies(),
+  ]);
+  const initialViewMode = parseEventViewMode(
+    cookieStore.get(EVENTS_VIEW_COOKIE)?.value
+  );
   const {
     page: pageParam,
     q,
@@ -67,7 +71,7 @@ async function AllEventsGrid({
     subEvents: subEventsParam,
     fadeUpcoming: fadeUpcomingParam,
     useEventLogo: useEventLogoParam,
-  } = await searchParams;
+  } = resolvedParams;
 
   const page = Number(pageParam) || 1;
   const searchQuery = q || "";
@@ -150,28 +154,25 @@ async function AllEventsGrid({
   );
 }
 
-export default async function AllEventsPage({
+export default function AllEventsPage({
   searchParams,
 }: {
   searchParams: Promise<AllEventsSearchParams>;
 }) {
-  const cookieStore = await cookies();
-  const initialViewMode = parseEventViewMode(
-    cookieStore.get(EVENTS_VIEW_COOKIE)?.value
-  );
-
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full">
         <Suspense
           fallback={
-            <EventsArchiveSkeleton viewMode={initialViewMode ?? "compact"} />
+            <ArchiveBrowserSkeletonVariants
+              modes={["event-compact", "event-poster", "event-poster-grid"]}
+              loadingLabel="Loading events..."
+              testId="events-archive-skeleton"
+              cardTestId="event-skeleton-card"
+            />
           }
         >
-          <AllEventsGrid
-            searchParams={searchParams}
-            initialViewMode={initialViewMode}
-          />
+          <AllEventsGrid searchParams={searchParams} />
         </Suspense>
       </main>
     </div>

@@ -2,11 +2,10 @@ import { Suspense } from "react";
 import { cookies } from "next/headers";
 import type { Metadata } from "next";
 
-import { ArchiveBrowserSkeleton } from "@/components/archive";
+import { ArchiveBrowserSkeletonVariants } from "@/components/archive";
 import {
   EMCEES_VIEW_COOKIE,
   parseEmceeViewMode,
-  type EmceeViewModeValue,
 } from "@/lib/utils/archive-view-cookie";
 import { getWinLossAccuracy } from "@/app/battles/data";
 import { getCachedEmcees } from "../data";
@@ -28,12 +27,16 @@ export const metadata: Metadata = {
 
 async function EmceeBrowser({
   searchParams,
-  initialViewMode,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
-  initialViewMode?: EmceeViewModeValue;
 }) {
-  const resolvedParams = await searchParams;
+  const [resolvedParams, cookieStore] = await Promise.all([
+    searchParams,
+    cookies(),
+  ]);
+  const initialViewMode = parseEmceeViewMode(
+    cookieStore.get(EMCEES_VIEW_COOKIE)?.value
+  );
   const q = (resolvedParams.q as string) || "";
   const sortBy = (resolvedParams.sortBy as string) || "name";
   const sortOrder = (resolvedParams.sortOrder as "asc" | "desc") || "asc";
@@ -119,37 +122,25 @@ async function EmceeBrowser({
   );
 }
 
-export default async function AllEmceesPage({
+export default function AllEmceesPage({
   searchParams,
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
-  const cookieStore = await cookies();
-  const initialViewMode = parseEmceeViewMode(
-    cookieStore.get(EMCEES_VIEW_COOKIE)?.value
-  );
-
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full">
         <Suspense
           fallback={
-            <ArchiveBrowserSkeleton
-              mode={
-                initialViewMode === "compact"
-                  ? "emcee-compact"
-                  : "emcee-standard"
-              }
+            <ArchiveBrowserSkeletonVariants
+              modes={["emcee-standard", "emcee-compact"]}
               loadingLabel="Loading emcees..."
               testId="emcees-archive-skeleton"
               cardTestId="emcee-skeleton-card"
             />
           }
         >
-          <EmceeBrowser
-            searchParams={searchParams}
-            initialViewMode={initialViewMode}
-          />
+          <EmceeBrowser searchParams={searchParams} />
         </Suspense>
       </main>
     </div>

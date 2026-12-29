@@ -42,11 +42,13 @@ export {
 } from "./archive-poster-tooltip";
 export {
   ArchiveBrowserSkeleton,
+  ArchiveBrowserSkeletonVariants,
   BattlesFeaturedCardsSkeleton,
   EmceesFeaturedCardsSkeleton,
   EventsFeaturedCardsSkeleton,
   TournamentsFeaturedCardsSkeleton,
   LeaguesFeaturedCardsSkeleton,
   type ArchiveBrowserSkeletonProps,
+  type ArchiveBrowserSkeletonVariantsProps,
   type ArchiveBrowserSkeletonMode,
 } from "./archive-skeleton";

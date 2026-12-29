@@ -5,6 +5,7 @@ import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { getBaseUrl } from "@/lib/utils";
+import { ARCHIVE_VIEW_INIT_SCRIPT } from "@/lib/utils/archive-view-cookie";
 import { HeaderWrapper } from "@/components/global/header-wrapper";
 import { FooterWrapper } from "@/components/global/footer-wrapper";
 import { ServerSiteHeader } from "@/components/global/server-site-header";
@@ -72,6 +73,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" suppressHydrationWarning>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{ __html: ARCHIVE_VIEW_INIT_SCRIPT }}
+        />
+      </head>
       <body className={`${geistSans.className} antialiased min-h-[100dvh] flex flex-col bg-background text-foreground selection:bg-muted selection:text-foreground`} suppressHydrationWarning>
         <ThemeProvider
           attribute="class"

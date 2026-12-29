@@ -126,6 +126,32 @@
 
 
 
+/* View-mode-matched archive Suspense skeletons before hydration */
+[data-archive-skeleton-variant] {
+  display: none;
+}
+
+html:not([data-battles-view]) [data-archive-skeleton-variant="battle-compact"],
+html[data-battles-view="compact"] [data-archive-skeleton-variant="battle-compact"],
+html[data-battles-view="grid"] [data-archive-skeleton-variant="battle-grid"],
+html[data-battles-view="poster"] [data-archive-skeleton-variant="battle-poster"],
+html[data-battles-view="poster-grid"] [data-archive-skeleton-variant="battle-poster-grid"],
+html:not([data-emcees-view]) [data-archive-skeleton-variant="emcee-standard"],
+html[data-emcees-view="standard"] [data-archive-skeleton-variant="emcee-standard"],
+html[data-emcees-view="compact"] [data-archive-skeleton-variant="emcee-compact"],
+html:not([data-events-view]) [data-archive-skeleton-variant="event-compact"],
+html[data-events-view="compact"] [data-archive-skeleton-variant="event-compact"],
+html[data-events-view="poster"] [data-archive-skeleton-variant="event-poster"],
+html[data-events-view="poster-grid"] [data-archive-skeleton-variant="event-poster-grid"],
+html:not([data-tournaments-view]) [data-archive-skeleton-variant="tournament-compact"],
+html[data-tournaments-view="compact"] [data-archive-skeleton-variant="tournament-compact"],
+html[data-tournaments-view="grid"] [data-archive-skeleton-variant="tournament-grid"],
+html:not([data-leagues-view]) [data-archive-skeleton-variant="league-compact"],
+html[data-leagues-view="compact"] [data-archive-skeleton-variant="league-compact"],
+html[data-leagues-view="grid"] [data-archive-skeleton-variant="league-grid"] {
+  display: block;
+}
+
 /* Global override for lucide icons to match the sharp, border-radius-less UI aesthetic */
 .lucide {
   stroke-linecap: square !important;

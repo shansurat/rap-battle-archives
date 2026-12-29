@@ -661,3 +661,23 @@ export function LeaguesFeaturedCardsSkeleton({ count = 6 }: { count?: number }) 
     </div>
   );
 }
+
+export interface ArchiveBrowserSkeletonVariantsProps
+  extends Omit<ArchiveBrowserSkeletonProps, "mode"> {
+  modes: ArchiveBrowserSkeletonMode[];
+}
+
+export function ArchiveBrowserSkeletonVariants({
+  modes,
+  ...props
+}: ArchiveBrowserSkeletonVariantsProps) {
+  return (
+    <>
+      {modes.map((mode) => (
+        <div key={mode} data-archive-skeleton-variant={mode}>
+          <ArchiveBrowserSkeleton mode={mode} {...props} />
+        </div>
+      ))}
+    </>
+  );
+}

@@ -5,7 +5,6 @@ import type { Metadata } from "next";
 import {
   LEAGUES_VIEW_COOKIE,
   parseLeagueViewMode,
-  type LeagueViewModeValue,
 } from "@/lib/utils/archive-view-cookie";
 import {
   extractLeagueFacets,
@@ -16,8 +15,8 @@ import {
   filterAndSortLeagues,
   normalizeLeagueSortBy,
 } from "../filter-leagues";
+import { ArchiveBrowserSkeletonVariants } from "@/components/archive";
 import { InfiniteLeaguesGrid } from "../infinite-leagues-grid";
-import { LeaguesArchiveSkeleton } from "../leagues-archive-skeleton";
 
 export const metadata: Metadata = {
   title: "All Leagues",
@@ -53,11 +52,16 @@ interface AllLeaguesSearchParams {
 
 async function AllLeaguesGrid({
   searchParams,
-  initialViewMode,
 }: {
   searchParams: Promise<AllLeaguesSearchParams>;
-  initialViewMode?: LeagueViewModeValue;
 }) {
+  const [resolvedParams, cookieStore] = await Promise.all([
+    searchParams,
+    cookies(),
+  ]);
+  const initialViewMode = parseLeagueViewMode(
+    cookieStore.get(LEAGUES_VIEW_COOKIE)?.value
+  );
   const {
     page: pageParam,
     q,
@@ -72,7 +76,7 @@ async function AllLeaguesGrid({
     empty: emptyParam,
     logoless: logolessParam,
     fadeInactive: fadeInactiveParam,
-  } = await searchParams;
+  } = resolvedParams;
 
   const page = Number(pageParam) || 1;
   const searchQuery = q || "";
@@ -163,28 +167,25 @@ async function AllLeaguesGrid({
   );
 }
 
-export default async function AllLeaguesPage({
+export default function AllLeaguesPage({
   searchParams,
 }: {
   searchParams: Promise<AllLeaguesSearchParams>;
 }) {
-  const cookieStore = await cookies();
-  const initialViewMode = parseLeagueViewMode(
-    cookieStore.get(LEAGUES_VIEW_COOKIE)?.value
-  );
-
   return (
     <div className="relative min-h-[100dvh] flex flex-col font-sans text-foreground selection:bg-muted selection:text-foreground">
       <main className="flex-1 w-full">
         <Suspense
           fallback={
-            <LeaguesArchiveSkeleton viewMode={initialViewMode ?? "compact"} />
+            <ArchiveBrowserSkeletonVariants
+              modes={["league-compact", "league-grid"]}
+              loadingLabel="Loading leagues..."
+              testId="leagues-archive-skeleton"
+              cardTestId="league-skeleton-card"
+            />
           }
         >
-          <AllLeaguesGrid
-            searchParams={searchParams}
-            initialViewMode={initialViewMode}
-          />
+          <AllLeaguesGrid searchParams={searchParams} />
         </Suspense>
       </main>
     </div>
