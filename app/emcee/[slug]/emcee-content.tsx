@@ -46,6 +46,8 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
   const [selectedBattlesYear, setSelectedBattlesYear] = useState<string>("any");
   const [selectedBattlesFormat, setSelectedBattlesFormat] =
     useState<string>("any");
+  const [selectedBattlesLeague, setSelectedBattlesLeague] =
+    useState<string>("any");
   const [isBioExpanded, setIsBioExpanded] = useState(false);
 
   const isChampion = stats.championships.length > 0;
@@ -113,6 +115,14 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
   const handleSelectYearFromOverview = (year: string) => {
     setSelectedBattlesYear(year);
     setSelectedBattlesFormat("any");
+    setSelectedBattlesLeague("any");
+    setActiveTab("battles");
+  };
+
+  const handleSelectLeagueFromOverview = (leagueName: string) => {
+    setSelectedBattlesYear("any");
+    setSelectedBattlesFormat("any");
+    setSelectedBattlesLeague(leagueName);
     setActiveTab("battles");
   };
 
@@ -120,6 +130,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
     if (nextTab === "battles") {
       setSelectedBattlesYear("any");
       setSelectedBattlesFormat("any");
+      setSelectedBattlesLeague("any");
     }
     setActiveTab(nextTab);
   };
@@ -127,6 +138,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
   const handleSelectFormatFromSidebar = (nextFormat: string) => {
     setSelectedBattlesYear("any");
     setSelectedBattlesFormat(nextFormat);
+    setSelectedBattlesLeague("any");
     setActiveTab("battles");
   };
 
@@ -163,6 +175,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
           if (nextTab === "battles" && activeTab !== "battles") {
             setSelectedBattlesYear("any");
             setSelectedBattlesFormat("any");
+            setSelectedBattlesLeague("any");
           }
           setActiveTab(nextTab);
         }}
@@ -174,6 +187,7 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
             battles={battles}
             stats={stats}
             onSelectYear={handleSelectYearFromOverview}
+            onSelectLeague={handleSelectLeagueFromOverview}
             onViewAllTournaments={() => setActiveTab("tournaments")}
             onViewFullStats={
               hasStatsTab ? () => setActiveTab("stats") : undefined
@@ -188,6 +202,8 @@ export function EmceeContent({ data }: { data: EmceePagePayload }) {
             onYearChange={setSelectedBattlesYear}
             initialFormat={selectedBattlesFormat}
             onFormatChange={setSelectedBattlesFormat}
+            initialLeague={selectedBattlesLeague}
+            onLeagueChange={setSelectedBattlesLeague}
           />
         )}
         {activeTab === "stats" && (

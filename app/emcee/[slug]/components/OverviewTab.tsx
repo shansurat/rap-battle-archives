@@ -16,6 +16,7 @@ import type {
   EmceeProfileData,
 } from "../types";
 import { BattleContribGrid } from "./BattleContribGrid";
+import { EmceeLeaguesSection } from "./EmceeLeaguesSection";
 import { JudgingProfileSection } from "./JudgingProfileSection";
 import { MatchupText, OpponentMatchupText } from "./MatchupText";
 import { OutcomeBadge } from "./OutcomeBadge";
@@ -31,6 +32,7 @@ interface OverviewTabProps {
   battles: EmceeBattleItem[];
   stats: EmceeCareerStats;
   onSelectYear: (year: string) => void;
+  onSelectLeague?: (leagueName: string) => void;
   onViewAllTournaments: () => void;
   onViewFullStats?: () => void;
 }
@@ -47,6 +49,7 @@ export function OverviewTab({
   battles,
   stats,
   onSelectYear,
+  onSelectLeague,
   onViewAllTournaments,
   onViewFullStats,
 }: OverviewTabProps) {
@@ -252,107 +255,11 @@ export function OverviewTab({
         </section>
       )}
 
-      {/* Leagues Breakdown Box */}
-      {stats.leagueBreakdown.length > 0 && (
-        <section className="flex flex-col gap-4">
-          <h2 className="text-[11px] font-black uppercase tracking-[0.3em] text-muted-foreground">
-            Leagues
-          </h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 bg-card/50 border border-border/40 p-5 rounded-none">
-            {stats.leagueBreakdown.map((league) => {
-              const leagueInner = (
-                <>
-                  <div className="relative w-12 h-12 shrink-0 overflow-hidden rounded-none border border-border bg-neutral-950 flex items-center justify-center">
-                    {league.logoUrl ? (
-                      <Image
-                        src={league.logoUrl}
-                        alt={league.name}
-                        fill
-                        sizes="48px"
-                        className="object-cover"
-                      />
-                    ) : (
-                      <span className="font-black text-base text-neutral-500">
-                        {league.name.charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 flex flex-col gap-0.5">
-                    <div className="flex items-center gap-2">
-                      <span className="text-sm font-bold text-foreground group-hover:text-neutral-300 transition-colors truncate">
-                        {league.name}
-                      </span>
-                      {league.isActive === false && (
-                        <span className="text-[9px] font-bold uppercase tracking-wider text-muted-foreground">
-                          Former
-                        </span>
-                      )}
-                    </div>
-                    <div className="flex items-center gap-1.5 text-[11px] text-muted-foreground flex-wrap">
-                      {league.battlesCount > 0 && (
-                        <span>
-                          <strong className="text-foreground/90 font-semibold">
-                            {league.battlesCount}
-                          </strong>{" "}
-                          {league.battlesCount === 1 ? "battle" : "battles"}
-                        </span>
-                      )}
-                      {league.wins + league.losses > 0 && (
-                        <>
-                          <span
-                            aria-hidden="true"
-                            className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
-                          />
-                          <span className="font-mono text-[10px]">
-                            {league.wins}W–{league.losses}L
-                          </span>
-                        </>
-                      )}
-                      {league.divisionName && (
-                        <>
-                          <span
-                            aria-hidden="true"
-                            className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
-                          />
-                          <span className="truncate">{league.divisionName}</span>
-                        </>
-                      )}
-                      {league.debutYear && (
-                        <>
-                          <span
-                            aria-hidden="true"
-                            className="w-1 h-1 rounded-none bg-neutral-600 shrink-0"
-                          />
-                          <span className="tabular-nums">
-                            Since {league.debutYear}
-                          </span>
-                        </>
-                      )}
-                    </div>
-                  </div>
-                </>
-              );
-
-              return league.slug ? (
-                <Link
-                  key={league.organizationId}
-                  href={`/league/${league.slug}`}
-                  className="group flex items-center gap-3.5 min-w-0"
-                >
-                  {leagueInner}
-                </Link>
-              ) : (
-                <div
-                  key={league.organizationId}
-                  className="flex items-center gap-3.5 min-w-0"
-                >
-                  {leagueInner}
-                </div>
-              );
-            })}
-          </div>
-        </section>
-      )}
+      {/* Leagues Breakdown Grid + Hover Scouting Cards */}
+      <EmceeLeaguesSection
+        leagues={stats.leagueBreakdown}
+        onSelectLeague={onSelectLeague}
+      />
 
       {/* Rematches & Tag-Team Partners */}
       <RematchesSection

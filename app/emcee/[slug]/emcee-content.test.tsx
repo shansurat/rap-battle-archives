@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { buildEmceeCareerStats } from "./stats";
 import type {
@@ -1545,5 +1545,124 @@ describe("EmceeContent", () => {
       fallbackSidebar.querySelector('[data-testid="sidebar-titles-count"]')!
         .textContent
     ).toBe("0");
+  });
+
+  it("renders hairline Leagues grid with record/form squares, Pulso HoverCard dossier, and 1-click league battle filtering", () => {
+    vi.useFakeTimers();
+    try {
+      const multiLeagueBattles: EmceeBattleItem[] = [
+        battles[0], // FlipTop win (2024, 1.5B views)
+        battles[1], // FlipTop loss (2023, 3.2M views)
+        {
+          ...battles[1],
+          id: "b-motus-1",
+          slug: "gl-vs-motus-opp",
+          matchupLabel: "GL vs Motus Opp",
+          opponentsLabel: "Motus Opp",
+          teammatesLabel: null,
+          matchFormat: "1v1",
+          outcome: "promo",
+          isPromo: true,
+          votesForMe: 0,
+          votesAgainstMe: 0,
+          judgmentsCount: 0,
+          viewCount: 800_000,
+          eventDate: "2022-04-01T00:00:00Z",
+          effectiveDate: "2022-04-01T00:00:00Z",
+          effectiveDateMs: Date.parse("2022-04-01T00:00:00Z"),
+          yearInt: 2022,
+          organizers: [
+            {
+              id: "org-motus",
+              name: "Motus Battle League",
+              slug: "motus",
+              logoUrl: null,
+            },
+          ],
+          primaryLeagueName: "Motus Battle League",
+          primaryLeagueSlug: "motus",
+          primaryLeagueLogoUrl: null,
+        },
+      ];
+
+      const stats = buildEmceeCareerStats({
+        affiliations: profile.leagueAffiliations,
+        battles: multiLeagueBattles,
+        placements,
+        judgedBattles: [],
+        hostedBattles: [],
+        currentYear: 2026,
+      });
+
+      render(
+        <EmceeContent
+          data={makePayload({
+            battles: multiLeagueBattles,
+            judgedBattles: [],
+            hostedBattles: [],
+            stats,
+          })}
+        />
+      );
+
+      const leaguesSection = screen.getAllByTestId("emcee-leagues-section")[0];
+      const leagueCards =
+        within(leaguesSection).getAllByTestId("emcee-league-card");
+      expect(leagueCards).toHaveLength(2);
+
+      // FlipTop card shows judged record + form squares + static logo
+      expect(leagueCards[0]).toHaveTextContent("FlipTop");
+      expect(leagueCards[0]).toHaveTextContent("1W–1L");
+      expect(
+        within(leagueCards[0])
+          .getByTestId("emcee-league-form-squares")
+          .querySelectorAll("span[data-outcome]")
+      ).toHaveLength(2);
+      expect(
+        within(leagueCards[0]).getByTestId("emcee-league-logo").className
+      ).not.toContain("hover:border");
+
+      // Unjudged Motus card shows battle count on right zone
+      expect(leagueCards[1]).toHaveTextContent("Motus Battle League");
+      expect(
+        within(leagueCards[1]).getByTestId("emcee-league-right-stat")
+      ).toHaveTextContent("1Battle");
+
+      // Hovering FlipTop opens centered Pulso HoverCard with debut, top battle, votes, titles, and Filter Battles action
+      fireEvent.pointerEnter(leagueCards[0], { pointerType: "mouse" });
+      act(() => {
+        vi.advanceTimersByTime(300);
+      });
+
+      const hoverCard = screen.getByTestId("emcee-league-hover-card");
+      expect(
+        within(hoverCard).getByTestId("emcee-league-hover-caret")
+      ).toBeInTheDocument();
+      expect(hoverCard).toHaveTextContent("67% of career");
+      expect(
+        within(hoverCard).getByTestId("hover-league-debut-battle")
+      ).toHaveAttribute("href", "/battle/gl-partner-vs-duo");
+      expect(
+        within(hoverCard).getByTestId("hover-league-top-battle")
+      ).toHaveAttribute("href", "/battle/gl-vs-vitrum");
+      expect(
+        within(hoverCard).getByTestId("hover-league-votes")
+      ).toHaveTextContent("6–6 (50%)");
+      expect(
+        within(hoverCard).getByTestId("hover-league-titles")
+      ).toHaveTextContent("Isabuhay 2024");
+      expect(
+        within(hoverCard).getByTestId("hover-league-page-link")
+      ).toHaveAttribute("href", "/league/fliptop");
+
+      // Clicking "Filter 2 Battles" jumps straight to Battles tab filtered to FlipTop
+      fireEvent.click(
+        within(hoverCard).getByTestId("hover-league-filter-battles")
+      );
+      expect(screen.getAllByTestId("emcee-battles-list")[0]).toBeInTheDocument();
+      expect(screen.getAllByText(/2 OF 3 BATTLES/i).length).toBeGreaterThan(0);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

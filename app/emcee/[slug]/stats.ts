@@ -19,7 +19,10 @@ import type {
   EmceeJudgingStats,
   EmceeLayoffRecord,
   EmceeLeagueAffiliation,
+  EmceeLeagueBattleRef,
+  EmceeLeagueFormItem,
   EmceeLeagueSummary,
+  EmceeLeagueTitleRef,
   EmceeOpponentStat,
   EmceePartnerChampionshipRef,
   EmceePartnerStat,
@@ -335,9 +338,22 @@ export function buildTournamentRuns(
 
 export function buildLeagueBreakdown(
   affiliations: EmceeLeagueAffiliation[],
-  battles: EmceeBattleItem[]
+  battles: EmceeBattleItem[],
+  championships: EmceeTournamentRun[] = []
 ): EmceeLeagueSummary[] {
-  const byOrg = new Map<string, EmceeLeagueSummary>();
+  interface LeagueAccumulator {
+    organizationId: string;
+    name: string;
+    slug: string | null;
+    logoUrl: string | null;
+    divisionName: string | null;
+    debutYear: number | null;
+    isActive: boolean | null;
+    seenBattleIds: Set<string>;
+    battles: EmceeBattleItem[];
+  }
+
+  const byOrg = new Map<string, LeagueAccumulator>();
 
   for (const aff of affiliations) {
     byOrg.set(aff.organizationId, {
@@ -348,18 +364,16 @@ export function buildLeagueBreakdown(
       divisionName: aff.divisionName,
       debutYear: aff.debutYear,
       isActive: aff.isActive,
-      battlesCount: 0,
-      wins: 0,
-      losses: 0,
-      draws: 0,
+      seenBattleIds: new Set<string>(),
+      battles: [],
     });
   }
 
   for (const battle of battles) {
     for (const org of battle.organizers) {
-      let summary = byOrg.get(org.id);
-      if (!summary) {
-        summary = {
+      let acc = byOrg.get(org.id);
+      if (!acc) {
+        acc = {
           organizationId: org.id,
           name: org.name,
           slug: org.slug,
@@ -367,34 +381,184 @@ export function buildLeagueBreakdown(
           divisionName: null,
           debutYear: battle.yearInt,
           isActive: null,
-          battlesCount: 0,
-          wins: 0,
-          losses: 0,
-          draws: 0,
+          seenBattleIds: new Set<string>(),
+          battles: [],
         };
-        byOrg.set(org.id, summary);
+        byOrg.set(org.id, acc);
       } else {
-        if (!summary.logoUrl && org.logoUrl) summary.logoUrl = org.logoUrl;
-        if (!summary.slug && org.slug) summary.slug = org.slug;
+        if (!acc.logoUrl && org.logoUrl) acc.logoUrl = org.logoUrl;
+        if (!acc.slug && org.slug) acc.slug = org.slug;
         if (
           battle.yearInt &&
-          (!summary.debutYear || battle.yearInt < summary.debutYear)
+          (!acc.debutYear || battle.yearInt < acc.debutYear)
         ) {
-          summary.debutYear = battle.yearInt;
+          acc.debutYear = battle.yearInt;
         }
       }
 
-      summary.battlesCount += 1;
-      if (battle.outcome === "win") summary.wins += 1;
-      else if (battle.outcome === "loss") summary.losses += 1;
-      else if (battle.outcome === "draw") summary.draws += 1;
+      if (!acc.seenBattleIds.has(battle.id)) {
+        acc.seenBattleIds.add(battle.id);
+        acc.battles.push(battle);
+      }
     }
   }
 
-  return Array.from(byOrg.values()).sort((a, b) => {
-    if (b.battlesCount !== a.battlesCount) return b.battlesCount - a.battlesCount;
-    return a.name.localeCompare(b.name);
+  const totalCareerBattles = battles.length;
+
+  const toBattleRef = (b: EmceeBattleItem): EmceeLeagueBattleRef => ({
+    slug: b.slug,
+    opponentLabel: b.opponentsLabel || b.matchupLabel,
+    eventName: b.eventName,
+    year: b.yearInt,
+    viewCount: b.viewCount || 0,
+    outcome: b.outcome,
   });
+
+  return Array.from(byOrg.values())
+    .map((acc): EmceeLeagueSummary => {
+      let wins = 0;
+      let losses = 0;
+      let draws = 0;
+      let unanimousWins = 0;
+      let totalViews = 0;
+      let viewedCount = 0;
+      let votesFor = 0;
+      let votesAgainst = 0;
+
+      const years: number[] = [];
+      for (const b of acc.battles) {
+        if (b.outcome === "win") {
+          wins += 1;
+          if (b.isUnanimous) unanimousWins += 1;
+        } else if (b.outcome === "loss") {
+          losses += 1;
+        } else if (b.outcome === "draw") {
+          draws += 1;
+        }
+
+        if (b.viewCount > 0) {
+          totalViews += b.viewCount;
+          viewedCount += 1;
+        }
+
+        if (b.judgmentsCount > 0 && (b.votesForMe > 0 || b.votesAgainstMe > 0)) {
+          votesFor += b.votesForMe;
+          votesAgainst += b.votesAgainstMe;
+        }
+
+        if (typeof b.yearInt === "number" && b.yearInt > 0) {
+          years.push(b.yearInt);
+        }
+      }
+
+      const firstYear =
+        years.length > 0 ? Math.min(...years) : acc.debutYear;
+      const lastYear =
+        years.length > 0 ? Math.max(...years) : acc.debutYear;
+
+      const decided = wins + losses;
+      const winRate = decided > 0 ? Math.round((wins / decided) * 100) : null;
+      const avgViews =
+        viewedCount > 0 ? Math.round(totalViews / viewedCount) : 0;
+      const sharePct =
+        totalCareerBattles > 0 && acc.battles.length > 0
+          ? Math.round((acc.battles.length / totalCareerBattles) * 100)
+          : null;
+      const totalVotes = votesFor + votesAgainst;
+      const voteSharePct =
+        totalVotes > 0 ? Math.round((votesFor / totalVotes) * 100) : null;
+
+      const pastBattlesAsc = acc.battles
+        .filter((b) => b.outcome !== "upcoming")
+        .sort((a, b) => a.effectiveDateMs - b.effectiveDateMs);
+
+      const recentForm: EmceeLeagueFormItem[] = pastBattlesAsc
+        .filter(
+          (
+            b
+          ): b is EmceeBattleItem & { outcome: "win" | "loss" | "draw" } =>
+            b.outcome === "win" || b.outcome === "loss" || b.outcome === "draw"
+        )
+        .slice(-5)
+        .map((b) => ({
+          battleId: b.id,
+          slug: b.slug,
+          outcome: b.outcome,
+          opponentLabel: b.opponentsLabel || b.matchupLabel,
+          eventName: b.eventName,
+          year: b.yearInt,
+        }));
+
+      const datedPast = pastBattlesAsc.filter((b) => b.effectiveDateMs > 0);
+      const debutItem = datedPast[0] ?? pastBattlesAsc[0] ?? null;
+      const debutBattle = debutItem ? toBattleRef(debutItem) : null;
+
+      const topItem =
+        [...acc.battles]
+          .filter((b) => b.viewCount > 0)
+          .sort((a, b) => {
+            if (b.viewCount !== a.viewCount) return b.viewCount - a.viewCount;
+            return b.effectiveDateMs - a.effectiveDateMs;
+          })[0] ?? null;
+      const topBattle = topItem ? toBattleRef(topItem) : null;
+
+      const orgNameLower = acc.name.trim().toLowerCase();
+      const leagueChamps: EmceeLeagueTitleRef[] = championships
+        .filter((c) => {
+          if (acc.slug && c.organizationSlug && c.organizationSlug === acc.slug) {
+            return true;
+          }
+          if (
+            c.organizationName &&
+            c.organizationName.trim().toLowerCase() === orgNameLower
+          ) {
+            return true;
+          }
+          return c.battles.some((cb) =>
+            cb.organizers.some((o) => o.id === acc.organizationId)
+          );
+        })
+        .map((c) => ({
+          tournamentId: c.tournamentId,
+          name: c.name,
+          slug: c.slug,
+          year: c.year,
+        }));
+
+      return {
+        organizationId: acc.organizationId,
+        name: acc.name,
+        slug: acc.slug,
+        logoUrl: acc.logoUrl,
+        divisionName: acc.divisionName,
+        debutYear: acc.debutYear,
+        firstYear,
+        lastYear,
+        isActive: acc.isActive,
+        battlesCount: acc.battles.length,
+        wins,
+        losses,
+        draws,
+        winRate,
+        unanimousWins,
+        totalViews,
+        avgViews,
+        sharePct,
+        votesFor,
+        votesAgainst,
+        voteSharePct,
+        recentForm,
+        debutBattle,
+        topBattle,
+        championships: leagueChamps,
+      };
+    })
+    .sort((a, b) => {
+      if (b.battlesCount !== a.battlesCount) {
+        return b.battlesCount - a.battlesCount;
+      }
+      return a.name.localeCompare(b.name);
+    });
 }
 
 export function buildJudgingStats(
@@ -1983,7 +2147,11 @@ export function buildEmceeCareerStats({
     judgedBattles,
     hostedBattles,
   });
-  const leagueBreakdown = buildLeagueBreakdown(affiliations, battles);
+  const leagueBreakdown = buildLeagueBreakdown(
+    affiliations,
+    battles,
+    championships
+  );
 
   // Frequent opponents & tag-team partners
   const frequentOpponents = buildFrequentOpponents(battles);

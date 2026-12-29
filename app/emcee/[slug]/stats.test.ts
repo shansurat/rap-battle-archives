@@ -1692,4 +1692,123 @@ describe("emcee stats pure helpers", () => {
     });
     expect(hasEmceeStatsTabContent(populatedStats)).toBe(true);
   });
+
+  it("computes enriched per-league analytics (views, span, share %, recent form, debut/top battles, votes, and titles)", () => {
+    const leagueStats = buildEmceeCareerStats({
+      affiliations: [
+        {
+          organizationId: "org-ft",
+          name: "FlipTop",
+          slug: "fliptop",
+          logoUrl: "https://cdn.test/ft.png",
+          divisionName: "Bisaya",
+          debutYear: 2022,
+          isActive: true,
+        },
+      ],
+      battles: [
+        makeBattle({
+          id: "lg-1",
+          slug: "gl-vs-alpha",
+          opponentsLabel: "Alpha",
+          outcome: "win",
+          isUnanimous: true,
+          votesForMe: 5,
+          votesAgainstMe: 0,
+          judgmentsCount: 5,
+          viewCount: 2_000_000,
+          effectiveDate: "2022-05-01T00:00:00Z",
+          effectiveDateMs: Date.parse("2022-05-01T00:00:00Z"),
+          yearInt: 2022,
+          organizers: [
+            { id: "org-ft", name: "FlipTop", slug: "fliptop", logoUrl: null },
+          ],
+        }),
+        makeBattle({
+          id: "lg-2",
+          slug: "gl-vs-beta",
+          opponentsLabel: "Beta",
+          outcome: "loss",
+          votesForMe: 2,
+          votesAgainstMe: 3,
+          judgmentsCount: 5,
+          viewCount: 6_000_000,
+          effectiveDate: "2024-12-20T00:00:00Z",
+          effectiveDateMs: Date.parse("2024-12-20T00:00:00Z"),
+          yearInt: 2024,
+          organizers: [
+            { id: "org-ft", name: "FlipTop", slug: "fliptop", logoUrl: null },
+          ],
+        }),
+        makeBattle({
+          id: "lg-3",
+          slug: "gl-vs-motus",
+          opponentsLabel: "Motus Opp",
+          outcome: "promo",
+          isPromo: true,
+          votesForMe: 0,
+          votesAgainstMe: 0,
+          judgmentsCount: 0,
+          viewCount: 500_000,
+          effectiveDate: "2023-03-01T00:00:00Z",
+          effectiveDateMs: Date.parse("2023-03-01T00:00:00Z"),
+          yearInt: 2023,
+          organizers: [
+            { id: "org-motus", name: "Motus", slug: "motus", logoUrl: null },
+          ],
+        }),
+      ],
+      placements: [
+        {
+          tournamentId: "trn-isa-24",
+          name: "Isabuhay 2024",
+          slug: "isabuhay-2024",
+          year: 2024,
+          logoUrl: null,
+          posterUrl: null,
+          organizationName: "FlipTop",
+          organizationSlug: "fliptop",
+          organizationLogoUrl: null,
+          placement: 1,
+        },
+      ],
+      judgedBattles: [],
+      hostedBattles: [],
+      currentYear: 2026,
+    });
+
+    const fliptop = leagueStats.leagueBreakdown[0];
+    expect(fliptop).toMatchObject({
+      organizationId: "org-ft",
+      battlesCount: 2,
+      wins: 1,
+      losses: 1,
+      winRate: 50,
+      unanimousWins: 1,
+      firstYear: 2022,
+      lastYear: 2024,
+      totalViews: 8_000_000,
+      avgViews: 4_000_000,
+      sharePct: 67,
+      votesFor: 7,
+      votesAgainst: 3,
+      voteSharePct: 70,
+    });
+    expect(fliptop.recentForm.map((f) => f.outcome)).toEqual(["win", "loss"]);
+    expect(fliptop.debutBattle?.slug).toBe("gl-vs-alpha");
+    expect(fliptop.topBattle?.slug).toBe("gl-vs-beta");
+    expect(fliptop.championships).toHaveLength(1);
+    expect(fliptop.championships[0].name).toBe("Isabuhay 2024");
+
+    const motus = leagueStats.leagueBreakdown[1];
+    expect(motus).toMatchObject({
+      organizationId: "org-motus",
+      battlesCount: 1,
+      wins: 0,
+      losses: 0,
+      winRate: null,
+      sharePct: 33,
+      totalViews: 500_000,
+    });
+  });
 });

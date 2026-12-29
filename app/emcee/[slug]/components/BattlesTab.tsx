@@ -190,6 +190,8 @@ interface BattlesTabProps {
   onYearChange?: (year: string) => void;
   initialFormat?: string;
   onFormatChange?: (format: string) => void;
+  initialLeague?: string;
+  onLeagueChange?: (league: string) => void;
 }
 
 export function BattlesTab({
@@ -199,9 +201,11 @@ export function BattlesTab({
   onYearChange,
   initialFormat = "any",
   onFormatChange,
+  initialLeague = "any",
+  onLeagueChange,
 }: BattlesTabProps) {
   const [searchQuery, setSearchQuery] = useState("");
-  const [league, setLeague] = useState("any");
+  const [league, setLeague] = useState(initialLeague);
   const [format, setFormat] = useState(initialFormat);
   const [type, setType] = useState("any");
   const [outcome, setOutcome] = useState<OutcomeFilter>("any");
@@ -225,6 +229,10 @@ export function BattlesTab({
   useEffect(() => {
     setFormat(initialFormat);
   }, [initialFormat]);
+
+  useEffect(() => {
+    setLeague(initialLeague);
+  }, [initialLeague]);
 
   useEffect(() => {
     try {
@@ -278,6 +286,11 @@ export function BattlesTab({
   const updateFormat = (nextFormat: string) => {
     setFormat(nextFormat);
     onFormatChange?.(nextFormat);
+  };
+
+  const updateLeague = (nextLeague: string) => {
+    setLeague(nextLeague);
+    onLeagueChange?.(nextLeague);
   };
 
   const facets = useMemo(() => {
@@ -430,7 +443,7 @@ export function BattlesTab({
 
   const clearAllFilters = () => {
     setSearchQuery("");
-    setLeague("any");
+    updateLeague("any");
     updateFormat("any");
     setType("any");
     setOutcome("any");
@@ -803,11 +816,11 @@ export function BattlesTab({
               value={league}
               widthClass="sm:w-52"
               emptyText="No leagues found"
-              onClear={() => setLeague("any")}
+              onClear={() => updateLeague("any")}
               options={facets.leagues.map((l) => ({
                 value: l,
                 label: l,
-                onSelect: () => setLeague(l),
+                onSelect: () => updateLeague(l),
               }))}
             />
           )}

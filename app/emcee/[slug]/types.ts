@@ -34,6 +34,31 @@ export interface EmceeLeagueAffiliation {
   isActive: boolean;
 }
 
+export interface EmceeLeagueFormItem {
+  battleId: string;
+  slug: string;
+  outcome: "win" | "loss" | "draw";
+  opponentLabel: string;
+  eventName: string | null;
+  year: number | null;
+}
+
+export interface EmceeLeagueBattleRef {
+  slug: string;
+  opponentLabel: string;
+  eventName: string | null;
+  year: number | null;
+  viewCount: number;
+  outcome: EmceeBattleOutcome;
+}
+
+export interface EmceeLeagueTitleRef {
+  tournamentId: string;
+  name: string;
+  slug: string;
+  year: number | null;
+}
+
 export interface EmceeLeagueSummary {
   organizationId: string;
   name: string;
@@ -41,11 +66,25 @@ export interface EmceeLeagueSummary {
   logoUrl: string | null;
   divisionName: string | null;
   debutYear: number | null;
+  firstYear: number | null;
+  lastYear: number | null;
   isActive: boolean | null;
   battlesCount: number;
   wins: number;
   losses: number;
   draws: number;
+  winRate: number | null;
+  unanimousWins: number;
+  totalViews: number;
+  avgViews: number;
+  sharePct: number | null;
+  votesFor: number;
+  votesAgainst: number;
+  voteSharePct: number | null;
+  recentForm: EmceeLeagueFormItem[];
+  debutBattle: EmceeLeagueBattleRef | null;
+  topBattle: EmceeLeagueBattleRef | null;
+  championships: EmceeLeagueTitleRef[];
 }
 
 export interface EmceeSocialLink {
