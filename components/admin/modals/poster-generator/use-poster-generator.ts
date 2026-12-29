@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef } from "react";
 import Compressor from "compressorjs";
+import { IMAGE_UPLOAD_PRESETS } from "@/lib/images/upload-presets";
 import { toast } from "sonner";
 import { useSWRConfig } from "swr";
 import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
@@ -279,10 +280,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     }
 
     new Compressor(file, {
-      quality: 0.88,
-      maxWidth: 2600,
-      maxHeight: 3000,
-      mimeType: "image/webp",
+      ...IMAGE_UPLOAD_PRESETS.posterAnalysis,
       success(compressedBlob) {
         const compressedFile = new File(
           [compressedBlob],
@@ -306,10 +304,7 @@ export function usePosterGenerator({ isOpen, onClose, onSuccess }: UsePosterGene
     }
 
     new Compressor(file, {
-      quality: 0.9,
-      maxWidth: 800,
-      maxHeight: 800,
-      mimeType: "image/webp",
+      ...IMAGE_UPLOAD_PRESETS.logoContain,
       success(compressedBlob) {
         if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
           URL.revokeObjectURL(logoPreviewUrl);

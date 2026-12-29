@@ -7,6 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import Image from "next/image";
 import Compressor from "compressorjs";
+import { IMAGE_UPLOAD_PRESETS } from "@/lib/images/upload-presets";
 import { BattleFormInitialValues, BattlePosterFormItem } from "@/types/admin/battle-form";
 import { Trash2, AppStarIcon, ArrowUp, ArrowDown, Cloud, Plus, Check } from "@/components/ui/icons";
 import { cn } from "@/lib/utils";
@@ -29,10 +30,7 @@ export function BattlePosterFields({ onPostersChanged }: BattlePosterFieldsProps
 
     fileArray.forEach((file) => {
       new Compressor(file, {
-        quality: 0.84,
-        maxWidth: 1800,
-        maxHeight: 2400,
-        mimeType: "image/webp",
+        ...IMAGE_UPLOAD_PRESETS.poster,
         success(result) {
           const previewUrl = URL.createObjectURL(result);
           const compressedFile = new File([result], file.name.replace(/\.[^/.]+$/, ".webp"), {

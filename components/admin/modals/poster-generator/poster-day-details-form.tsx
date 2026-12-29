@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Trash2, RefreshCw } from "lucide-react";
 import Compressor from "compressorjs";
+import { IMAGE_UPLOAD_PRESETS } from "@/lib/images/upload-presets";
 import { toast } from "sonner";
 import DatepickerField from "@/components/admin/fields/datepicker-field";
 import OrganizationMultiDropdown, { type EventOrganizerValue } from "@/components/admin/fields/organization-multi-dropdown";
@@ -122,10 +123,7 @@ export function PosterDayDetailsForm({
       return;
     }
     new Compressor(file, {
-      quality: 0.9,
-      maxWidth: 800,
-      maxHeight: 800,
-      mimeType: "image/webp",
+      ...IMAGE_UPLOAD_PRESETS.logoContain,
       success(compressedBlob) {
         const compressedFile = new File(
           [compressedBlob],
@@ -154,10 +152,7 @@ export function PosterDayDetailsForm({
       return;
     }
     new Compressor(file, {
-      quality: 0.88,
-      maxWidth: 2600,
-      maxHeight: 3000,
-      mimeType: "image/webp",
+      ...IMAGE_UPLOAD_PRESETS.posterAnalysis,
       success(compressedBlob) {
         const compressedFile = new File(
           [compressedBlob],

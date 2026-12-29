@@ -7,7 +7,7 @@ const nextConfig: NextConfig = {
     root: join(__dirname),
   },
   images: {
-    formats: ["image/avif", "image/webp"],
+    unoptimized: true,
     remotePatterns: [
       {
         protocol: "https",

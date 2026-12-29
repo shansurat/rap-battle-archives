@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, useRef } from "react";
 import { useForm, FormProvider } from "react-hook-form";
 import { Loader2 } from "@/components/ui/icons";
 import Compressor from "compressorjs";
+import { IMAGE_UPLOAD_PRESETS } from "@/lib/images/upload-presets";
 import { toast } from "@/components/ui/sonner";
 import { cn, showErrorToast } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
@@ -258,11 +259,7 @@ export default function BattleForm({
     if (!file.type.startsWith("image/")) return;
 
     new Compressor(file, {
-      quality: 0.84,
-      width: 1920,
-      height: 1080,
-      resize: "cover",
-      mimeType: "image/webp",
+      ...IMAGE_UPLOAD_PRESETS.battleCover,
       success(result) {
         if (coverImagePreviewUrl && coverImagePreviewUrl.startsWith("blob:")) {
           URL.revokeObjectURL(coverImagePreviewUrl);

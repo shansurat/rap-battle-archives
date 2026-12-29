@@ -6,6 +6,7 @@ import { useForm } from "react-hook-form";
 import { AdminImageDropzone } from "./admin-image-dropzone";
 import Image from "next/image";
 import Compressor from "compressorjs";
+import { IMAGE_UPLOAD_PRESETS } from "@/lib/images/upload-presets";
 import { Check, Loader2, X } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -390,11 +391,7 @@ export default function EventForm({
     }
 
     new Compressor(file, {
-      quality: 0.8,
-      width: 1440,
-      height: 1440,
-      resize: "cover",
-      mimeType: "image/webp",
+      ...IMAGE_UPLOAD_PRESETS.logoSquare,
       success(result) {
         if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
           URL.revokeObjectURL(logoPreviewUrl);
@@ -440,10 +437,7 @@ export default function EventForm({
     }
 
     new Compressor(file, {
-      quality: 0.84,
-      maxWidth: 1800,
-      maxHeight: 2400,
-      mimeType: "image/webp",
+      ...IMAGE_UPLOAD_PRESETS.poster,
       success(result) {
         if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
           URL.revokeObjectURL(posterPreviewUrl);

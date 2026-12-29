@@ -6,6 +6,7 @@ import { useFieldArray, useForm, Controller } from "react-hook-form";
 import { AdminImageDropzone } from "./admin-image-dropzone";
 import Image from "next/image";
 import Compressor from "compressorjs";
+import { IMAGE_UPLOAD_PRESETS } from "@/lib/images/upload-presets";
 import { Check, Loader2, X } from "@/components/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -260,11 +261,7 @@ export default function LeagueForm({
     }
 
     new Compressor(file, {
-      quality: 0.8,
-      width: 1080,
-      height: 1080,
-      resize: "cover",
-      mimeType: "image/webp",
+      ...IMAGE_UPLOAD_PRESETS.logoSquare,
       success(result) {
         if (previewUrl && previewUrl.startsWith("blob:")) {
           URL.revokeObjectURL(previewUrl);

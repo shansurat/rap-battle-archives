@@ -2,6 +2,7 @@
 
 import { useRef, useState } from "react";
 import Compressor from "compressorjs";
+import { IMAGE_UPLOAD_PRESETS } from "@/lib/images/upload-presets";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -50,10 +51,7 @@ export function PosterBattlePosters({
 
     fileArray.forEach((file) => {
       new Compressor(file, {
-        quality: 0.84,
-        maxWidth: 1800,
-        maxHeight: 2400,
-        mimeType: "image/webp",
+        ...IMAGE_UPLOAD_PRESETS.poster,
         success(result) {
           const previewUrl = URL.createObjectURL(result);
           const compressedFile = new File(

@@ -7,6 +7,7 @@ import { AdminImageDropzone } from "./admin-image-dropzone";
 import { Loader2 } from "@/components/ui/icons";
 import Image from "next/image";
 import Compressor from "compressorjs";
+import { IMAGE_UPLOAD_PRESETS } from "@/lib/images/upload-presets";
 import { toast } from "@/components/ui/sonner";
 import { cn, showErrorToast } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
@@ -307,11 +308,7 @@ export default function EmceeForm({
     }
 
     new Compressor(file, {
-      quality: 0.8,
-      width: 1080,
-      height: 1080,
-      resize: "cover",
-      mimeType: "image/jpeg",
+      ...IMAGE_UPLOAD_PRESETS.avatar,
       success(result) {
         if (previewUrl) {
           URL.revokeObjectURL(previewUrl);
@@ -323,9 +320,9 @@ export default function EmceeForm({
         const dataTransfer = new DataTransfer();
         const compressedFile = new File(
           [result],
-          file.name.replace(/\.[^/.]+$/, ".jpg"),
+          file.name.replace(/\.[^/.]+$/, ".webp"),
           {
-            type: "image/jpeg",
+            type: "image/webp",
             lastModified: Date.now(),
           },
         );

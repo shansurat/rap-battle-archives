@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useMemo, useRef, useCallback } from "react";
 import Compressor from "compressorjs";
+import { IMAGE_UPLOAD_PRESETS } from "@/lib/images/upload-presets";
 import { toast } from "sonner";
 import { useSWRConfig } from "swr";
 import { createDraftEmceeAction } from "@/app/admin/emcees/actions";
@@ -39,12 +40,13 @@ interface UseTournamentPosterGeneratorProps {
   onSuccess?: (tournamentId: string) => void;
 }
 
-function compressImageToWebp(file: File, quality = 0.85, maxWidth = 2200): Promise<File> {
+function compressImageToWebp(
+  file: File,
+  options: Compressor.Options
+): Promise<File> {
   return new Promise((resolve) => {
     new Compressor(file, {
-      quality,
-      maxWidth,
-      maxHeight: maxWidth,
+      ...options,
       mimeType: "image/webp",
       success(result) {
         const compressed = new File(
@@ -285,7 +287,10 @@ export function useTournamentPosterGenerator({
         toast.error("Please select a valid image file (PNG, JPG, WEBP).");
         return;
       }
-      const compressed = await compressImageToWebp(file, 0.85, 2400);
+      const compressed = await compressImageToWebp(
+        file,
+        IMAGE_UPLOAD_PRESETS.posterAnalysis
+      );
       if (posterPreviewUrl && posterPreviewUrl.startsWith("blob:")) {
         URL.revokeObjectURL(posterPreviewUrl);
       }
@@ -302,7 +307,10 @@ export function useTournamentPosterGenerator({
         toast.error("Please select a valid image file for the tournament logo.");
         return;
       }
-      const compressed = await compressImageToWebp(file, 0.85, 1200);
+      const compressed = await compressImageToWebp(
+        file,
+        IMAGE_UPLOAD_PRESETS.logoContain
+      );
       if (logoPreviewUrl && logoPreviewUrl.startsWith("blob:")) {
         URL.revokeObjectURL(logoPreviewUrl);
       }
