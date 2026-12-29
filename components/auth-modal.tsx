@@ -46,7 +46,7 @@ export function AuthModal({
         className="bg-card border-border text-card-foreground max-w-[450px] p-6 sm:p-8 rounded-none [&>button]:right-6 [&>button]:top-6 gap-0 max-h-[90vh] overflow-y-auto"
       >
         <div className="mb-6 flex flex-col items-center text-center gap-4">
-          <Image src="/bersus.svg" alt="Bersus Logo" width={110} height={40} className="w-[110px] h-auto invert dark:invert-0" priority />
+          <Image src="/bersus.svg" alt="Bersus Logo" width={110} height={40} className="w-[110px] h-auto" priority />
           <DialogTitle className="sr-only">
             {activeTab === "login" ? "Sign In to Bersus" : "Register Bersus Account"}
           </DialogTitle>

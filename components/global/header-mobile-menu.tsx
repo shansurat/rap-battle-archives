@@ -3,7 +3,6 @@
 import Link from "next/link";
 import { AnimatePresence, motion } from "framer-motion";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { SquareUser, LogOut, Settings, LayoutDashboard } from "@/components/ui/icons";
 import { cn, getAvatarColor } from "@/lib/utils";
 import type { HeaderUserProfile } from "@/lib/auth/events";
@@ -70,12 +69,6 @@ export function HeaderMobileMenu({
 
           {/* Mobile Footer / Auth */}
           <div className="mt-8 border-t border-border pt-6">
-            <div className="flex items-center justify-between px-4 py-2 mb-4">
-              <span className="text-xs uppercase tracking-widest text-muted-foreground font-semibold">
-                Theme
-              </span>
-              <ThemeSwitcher />
-            </div>
             {authLoaded ? (
               userEmail ? (
                 <div className="flex flex-col gap-3">

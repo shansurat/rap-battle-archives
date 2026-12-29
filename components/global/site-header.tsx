@@ -13,7 +13,6 @@ import {
 } from "@/lib/auth/events";
 import { AuthModal } from "@/components/auth-modal";
 import { toast } from "sonner";
-import { ThemeSwitcher } from "@/components/theme-switcher";
 import { HeaderUserMenu } from "./header-user-menu";
 import { HeaderMobileMenu } from "./header-mobile-menu";
 
@@ -271,10 +270,7 @@ export function SiteHeader({
                 alt="Bersus"
                 width={110}
                 height={40}
-                className={cn(
-                  "w-[80px] lg:w-[110px] h-auto group-hover:opacity-80 transition-opacity",
-                  isTransparentRoute && !isScrolled ? "" : "invert dark:invert-0"
-                )}
+                className="w-[80px] lg:w-[110px] h-auto group-hover:opacity-80 transition-opacity"
                 priority
               />
             </Link>
@@ -313,7 +309,6 @@ export function SiteHeader({
           </div>
 
           <div className="flex items-center gap-2 sm:gap-4">
-            <ThemeSwitcher />
             <HeaderUserMenu
               authLoaded={authLoaded}
               userEmail={userEmail}

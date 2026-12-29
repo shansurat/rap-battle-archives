@@ -35,7 +35,7 @@ export function AuthPageContainer({ mode, redirectTo }: AuthPageContainerProps) 
               alt="Bersus Logo"
               width={120}
               height={44}
-              className="w-[120px] h-auto invert dark:invert-0"
+              className="w-[120px] h-auto"
               priority
             />
           </Link>

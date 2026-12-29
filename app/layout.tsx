@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Suspense } from "react";
 import { Geist } from "next/font/google";
-import { ThemeProvider } from "next-themes";
 import "./globals.css";
 import { Toaster } from "@/components/ui/sonner";
 import { getBaseUrl } from "@/lib/utils";
@@ -58,6 +57,8 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
+  colorScheme: "dark",
+  themeColor: "#000000",
 };
 
 const geistSans = Geist({
@@ -72,34 +73,27 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" suppressHydrationWarning>
+    <html lang="en" className="dark" suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{ __html: ARCHIVE_VIEW_INIT_SCRIPT }}
         />
       </head>
       <body className={`${geistSans.className} antialiased min-h-[100dvh] flex flex-col bg-background text-foreground selection:bg-muted selection:text-foreground`} suppressHydrationWarning>
-        <ThemeProvider
-          attribute="class"
-          defaultTheme="system"
-          enableSystem
-          disableTransitionOnChange
-        >
-          <Suspense>
-            <HeaderWrapper>
-              <ServerSiteHeader />
-            </HeaderWrapper>
-          </Suspense>
-          <div className="flex-1 flex flex-col">
-            {children}
-          </div>
-          <Suspense fallback={null}>
-            <FooterWrapper>
-              <SiteFooter />
-            </FooterWrapper>
-          </Suspense>
-          <Toaster richColors />
-        </ThemeProvider>
+        <Suspense>
+          <HeaderWrapper>
+            <ServerSiteHeader />
+          </HeaderWrapper>
+        </Suspense>
+        <div className="flex-1 flex flex-col">
+          {children}
+        </div>
+        <Suspense fallback={null}>
+          <FooterWrapper>
+            <SiteFooter />
+          </FooterWrapper>
+        </Suspense>
+        <Toaster richColors />
       </body>
     </html>
   );

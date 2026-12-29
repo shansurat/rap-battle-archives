@@ -226,7 +226,7 @@ async function CrewDetail({ slug }: { slug: string }) {
                 <h2 className="text-3xl font-black uppercase tracking-tighter text-foreground mb-6">
                   About
                 </h2>
-                <div className="prose dark:prose-invert max-w-none">
+                <div className="prose prose-invert max-w-none">
                   <div className="text-foreground/90 leading-relaxed space-y-4 text-base md:text-lg">
                     {crew.description.split("\n\n").map((paragraph: string, idx: number) => (
                       <p key={idx}>{paragraph}</p>
