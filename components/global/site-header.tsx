@@ -112,6 +112,7 @@ export function SiteHeader({
   const isTransparentRoute =
     pathname.startsWith("/battle/") ||
     pathname.startsWith("/emcee/") ||
+    pathname.startsWith("/event/") ||
     (pathname.startsWith("/events/") && pathname !== "/events/all");
 
   useEffect(() => {

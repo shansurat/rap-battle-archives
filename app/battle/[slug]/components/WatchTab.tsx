@@ -31,6 +31,8 @@ interface WatchTabProps {
   feedRef: any;
   isSwitching?: boolean;
   setIsSwitching: (val: boolean) => void;
+  pendingSeekSeconds?: number | null;
+  onConsumedPendingSeek?: () => void;
 }
 
 export function WatchTab({
@@ -51,6 +53,8 @@ export function WatchTab({
   feedRef,
   isSwitching = false,
   setIsSwitching,
+  pendingSeekSeconds = null,
+  onConsumedPendingSeek,
 }: WatchTabProps) {
   const ms = playerState.currentTime * 1000;
   const [watchPanelTab, setWatchPanelTab] = useState<"transcript" | "chapters">("transcript");
@@ -211,7 +215,17 @@ export function WatchTab({
                   youtubeId={activeVideo.youtube_id}
                   className="w-full h-full"
                   onTimeUpdate={handleTimeUpdate}
-                  onReady={() => setIsSwitching(false)}
+                  onReady={() => {
+                    setIsSwitching(false);
+                    if (
+                      typeof pendingSeekSeconds === "number" &&
+                      ytPlayerRef.current
+                    ) {
+                      ytPlayerRef.current.currentTime = pendingSeekSeconds;
+                      ytPlayerRef.current.play();
+                      onConsumedPendingSeek?.();
+                    }
+                  }}
                 />
               )}
             </div>
