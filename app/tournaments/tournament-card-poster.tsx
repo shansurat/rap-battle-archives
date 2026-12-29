@@ -67,11 +67,11 @@ export function TournamentCardPoster({
   };
 
   const posterBorderClass = isOngoing
-    ? "border-amber-500/40 group-hover:border-amber-400/80"
+    ? "border-white/45 group-hover:border-white/85"
     : "border-neutral-800 group-hover:border-neutral-500";
 
   const posterRingClass = isOngoing
-    ? "ring-amber-500/15 group-hover:ring-amber-400/30"
+    ? "ring-white/15 group-hover:ring-white/30"
     : "ring-white/5 group-hover:ring-white/20";
 
   const tooltipMeta = buildPosterTooltipMeta(tournament, isOngoing);

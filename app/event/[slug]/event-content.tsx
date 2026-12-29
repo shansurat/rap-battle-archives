@@ -227,14 +227,14 @@ export function EventContent({ data }: { data: EventPagePayload }) {
   const upcomingBannerChunk = event.isUpcoming ? (
     <div
       data-testid="event-upcoming-banner"
-      className="mt-4 border border-amber-500/35 bg-amber-500/[0.06] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 rounded-none"
+      className="mt-4 border border-white/35 bg-white/[0.04] px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-2 rounded-none"
     >
       <div className="flex items-center gap-2 text-xs">
         <Calendar
           aria-hidden="true"
-          className="w-3.5 h-3.5 text-amber-400 shrink-0"
+          className="w-3.5 h-3.5 text-neutral-200 shrink-0"
         />
-        <span className="font-black uppercase tracking-widest text-[10px] text-amber-400">
+        <span className="font-black uppercase tracking-widest text-[10px] text-neutral-200">
           Upcoming Event
         </span>
         {event.daysUntilEvent !== null && (

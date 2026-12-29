@@ -281,7 +281,7 @@ describe("TournamentCardCompact", () => {
     );
 
     expect(screen.getByTestId("tournament-compact-card").className).toContain(
-      "border-amber-500/40"
+      "border-white/45"
     );
     expect(screen.getByTestId("tournament-ongoing-badge")).toHaveTextContent(
       /ongoing/i
@@ -410,7 +410,7 @@ describe("TournamentCardPoster", () => {
     expect(screen.getByText("2024")).toBeInTheDocument();
   });
 
-  it("shows Ongoing in the Pulso tooltip and amber border for active uncompleted tournaments", async () => {
+  it("shows Ongoing in the Pulso tooltip and crisp white border for active uncompleted tournaments", async () => {
     render(
       <TournamentCardPoster
         tournament={{
@@ -426,7 +426,7 @@ describe("TournamentCardPoster", () => {
     );
 
     const frame = screen.getByTestId("tournament-poster-frame");
-    expect(frame.className).toContain("border-amber-500/40");
+    expect(frame.className).toContain("border-white/45");
 
     fireEvent.focus(frame);
     const tooltip = await screen.findByTestId("poster-pulso-tooltip");

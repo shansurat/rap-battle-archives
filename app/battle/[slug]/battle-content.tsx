@@ -78,7 +78,7 @@ function CountdownTimer({
 
   if (timeLeft.isOver) {
     return (
-      <span className="text-xs font-bold uppercase tracking-wider text-amber-300">
+      <span className="text-xs font-bold uppercase tracking-wider text-neutral-200">
         Event Live / Pending Release
       </span>
     );
@@ -313,15 +313,15 @@ export function BattleContent({ data }: { data: BattlePagePayload }) {
     battle.isUpcoming && battle.heldDate ? (
       <div
         data-testid="battle-upcoming-banner"
-        className="mb-6 border border-amber-500/35 bg-amber-500/[0.06] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-none"
+        className="mb-6 border border-white/35 bg-white/[0.04] px-4 py-3 flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-none"
       >
         <div className="flex items-center gap-3 min-w-0">
           <Clock
             aria-hidden="true"
-            className="w-4 h-4 text-amber-400 shrink-0"
+            className="w-4 h-4 text-neutral-200 shrink-0"
           />
           <div className="min-w-0">
-            <span className="block text-[10px] font-black uppercase tracking-[0.2em] text-amber-400">
+            <span className="block text-[10px] font-black uppercase tracking-[0.2em] text-neutral-200">
               Upcoming Matchup
             </span>
             <p className="text-xs text-muted-foreground mt-0.5 truncate">
@@ -332,7 +332,7 @@ export function BattleContent({ data }: { data: BattlePagePayload }) {
         </div>
         <CountdownTimer
           targetDate={battle.heldDate}
-          className="text-amber-300 shrink-0"
+          className="text-white shrink-0"
         />
       </div>
     ) : null;

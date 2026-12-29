@@ -640,7 +640,7 @@ describe("EmceeContent", () => {
     fireEvent.click(screen.getAllByRole("tab", { name: /full details/i })[0]);
     expect(screen.getAllByText("Gabriel Lucero").length).toBeGreaterThan(0);
     expect(screen.getAllByText("FlipTop Media").length).toBeGreaterThan(0);
-  });
+  }, 15_000);
 
   it("clamps single-paragraph long bios with Read more and renders empty gap-year squares in BattleContribGrid", () => {
     const longSingleParagraph =

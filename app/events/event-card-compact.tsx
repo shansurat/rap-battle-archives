@@ -360,7 +360,7 @@ export function EventCardCompact({
       : "Includes tournament battle";
 
   const borderClass = isUpcoming
-    ? "border-amber-500/40 hover:border-amber-400/80"
+    ? "border-white/45 hover:border-white/85"
     : isTournament
       ? "border-purple-500/40 hover:border-purple-400/80"
       : "border-neutral-900 hover:border-neutral-700";
@@ -497,7 +497,7 @@ export function EventCardCompact({
             {isUpcoming && (
               <span
                 data-testid="event-upcoming-badge"
-                className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-amber-400"
+                className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-white"
               >
                 Upcoming
               </span>
@@ -508,10 +508,7 @@ export function EventCardCompact({
             {dateLabel && (
               <div
                 data-testid="event-primary-date"
-                className={cn(
-                  "flex items-center gap-1.5 min-w-0 font-medium",
-                  isUpcoming ? "text-amber-400/90" : "text-neutral-200"
-                )}
+                className="flex items-center gap-1.5 min-w-0 font-medium text-neutral-200"
               >
                 <Calendar
                   aria-hidden="true"

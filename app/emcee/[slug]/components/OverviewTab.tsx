@@ -112,14 +112,14 @@ export function OverviewTab({
       {stats.upcomingBattle && (
         <Link
           href={`/battle/${stats.upcomingBattle.slug}`}
-          className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 bg-amber-500/10 border border-amber-500/40 hover:border-amber-400/80 rounded-none transition-colors"
+          className="group flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 sm:p-5 bg-white/[0.04] border border-white/35 hover:border-white/75 rounded-none transition-colors"
         >
           <div className="flex items-center gap-3.5 min-w-0">
-            <div className="w-10 h-10 bg-amber-500/20 border border-amber-500/40 flex items-center justify-center shrink-0 text-amber-400 rounded-none">
+            <div className="w-10 h-10 bg-white/[0.08] border border-white/25 flex items-center justify-center shrink-0 text-white rounded-none">
               <Clock className="w-4 h-4" />
             </div>
             <div className="min-w-0">
-              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-amber-400 block">
+              <span className="text-[10px] font-black uppercase tracking-[0.2em] text-neutral-200 block">
                 Upcoming Matchup
               </span>
               <p className="text-sm sm:text-base font-extrabold text-foreground truncate">
@@ -138,7 +138,7 @@ export function OverviewTab({
               </p>
             </div>
           </div>
-          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-amber-400 group-hover:text-amber-300 shrink-0">
+          <span className="inline-flex items-center gap-1.5 text-[10px] font-bold uppercase tracking-widest text-neutral-200 group-hover:text-white shrink-0">
             View Matchup <ArrowRight className="w-3.5 h-3.5" />
           </span>
         </Link>

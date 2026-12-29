@@ -232,7 +232,7 @@ describe("EventCardCompact", () => {
     expect(screen.queryByTestId("event-logo-icon")).not.toBeInTheDocument();
   });
 
-  it("highlights upcoming events with amber border and inline Upcoming badge", () => {
+  it("highlights upcoming events with crisp white border and inline Upcoming badge", () => {
     const upcomingEvent: MappedEvent = {
       ...baseEvent,
       date: "2025-12-19",
@@ -246,9 +246,9 @@ describe("EventCardCompact", () => {
     };
     render(<EventCardCompact event={upcomingEvent} nowMs={NOW} />);
 
-    // Amber border takes priority for upcoming, while keeping filled Trophy + count and multi-day date range
+    // Crisp white border takes priority for upcoming (reserving gold exclusively for Titled/Finals)
     expect(screen.getByTestId("event-compact-card").className).toContain(
-      "border-amber-500/40"
+      "border-white/45"
     );
     expect(screen.getByTestId("event-upcoming-badge")).toHaveTextContent(
       /upcoming/i

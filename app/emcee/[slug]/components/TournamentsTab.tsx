@@ -60,7 +60,7 @@ function getRunStatusMeta(run: EmceeTournamentRun): {
   if (run.isOngoing) {
     return {
       label: run.furthestStage ? `Ongoing · ${run.furthestStage}` : "Ongoing",
-      className: "text-amber-400/85 font-mono",
+      className: "text-neutral-200 font-mono",
       showTrophy: false,
     };
   }

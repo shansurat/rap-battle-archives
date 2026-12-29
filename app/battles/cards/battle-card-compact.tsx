@@ -109,7 +109,7 @@ export function resolveDenseMetadata(
     metadataItems.push({
       key: "status",
       label: "Upcoming",
-      className: "shrink-0 font-bold text-amber-400",
+      className: "shrink-0 font-bold text-white",
     });
     if (dateInfo.primary) {
       metadataItems.push({
@@ -117,7 +117,7 @@ export function resolveDenseMetadata(
         label: dateInfo.primary.label,
         dateKind: dateInfo.primary.kind,
         desktopOnly: true,
-        className: "hidden sm:inline-flex items-center gap-1 min-w-0 text-amber-400/80",
+        className: "hidden sm:inline-flex items-center gap-1 min-w-0 text-neutral-300",
       });
     }
     return { metadataItems, hoverItems };
@@ -523,7 +523,7 @@ export function BattleCardCompact({
       metadataItems.push({
         key: "status",
         label: "Upcoming",
-        className: "shrink-0 font-bold text-amber-400",
+        className: "shrink-0 font-bold text-white",
       });
     } else if (isUnreleased) {
       metadataItems.push({
@@ -557,7 +557,7 @@ export function BattleCardCompact({
         className: cn(
           "inline-flex items-center gap-1 min-w-0",
           isUpcoming
-            ? "text-amber-400/80"
+            ? "text-neutral-300"
             : isUnreleased
               ? "text-neutral-500"
               : "text-neutral-400"

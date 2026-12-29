@@ -68,7 +68,7 @@ export function PostersTab({ posters, matchupLabel }: PostersTabProps) {
               className={cn(
                 "relative block w-full bg-neutral-950 border rounded-none overflow-hidden group cursor-zoom-in text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground",
                 poster.isMain
-                  ? "border-amber-500/45 hover:border-amber-400/80"
+                  ? "border-white/40 hover:border-white/80"
                   : "border-border/60 hover:border-foreground/50"
               )}
             >
@@ -79,7 +79,7 @@ export function PostersTab({ posters, matchupLabel }: PostersTabProps) {
                 className="w-full h-auto block transition-transform duration-300 group-hover:scale-[1.02]"
               />
               {poster.isMain && (
-                <span className="pointer-events-none absolute top-2 left-2 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-black/80 text-amber-400 border border-amber-500/30 rounded-none">
+                <span className="pointer-events-none absolute top-2 left-2 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider bg-black/80 text-neutral-200 border border-white/25 rounded-none">
                   Main
                 </span>
               )}

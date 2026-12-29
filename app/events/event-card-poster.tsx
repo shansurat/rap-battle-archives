@@ -49,13 +49,13 @@ export function EventCardPoster({
   };
 
   const posterBorderClass = isUpcoming
-    ? "border-amber-500/40 group-hover:border-amber-400/80"
+    ? "border-white/45 group-hover:border-white/85"
     : isTournament
       ? "border-purple-500/40 group-hover:border-purple-400/80"
       : "border-neutral-800 group-hover:border-neutral-500";
 
   const posterRingClass = isUpcoming
-    ? "ring-amber-500/15 group-hover:ring-amber-400/30"
+    ? "ring-white/15 group-hover:ring-white/30"
     : isTournament
       ? "ring-purple-500/15 group-hover:ring-purple-400/30"
       : "ring-white/5 group-hover:ring-white/20";

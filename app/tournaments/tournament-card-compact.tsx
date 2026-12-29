@@ -164,7 +164,7 @@ export function TournamentCardCompact({
           data-testid="tournament-year-row"
           className={cn(
             "inline-flex items-center gap-1 shrink-0 font-medium",
-            isOngoing ? "text-amber-400/90" : "text-neutral-300"
+            isOngoing ? "text-neutral-200" : "text-neutral-300"
           )}
         >
           <Calendar
@@ -288,7 +288,7 @@ export function TournamentCardCompact({
   const leagueLabel = tournament.organizationName || "League";
 
   const borderClass = isOngoing
-    ? "border-amber-500/40 hover:border-amber-400/80"
+    ? "border-white/45 hover:border-white/85"
     : "border-neutral-900 hover:border-neutral-700";
 
   const bannerSizes =
@@ -448,7 +448,7 @@ export function TournamentCardCompact({
               {isOngoing && (
                 <span
                   data-testid="tournament-ongoing-badge"
-                  className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-amber-400"
+                  className="shrink-0 text-[9px] font-bold uppercase tracking-wider text-white"
                 >
                   Ongoing
                 </span>

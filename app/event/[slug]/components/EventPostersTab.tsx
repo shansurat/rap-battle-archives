@@ -78,7 +78,7 @@ export function EventPostersTab({ posters, eventName }: EventPostersTabProps) {
               className={cn(
                 "relative block w-full bg-neutral-950 border rounded-none overflow-hidden group cursor-zoom-in text-left focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-foreground",
                 poster.isMain
-                  ? "border-amber-500/45 hover:border-amber-400/80"
+                  ? "border-white/40 hover:border-white/80"
                   : "border-border/60 hover:border-foreground/50"
               )}
             >
