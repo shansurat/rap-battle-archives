@@ -67,7 +67,7 @@ function fetchEmceesSingleFlight(): Promise<any[]> {
 
 export const getCachedEmcees = unstable_cache(
   async () => fetchEmceesSingleFlight(),
-  ["emcees-archive-list-v5"],
+  ["emcees-archive-list-v6"],
   { revalidate: 3600, tags: ["emcees"] }
 );
 
@@ -104,6 +104,6 @@ export const getFeaturedEmcees = unstable_cache(
       )
       .slice(0, 5);
   },
-  ["emcees-featured-v3"],
+  ["emcees-featured-v4"],
   { revalidate: 3600, tags: ["emcees"] }
 );

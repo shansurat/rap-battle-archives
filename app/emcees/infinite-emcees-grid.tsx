@@ -4,6 +4,7 @@ import { useState, useEffect, useRef, useCallback, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import {
   ArchiveEmptyState,
+  ArchivePosterTooltipProvider,
   ArchiveResultsRegion,
   ArchiveScrollFooter,
 } from "@/components/archive";
@@ -14,17 +15,11 @@ import {
 } from "@/lib/utils/archive-view-cookie";
 import { cn } from "@/lib/utils";
 import { EmceeCard } from "./emcee-card";
+import { EmceeCardAvatar } from "./emcee-card-avatar";
 import { EmceeCardCompact } from "./emcee-card-compact";
 import { loadMoreEmcees } from "./actions";
 import { EmceeFilterToolbar, type EmceeViewMode } from "./emcee-filter-toolbar";
-import { EmceeAccuracyBanner } from "./emcee-accuracy-banner";
 import { isWinLossSort, resolveEmceeWinLossRecord } from "./filter-emcees";
-
-export interface EmceeWinLossAccuracyStats {
-  percentage: string;
-  missingRecords: number;
-  missingBattles: string[];
-}
 
 export function InfiniteEmceesGrid({
   initialEmcees,
@@ -43,8 +38,6 @@ export function InfiniteEmceesGrid({
   nonWinners = "show",
   showWinLoss = false,
   soloWinLoss = false,
-  winLossAccuracyAll,
-  winLossAccuracy1v1,
   initialViewMode,
 }: {
   initialEmcees: any[];
@@ -63,8 +56,6 @@ export function InfiniteEmceesGrid({
   nonWinners?: string;
   showWinLoss?: boolean;
   soloWinLoss?: boolean;
-  winLossAccuracyAll?: EmceeWinLossAccuracyStats;
-  winLossAccuracy1v1?: EmceeWinLossAccuracyStats;
   initialViewMode?: EmceeViewMode;
 }) {
   const router = useRouter();
@@ -313,10 +304,6 @@ export function InfiniteEmceesGrid({
     [buildQuery, router, sortBy]
   );
 
-  const activeAccuracy = localSoloWinLoss
-    ? winLossAccuracy1v1
-    : winLossAccuracyAll;
-
   const hasActiveFilters = Boolean(
     searchQuery ||
       crew !== "any" ||
@@ -357,14 +344,6 @@ export function InfiniteEmceesGrid({
       />
 
       <ArchiveResultsRegion isPending={isPending} testId="emcees-results-region">
-        <EmceeAccuracyBanner
-          showWinLoss={localShowWinLoss}
-          sortBy={sortBy}
-          winLossAccuracy={activeAccuracy?.percentage}
-          missingRecords={activeAccuracy?.missingRecords}
-          missingBattles={activeAccuracy?.missingBattles}
-        />
-
         {emcees.length === 0 ? (
           <ArchiveEmptyState
             entityPlural="emcees"
@@ -377,6 +356,28 @@ export function InfiniteEmceesGrid({
                 : undefined
             }
           />
+        ) : viewMode === "avatars" ? (
+          <ArchivePosterTooltipProvider>
+            <div
+              data-testid="emcees-grid-container"
+              className="grid items-start grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2 sm:gap-2.5"
+            >
+              {emcees.map((rawEmcee) => {
+                const emcee = resolveEmceeWinLossRecord(
+                  rawEmcee,
+                  localSoloWinLoss
+                );
+                return (
+                  <EmceeCardAvatar
+                    key={emcee.id}
+                    emcee={emcee}
+                    showWinLoss={localShowWinLoss}
+                    sortBy={sortBy}
+                  />
+                );
+              })}
+            </div>
+          </ArchivePosterTooltipProvider>
         ) : (
           <div
             data-testid="emcees-grid-container"

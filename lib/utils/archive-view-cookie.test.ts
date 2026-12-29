@@ -52,5 +52,12 @@ describe("ARCHIVE_VIEW_INIT_SCRIPT", () => {
   it("syncs the matching html data attribute when writeViewModeCookie runs", () => {
     writeViewModeCookie(BATTLES_VIEW_COOKIE, "poster-grid");
     expect(document.documentElement.getAttribute("data-battles-view")).toBe("poster-grid");
+
+    writeViewModeCookie(EMCEES_VIEW_COOKIE, "avatars");
+    expect(document.documentElement.getAttribute("data-emcees-view")).toBe("avatars");
+
+    clearAttrs();
+    new Function(ARCHIVE_VIEW_INIT_SCRIPT)();
+    expect(document.documentElement.getAttribute("data-emcees-view")).toBe("avatars");
   });
 });

@@ -128,6 +128,9 @@ export function filterAndSortEmcees(
   }
 
   const dir = sortOrder === "asc" ? 1 : -1;
+  const compareNameAsc = (a: any, b: any) =>
+    (a.stageName || "").localeCompare(b.stageName || "");
+
   if (sortBy === "name") {
     const q = searchQuery.toLowerCase().trim();
     filtered.sort((a, b) => {
@@ -150,37 +153,55 @@ export function filterAndSortEmcees(
         if (aWordStarts && !bWordStarts) return -1 * dir;
         if (!aWordStarts && bWordStarts) return 1 * dir;
       }
-      return dir * (a.stageName || "").localeCompare(b.stageName || "");
+      return dir * compareNameAsc(a, b);
     });
   } else if (sortBy === "battles") {
-    filtered.sort((a, b) => dir * ((a.battlesCount || 0) - (b.battlesCount || 0)));
+    filtered.sort((a, b) => {
+      const diff = (a.battlesCount || 0) - (b.battlesCount || 0);
+      if (diff !== 0) return dir * diff;
+      const viewsDiff = (a.totalViews || 0) - (b.totalViews || 0);
+      if (viewsDiff !== 0) return dir * viewsDiff;
+      return compareNameAsc(a, b);
+    });
   } else if (sortBy === "tournaments") {
-    filtered.sort(
-      (a, b) => dir * ((a.tournamentsCount || 0) - (b.tournamentsCount || 0))
-    );
+    filtered.sort((a, b) => {
+      const diff = (a.tournamentsCount || 0) - (b.tournamentsCount || 0);
+      if (diff !== 0) return dir * diff;
+      return compareNameAsc(a, b);
+    });
   } else if (sortBy === "tournaments-won") {
-    filtered.sort(
-      (a, b) => dir * ((a.tournamentsWon || 0) - (b.tournamentsWon || 0))
-    );
+    filtered.sort((a, b) => {
+      const diff = (a.tournamentsWon || 0) - (b.tournamentsWon || 0);
+      if (diff !== 0) return dir * diff;
+      return compareNameAsc(a, b);
+    });
   } else if (sortBy === "views") {
-    filtered.sort((a, b) => dir * ((a.totalViews || 0) - (b.totalViews || 0)));
+    filtered.sort((a, b) => {
+      const diff = (a.totalViews || 0) - (b.totalViews || 0);
+      if (diff !== 0) return dir * diff;
+      return compareNameAsc(a, b);
+    });
   } else if (sortBy === "published") {
     filtered.sort((a, b) => {
       const aTs = a.latestBattlePublishedMs ?? null;
       const bTs = b.latestBattlePublishedMs ?? null;
 
-      if (aTs === null && bTs === null) return 0;
+      if (aTs === null && bTs === null) return compareNameAsc(a, b);
       if (aTs === null) return 1;
       if (bTs === null) return -1;
 
-      return dir * (aTs - bTs);
+      const diff = aTs - bTs;
+      if (diff !== 0) return dir * diff;
+      return compareNameAsc(a, b);
     });
   } else if (sortBy === "win-loss") {
     filtered.sort((a, b) => {
       const aDiff = (a.wins || 0) - (a.losses || 0);
       const bDiff = (b.wins || 0) - (b.losses || 0);
       if (aDiff !== bDiff) return dir * (aDiff - bDiff);
-      return dir * ((a.wins || 0) - (b.wins || 0));
+      const winsDiff = (a.wins || 0) - (b.wins || 0);
+      if (winsDiff !== 0) return dir * winsDiff;
+      return compareNameAsc(a, b);
     });
   } else if (sortBy === "win-rate") {
     filtered.sort((a, b) => {
@@ -195,21 +216,27 @@ export function filterAndSortEmcees(
       const bRate = bTotal > 0 ? bWins / bTotal : 0;
 
       if (aRate !== bRate) return dir * (aRate - bRate);
-      return dir * (aWins - bWins);
+      const winsDiff = aWins - bWins;
+      if (winsDiff !== 0) return dir * winsDiff;
+      return compareNameAsc(a, b);
     });
   } else if (sortBy === "wins") {
     filtered.sort((a, b) => {
       const aWins = a.wins || 0;
       const bWins = b.wins || 0;
       if (aWins !== bWins) return dir * (aWins - bWins);
-      return -dir * ((a.losses || 0) - (b.losses || 0));
+      const lossesDiff = (a.losses || 0) - (b.losses || 0);
+      if (lossesDiff !== 0) return -dir * lossesDiff;
+      return compareNameAsc(a, b);
     });
   } else if (sortBy === "losses") {
     filtered.sort((a, b) => {
       const aLosses = a.losses || 0;
       const bLosses = b.losses || 0;
       if (aLosses !== bLosses) return dir * (aLosses - bLosses);
-      return -dir * ((a.wins || 0) - (b.wins || 0));
+      const winsDiff = (a.wins || 0) - (b.wins || 0);
+      if (winsDiff !== 0) return -dir * winsDiff;
+      return compareNameAsc(a, b);
     });
   }
 

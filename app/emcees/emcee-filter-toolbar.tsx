@@ -1,7 +1,11 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { LayoutGridSolid, RectangleVertical } from "@/components/ui/icons";
+import {
+  LayoutGridDenseSolid,
+  LayoutGridSolid,
+  RectangleVertical,
+} from "@/components/ui/icons";
 import {
   ArchiveDisplayMenu,
   ArchiveFilterDropdown,
@@ -12,7 +16,7 @@ import {
 import { EMCEE_BATTLE_RANGE_OPTIONS } from "./filter-emcees";
 import { EmceeSearch } from "./emcee-search";
 
-export type EmceeViewMode = "compact" | "standard";
+export type EmceeViewMode = "avatars" | "compact" | "standard";
 
 interface EmceeFilterToolbarProps {
   displayedCount: number;
@@ -127,6 +131,12 @@ export function EmceeFilterToolbar({
       value={viewMode}
       onChange={onViewModeChange}
       options={[
+        {
+          value: "avatars",
+          title: "Avatar Grid View",
+          ariaLabel: "Avatar grid view",
+          icon: <LayoutGridDenseSolid className="w-[13px] h-[13px]" />,
+        },
         {
           value: "compact",
           title: "Compact View",

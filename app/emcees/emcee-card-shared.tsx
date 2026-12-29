@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment } from "react";
+import { Fragment, type ReactNode } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { cn } from "@/lib/utils";
@@ -195,25 +195,35 @@ export function resolveEmceeCardMetadata(
         label: recordLabel,
         className: "shrink-0 font-bold text-neutral-200",
       });
-      if (totalViews > 0) {
-        metadataItems.push({
-          key: "views",
-          label: formatEmceeViews(totalViews),
-          desktopOnly: true,
-          className: "hidden sm:inline shrink-0 text-neutral-400",
-        });
-      }
+      metadataItems.push({
+        key: "battles",
+        label: battlesLabel,
+        desktopOnly: true,
+        className: "hidden sm:inline shrink-0 text-neutral-400",
+      });
     } else if (sortBy === "views") {
       metadataItems.push({
         key: "views",
         label: `${formatEmceeViews(totalViews)} views`,
         className: "shrink-0 text-neutral-400",
       });
+      metadataItems.push({
+        key: "battles",
+        label: battlesLabel,
+        desktopOnly: true,
+        className: "hidden sm:inline shrink-0 text-neutral-400",
+      });
     } else if (sortBy === "tournaments") {
       metadataItems.push({
         key: "tournaments",
         label: tournamentsLabel,
         className: "shrink-0 text-neutral-400",
+      });
+      metadataItems.push({
+        key: "battles",
+        label: battlesLabel,
+        desktopOnly: true,
+        className: "hidden sm:inline shrink-0 text-neutral-400",
       });
     } else if (sortBy === "tournaments-won") {
       const titlesLabel = `${tournamentsWon} ${tournamentsWon === 1 ? "title" : "titles"}`;
@@ -248,6 +258,22 @@ export function resolveEmceeCardMetadata(
         });
       }
     }
+  } else if (sortBy === "tournaments-won") {
+    const titlesLabel = `${tournamentsWon} ${tournamentsWon === 1 ? "title" : "titles"}`;
+    metadataItems.push({
+      key: "titles",
+      label: titlesLabel,
+      isTrophy: isChampion,
+      className: cn(
+        "inline-flex items-center gap-0.5 shrink-0 font-bold",
+        isChampion ? "text-amber-400" : "text-neutral-400"
+      ),
+    });
+    metadataItems.push({
+      key: "battles",
+      label: battlesLabel,
+      className: "shrink-0 text-neutral-400",
+    });
   } else {
     pushChampionToken(false);
 
@@ -262,33 +288,46 @@ export function resolveEmceeCardMetadata(
         label: recordLabel,
         className: "shrink-0 text-neutral-400",
       });
+      metadataItems.push({
+        key: "battles",
+        label: battlesLabel,
+        desktopOnly: true,
+        className: "hidden sm:inline shrink-0 text-neutral-400",
+      });
     } else if (effectiveWinLoss) {
       metadataItems.push({
         key: "record",
         label: recordLabel,
         className: "shrink-0 font-bold text-neutral-200",
       });
-      if (totalViews > 0) {
-        metadataItems.push({
-          key: "views",
-          label: formatEmceeViews(totalViews),
-          className: "shrink-0 text-neutral-400",
-        });
-      }
+      metadataItems.push({
+        key: "battles",
+        label: battlesLabel,
+        className: "shrink-0 text-neutral-400",
+      });
+    } else if (sortBy === "views") {
+      metadataItems.push({
+        key: "views",
+        label: `${formatEmceeViews(totalViews)} views`,
+        className: "shrink-0 text-neutral-400",
+      });
+      metadataItems.push({
+        key: "battles",
+        label: battlesLabel,
+        className: "shrink-0 text-neutral-400",
+      });
     } else if (sortBy === "tournaments") {
       metadataItems.push({
         key: "tournaments",
         label: tournamentsLabel,
         className: "shrink-0 text-neutral-400",
       });
-      if (totalViews > 0) {
-        metadataItems.push({
-          key: "views",
-          label: formatEmceeViews(totalViews),
-          desktopOnly: true,
-          className: "hidden sm:inline shrink-0 text-neutral-400",
-        });
-      }
+      metadataItems.push({
+        key: "battles",
+        label: battlesLabel,
+        desktopOnly: true,
+        className: "hidden sm:inline shrink-0 text-neutral-400",
+      });
     } else {
       metadataItems.push({
         key: "battles",
@@ -306,6 +345,85 @@ export function resolveEmceeCardMetadata(
   }
 
   return { isChampion, metadataItems, hoverItems };
+}
+
+export function resolveEmceeAvatarTooltipMeta(
+  emcee: EmceeCardData,
+  {
+    showWinLoss = false,
+    sortBy = "name",
+  }: {
+    showWinLoss?: boolean;
+    sortBy?: string;
+  } = {}
+): ReactNode {
+  const battlesCount = emcee.battlesCount || 0;
+  const tournamentsCount = emcee.tournamentsCount || 0;
+  const tournamentsWon = emcee.tournamentsWon || 0;
+  const totalViews = emcee.totalViews || 0;
+  const wins = emcee.wins || 0;
+  const losses = emcee.losses || 0;
+  const isChampion = tournamentsWon > 0;
+  const effectiveWinLoss = showWinLoss || isWinLossSort(sortBy);
+
+  const battlesLabel = `${battlesCount} ${battlesCount === 1 ? "battle" : "battles"}`;
+  const recordLabel = formatWinLossRecord(wins, losses);
+  const winRateLabel =
+    wins + losses > 0 ? `${Math.round((wins / (wins + losses)) * 100)}%` : "0%";
+
+  if (sortBy === "tournaments-won") {
+    const titlesLabel = `${tournamentsWon} ${tournamentsWon === 1 ? "title" : "titles"}`;
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <span
+          className={cn(
+            "inline-flex items-center gap-0.5 font-semibold",
+            isChampion ? "text-amber-400" : "text-neutral-300"
+          )}
+        >
+          {isChampion && (
+            <Trophy solid aria-hidden="true" className="w-3 h-3 shrink-0" />
+          )}
+          <span>{titlesLabel}</span>
+        </span>
+        <span aria-hidden="true" className="text-neutral-600">
+          ·
+        </span>
+        <span>{battlesLabel}</span>
+      </span>
+    );
+  }
+
+  let primaryText: string;
+  if (sortBy === "win-rate") {
+    primaryText = `${winRateLabel} · ${recordLabel} · ${battlesLabel}`;
+  } else if (effectiveWinLoss) {
+    primaryText = `${recordLabel} · ${battlesLabel}`;
+  } else if (sortBy === "views") {
+    primaryText = `${formatEmceeViews(totalViews)} views · ${battlesLabel}`;
+  } else if (sortBy === "tournaments") {
+    const tournamentsLabel = `${tournamentsCount} ${tournamentsCount === 1 ? "tournament" : "tournaments"}`;
+    primaryText = `${tournamentsLabel} · ${battlesLabel}`;
+  } else {
+    primaryText = battlesLabel;
+  }
+
+  if (isChampion) {
+    return (
+      <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-0.5 font-semibold text-amber-400">
+          <Trophy solid aria-hidden="true" className="w-3 h-3 shrink-0" />
+          <span>{tournamentsWon}</span>
+        </span>
+        <span aria-hidden="true" className="text-neutral-600">
+          ·
+        </span>
+        <span>{primaryText}</span>
+      </span>
+    );
+  }
+
+  return primaryText;
 }
 
 export function EmceeCardBase({
@@ -332,7 +450,7 @@ export function EmceeCardBase({
   return (
     <Link
       href={emcee.slug ? `/emcee/${emcee.slug}` : "#"}
-      title={emcee.stageName}
+      aria-label={emcee.stageName}
       className="group block h-full outline-none focus-visible:ring-1 focus-visible:ring-ring"
     >
       <article

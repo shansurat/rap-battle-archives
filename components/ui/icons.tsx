@@ -89,6 +89,27 @@ export const LayoutDashboard = createIcon(DashboardIcon);
 export const LayoutGrid: LucideIcon = ({ size = 24, className, ...props }) => (
   <LucideLayoutGrid size={size} className={className} {...props} />
 );
+export const LayoutGridDenseSolid: LucideIcon = ({ size, className, ...props }) => (
+  <svg
+    xmlns="http://www.w3.org/2000/svg"
+    width={size ?? 13}
+    height={size ?? 13}
+    viewBox="0 0 13 13"
+    fill="currentColor"
+    className={className}
+    {...props}
+  >
+    <rect x="0" y="0" width="3" height="3" />
+    <rect x="5" y="0" width="3" height="3" />
+    <rect x="10" y="0" width="3" height="3" />
+    <rect x="0" y="5" width="3" height="3" />
+    <rect x="5" y="5" width="3" height="3" />
+    <rect x="10" y="5" width="3" height="3" />
+    <rect x="0" y="10" width="3" height="3" />
+    <rect x="5" y="10" width="3" height="3" />
+    <rect x="10" y="10" width="3" height="3" />
+  </svg>
+);
 export const LayoutGridSolid: LucideIcon = ({ size, className, ...props }) => (
   <svg
     xmlns="http://www.w3.org/2000/svg"

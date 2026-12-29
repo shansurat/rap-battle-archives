@@ -2,6 +2,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import {
   ChevronDown,
   Eye,
+  LayoutGridDenseSolid,
   LayoutGridHorizontal,
   LayoutGridSolid,
   LayoutGridVertical,
@@ -25,7 +26,8 @@ export type ArchiveBrowserSkeletonMode =
   | "league-compact"
   | "league-grid"
   | "emcee-standard"
-  | "emcee-compact";
+  | "emcee-compact"
+  | "emcee-avatars";
 
 export interface ArchiveBrowserSkeletonProps {
   mode?: ArchiveBrowserSkeletonMode;
@@ -41,9 +43,21 @@ function RealToolbarViewIcons({
 }: {
   mode: ArchiveBrowserSkeletonMode;
 }) {
-  if (mode === "emcee-standard" || mode === "emcee-compact") {
+  if (
+    mode === "emcee-standard" ||
+    mode === "emcee-compact" ||
+    mode === "emcee-avatars"
+  ) {
     return (
       <div className="flex items-center gap-1.5" aria-hidden="true">
+        <span
+          className={cn(
+            "flex items-center justify-center py-1",
+            mode === "emcee-avatars" ? "text-foreground" : "text-muted-foreground"
+          )}
+        >
+          <LayoutGridDenseSolid className="w-[13px] h-[13px]" />
+        </span>
         <span
           className={cn(
             "flex items-center justify-center py-1",
@@ -366,6 +380,17 @@ function EmceeSquareCardSkeleton({ testId }: { testId: string }) {
   );
 }
 
+function EmceeAvatarCardSkeleton({ testId }: { testId: string }) {
+  return (
+    <div
+      data-testid={testId}
+      className="relative aspect-square w-full bg-neutral-950 border border-neutral-900 rounded-none overflow-hidden"
+    >
+      <div className="absolute inset-0 bg-neutral-900/45 animate-pulse" />
+    </div>
+  );
+}
+
 const MODE_CONFIG: Record<
   ArchiveBrowserSkeletonMode,
   { gridClass: string; cardCount: number; defaultFilters: string[]; defaultSearch: string }
@@ -445,6 +470,12 @@ const MODE_CONFIG: Record<
   "emcee-compact": {
     gridClass: "grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 gap-3 sm:gap-4 items-start",
     cardCount: 12,
+    defaultFilters: ["Crew", "Region", "Battles"],
+    defaultSearch: "Search emcees...",
+  },
+  "emcee-avatars": {
+    gridClass: "grid grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10 gap-2 sm:gap-2.5 items-start",
+    cardCount: 20,
     defaultFilters: ["Crew", "Region", "Battles"],
     defaultSearch: "Search emcees...",
   },
@@ -576,6 +607,9 @@ export function ArchiveBrowserSkeleton({
             }
             if (mode === "emcee-standard") {
               return <EmceePortraitCardSkeleton key={idx} testId={cardTestId} />;
+            }
+            if (mode === "emcee-avatars") {
+              return <EmceeAvatarCardSkeleton key={idx} testId={cardTestId} />;
             }
             return <EmceeSquareCardSkeleton key={idx} testId={cardTestId} />;
           })}

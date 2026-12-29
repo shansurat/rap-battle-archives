@@ -114,7 +114,7 @@ describe("InfiniteEmceesGrid", () => {
     intersectionCallback = null;
   });
 
-  it("renders mobile & desktop view switchers with aria-pressed and persists emcees.viewMode", () => {
+  it("renders 3-way mobile & desktop view switchers with aria-pressed and persists emcees.viewMode", () => {
     render(
       <InfiniteEmceesGrid
         initialEmcees={sampleEmcees}
@@ -124,12 +124,16 @@ describe("InfiniteEmceesGrid", () => {
       />
     );
 
+    const avatarsButtons = screen.getAllByRole("button", {
+      name: /^avatar grid view$/i,
+    });
     const compactButtons = screen.getAllByRole("button", {
       name: /^compact view$/i,
     });
     const standardButtons = screen.getAllByRole("button", {
       name: /^standard view$/i,
     });
+    expect(avatarsButtons).toHaveLength(2);
     expect(compactButtons).toHaveLength(2);
     expect(standardButtons).toHaveLength(2);
     expect(standardButtons[0]).toHaveAttribute("aria-pressed", "true");
@@ -145,10 +149,20 @@ describe("InfiniteEmceesGrid", () => {
     expect(screen.getByTestId("emcees-grid-container").className).toContain(
       "grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
     );
+
+    fireEvent.click(avatarsButtons[0]);
+    expect(avatarsButtons[0]).toHaveAttribute("aria-pressed", "true");
+    expect(compactButtons[0]).toHaveAttribute("aria-pressed", "false");
+    expect(window.localStorage.getItem("emcees.viewMode")).toBe("avatars");
+    expect(document.cookie).toContain("emcees.viewMode=avatars");
+    expect(screen.getByTestId("emcees-grid-container").className).toContain(
+      "grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10"
+    );
+    expect(screen.getByTestId("emcee-avatar-card")).toBeInTheDocument();
   });
 
-  it("initializes directly from SSR initialViewMode='compact' without flashing standard view", () => {
-    render(
+  it("initializes directly from SSR initialViewMode='compact' and 'avatars' without flashing standard view", () => {
+    const { rerender } = render(
       <InfiniteEmceesGrid
         initialEmcees={sampleEmcees}
         totalCount={1}
@@ -161,9 +175,25 @@ describe("InfiniteEmceesGrid", () => {
     expect(screen.getByTestId("emcees-grid-container").className).toContain(
       "grid-cols-3 sm:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6"
     );
+
+    rerender(
+      <InfiniteEmceesGrid
+        initialEmcees={sampleEmcees}
+        totalCount={1}
+        initialViewMode="avatars"
+        availableCrews={["Old Gods"]}
+        availableRegions={["Manila"]}
+      />
+    );
+    fireEvent.click(
+      screen.getAllByRole("button", { name: /^avatar grid view$/i })[0]
+    );
+    expect(screen.getByTestId("emcees-grid-container").className).toContain(
+      "grid-cols-4 sm:grid-cols-6 lg:grid-cols-8 xl:grid-cols-10"
+    );
   });
 
-  it("toggles Show win/loss and 1v1-only immediately on the client when not sorting by win/loss metrics", async () => {
+  it("toggles Show win/loss and 1v1-only immediately on the client without rendering an accuracy disclaimer banner", async () => {
     render(
       <InfiniteEmceesGrid
         initialEmcees={sampleEmcees}
@@ -194,6 +224,12 @@ describe("InfiniteEmceesGrid", () => {
     expect(screen.getByTestId("emcee-metadata-row").textContent).toContain(
       "12W–3L"
     );
+    expect(screen.getByTestId("emcee-metadata-row").textContent).toContain(
+      "15 battles"
+    );
+    expect(
+      screen.queryByText(/Win\/Loss records are based on available/i)
+    ).toBeNull();
     expect(window.localStorage.getItem("emcees.showWinLoss")).toBe("true");
     expect(pushMock).not.toHaveBeenCalled();
 
@@ -248,7 +284,7 @@ describe("InfiniteEmceesGrid", () => {
     });
   });
 
-  it("renders emcee-standard and emcee-compact ArchiveBrowserSkeleton with real toolbar labels and view-matched cards", () => {
+  it("renders emcee-standard, emcee-compact, and emcee-avatars ArchiveBrowserSkeleton with real toolbar labels and view-matched cards", () => {
     const { container, rerender } = render(
       <ArchiveBrowserSkeleton
         mode="emcee-standard"
@@ -302,5 +338,27 @@ describe("InfiniteEmceesGrid", () => {
     const compactCards = screen.getAllByTestId("emcee-skeleton-card");
     expect(compactCards).toHaveLength(12);
     expect(compactCards[0].className).toContain("aspect-square");
+
+    rerender(
+      <ArchiveBrowserSkeleton
+        mode="emcee-avatars"
+        loadingLabel="Loading emcees..."
+        searchPlaceholder="Search emcees..."
+        filterLabels={["Crew", "Region", "Battles"]}
+        testId="emcees-archive-skeleton"
+        cardTestId="emcee-skeleton-card"
+      />
+    );
+
+    expect(screen.getByTestId("emcees-archive-skeleton")).toHaveAttribute(
+      "data-view-mode",
+      "emcee-avatars"
+    );
+    expect(screen.getByTestId("archive-skeleton-grid").className).toContain(
+      "xl:grid-cols-10"
+    );
+    const avatarCards = screen.getAllByTestId("emcee-skeleton-card");
+    expect(avatarCards).toHaveLength(20);
+    expect(avatarCards[0].className).toContain("aspect-square");
   });
 });

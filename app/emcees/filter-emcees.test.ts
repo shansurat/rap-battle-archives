@@ -148,4 +148,35 @@ describe("filterAndSortEmcees", () => {
     expect(restored.wins).toBe(10);
     expect(restored.losses).toBe(6);
   });
+
+  it("sorts by battlesCount with deterministic totalViews and stageName tie-breakers", () => {
+    const tiedFixture = [
+      { id: "a", stageName: "Jonas", battlesCount: 44, totalViews: 10_000_000 },
+      { id: "b", stageName: "Poison13", battlesCount: 45, totalViews: 8_000_000 },
+      { id: "c", stageName: "M Zhayt", battlesCount: 45, totalViews: 12_000_000 },
+      { id: "d", stageName: "Pistolero", battlesCount: 44, totalViews: 10_000_000 },
+    ];
+
+    const desc = filterAndSortEmcees(tiedFixture, {
+      sortBy: "battles",
+      sortOrder: "desc",
+    });
+    expect(desc.map((e) => e.stageName)).toEqual([
+      "M Zhayt",
+      "Poison13",
+      "Jonas",
+      "Pistolero",
+    ]);
+
+    const asc = filterAndSortEmcees(tiedFixture, {
+      sortBy: "battles",
+      sortOrder: "asc",
+    });
+    expect(asc.map((e) => e.stageName)).toEqual([
+      "Jonas",
+      "Pistolero",
+      "Poison13",
+      "M Zhayt",
+    ]);
+  });
 });

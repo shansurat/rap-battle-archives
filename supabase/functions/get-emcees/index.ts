@@ -53,6 +53,7 @@ Deno.serve(async (req) => {
           .from("emcees")
           .select(EMCEES_SELECT)
           .eq("status", "published")
+          .order("id", { ascending: true })
           .range(i * SUPABASE_PAGE_SIZE, (i + 1) * SUPABASE_PAGE_SIZE - 1)
       );
     }
@@ -62,8 +63,9 @@ Deno.serve(async (req) => {
 
     const { count: bpCount, error: bpCountError } = await supabase
       .from("battle_participants")
-      .select("*", { count: "exact", head: true })
-      .not("emcee_id", "is", null);
+      .select("id, battle:battle_id!inner(status)", { count: "exact", head: true })
+      .not("emcee_id", "is", null)
+      .eq("battle.status", "published");
 
     if (bpCountError) throw bpCountError;
     
@@ -75,8 +77,10 @@ Deno.serve(async (req) => {
         bpPromises.push(
           supabase
             .from("battle_participants")
-            .select("emcee_id, team_side, is_unofficial, battle:battle_id(id, winner, match_format, is_tryout, is_promo, tournament_battles(tournament_id, stage), battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at, view_count)))")
+            .select("id, emcee_id, team_side, is_unofficial, battle:battle_id!inner(id, status, winner, match_format, is_tryout, is_promo, tournament_battles(tournament_id, stage), battle_youtube_parts(youtube_video:youtube_video_id(published_at, created_at, view_count)))")
             .not("emcee_id", "is", null)
+            .eq("battle.status", "published")
+            .order("id", { ascending: true })
             .range(i * SUPABASE_PAGE_SIZE, (i + 1) * SUPABASE_PAGE_SIZE - 1)
         );
       }
@@ -107,37 +111,37 @@ Deno.serve(async (req) => {
       const battleRows = Array.isArray(row.battle) ? row.battle : row.battle ? [row.battle] : [];
 
       for (const battle of battleRows) {
-        if (battle?.id) {
-          if (!battleCounts.get(row.emcee_id)!.has(battle.id)) {
-            battleCounts.get(row.emcee_id)!.add(battle.id);
-            // Sum view_count from youtube_videos via battle_youtube_parts
-            const parts = Array.isArray(battle.battle_youtube_parts) ? battle.battle_youtube_parts : [];
-            let battleViews = 0;
-            for (const part of parts) {
-              const video = Array.isArray(part?.youtube_video) ? part.youtube_video[0] : part?.youtube_video;
-              if (video?.view_count) battleViews += Number(video.view_count) || 0;
-            }
-            if (battleViews > 0) {
-              totalViews.set(row.emcee_id, (totalViews.get(row.emcee_id) || 0) + battleViews);
-            }
-            const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
-            const isNonCompetitive =
-              Boolean(battle.is_tryout) ||
-              Boolean(battle.is_promo) ||
-              winnersArray.includes("Unjudged");
-            if (!row.is_unofficial && !isNonCompetitive) {
-              const is1v1 = battle.match_format === '1v1';
-              if (winnersArray.includes(row.team_side) || winnersArray.includes('Draw')) {
-                winCounts.set(row.emcee_id, (winCounts.get(row.emcee_id) || 0) + 1);
-                if (is1v1) winCounts1v1.set(row.emcee_id, (winCounts1v1.get(row.emcee_id) || 0) + 1);
-                if (winnersArray.includes('Draw')) {
-                  drawCounts.set(row.emcee_id, (drawCounts.get(row.emcee_id) || 0) + 1);
-                  if (is1v1) drawCounts1v1.set(row.emcee_id, (drawCounts1v1.get(row.emcee_id) || 0) + 1);
-                }
-              } else if (winnersArray.length > 0 && !winnersArray.includes(row.team_side)) {
-                lossCounts.set(row.emcee_id, (lossCounts.get(row.emcee_id) || 0) + 1);
-                if (is1v1) lossCounts1v1.set(row.emcee_id, (lossCounts1v1.get(row.emcee_id) || 0) + 1);
+        if (!battle?.id || battle.status !== "published") continue;
+
+        if (!battleCounts.get(row.emcee_id)!.has(battle.id)) {
+          battleCounts.get(row.emcee_id)!.add(battle.id);
+          // Sum view_count from youtube_videos via battle_youtube_parts
+          const parts = Array.isArray(battle.battle_youtube_parts) ? battle.battle_youtube_parts : [];
+          let battleViews = 0;
+          for (const part of parts) {
+            const video = Array.isArray(part?.youtube_video) ? part.youtube_video[0] : part?.youtube_video;
+            if (video?.view_count) battleViews += Number(video.view_count) || 0;
+          }
+          if (battleViews > 0) {
+            totalViews.set(row.emcee_id, (totalViews.get(row.emcee_id) || 0) + battleViews);
+          }
+          const winnersArray = Array.isArray(battle.winner) ? battle.winner : (battle.winner ? [battle.winner] : []);
+          const isNonCompetitive =
+            Boolean(battle.is_tryout) ||
+            Boolean(battle.is_promo) ||
+            winnersArray.includes("Unjudged");
+          if (!row.is_unofficial && !isNonCompetitive) {
+            const is1v1 = battle.match_format === '1v1';
+            if (winnersArray.includes(row.team_side) || winnersArray.includes('Draw')) {
+              winCounts.set(row.emcee_id, (winCounts.get(row.emcee_id) || 0) + 1);
+              if (is1v1) winCounts1v1.set(row.emcee_id, (winCounts1v1.get(row.emcee_id) || 0) + 1);
+              if (winnersArray.includes('Draw')) {
+                drawCounts.set(row.emcee_id, (drawCounts.get(row.emcee_id) || 0) + 1);
+                if (is1v1) drawCounts1v1.set(row.emcee_id, (drawCounts1v1.get(row.emcee_id) || 0) + 1);
               }
+            } else if (winnersArray.length > 0 && !winnersArray.includes(row.team_side)) {
+              lossCounts.set(row.emcee_id, (lossCounts.get(row.emcee_id) || 0) + 1);
+              if (is1v1) lossCounts1v1.set(row.emcee_id, (lossCounts1v1.get(row.emcee_id) || 0) + 1);
             }
           }
         }

@@ -7,7 +7,6 @@ import {
   EMCEES_VIEW_COOKIE,
   parseEmceeViewMode,
 } from "@/lib/utils/archive-view-cookie";
-import { getWinLossAccuracy } from "@/app/battles/data";
 import { getCachedEmcees } from "../data";
 import { filterAndSortEmcees } from "../filter-emcees";
 import { InfiniteEmceesGrid } from "../infinite-emcees-grid";
@@ -50,13 +49,10 @@ async function EmceeBrowser({
   const showWinLoss = resolvedParams.showWinLoss === "true";
   const soloWinLoss = resolvedParams.soloWinLoss === "true";
 
-  const [winLossAccuracyData, allEmcees] = await Promise.all([
-    getWinLossAccuracy(),
-    getCachedEmcees().catch((error) => {
-      console.error("Failed to fetch emcees:", error);
-      return [] as any[];
-    }),
-  ]);
+  const allEmcees = await getCachedEmcees().catch((error) => {
+    console.error("Failed to fetch emcees:", error);
+    return [] as any[];
+  });
 
   const availableCrews = Array.from(
     new Set(
@@ -84,7 +80,7 @@ async function EmceeBrowser({
     soloWinLoss,
   });
 
-  const PAGE_SIZE = 15;
+  const PAGE_SIZE = 30;
   const initialEmcees = filtered.slice(0, PAGE_SIZE);
 
   return (
@@ -104,16 +100,6 @@ async function EmceeBrowser({
         nonWinners={nonWinners}
         showWinLoss={showWinLoss}
         soloWinLoss={soloWinLoss}
-        winLossAccuracyAll={{
-          percentage: winLossAccuracyData.percentage,
-          missingRecords: winLossAccuracyData.missingRecords,
-          missingBattles: winLossAccuracyData.missingBattles,
-        }}
-        winLossAccuracy1v1={{
-          percentage: winLossAccuracyData.percentage1v1,
-          missingRecords: winLossAccuracyData.missingRecords1v1,
-          missingBattles: winLossAccuracyData.missingBattles1v1,
-        }}
         availableCrews={availableCrews}
         availableRegions={availableRegions}
         initialViewMode={initialViewMode}
@@ -133,7 +119,7 @@ export default function AllEmceesPage({
         <Suspense
           fallback={
             <ArchiveBrowserSkeletonVariants
-              modes={["emcee-standard", "emcee-compact"]}
+              modes={["emcee-standard", "emcee-compact", "emcee-avatars"]}
               loadingLabel="Loading emcees..."
               testId="emcees-archive-skeleton"
               cardTestId="emcee-skeleton-card"

@@ -36,7 +36,7 @@ export async function loadMoreEmcees({
   nonWinners?: string;
   soloWinLoss?: string;
 }) {
-  const PAGE_SIZE = 15;
+  const PAGE_SIZE = 30;
   const from = (page - 1) * PAGE_SIZE;
   const to = from + PAGE_SIZE - 1;
 

@@ -1,4 +1,4 @@
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { beforeAll, describe, expect, it, vi } from "vitest";
 
 beforeAll(() => {
@@ -44,7 +44,9 @@ vi.mock("next/link", () => ({
   ),
 }));
 
+import { ArchivePosterTooltipProvider } from "@/components/archive";
 import { EmceeCard } from "./emcee-card";
+import { EmceeCardAvatar } from "./emcee-card-avatar";
 import { EmceeCardCompact } from "./emcee-card-compact";
 import { resolveEmceeCardMetadata } from "./emcee-card-shared";
 
@@ -85,7 +87,7 @@ describe("resolveEmceeCardMetadata", () => {
     ]);
   });
 
-  it("auto-surfaces win rate and win/loss record when sorting by win-rate or win/loss metrics", () => {
+  it("auto-surfaces win rate and win/loss record while retaining total battles", () => {
     const winRate = resolveEmceeCardMetadata(championEmcee, {
       showWinLoss: false,
       sortBy: "win-rate",
@@ -95,7 +97,9 @@ describe("resolveEmceeCardMetadata", () => {
       "trophy:1",
       "win-rate:80%",
       "record:12W–3L",
+      "battles:15 battles",
     ]);
+    expect(winRate.metadataItems[3].desktopOnly).toBe(true);
 
     const winsSort = resolveEmceeCardMetadata(championEmcee, {
       showWinLoss: false,
@@ -104,25 +108,41 @@ describe("resolveEmceeCardMetadata", () => {
     });
     expect(winsSort.metadataItems.map((i) => `${i.key}:${i.label}`)).toEqual([
       "record:12W–3L",
-      "views:4.2M",
+      "battles:15 battles",
     ]);
     expect(winsSort.metadataItems[1].desktopOnly).toBe(true);
+
+    const showWinLossStandard = resolveEmceeCardMetadata(championEmcee, {
+      showWinLoss: true,
+      sortBy: "name",
+      compact: false,
+    });
+    expect(
+      showWinLossStandard.metadataItems.map((i) => `${i.key}:${i.label}`)
+    ).toEqual(["trophy:1", "record:12W–3L", "battles:15 battles"]);
   });
 
-  it("adapts compact metadata cleanly for views, tournaments, and tournaments-won sorts", () => {
+  it("adapts metadata cleanly for views, tournaments, and tournaments-won sorts while keeping battle count", () => {
     expect(
       resolveEmceeCardMetadata(championEmcee, {
         sortBy: "views",
         compact: true,
       }).metadataItems.map((i) => i.label)
-    ).toEqual(["4.2M views"]);
+    ).toEqual(["4.2M views", "15 battles"]);
+
+    expect(
+      resolveEmceeCardMetadata(championEmcee, {
+        sortBy: "views",
+        compact: false,
+      }).metadataItems.map((i) => i.label)
+    ).toEqual(["1", "4.2M views", "15 battles"]);
 
     expect(
       resolveEmceeCardMetadata(championEmcee, {
         sortBy: "tournaments",
         compact: true,
       }).metadataItems.map((i) => i.label)
-    ).toEqual(["2 tournaments"]);
+    ).toEqual(["2 tournaments", "15 battles"]);
 
     const titles = resolveEmceeCardMetadata(championEmcee, {
       sortBy: "tournaments-won",
@@ -155,9 +175,13 @@ describe("resolveEmceeCardMetadata", () => {
   });
 });
 
-describe("EmceeCard & EmceeCardCompact", () => {
-  it("renders EmceeCard with grayscale-[0.3], h-1/2 gradient, amber champion border, accurate sizes, and hover cross-fade", () => {
+describe("EmceeCard, EmceeCardCompact & EmceeCardAvatar", () => {
+  it("renders EmceeCard with grayscale-[0.3], h-1/2 gradient, amber champion border, aria-label (no native title), accurate sizes, and hover cross-fade", () => {
     const { container } = render(<EmceeCard emcee={championEmcee} />);
+
+    const link = screen.getByRole("link", { name: "GL" });
+    expect(link).not.toHaveAttribute("title");
+    expect(link).toHaveAttribute("aria-label", "GL");
 
     const article = container.querySelector("article")!;
     expect(article.className).toContain("aspect-[4/5]");
@@ -185,7 +209,7 @@ describe("EmceeCard & EmceeCardCompact", () => {
     expect(hoverRow.textContent).toContain("Manila");
   });
 
-  it("renders EmceeCardCompact with square aspect, neutral border for non-champions, fallback initial, and single hover cue", () => {
+  it("renders EmceeCardCompact with square aspect, neutral border for non-champions, no native title, fallback initial, and single hover cue", () => {
     const { container } = render(
       <EmceeCardCompact
         emcee={{
@@ -202,6 +226,9 @@ describe("EmceeCard & EmceeCardCompact", () => {
       />
     );
 
+    const link = screen.getByRole("link", { name: "Vitrum" });
+    expect(link).not.toHaveAttribute("title");
+
     const article = container.querySelector("article")!;
     expect(article.className).toContain("aspect-square");
     expect(article.className).toContain("border-neutral-900");
@@ -209,5 +236,50 @@ describe("EmceeCard & EmceeCardCompact", () => {
 
     expect(screen.getByTestId("emcee-avatar-fallback")).toHaveTextContent("V");
     expect(screen.getByTestId("emcee-hover-meta").textContent).toBe("3GS");
+  });
+
+  it("renders EmceeCardAvatar with unobstructed square avatar, amber champion border, and Pulso tooltip on focus without native title", async () => {
+    const { container } = render(
+      <ArchivePosterTooltipProvider delayDuration={0}>
+        <EmceeCardAvatar emcee={championEmcee} showWinLoss />
+      </ArchivePosterTooltipProvider>
+    );
+
+    const link = screen.getByRole("link", { name: "GL" });
+    expect(link).not.toHaveAttribute("title");
+    expect(link).toHaveAttribute("aria-label", "GL");
+
+    const article = container.querySelector("article")!;
+    expect(article.className).toContain("aspect-square");
+    expect(article.className).toContain("border-amber-500/40");
+    expect(screen.queryByTestId("emcee-bottom-bar")).toBeNull();
+    expect(screen.queryByTestId("emcee-bottom-gradient")).toBeNull();
+
+    fireEvent.focus(link);
+    const tooltip = await screen.findByTestId("poster-pulso-tooltip");
+    expect(tooltip.textContent).toContain("GL");
+    expect(tooltip.textContent).toContain("12W–3L");
+    expect(tooltip.textContent).toContain("15 battles");
+  });
+
+  it("renders EmceeCardAvatar fallback tile when avatarUrl is missing", () => {
+    render(
+      <ArchivePosterTooltipProvider delayDuration={0}>
+        <EmceeCardAvatar
+          emcee={{
+            id: "e-2",
+            slug: "vitrum",
+            stageName: "Vitrum",
+            avatarUrl: null,
+            battlesCount: 10,
+            tournamentsWon: 0,
+          }}
+        />
+      </ArchivePosterTooltipProvider>
+    );
+
+    const fallback = screen.getByTestId("emcee-avatar-fallback");
+    expect(fallback).toHaveTextContent("V");
+    expect(fallback).toHaveTextContent("Vitrum");
   });
 });

@@ -139,6 +139,7 @@ html[data-battles-view="poster-grid"] [data-archive-skeleton-variant="battle-pos
 html:not([data-emcees-view]) [data-archive-skeleton-variant="emcee-standard"],
 html[data-emcees-view="standard"] [data-archive-skeleton-variant="emcee-standard"],
 html[data-emcees-view="compact"] [data-archive-skeleton-variant="emcee-compact"],
+html[data-emcees-view="avatars"] [data-archive-skeleton-variant="emcee-avatars"],
 html:not([data-events-view]) [data-archive-skeleton-variant="event-compact"],
 html[data-events-view="compact"] [data-archive-skeleton-variant="event-compact"],
 html[data-events-view="poster"] [data-archive-skeleton-variant="event-poster"],
